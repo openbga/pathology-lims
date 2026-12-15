@@ -17,10 +17,11 @@
       ]
     },
     {
-      "title": "Give or remove a role or patient access",
+      "title": "Give or remove a role or capability",
       "steps": [
         "Under [[Groups]], choose the role groups the person should hold. For patient information, move [[Can view patient information]] to Chosen under [[User permissions]].",
-        "Select [[Save]] and confirm it is you if asked. No role gives patient access: it needs the permission itself."
+        "For a pathologist who will confirm gynecologic screening, give [[Can supervise cytology]] and [[Can sign out cases]] under [[User permissions]] or through a group.",
+        "Select [[Save]] and confirm it is you if asked."
       ]
     },
     {
@@ -122,8 +123,11 @@
         },
         {
           "label": "User permissions",
-          "description": "Account page only. Django model permissions, listed as Available and Chosen with a filter box. The accounts permission Can view patient information is the capability that lets this staff member see patient information, once records that hold it exist; no role gives it, the admin role and Superuser status included. Nobody holds it until it is given here or through a group. Every other permission opens nothing in the application. A portal account cannot hold any."
+          "description": "On an existing account, select the explicit accounts capabilities under User permissions. You can give a capability directly or through a group. Staff or Superuser status and the Administrator role grant no capabilities. Portal accounts cannot hold them."
         },
+        {"label": "Can supervise cytology", "description": "An explicit capability. A pathologist needs it along with direct Pathologist membership and Can sign out cases to confirm gynecologic screening. Confirmation also requires current case assignment and a different screener. A pathologist needs the capability to amend the signed gynecologic interpretation or adequacy."},
+        {"label": "Last day of “Can supervise cytology”", "description": "Optional end date for a direct grant. The grant stops at the end of that date in laboratory time. A grant through group membership has no end date here."},
+        {"label": "Cytotechnologist release authority", "description": "A personal decision recorded in Reference data under Gynecologic choices. Direct Cytotechnologist membership makes an active account eligible for a grant. The role and User permissions alone do not grant personal release authority."},
         {
           "label": "Last day of “Can view patient information”",
           "description": "Change only, under Capability end dates; optional. It applies only to the capability given to the account directly (ticked under User permissions); a capability given through a role or group has no end date. A day for a capability not given directly is refused: Give this capability to the account directly (under User permissions), or clear its last day. A newly chosen day must be today or later: Choose today or a later day. To end it now, remove it instead. It must also be within the next 100 years: Choose a day within the next 100 years, or leave it empty for no end. A day left as the page showed it, even one already past, is never refused and keeps the end as saved, even if the laboratory's time zone changed after the page opened. From the start of the next day in the laboratory's time zone the grant gives nothing, by the database's clock at every check, and stays on the account until you remove it or set a later day. Its field's help then starts with Ended."
@@ -219,6 +223,9 @@
     }
   ],
   "sources": [
+    "catalog/gynecology_views.py",
+    "reports/gynecology_release.py",
+    "reports/amendments.py",
     "accounts/admin.py",
     "accounts/models.py",
     "accounts/roles.py",

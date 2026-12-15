@@ -50,7 +50,7 @@
     {
       "title": "Availability",
       "items": [
-        {"label": "Preview the report", "description": "Unavailable on the gynecologic cytology workflow. Earlier gynecologic cases keep the preview on their original review workflow."}
+        {"label": "Preview the report", "description": "Use Review gynecologic report from Gynecologic screening when that action is available. Earlier gynecologic cases keep the preview on their original review workflow."}
       ]
     },
     {
@@ -78,6 +78,8 @@
     }
   ],
   "sources": [
+    "cytology/primary_views.py",
+    "reports/gynecology_release.py",
     "signout/diagnosis_views.py",
     "signout/permissions.py",
     "signout/selectors.py",

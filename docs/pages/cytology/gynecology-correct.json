@@ -1,0 +1,119 @@
+{
+  "id": "cytology-gynecology-correct",
+  "routes": [
+    "cytology:gynecology-action"
+  ],
+  "match": {
+    "action": "correct"
+  },
+  "title": "Correct screening",
+  "purpose": "Correct selections in the current screening you recorded.",
+  "summary": "Correct selections in the current screening you recorded. Review which parts and slides the selections cover before saving.",
+  "tasks": [
+    {
+      "title": "Choose the screening results",
+      "steps": [
+        "Review [[Parts and slides for screening]].",
+        "Choose the [[Interpretation]] and an adequacy for each remaining part.",
+        "Enter a [[Reason]] when shown.",
+        "Select [[Correct screening]]."
+      ]
+    },
+    {
+      "title": "Check the current record again",
+      "steps": [
+        "Select [[Cancel]] to return to the screening without saving.",
+        "If the action is unavailable, select [[Return to Gynecologic screening]] and reopen the action."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A correction keeps the prior entry in Screening history. Change at least one selection before saving.",
+    "If the case, screening or laboratory choices changed while the form was open, return to the screening page and review the current record.",
+    "Reasons are visible in staff screening history. Leave out names and identifying numbers."
+  ],
+  "sections": [
+    {
+      "title": "Review before saving",
+      "items": [
+        {
+          "label": "Parts and slides for screening",
+          "description": "Check each part's source, preparation and active slides. The system records the checked slide numbers and revisions at the time of the entry."
+        },
+        {
+          "label": "Recorded as",
+          "description": "The name saved with this entry is your signed-in account name."
+        },
+        {
+          "label": "Who can save",
+          "description": "Cytotechnologists and Administrators can record screening on open, eligible cases they may access. Only the current author can correct or void a current entry. A different screener records new work with a reason."
+        }
+      ]
+    },
+    {
+      "title": "Current parts and slides",
+      "items": [
+        {
+          "label": "Part and Rejected",
+          "description": "Parts appear by letter. A rejected part stays listed with its disposition. It has no screening adequacy field and its slides are excluded."
+        },
+        {
+          "label": "Source (part site)",
+          "description": "The site recorded on the specimen part. Each remaining part needs a source."
+        },
+        {
+          "label": "Preparation",
+          "description": "Conventional or Liquid-based, recorded on the requisition history for each part. Other gynecologic history answers are optional."
+        },
+        {
+          "label": "Slides",
+          "description": "Lists each active direct slide by number and shows Checked or Check outstanding. Each remaining part needs a matching direct slide and all active slides must be checked. A replacement due, material away or a requisition hold blocks new screening."
+        }
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Interpretation",
+          "description": "Required. Choose one active laboratory interpretation for the whole case. On Correct screening, a previously selected option is filled in if it is still offered."
+        },
+        {
+          "label": "Adequacy for part",
+          "description": "Required for each remaining part. Match the letter in the field label to Parts and slides for screening. Rejected parts have no field. On Correct screening, a previously selected option is filled in if it is still offered."
+        },
+        {
+          "label": "Reason",
+          "description": "Required for every entry after the first. Enter up to 1,000 characters and leave out names and identifying numbers. The first screening has no Reason field. This text stays in private screening history."
+        },
+        {
+          "label": "Correct screening",
+          "description": "A correction keeps the prior entry in Screening history. Change at least one selection before saving."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to Gynecologic screening without saving."
+        },
+        {
+          "label": "Action unavailable",
+          "description": "The form is cleared if the submission is incomplete or facts changed. Return to Gynecologic screening, address any blocker and open the action again."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "cytology/urls.py",
+    "cytology/primary_views.py",
+    "cytology/primary.py",
+    "cytology/migrations/0006_primary.py",
+    "cytology/permissions.py",
+    "cytology/gynecology.py",
+    "cytology/templates/cytology/_primary_entry.html",
+    "cytology/templates/cytology/_primary_parts.html",
+    "cytology/tests/test_primary_pages.py",
+    "cytology/tests/test_primary_coverage.py",
+    "cytology/primary_forms.py",
+    "cytology/gynecology_models.py",
+    "cytology/templates/cytology/gynecology_screening_action.html"
+  ]
+}

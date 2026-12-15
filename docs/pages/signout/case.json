@@ -193,7 +193,7 @@
         },
         {
           "label": "Not ready to sign out",
-          "description": "For gynecologic cytology the notice says diagnosis and sign-out are unavailable, even with an assignment. For other open cases the notice tells pathologists what still prevents sign-out, such as the stage, diagnosis coverage, assignment or signing permission."
+          "description": "For gynecologic cytology the notice points to Gynecologic screening for review and report release. For other open cases the notice tells pathologists what still prevents sign-out, such as the stage, diagnosis coverage, assignment or signing permission."
         },
         {
           "label": "Signed out",
@@ -206,6 +206,7 @@
       "items": [
         {"label": "Assignment", "description": "You can still assign, reassign or take an open case if your role and the current assignment allow it. The case appears under Still in histology, including after the slides are checked."},
         {"label": "Slides", "description": "Open slide work or return to Case for Gynecologic history and any corrections."},
+        {"label": "Gynecologic screening", "description": "Opens the dedicated screening and signing pathway for Cytotechnologists and staff who can read drafts. A current screening requiring independent confirmation can be signed by a different assigned Pathologist who has both Can sign out cases and Can supervise cytology. Both are explicit capabilities."},
         {"label": "Diagnosis, Preview the report and Sign out", "description": "These actions are unavailable for cases accessioned into the gynecologic cytology workflow. Diagnosis and Draft history are hidden. Earlier gynecologic cases can still use the original review and release workflow."}
       ]
     },
@@ -428,6 +429,8 @@
     }
   ],
   "sources": [
+    "cytology/primary_views.py",
+    "reports/gynecology_release.py",
     "further_work/presentation.py",
     "further_work/templates/further_work/_case_orders.html",
     "signout/urls.py",

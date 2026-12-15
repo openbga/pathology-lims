@@ -31,7 +31,7 @@
   "good_to_know": [
     "Accounts are never deleted. Deactivate an account instead, so its name stays on the records it touched.",
     "Roles shows each group name as stored, such as histotechnologist. The admin group also does the work of every other role. A portal account shows Client portal and holds no role.",
-    "Capabilities names Can view patient information for an account that holds it, directly or through a group, and shows a dash otherwise. Neither Superuser status nor the admin role gives it.",
+    "Capabilities lists the explicit grants each active staff account holds, such as Can view patient information or Can supervise cytology. Select the user's account to review roles and direct grants.",
     "A portal account (one with a client organization) cannot be staff or hold roles, and it stays a portal account for life."
   ],
   "sections": [
@@ -62,7 +62,7 @@
         },
         {
           "label": "Capabilities",
-          "description": "The capability names an active staff account holds through its own permissions or a group (Can view patient information), or a dash. A capability given directly whose last day has passed is left out: it gives nothing. Not sortable."
+          "description": "The capability names an active staff account holds through its own permissions or a group such as Can view patient information or Can supervise cytology. A dash indicates no current capability. A capability given directly whose last day has passed is left out: it gives nothing. Not sortable."
         },
         {
           "label": "Client organization",

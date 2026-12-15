@@ -35,7 +35,7 @@
     {"title": "Case and actions", "items": [
       {"label": "Case number and status", "description": "The breadcrumb opens the staff case record. The header shows its current status and identifies demonstration cases."},
       {"label": "Record gynecologic history", "description": "Opens a blank entry when no history exists. The editor is available on open cases on the gynecologic cytology workflow to Laboratory supervisors, Accessioning and client services staff and Administrators. Opening it records access to the case."},
-      {"label": "Correct gynecologic history", "description": "Starts with the latest answers and preparations. Saving a correction requires at least one changed answer or editable preparation and a reason. Earlier entries remain on the staff case page with their attribution."},
+      {"label": "Correct gynecologic history", "description": "Starts with the latest answers and preparations. Saving a correction requires at least one changed answer or editable preparation and a reason. Earlier entries remain on the staff case page with their attribution. A correction affects which screening is current. If the case had already been screened, open Gynecologic screening from the case to check the work needed."},
       {"label": "Cancel", "description": "Returns to the staff case page without saving this entry."}
     ]},
     {"title": "Gynecologic history", "paragraphs": [
@@ -65,6 +65,8 @@
     ]}
   ],
   "sources": [
+    "cytology/primary.py",
+    "cytology/tests/test_primary_coverage.py",
     "cases/permissions.py",
     "cytology/urls.py",
     "cytology/gynecology_views.py",

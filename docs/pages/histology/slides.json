@@ -80,6 +80,7 @@
     {
       "title": "Gynecologic cytology",
       "items": [
+        {"label": "Gynecologic screening", "description": "In the Gynecologic cytology notice, opens the current screening work for Cytotechnologists and staff who can review drafts. Screening requires matching, checked direct slides for all remaining parts, with no replacement due. The notice can also flag outstanding case requirements. Check Staining and checking for outstanding slide checks."},
         {"label": "Part, Source (part site) and Preparation", "description": "Each panel shows the part’s label, current site and preparation from Gynecologic history. Preparation is Conventional, Liquid-based or Not recorded. On hold and Part rejected identify the affected parts. If a remaining part lacks a preparation, open Gynecologic history to review it."},
         {"label": "Record slide", "description": "Shown to Cytotechnologists and Administrators on open cases. Opens the selected part’s form to save one direct slide. A hold allows recording on a remaining part. Rejected parts, missing preparations, full numbering, numbers reserved for replacements and an empty stain catalog disable the action. Closed cases accept no new slide work."},
         {"label": "Slide, Stain, Recorded and Status", "description": "The part’s slide number and any replaced slide, the stain as recorded, the recorder and time, and the current work step. Recorded, to stain means staining has yet to be recorded. Use Cut again for an eligible replacement if your role allows cutting. Control and send-out history appears where applicable. No slides recorded means the part has no slide history."},
@@ -113,6 +114,8 @@
     }
   ],
   "sources": [
+    "histology/templates/histology/_gynecology_screening_notice.html",
+    "cytology/tests/test_primary_pages.py",
     "histology/apps.py",
     "histology/cytology.py",
     "histology/tests/test_cytology_readiness_pages.py",

@@ -4,14 +4,28 @@
     "cytology:screening"
   ],
   "title": "Screening",
-  "purpose": "Find open non-gynecologic cytology cases with preparations that need screening.",
-  "summary": "Find non-gynecologic cytology cases with preparations that need screening. Cytotechnologists and administrators can open the queue and go to each case's Cytology page.",
+  "purpose": "Find cases that need cytology screening, gynecologic confirmation or your own release.",
+  "summary": "Find non-gynecologic cytology cases with preparations that need screening. The other queues show gynecologic cases that need screening, confirmation or your own release.",
   "tasks": [
     {
       "title": "Open the next case to screen",
       "steps": [
-        "Select a [[Case number]] to open its Cytology page.",
-        "Open a pending preparation to see what it needs before screening can be recorded."
+        "Select [[Non-gynecologic]] for pending preparations or [[Gynecologic]] for cases without a current primary screening.",
+        "Select a [[Case number]] to see what work the case still needs."
+      ]
+    },
+    {
+      "title": "Open a case for confirmation",
+      "steps": [
+        "Select [[Awaiting confirmation]] when you hold both signing and cytology supervision capabilities.",
+        "Open the case. If needed, select [[Take this case]] or [[Take over]]."
+      ]
+    },
+    {
+      "title": "Find your own cases ready for release",
+      "steps": [
+        "Select [[My pending releases]] to find cases you screened and can release.",
+        "Open the case and select [[Review gynecologic report]]."
       ]
     },
     {
@@ -30,14 +44,23 @@
     }
   ],
   "good_to_know": [
-    "A case appears once even if it has several direct preparations, cell blocks or slides.",
+    "Each case appears once, including cases with several preparations, cell blocks or slides.",
     "A case stays in the queue while an active preparation needs screening, even if checks or other work are still pending. Open the case to see what is blocking it.",
-    "Gynecologic cytology uses the case’s Gynecologic history and Slides. This queue is for non-gynecologic cases only. Earlier non-gynecologic cases keep their original workflow.",
+    "Gynecologic cases without a current screening can appear before the first slide is recorded. Open the case to check the blocker.",
     "The queue updates whenever you open or reload it. A voided screening or a change to material or record details can bring a case back."
   ],
   "sections": [
     {
-      "title": "Cases in the queue",
+      "title": "Screening queues",
+      "items": [
+        {"label": "Non-gynecologic", "description": "Cytotechnologists and Administrators see open cases with at least one active preparation that lacks current screening. Cases with blocked preparations still count. Each case counts once, with the oldest by receipt time."},
+        {"label": "Gynecologic", "description": "Cytotechnologists and Administrators see open cases on this workflow without a current screening, including blocked cases. Each case counts once, with the oldest by receipt time."},
+        {"label": "Awaiting confirmation", "description": "Direct Pathologists with both explicit capabilities Can sign out cases and Can supervise cytology see open cases with current screening that requires confirmation, including cases needing assignment or reassignment. Each case counts once, with the oldest by the current screening time. If this is your only permitted queue, Screening opens it directly."},
+        {"label": "My pending releases", "description": "Direct Cytotechnologists see unsigned cases with their own current screening eligible for direct release. Each case appears once. This tab has no dashboard figure. An Administrator can use this queue if they also directly hold the Cytotechnologist role."}
+      ]
+    },
+    {
+      "title": "Cases in the non-gynecologic queue",
       "paragraphs": [
         "The queue includes open cases on the non-gynecologic cytology workflow with at least one active preparation that lacks a current screening. Each direct slide is one preparation. A cell block is one preparation even if it has several slides.",
         "A case with no active preparation does not appear. Rejected parts, withdrawn blocks, rejected slides and slides set aside unstained do not add active preparations. A replacement direct slide is a new preparation and appears as soon as it is recorded. A cell block can need screening again when its set of reviewed slides changes.",
@@ -57,7 +80,7 @@
         },
         {
           "label": "Priority order",
-          "description": "Ahead of the default priority shows only cases whose priority comes before the laboratory's default. If no priority is marked as default, this choice finds no cases. The ahead count on the Cytotechnologist dashboard opens this filter. Any priority order applies no restriction."
+          "description": "Ahead of the default priority shows only cases whose priority comes before the laboratory's default. If no priority is marked as default, this choice finds no cases. The ahead counts in Queue definitions open the corresponding tab with this filter. Any priority order applies no restriction."
         },
         {
           "label": "Apply",
@@ -65,11 +88,11 @@
         },
         {
           "label": "Clear all",
-          "description": "Removes the search text and every filter. The Clear filters link in an empty result or filter error does the same. On a phone, open Filter and sort to clear filters or to reach the sort controls."
+          "description": "Removes the search text and filters and keeps you in the current queue. The Clear filters link in an empty result or filter error does the same. On a phone, open Filter and sort to clear filters or to reach the sort controls."
         },
         {
           "label": "Queue messages",
-          "description": "Nothing to screen means the full queue is empty. No matching cases means the current search or filters found none. These filters cannot be applied means a highlighted filter needs correction before any rows can appear."
+          "description": "An empty tab says Nothing to screen, Nothing to confirm or No pending releases as appropriate. No matching cases means current filters found none. These filters cannot be applied means a highlighted filter needs correction."
         }
       ]
     },
@@ -78,7 +101,7 @@
       "items": [
         {
           "label": "Case number",
-          "description": "Opens the case's Cytology page, where you can see its preparations and what is ready to screen. Demonstration cases are marked beside the number. Sorting by case number uses the prefix, year and issue sequence."
+          "description": "Opens Cytology for a non-gynecologic case and Gynecologic screening for the other queues. Demonstration cases are marked beside the number. Sorting by number uses the prefix, year and issue sequence."
         },
         {
           "label": "Priority",
@@ -88,10 +111,12 @@
           "label": "Received",
           "description": "The case's recorded receipt date and time in the laboratory's time zone. Sort this column to see the oldest or most recent cases first."
         },
+        {"label": "Screened", "description": "The current screening entry's date and time in laboratory time. Appears in Awaiting confirmation and My pending releases and can be sorted."},
         {
           "label": "Columns",
           "description": "Changes the visibility and order of columns for your account. Case number always stays visible."
         },
+        {"label": "Demonstration cases", "description": "In a fresh demonstration, the case with submitter reference DEMO-REQ-006 awaits its first slide in Gynecologic. DEMO-REQ-021 awaits pathologist confirmation and DEMO-REQ-022 is available to the demonstration cytotechnologist in My pending releases. Use Cases to look up the submitter reference, then use the case number here."},
         {
           "label": "Rows per page",
           "description": "Choose 25, 50 or 100. Page links browse the matching cases. The queue remembers your sort and page size."
@@ -100,6 +125,10 @@
     }
   ],
   "sources": [
+    "cytology/primary.py",
+    "cytology/tests/test_primary_pages.py",
+    "cases/seed.py",
+    "core/management/commands/seed_demo.py",
     "cytology/urls.py",
     "cytology/queues.py",
     "cytology/dashboard.py",

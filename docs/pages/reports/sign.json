@@ -102,7 +102,7 @@
       "title": "Who can sign, and when",
       "items": [
         {"label": "The signer", "description": "The case's pathologist: the assignment's current pathologist, who holds the Pathologist role itself and the capability Can sign out cases. No role implies the capability, the Administrator role included. A pathologist who will not sign has the case reassigned to the one who does."},
-        {"label": "The case", "description": "Exactly Ready for review, with a diagnosis in force for each remaining part, all requisition holds resolved, and no report version yet. Any other status is refused, a cancelled case included. A case signed out already shows its report instead. Sign-out and report issue are unavailable on the gynecologic cytology workflow. Earlier gynecologic cases keep their original sign-out rules."},
+        {"label": "The case", "description": "Exactly Ready for review, with a diagnosis in force for each remaining part, all requisition holds resolved, and no report version yet. Any other status is refused, a cancelled case included. A case signed out already shows its report instead. Use Review gynecologic report from Gynecologic screening to issue a report on the dedicated gynecologic workflow. Earlier gynecologic cases keep their original sign-out rules."},
         {"label": "Who can open the page", "description": "Staff whose role reads diagnosis drafts (pathologists, pathologists' assistants and supervisors) may open the page; others are refused. Only the case's pathologist with the capability can sign."},
         {"label": "Afterwards", "description": "The case's pages list the version. A signed case leaves the open Worklist and Unassigned cases. Its diagnosis drafts and assignment stop changing. A pathologist with Can sign out cases can add information or correct a printed detail from an unreplaced version's page."},
         {"label": "Scripts the report prints", "description": "The report prints Latin with its accented letters and extensions, Greek and Cyrillic, with the digits, punctuation, symbols and accents that go with them: only characters proven to print as themselves. A letter typed in parts (a letter and a separate accent) prints when the parts form a single character that the report prints, such as é or ệ. When they form none, or one it does not print (b with a dot above forms ḃ, which is not on its list), signing is refused and the message names the field. On their own, these accents print: ^ ˘ ˙ ˛ ˍ and the Greek ΄ ΅ ͺ ᾽ ᾿ ῀ ῁ ῍ ῎ ῏ ῝ ῞ ῟ ῭ ῾; any other accent typed on its own, such as ` ´ ¨ ˆ ˇ or a combining accent, is refused. Signing is also refused, naming the field, when a field holds another script, such as Chinese, Japanese, Korean, Arabic or Hebrew, an emoji, or an invisible mark pasted from another program (a zero-width space or a soft hyphen). No-break, thin and other special spaces print as spaces. Correct the value if it is mistyped; if it is written correctly, its script or symbol is not supported yet and the case cannot be signed out until it is."}
@@ -110,6 +110,7 @@
     }
   ],
   "sources": [
+    "reports/gynecology_release.py",
     "reports/urls.py",
     "reports/views.py",
     "reports/forms.py",

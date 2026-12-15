@@ -51,7 +51,7 @@
     {
       "title": "Case details",
       "items": [
-        {"label": "Case number and status", "description": "The heading is the laboratory's case number. Received means the laboratory has recorded the case. In progress covers later work before sign-out. On hold marks an unresolved requisition hold on the case or at least one specimen part. Signed out means the pathologist has issued the report. Demonstration marks invented records."},
+        {"label": "Case number and status", "description": "The heading is the laboratory's case number. Received means the laboratory has recorded the case. In progress covers later work before sign-out. On hold marks an unresolved requisition hold on the case or at least one specimen part. Signed out means the laboratory has issued the signed report. Demonstration marks invented records."},
         {"label": "Requisition hold", "description": "Lists the laboratory's reason labels as recorded when each outstanding hold began. Contact the laboratory about the case. When the laboratory resolves all holds, this notice disappears on your next visit."},
         {"label": "Patient name", "description": "The patient's current family and given names, or Name not recorded if the laboratory has no name on file. Viewing a name leaves a record of access to that patient."},
         {"label": "Your reference", "description": "The reference your organization gave on the request, or Not recorded. You see this field only when your account can open the order."},
@@ -74,10 +74,11 @@
         {"label": "Added findings still apply", "description": "Within the available versions, the addendum or its amended replacement still supplies its own added findings. Use these findings with the current shared report."},
         {"label": "Withdrawal explanation", "description": "This available version carries the signed explanation of a send-out withdrawal. Read the PDF for that wording. Follow an available replacement for any newer correction."},
         {"label": "Current for its findings", "description": "Appears on earlier versions when the available versions include no amendment. The table describes only the signed versions available to you."},
+        {"label": "Gynecologic screening in the PDF", "description": "A signed gynecologic report shows the case interpretation, adequacy by part, who screened it, and who signed the original release. A cytotechnologist can sign an eligible direct release. When confirmation is required, a pathologist signs. The PDF leaves out private gynecologic requisition answers and screening reasons."},
         {"label": "Signed by", "description": "The signer as named when that version was signed. A later change to that person's account leaves the signature unchanged."},
-        {"label": "Signed", "description": "When the pathologist signed, with the laboratory's offset from UTC at signing, as printed in the report."},
+        {"label": "Signed", "description": "When the signer released this version, with the laboratory's offset from UTC at signing, as printed in the report."},
         {"label": "Download PDF", "description": "Downloads the stored file for this version under its version number. It contains patient information and identifies the ordering organization, including the ordering site and clinician when recorded. If the file is missing or fails the size or checksum check, you receive no PDF. Contact the laboratory using the details on Home."},
-        {"label": "No signed report yet", "description": "No download is available until the pathologist signs. Reopen the case to see newly issued reports. Drafts, internal notes and laboratory files stay private."}
+        {"label": "No signed report yet", "description": "No download is available until the report is signed. Reopen the case to see newly issued reports. Drafts, internal notes and laboratory files stay private."}
       ]
     },
     {
@@ -92,6 +93,8 @@
     }
   ],
   "sources": [
+    "reports/templates/reports/_gynecology.html",
+    "reports/gynecology_release.py",
     "clients/portal_urls.py", "clients/portal.py", "clients/portal_case_views.py", "clients/portal_cases.py",
     "clients/templates/clients/portal/case.html", "templates/layouts/portal.html", "cases/status.py",
     "reports/stage.py", "reports/models.py", "reports/selectors.py", "reports/content.py",

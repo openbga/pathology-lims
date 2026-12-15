@@ -16,7 +16,7 @@
     {
       "title": "Save changes to the printed report",
       "steps": [
-        "Enter each replacement in full. For [[Cytology adequacy]], match the part letter. Leave a field blank to keep the signed value.",
+        "Enter each replacement in full. For [[Cytology adequacy]], match the part letter. For [[Gynecologic findings]], pick a replacement or [[Leave unchanged]].",
         "For [[Marker results]], match the output in parentheses. For a long list, choose an [[Output group]] and select [[Show outputs]]. Save marker edits before switching groups.",
         "To remove an optional detail, leave its field blank and select the matching Clear box.",
         "Select [[Save changes]]. You can return to your draft from [[Amend report]] on the same version."
@@ -97,8 +97,12 @@
     {
       "title": "Details you can correct",
       "items": [
-        {"label": "Diagnosis and Comment", "description": "Replace the diagnosis or optional comment for the exact group of part letters shown, up to 4,000 characters each. The group stays together. Leave out patient names and identifiers."},
+        {"label": "Diagnosis and Comment", "description": "Replace the diagnosis or optional comment for the exact group of part letters shown, up to 4,000 characters each. For a gynecologic screening report, use Gynecologic findings for these results. The group stays together. Leave out patient names and identifiers."},
         {"label": "Site", "description": "Replace the printed site of the named part. Use one line of up to 200 characters. Leave out patient names and identifiers."},
+        {"label": "Gynecologic findings", "description": "Appears when the Source report contains Gynecologic screening and you have the explicit Can supervise cytology capability in addition to ordinary amendment authority. You need it while editing, reviewing and signing any draft correcting these findings. If the capability ends, the saved draft and its version action are hidden until it is restored."},
+        {"label": "Interpretation and Adequacy (part letter)", "description": "Select an active laboratory choice to replace the interpretation for all remaining parts or the adequacy for the named part. Leave unchanged keeps the signed selection. The original screening and original release stay as signed."},
+        {"label": "Gynecologic choices changed", "description": "If a saved selection is no longer current, choose a current result or Leave unchanged for each named finding, then save and review again."},
+        {"label": "Changed fields and correction attribution", "description": "Check the replacement wording and the required reason before signing. The new report identifies who corrected each finding, in which version and when. Later issues from it carry the updated findings and attribution."},
         {"label": "Cytology adequacy", "description": "Appears when the Source report contains Cytology preparations. Each Adequacy field names one part, such as Adequacy (A). Enter the complete replacement in up to 2,000 characters across one or more lines. Leave out patient names and identifiers. A blank keeps the signed assessment. You cannot clear it. Rejected parts have no adequacy field."},
         {"label": "Corrected adequacy", "description": "Check each replacement under Changed fields before signing. The amended report shows the version, your name and signing time beside each corrected assessment. Later issues carry it forward. The original review, preparation list and screening records stay unchanged."},
         {"label": "Collection date", "description": "Use YYYY-MM-DD. Collection cannot be after receipt. A changed date leaves the age at collection as signed, even across a birthday."},
@@ -155,6 +159,7 @@
     }
   ],
   "sources": [
+    "reports/tests/test_gynecology_amendments.py",
     "reports/urls.py",
     "reports/amendment_views.py",
     "reports/amendment_forms.py",

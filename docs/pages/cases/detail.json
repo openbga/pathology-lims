@@ -28,7 +28,8 @@
       "steps": [
         "Select [[Correct details]] to fix the requisition or receipt, or [[Correct part A]] under a part (the letter is the part's). Select [[Cancel case]] if the case should not go on.",
         "A supervisor selects [[More]], then [[Move to another patient]], when the case is on the wrong patient.",
-        "To correct gynecologic answers or an editable preparation, select [[Correct gynecologic history]]. Give a reason without the patient’s name or identifiers."
+        "To correct gynecologic answers or an editable preparation, select [[Correct gynecologic history]]. Give a reason without the patient’s name or identifiers.",
+        "Select [[Gynecologic screening]] when shown to review the parts, slides and screening work."
       ]
     },
     {
@@ -136,6 +137,7 @@
         "Every staff role can read this panel on a case accessioned into gynecologic cytology. It contains clinical details. Access is recorded when you open the staff case. Earlier gynecologic cases keep their original workflow."
       ],
       "items": [
+        {"label": "Gynecologic screening", "description": "Opens the current screening and its history for Cytotechnologists, Pathologists, Pathologists' assistants, Laboratory supervisors and Administrators who can open the case. Eligible users record screening or open the report review there. The screening record is read-only after sign-out or cancellation."},
         {"label": "Current entry", "description": "Shows the answers from the latest entry. Recorded by and Recorded at identify its recorder and time. A correction also shows Reason for the correction. No gynecologic history recorded means the case has no entry yet."},
         {"label": "Last menstrual period, Prior abnormal reports, Prior treatment, Prior biopsy and Requested adjunct tests", "description": "Read-only requisition answers as recorded. Unanswered means the field was left blank. A supplied negative stays as entered. The adjunct request is text and does not create an order."},
         {"label": "Other history fields", "description": "Each additional field displays the recorded label and answer or Unanswered."},
@@ -153,7 +155,7 @@
         },
         {
           "label": "Slides and Staining and checking",
-          "description": "Both bench pages open from accession for the gynecologic cytology workflow. Use Slides for part preparations and direct slide records. Staining and checking opens the associated bench work. The case starts Accessioned and is In histology while an active direct slide remains on a remaining part, including after checking. Assignment remains available. Screening, diagnosis and report release are unavailable for this workflow."
+          "description": "Both bench pages open from accession for the gynecologic cytology workflow. Use Slides for part preparations and direct slide records. Staining and checking opens the associated bench work. The case starts Accessioned and is In histology while an active direct slide remains on a remaining part, including after checking. Assignment remains available while the case is open. Use Gynecologic screening for primary screening and the dedicated report review."
         },
         {
           "label": "Call log",
@@ -257,6 +259,8 @@
     }
   ],
   "sources": [
+    "cytology/primary_views.py",
+    "cytology/tests/test_primary_pages.py",
     "signout/apps.py",
     "signout/templates/signout/_cancelled_markers.html",
     "cases/urls.py",

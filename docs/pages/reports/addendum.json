@@ -64,6 +64,7 @@
         {"label": "Version on the order", "description": "If the version on the order was replaced, this link opens that earlier version. Supplements identifies its current replacement. Check both before reviewing the wording."},
         {"label": "Target signed by and Target signed", "description": "The signer and recorded signing time of the version you chose, shown when it differs from the source."},
         {"label": "Source report", "description": "The original report until the first amendment, then the most recent amended report. The addendum copies its shared findings even if you supplement an earlier addendum. A separate link appears when the two differ. Reading signed content or a PDF requires Can view patient information and any required confirmation."},
+        {"label": "Gynecologic screening", "description": "When present in the Source report, the new issue carries the signed interpretation, adequacy by part, checked slides, original screening and original release, including any signed corrections and their attribution. Use Amend report with Can supervise cytology to correct a gynecologic finding."},
         {"label": "Cytology preparations", "description": "When present in the Source report, the new issue retains the listed preparations, original review and each part's signed adequacy, including any corrections and who signed them. Screening notes stay with staff. Use Amend report to correct an assessment."},
         {"label": "Source signed by and Source signed", "description": "The signer and recorded signing time of the report that supplies the shared findings."},
         {"label": "Replaced", "description": "The selected report has a replacement. You cannot add an addendum here. For a linked order, follow the link under Further work to prepare the addendum for the current replacement. A new review is required."},
@@ -129,6 +130,8 @@
     }
   ],
   "sources": [
+    "reports/gynecology.py",
+    "reports/tests/test_gynecology_document.py",
     "reports/urls.py",
     "reports/addendum_views.py",
     "reports/selectors.py",

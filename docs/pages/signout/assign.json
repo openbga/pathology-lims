@@ -52,7 +52,7 @@
     {
       "title": "Refusals",
       "items": [
-        {"label": "Past review", "description": "Assignment is available in Ready for review, Further work and stages before review. Opening the form for a signed or cancelled case returns you to the case with a note. Assignment remains available on open cases on the gynecologic cytology workflow. Assigning a pathologist does not enable diagnosis or sign-out for this workflow."},
+        {"label": "Past review", "description": "Assignment is available in Ready for review, Further work and stages before review. Opening the form for a signed or cancelled case returns you to the case with a note. Assignment remains available on open cases on the gynecologic cytology workflow. An assigned pathologist can confirm another person's screening from Gynecologic screening when the case requires confirmation and the pathologist holds both explicit capabilities Can sign out cases and Can supervise cytology."},
         {"label": "No reason", "description": "Reassigning without a reason is refused (Give the reason for reassigning the case)."},
         {"label": "Reason not needed", "description": "A reason on a case with no pathologist is refused."},
         {"label": "Not a pathologist", "description": "The chosen account must be active and hold the Pathologist role now. A refusal names the person only when they still hold the Pathologist role (an inactive account is named as inactive) or have been the pathologist of a case before; anyone else, a value that is not an account included, gets the same general refusal, Choose an active account that holds the Pathologist role. What you typed in the reason is kept either way."},
@@ -64,6 +64,8 @@
     }
   ],
   "sources": [
+    "cytology/primary_views.py",
+    "reports/gynecology_release.py",
     "signout/urls.py",
     "signout/views.py",
     "signout/services.py",

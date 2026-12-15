@@ -55,7 +55,7 @@
         },
         {
           "label": "Capabilities granted",
-          "description": "The capability names the group grants (Can view patient information), or a dash when it grants none. Members still need active staff accounts to hold a capability. Not sortable."
+          "description": "The capability names the group grants such as Can view patient information or Can supervise cytology. A dash indicates the group grants no capabilities. Members still need active staff accounts to hold a capability. Not sortable."
         },
         {
           "label": "Search",
