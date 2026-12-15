@@ -2,7 +2,7 @@
 
 import pytest
 from django.urls import reverse
-from helpers import field, native_select
+from helpers import check_direct_form_dialog, field, native_select
 from playwright.sync_api import expect
 from test_phone_layout import PHONES, check
 
@@ -11,6 +11,8 @@ from cytology.models import GynecologyScreen
 from histology.models import Slide
 
 pytestmark = pytest.mark.django_db(transaction=True)
+
+GYNECOLOGY_SLIDE_DIALOGS = {"histology:gynecology-slide"}
 
 
 def phone_layout(page, view, area):
@@ -32,6 +34,12 @@ def test_record_slide_from_the_seeded_part(page, view, sign_in_as):
     assert not Slide.objects.filter(part__case=case).exists()
     sign_in_as("cytotechnologist")
     expect(page.locator("html")).to_have_attribute("data-bs-theme", view.theme)
+    check_direct_form_dialog(
+        page,
+        reverse("histology:gynecology-slide", args=[case.pk, case.parts.get(designator="A").pk]),
+        title="Record slide",
+        destination=reverse("histology:slides", args=[case.pk]),
+    )
     page.goto(reverse("cases:detail", args=[case.pk]))
     main = page.get_by_role("main")
     main.get_by_role("link", name="Slides", exact=True).click()
