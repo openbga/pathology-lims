@@ -177,8 +177,8 @@ def save_policy(*, actor, maximum, review_months, expected_revision, reason=""):
 def assess_limit(*, actor, user_id, limit, assessed_on, expected_revision, reason=""):
     actor, user = _actors(actor, user_id)
     require_staff(actor)
+    require_capability(actor, SUPERVISE_CYTOLOGY_CAPABILITY)
     if user is None:
-        require_capability(actor, SUPERVISE_CYTOLOGY_CAPABILITY)
         raise ValidationError("Choose an active screener.")
     policy = _lock(actor.pk, user_id)
     require_capability(actor, SUPERVISE_CYTOLOGY_CAPABILITY)

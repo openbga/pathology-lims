@@ -190,6 +190,7 @@ CREATE FUNCTION cytology_workload_valid() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
     person bigint;
     policy cytology_workloadpolicy;
+    initial_zone text;
     prior record;
     today date;
     entered date;
@@ -201,7 +202,15 @@ BEGIN
     PERFORM cytology_hold_workload(NEW.recorded_by_id, person);
     PERFORM cytology_workload_clock(person, statement_timestamp());
     SELECT * INTO policy FROM cytology_workloadpolicy ORDER BY sequence DESC LIMIT 1;
-    IF NEW.zone = '' OR NEW.zone <> policy.zone THEN
+    -- A declaration may precede setup. Serialize competing first entries
+    -- until a single zone is on file, even for two different accounts.
+    IF policy.id IS NULL THEN
+        IF TG_TABLE_NAME = 'cytology_workloadday' AND NOT EXISTS (SELECT FROM cytology_workloadday) THEN
+            PERFORM pg_advisory_xact_lock(19626, 1);
+        END IF;
+        SELECT zone INTO initial_zone FROM cytology_workloadday ORDER BY id LIMIT 1;
+    END IF;
+    IF NEW.zone = '' OR NEW.zone <> coalesce(policy.zone, initial_zone) THEN
         RAISE EXCEPTION 'Reconcile the laboratory time zone before recording workload.'
             USING ERRCODE = 'check_violation', CONSTRAINT = 'cytology_workload_zone';
     END IF;
@@ -212,12 +221,8 @@ BEGIN
         IF NOT catalog_gynecology_member(NEW.recorded_by_id, ARRAY['admin'])
            OR NEW.maximum < 1 OR NEW.review_months < 1
            OR (NEW.maximum, NEW.review_months) = (policy.maximum, policy.review_months) THEN
-            RAISE EXCEPTION 'An administrator must set or change both positive workload settings.'
+            RAISE EXCEPTION 'An administrator must set positive workload values and change at least one.'
                 USING ERRCODE = 'check_violation', CONSTRAINT = TG_NAME;
-        END IF;
-        IF policy.id IS NULL AND EXISTS (SELECT FROM cytology_workloadday WHERE zone <> NEW.zone) THEN
-            RAISE EXCEPTION 'Reconcile the time zone of earlier daily declarations.'
-                USING ERRCODE = 'check_violation', CONSTRAINT = 'cytology_workload_zone';
         END IF;
     ELSE
         IF NOT catalog_gynecology_member(person, ARRAY['cytotechnologist','admin']) THEN
@@ -252,7 +257,7 @@ BEGIN
         ELSE
             SELECT * INTO prior FROM cytology_workloadday
                 WHERE user_id = person AND day = entered ORDER BY sequence DESC LIMIT 1;
-            IF NEW.recorded_by_id <> person OR NEW.zone <> prior.zone
+            IF NEW.recorded_by_id <> person
                OR scale(NEW.hours) > 2 OR NEW.hours NOT BETWEEN 0 AND floor(duration / 36) / 100
                OR (NEW.note <> '' AND normalize(NEW.note, NFKC) !~ '\S')
                OR (prior.id IS NULL AND NEW.hours IS NULL AND NEW.note = '')
