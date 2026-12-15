@@ -65,6 +65,9 @@ def hold_choices(ids, *, compatible=False):
 
 def _values(data):
     services._typed(GynecologyChoice, data)
+    status = data.get("is_unsatisfactory")
+    if status is not None and not isinstance(status, bool):
+        raise ValidationError({"is_unsatisfactory": "Choose Unclassified, Yes or No."})
     if "wording" in data:
         data["wording"] = unicodedata.normalize("NFC", data["wording"].strip())
         try:
@@ -89,6 +92,7 @@ def create_choice(
     is_negative=False,
     allow_release=False,
     requires_correlation=False,
+    is_unsatisfactory=None,
     reason="",
 ):
     actor = services._held_keeper(actor)
@@ -101,6 +105,7 @@ def create_choice(
             "is_negative": is_negative,
             "allow_release": allow_release,
             "requires_correlation": requires_correlation,
+            "is_unsatisfactory": is_unsatisfactory,
         }
     )
     return services._create(GynecologyChoice, actor, values, reason)

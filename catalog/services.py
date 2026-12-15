@@ -77,6 +77,7 @@ FIELDS = {
         "is_negative",
         "allow_release",
         "requires_correlation",
+        "is_unsatisfactory",
     ),
     MarkerChoice: ("name", "position", "is_active"),
     MarkerPanel: ("name", "is_active"),
@@ -313,6 +314,7 @@ def _record_change(actor, obj, reason, *, before=None, members=None):
                 is_negative=obj.is_negative,
                 allow_release=obj.allow_release,
                 requires_correlation=obj.requires_correlation,
+                is_unsatisfactory=obj.is_unsatisfactory,
                 **fields,
             )
         elif isinstance(obj, MarkerChoice):

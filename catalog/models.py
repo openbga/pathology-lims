@@ -554,6 +554,7 @@ class _GynecologyChoiceFields(models.Model):
     requires_correlation = models.BooleanField(
         "High-grade or malignant", default=False, db_default=False
     )
+    is_unsatisfactory = models.BooleanField("Unsatisfactory", null=True, blank=True)
 
     class Meta:
         abstract = True
@@ -607,6 +608,21 @@ class GynecologyChoice(_GynecologyChoiceFields):
                 violation_error_message=(
                     "Only an interpretation without Negative or Allow cytotechnologist release "
                     "can be marked high-grade or malignant."
+                ),
+            ),
+            models.CheckConstraint(
+                condition=Q(is_unsatisfactory__isnull=True) | Q(kind=GynecologyKind.INTERPRETATION),
+                name="gynecology_choice_unsatisfactory_kind",
+                violation_error_message="Leave Unsatisfactory set to Unclassified for adequacy.",
+            ),
+            models.CheckConstraint(
+                condition=Q(is_unsatisfactory__isnull=True)
+                | Q(is_unsatisfactory=False)
+                | Q(is_negative=False, allow_release=False, requires_correlation=False),
+                name="gynecology_choice_unsatisfactory_flags",
+                violation_error_message=(
+                    "To choose Yes for Unsatisfactory, clear Negative, Allow cytotechnologist "
+                    "release and High-grade or malignant."
                 ),
             ),
         ]
