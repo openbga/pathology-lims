@@ -39,6 +39,7 @@ from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import limit_text, menu_reading
 from core.lists import list_response
 from core.models import AccessKind, AuditEvent, Lab
+from intraoperative.selectors import frozen_block_ids
 from labels.permissions import can_print
 from referrals.guards import RETURN_FIRST
 from requisitions.selectors import part_statuses
@@ -222,6 +223,9 @@ def case_grossing(request, pk):
             "case": facts,
             "rows": rows,
             "cytology": facts.cytology_workflow,
+            "frozen_blocks": frozen_block_ids(reader, pk)
+            if blocks and facts.intraoperative_count
+            else (),
             "to_gross": sum(not statuses[p.pk].grossed for p in remaining),
             "remaining_parts": len(remaining),
             "holding": any(row.holding for row in statuses.values()),

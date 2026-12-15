@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block form_surface_attributes %}{{ block.super }} data-vr-forget-content data-vr-forget-text="Consultation history hidden after leaving this page. Reopen it from the case."{% endblock %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{{ case.number }}</li>
+  {% if case.is_demonstration %}<li>Demonstration record</li>{% endif %}
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}
+  {% if case.can_log and not case.cancelled_at %}<a class="btn btn-outline-secondary" href="{% url 'reports:call_log' case.pk %}">Call log</a>{% endif %}
+  {% if case.can_receive %}<a class="btn btn-primary" href="{% url 'intraoperative:receive' case.pk %}">Record consultation receipt</a>{% endif %}
+{% endblock %}
+{% block content %}
+{% if case.cancelled_at %}
+  {% notice tone="neutral" label="Case cancelled" %}Consultation history is read-only.{% endnotice %}
+{% elif case.issued %}
+  {% notice tone="success" label="Signed out" %}Consultation history is read-only. See the case for the issued report and any amendments.{% endnotice %}
+{% endif %}
+{% if not entries %}
+  {% panel title="Consultation history" %}<p>No intraoperative consultations recorded.</p>{% endpanel %}
+{% endif %}
+{% for entry in entries %}
+  {% with key=entry.pk|stringformat:"s" number=entry.number|stringformat:"s" %}
+  {% with anchor="consultation-"|add:key title="Consultation "|add:number|add:" · Part "|add:entry.designator %}
+  {% panel title=title id=anchor class="mb-3" %}
+    {% status label=entry.status tone=entry.tone plain=True %}
+    {% if entry.earlier_scope and not entry.receipt.voided %}
+      {% notice tone="warning" label="Earlier case context" %}This receipt belongs to an earlier patient or order context. An authorized recorder can void it with a reason.{% endnotice %}
+    {% endif %}
+    <dl class="vr-facts">
+      {% include "intraoperative/_receipt.html" with receipt=entry.receipt only %}
+      {% if entry.result and not entry.receipt.voided %}
+        {% include "intraoperative/_result.html" with result=entry.result only %}
+      {% endif %}
+      {% if entry.correlation and not entry.receipt.voided %}
+        {% include "intraoperative/_correlation.html" with correlation=entry.correlation only %}
+      {% endif %}
+      {% if entry.rejected %}{% fact label="Part status" value="Rejected" %}{% endif %}
+    </dl>
+    {% if entry.can_void or entry.can_correct or entry.can_result or entry.can_correlate %}
+      <div class="d-flex flex-wrap gap-2">
+        {% if entry.can_correct %}<a class="btn btn-outline-secondary" href="{% url 'intraoperative:correct' case.pk entry.pk %}">Correct consultation receipt<span class="visually-hidden"> for consultation {{ entry.number }}</span></a>{% endif %}
+        {% if entry.can_result %}<a class="btn {% if entry.result %}btn-outline-secondary{% else %}btn-primary{% endif %}" href="{% url 'intraoperative:result' case.pk entry.pk %}">{% if entry.result %}Correct preliminary result{% else %}Record preliminary result{% endif %}<span class="visually-hidden"> for consultation {{ entry.number }}</span></a>{% endif %}
+        {% if entry.can_correlate %}<a class="btn btn-primary" href="{% url 'intraoperative:correlate' case.pk entry.pk %}">{% if entry.correlation %}Review correlation again{% else %}Record correlation{% endif %}<span class="visually-hidden"> for consultation {{ entry.number }}</span></a>{% endif %}
+        {% if entry.can_void %}<a class="btn btn-outline-danger" href="{% url 'intraoperative:void' case.pk entry.pk %}">Void consultation<span class="visually-hidden"> {{ entry.number }}</span></a>{% endif %}
+      </div>
+    {% endif %}
+    {% if case.can_review and entry.result and not entry.can_correlate and not entry.current and not entry.receipt.voided and case.open and not entry.earlier_scope %}
+      <p>Check the current receipt, communication and material, and review the diagnosis on the <a href="{% url 'signout:case' case.pk %}">case review page</a>.</p>
+    {% endif %}
+  {% endpanel %}
+  {% if entry.has_history %}
+    {% panel title="Revisions of consultation "|add:number collapsible=True class="mb-3" %}
+      {% history_panel events=entry.revisions embedded=True %}
+        {% for row in entry.revisions %}{% history_item title=row.title extra="intraoperative/_revisions.html" %}{% endfor %}
+      {% endhistory_panel %}
+    {% endpanel %}
+  {% endif %}
+  {% endwith %}
+  {% endwith %}
+{% endfor %}
+{% endblock %}

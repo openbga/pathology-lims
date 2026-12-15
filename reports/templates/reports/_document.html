@@ -1,7 +1,7 @@
 {% comment %}
 A report's content on a page: any amendment, the report's facts, any addendum with its own signature, the
-diagnoses, marker results, microscopic descriptions, cytology preparations, gross descriptions, dispositions,
-the clinical history and any call log. Parameters (include ... with ... only):
+diagnoses, intraoperative consultations, marker results, microscopic descriptions, cytology preparations,
+gross descriptions, dispositions, the clinical history and any call log. Parameters (include ... with ... only):
   doc        reports.render.presentation of the content
   revealed   truthy when the content holds the patient's names, identifier value and age (a
              signed version's frozen content, for a reader of it); otherwise they are withheld
@@ -102,7 +102,7 @@ the clinical history and any call log. Parameters (include ... with ... only):
   {% endfor %}
 {% endpanel %}{% endif %}
 {% if doc.call_log.placement == "after_diagnoses" %}{% include "reports/_call_log.html" with call_log=doc.call_log only %}{% endif %}
-{% if doc.markers %}{% include "reports/_marker_results.html" with title="Marker results" markers=doc.markers only %}{% endif %}
+{% if doc.intraoperative %}{% include "reports/_intraoperative.html" with rows=doc.intraoperative only %}{% endif %}{% if doc.markers %}{% include "reports/_marker_results.html" with title="Marker results" markers=doc.markers only %}{% endif %}
 {% if doc.microscopic %}{% panel title="Microscopic description" heading_id="report-microscopic-heading" %}
   {% for entry in doc.microscopic %}
   {% panel_section rule=forloop.counter0 %}<h3 class="vr-verbatim">{{ entry.heading }}</h3><p class="mb-0">{{ entry.microscopic|linebreaksbr }}</p>{% endpanel_section %}

@@ -78,6 +78,7 @@ class Reading:
     months: list[Month]
     days: int | None
     sealed: bool
+    minutes: int | None = None
 
     def during(self, field):
         return between(field, self.months[-1].start, self.months[0].end)
@@ -90,7 +91,13 @@ def reading(reader, now):
     sealed = lab is not None and demo.is_sealed(lab)
     if not sealed:
         cases = cases.filter(is_demonstration=False)
-    return Reading(cases, months(now), getattr(lab, "case_delay_days", None), sealed)
+    return Reading(
+        cases,
+        months(now),
+        getattr(lab, "case_delay_days", None),
+        sealed,
+        getattr(lab, "intraoperative_report_minutes", None),
+    )
 
 
 def _rate(count, total, scale):

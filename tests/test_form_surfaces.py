@@ -65,6 +65,7 @@ def test_every_registered_form_resolves_and_matches_browser_pattern(view_name, s
         "/cases/deficiencies/",
         "/cases/deficiencies/holds/",
         "/cases/oral-requests/",
+        "/cases/17/intraoperative/",
         "/lab/profile/logo/remove/",
         "/lab/profile/certificates/17/remove/",
         "/lab/record-retention/",
@@ -74,6 +75,11 @@ def test_every_registered_form_resolves_and_matches_browser_pattern(view_name, s
 def test_list_record_action_and_account_routes_are_excluded(path):
     assert surface_for_request(SimpleNamespace(resolver_match=resolve(path))) is None
     assert not any(re.fullmatch(entry["pattern"], path) for entry in form_route_patterns())
+
+
+def test_intraoperative_actions_open_in_form_dialogs():
+    for action in ("receive", "correct", "result", "void", "correlate"):
+        assert FORM_SURFACES[f"intraoperative:{action}"] == "lg"
 
 
 def test_metadata_is_cached_json_serializable_and_uses_js_regex_syntax():

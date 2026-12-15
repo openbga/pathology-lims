@@ -222,6 +222,7 @@ def _sign_context(request, pk):
         "preview": preview,
         "can_manage_copies": can_accession(reader),
         "call_log_url": _call_log_url(reader, pk),
+        "has_intraoperative_history": bool(facts.intraoperative_count),
         "holding": HELD in preview.blockers,
         "cytology_review": cytology_review(reader, facts),
         "consultation_review": consultation_review(request, reader, facts),

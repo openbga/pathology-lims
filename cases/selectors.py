@@ -30,10 +30,11 @@ For a caller in another app:
 from dataclasses import dataclass
 
 from django.core.exceptions import PermissionDenied
-from django.db.models import Count, F, Q
+from django.db.models import Count, F, OuterRef, Q, Subquery
 
 from accounts.roles import require_staff
 from cytology import coverage, gynecology
+from intraoperative.models import Entry
 from patients.ages import age_range
 
 from .models import Case, Part
@@ -147,6 +148,7 @@ class CaseFacts:
     cytology_workflow: bool
     gynecology_workflow: bool
     consultation_workflow: bool
+    intraoperative_count: int
     patient_pk: int
     patient_number: str
     patient_is_demonstration: bool
@@ -182,6 +184,13 @@ def case_facts(user, case_id, records=False):
     `records` (the case's own page). Reads no marked field of the patient."""
     from .models import ReceivedVia
 
+    # History includes voids. Only the current case's count is needed, never the wording.
+    entries = (
+        Entry.objects.filter(case_id=OuterRef("pk"))
+        .order_by()
+        .values("case_id")
+        .annotate(total=Count("pk"))
+    )
     row = (
         with_status(_scope(user, records).filter(pk=case_id))
         .values(
@@ -224,6 +233,7 @@ def case_facts(user, case_id, records=False):
             uses_cytology=coverage.workflow(),
             uses_gynecology=gynecology.workflow(),
             uses_consultation=Q(consultation__isnull=False),
+            intraoperative_count=Subquery(entries.values("total")),
         )
         .first()
     )
@@ -247,6 +257,7 @@ def case_facts(user, case_id, records=False):
         cytology_workflow=row["uses_cytology"],
         gynecology_workflow=row["uses_gynecology"],
         consultation_workflow=row["uses_consultation"],
+        intraoperative_count=row["intraoperative_count"] or 0,
         patient_pk=row["patient_id"],
         patient_number=row["patient__number"],
         patient_is_demonstration=row["patient__is_demonstration"],

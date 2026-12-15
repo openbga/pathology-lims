@@ -1,8 +1,11 @@
 {% extends "base.html" %}
 {% load ui %}
+{% block form_surface_attributes %}{{ block.super }}{% if intraoperative %} data-vr-forget-content data-vr-forget-text="Report preview hidden after leaving the page. Open Report preview again to read it."{% endif %}{% endblock %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block page_meta %}{% page_meta %}<li>{% status label="Draft, not signed" tone="warning" plain=True %}</li><li>{{ case.status_label }}</li>{% if case.is_demonstration %}<li>Demonstration record</li>{% endif %}{% endpage_meta %}{% endblock %}
-{% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'signout:case' case.pk %}">Back to the case</a>{% endblock %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'signout:case' case.pk %}">Back to the case</a>
+  {% if has_intraoperative_history %}<a class="btn btn-outline-secondary" href="{% url 'intraoperative:history' case.pk %}">Intraoperative consultations</a>{% endif %}
+{% endblock %}
 {% block content %}
 {% record_layout %}
 {% notice tone="warning" label="Preview" %}This preview shows the draft findings, which are not signed or sent. The pathologist reviews the report and any printed call log at sign-out.{% endnotice %}
@@ -41,6 +44,7 @@
   {% endfor %}
   {% if missing %}<p class="mb-0">Sign-out will need a diagnosis for part{{ missing|length|pluralize }} {% for part in missing %}{{ part.designator }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
 {% endpanel %}
+{% if intraoperative %}{% include "reports/_intraoperative.html" with rows=intraoperative only %}{% endif %}
 {% if case.cytology_workflow %}
 {% panel title="Cytology" flush=True %}
   {% for part in cytology.parts %}

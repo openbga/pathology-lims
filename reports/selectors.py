@@ -75,6 +75,7 @@ from further_work.links import issued_orders
 from further_work.models import Order, order_number
 from further_work.selectors import Reference
 from histology.checking import handoffs, histology_work
+from intraoperative import reporting as operative
 from requisitions.status import holds, issue_sequence
 from signout import marker_projection
 from signout.models import Assignment, DiagnosisPart, DiagnosisRevision
@@ -515,6 +516,7 @@ def _reading(user, case_id):
             "revision",
             gynecology=gynecology.workflow(),
             consultation_workflow=material.workflow(),
+            intraoperative_ready=operative.ready_for(user.pk),
         )
         .first()
     )
@@ -572,6 +574,8 @@ def _blockers(user, case, assignment, uncovered, signed_number, destinations):
         messages.append(reporting.INVALID_PARTY)
     if any(not row.valid for row in destinations):
         messages.append(copies.INVALID_COPY)
+    if not signed_number and not case["intraoperative_ready"]:
+        messages.append(operative.PENDING)
     return messages
 
 

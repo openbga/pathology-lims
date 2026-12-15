@@ -50,6 +50,7 @@ from cytology.permissions import can_review
 from cytology.primary import primary_state
 from further_work.links import pinned_revision
 from further_work.status import FURTHER_WORK
+from intraoperative.selectors import frozen_block_ids
 from referrals.guards import RETURN_FIRST
 from requisitions.selectors import part_statuses
 
@@ -267,6 +268,9 @@ def _context(request, reader, facts, blocks, slides, send_backs, **forms):
         "list_url": reverse("histology:staining"),
         "case": facts,
         "slides": slides,
+        "frozen_blocks": frozen_block_ids(reader, facts.pk)
+        if blocks and facts.intraoperative_count
+        else (),
         "holding": any(row.holding for row in statuses.values()),
         "has_rejection": any(row.rejected for row in statuses.values()),
         "send_backs": send_backs,

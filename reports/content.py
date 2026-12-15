@@ -73,6 +73,7 @@ from consultations import material, reporting
 from core.concurrency import one_reading
 from core.models import CallLogPlacement, Lab, SignOffMeaning
 from histology.models import Grossing
+from intraoperative import reporting as operative
 from jobs.locks import share_lock
 from patients.models import Patient, PatientIdentifier
 from patients.services import IDENTIFIERS_LOCK
@@ -113,11 +114,16 @@ class Sources:
         return self == other
 
 
-def _case_rows(case_id):
+def _case_rows(case_id, *extra):
     return (
         Case.objects.filter(pk=case_id)
         .values_list(
-            "patient_id", "client_id", "site_id", "ordering_clinician_id", reporting.affiliation()
+            "patient_id",
+            "client_id",
+            "site_id",
+            "ordering_clinician_id",
+            reporting.affiliation(),
+            *extra,
         )
         .first()
     )
@@ -158,7 +164,7 @@ def _hold_identifier_lock():
         cursor.execute("SELECT pg_advisory_xact_lock_shared(%s, %s)", list(IDENTIFIERS_LOCK))
 
 
-def hold_sources(case_id):
+def hold_sources(case_id, *, conversations=()):
     """Inside the sign-out's transaction, before the case lock: hold, in the lock order of case
     work, the rows outside the case tree that the content of case `case_id` names (the module
     docstring). The identifier lock is taken first and the patient's active identifiers are read
@@ -188,7 +194,7 @@ def hold_sources(case_id):
     share_lock(IdentifierScheme, found.scheme_ids)
     share_lock(Patient, [found.patient_id])
     share_lock(PatientIdentifier, found.identifier_ids)
-    copies.hold_directory(row[1:], found.copy_rows)
+    copies.hold_directory(row[1:], (*found.copy_rows, *conversations))
     share_lock(Lab, [1])
     return found
 
@@ -231,10 +237,10 @@ def directory_revisions(case_id, *, calls=None, markers=None, reader=None):
     """The revisions of every row outside the case tree that case `case_id`'s report prints from
     (the module docstring), read now: under the sign-out's locks, or in the sign page's reading.
     None for no such case."""
-    row = _case_rows(case_id)
+    row = _case_rows(case_id, operative.has_history())
     if row is None:
         return None
-    patient_id, client_id, site_id, clinician_id, affiliation_id = row
+    patient_id, client_id, site_id, clinician_id, affiliation_id, intraoperative = row
     # Every identifier the patient has, active or not, with its revision: one added and then
     # deactivated, or reactivated and deactivated again, is a change, though the active ones read
     # the same again.
@@ -264,6 +270,7 @@ def directory_revisions(case_id, *, calls=None, markers=None, reader=None):
         "copies": copies.revisions(case_id),
         **cytology.material_history(case_id),
         **({"consultation": reporting.evidence(reader, case_id)} if affiliation_id else {}),
+        **({"intraoperative": operative.evidence(case_id)} if intraoperative else {}),
     }
 
 
@@ -603,7 +610,10 @@ def build(
     screening projection instead of diagnosis drafts."""
     case = (
         Case.objects.filter(pk=case_id)
-        .annotate(consultation_workflow=material.workflow())
+        .annotate(
+            consultation_workflow=material.workflow(),
+            has_intraoperative_history=operative.has_history(),
+        )
         .only(
             "number",
             "is_demonstration",
@@ -644,6 +654,7 @@ def build(
     )
     parts, diagnoses = _parts_and_diagnoses(case.pk, gynecology)
     review = cytology.project(case.pk) if gynecology is None else None
+    consultations = operative.project(case.pk) if case.has_intraoperative_history else None
     return {
         "format": FORMAT,
         "version": _version(case.number, sequence, kind),
@@ -666,6 +677,7 @@ def build(
         **({"gynecology": gynecology} if gynecology is not None else {}),
         **({"cytology": review} if review else {}),
         **({"consultation": reporting.project(case.pk)} if case.consultation_workflow else {}),
+        **({"intraoperative": consultations} if consultations else {}),
         **({"markers": markers.markers} if markers.markers else {}),
         **({"call_log": calls.section} if calls.section else {}),
     }
@@ -742,7 +754,7 @@ def amendment(target, *, source, sequence, corrected, category, reason, changes,
 
 
 @sensitive_variables()
-def signed(body, *, signer_id, signer_name, signed_at):
+def signed(body, *, signer_id, signer_name, signed_at, signer_has_name=False):
     """The body with this version's signature, as its sign-off records it."""
     kind = body["version"]["kind"]
     signature = {
@@ -756,6 +768,8 @@ def signed(body, *, signer_id, signer_name, signed_at):
                 review = cytology.review(body["version"]["number"], signature)
                 body = {**body, key: body[key] | {"review": review}}
     if kind == VersionKind.AMENDMENT:
+        from . import intraoperative_fields
+
         # Each new correction gets its own signer. Unchanged corrections keep theirs.
         attribution = {
             "recorder": signer_name,
@@ -784,6 +798,14 @@ def signed(body, *, signer_id, signer_name, signed_at):
         if "gynecology" in body:
             body["gynecology"] = gynecologic.attribute(
                 body["gynecology"], body["amendment"]["changes"], attribution
+            )
+        if "intraoperative" in body:
+            # The signature keeps its own attribution. As for the recorded
+            # speaker, never repeat a login or email in a consultation.
+            if not signer_has_name or "@" in signer_name:
+                attribution = attribution | {"recorder": "Laboratory staff member"}
+            body["intraoperative"] = intraoperative_fields.attribute(
+                body["intraoperative"], body["amendment"]["changes"], attribution
             )
     return {**body, "signature": signature}
 

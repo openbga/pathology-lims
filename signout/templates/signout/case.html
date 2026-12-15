@@ -80,6 +80,7 @@
   {% endif %}
   {% if read_drafts %}{% include "signout/_marker_results.html" with rows=marker_rows case_id=case.pk only %}{% endif %}
   {% panel title="Specimen parts" %}
+    {% fill actions %}{% include "intraoperative/_case_actions.html" with case_id=case.pk consultation=intraoperative only %}{% endfill %}
     {% for row in work_parts %}
     {% panel_section rule=forloop.counter0 %}
       <h3>{{ row.part.label }}{% if row.rejected %} {% status label="Part rejected" tone="neutral" plain=True %}{% endif %}</h3>

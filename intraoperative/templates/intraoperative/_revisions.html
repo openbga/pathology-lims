@@ -1,0 +1,7 @@
+{% load ui %}
+<dl class="vr-facts">
+{% if row.kind_label %}{% include "intraoperative/_receipt.html" with receipt=row only %}
+{% elif row.outcome_label %}{% include "intraoperative/_correlation.html" with correlation=row only %}
+{% else %}{% include "intraoperative/_result.html" with result=row only %}
+{% endif %}
+</dl>

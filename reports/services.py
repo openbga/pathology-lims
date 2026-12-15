@@ -157,6 +157,7 @@ from core.request_logging import current_request_id
 from cytology import gynecology
 from further_work import links as further_work
 from histology.checking import handoffs, histology_work
+from intraoperative import reporting as operative
 from jobs import report_notices
 from jobs.locks import hold_group_names, share_lock
 from requisitions.status import holds, issue_sequence, rejected_parts
@@ -542,7 +543,8 @@ def _sign(actor, case_id, seen, verified):
         rejected = set(rejected_parts(case.pk))
         workflow = cytology.hold_material(case.pk)
         consultation = reporting.marked(case.pk)
-        if consultation:
+        intraoperative = operative.marked(case.pk)
+        if consultation or intraoperative:
             reporting.hold_material(case.pk)
         work = histology_work(case.pk, lock=True)
         assignment, covered = _hold_tree(case)
@@ -577,6 +579,8 @@ def _sign(actor, case_id, seen, verified):
             raise ValidationError(CHANGED, code="changed")
         if consultation and not reporting.valid_party(case.pk):
             raise ValidationError(reporting.INVALID_PARTY, code="invalid_party")
+        if intraoperative and not operative.ready(case.pk, current.pk):
+            raise ValidationError(operative.PENDING, code="intraoperative")
         try:
             calls = document.call_log_for(case.pk)
             markers = marker_projection.project(case.pk)
@@ -619,6 +623,7 @@ def _sign(actor, case_id, seen, verified):
             call_recorded_at=calls.recorded_at,
             marker_recorded_at=markers.recorded_at,
             cytology_recorded_at=cytology.recorded_at(case.pk) if workflow else None,
+            intraoperative_recorded_at=operative.recorded_at(case.pk) if intraoperative else None,
         )
 
 
@@ -633,6 +638,7 @@ def _write(
     call_recorded_at,
     marker_recorded_at=None,
     cytology_recorded_at=None,
+    intraoperative_recorded_at=None,
     gynecology_link=None,
     report=None,
     supplements_id=None,
@@ -659,6 +665,11 @@ def _write(
             "The clock precedes the latest consultation change. Nothing was signed. Try later.",
             code="clock",
         )
+    if intraoperative_recorded_at and signed_at < intraoperative_recorded_at:
+        raise ValidationError(
+            "The clock precedes the latest intraoperative consultation change. Try later.",
+            code="clock",
+        )
     if marker_recorded_at is not None and signed_at < marker_recorded_at:
         raise ValidationError(
             "The clock precedes the latest marker result change. Nothing was signed. "
@@ -676,7 +687,11 @@ def _write(
             code="clock",
         )
     content = document.signed(
-        body, signer_id=current.pk, signer_name=signer_name, signed_at=signed_at
+        body,
+        signer_id=current.pk,
+        signer_name=signer_name,
+        signer_has_name=bool(current.get_full_name()),
+        signed_at=signed_at,
     )
     text = document.canonical(content)
     content_sha256 = document.checksum(text)
@@ -964,6 +979,7 @@ def _target_content(target, *, case_id, workflow, gynecologic):
         # the report. Early versions could omit fields the PDF needs to reproduce.
         _check_part_groups(frozen)
         reporting.check_document(frozen, case_id)
+        operative.check_document(frozen, case_id)
         marker_fields.check_document(frozen)
         cytology.check_document(frozen, target, workflow=workflow)
         gynecologic_findings.check_document(frozen, target, workflow=gynecologic)

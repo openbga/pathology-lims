@@ -17,6 +17,7 @@ from accounts.roles import require_role
 from cases import dashboard, status
 from cases.days import delay_cutoff, laboratory_date, laboratory_zone
 from histology.models import slide_code
+from intraoperative import quality as intraoperative_quality
 from reports.models import AmendmentCategory
 from requisitions.models import DeficiencyReason
 from requisitions.queues import HOLD_FILTERS
@@ -32,6 +33,16 @@ from .models import Lab
 
 logger = logging.getLogger(__name__)
 DELAY = {"signed", "open"}
+INTRAOPERATIVE_TIMING = "intraoperative-timing"
+INTRAOPERATIVE_OUTCOMES = "intraoperative-outcomes"
+INTRAOPERATIVE = {
+    INTRAOPERATIVE_TIMING: intraoperative_quality.TIMING_COHORTS,
+    INTRAOPERATIVE_OUTCOMES: intraoperative_quality.OUTCOME_COHORTS,
+}
+INTRAOPERATIVE_HEADERS = {
+    INTRAOPERATIVE_TIMING: ("All", "Reported", "Pending", "Within target"),
+    INTRAOPERATIVE_OUTCOMES: ("Agreement", "Deferred", "Minor", "Major", "Pending"),
+}
 TITLES = {
     "signed": "First reports signed",
     "open": "Open cases",
@@ -39,6 +50,8 @@ TITLES = {
     "slides": "Slides rejected",
     "amendments": "Amended reports",
     "findings": "Significant findings communicated",
+    INTRAOPERATIVE_TIMING: "Intraoperative reporting time",
+    INTRAOPERATIVE_OUTCOMES: "Intraoperative correlation outcomes",
 }
 LIST_TITLES = {
     ("signed", "all"): "First reports signed",
@@ -56,6 +69,18 @@ LIST_TITLES = {
     ("findings", "all"): "Significant findings flagged",
     ("findings", "communicated"): "Significant findings communicated",
     ("findings", "outstanding"): "Significant findings without a call",
+    (INTRAOPERATIVE_TIMING, "all"): "Intraoperative consultations received",
+    (INTRAOPERATIVE_TIMING, "reported"): "Intraoperative consultations reported",
+    (INTRAOPERATIVE_TIMING, "awaiting-report"): "Intraoperative consultations awaiting a report",
+    (INTRAOPERATIVE_TIMING, "within"): "Intraoperative consultations reported within target",
+    (INTRAOPERATIVE_OUTCOMES, "agreement"): "Intraoperative consultations with agreement",
+    (INTRAOPERATIVE_OUTCOMES, "deferred"): "Intraoperative consultations with deferred correlation",
+    (INTRAOPERATIVE_OUTCOMES, "minor"): "Intraoperative consultations with minor discrepancy",
+    (INTRAOPERATIVE_OUTCOMES, "major"): "Intraoperative consultations with major discrepancy",
+    (
+        INTRAOPERATIVE_OUTCOMES,
+        "awaiting-correlation",
+    ): "Intraoperative consultations awaiting signed correlation",
 }
 REASON_GROUPS = {
     "deficiencies": (DeficiencyReason, "receipts", quality.per_hundred),
@@ -69,10 +94,14 @@ def _instant(moment):
     return moment.isoformat().replace("+00:00", "Z")
 
 
-def _count(metric, cohort, month, days, number, reason=None):
+def _count(metric, cohort, month, days, number, reason=None, *, cutoff=None, minutes=None):
     params = {}
-    if month.partial:
+    if cutoff is not None:
+        params["at"] = _instant(cutoff)
+    elif month.partial:
         params["at"] = _instant(month.end)
+    if metric == INTRAOPERATIVE_TIMING:
+        params["minutes"] = minutes
     if metric in DELAY:
         params["days"] = days
     if reason:
@@ -93,8 +122,23 @@ def _row(scope, month, metric, totals):
     row = {"month": month}
     for cohort, number in totals.items():
         if cohort not in {"reasons", "median_hours"}:
-            row[cohort] = _count(metric, cohort, month, scope.days, number)
-    if metric == "findings":
+            row[cohort] = _count(
+                metric,
+                cohort,
+                month,
+                scope.days,
+                number,
+                cutoff=scope.months[0].end if metric in INTRAOPERATIVE else None,
+                minutes=scope.minutes,
+            )
+    if metric in INTRAOPERATIVE:
+        row["cells"] = [row[cohort] for cohort in INTRAOPERATIVE[metric]]
+        for cohort, heading in INTRAOPERATIVE[metric].items():
+            link = row[cohort]
+            link["label"] = f"{link['count']} · {heading} · {month.key}"
+        if metric == INTRAOPERATIVE_TIMING:
+            row["rate"] = quality.per_hundred(totals["within"], totals["all"])
+    elif metric == "findings":
         row["median_hours"] = totals["median_hours"]
         nouns = ("flag", "flags")
         _label_count(row["all"], nouns, "raised", month)
@@ -146,10 +190,16 @@ def indicators(request):
             ("slides", quality.slide_counts),
             ("amendments", quality.amendment_counts),
             ("findings", quality.finding_counts),
+            (INTRAOPERATIVE_TIMING, intraoperative_quality.timing_counts),
+            (INTRAOPERATIVE_OUTCOMES, intraoperative_quality.outcome_counts),
         ):
             if metric in DELAY and scope.days is None:
                 continue
+            if metric == INTRAOPERATIVE_TIMING and scope.minutes is None:
+                continue
             table = {"key": metric, "title": TITLES[metric]}
+            if metric in INTRAOPERATIVE:
+                table["columns"] = INTRAOPERATIVE_HEADERS[metric]
             try:
                 with transaction.atomic():
                     series = aggregate(scope)
@@ -176,12 +226,13 @@ def indicators(request):
                 "calculated_text": laboratory_time(now),
                 "zone": laboratory_zone().key,
                 "days": scope.days,
+                "minutes": scope.minutes,
                 "sealed": scope.sealed,
             },
         )
 
 
-def _unavailable(request, *, stale=False, stage=False):
+def _unavailable(request, *, stale=False, stage=False, intraoperative=False):
     return render(
         request,
         "core/quality_unavailable.html",
@@ -189,6 +240,7 @@ def _unavailable(request, *, stale=False, stage=False):
             "page_title": "Delayed cases" if stage else QUALITY,
             "stale": stale,
             "stage": stage,
+            "intraoperative": intraoperative,
         },
         status=409 if stale else 400,
     )
@@ -200,6 +252,16 @@ def _valid_fields(query, allowed):
     )
 
 
+def _link_instant(raw):
+    if not raw.endswith("Z"):
+        return None
+    try:
+        instant = datetime.fromisoformat(raw)
+    except ValueError:
+        return None
+    return instant if _instant(instant) == raw else None
+
+
 def _period(scope, key, query):
     """Keep an earlier month-to-date cutoff, including across a change of month."""
     period = next((month for month in scope.months if month.key == key), None)
@@ -207,14 +269,8 @@ def _period(scope, key, query):
         return None
     if "at" not in query:
         return None if period.partial else period
-    raw = query["at"]
-    if not raw.endswith("Z"):
-        return None
-    try:
-        end = datetime.fromisoformat(raw)
-    except ValueError:
-        return None
-    if _instant(end) != raw or not period.start <= end <= period.end:
+    end = _link_instant(query["at"])
+    if end is None or not period.start <= end <= period.end:
         return None
     if not period.partial and end == period.end:
         return None
@@ -234,11 +290,15 @@ def records(request, month, metric, cohort):
         selection = {"at"}
         if metric in DELAY:
             selection.add("days")
+        if metric == INTRAOPERATIVE_TIMING:
+            selection.add("minutes")
         if cohort == "reason":
             selection.add("reason")
         title = LIST_TITLES.get((metric, cohort))
         if not title or not _valid_fields(request.GET, selection):
             return _unavailable(request)
+        if metric in INTRAOPERATIVE:
+            return _intraoperative_records(request, scope, month, metric, cohort, title, selection)
         period = _period(scope, month, request.GET)
         if period is None:
             return _unavailable(request)
@@ -273,6 +333,40 @@ def records(request, month, metric, cohort):
             sealed=scope.sealed,
             return_url=reverse("quality-indicators", fragment=metric),
         )
+
+
+def _intraoperative_records(request, scope, month, metric, cohort, title, selection):
+    period = next((period for period in scope.months if period.key == month), None)
+    cutoff = _link_instant(request.GET.get("at", ""))
+    if period is None or cutoff is None or not period.start <= cutoff <= scope.months[0].end:
+        return _unavailable(request)
+    if metric == INTRAOPERATIVE_TIMING and (
+        scope.minutes is None or request.GET.get("minutes") != str(scope.minutes)
+    ):
+        return _unavailable(request, stale=True, intraoperative=True)
+    period = replace(period, end=min(period.end, cutoff))
+    rows = intraoperative_quality.records(scope, period, cutoff, cohort)
+    return _list(
+        request,
+        rows,
+        title,
+        "intraoperative",
+        selection,
+        period.day,
+        month=period,
+        cutoff=cutoff,
+        cutoff_text=_local_instant(cutoff),
+        minutes=scope.minutes if metric == INTRAOPERATIVE_TIMING else None,
+        sealed=scope.sealed,
+        return_url=reverse("quality-indicators", fragment=metric),
+    )
+
+
+def _local_instant(moment):
+    local = moment.astimezone(laboratory_zone())
+    return local.strftime(
+        "%Y-%m-%d %H:%M:%S.%f %Z" if local.microsecond else "%Y-%m-%d %H:%M:%S %Z"
+    )
 
 
 @transaction.non_atomic_requests
@@ -333,6 +427,9 @@ def _list(request, rows, title, kind, selection, day, **context):
     elif kind == "findings":
         columns.update(flagged="recorded_at", call="first_call")
         default_sort, noun = "-flagged", "flags"
+    elif kind == "intraoperative":
+        columns.update(received="received_at", reported="reported_at")
+        default_sort, noun = "-received", "consultations"
     elif report_rows:
         columns.update(version="version_number", signed="signed_at")
         if kind == "amendments":
@@ -383,6 +480,11 @@ def _present(rows, kind, day):
             # Django's date filter omits the zone in a repeated local hour.
             row["flagged_text"] = laboratory_time(row["recorded_at"])
             row["first_call_text"] = laboratory_time(row["first_call"])
+        elif kind == "intraoperative":
+            row["received_text"] = _local_instant(row["received_at"])
+            row["reported_text"] = _local_instant(row["reported_at"]) if row["reported_at"] else ""
+            outcome = row["outcome"] or "awaiting-correlation"
+            row["outcome_label"] = intraoperative_quality.OUTCOME_COHORTS[outcome]
         elif kind == "slides":
             row["slide"] = slide_code(
                 row.pop("part__designator"), row.pop("block__number"), row.pop("number")
