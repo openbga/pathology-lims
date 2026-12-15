@@ -6,7 +6,7 @@ import pytest
 from django.contrib.auth.models import Permission
 from django.urls import reverse
 from django.utils import timezone
-from helpers import field
+from helpers import check_direct_form_dialog, field
 from playwright.sync_api import expect
 from test_phone_layout import PHONES, check
 
@@ -17,6 +17,11 @@ from cytology.models import WorkloadLimit, WorkloadPolicy
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
+WORKLOAD_DIALOGS = {
+    "cytology:workload-declaration",
+    "cytology:workload-assessment",
+    "cytology:workload-policy",
+}
 EXAMPLE_DATE = "2020-01-02"
 
 
@@ -32,6 +37,12 @@ def test_hours_keyboard_validation_and_native_date_navigation(page, sign_in_as, 
     problems = []
     if view.phone:
         check(page, "My workload", problems)
+    check_direct_form_dialog(
+        page,
+        reverse("cytology:workload-declaration", query={"day": EXAMPLE_DATE}),
+        title="Record hours",
+        destination=day,
+    )
     start = page.get_by_role("link", name="Record hours", exact=True)
     start.press("Enter")
     dialog = page.get_by_role("dialog", name="Record hours")
@@ -100,6 +111,16 @@ def test_supervision_and_admin_editors_without_javascript(page, sign_in_as, view
     existing_policy = WorkloadPolicy.objects.get(sequence=1)
     existing_limit = WorkloadLimit.objects.get(user=screen_user, sequence=1)
     maximum = existing_policy.maximum + 1
+    policy = reverse("cytology:workload-policy")
+    check_direct_form_dialog(
+        page, policy, title="Workload policy", destination=reverse("lab-profile")
+    )
+    check_direct_form_dialog(
+        page,
+        reverse("cytology:workload-assessment", args=[screen_user.pk]),
+        title="Update assessment",
+        destination=limits,
+    )
     with page.context.browser.new_context(
         base_url=live_server.url,
         storage_state=page.context.storage_state(),
@@ -108,7 +129,7 @@ def test_supervision_and_admin_editors_without_javascript(page, sign_in_as, view
         color_scheme=view.theme,
     ) as context:
         fallback = context.new_page()
-        fallback.goto(reverse("cytology:workload-policy"))
+        fallback.goto(policy)
         expect(fallback.get_by_role("heading", level=1)).to_have_text("Workload policy")
         expect(fallback.get_by_text("Demonstration", exact=True)).to_be_visible()
         expect(field(fallback, "Laboratory maximum")).to_have_value(str(existing_policy.maximum))
