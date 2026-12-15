@@ -88,6 +88,7 @@ def test_admin_can_open_and_cancel_the_rescreening_policy_dialog(page, sign_in_a
         reverse("cytology:rescreen-policy"),
         title="Rescreening policy",
         destination=reverse("lab-profile"),
+        primary="Save policy",
     )
     assert not page.console_errors
 

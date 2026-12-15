@@ -125,12 +125,14 @@ def test_review_and_record_partial_return_with_keyboard(page, view, mixed, super
         reverse("consultation_returns:correct", args=[mixed.pk, batch.pk]),
         title="Correct return details",
         destination=inventory,
+        primary="Save correction",
     )
     check_direct_form_dialog(
         page,
         reverse("consultation_returns:void", args=[mixed.pk, batch.pk]),
         title="Void mistaken return",
         destination=inventory,
+        primary="Void return",
     )
     item = table.get_by_role("link", name=re.compile(r"^Custody history for")).first
     item.press("Enter")
