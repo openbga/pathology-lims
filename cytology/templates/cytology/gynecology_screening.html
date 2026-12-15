@@ -34,6 +34,7 @@
           {% else %}
             <p>No screening recorded.</p>
           {% endif %}
+        {% if can_screen %}<p><a href="{% url 'cytology:workload' %}?view=rolling#rolling">My workload</a></p>{% endif %}
         {% endpanel %}
       {% endfill %}
       {% panel title="Current parts and slides" flush=True %}

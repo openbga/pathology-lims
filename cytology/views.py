@@ -11,6 +11,7 @@ from django.db import transaction
 from django.http import Http404, HttpResponse, QueryDict
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.crypto import constant_time_compare, salted_hmac
 from django.views.decorators.http import require_http_methods, require_safe
 
@@ -34,6 +35,7 @@ from .forms import CellBlockForm, DirectForm, PartDetailsForm, ScreeningForm
 from .parts import part_records, record_part
 from .permissions import can_screen, require_reviewer, require_screener
 from .screening import preparations, record_screening
+from .workload_selectors import rolling_summary
 
 CASE = "cytology:case"
 PART = "cytology:part"
@@ -264,6 +266,7 @@ class _Action:
     preparation: object = None
     destructive: bool = False
     done: str = ""
+    new_screening: bool = False
 
 
 def _part_action(reader, facts, part_pk, operation):
@@ -359,6 +362,7 @@ def _screen_action(reader, facts, kind, material_pk, action):
         preparation=row,
         destructive=action == "void",
         done=done,
+        new_screening=action == "screen",
     )
 
 
@@ -460,6 +464,10 @@ def _action_context(request, reader, facts, action, form, blocked):
         destructive=action.destructive,
         recorder=name_of(reader),
     )
+    if action.preparation is not None:
+        context["workload_link"] = True
+        if action.new_screening and not blocked:
+            context["workload_state"] = rolling_summary(reader, timezone.now())[0]
     return context
 
 

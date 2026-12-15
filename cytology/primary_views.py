@@ -7,6 +7,7 @@ from django.db import transaction
 from django.http import Http404, HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.crypto import constant_time_compare, salted_hmac
 from django.views.decorators.http import require_http_methods, require_safe
 
@@ -29,6 +30,7 @@ from .models import PrimaryAction
 from .permissions import can_confirm_screening, can_screen, require_reviewer, require_screener
 from .primary import record_primary, review
 from .primary_forms import PrimaryForm
+from .workload_selectors import rolling_summary
 
 CASE = "cytology:gynecology"
 ACTION = "cytology:gynecology-action"
@@ -120,6 +122,7 @@ def _context(request, reader, facts, screening, action=None):
         "screening_url": screening_url,
         "demonstration": facts.is_demonstration,
         "closed": is_closed(facts.status),
+        "can_screen": can_screen(reader),
         "screening": screening,
         "part_rows": [(part, METHOD_LABELS.get(part.preparation)) for part in screening.parts],
         **menu,
@@ -251,6 +254,11 @@ def _action_context(request, reader, facts, screening, action, *, blocked="", fo
         "form": form,
         "destructive": action == PrimaryAction.VOID,
         "recorder_note": f"Recorded as {name_of(reader)}.",
+        "workload_state": (
+            rolling_summary(reader, timezone.now())[0]
+            if action == PrimaryAction.SCREEN and not blocked
+            else None
+        ),
     }
 
 

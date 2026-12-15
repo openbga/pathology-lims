@@ -3,6 +3,13 @@
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block page_meta %}{% include "cytology/_case_meta.html" %}{% endblock %}
 {% block content %}
+  {% if can_screen %}
+    {% url 'cytology:workload-declaration' as workload_declare %}
+    {% if workload_state %}
+      {% include "cytology/_workload_notice.html" with state=workload_state can_declare=True declaration_url=workload_declare only %}
+    {% endif %}
+    <p><a href="{% url 'cytology:workload' %}?view=rolling#rolling">My workload</a></p>
+  {% endif %}
   {% if blocked %}
     {% notice tone="warning" label="Action unavailable" blocking=True hook="vr-form-input-cleared" %}{{ blocked }}{% endnotice %}
     {% panel title="Review current screening" %}
