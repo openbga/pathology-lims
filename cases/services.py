@@ -682,7 +682,8 @@ def accession_receipt(
     if receiver is None or receiver.client_id is not None or not has_role(receiver, *ROLES):
         errors["received_by"] = RECEIVER_NOT_STAFF
     with scope(list(readings.values())):
-        submission_id = submission_id or uuid.uuid4()
+        if submission_id is None:
+            submission_id = uuid.uuid4()
         if not isinstance(submission_id, uuid.UUID):
             raise ValidationError("Invalid accession form. Open a new form.")
         # Serialize retries of this particular form before taking any patient or directory lock.

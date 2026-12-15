@@ -14,7 +14,6 @@ from django.views.decorators.debug import sensitive_variables
 
 from cases.services import PartError, _flag, _pk
 from catalog.models import Stain, StainRevision
-from catalog.selectors import current_revision
 from core.audit import record_event
 from custody import events
 from custody.models import Action, Location, LocationRevision
@@ -230,6 +229,8 @@ def check_group(values, index):
 
 
 def _date(value):
+    if isinstance(value, datetime.datetime) and value.utcoffset() is not None:
+        value = value.astimezone(datetime.UTC)
     if isinstance(value, datetime.date | datetime.time):
         return value.isoformat()
     raise TypeError
@@ -238,6 +239,15 @@ def _date(value):
 @sensitive_variables()
 def submission_digest(*, files, **values):
     """A private comparison only. Include ordered file contents, never uploaded names."""
+    if isinstance(issue := values.get("deficiency"), dict):
+        from requisitions.services import _text
+
+        # Use the same note and case-level default as requisitions.prepare_intake.
+        values["deficiency"] = {
+            "part_sequence": None,
+            **issue,
+            "note": _text("note", issue.get("note")),
+        }
     try:
         payload = json.dumps(
             {
@@ -249,7 +259,7 @@ def submission_digest(*, files, **values):
             sort_keys=True,
             default=_date,
         )
-    except TypeError, AttributeError, ValueError:
+    except TypeError, AttributeError, ValueError, OverflowError:
         raise ValidationError("Review the accession fields and files.") from None
     return salted_hmac("consultations.accession", payload, algorithm="sha256").hexdigest()
 
@@ -272,11 +282,12 @@ def hold_material(actor, intake):
             StainRevision.objects.filter(pk__in=requested).values_list("stain_id", flat=True)
         )
         share_lock(Stain, ids)
-        offered = {
-            revision.pk
-            for stain in Stain.objects.filter(pk__in=ids, is_active=True)
-            if (revision := current_revision(stain)) is not None
-        }
+        offered = set(
+            StainRevision.objects.filter(stain_id__in=ids, stain__is_active=True)
+            .order_by("stain_id", "-sequence")
+            .distinct("stain_id")
+            .values_list("pk", flat=True)
+        )
         for index, item in enumerate(intake["items"]):
             if item["stain_revision"] and item["stain_revision"] not in offered:
                 raise ItemError(
