@@ -30,7 +30,7 @@ from core.models import AccessKind
 from core.patient_information import handles_patient_information, may_view
 
 from . import amendments, referrals
-from .amendment_fields import BAD_SELECTION
+from .amendment_fields import BAD_SELECTION, findings
 from .amendment_forms import (
     CORRECT_PRINTED_CALL_LOG,
     AmendmentForm,
@@ -170,9 +170,11 @@ def _show(request, page, *, form=None, editor=None, preview=None, problem="", un
             "date_changed": preview and "collected_on" in preview.values,
             "adequacy_changed": preview
             and any(key.startswith("adequacy:") for key in preview.values),
+            "findings_changed": preview and findings(preview.values),
             "showing_identity": showing_identity,
             "can_review": editor
             and editor.changes
+            and not editor.unavailable_findings
             and not (editor.category_changed or editor.source_changed or editor.referral_changed)
             and (not editor.referral_required or editor.referral_selected),
             "problem": problem,

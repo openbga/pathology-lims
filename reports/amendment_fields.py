@@ -15,10 +15,12 @@ from django.core.exceptions import ValidationError
 from django.views.decorators.debug import sensitive_variables
 
 from cases.days import wall_time
+from catalog import gynecology as catalog
+from catalog.models import GynecologyKind
 from clients.models import identifier_key
 from signout.models import COMMENT_MAX, DIAGNOSIS_MAX
 
-from . import cytology, marker_fields, referrals
+from . import cytology, gynecology, marker_fields, referrals
 from .content import shared_fields
 from .models import ADDENDUM_TEXT_MAX, PRINTED_CALL_LOG, REFERRAL_SUMMARY
 from .rules import checked_text
@@ -27,6 +29,7 @@ NO_CHANGES = "Change at least one printed detail before reviewing this amendment
 BAD_SELECTION = "Choose each field once from the fields of this report."
 INVALID_DATE = "Enter a valid collection date in the form YYYY-MM-DD."
 INVALID_TIME = "Enter a valid collection time in the form HH:MM."
+FINDING_CHANGED = "Choose a current result from the laboratory's list and save again."
 
 
 @dataclass(frozen=True)
@@ -39,6 +42,13 @@ class Field:
     marker_attribute: str = ""
     choices: tuple[tuple[str, str], ...] = ()
     marker_conflict: bool = False
+
+    @property
+    def finding(self):
+        return self.key.startswith("gynecology:")
+
+    def unavailable(self, values):
+        return self.finding and self.key in values and values[self.key] not in dict(self.choices)
 
 
 _CASE = (
@@ -75,9 +85,94 @@ def submitted(values):
 
 
 @sensitive_variables()
+def findings(values):
+    """Only the explicit replacements need current choices and supervisory authority."""
+    return {key: value for key, value in values.items() if key.startswith("gynecology:")}
+
+
+@sensitive_variables()
+def _choice_ids(values):
+    for key, value in values.items():
+        if (
+            not isinstance(value, str)
+            or not re.fullmatch("[1-9][0-9]{0,18}", value)
+            or int(value) >= 2**63
+        ):
+            raise ValidationError({key: FINDING_CHANGED})
+        yield int(value)
+
+
+@sensitive_variables()
+def hold_findings(selected):
+    """Hold all selected parents in key order before taking the patient and case locks."""
+    ids = set(_choice_ids(selected))
+    try:
+        held = catalog.hold_choices(ids)
+    except ValidationError:
+        raise ValidationError(FINDING_CHANGED, code="changed") from None
+    return max(row.created_at for row in held.values())
+
+
+@sensitive_variables()
+def _findings(section):
+    yield "gynecology:interpretation", "Interpretation", section, GynecologyKind.INTERPRETATION
+    for part in section["parts"]:
+        letter = part["designator"]
+        yield f"gynecology:adequacy:{letter}", f"Adequacy ({letter})", part, GynecologyKind.ADEQUACY
+
+
+@sensitive_variables()
+def _choices(section):
+    options = {
+        kind: tuple(
+            (str(row.pk), f"{row.wording} ({row.code}, revision {row.sequence})")
+            for row in catalog.offered(kind)
+        )
+        for kind in GynecologyKind
+    }
+    return tuple(
+        Field(key, label, 19, True, choices=options[kind])
+        for key, label, _, kind in _findings(section)
+    )
+
+
+@sensitive_variables()
+def _replace_findings(corrected, remaining, proposed, changes):
+    selected = findings(remaining)
+    if not selected or "gynecology" not in corrected:
+        return
+    ids = set(_choice_ids(selected))
+    revisions = {
+        str(row.pk): row
+        for kind in GynecologyKind
+        for row in catalog.offered(kind).filter(pk__in=ids)
+    }
+    section = corrected["gynecology"]
+    for key, label, owner, kind in _findings(section):
+        if key not in selected:
+            continue
+        value = remaining.pop(key)
+        row = revisions.get(value)
+        if row is None or row.kind != kind:
+            raise ValidationError({key: FINDING_CHANGED})
+        old = owner[kind]
+        # Reordering a choice or changing release permission alone does not correct a result.
+        if (row.choice_id, row.wording, row.is_negative) == (
+            old["choice_id"],
+            old["wording"],
+            old["is_negative"],
+        ):
+            continue
+        owner[kind] = gynecology.choice(row)
+        proposed[key] = value
+        changes.append(label)
+    corrected["diagnoses"] = gynecology.diagnoses(section)
+
+
+@sensitive_variables()
 def _entries(source):
     """Yield metadata and a reference to each exact leaf in document order."""
-    for row in source["diagnoses"]:
+    for row in () if "gynecology" in source else source["diagnoses"]:
         parts = row["parts"]
         key = ",".join(parts)
         label = ", ".join(parts)
@@ -107,8 +202,10 @@ def _entries(source):
 
 
 @sensitive_variables()
-def fields(source, *, identity, target=None, saved=None, referral=False):
+def fields(source, *, identity, target=None, saved=None, referral=False, supervise=False):
     regular = tuple(field for field, _, _ in _entries(source) if identity or not field.identity)
+    if supervise and "gynecology" in source:
+        regular = _choices(source["gynecology"]) + regular
     markers = tuple(
         Field(
             key,
@@ -210,6 +307,7 @@ def _apply(
     changes = []
     entries = {field.key: (field, owner, leaf) for field, owner, leaf in _entries(corrected)}
     remaining = values.copy()
+    _replace_findings(corrected, remaining, proposed, changes)
     for key, (field, owner, leaf) in entries.items():
         if key not in values:
             continue

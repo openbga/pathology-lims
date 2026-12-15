@@ -25,7 +25,12 @@ from django.views.decorators.debug import sensitive_variables
 from accounts import confirmation
 from accounts.acting import holding
 from accounts.models import User
-from accounts.roles import PATIENT_CAPABILITY, require_capability
+from accounts.roles import (
+    PATIENT_CAPABILITY,
+    SUPERVISE_CYTOLOGY_CAPABILITY,
+    has_capability,
+    require_capability,
+)
 from cases.models import Case
 from cases.selectors import readable_cases
 from cases.services import LockedCase, lock_case_parts
@@ -74,6 +79,7 @@ class _State:
     draft: AmendmentDraft | None
     head: AmendmentRevision | None
     send_out: referrals.Review
+    choice_time: datetime | None = None
 
 
 @dataclass(frozen=True, repr=False)
@@ -105,6 +111,11 @@ class Editor(_Saved):
     referral_required: bool
     referral_selected: bool
     referral_changed: bool
+    gynecologic: bool
+
+    @property
+    def unavailable_findings(self):
+        return tuple(field.label for field in self.fields if field.unavailable(self.values))
 
 
 @dataclass(frozen=True, repr=False)
@@ -139,6 +150,14 @@ def _actor(actor):
 def _require_author(current):
     if current is None or not can_amend(current):
         raise PermissionDenied(NOT_ALLOWED)
+
+
+@sensitive_variables()
+def _require_findings(current, values):
+    selected = amendment_fields.findings(values)
+    if selected:
+        require_capability(current, SUPERVISE_CYTOLOGY_CAPABILITY)
+    return selected
 
 
 def _require_identity(current):
@@ -213,6 +232,8 @@ def _locked(
         _require_author(current)
         if identity:
             _require_identity(current)
+        selected = _require_findings(current, values or {})
+        choice_time = amendment_fields.hold_findings(selected) if selected else None
         held = document.hold_sources(case_id)
         if held is None:
             raise _changed()
@@ -247,6 +268,8 @@ def _locked(
             raise _changed()
         draft = _draft(current, report, target_id, lock=True)
         _require_author(current)
+        if selected:
+            require_capability(current, SUPERVISE_CYTOLOGY_CAPABILITY)
         if not held.same_case_rows(document.sources_of(case.pk)):
             raise _changed()
         head = None if opening else _head(draft, expected_revision)
@@ -257,8 +280,12 @@ def _locked(
                 _require_identity(current)
             if head.referral_source_id:
                 require_capability(current, PATIENT_CAPABILITY)
+            if verified or values is not None:
+                saved_findings = _require_findings(current, head.amendment_values)
+                if verified and saved_findings != selected:
+                    raise _changed()
         versions = services._frozen_versions(report, target_id, changed=_changed)
-        yield _State(current, case, report, versions, draft, head, send_out)
+        yield _State(current, case, report, versions, draft, head, send_out, choice_time)
 
 
 @contextmanager
@@ -303,6 +330,10 @@ def _append(
 ):
     head = state.head
     saved_at = services._database_clock()
+    if state.choice_time and saved_at < state.choice_time:
+        raise ValidationError(
+            "The clock precedes the selected result. Try again later.", code="clock"
+        )
     if head is not None and saved_at < head.saved_at:
         raise ValidationError("The clock precedes the last save. Try again later.", code="clock")
     if calls and calls.recorded_at and saved_at < calls.recorded_at:
@@ -381,6 +412,7 @@ def _saved(state):
     """No original narrative, identifier, checksum or password leaves this service."""
     versions, head = state.versions, state.head
     values = head.amendment_values
+    _require_findings(state.current, values)
     if bool(values.keys() & amendment_fields.IDENTITY_KEYS) != head.has_identity:
         raise ValidationError(services.DAMAGED_TARGET, code="damaged")
     return {
@@ -416,6 +448,7 @@ def amendment_editor(actor, case_id, target_id, *, identity=False):
         head = state.head
         choice = state.send_out.choice
         selected = bool(choice and choice.matches(head))
+        gynecologic = "gynecology" in state.versions.source_content
         return Editor(
             **_saved(state),
             saved_source_number=head.source.number,
@@ -425,12 +458,15 @@ def amendment_editor(actor, case_id, target_id, *, identity=False):
             referral_required=state.send_out.required,
             referral_selected=selected,
             referral_changed=bool(head.referral_source_id and not selected),
+            gynecologic=gynecologic,
             fields=amendment_fields.fields(
                 state.versions.source_content,
                 identity=identity or head.has_identity,
                 target=state.versions.target_content,
                 saved=head.amendment_values,
                 referral=bool(choice or head.referral_source_id),
+                supervise=gynecologic
+                and has_capability(state.current, SUPERVISE_CYTOLOGY_CAPABILITY),
             ),
         )
 
@@ -618,6 +654,33 @@ def preview_amendment(actor, case_id, target_id, *, expected_revision):
         return preview
 
 
+@one_reading()
+@sensitive_variables()
+def _signing_choices(actor, case_id, target_id, expected_revision):
+    """Authorize the saved selection before factors. It is only a lock hint until reread."""
+    current = User.objects.filter(pk=actor.pk).first()
+    _require_author(current)
+    proposal = (
+        AmendmentRevision.objects.filter(
+            draft__opened_by=current,
+            draft__target_id=target_id,
+            draft__target__report__case_id=case_id,
+            draft__target__report__case_id__in=readable_cases(current),
+            draft__target__report__gynecology_release__isnull=False,
+            revision=expected_revision,
+        )
+        .only("has_identity", "referral_source_id")
+        .first()
+    )
+    if proposal is None:
+        return {}
+    if proposal.has_identity:
+        _require_identity(current)
+    if proposal.referral_source_id:
+        require_capability(current, PATIENT_CAPABILITY)
+    return _require_findings(current, proposal.amendment_values)
+
+
 @sensitive_variables()
 def sign_amendment(*, actor, case_id, target_id, expected_revision, password, otp=None, seen):
     """Release only the exact reviewed revision, using the current signer's own request."""
@@ -628,11 +691,17 @@ def sign_amendment(*, actor, case_id, target_id, expected_revision, password, ot
         raise _changed()
     password = services._typed("password", password, required=True, messages=REQUIRED)
     otp = services._typed("otp", otp, required=False, messages=REQUIRED)
+    selected = _signing_choices(actor, case_id, target_id, expected_revision)
     verified = services._confirm_signer(request, actor.pk, password, otp, messages=REQUIRED)
     with (
         transaction.atomic(durable=True),
         _locked(
-            actor, case_id, target_id, expected_revision=expected_revision, verified=verified
+            actor,
+            case_id,
+            target_id,
+            expected_revision=expected_revision,
+            verified=verified,
+            values=selected,
         ) as state,
     ):
         preview, body, call_recorded_at = _proposal(state, verified=verified)

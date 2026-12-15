@@ -8,7 +8,7 @@ from django.views.decorators.debug import sensitive_variables
 from core.forms import StyledForm
 from signout.forms import NarrativeField
 
-from .amendment_fields import BAD_SELECTION, IDENTITY_KEYS
+from .amendment_fields import BAD_SELECTION, FINDING_CHANGED, IDENTITY_KEYS
 from .amendments import CATEGORY_CHANGED
 from .forms import ADDENDUM_HELP, REFERRAL_HELP, SignForm, errors_of
 from .marker_fields import ATTRIBUTES, CHOICE_CHANGED
@@ -47,23 +47,29 @@ def identity_entries(post):
 
 def replacement_label(field, value):
     """A saved or stale proposal names the exact list revision, never its database key."""
-    if field.marker_attribute == "choice" and value:
+    if (field.finding or field.marker_attribute == "choice") and value:
         return dict(field.choices).get(value, "Selection no longer available")
     return value
 
 
-def _entry(field):
+def _entry(field, *, unavailable=False):
     """Offer only replacement values. The service validates against the frozen report."""
     options = {"class": "form-control", "autocomplete": "off"}
     help_text = ""
     key = field.key
-    if field.marker_attribute == "choice":
+    if field.finding or field.marker_attribute == "choice":
+        choices = [("", "Leave unchanged")]
+        if unavailable:
+            choices = [("", "Choose again"), ("keep", "Leave unchanged")]
         return forms.ChoiceField(
             label=field.label,
-            required=False,
-            choices=[("", "Leave unchanged"), *field.choices],
+            required=unavailable,
+            choices=[*choices, *field.choices],
             widget=forms.Select(attrs={"class": "form-select", "autocomplete": "off"}),
-            error_messages={"invalid_choice": CHOICE_CHANGED},
+            error_messages={
+                "invalid_choice": FINDING_CHANGED if field.finding else CHOICE_CHANGED,
+                "required": "Choose a current result or select Leave unchanged.",
+            },
             help_text="" if field.choices else "No active results are available to select.",
         )
     if field.marker_attribute in ("intensity", "proportion"):
@@ -100,6 +106,8 @@ def _entry(field):
 
 
 def _section(field):
+    if field.finding:
+        return "Gynecologic findings"
     if field.key == SUMMARY:
         return "Send-out summary"
     if field.marker_attribute:
@@ -181,14 +189,15 @@ class AmendmentForm(StyledForm, forms.Form):
             )
         for field in self._visible_fields(group):
             key = field.key
-            self.fields[key] = _entry(field)
+            unavailable = field.unavailable(editor.values)
+            self.fields[key] = _entry(field, unavailable=unavailable)
             if key == SUMMARY and not original:
                 self.fields[key].disabled = True
             if editor.source_changed and field.marker_conflict:
                 self.fields[key].help_text = (
                     "Check this saved edit against the new source. " + self.fields[key].help_text
                 )
-            self.initial[key] = editor.values.get(key, "")
+            self.initial[key] = "" if unavailable else editor.values.get(key, "")
             clear = None
             if not field.required:
                 clear_key = f"clear_{key}"
@@ -282,6 +291,8 @@ class AmendmentForm(StyledForm, forms.Form):
                 self.add_error(key, BAD_SELECTION)
                 continue
             value = data.get(key)
+            if field.finding and value == "keep":
+                continue
             if data.get(f"clear_{key}"):
                 if value:
                     self.add_error(key, "Enter a replacement or select Clear. Choose only one.")
