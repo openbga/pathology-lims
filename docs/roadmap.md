@@ -159,8 +159,8 @@ supplemental findings. Case and signed version reads leave access records.
 The assigned pathologist with that permission can link an eligible earlier surgical pathology
 or cytology case to the open case and withdraw a link with a reason. Link history remains
 available within the same patient and staff scope after sign-out. [Correlation and the
-five-year look-back](#correlation-with-histology-and-the-five-year-look-back) are planned
-separately.
+five-year look-back](#correlation-with-histology-and-the-five-year-look-back) have a separate
+queue for issued reports.
 
 ### Further work ordered from the microscope
 
@@ -258,7 +258,7 @@ on their role's dashboard.
   [Dashboards by role](#dashboards).
 - **Patient information:** see [dashboard rule 5](#dashboards). The queue shows case number,
   priority, receipt time and the demonstration mark where applicable.
-- **Leaves out:** [planned cytology dashboard figures](#planned-cytology-dashboard-figures).
+- **See also:** [cytology supervision figures](#planned-cytology-dashboard-figures).
 
 | Figure | Section | What it counts | Opens |
 | --- | --- | --- | --- |
@@ -361,6 +361,31 @@ Review and decision records remain attributable in staff history.
 - **Continues in:** [Correlation with histology and the five-year look-back](#correlation-with-histology-and-the-five-year-look-back).
 - **Leaves out:** [Annual cytology statistics](#annual-cytology-statistics).
 
+### Correlation with histology and the five-year look-back
+
+Staff with **Can supervise cytology** can [record reviews of issued findings](workflows.md#correlate-gynecologic-findings-and-review-prior-cases)
+when a gynecologic report is issued with an interpretation the laboratory marked **High-grade
+or malignant**. The classification in effect when that interpretation was issued stays
+with the finding. Reordering choices leaves their classification intact, and later catalog
+edits do not change the classification of issued findings.
+
+For cases within the reader's scope, **Correlations and look-back reviews** lists signed
+local surgical cases for the same patient for staff to assess for association. It also lists
+prior signed gynecologic cases with a negative interpretation that were received in the
+five-year window. Staff record each review and its outcome. A staff member with the direct
+Pathologist role and both **Can supervise cytology** and **Can sign out cases** can open or
+resume an amendment for a discrepancy that affects current care.
+The laboratory remains responsible for notifying the physician and reviewing material
+held outside the application. See [the upgrade](operations.md#upgrade-for-correlation-and-look-back).
+
+- **Basis:** 42 CFR §493.1274(c)(2) and (3) (histology comparison, five-year review, notification
+  and amendment, United States). [Source checked 2026-12-15](https://www.ecfr.gov/current/title-42/chapter-IV/subchapter-G/part-493/subpart-K#p-493.1274(c)(2)).
+- **Depends on:** [Rescreening of negative gynecologic cases](#rescreening-of-negative-gynecologic-cases) and
+  [Previous cases of the patient](#previous-cases-of-the-patient).
+- **Patient information:** Queues show case and timing references. Identity and signed content
+  follow existing protected access rules. Private decisions and reasons stay in review history.
+- **Continues in:** [Annual cytology statistics](#annual-cytology-statistics).
+
 ## Why this order
 
 The laboratory can issue a signed surgical pathology report, and the referring practice can
@@ -375,21 +400,18 @@ Reviewed 2026-12-08.
 
 ## Next
 
-### Correlation with histology and the five-year look-back
+### Annual cytology statistics
 
-For a gynecologic case signed in a category the laboratory marks as high-grade or malignant,
-compare it with the patient's histology at the same laboratory. Record the cause and outcome
-(agreement, minor discrepancy or major discrepancy). List the patient's negative gynecologic cases
-from the previous five years and record each review. Open an amendment for a significant
-discrepancy that affects care. Add the figures defined by the [planned cytology
-dashboard figures](#planned-cytology-dashboard-figures).
+Show annual cytology statistics on a page and in a CSV. Count examined cases, specimens by type,
+cases by category including unsatisfactory, high-grade or malignant gynecologic cases with
+histology available, discrepant cases and rescreens that reclassified negative cases. Show each
+screener's counts alongside the laboratory's.
 
-- **Basis:** 42 CFR §493.1274(c)(2) and (3) (comparison with histology; review of the previous 5
-  years of negative specimens; notify and amend; United States).
-- **Depends on:** [Rescreening of negative gynecologic cases](#rescreening-of-negative-gynecologic-cases) and
-  [Previous cases of the patient](#previous-cases-of-the-patient) (built).
-- **Patient information:** the lists show case numbers; identity by reveal (rule 1).
-- **Leaves out:** cases from other laboratories.
+- **Basis:** 42 CFR §493.1274(c)(5) and (6) (annual statistical evaluation and evaluation of
+  each individual, United States). [Source checked 2026-12-15](https://www.ecfr.gov/current/title-42/chapter-IV/subchapter-G/part-493/subpart-K#p-493.1274(c)(5)).
+- **Depends on:** [Correlation with histology and the five-year look-back](#correlation-with-histology-and-the-five-year-look-back).
+- **Patient information:** Counts only.
+- **Leaves out:** Charts and corrective action records, which OpenBGA Lab Ops keeps.
 
 ## Later
 
@@ -397,8 +419,7 @@ The project plans to add these workflows before completing the first version wit
 [charge capture and export](#charge-lines-and-their-export).
 
 - Pathologists could use [structured report templates](#structured-report-templates) the laboratory creates.
-- Cytology plans include [annual statistics](#annual-cytology-statistics). The archive would
-  track [storage locations](#storage-locations-and-filing) and [loans](#loans-and-retrievals).
+- The archive would track [storage locations](#storage-locations-and-filing) and [loans](#loans-and-retrievals).
 
 After the first version, [second review](#second-review-before-sign-out) comes first because
 the pathologist's worklist, draft history and sign-out are already in place. Referring practices
@@ -411,19 +432,6 @@ records](#remote-review-records), [multiple languages](#multiple-languages) and
 [clinical pathology](#clinical-sections-and-tests-with-result-components).
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
-
-### Annual cytology statistics
-
-Show annual cytology statistics on a page and in a CSV. Count examined cases, specimens by type,
-cases by category including unsatisfactory, high-grade or malignant gynecologic cases with
-histology available, discrepant cases and rescreens that reclassified negative cases. Show each
-screener's counts alongside the laboratory's.
-
-- **Basis:** 42 CFR §493.1274(c)(5) and (6) (annual statistical evaluation; evaluation of each
-  individual; United States).
-- **Depends on:** Correlation with histology and the five-year look-back.
-- **Patient information:** none: counts only.
-- **Leaves out:** charts; corrective action records, which OpenBGA Lab Ops keeps.
 
 ### Consultation cases on outside material
 
@@ -1012,6 +1020,7 @@ The dashboards include these figures for [requisition follow-up](workflows.md#re
 | Further work to cut and stain | Histotechnologist, Work | Each outstanding order before or after sign-out, grouped into Levels and recuts, Special stains, Immunohistochemistry and In situ hybridization. Age starts at the earliest order in the group. | Further work to cut and stain, filtered by request group |
 | Gynecologic cases to confirm | Pathologist, Work > Cytology supervision | Each open case with a current gynecologic screening that is clear for confirmation, including cases needing assignment or reassignment. Shows the number ahead of the default priority and the oldest current screening. Requires direct Pathologist membership and both signing and cytology supervision capabilities. | [Screening, Awaiting confirmation](workflows.md#find-gynecologic-screening-work) |
 | Rescreens that changed the category | Staff with Can supervise cytology, Work > Cytology supervision | Each open case with a current rescreen awaiting a decision, including a prior unresolved category change followed by a matching rescreen. Shows the number ahead of the default priority and the oldest current rescreen. | [Rescreening, Changed](workflows.md#find-and-record-rescreens-and-decisions) |
+| Correlations and look-back reviews open | Staff with Can supervise cytology, Work > Cytology supervision | Each pending case pair within the reader's scope. Shows the number ahead of the default priority and the oldest finding signature, both based on the case that opened the review. A pair counts as demonstration work if either case is marked. | [Correlations and look-back reviews, Open](workflows.md#find-correlations-and-look-back-reviews) |
 | Workload limits due for reassessment | Staff with Can supervise cytology, Work > Cytology supervision | Active screeners and rescreeners whose assessed limit is overdue or due through 14 laboratory dates from today. Shows the configured reassessment period. | [Workload limits, Due for reassessment](workflows.md#assess-and-review-personal-limits) |
 
 Later items add these figures to the dashboard pages that are built:
@@ -1026,16 +1035,9 @@ Later items add these figures to the dashboard pages that are built:
 
 ### Planned cytology dashboard figures
 
-The correlation workflow adds a figure under **Cytology supervision** with a link to the
-matching list.
-
-- **Basis:** 42 CFR §493.1274(c)(2) and (3) (correlation and look-back, United States), as
-  cited by [the workflow](#correlation-with-histology-and-the-five-year-look-back).
-- **Leaves out:** comparisons between screeners, which belong to Annual cytology statistics.
-
-| Figure | Section | What it counts | Opens | Added by |
-| --- | --- | --- | --- | --- |
-| Correlations and look-back reviews open | Cytology supervision | Correlation records and look-back reviews not yet recorded; the oldest by the signing of the case that opened them | Correlation, open | [Correlation with histology and the five-year look-back](#correlation-with-histology-and-the-five-year-look-back) |
+The [correlation workflow](#correlation-with-histology-and-the-five-year-look-back) now has
+its open review figure under **Work > Cytology supervision**. Comparisons between screeners
+belong to [Annual cytology statistics](#annual-cytology-statistics).
 
 ### Quality indicators for supervisors
 

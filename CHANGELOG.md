@@ -74,6 +74,21 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+- **Added:** Review histology and prior gynecologic cases (2026-12-15, Correlations and look-back reviews)
+
+  Review signed local histology and prior negatives after an eligible gynecologic finding is issued, and record each comparison.
+
+  <details><summary>Technical notes</summary>
+
+  Pause older application instances and apply `catalog.0008_gynecology_correlation` and
+  `cytology.0009_correlation` at **READ COMMITTED**. Keep the laboratory time zone. Existing
+  interpretation revisions start unmarked and issued reports keep their original classification.
+  Keep the migrations applied once review history or related audit or access records exist, or
+  any catalog choice audit snapshot records the new flag, even as false. See the
+  [upgrade guide](https://github.com/openbga/pathology-lims/blob/main/docs/operations.md#upgrade-for-correlation-and-look-back).
+
+  </details>
+
 - **Added:** Amend a signed report (2026-12-12)
 
   Pathologists with Can sign out cases can correct a signed report and keep every earlier version available.

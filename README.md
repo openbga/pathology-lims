@@ -48,6 +48,7 @@ the [roadmap](docs/roadmap.md) and the
 | [Gynecologic intake](docs/workflows.md#record-gynecologic-history-and-slides) | Accession new gynecologic cases with requisition history and a preparation for each part. Keep reasoned corrections and record numbered direct slides for staining and checking. |
 | [Gynecologic screening and release](docs/workflows.md#record-and-release-gynecologic-screening) | Record the laboratory's adequacy and interpretation choices against checked slides. An eligible screener releases their own work, or a different assigned pathologist with signing and supervision authority confirms and signs. |
 | [Gynecologic rescreening](docs/workflows.md#rescreen-negative-gynecologic-cases) | Hold selected negative cases before signature, record independent rescreens and send changed categories for a supervisory decision and pathologist confirmation. |
+| [Correlation and look-back](docs/workflows.md#correlate-gynecologic-findings-and-review-prior-cases) | After a gynecologic report is issued with a finding the laboratory marked **High-grade or malignant**, staff with **Can supervise cytology** review signed local histology and eligible prior negative cases. An authorized pathologist can open an amendment draft for a discrepancy that affects care. |
 | [Non-gynecologic cytology](docs/workflows.md#record-and-review-non-gynecologic-cytology) | On newly accessioned cases, cytotechnologists record part volume and adequacy, direct slides and cell blocks, and screening linked to checked slides. The assigned pathologist with **Can sign out cases** reviews the preparations and signs the report with its recorded adequacy. |
 | [Screening workload](docs/workflows.md#record-and-review-screening-workload) | Screeners and rescreeners enter their own hours and see their slides in the current 24 hours. Administrators set the laboratory policy, and staff with **Can supervise cytology** assess personal limits. Once the policy is active, new screening and rescreens must fit the allowance. |
 | Sign-out and reports | The case's pathologist drafts the diagnosis by part and, holding **Can sign out cases**, signs the case out with their password and an authenticator or recovery code if configured. A pathologist with the same permission can [sign an addendum](docs/workflows.md#sign-an-addendum) to a version they can access. The same permission lets a pathologist [amend a signed report](docs/workflows.md#amend-a-signed-report) with a reason. Each signed version and its PDF stay as issued. Staff with **Can view patient information** can read and download them, and each download is recorded. |
@@ -89,7 +90,9 @@ on `DEMO-REQ-006`. A fresh demonstration also has [gynecologic cases for confirm
 and direct release](docs/workflows.md#try-gynecologic-screening-and-release-in-the-demonstration)
 at `DEMO-REQ-021` and `DEMO-REQ-022`. Try [both rescreening dashboard actions and confirmation
 after a decision](docs/workflows.md#try-rescreening-in-the-demonstration) on `DEMO-REQ-023` and
-`DEMO-REQ-024`. As `demo_cytotechnologist`, see five example screening slides in
+`DEMO-REQ-024`. On a fresh demonstration, [issue the examples and review a pair](docs/workflows.md#try-correlation-and-look-back-in-the-demonstration)
+using `DEMO-REQ-022`, `DEMO-REQ-024` and the later surgical case `DEMO-REQ-015`.
+As `demo_cytotechnologist`, see five example screening slides in
 [My workload](docs/workflows.md#try-screening-workload-in-the-demonstration). The public
 demonstration's independent rescreener, `demo_supervisor`, starts with two.
 The public demo resets daily. Between midnight in the laboratory's time zone and the reset,
@@ -230,8 +233,9 @@ or patient records. See [Upgrade for patient merges](docs/operations.md#upgrade-
 [Upgrade for access review](docs/operations.md#upgrade-for-access-review),
 [Upgrade for gynecologic cytology](docs/operations.md#upgrade-for-gynecologic-cytology),
 [Upgrade for gynecologic screening and release](docs/operations.md#upgrade-for-gynecologic-screening-and-release),
-[Upgrade for screening workload](docs/operations.md#upgrade-for-screening-workload) and
-[Upgrade for rescreening](docs/operations.md#upgrade-for-rescreening)
+[Upgrade for screening workload](docs/operations.md#upgrade-for-screening-workload),
+[Upgrade for rescreening](docs/operations.md#upgrade-for-rescreening) and
+[Upgrade for correlation and look-back](docs/operations.md#upgrade-for-correlation-and-look-back)
 for migration and rollback behavior. For the separate, destructive demo reset job, see
 [Public demonstration](docs/operations.md#public-demonstration).
 

@@ -45,7 +45,7 @@ hold protected health information under the [safeguards](safeguards.md).
 | `cases` | Staff accession, numbered cases and parts, requisition attachments, case status and scope for later case work |
 | `requisitions` | Laboratory deficiency reasons, case and part holds, attributed contacts and decisions, specimen disposition, oral requests and written authorization, and staff follow-up queues |
 | `histology` | Grossing records of parts, blocks numbered within their part, gross photographs, slides cut from blocks or made from parts with their stain's catalog revision, slides stained, checked, rejected and cut again, cases sent back to histology, the grossing, microtomy and staining queues and the case stages At grossing, In histology and Ready for review |
-| `cytology` | Accession-time routing for new cytology cases, gynecologic requisition history, preparation by part, primary screening and independent rescreening, non-gynecologic part details and preparation rosters, and screening workload across both routes |
+| `cytology` | Accession-time routing for new cytology cases, gynecologic requisition history, preparation by part, primary screening and independent rescreening, correlation and look-back after issue, non-gynecologic part details and preparation rosters, and screening workload across both routes |
 | `further_work` | Orders tied to source material and frozen stain revisions, attributed output history before and after sign-out, the Further work case stage, and the scoped queues for waiting orders and completed orders awaiting an addendum |
 | `stain_runs` | Reviewed stain runs against frozen stain revisions, expected slides and scan attempts, counted slides, control results and the repeat queue shared with the histotechnologist dashboard |
 | `labels` | Label layouts by type with saved revisions, and an issuance history by item. Renders stock-sized PDFs for open cases with QR or Code 128. |
@@ -539,6 +539,21 @@ attributed supervisory decision before the case can enter confirmation. The firs
 version links to the exact result and decision it used, when present. Early releases keep
 their stored content. See [the workflow](workflows.md#rescreen-negative-gynecologic-cases)
 and [the upgrade](operations.md#upgrade-for-rescreening).
+
+### Gynecologic correlation and look-back
+
+The queues and dashboard derive eligible case pairs from issued report references, frozen
+interpretation revisions and the reader's access to both cases. The original issue uses
+the effective compatible revision saved on release. An issued interpretation amendment
+supplies its own revision. The projection reads report references without loading signed
+documents. Empty and retired work remain discoverable within scope.
+
+Each review or correction keeps the reviewed versions and both historical patient
+references. Its event commits with the review and any amendment draft it opens. Protected
+history holds the outcome and private narratives, while the general audit payload holds
+attribution and evidence references. The write rechecks evidence and grants under lock.
+See [the workflow](workflows.md#correlate-gynecologic-findings-and-review-prior-cases) and
+[the upgrade](operations.md#upgrade-for-correlation-and-look-back).
 
 ### Screening workload
 

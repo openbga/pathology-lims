@@ -225,9 +225,7 @@ def test_overview_lists_the_next_items_in_the_roadmaps_order(site):
     journey = page.split('<ol class="journey"')[1].split("</ol>")[0]
     assert re.findall(r'href="roadmap/#([^"]+)"', journey) == [item.slug for item in upcoming.items]
     assert "<!-- roadmap:" not in page
-    assert [item.slug for item in upcoming.items] == [
-        "correlation-with-histology-and-the-five-year-look-back"
-    ]
+    assert [item.slug for item in upcoming.items] == ["annual-cytology-statistics"]
     roadmap = (site / "roadmap" / "index.html").read_text()
     built = roadmap.split('id="built" aria-labelledby=')[1].split("</section>")[0]
     assert (
@@ -353,17 +351,33 @@ def test_cytology_dashboard_lists_only_shipped_figures_in_built(site):
     guide = f"{builder.SOURCE_URL}docs/workflows.md#assess-and-review-personal-limits"
     assert f'<a href="{guide}">Workload limits, Due for reassessment</a>' in figures
 
+    (correlation,) = [
+        row for row in shipped[2] if row[0] == "Correlations and look-back reviews open"
+    ]
+    anchor = "find-correlations-and-look-back-reviews"
+    correlation_guide = f"{builder.SOURCE_URL}docs/workflows.md#{anchor}"
+    assert "Can supervise cytology" in correlation[1]
+    assert "oldest finding signature" in correlation[2]
+    assert correlation[-1].endswith(f"(workflows.md#{anchor})")
+    assert f'<a href="{correlation_guide}">Correlations and look-back reviews, Open</a>' in figures
+    assert f'<a href="{correlation_guide}">Find correlations and look-back reviews</a>' in overview
+    assert (
+        "### Find correlations and look-back reviews"
+        in (ROOT / "docs/workflows.md").read_text().splitlines()
+    )
+
     planned = next(
         item for item in definitions.items if item.slug == "planned-cytology-dashboard-figures"
     )
-    (table,) = [block for block in planned.blocks if block[0] == "table"]
+    assert all(block[0] != "table" for block in planned.blocks)
     look_back = "correlation-with-histology-and-the-five-year-look-back"
-    ((figure, *_, added_by),) = table[2]
-    assert figure == "Correlations and look-back reviews open"
-    assert f"](#{look_back})" in added_by
+    preserved_link = figures.split(f'<li id="{planned.slug}">')[1].split("</li>")[0]
+    assert f'href="#{look_back}"' in preserved_link
+    assert figures.count("Correlations and look-back reviews open") == 1
+    assert f'href="#{planned.slug}"' in built_markup
 
 
-def test_workload_and_rescreening_are_built_and_correlation_is_next(site):
+def test_workload_rescreening_and_correlation_are_built_and_annual_statistics_are_next(site):
     roadmap = (site / "roadmap" / "index.html").read_text()
     overview = (site / "index.html").read_text()
     built = roadmap.split('id="built" aria-labelledby=')[1].split("</section>")[0]
@@ -382,11 +396,38 @@ def test_workload_and_rescreening_are_built_and_correlation_is_next(site):
     assert f'href="{rescreen_guide}"' in rescreening and f'href="{rescreen_guide}"' in overview
     assert f'href="{rescreen_operations}"' in rescreening
     assert f'href="{rescreen_operations}"' in overview
-    correlation_slug = "correlation-with-histology-and-the-five-year-look-back"
-    assert f'id="{correlation_slug}"' in next_items
-    assert f'id="{correlation_slug}"' not in built
-    assert f'href="#{rescreening_slug}"' in next_items
     assert 'href="#screening-workload-limits-and-records"' in rescreening
+
+    correlation_slug = "correlation-with-histology-and-the-five-year-look-back"
+    correlation = built.split(f'<li id="{correlation_slug}">')[1].split("</li>")[0]
+    assert "<h3>Correlation with histology and the five-year look-back</h3>" in correlation
+    assert f'href="#{rescreening_slug}"' in correlation
+    assert 'href="#previous-cases-of-the-patient"' in correlation
+    assert f'href="#{correlation_slug}"' in rescreening
+    assert f'id="{correlation_slug}"' not in next_items
+    for file, anchor, heading in (
+        (
+            "workflows",
+            "correlate-gynecologic-findings-and-review-prior-cases",
+            "Correlate gynecologic findings and review prior cases",
+        ),
+        (
+            "operations",
+            "upgrade-for-correlation-and-look-back",
+            "Upgrade for correlation and look-back",
+        ),
+    ):
+        link = f"{builder.SOURCE_URL}docs/{file}.md#{anchor}"
+        assert f'href="{link}"' in correlation
+        assert f'<a href="{link}">{heading}</a>' in overview
+        assert f"## {heading}" in (ROOT / f"docs/{file}.md").read_text().splitlines()
+
+    annual_slug = "annual-cytology-statistics"
+    annual = next_items.split(f'<li id="{annual_slug}">')[1].split("</li>")[0]
+    assert "<h3>Annual cytology statistics</h3>" in annual
+    assert f'href="#{correlation_slug}"' in annual
+    assert f'id="{annual_slug}"' not in built
+    assert roadmap.count(f'id="{annual_slug}"') == 1
 
 
 def test_each_capability_says_built_or_planned_and_planned_ones_link_to_the_roadmap():
@@ -408,6 +449,7 @@ def test_each_capability_says_built_or_planned_and_planned_ones_link_to_the_road
     assert status["Gynecologic cytology screening records"] == "built"
     assert status["Screening workload limits and records"] == "built"
     assert status["Rescreening of negative gynecologic cases"] == "built"
+    assert status["Correlation with histology and the five-year look-back"] == "built"
     assert status["Cytology dashboard"] == "built"
     assert status["Specimen label printing"] == "built"
     assert status["Scanning at each station"] == "built"

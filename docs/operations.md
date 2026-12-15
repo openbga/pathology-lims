@@ -611,6 +611,45 @@ See [Recover production](#recover-production).
 A previously sealed demonstration preserves its records and settings. Use a fresh isolated
 demonstration or its next eligible reset for the [synthetic rescreening exercise](workflows.md#try-rescreening-in-the-demonstration).
 
+## Upgrade for correlation and look-back
+
+1. Pause web traffic, scheduled jobs, importers and demonstration resets. Allow active writes
+   to finish, stop older application instances and [back up PostgreSQL](#take-a-backup).
+2. Use PostgreSQL at **READ COMMITTED** and preserve the deployment's laboratory `TIME_ZONE`.
+   This zone determines the five-year receipt boundary. From the new release, inspect
+   `python manage.py migrate --plan` and run `python manage.py migrate --noinput`. Apply the
+   full plan before resuming readers, writers and scheduled jobs on the new release.
+3. Review the intended staff's existing **Can supervise cytology** grants and case access.
+   A reviewer who opens or resumes an amendment also needs direct Pathologist membership
+   and **Can sign out cases**. A laboratory supervisor or administrator sets interpretation
+   marks in **Reference data > Gynecologic choices**. An in-progress screening that used
+   a choice before its classification changed needs review with the current choices before
+   signing. See [correlation and look-back](workflows.md#correlate-gynecologic-findings-and-review-prior-cases).
+
+| Migration | Dependencies and change | Reversal |
+| --- | --- | --- |
+| `catalog.0008_gynecology_correlation` | After `catalog.0007_gynecology_settings`, adds the default-off interpretation flag to choices and revisions and checks catalog history and compatibility. | Refused if any choice or revision is flagged or any catalog choice audit snapshot explicitly records `requires_correlation`, even as false. |
+| `cytology.0009_correlation` | After `catalog.0008_gynecology_correlation`, `cytology.0008_rescreen` and `reports.0022_rescreen_release`, with existing account, case, patient merge and audit dependencies. Adds the signed-case projection and append-only review history. | Refused if any review or correlation audit or access record exists. |
+
+An empty installation gets an empty review history and queues. On upgrade, existing choice
+revisions default to unmarked. Earlier issued reports and PDFs, audit records and grants
+are preserved. Earlier issued structured negatives can qualify as prior cases once a
+flagged finding is issued. The upgrade creates no reviews, classification marks, grants,
+new job or extra configuration.
+
+Both reversal checks must allow a full rollback. If either check refuses reversal, roll
+forward. For an unused installation, pause readers, writers and jobs and inspect the
+dependency plan with
+`python manage.py migrate cytology 0008 --plan`, then `python manage.py migrate catalog 0007 --plan`.
+Use **READ COMMITTED** and resume earlier application code only after authorized reversal
+completes. See [Recover production](#recover-production).
+
+A previously sealed demonstration keeps its choices, grants, existing cases and versions.
+Its older example findings remain unmarked, even after an ordinary seed rerun. The
+[synthetic correlation exercise](workflows.md#try-correlation-and-look-back-in-the-demonstration)
+uses a fresh isolated seed or eligible reset. Seeding prepares the examples through screening
+and rescreening and leaves sign-out to the person following the exercise.
+
 ## Security settings
 
 Setup > Security settings shows administrators the values this deployment runs with, among them

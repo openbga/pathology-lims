@@ -344,8 +344,18 @@ from across the laboratory. The software draws cases and includes cases marked h
 by the screener. An eligible independent reviewer records the rescreen. A supervision
 decision on a changed category requires confirmation and signature by an eligible assigned
 pathologist other than the current primary screener. The final interpretation appears in the
-report, and selection and decision history stay in staff records. Correlation, look-back and
-annual statistics are planned.
+report, and selection and decision history stay in staff records.
+
+[Correlation and look-back](workflows.md#correlate-gynecologic-findings-and-review-prior-cases)
+start when a gynecologic report is issued with an interpretation the laboratory marked
+**High-grade or malignant**. The report keeps the classification in effect when the
+interpretation was issued. Authorized supervisors record comparisons with signed local
+surgical cases and review signed negative gynecologic cases received in the five-year window
+for the same patient. Staff assess association and significance. The software records one
+review per case pair, including its history, and an authorized pathologist can open an
+amendment draft for a discrepancy affecting current care. The laboratory remains responsible
+for material and records held elsewhere, issuing amendments and notifying the physician.
+[Annual cytology statistics](roadmap.md#annual-cytology-statistics) are next.
 
 ### Screening workload
 
@@ -644,7 +654,7 @@ requirement below is built by exactly one roadmap item.
 | 35 | Gynecologic screening, interpretation and release | [Primary screening, release and confirmation](workflows.md#record-and-release-gynecologic-screening) are [built](roadmap.md#gynecologic-screening-and-release). |
 | 36 | Workload limits and records per screener | [Policy, personal limits, hours and counts](workflows.md#record-and-review-screening-workload) are [built](roadmap.md#screening-workload-limits-and-records). |
 | 37 | Random rescreen of negative gynecologic cases before release | [Rescreening, decisions and confirmation](workflows.md#rescreen-negative-gynecologic-cases) are [built](roadmap.md#rescreening-of-negative-gynecologic-cases). |
-| 38 | Cytology-histology correlation and the five-year look-back | [Correlation with histology and the five-year look-back](roadmap.md#correlation-with-histology-and-the-five-year-look-back) |
+| 38 | Cytology-histology correlation and the five-year look-back | [Review queues, recorded decisions and amendment handoff](workflows.md#correlate-gynecologic-findings-and-review-prior-cases) are [built](roadmap.md#correlation-with-histology-and-the-five-year-look-back). |
 | 39 | Annual cytology statistics | [Annual cytology statistics](roadmap.md#annual-cytology-statistics) |
 | 40 | Consultation cases on outside material | [Consultation cases on outside material](roadmap.md#consultation-cases-on-outside-material) |
 | 41 | Intraoperative consultations with the call record and correlation | [Intraoperative consultations](roadmap.md#intraoperative-consultations) |

@@ -49,8 +49,9 @@ a limited time ([Emergency access](#emergency-access-to-a-cases-patient-informat
 **Can sign out cases** lets a pathologist issue the first report for their assigned case, or sign
 an addendum or amendment on a signed case they can access. **Can supervise cytology** also
 applies when a direct Pathologist confirms another person's gynecologic screening or amends its
-printed findings. See [screening and release](#record-and-release-gynecologic-screening). Staff and
-Superuser status open only the admin console, which is deployment-owner work, and give no role.
+printed findings, and allows staff to [record correlations and look-back reviews](#correlate-gynecologic-findings-and-review-prior-cases).
+See [screening and release](#record-and-release-gynecologic-screening). Staff and Superuser status
+open only the admin console, which is deployment-owner work, and give no role.
 
 ## Signing in and accounts
 
@@ -102,6 +103,8 @@ what the screening and confirmation figures count.
 
 Staff with **Can supervise cytology** can open **Workload limits due for reassessment** under
 **Cytology supervision** once the laboratory has saved a policy. [Assess and review personal limits](#assess-and-review-personal-limits).
+Under the same heading, **Correlations and look-back reviews open** opens the pending review
+pairs. [Find correlations and look-back reviews](#find-correlations-and-look-back-reviews).
 
 Under **Work in progress by stage**, select a stage to open all cases at that stage. Once
 the laboratory sets a case delay limit, select a count in **Delayed cases** to see the cases
@@ -1229,6 +1232,10 @@ maintain **Adequacy** and **Interpretation**. Enter the laboratory's own codes a
 wording. Mark **Negative** only for categories the laboratory classifies as negative and
 **Allow cytotechnologist release** only for eligible negative categories. Both lists start empty.
 Each edit needs a reason and keeps the previous revision. Retired choices remain in history.
+Mark **High-grade or malignant** only for an interpretation the laboratory classifies that
+way. The choice must have **Negative** and **Allow cytotechnologist release** cleared. See
+[correlation and look-back](#correlate-gynecologic-findings-and-review-prior-cases) for how
+issued reports use the classification.
 
 From the same page, open **Cytotechnologist release authority**. Select an active staff member
 who directly holds the Cytotechnologist role and record a grant with a reason. A withdrawal also
@@ -1387,6 +1394,104 @@ general draft, patient identity and signing each require their existing authorit
 Opening the protected review leaves a case access record. Keep patient names and identifiers
 out of reasons. The [upgrade guide](operations.md#upgrade-for-rescreening) covers scheduled
 draws, preservation and reversal.
+
+## Correlate gynecologic findings and review prior cases
+
+Review starts when a gynecologic report is issued with an interpretation the laboratory
+marked **High-grade or malignant** in **Reference data > Gynecologic choices**. The
+classification follows the interpretation that appears in the issued report, including
+one selected after rescreening. Reordering the choices leaves their classification intact.
+The issued finding keeps the classification in effect when it was issued, even if the
+laboratory later changes the choice. An issued amendment that changes the interpretation
+uses the classification recorded for that change. Reports issued without the mark stay
+unmarked after the upgrade or a later catalog edit.
+
+| Review type | Cases the application offers |
+| --- | --- |
+| **Histology** | Signed local surgical pathology cases for the same patient, including cases signed before or after the gynecologic finding. Reviewers decide if the findings are associated. Consultations, outside reports and referral summaries are outside this list. There is no histology date limit. |
+| **Five-year review** | Other signed gynecologic workflow cases for the same patient with a current issued **Negative** interpretation. Earlier structured negatives, including those signed before rescreening was available, can qualify. Older reports without a structured interpretation need separate review under the laboratory's process. |
+
+For a five-year review, use the prior case's receipt time at original issue, including any
+correction before signing. The lower bound is the start of the laboratory date five calendar
+years before the opening finding was signed, inclusive. If that date would be 29 February
+in a year without it, the bound is the start of 28 February. The prior receipt must be
+strictly earlier than the signature that opened review. A qualifying case received in time
+can appear after a later signature. A later signature alone cannot bring an older receipt
+into the window.
+
+The application compares case pairs and covers the parts of each case together. It finds
+same-patient cases in this deployment, including linked patient records after a merge and
+cases from different ordering sites. It excludes unsigned or cancelled candidates. The
+laboratory decides which findings are associated and what material is available, including
+specimens, reports or clinical information held in storage or elsewhere.
+
+### Find correlations and look-back reviews
+
+Open **Records > Correlations and look-back reviews** with a current explicit **Can supervise
+cytology** grant. Review pairs, decisions and their history require case access on both
+sides. Case assignment, emergency access and signing authority alone give no access to
+the queue. The **Open** tab shows one row per pending pair. **All** also shows current
+findings with zero eligible comparisons and earlier findings with accessible review history.
+Open a case number in **All** to see **Histology correlations**, **Five-year reviews** and
+**Earlier comparisons**. When the local histology list is empty, there is no histology
+outcome or pending histology pair.
+
+On the dashboard, **Work > Cytology supervision > Correlations and look-back reviews open**
+counts each pending pair once. The wait starts when the finding that prompted review was
+signed, even if the comparison case became available later. The ahead count shows the
+**Open** queue filtered to cases that opened review with priorities ahead of the laboratory
+default. A pair counts as demonstration work if either case is marked as such.
+
+The queues show case numbers, timing, priority and review type or status. On a pair, the
+case number links to the protected case. Staff use **Can view patient information** and any
+required confirmation for the ordinary identity reveal and to read signed report content.
+Protected reads leave access records. Staff with **Can review access records** can find
+one entry per change in **Access review**, with both case references and the patient
+context at the time, including after a merge. Private decisions, causes and correction
+reasons stay in protected history and out of the general audit payload, queues, notices
+and client portal. Keep names and identifiers out of reasons and notes.
+
+### Record or correct a comparison
+
+1. Open an eligible pair and check its case and version references. The page shows the
+   versions that established the findings, the current shared report versions, and any newer
+   issue such as an addendum. Select **Record review**.
+2. Choose **Agreement**, **Minor discrepancy** or **Major discrepancy**. A discrepancy
+   requires a cause and a separate **Affects current care** decision. Agreement accepts an
+   optional note. For unrelated histology, choose **Not associated** and give a reason. This
+   disposition closes the pair without treating it as an agreement or discrepancy.
+3. To record **Yes** for **Affects current care**, a staff member with the direct
+   Pathologist role and both **Can sign out cases** and **Can supervise cytology** opens or
+   resumes the amendment as part of saving the review. A supervisor without signing
+   authority leaves that action for an authorized pathologist. In a five-year review the
+   target is the prior case's current shared report.
+   For histology, choose the **Affected report** from the two cases. For a new draft, select
+   an active **Amendment category** and enter a separate **Client-visible amendment reason**.
+   To resume your own draft for that report, select **Resume my existing draft unchanged**
+   and leave the category and client-visible reason empty.
+4. Saving takes the pair out of **Open**. An opened or resumed draft takes its owner to the
+   regular editor and remains in **Amendments** while unsigned. Follow
+   [the amended report workflow](#amend-a-signed-report) to review and sign it. The software
+   does not issue a report or email a physician when the review is saved. Follow the on-page
+   reminder to notify the physician and record the communication under the laboratory's
+   process. The laboratory remains responsible for notification. The
+   [ordering-client contact record](#record-who-was-told-about-an-amendment) is a separate action.
+5. Use **Correct review** on a current pair to change a decision with a reason. **Review
+   history** preserves the earlier decision, version references, author and time. A correction
+   leaves linked drafts and issued reports in place. The history distinguishes a report
+   issued from the linked draft from a separate replacement.
+
+A later signature or a merge can add comparisons. An issued amendment with a newly recorded
+**High-grade or malignant** interpretation opens a new set of comparisons and starts its
+clock. A change to an unmarked interpretation retires the earlier pairs. An issued histology
+amendment that changes a shared diagnosis or comment opens a fresh comparison. Addenda and
+amendments that leave the relevant finding unchanged preserve the original comparison and
+clock. Changes to evidence, such as another report issue or a draft edit, can still make an
+open form stale. Reopen the pair and check the updated evidence before saving. Earlier
+recorded comparisons stay readable within scope even when the pair has retired.
+
+See [Upgrade for correlation and look-back](operations.md#upgrade-for-correlation-and-look-back)
+and [the synthetic demonstration](#try-correlation-and-look-back-in-the-demonstration).
 
 ## Record and review non-gynecologic cytology
 
@@ -2857,6 +2962,48 @@ reference in **Cases** when you need to match them to an assigned case number.
 
 A sealed demonstration from an earlier release keeps its records, grants and settings on
 upgrade and on ordinary seed reruns. These examples arrive with a fresh seed or reset.
+
+### Try correlation and look-back in the demonstration
+
+Start with a fresh or reset sealed synthetic demonstration in an isolated installation.
+Use the submitter references in **Cases** to find the assigned case numbers. The three cases
+below share one synthetic patient, and the surgical case comes from a different ordering
+organization. The seed leaves the reports unsigned. Leave `DEMO-REQ-021` unsigned for these
+counts.
+
+1. As `demo_cytotechnologist`, open **Screening > My pending releases** and find
+   `DEMO-REQ-022`. Open **Review gynecologic report** and choose **Sign and release**.
+   The issued interpretation is the synthetic negative choice `DEMO-II`.
+2. As `demo_pathologist`, open **Rescreening > Changed** and find `DEMO-REQ-024`. Use
+   **Record decision** to select the independent `DEMO-I` interpretation and enter an
+   invented reason. In **Screening > Awaiting confirmation**, open the case, choose **Take
+   this case**, and open **Gynecologic screening > Review gynecologic report**. Select
+   **Confirm and sign**. The issued interpretation has the demonstration's
+   **High-grade or malignant** mark.
+3. From the pathologist's dashboard, open **Correlations and look-back reviews open**.
+   **Open** has one **Five-year review** for the pair. **All** has one current finding,
+   with an empty **Histology correlations** section on its page.
+4. To add a later histology candidate, as `demo_histotechnologist` open `DEMO-REQ-015`
+   in **Staining and checking**. Record staining for synthetic slides `A-1` and `A1-1`.
+   Use **Start new run** from **Control not acceptable** for `A1-2` and start a separate
+   run for `A1-3` from its slide row. In each run enter the matching synthetic identifier
+   and finish the record with an invented control reference and an **Acceptable** result.
+   Back in **Staining and checking**, record the four eligible slides checked. Leave
+   the set-aside slide `A1-4` as recorded.
+5. As `demo_pathologist`, open the ready surgical case and follow its separate
+   **Pathologist** link. Use **Take this case**, save an invented diagnosis covering
+   its one part and use **Sign out**. **Open** now has two rows, the prior five-year
+   review and the new **Histology** comparison. **All** still has one current finding.
+6. To try the amendment handoff, open the five-year review and select **Record review**.
+   Enter a synthetic discrepancy and cause, choose **Yes** for **Affects current care**,
+   and use `DEMO-DIAGNOSIS` with a separate invented client-visible reason. Saving opens
+   the amendment editor for the issued `DEMO-REQ-022` report. The review leaves **Open**
+   and the unsigned draft appears under **Amendments**.
+
+An older sealed demonstration keeps its original choices and signatures on upgrade and
+ordinary seed reruns. Use a fresh seed or the demo's next eligible reset to get the marked
+example. The existing [stain run record walkthrough](#record-stain-runs-and-controls) and
+[amended report workflow](#amend-a-signed-report) describe those application screens.
 
 ### Try screening workload in the demonstration
 
