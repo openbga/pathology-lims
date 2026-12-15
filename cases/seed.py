@@ -11,7 +11,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.utils import timezone
 
 from accounts.models import User
-from catalog.models import CaseType, Fixative, Priority, Procedure
+from catalog.models import CaseKind, CaseType, Fixative, Priority, Procedure
 from clients.models import ClinicianAffiliation
 
 from .days import laboratory_date
@@ -41,6 +41,7 @@ class DemoCase:
     clinical_history: str = "Demonstration requisition."
     clinical_diagnosis: str = ""
     clinician_slot: int = 0
+    gynecology: dict | None = None
 
 
 DEMO_NONGYN_CASE = "DEMO-REQ-018"
@@ -116,6 +117,15 @@ DEMO_CASES = (
         hours_ago=8,
         parts=(DemoPart("Cervix, liquid-based cytology", "CURET", "LBC", "not_applicable"),),
         clinical_history="Demonstration requisition. Routine cervical cytology screen.",
+        gynecology={
+            "preparations": ("liquid_based",),
+            "prior_abnormal_reports": "Synthetic requisition mentions a prior abnormal report.",
+            "adjunct_tests": "Synthetic request for adjunct marker testing.",
+            "other_history": (
+                {"label": "Previous report supplied", "value": "Synthetic response. Summary only."},
+                {"label": "Additional requisition context", "value": ""},
+            ),
+        },
     ),
     DemoCase(
         patient_index=6,
@@ -408,6 +418,7 @@ def seed_records(ctx):
                 received_via=spec.received_via,
                 demonstration=True,
                 parts=parts,
+                gynecology=spec.gynecology if case_type.kind == CaseKind.GYN_CYTOLOGY else None,
             )
             if created:
                 ctx.created.setdefault("cases", {})[key] = case

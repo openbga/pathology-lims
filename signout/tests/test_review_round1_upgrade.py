@@ -18,6 +18,7 @@ from django.utils import timezone
 from accounts.models import User
 from accounts.tests.conftest import PASSWORD
 from cases import corrections
+from cases import seed as case_seed
 from cases import status as case_status
 from cases.models import Case, Part
 from cases.services import accession_case
@@ -27,7 +28,7 @@ from clients.models import Client
 from core import demo, seeding
 from core.models import AccessKind, AccessRecord, AuditEvent, Lab
 from cytology import coverage, gynecology
-from cytology.models import GynecologyWorkflow, Screening, Workflow
+from cytology.models import GynecologyHistory, GynecologyWorkflow, Screening, Workflow
 from emergency import services as emergency
 from further_work import links
 from further_work.models import Order
@@ -273,13 +274,22 @@ def test_upgrading_a_previous_demonstration_keeps_its_cases_and_seed_seal(monkey
     current_stages = case_status.STAGES
     current_slide_links = (links.checked_locked, links.rejected_locked, links.replaced_locked)
     current_pinned_revision = links.pinned_revision
+    accession = case_seed.accession_receipt
+
+    def historical_accession(**values):
+        # The earlier seed accessioned the GYN example before history could be supplied.
+        values.pop("gynecology", None)
+        return accession(**values)
+
     with schema_at(None):
         assert CopyRecipient._meta.db_table not in connection.introspection.table_names()
         assert Order._meta.db_table not in connection.introspection.table_names()
         assert DispatchLine._meta.db_table not in connection.introspection.table_names()
+        assert GynecologyHistory._meta.db_table not in connection.introspection.table_names()
         with historical_case_stages(FURTHER_WORK), monkeypatch.context() as previous:
             previous.setattr(guards, "outstanding", DispatchLine.objects.none)
             previous.setattr(seeding, "SEED_APPS", OLD_SEED_APPS)
+            previous.setattr(case_seed, "accession_receipt", historical_accession)
             # Run the historical seed on the historical schema. Rollback leaves startup
             # registrations and the current histology-to-order links in memory.
             previous.setattr(
@@ -315,12 +325,14 @@ def test_upgrading_a_previous_demonstration_keeps_its_cases_and_seed_seal(monkey
         assert links.pinned_revision is current_pinned_revision
         assert with_status(Case.objects.all()).get(pk=case.pk).status == "in_histology"
         assert record_snapshot() == before
+        assert not GynecologyWorkflow.objects.exists() and not GynecologyHistory.objects.exists()
         assert not Assignment.objects.exists()
         # Every case but DEMO-REQ-008, which the seed cancels: in no list of work.
         assert unassigned_cases(User.objects.get(username="demo_pathologist")).count() == 19
         command("seed_demo")
         seed_layout(further_work=False)
         assert not Order.objects.exists()
+        assert not GynecologyWorkflow.objects.exists() and not GynecologyHistory.objects.exists()
         assert demo.is_sealed(Lab.objects.get())
         for model in (Case, Part, Patient):
             assert list(model.objects.order_by("pk").values()) == before[model._meta.label]
