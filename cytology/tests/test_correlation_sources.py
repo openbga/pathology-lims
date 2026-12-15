@@ -268,10 +268,13 @@ def test_signed_change_away_and_back_retains_history_and_starts_fresh_work(
 def test_transitive_merges_expand_work_without_moving_completed_history(
     signer, correlation_cases, supervisor, patient, duplicate, other_patient
 ):
-    from django.core.exceptions import ValidationError
+    from django.core.exceptions import PermissionDenied, ValidationError
+    from django.db import connection
 
     from cases.tests.test_patient_merges import merge
     from cytology.correlation import record_review
+    from patients.services import IDENTIFIERS_LOCK
+    from patients.tests.test_patient_data_carriers_are_detected import assert_safe_carrier
 
     from .test_correlation import form
 
@@ -285,7 +288,34 @@ def test_transitive_merges_expand_work_without_moving_completed_history(
     merge(supervisor, other_patient, duplicate)
     with pytest.raises(ValidationError, match="changed"):
         record_review(**initial)
-    entry = record_review(**form(signer, (current, peer)))
+
+    # Neither signed case names the survivor. Resolve the family again under the locks.
+    family = (patient, duplicate, other_patient)
+    reads = []
+
+    def track(execute, sql, params, many, context):
+        result = execute(sql, params, many, context)
+        if "pg_advisory_xact_lock_shared" in sql and params == list(IDENTIFIERS_LOCK):
+            reads.append("identifier lock")
+        if "patients_patient" in sql:
+            assert [column.name for column in context["cursor"].description] == ["id"]
+            if "FOR SHARE" in sql:
+                assert params == [sorted(record.pk for record in family)]
+                reads.append("patient locks")
+            else:
+                assert params == [patient.pk]
+                reads.append("family")
+        return result
+
+    fresh = form(signer, (current, peer))
+    with connection.execute_wrapper(track):
+        with pytest.raises(PermissionDenied):
+            review(supervisor, current.pk, peer.pk)
+        with pytest.raises(PermissionDenied):
+            record_review(**(fresh | {"actor": supervisor}))
+        assert not reads
+        entry = record_review(**fresh)
+    assert reads == ["family", "identifier lock", "patient locks", "family"]
     assert entry.trigger_patient_id == patient.pk and entry.peer_patient_id == duplicate.pk
     assert correlation_rows(signer).get().peer_id == late.pk
     detail = review(signer, current.pk, peer.pk)
@@ -293,6 +323,13 @@ def test_transitive_merges_expand_work_without_moving_completed_history(
         detail.head.trigger_patient_id == patient.pk and detail.head.peer_patient_id == duplicate.pk
     )
     assert detail.current and detail.head.pk == entry.pk
+    assert not hasattr(detail, "family")
+    markers = [
+        value
+        for record in family
+        for value in (record.number, record.family_name, record.given_names, record.birth_date)
+    ]
+    assert_safe_carrier(detail, markers=markers)
 
 
 def test_rescreen_decision_can_open_work_from_an_initial_negative(
