@@ -179,6 +179,8 @@ def test_personal_grant_and_withdrawal_preserve_history_after_role_loss(keeper, 
         {"wording": "Other wording"},
         {"is_negative": True},
         {"requires_correlation": True},
+        {"is_unsatisfactory": False},
+        {"is_unsatisfactory": True},
     ],
 )
 def test_retired_renamed_or_reclassified_choice_needs_reselection_even_when_restored(
@@ -195,6 +197,60 @@ def test_retired_renamed_or_reclassified_choice_needs_reselection_even_when_rest
             with pytest.raises(ValidationError) as refused:
                 gynecology.hold_choices([revision.pk], compatible=compatible)
             assert refused.value.code == "changed"
+
+
+def test_unsatisfactory_preserves_all_three_values_and_an_omitted_edit(keeper):
+    choice = create(keeper, wording="Unsatisfactory")
+    first = choice.revisions.get()
+    assert choice.is_unsatisfactory is first.is_unsatisfactory is None
+    assert first.audit_event.before == {}
+    assert first.audit_event.after["is_unsatisfactory"] is None
+    no = edit(keeper, choice, is_unsatisfactory=False)
+    moved = edit(keeper, no, position=3)
+    no_revision = no.revisions.get(sequence=2)
+    head = moved.revisions.get(sequence=3)
+    assert gynecology.hold_choices([no_revision.pk], compatible=True) == {no_revision.pk: head}
+    yes = edit(keeper, moved, is_unsatisfactory=True)
+    with pytest.raises(ValidationError, match="selection changed"):
+        gynecology.hold_choices([head.pk], compatible=True)
+    with pytest.raises(ValidationError, match="changed"):
+        edit(keeper, moved, is_unsatisfactory=None)
+    with pytest.raises(ValidationError, match="change|Change"):
+        edit(keeper, yes, is_unsatisfactory=True)
+    with pytest.raises(ValidationError):
+        edit(keeper, yes, is_unsatisfactory=None, reason=" ")
+    cleared = edit(keeper, yes, is_unsatisfactory=None)
+    history = cleared.revisions.select_related("audit_event").order_by("sequence")
+    assert [row.is_unsatisfactory for row in history] == [None, False, False, True, None]
+    prior = {}
+    for row, saved in zip(history, (choice, no, moved, yes, cleared), strict=True):
+        assert row.audit_event.before == prior
+        assert row.audit_event.after == snapshot(saved)
+        assert row.is_unsatisfactory is saved.is_unsatisfactory
+        assert "is_unsatisfactory" not in report_choice(row)
+        prior = row.audit_event.after
+
+
+@pytest.mark.parametrize("status", [None, False])
+@pytest.mark.parametrize(
+    "flags", [{"is_negative": True, "allow_release": True}, {"requires_correlation": True}]
+)
+def test_a_negative_or_flagged_interpretation_can_be_unclassified_or_no(keeper, status, flags):
+    choice = create(keeper, is_unsatisfactory=status, **flags)
+    assert choice.revisions.get().is_unsatisfactory is status
+    with pytest.raises(ValidationError, match="Unsatisfactory"):
+        edit(keeper, choice, is_unsatisfactory=True)
+    assert choice.revisions.count() == 1
+
+
+def test_unsatisfactory_rejects_untyped_values_on_create_and_edit(keeper):
+    choice = create(keeper, is_unsatisfactory=True)
+    for value in (0, 1, "", "yes", "false", []):
+        with pytest.raises(ValidationError, match="Unclassified, Yes or No"):
+            create(keeper, is_unsatisfactory=value)
+        with pytest.raises(ValidationError, match="Unclassified, Yes or No"):
+            edit(keeper, choice, is_unsatisfactory=value)
+    assert choice.revisions.count() == 1
 
 
 def test_correlation_uses_the_saved_revision_and_never_changes_report_facts(keeper, subject):
@@ -256,6 +312,11 @@ def test_flags_never_inferred_and_only_explicit_negative_interpretations_allow_r
         {"kind": "adequacy", "is_negative": True},
         {"kind": "adequacy", "allow_release": True, "is_negative": True},
         {"kind": "adequacy", "requires_correlation": True},
+        {"kind": "adequacy", "is_unsatisfactory": False},
+        {"kind": "adequacy", "is_unsatisfactory": True},
+        {"is_unsatisfactory": True, "requires_correlation": True},
+        {"is_unsatisfactory": True, "is_negative": True},
+        {"is_unsatisfactory": True, "is_negative": True, "allow_release": True},
         {"requires_correlation": True, "is_negative": True},
         {"requires_correlation": True, "allow_release": True},
         {"requires_correlation": "false"},
@@ -327,6 +388,8 @@ def test_non_keeper_revoked_and_client_accounts_cannot_manage_settings(
             edit(actor, choice, position=4)
         with pytest.raises(PermissionDenied):
             edit(actor, choice, requires_correlation=True)
+        with pytest.raises(PermissionDenied):
+            edit(actor, choice, is_unsatisfactory=False)
         with pytest.raises(PermissionDenied):
             decide(actor, subject)
     assert not GynecologyAuthority.objects.exists()

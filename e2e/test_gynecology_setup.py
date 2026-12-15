@@ -3,9 +3,10 @@
 import pytest
 from conftest import View, demo_password
 from django.urls import reverse
-from helpers import field, make_user, pick, sign_in
+from helpers import field, make_user, native_select, pick, sign_in
 from playwright.sync_api import Page, expect
 from test_marker_setup import check_help, check_layout, open_form
+from test_phone_layout import PHONES
 
 from accounts.models import User
 
@@ -134,6 +135,66 @@ def test_supervisor_marks_an_interpretation_for_correlation(
     expect(revisions.last).to_contain_text(f"{label} no")
     check_help(page, page, "catalog-gynecology-choice-history", label)
     check_layout(page, view, "interpretation revisions")
+    assert not page.console_errors, page.console_errors
+
+
+def test_supervisor_records_each_unsatisfactory_status_with_the_keyboard(
+    page: Page, unconfigured_lab, view: View
+):
+    def check_sizes(where):
+        for size in PHONES if view.phone else [{"width": 1280, "height": 860}]:
+            page.set_viewport_size(size)
+            check_layout(page, view, where)
+        page.set_viewport_size(view.viewport)
+        check_layout(page, view, where)
+
+    label = "Unsatisfactory"
+    sign_in(page, "demo_supervisor", unconfigured_lab)
+    page.goto(CHOICES)
+    dialog = open_form(page, "New gynecologic choice")
+    check_help(page, dialog, "catalog-gynecology-choice-form", label)
+    field(dialog, "List").press("i")
+    field(dialog, "Code").fill("example-u")
+    field(dialog, "Wording").fill("Synthetic interpretation U")
+    field(dialog, "Negative").press("Space")
+    status = field(dialog, label)
+    field(dialog, "High-grade or malignant").press("Tab")
+    expect(status).to_be_focused()
+    expect(native_select(status)).to_have_value("")
+    status.press("y")
+    create = dialog.get_by_role("button", name="Create gynecologic choice")
+    create.press("Enter")
+    expect(dialog.get_by_text("To choose Yes for Unsatisfactory")).to_be_visible()
+    expect(status).to_be_focused()
+    expect(native_select(status)).to_have_value("yes")
+    expect(field(dialog, "Wording")).to_have_value("Synthetic interpretation U")
+    check_sizes("unsatisfactory validation")
+    field(dialog, "Negative").press("Space")
+    create.press("Enter")
+    expect(dialog).to_be_hidden()
+    value = page.locator(".vr-facts > div").filter(has_text=label).locator("dd")
+    expect(value).to_have_text("Yes")
+    check_help(page, page, "catalog-gynecology-choice-detail", label)
+    check_sizes("unsatisfactory interpretation")
+
+    for previous, next_value in (("Yes", "No"), ("No", "Unclassified")):
+        dialog = open_form(page, "Edit gynecologic choice")
+        status = field(dialog, label)
+        expect(native_select(status)).to_have_value(previous.lower())
+        status.press(next_value[0].lower())
+        field(dialog, "Reason for change").fill(f"Synthetic change to {next_value}")
+        check_sizes("unsatisfactory choice")
+        dialog.get_by_role("button", name="Save changes").press("Enter")
+        expect(dialog).to_be_hidden()
+        expect(value).to_have_text(next_value)
+
+    page.get_by_role("link", name="Revision history", exact=True).press("Enter")
+    revisions = page.get_by_role("region", name="Saved revisions").locator(".vr-history-item")
+    expect(revisions).to_have_count(3)
+    for index, text in enumerate(("Yes", "No", "Unclassified")):
+        expect(revisions.nth(index)).to_contain_text(f"Unsatisfactory {text}")
+    check_help(page, page, "catalog-gynecology-choice-history", label)
+    check_sizes("unsatisfactory revisions")
     assert not page.console_errors, page.console_errors
 
 

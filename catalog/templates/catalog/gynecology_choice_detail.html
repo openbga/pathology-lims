@@ -27,9 +27,10 @@
           {% fact label="Negative" value=choice.is_negative|yesno %}
           {% fact label="Allow cytotechnologist release" value=choice.allow_release|yesno %}
           {% fact label="High-grade or malignant" value=choice.requires_correlation|yesno %}
+          {% fact label="Unsatisfactory" value=choice.is_unsatisfactory|yesno:"Yes,No,Unclassified" %}
         {% endif %}
       </dl>
-      {% if interpretation %}<p class="vr-muted">The issued interpretation determines whether the case opens review. Later catalog edits leave earlier releases unchanged.</p>{% endif %}
+      {% if interpretation %}<p class="vr-muted">The issued interpretation determines whether the case opens review and whether it counts as unsatisfactory in annual statistics. Unclassified means the laboratory has yet to record Yes or No. Later catalog edits leave earlier releases unchanged.</p>{% endif %}
     {% endpanel %}
   {% endfill %}
 {% endrecord_layout %}

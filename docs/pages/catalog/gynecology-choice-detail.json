@@ -16,7 +16,8 @@
     {
       "title": "Check interpretation settings",
       "steps": [
-        "For an interpretation, check [[Negative]], [[Allow cytotechnologist release]] and [[High-grade or malignant]]."
+        "For an interpretation, check [[Negative]], [[Allow cytotechnologist release]] and [[High-grade or malignant]].",
+        "Read [[Unsatisfactory]] to see how the laboratory classifies this interpretation for annual statistics."
       ]
     },
     {
@@ -35,6 +36,7 @@
   "good_to_know": [
     "The laboratory sets the classification and release flags. The application does not infer them from the wording.",
     "The issued interpretation determines whether the case opens review. Later catalog edits leave earlier releases unchanged.",
+    "Unclassified means the laboratory has recorded neither Yes nor No for [[Unsatisfactory]]. Part adequacy cannot supply this classification.",
     "A retired choice stays in the record and is unavailable for new screening selections.",
     "Every staff role can read this page. Supervisors and administrators can edit the choice or read its revision history."
   ],
@@ -73,6 +75,10 @@
         {
           "label": "High-grade or malignant",
           "description": "Shown only for interpretations. Yes means the laboratory marks this revision for correlation. It cannot also be negative or allow cytotechnologist release. Later edits leave earlier releases unchanged."
+        },
+        {
+          "label": "Unsatisfactory",
+          "description": "Shown only for interpretations. Yes counts the issued case as unsatisfactory. No excludes the case from that count. Unclassified leaves its status unknown. A Yes cannot accompany Negative, Allow cytotechnologist release or High-grade or malignant. Annual statistics use the revision issued for the case."
         }
       ]
     },
@@ -103,6 +109,8 @@
     "catalog/permissions.py",
     "catalog/gynecology.py",
     "catalog/migrations/0008_gynecology_correlation.py",
+    "catalog/migrations/0009_gynecology_unsatisfactory.py",
+    "catalog/tests/test_gynecology_correlation_release.py",
     "catalog/tests/test_gynecology_settings.py",
     "catalog/tests/test_gynecology_setup_views.py",
     "catalog/templates/catalog/gynecology_choice_detail.html"

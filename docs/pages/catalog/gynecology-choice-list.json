@@ -43,7 +43,7 @@
   "good_to_know": [
     "The laboratory starts with empty Adequacy and Interpretation lists and provides its own wording.",
     "Retired entries stay in Reference data and stop appearing for new screening selections.",
-    "Open an interpretation to see whether the laboratory marks it negative or high-grade or malignant, and whether it allows cytotechnologist release."
+    "Open an interpretation to check Negative, High-grade or malignant, Unsatisfactory and whether it allows cytotechnologist release."
   ],
   "sections": [
     {
@@ -90,7 +90,7 @@
       "items": [
         {
           "label": "Wording",
-          "description": "The text used on screening and reports. Select it to open the record. Its list breadcrumb returns to your search, filters, sort and page."
+          "description": "The text used on screening and reports. Select it to see the choice and any interpretation settings, including Unsatisfactory for annual statistics. Its list breadcrumb returns to your search, filters, sort and page."
         },
         {
           "label": "List",

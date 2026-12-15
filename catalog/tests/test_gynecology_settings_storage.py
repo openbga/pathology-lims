@@ -26,6 +26,8 @@ from .test_gynecology_settings import subject as subject
 
 pytestmark = pytest.mark.django_db
 MIGRATION = "0007_gynecology_settings"
+CORRELATION = "0008_gynecology_correlation"
+UNSATISFACTORY = "0009_gynecology_unsatisfactory"
 
 
 def immediate():
@@ -45,6 +47,9 @@ def test_database_requires_fixed_identity_consistent_flags_and_each_revision(kee
         {"allow_release": True},
         {"requires_correlation": True, "is_negative": True},
         {"requires_correlation": True, "is_negative": True, "allow_release": True},
+        {"is_unsatisfactory": True, "is_negative": True},
+        {"is_unsatisfactory": True, "is_negative": True, "allow_release": True},
+        {"is_unsatisfactory": True, "requires_correlation": True},
         {"revision": 3, "wording": "Skipped"},
         {"revision": 2},
     ):
@@ -54,6 +59,8 @@ def test_database_requires_fixed_identity_consistent_flags_and_each_revision(kee
         {"kind": "adequacy", "is_negative": True},
         {"kind": "adequacy", "allow_release": True},
         {"kind": "adequacy", "requires_correlation": True},
+        {"kind": "adequacy", "is_unsatisfactory": True},
+        {"kind": "adequacy", "is_unsatisfactory": False},
         {"kind": "unknown"},
         {"kind": "interpretation", "is_active": False},
         {"kind": "interpretation", "revision": 2},
@@ -103,11 +110,17 @@ def test_personal_decisions_and_choice_revisions_cannot_be_edited_or_deleted(kee
         "correlation",
         "missing_before",
         "missing_after",
+        "unsatisfactory",
+        "omitted_no_before",
+        "omitted_yes_after",
+        "invented_no",
     ],
 )
 def test_revision_must_match_choice_and_exact_audit(keeper, reader, disagreement):
     choice = create(
-        keeper, requires_correlation=disagreement in ("missing_before", "missing_after")
+        keeper,
+        requires_correlation=disagreement in ("missing_before", "missing_after"),
+        is_unsatisfactory={"omitted_no_before": False, "omitted_yes_after": True}.get(disagreement),
     )
     before = snapshot(choice)
     with pytest.raises(IntegrityError, match="attributed history"), transaction.atomic():
@@ -121,6 +134,12 @@ def test_revision_must_match_choice_and_exact_audit(keeper, reader, disagreement
             del before["requires_correlation"]
         if disagreement == "missing_after":
             del after["requires_correlation"]
+        if disagreement == "omitted_no_before":
+            del before["is_unsatisfactory"]
+        if disagreement == "omitted_yes_after":
+            del after["is_unsatisfactory"]
+        if disagreement == "invented_no":
+            after["is_unsatisfactory"] = False
         actor = reader if disagreement == "keeper" else keeper
         reason = " " if disagreement == "blank" else "New order"
         event = record_event(
@@ -140,6 +159,9 @@ def test_revision_must_match_choice_and_exact_audit(keeper, reader, disagreement
             position=2,
             is_negative=disagreement == "flags",
             requires_correlation=disagreement == "correlation" or choice.requires_correlation,
+            is_unsatisfactory=False
+            if disagreement == "unsatisfactory"
+            else choice.is_unsatisfactory,
             created_by=reader if disagreement == "actor" else actor,
             created_at=event.occurred_at + timedelta(seconds=int(disagreement == "time")),
             reason="Other" if disagreement == "reason" else reason,
@@ -149,11 +171,11 @@ def test_revision_must_match_choice_and_exact_audit(keeper, reader, disagreement
     assert choice.revisions.count() == 1
 
 
-def legacy_choice(apps, keeper, code):
-    """Write the exact pre-correlation snapshots, including with the new DB defaults."""
+def legacy_choice(apps, keeper, code, **settings):
+    """Write historical snapshots with only the fields that writer knew."""
     choice_model = apps.get_model("catalog", "GynecologyChoice")
     revision_model = apps.get_model("catalog", "GynecologyChoiceRevision")
-    fields = {"kind": "interpretation", "code": code, "wording": f"Example {code}"}
+    fields = {"kind": "interpretation", "code": code, "wording": f"Example {code}", **settings}
     with transaction.atomic():
         choice = choice_model.objects.create(**fields)
         event = record_event(
@@ -195,7 +217,11 @@ def test_upgrade_preserves_unmarked_revisions_and_audits_through_first_edit(keep
     first.refresh_from_db()
     assert not first.requires_correlation and second.requires_correlation
     assert "requires_correlation" not in first.audit_event.after
-    assert second.audit_event.before == {**first.audit_event.after, "requires_correlation": False}
+    assert second.audit_event.before == {
+        **first.audit_event.after,
+        "requires_correlation": False,
+        "is_unsatisfactory": None,
+    }
     assert second.audit_event.after["requires_correlation"] is True
     earlier = AuditEvent.objects.exclude(pk=second.audit_event_id).order_by("pk")
     assert list(earlier.values()) == original
@@ -204,11 +230,105 @@ def test_upgrade_preserves_unmarked_revisions_and_audits_through_first_edit(keep
     assert not GynecologyChoiceRevision.objects.get(choice_id=late).requires_correlation
     # Reversals of dependent migrations must roll back with the refused downgrade.
     with (
-        pytest.raises(DatabaseError, match="correlation settings history exists"),
+        pytest.raises(DatabaseError, match="unsatisfactory settings history exists"),
         transaction.atomic(),
     ):
         MigrationExecutor(connection).migrate(old)
     assert GynecologyChoiceRevision.objects.count() == 3
+
+
+@transaction.atomic
+def legacy_reorder(apps, keeper, pk):
+    """An old writer saves only its known columns on both the parent and revision."""
+    choice = apps.get_model("catalog", "GynecologyChoice").objects.get(pk=pk)
+    before = snapshot(choice)
+    choice.position += 1
+    choice.revision += 1
+    choice.save()
+    event = record_event(
+        actor=keeper,
+        action="gynecologychoice.updated",
+        obj=choice,
+        before=before,
+        after=snapshot(choice),
+        reason="Example reorder",
+    )
+    fields = {k: v for k, v in event.after.items() if k not in ("id", "revision")}
+    apps.get_model("catalog", "GynecologyChoiceRevision").objects.create(
+        choice=choice,
+        sequence=choice.revision,
+        created_by_id=keeper.pk,
+        created_at=event.occurred_at,
+        audit_event_id=event.pk,
+        reason=event.reason,
+        **fields,
+    )
+
+
+@pytest.mark.django_db(transaction=True)
+def test_unclassified_upgrade_allows_legacy_writers_and_reversal_before_new_audits(keeper):
+    executor = MigrationExecutor(connection)
+    heads = executor.loader.graph.leaf_nodes()
+    old = [("catalog", CORRELATION)]
+    try:
+        legacy = executor.migrate(old).apps
+        pk = legacy_choice(legacy, keeper, "EARLY", requires_correlation=True)
+        original = AuditEvent.objects.get(object_type="catalog.gynecologychoice")
+        assert "is_unsatisfactory" not in original.after
+        MigrationExecutor(connection).migrate(heads)
+        late = legacy_choice(legacy, keeper, "LATE")
+        legacy_reorder(legacy, keeper, pk)
+        assert not GynecologyChoice.objects.filter(is_unsatisfactory__isnull=False).exists()
+        assert not GynecologyChoiceRevision.objects.filter(is_unsatisfactory__isnull=False).exists()
+        # Rolling back just 0009 restores the old triggers. Earlier protections still hold.
+        with (
+            pytest.raises(DatabaseError, match="correlation settings history exists"),
+            transaction.atomic(),
+        ):
+            MigrationExecutor(connection).migrate([("catalog", MIGRATION)])
+        MigrationExecutor(connection).migrate(old)
+        legacy_reorder(legacy, keeper, late)
+        events = list(AuditEvent.objects.order_by("pk").values())
+    finally:
+        MigrationExecutor(connection).migrate(heads)
+
+    assert list(AuditEvent.objects.order_by("pk").values()) == events
+    assert AuditEvent.objects.get(pk=original.pk).after == original.after
+    choice = GynecologyChoice.objects.get(pk=pk)
+    first = choice.revisions.get(sequence=1)
+    current = choice.revisions.get(sequence=2)
+    assert first.requires_correlation and first.is_unsatisfactory is None
+    with transaction.atomic():
+        assert gynecology.hold_choices([first.pk], compatible=True) == {first.pk: current}
+    changed = edit(keeper, choice, is_unsatisfactory=False)
+    event = changed.revisions.get(sequence=3).audit_event
+    assert event.before == {**current.audit_event.after, "is_unsatisfactory": None}
+    assert event.after == snapshot(changed)
+    assert event.after["is_unsatisfactory"] is False
+    with pytest.raises(IntegrityError, match="attributed history"):
+        legacy_reorder(legacy, keeper, pk)
+    assert changed.revisions.count() == 3
+    assert snapshot(GynecologyChoice.objects.get(pk=pk)) == event.after
+    assert AuditEvent.objects.filter(object_id=str(pk), object_type=event.object_type).count() == 3
+
+
+@pytest.mark.parametrize("side", ["before", "after"])
+def test_an_explicit_null_in_detached_history_already_blocks_rollback(keeper, side):
+    guard = import_module(f"catalog.migrations.{UNSATISFACTORY}").REVERSE_GUARD
+    with connection.cursor() as cursor:
+        cursor.execute(guard)
+    record_event(
+        actor=keeper,
+        action="example",
+        obj=GynecologyChoice(pk=10001),
+        **{side: {"is_unsatisfactory": None}},
+    )
+    with (
+        pytest.raises(DatabaseError, match="unsatisfactory settings history exists"),
+        transaction.atomic(),
+        connection.cursor() as cursor,
+    ):
+        cursor.execute(guard)
 
 
 def insert_decision(row, *, disagreement=None):

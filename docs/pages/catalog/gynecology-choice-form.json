@@ -30,6 +30,13 @@
       ]
     },
     {
+      "title": "Classify an interpretation for annual statistics",
+      "steps": [
+        "Set [[Unsatisfactory]] to Yes or No according to the laboratory's classification. Leave it Unclassified if the laboratory has not decided.",
+        "For Yes, clear [[Negative]], [[Allow cytotechnologist release]] and [[High-grade or malignant]]."
+      ]
+    },
+    {
       "title": "Retire a choice",
       "steps": [
         "On the edit form, clear [[Active]], enter a [[Reason for change]] and select [[Save changes]]."
@@ -38,7 +45,8 @@
   ],
   "good_to_know": [
     "A choice stays in its original list with the code it received on creation.",
-    "Changing [[High-grade or malignant]] requires a fresh selection for pending work, even if you change it back. Later catalog edits leave earlier releases unchanged.",
+    "Changing [[Unsatisfactory]] or [[High-grade or malignant]] requires a fresh selection for pending work, even if you change it back. Earlier releases keep their original settings.",
+    "The case interpretation determines the unsatisfactory count. The application never infers it from wording or part adequacy.",
     "When another person saves a revision before you, review the current record and reopen the form before saving.",
     "The wording can appear on reports. Leave patient details out of both the wording and the reason."
   ],
@@ -67,7 +75,7 @@
     {
       "title": "Interpretation settings",
       "paragraphs": [
-        "Leave all three settings clear when creating an adequacy choice. The edit form for an adequacy choice omits these settings."
+        "For a new adequacy choice, leave the checkboxes clear and Unsatisfactory set to Unclassified. The edit form for an adequacy choice omits these settings."
       ],
       "items": [
         {
@@ -81,6 +89,10 @@
         {
           "label": "High-grade or malignant",
           "description": "Optional and clear by default. Only interpretations with both Negative and Allow cytotechnologist release clear can have this setting. The issued interpretation determines whether the case opens review. Changing this setting invalidates pending selections of the interpretation, even if you restore it."
+        },
+        {
+          "label": "Unsatisfactory",
+          "description": "Optional for interpretations. Unclassified is the default and leaves the case status unknown. Yes includes the issued interpretation in the annual unsatisfactory count. No records that the case falls outside that count. Yes requires Negative, Allow cytotechnologist release and High-grade or malignant to be clear. A change requires a fresh selection for pending screening or an amendment that uses this interpretation. Earlier reports keep the classification saved at issue."
         }
       ]
     },
@@ -119,6 +131,8 @@
     "catalog/permissions.py",
     "catalog/gynecology.py",
     "catalog/migrations/0008_gynecology_correlation.py",
+    "catalog/migrations/0009_gynecology_unsatisfactory.py",
+    "catalog/tests/test_gynecology_correlation_release.py",
     "catalog/tests/test_gynecology_settings.py",
     "catalog/tests/test_gynecology_setup_views.py",
     "catalog/templates/catalog/gynecology_choice_form.html"

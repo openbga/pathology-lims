@@ -120,12 +120,13 @@ def test_waiting_choice_selection_rejects_the_retired_revision(keeper):
         )
 
 
-def test_waiting_release_rechecks_correlation_classification(keeper):
+@pytest.mark.parametrize("change", [{"requires_correlation": True}, {"is_unsatisfactory": False}])
+def test_waiting_release_rechecks_classification(keeper, change):
     choice = create(keeper)
     selected = choice.revisions.get()
     with pytest.raises(ValidationError, match="selection changed"):
         after_wait(
-            lambda: edit(keeper, choice, requires_correlation=True),
+            lambda: edit(keeper, choice, **change),
             lambda: gynecology.hold_choices([selected.pk], compatible=True),
         )
 
