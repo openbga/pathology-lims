@@ -49,7 +49,8 @@ a limited time ([Emergency access](#emergency-access-to-a-cases-patient-informat
 **Can sign out cases** lets a pathologist issue the first report for their assigned case, or sign
 an addendum or amendment on a signed case they can access. **Can supervise cytology** also
 applies when a direct Pathologist confirms another person's gynecologic screening or amends its
-printed findings, and allows staff to [record correlations and look-back reviews](#correlate-gynecologic-findings-and-review-prior-cases).
+printed findings, and allows staff to [record correlations and look-back reviews](#correlate-gynecologic-findings-and-review-prior-cases)
+and [review annual cytology statistics](#review-annual-cytology-statistics).
 See [screening and release](#record-and-release-gynecologic-screening). Staff and Superuser status
 open only the admin console, which is deployment-owner work, and give no role.
 
@@ -1237,7 +1238,11 @@ Each edit needs a reason and keeps the previous revision. Retired choices remain
 Mark **High-grade or malignant** only for an interpretation the laboratory classifies that
 way. The choice must have **Negative** and **Allow cytotechnologist release** cleared. See
 [correlation and look-back](#correlate-gynecologic-findings-and-review-prior-cases) for how
-issued reports use the classification.
+issued reports use the classification. For **Unsatisfactory**, choose **Yes**, **No** or
+**Unclassified** on an interpretation. **Yes** requires **Negative**, **Allow
+cytotechnologist release** and **High-grade or malignant** to be cleared. Leave adequacy
+choices unclassified. This setting applies to the whole case and part adequacy remains a
+separate finding. [Review annual cytology statistics](#review-annual-cytology-statistics).
 
 From the same page, open **Cytotechnologist release authority**. Select an active staff member
 who directly holds the Cytotechnologist role and record a grant with a reason. A withdrawal also
@@ -1269,12 +1274,16 @@ is **Awaiting confirmation** open it directly.
    one **Adequacy** for each remaining part. Saving records the checked slides, chosen
    revisions, screener and time. When the laboratory has activated
    [workload limits](#record-and-review-screening-workload), the slides must fit your allowance.
-3. On a current entry, the author can **Correct screening** or **Void screening** with a reason.
-   Another screener uses **Record new screening** with a reason. **Screening history** retains
-   the earlier entries and who recorded them. A patient move or merge, a history correction,
-   a relevant part or slide change, or an intervening hold can make the current entry stale.
-   When coverage is lost, resolve the blockers and record new screening. If a choice was
-   retired, reworded or reclassified, select a current choice before release.
+3. While an entry still covers the case, its author can **Correct screening** or **Void
+   screening** with a reason. Another eligible screener uses **Record new screening** with a
+   reason. **Screening history** retains the earlier entries and who recorded them.
+4. A retired, reworded or reclassified choice can make an entry stop covering the case, as
+   can a patient move or merge, a history correction, a relevant part or slide change, or a
+   hold. If coverage is lost, resolve any blockers and select **Record new screening**,
+   including when you were the author. Check your current workload allowance, select the
+   current choices or their replacements and give a reason. The new examination counts
+   toward your workload. Recheck any affected rescreen result or decision and reopen the
+   report preview before signing. Reports already signed keep their issued outcomes.
 
 ### Review and sign the gynecologic report
 
@@ -1514,6 +1523,55 @@ scope even when the pair has retired.
 
 See [Upgrade for correlation and look-back](operations.md#upgrade-for-correlation-and-look-back)
 and [the synthetic demonstration](#try-correlation-and-look-back-in-the-demonstration).
+
+## Review annual cytology statistics
+
+Active staff with **Can supervise cytology** open **Records > Annual cytology statistics**
+at `/cytology/statistics/`. Supervisors and administrators need the grant too.
+Choose a four-digit laboratory year and select **Show year**.
+The current year opens by default. If the year is unavailable in the laboratory's time zone,
+choose another year. Read the time zone, start, exclusive end and calculation time.
+A full year ends at the next local January 1. A **Year to date** reading ends at the
+calculation time. Both views exclude cancelled cases and include demonstration records only
+in a sealed demonstration, where they carry the **Demonstration** mark.
+
+| Measure | What the count covers |
+| --- | --- |
+| **Cases examined** | Distinct cases in the year the examinations were recorded. Includes primary screens, independent rescreens, unsigned work and readings later corrected or voided. Corrections and voids add no examination. A new examination in a later year contributes to that year's activity. |
+| **Specimens by case type** | Each accessioned part once in the year of its first primary screening. Each primary screener who examined that part in that year gets credit once. The laboratory's case type code and workflow stand in for specimen type. Multiple preparations or slides and independent rescreens add no specimens. |
+| **Cases first reported** and **Reported cases by category** | Each eligible case in the year of its first signed report. Gynecologic outcomes go to the primary screener linked to release. Non-gynecologic outcomes go to each contributing screener whose current preparation screening was used at issue. Gynecologic categories use the code and wording frozen at issue or in the latest signed interpretation correction. Non-gynecologic cases appear as **No structured category**. |
+| **Negative**, **Unsatisfactory** and **Unsatisfactory status unknown** | Subtotals of first reports. An unsatisfactory case needs an explicit **Yes** on the issued interpretation. Unclassified interpretations and non-gynecologic cases count as unknown. Earlier settings, report text and part adequacy supply no inferred mark. |
+| **Flagged cases with histology**, **Pending association** and **Discrepant cases** | For a current flagged gynecologic finding, signed local histology counts as associated after a current agreement or discrepancy review. A case is pending if it has an unreviewed candidate and no confirmed association. Unrelated or retired pairs and five-year reviews are excluded. One current minor or major discrepancy is enough to count the case once. |
+| **Changed from negative** | At first issue, the primary interpretation was explicitly negative and a supervisory decision accepted the independent result in a different, non-negative category. A pending decision, a retained primary or a different negative category adds no case. Later amendments leave this measure tied to the release decision. |
+| **Earlier reports without screening records** | A separate laboratory count for first reports on earlier cytology cases outside the structured workflows. It has no screener or inferred category. |
+
+Compare each screener with the laboratory count on the same row. A case or part can count
+for more than one person. For example, two screeners each examining the same case count
+one each, and the laboratory still counts one. The laboratory value repeats on comparison
+rows. Past authors stay in the counts. The page and CSV add usernames where names would
+otherwise be ambiguous. A zero means no matching records and a dash marks a laboratory-only
+row. Activity and first-report counts use different dates. The original issue, latest signed
+interpretation and accepted rescreen may each come from a different time.
+
+**Download CSV** uses the same year at `/cytology/statistics/download/?year=YYYY`. The request
+checks access again and calculates a fresh reading. Refresh or download after an intervening
+signature, review correction, merge or access change to use the current data. Selecting an
+earlier year fixes the date range and still uses the current signed corrections and reviews.
+Keep the calculation time with any copy used for a review. The year alone cannot reproduce
+that copy.
+
+The UTF-8 CSV uses quoted cells. It adds `Text ` (including the space) before
+spreadsheet-sensitive text and before text that already starts with `Text `. For example,
+`@Example` exports as `Text @Example` and `Text @Example` exports as `Text Text @Example`.
+Preserve the added prefix when opening the file in a spreadsheet. The page shows the
+original labels. Handle exported staff names and laboratory counts under the laboratory's
+own file handling rules.
+
+Use these counts to compare recorded work within the available coverage. Check gaps against
+the laboratory's own records before drawing conclusions. See the [roadmap basis and
+measure boundaries](roadmap.md#annual-cytology-statistics), the
+[upgrade](operations.md#upgrade-for-annual-cytology-statistics) and the
+[synthetic exercise](#try-annual-cytology-statistics-in-the-demonstration).
 
 ## Record and review non-gynecologic cytology
 
@@ -3026,6 +3084,40 @@ An older sealed demonstration keeps its original choices and signatures on upgra
 ordinary seed reruns. Use a fresh seed or the demo's next eligible reset to get the marked
 example. The existing [stain run record walkthrough](#record-stain-runs-and-controls) and
 [amended report workflow](#amend-a-signed-report) describe those application screens.
+
+### Try annual cytology statistics in the demonstration
+
+Start with a fresh or reset sealed demonstration in an isolated installation. The seed
+leaves reports unsigned and interpretation classifications **Unclassified**. It gives
+`demo_pathologist` **Can supervise cytology**. Sign the examples in the same laboratory year.
+
+1. As `demo_pathologist`, select **Records > Annual cytology statistics** and show the
+   laboratory year of the seed date. **Work recorded** includes `demo_cytotechnologist`
+   and the independent rescreener, `demo_supervisor`. The two rescreened cases also appear
+   in the primary screener's work, so the person counts overlap. **Cases first reported**
+   starts at zero. Use **Download CSV** to check the year, calculation time and
+   demonstration mark.
+2. Follow steps 1 and 2 of [the correlation exercise](#try-correlation-and-look-back-in-the-demonstration)
+   to sign `DEMO-REQ-022` and `DEMO-REQ-024`. Reopen statistics for the laboratory year in
+   which you signed them. The two first reports are attributed to the primary screener.
+   Both have unknown unsatisfactory status and `DEMO-REQ-024` contributes one
+   **Changed from negative**.
+3. As `demo_supervisor`, use **Reference data > Gynecologic choices** to add an
+   interpretation `DEMO-STAT-Y` with invented printable wording and **Unsatisfactory**
+   set to **Yes**. Leave the other interpretation marks cleared. As
+   `demo_cytotechnologist`, use **Correct screening** on the unsigned `DEMO-REQ-021`.
+   Its existing choice still covers the case. Select the new interpretation with an invented
+   reason. As `demo_pathologist`,
+   take, review and **Confirm and sign** the case. The laboratory now has one
+   **Unsatisfactory** case.
+4. As `demo_supervisor`, add `DEMO-STAT-N` with **No** and `DEMO-STAT-U` with
+   **Unclassified**, giving each its own invented wording. As `demo_pathologist`,
+   [sign a gynecologic interpretation amendment](#amend-a-signed-report) on
+   `DEMO-REQ-021` using `DEMO-DIAGNOSIS` as the amendment category and
+   `DEMO-STAT-N` under **Gynecologic findings > Interpretation**. Refresh statistics for
+   the original issue year. **Unsatisfactory** returns to zero and the unknown total
+   stays at two. Amend the latest version using `DEMO-STAT-U`. The unknown total becomes
+   three, and **Cases first reported** and **Changed from negative** keep their counts.
 
 ### Try screening workload in the demonstration
 

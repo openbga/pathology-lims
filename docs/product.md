@@ -93,7 +93,7 @@ person can have a last day.
 | Can use emergency access | `use_emergency_access` | Built | Reveal one case's patient information for the laboratory's time limit, with a reason from its list and in the person's own words and Confirm it is you; each reveal recorded as emergency access and each use reviewed by an administrator other than the person. Holders of Can view patient information need none |
 | Can review access records | `review_access_records` | Built ([Access review](workflows.md#review-access-and-sign-findings)) | Staff with this grant can examine laboratory-wide reads, emergency uses and changes and sign findings for one page of entries. Revealing a patient's name requires Can view patient information as well |
 | Can sign out cases | `sign_out_cases` | Built ([Sign out a case and issue the report](workflows.md#sign-out-a-case-and-issue-the-report)) | Requires direct Pathologist membership. Sign out an assigned case. On the non-gynecologic cytology workflow, add, change or remove the diagnosis of an assigned case. On an accessible signed case, [sign an addendum](workflows.md#sign-an-addendum) or [amend an issued report](workflows.md#amend-a-signed-report). Each signature requires the password again and an authenticator or recovery code where the account has an authenticator |
-| Can supervise cytology | `supervise_cytology` | Built | Review [screening workload and set personal limits](workflows.md#assess-and-review-personal-limits). Record [decisions on changed rescreens](workflows.md#find-and-record-rescreens-and-decisions). With direct Pathologist membership and Can sign out cases, [confirm and sign](workflows.md#record-and-release-gynecologic-screening) another person's screening on an assigned case and amend gynecologic findings on accessible issued reports |
+| Can supervise cytology | `supervise_cytology` | Built | Review [screening workload and set personal limits](workflows.md#assess-and-review-personal-limits). Record [decisions on changed rescreens](workflows.md#find-and-record-rescreens-and-decisions) and review [annual cytology statistics](workflows.md#review-annual-cytology-statistics). With direct Pathologist membership and Can sign out cases, [confirm and sign](workflows.md#record-and-release-gynecologic-screening) another person's screening on an assigned case and amend gynecologic findings on accessible issued reports |
 | Can rescreen gynecologic cytology | `rescreen_gynecologic_cytology` | Built | Independently [review selected gynecologic cases](workflows.md#rescreen-negative-gynecologic-cases) within case scope and record personal workload. The grant covers the rescreening review. Primary screening, diagnosis drafting, patient identity and signing retain their own access checks |
 | Can authorize disposal | `authorize_disposal` | Planned ([Disposal with authorization](roadmap.md#disposal-with-authorization)) | Authorize the disposal of blocks, slides and tissue whose retention has ended |
 
@@ -357,7 +357,6 @@ one review per case pair, including its history, and an authorized pathologist c
 an amendment draft for a discrepancy affecting current care. The laboratory remains
 responsible for material and records held elsewhere, issuing amendments and notifying the
 physician.
-[Annual cytology statistics](roadmap.md#annual-cytology-statistics) are next.
 
 ### Screening workload
 
@@ -369,6 +368,14 @@ policy activates a workload check for new screening across both cytology workflo
 new gynecologic rescreens. The check
 uses today's declared hours and slides recorded in the last 24 elapsed hours in this deployment.
 [Record and review screening workload](workflows.md#record-and-review-screening-workload).
+
+### Annual cytology statistics
+
+Active staff with **Can supervise cytology** can [compare annual counts](workflows.md#review-annual-cytology-statistics)
+on a page or in a CSV. Laboratory totals count cases and parts once even when multiple
+screeners are credited. Work is grouped by recording year and cases by first report year.
+Current signed corrections and reviews can change a past year's results. The figures show
+gaps in historical coverage and use the laboratory's case type as a specimen type proxy.
 
 ### Further work
 
@@ -657,7 +664,7 @@ requirement below is built by exactly one roadmap item.
 | 36 | Workload limits and records per screener | [Policy, personal limits, hours and counts](workflows.md#record-and-review-screening-workload) are [built](roadmap.md#screening-workload-limits-and-records). |
 | 37 | Random rescreen of negative gynecologic cases before release | [Rescreening, decisions and confirmation](workflows.md#rescreen-negative-gynecologic-cases) are [built](roadmap.md#rescreening-of-negative-gynecologic-cases). |
 | 38 | Cytology-histology correlation and the five-year look-back | [Review queues, recorded decisions and amendment handoff](workflows.md#correlate-gynecologic-findings-and-review-prior-cases) are [built](roadmap.md#correlation-with-histology-and-the-five-year-look-back). |
-| 39 | Annual cytology statistics | [Annual cytology statistics](roadmap.md#annual-cytology-statistics) |
+| 39 | Annual cytology statistics | [Annual comparison and CSV](workflows.md#review-annual-cytology-statistics) are [built](roadmap.md#annual-cytology-statistics). |
 | 40 | Consultation cases on outside material | [Consultation cases on outside material](roadmap.md#consultation-cases-on-outside-material) |
 | 41 | Intraoperative consultations with the call record and correlation | [Intraoperative consultations](roadmap.md#intraoperative-consultations) |
 | 42 | Structured report templates the laboratory builds | [Structured report templates](roadmap.md#structured-report-templates) |

@@ -5,6 +5,7 @@ from . import (
     gynecology_views,
     primary_views,
     rescreen_views,
+    statistics_views,
     views,
     workload_views,
 )
@@ -42,6 +43,8 @@ urlpatterns = [
         correlation_views.correlation_action,
         name="correlation-action",
     ),
+    path("statistics/", statistics_views.statistics_page, name="statistics"),
+    path("statistics/download/", statistics_views.statistics_csv, name="statistics-csv"),
     path("workload/", workload_views.workload, name="workload"),
     path("workload/declare/", workload_views.workload_declaration, name="workload-declaration"),
     path("workload/people/<int:user_id>/", workload_views.workload_person, name="workload-person"),

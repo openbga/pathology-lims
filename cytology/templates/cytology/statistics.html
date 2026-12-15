@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load tz ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_dateline %}
+  {% if reading %}
+    {% timezone reading.zone %}
+      <p class="vr-dateline">
+        <span>{{ reading.zone }}</span>
+        <span>Calculated at <time datetime="{{ reading.calculated_at|date:'c' }}">{{ reading.calculated_at|date:"Y-m-d H:i:s O" }}</time></span>
+        {% if reading.partial %}<span>Year to date</span>{% endif %}
+        {% if reading.demonstration %}<span>Demonstration</span>{% endif %}
+      </p>
+    {% endtimezone %}
+  {% endif %}
+{% endblock %}
+{% block page_actions %}
+  {% if download_url %}<a class="btn btn-outline-secondary" href="{{ download_url }}">Download CSV</a>{% endif %}
+{% endblock %}
+{% block content %}
+  {% panel title="Choose a laboratory year" class="mb-3" %}
+    {% form_page form=form action=page_url method="get" submit_label="Show year" secondary=True no_required_note=True %}{% endform_page %}
+    {% if reading %}
+      {% timezone reading.zone %}
+        <dl class="vr-facts">
+          {% fact label="From" %}<time datetime="{{ reading.start|date:'c' }}">{{ reading.start|date:"Y-m-d H:i:s O" }}</time>{% endfact %}
+          {% fact label="Before" %}<time datetime="{{ reading.end_exclusive|date:'c' }}">{{ reading.end_exclusive|date:"Y-m-d H:i:s O" }}</time>{% endfact %}
+        </dl>
+      {% endtimezone %}
+    {% endif %}
+  {% endpanel %}
+  {% if reading %}
+    {% if reading.empty %}
+      {% notice tone="info" label="No recorded activity for this year" %}There is no eligible recorded work, first report or earlier report in this period.{% endnotice %}
+    {% endif %}
+    {% panel title="Work recorded" table=True class="mb-3" %}
+      <p>Counts examinations in the year they were recorded, including unsigned work, independent rescreens and entries later corrected or voided.</p>
+      <p><strong>Specimens by case type</strong> counts each accessioned part in the year of its first primary screening. The laboratory’s case type stands in for specimen type.</p>
+      <p>Compare each screener with the laboratory. Personal counts can overlap when several people examine the same case or part. A dash in a personal count marks a laboratory-only figure.</p>
+      {% include "cytology/_statistics_table.html" with rows=reading.work caption="Work recorded counts" only %}
+    {% endpanel %}
+    {% panel title="Cases first reported" table=True class="mb-3" %}
+      <p>Counts each case once in its original reporting year. Current issued corrections and reviews can change earlier figures.</p>
+      <p><strong>No structured category</strong> includes reports without a structured interpretation. <strong>Unsatisfactory status unknown</strong> counts reports without a recorded classification.</p>
+      <p><strong>Flagged cases with histology</strong> counts cases with an issued interpretation marked High-grade or malignant and a confirmed histology association. <strong>Pending association</strong> requires an unreviewed candidate and no confirmed association. <strong>Discrepant cases</strong> have a current minor or major histology discrepancy.</p>
+      <p><strong>Changed from negative</strong> covers a different non-negative category accepted from an independent rescreen at initial release. <strong>Earlier reports without screening records</strong> is a separate laboratory count of first reports without structured screening.</p>
+      {% include "cytology/_statistics_table.html" with rows=reading.reported caption="Cases first reported counts" only %}
+    {% endpanel %}
+  {% endif %}
+{% endblock %}

@@ -386,6 +386,20 @@ held outside the application. See [the upgrade](operations.md#upgrade-for-correl
   follow existing protected access rules. Private decisions and reasons stay in review history.
 - **Continues in:** [Annual cytology statistics](#annual-cytology-statistics).
 
+### Annual cytology statistics
+
+Staff with **Can supervise cytology** can [compare annual counts](workflows.md#review-annual-cytology-statistics)
+on a page and in CSV. The page separates recorded work from cases grouped by first issue year.
+It shows each screener's figures beside distinct laboratory totals and identifies missing
+historical classifications. The laboratory can set an unsatisfactory mark on future
+gynecologic interpretations. See [the upgrade](operations.md#upgrade-for-annual-cytology-statistics).
+
+- **Basis:** 42 CFR §493.1274(c)(5) and (6), United States, covers annual laboratory figures, individual comparisons and documentation of deviations and appropriate follow-up. [eCFR text through 2026-12-10, checked 2026-12-15](https://www.ecfr.gov/current/title-42/section-493.1274#p-493.1274(c)(5)).
+- **Counting choices:** The application uses accessioned parts grouped by case type as a proxy for specimens processed by type. Its rescreen count covers an accepted change to any different non-negative interpretation. The federal measure names a narrower set of destinations. Earlier reports and free-text findings limit coverage.
+- **Depends on:** [Correlation with histology and the five-year look-back](#correlation-with-histology-and-the-five-year-look-back).
+- **Patient information:** Grouped counts with screener names and category labels. No case or patient details.
+- **Leaves out:** Charts and corrective action records.
+
 ## Why this order
 
 The laboratory can issue a signed surgical pathology report, and the referring practice can
@@ -400,18 +414,19 @@ Reviewed 2026-12-08.
 
 ## Next
 
-### Annual cytology statistics
+### Consultation cases on outside material
 
-Show annual cytology statistics on a page and in a CSV. Count examined cases, specimens by type,
-cases by category including unsatisfactory, high-grade or malignant gynecologic cases with
-histology available, discrepant cases and rescreens that reclassified negative cases. Show each
-screener's counts alongside the laboratory's.
+Open a consultation case for slides, blocks or tissue from another laboratory. Record the
+referring laboratory and pathologist, their case number and diagnosis as written, and each item
+received. Assign and label local identifiers. Handle recuts and stains as for other cases, sign
+and deliver the report to the referring laboratory, and record the return date, carrier and
+custody.
 
-- **Basis:** 42 CFR §493.1274(c)(5) and (6) (annual statistical evaluation and evaluation of
-  each individual, United States). [Source checked 2026-12-15](https://www.ecfr.gov/current/title-42/chapter-IV/subchapter-G/part-493/subpart-K#p-493.1274(c)(5)).
-- **Depends on:** [Correlation with histology and the five-year look-back](#correlation-with-histology-and-the-five-year-look-back).
-- **Patient information:** Counts only.
-- **Leaves out:** Charts and corrective action records, which OpenBGA Lab Ops keeps.
+- **Depends on:** Labels for containers, cassettes and slides; [Locations and custody of parts, blocks and slides](workflows.md#track-material-custody) (built).
+- **Patient information:** as for surgical cases; the referring laboratory's case number is an
+  identifier of the case, not a patient identifier.
+- **Leaves out:** [send-outs](#send-out-tests-to-another-laboratory) and
+  [second opinions within the laboratory](#second-review-before-sign-out).
 
 ## Later
 
@@ -432,20 +447,6 @@ records](#remote-review-records), [multiple languages](#multiple-languages) and
 [clinical pathology](#clinical-sections-and-tests-with-result-components).
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
-
-### Consultation cases on outside material
-
-Open a consultation case for slides, blocks or tissue from another laboratory. Record the
-referring laboratory and pathologist, their case number and diagnosis as written, and each item
-received. Assign and label local identifiers. Handle recuts and stains as for other cases, sign
-and deliver the report to the referring laboratory, and record the return date, carrier and
-custody.
-
-- **Depends on:** Labels for containers, cassettes and slides; [Locations and custody of parts, blocks and slides](workflows.md#track-material-custody) (built).
-- **Patient information:** as for surgical cases; the referring laboratory's case number is an
-  identifier of the case, not a patient identifier.
-- **Leaves out:** [send-outs](#send-out-tests-to-another-laboratory) and
-  [second opinions within the laboratory](#second-review-before-sign-out).
 
 ### Intraoperative consultations
 

@@ -52,7 +52,7 @@
         },
         {
           "label": "Who can save",
-          "description": "Cytotechnologists and Administrators can record screening on open, eligible cases they may access. Only the current author can correct or void a current entry. A different screener records new work with a reason."
+          "description": "Only the author can correct an entry that still covers the case. If coverage is lost, return to Gynecologic screening and use Record new screening with a reason. The new examination counts toward the recorder's workload."
         }
       ]
     },

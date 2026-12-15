@@ -92,7 +92,7 @@
         },
         {
           "label": "Unsatisfactory",
-          "description": "Optional for interpretations. Unclassified is the default and leaves the case status unknown. Yes includes the issued interpretation in the annual unsatisfactory count. No records that the case falls outside that count. Yes requires Negative, Allow cytotechnologist release and High-grade or malignant to be clear. A change requires a fresh selection for pending screening or an amendment that uses this interpretation. Earlier reports keep the classification saved at issue."
+          "description": "Optional for interpretations. Unclassified is the default and leaves the case status unknown. Yes includes the issued interpretation in the annual unsatisfactory count. No records that the case falls outside that count. Yes requires Negative, Allow cytotechnologist release and High-grade or malignant to be clear. When a change ends coverage, a screener uses Record new screening with a reason. Reopen any pending amendment that selects this interpretation and select the current choice before signing. Earlier reports keep the classification saved at issue."
         }
       ]
     },
@@ -123,6 +123,8 @@
     }
   ],
   "sources": [
+    "cytology/primary_views.py",
+    "cytology/tests/test_primary_pages.py",
     "cytology/migrations/0009_correlation.py",
     "catalog/urls.py",
     "catalog/gynecology_views.py",

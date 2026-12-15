@@ -75,6 +75,7 @@ NON_PAGE_ROUTES = {
     "attachments:download",
     "reports:download",
     "portal:download",
+    "cytology:statistics-csv",
     "portal:report-notices",  # POST-only change on portal Home
     # Patients: a reveal is a POST answered with one detail (an HTMX fragment, or a small page
     # without JavaScript) on the patient's page
@@ -320,7 +321,14 @@ ROLE_MENUS = {
     "client_services": CLIENT_SERVICES_MENU,
     "billing": COMMON_MENU,
     "admin": STAFF_KEYS
-    - {"accounts-roles", "access-review", "workload-limits", "rescreening", "correlation"},
+    - {
+        "accounts-roles",
+        "access-review",
+        "workload-limits",
+        "rescreening",
+        "correlation",
+        "cytology-statistics",
+    },
 }
 
 
@@ -499,7 +507,7 @@ def test_pages_without_arguments_mark_their_declared_item(
             account = signing_pathologist
         elif key == "access-review":
             account = access_reviewer
-        elif key in {"workload-limits", "rescreening", "correlation"}:
+        elif key in {"workload-limits", "rescreening", "correlation", "cytology-statistics"}:
             account = cytology_supervisor
         client.force_login(account)
         response = client.get(url)
@@ -518,6 +526,7 @@ def test_item_labels_equal_their_page_titles(
         "workload-limits": cytology_supervisor,
         "rescreening": cytology_supervisor,
         "correlation": cytology_supervisor,
+        "cytology-statistics": cytology_supervisor,
     }
     problems = []
     for item in STAFF_NAV + PORTAL_NAV:
