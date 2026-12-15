@@ -139,26 +139,41 @@ RECORDS = r"""
 -- would be rounded. Reversal drops this new table after checking it is empty.
 ALTER TABLE cytology_workloadday ALTER COLUMN hours TYPE numeric;
 
--- Search whole seconds around UTC midnight for the first local instant.
--- Named-zone changes can shorten, lengthen or skip a date, including at
--- midnight. reports_local_time also handles the deployment's IANA aliases.
+-- Match cases.days.day_start, including aliases handled by reports_local_time.
 CREATE FUNCTION cytology_workload_start(d date, zone_name text)
 RETURNS timestamptz LANGUAGE plpgsql STABLE STRICT AS $$
 DECLARE
     midnight timestamptz := d::timestamp AT TIME ZONE 'UTC';
-    low integer := -86400;
-    high integer := 86400;
-    middle integer;
+    low timestamptz;
+    high timestamptz;
+    middle timestamptz;
 BEGIN
-    WHILE high - low > 1 LOOP
+    -- The adjacent UTC midnights cover both possible offsets, assuming
+    -- offsets under 24 hours and at most one change in this 48-hour span.
+    -- Try the earlier rule first. A rollback can briefly restore yesterday
+    -- after the first midnight (America/St_Johns on 2008-11-02).
+    high := midnight + ((d - 1)::timestamp
+                        - reports_local_time(midnight - interval '24 hours', zone_name));
+    IF reports_local_time(high, zone_name) = d::timestamp THEN
+        RETURN high;
+    END IF;
+    low := midnight + ((d + 1)::timestamp
+                       - reports_local_time(midnight + interval '24 hours', zone_name));
+    IF reports_local_time(low, zone_name) = d::timestamp THEN
+        RETURN low;
+    END IF;
+
+    -- Neither offset gives midnight. The two candidates bracket a gap,
+    -- which can start before midnight or skip the entire date.
+    WHILE high - low > interval '1 microsecond' LOOP
         middle := low + (high - low) / 2;
-        IF reports_local_time(midnight + middle * interval '1 second', zone_name)::date < d THEN
+        IF reports_local_time(middle, zone_name)::date < d THEN
             low := middle;
         ELSE
             high := middle;
         END IF;
     END LOOP;
-    RETURN midnight + high * interval '1 second';
+    RETURN high;
 END;
 $$;
 

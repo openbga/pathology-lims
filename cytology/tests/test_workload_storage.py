@@ -1,17 +1,19 @@
 """Separate PostgreSQL checks from service and form validation."""
 
 import json
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 import pytest
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import DatabaseError, IntegrityError, connection, transaction
 from django.db.models.expressions import RawSQL
 from django.utils import timezone
 
 from accounts.models import CapabilityEnd
 from accounts.roles import SUPERVISE_CYTOLOGY_CAPABILITY
+from cases.days import day_start
 from cases.tests.test_correction_services import cancel
 from core.models import AuditEvent
 from cytology.models import (
@@ -119,6 +121,39 @@ def test_raw_limits_require_a_current_grant_and_ordered_dates(
     refused(WorkloadLimit, reviewer, update)
     refused(WorkloadLimit, reviewer, update | {"assessed_on": today() - timedelta(days=1)})
     assert insert(WorkloadLimit, reviewer, update | {"limit": 3}).previous == first
+
+
+@pytest.mark.parametrize(
+    ("zone", "day", "start"),
+    [
+        ("America/St_Johns", date(2008, 11, 1), "2008-11-01T02:30Z"),
+        ("America/St_Johns", date(2008, 11, 2), "2008-11-02T02:30Z"),
+        ("America/St_Johns", date(2008, 11, 3), "2008-11-03T03:30Z"),
+        ("America/Havana", date(2020, 11, 1), "2020-11-01T04:00Z"),
+        ("America/Toronto", date(1919, 3, 31), "1919-03-31T04:30Z"),
+        ("Africa/Monrovia", date(1972, 1, 7), "1972-01-07T00:44:30Z"),
+        ("Pacific/Apia", date(2011, 12, 30), "2011-12-30T10:00Z"),
+        ("US/Eastern", date(2024, 3, 11), "2024-03-11T04:00Z"),
+    ],
+)
+def test_workload_start_matches_first_laboratory_instant(settings, zone, day, start):
+    settings.TIME_ZONE = zone
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT cytology_workload_start(%s, %s)", [day, zone])
+        assert cursor.fetchone()[0] == day_start(day) == datetime.fromisoformat(start)
+
+
+@pytest.mark.parametrize(
+    ("day", "maximum"),
+    [(date(2008, 11, 1), Decimal("24.00")), (date(2008, 11, 2), Decimal("25.00"))],
+)
+def test_hours_when_clocks_return_to_the_preceding_date(settings, screener, day, maximum):
+    settings.TIME_ZONE = "America/St_Johns"
+    excess = maximum + Decimal("0.01")
+    with pytest.raises(ValidationError, match="length of the day"):
+        declare(screener, excess, day=day)
+    refused(WorkloadDay, screener, {"user": screener, "day": day, "hours": excess})
+    assert declare(screener, maximum, day=day).hours == maximum
 
 
 def test_raw_hours_do_not_round_or_accept_skipped_dates_or_another_author(
