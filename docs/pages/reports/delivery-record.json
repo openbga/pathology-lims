@@ -31,6 +31,7 @@
     {"title": "Check the destination", "items": [
       {"label": "Report version, Signed and Case", "description": "The exact signed version, its signing time and its case number. Demonstration cases are marked. Only Accessioning and client services staff, Laboratory supervisors and Administrators can record manual delivery."},
       {"label": "Clinician, Organization, Site and Delivery method", "description": "The destination fixed when this version was signed. Use the directory record numbers to tell matching names apart. Whole organization means no site was specified. Directory link unavailable warns that its current directory link is unavailable. Verify what was actually sent to this recipient."},
+      {"label": "Outside consultation copies", "description": "Verify the actual copy you sent. Each authorized copy of the signed consultation version includes the outside case number and the local inventory. Signing, downloading and returning the material are separate from delivering this report copy."},
       {"label": "Current delivery", "description": "When correcting, the latest entry identifies the original sender and recorder with their roles, the time sent and the destination used. Previous delivery voided means a fresh entry is needed."}
     ]},
     {"title": "Record or correct", "items": [
@@ -44,5 +45,5 @@
       {"label": "Cancel", "description": "Leaves the record unchanged. The dialog asks before discarding edits. A session ending does not keep these entries."}
     ]}
   ],
-  "sources": ["reports/urls.py", "reports/delivery_views.py", "reports/delivery_forms.py", "reports/delivery_selectors.py", "reports/delivery.py", "reports/models.py", "reports/templates/reports/delivery_action.html", "reports/templates/reports/_directory_name.html", "reports/templates/reports/_delivery_event.html", "cases/permissions.py", "cases/forms.py", "cases/days.py", "core/lookups.py"]
+  "sources": ["reports/urls.py", "reports/delivery_views.py", "reports/delivery_forms.py", "reports/delivery_selectors.py", "reports/delivery.py", "reports/models.py", "reports/tests/test_consultation_distribution_delivery.py", "reports/templates/reports/delivery_action.html", "reports/templates/reports/_directory_name.html", "reports/templates/reports/_delivery_event.html", "cases/permissions.py", "cases/forms.py", "cases/days.py", "core/lookups.py"]
 }

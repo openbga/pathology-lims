@@ -113,7 +113,7 @@
         {"label": "Edit patient identification", "description": "Requires Can view patient information. Confirm it is you if the laboratory asks. Saving, viewing, reviewing or signing a draft containing these corrections also needs this permission. Each display is recorded. Emergency access cannot substitute."},
         {"label": "Family name and Given names", "description": "Enter the corrected printed names on one line each, up to 80 and 120 characters respectively. The report needs a family name or an identifier."},
         {"label": "Identifier scheme, Identifier issuer and Identifier", "description": "Enter the printed scheme and optional issuer, up to 120 characters each, and the identifier, up to 60 characters. Use one line each. An identifier needs a scheme and a value containing a letter or digit. To remove it, clear all three fields."},
-        {"label": "Fixed details", "description": "Permanent numbers, receipt time, ordering details, part membership, gross and microscopic descriptions, specimen decisions and demonstration marks stay as signed. The printed corrections do not change live records."}
+        {"label": "Fixed details", "description": "Permanent numbers, receipt time, ordering details, part membership, gross and microscopic descriptions, specimen decisions and demonstration marks stay as signed. On an outside consultation, the original outside case number, referring parties and local received inventory also stay fixed. The printed corrections do not change live records."}
       ]
     },
     {
@@ -166,6 +166,7 @@
     "reports/urls.py",
     "reports/amendment_views.py",
     "reports/amendment_forms.py",
+    "reports/tests/test_consultation_release.py",
     "reports/amendments.py",
     "reports/amendment_fields.py",
     "reports/cytology.py",

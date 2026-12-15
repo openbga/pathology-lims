@@ -10,6 +10,7 @@
     {
       "title": "Sign out a case",
       "steps": [
+        "For an outside consultation, review [[Outside diagnosis for staff review]] and open the local numbers under [[Received items]] as needed.",
         "As the case's pathologist, with the case ready, select [[Sign out]] to open the sign page.",
         "Read the report there, enter your password and select [[Sign out]]. If the page says [[Not ready to sign out]], it names what is missing."
       ]
@@ -48,7 +49,7 @@
   ],
   "good_to_know": [
     "The assigned pathologist needs Can sign out cases to sign. On the non-gynecologic cytology workflow, the same permission is required to add, change or remove a diagnosis.",
-    "Only pathologists, pathologists' assistants and supervisors read draft text. Other roles see that a draft is being prepared.",
+    "Pathologists, pathologists' assistants, supervisors and administrators read draft text. Other staff see that a draft is being prepared.",
     "Once signed out, the case is closed: its diagnosis and assignment no longer change and Preview the report is gone. The report version never changes.",
     "The page shows the patient's number. Holders of Can view patient information reveal the name with [[Reveal]]; each reveal is recorded. Do not put names or identifiers in drafts or reasons.",
     "Everyone who opens the case sees each version's facts and links. Staff with Can view patient information can open the report and read its checksums."
@@ -211,6 +212,17 @@
       ]
     },
     {
+      "title": "Outside diagnosis for staff review",
+      "items": [
+        {"label": "Who can read", "description": "Pathologists, pathologists’ assistants, laboratory supervisors and administrators can review the outside source on cases accessioned into the outside consultation workflow. Earlier cases keep their original review workflow. Reopen the case review after leaving it to read the source again."},
+        {"label": "Referring laboratory, Site, Referring pathologist and Outside case number", "description": "The referring organization is the ordering organization. These are the current recorded order and outside case reference. No site named means the order has no site."},
+        {"label": "Original outside diagnosis and Current corrected transcription", "description": "Staff review shows the referring laboratory’s original wording and the latest transcription if corrected. Each displayed revision leaves a separate access record. The pathologist drafts the local diagnosis separately."},
+        {"label": "Outside source", "description": "Opens the full source history. On an open case, authorized staff can select Correct outside source and give a reason. An earlier transcription stays in the history."},
+        {"label": "Received items", "description": "Each link uses the local number and shows the kind and current receipt revision. Unmarked means no outside mark was recorded. Open the number for the item’s receipt history and corrections. Staff with Can view patient information can reveal an outside marking separately."},
+        {"label": "Remove", "description": "The assigned pathologist can remove a draft. On an outside consultation, review the current outside source and material before confirming. If they changed after you opened the case or confirmation page, review the refreshed case and try again."}
+      ]
+    },
+    {
       "title": "Cytology screening",
       "items": [
         {
@@ -356,7 +368,7 @@
       "items": [
         {
           "label": "Further work",
-          "description": "The order number opens its record with the source, output and history. Order further work is shown to the assigned pathologist on an eligible surgical case or to an authorized addendum signer on a signed surgical case. An open order holds sign-out. Signed-case completions awaiting a report appear under Awaiting addendum."
+          "description": "The order number opens its record with the source, output and history. Order further work is shown to the assigned pathologist on an eligible open case or to an authorized addendum signer on an eligible signed case. For an outside consultation the action also requires an eligible block or slide. An open order holds sign-out. Signed-case completions awaiting a report appear under Awaiting addendum."
         },
         {
           "label": "Kind of work",
@@ -368,7 +380,7 @@
         },
         {
           "label": "Gross description",
-          "description": "Submitted shows how the part was submitted once grossed. An empty gross description is omitted for rejected parts and on both cytology workflows, where grossing is optional for non-gynecologic cytology and unavailable for gynecologic cytology. Other parts show when grossing is still pending."
+          "description": "Submitted shows how the part was submitted once grossed. An empty gross description is omitted for rejected parts and on both cytology workflows, where grossing is optional for non-gynecologic cytology and unavailable for gynecologic cytology. The outside consultation workflow also omits gross descriptions when no local grossing was recorded. Other parts show when grossing is still pending."
         },
         {
           "label": "Blocks",
@@ -439,6 +451,11 @@
     "signout/permissions.py",
     "signout/models.py",
     "signout/templates/signout/case.html",
+    "signout/templates/signout/_consultation_review.html",
+    "signout/templates/signout/diagnosis_remove.html",
+    "consultations/views.py",
+    "further_work/selectors.py",
+    "reports/tests/test_consultation_release.py",
     "signout/templates/signout/_cytology_review.html",
     "cytology/permissions.py",
     "cytology/parts.py",

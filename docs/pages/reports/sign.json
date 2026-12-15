@@ -9,7 +9,7 @@
       "title": "Sign out a case",
       "steps": [
         "Read the report. When shown, check [[Cytology preparations]] by part, [[Marker results]] by part and output, and the [[Call log]] and its placement.",
-        "Check [[Copy recipients]]. Verify the clinician, organization, site and method for every additional copy.",
+        "Check [[Copy recipients]]. Verify the clinician, organization, site and method for every additional copy. For an outside consultation, check [[Consultation on outside material]].",
         "Enter [[Your password]], and [[Authenticator or recovery code]] if the page asks for it.",
         "Select [[Sign out]]. The report's page opens with its version number."
       ]
@@ -35,7 +35,7 @@
       "title": "Sign again after a change",
       "steps": [
         "When the page shows [[Changed]], the case changed after you opened it, even if the change was undone since. Nothing was signed.",
-        "Check [[Cytology screening]] again when shown. Review the report and [[Copy recipients]], enter your password and select [[Sign out]]."
+        "Recheck [[Cytology screening]] or [[Outside diagnosis for staff review]] when shown. Review the report and [[Copy recipients]], then sign again."
       ]
     },
     {
@@ -71,9 +71,22 @@
         {"label": "Signer", "description": "You, by name. Nobody signs for another account."},
         {"label": "Your password", "description": "Required each time. It is checked before anything is signed and is not kept, put in a message or drawn back on the page."},
         {"label": "Authenticator or recovery code", "description": "Shown only where your account has an authenticator app, and then required. A code that is accepted is used up."},
-        {"label": "Sign out", "description": "Signs the case out and issues the report as shown in one step. The system saves the frozen content and PDF with checksums, signed destinations, sign-off, audit event, Signed out stage and any report notices together. Copies do not change the PDF. Staff record Print and Fax deliveries separately. If a step fails, it saves none of them."},
+        {"label": "Sign out", "description": "Signs the case out and issues the report as shown in one step. The system saves the frozen content and PDF with checksums, signed destinations, sign-off, audit event, Signed out stage and any report notices together. Copies do not change the PDF. Staff record Print and Fax deliveries separately from issuing the report or returning physical material. If a step fails, it saves none of them."},
         {"label": "Report notices", "description": "After signing, the laboratory can email eligible portal users with notices on at the ordering organization and at organizations selected for Portal copies. Their grant must cover the destination. Active Results and reports contacts with email addresses also qualify for the sites they serve. The notice gives the laboratory name, case number and portal link. The report stays in the portal. Delivery problems do not delay release. The demonstration records notices as unsent."},
         {"label": "Cancel", "description": "Returns to the case without signing. It is there also when the case cannot be signed yet."}
+      ]
+    },
+    {
+      "title": "Outside consultation",
+      "items": [
+        {"label": "Outside diagnosis for staff review", "description": "Shows the outside source in staff review only. Reopen Sign out after leaving to read the source again."},
+        {"label": "Referring laboratory, Site, Referring pathologist and Outside case number", "description": "The referring organization is the ordering organization. These are the current recorded order and outside case reference. No site named means the order has no site."},
+        {"label": "Original outside diagnosis and Current corrected transcription", "description": "Staff review shows the referring laboratory’s original wording and the latest transcription if corrected. Each displayed revision leaves a separate access record. The pathologist drafts the local diagnosis separately."},
+        {"label": "Outside source", "description": "Opens the full source history. On an open case, authorized staff can select Correct outside source and give a reason. An earlier transcription stays in the history."},
+        {"label": "Received items", "description": "Each link uses the local number and shows the kind and current receipt revision. Unmarked means no outside mark was recorded. Open the number for the item’s receipt history and corrections. Staff with Can view patient information can reveal an outside marking separately."},
+        {"label": "Consultation on outside material", "description": "The report keeps the exact outside case number. It groups received tissue containers, blocks and slides by part with their local identifiers. Rejected, Withdrawn and Part rejected mark recorded exclusions. The referring diagnosis, outside item markings and custody history stay in staff records."},
+        {"label": "Copy recipients", "description": "The ordering organization is the referring laboratory. Every authorized recipient receives the same signed version, including the outside case number, local inventory and local findings. Check each recipient and site before signing."},
+        {"label": "Cannot sign yet", "description": "The case must be Ready for review. Check the remaining received material, any local work and open send-backs. A group of received slides can be ready without any local grossing or slide work. If the recorded referring affiliation is no longer current, check the referring laboratory, site and pathologist on the case."}
       ]
     },
     {
@@ -95,7 +108,7 @@
         {"label": "Cannot sign yet", "description": "The password fields stay hidden until the case is Ready for review. Finish outstanding slide work, resolve any send-back and check for current screening on every active cytology preparation. The notice also lists missing diagnoses, assignment, role, signing permission, password, laboratory profile or address, open holds and unavailable copy recipients. A hold links to the case's requisition deficiencies."},
         {"label": "Not signed", "description": "Shown after a refusal. The page is drawn again from the case as it is now: it names a password or code not accepted (here, when the case cannot be signed now and the password fields are not shown), a character the PDF cannot print (by the field that holds it, never the character), a clock earlier than the latest call log entry, a refusal by the database, or a change since you opened the page, and the reasons above say why you cannot sign now. No password is kept."},
         {"label": "Further work is open", "description": "Return to the case to check outstanding orders. Each needs completion or cancellation with a reason. Pending slides or a separate return to histology can still prevent the case from becoming Ready for review."},
-        {"label": "Changed", "description": "Review the report again if the assignment, diagnosis, marker results, requisition, histology, case record, copy selections, directory records, call log, signer name or report details changed. Histology includes returns, grossing, blocks, slides and further work. Cytology changes include part details, screening, dispatches and returns. A screening note changed back, a marker result recorded and then withdrawn or an order placed and then canceled still requires a fresh review. Changes to records used on the report include the patient, identifiers, client, site, clinician and laboratory profile. Nothing was signed."}
+        {"label": "Changed", "description": "Review the report again if the assignment, diagnosis, marker results, requisition, histology, case record, copy selections, directory records, call log, signer name or report details changed. Histology includes returns, grossing, blocks, slides and further work. Cytology changes include part details, screening, dispatches and returns. Consultation changes include the outside source, receipt revisions and referring laboratory, site or pathologist. A screening note changed back, a marker result recorded and then withdrawn or an order placed and then canceled still requires a fresh review. Changes to records used on the report include the patient, identifiers, client, site, clinician and laboratory profile. Nothing was signed."}
       ]
     },
     {
@@ -103,7 +116,7 @@
       "items": [
         {"label": "The signer", "description": "The case's pathologist: the assignment's current pathologist, who holds the Pathologist role itself and the capability Can sign out cases. No role implies the capability, the Administrator role included. A pathologist who will not sign has the case reassigned to the one who does."},
         {"label": "The case", "description": "Exactly Ready for review, with a diagnosis in force for each remaining part, all requisition holds resolved, and no report version yet. Any other status is refused, a cancelled case included. A case signed out already shows its report instead. Use Review gynecologic report from Gynecologic screening to issue a report on the dedicated gynecologic workflow. Earlier gynecologic cases keep their original sign-out rules."},
-        {"label": "Who can open the page", "description": "Staff whose role reads diagnosis drafts (pathologists, pathologists' assistants and supervisors) may open the page; others are refused. Only the case's pathologist with the capability can sign."},
+        {"label": "Who can open the page", "description": "Pathologists, pathologists’ assistants, laboratory supervisors and administrators can read diagnosis drafts and open this page. Only the case's pathologist with the capability can sign."},
         {"label": "Afterwards", "description": "The case's pages list the version. A signed case leaves the open Worklist and Unassigned cases. Its diagnosis drafts and assignment stop changing. A pathologist with Can sign out cases can add information or correct a printed detail from an unreplaced version's page."},
         {"label": "Scripts the report prints", "description": "The report prints Latin with its accented letters and extensions, Greek and Cyrillic, with the digits, punctuation, symbols and accents that go with them: only characters proven to print as themselves. A letter typed in parts (a letter and a separate accent) prints when the parts form a single character that the report prints, such as é or ệ. When they form none, or one it does not print (b with a dot above forms ḃ, which is not on its list), signing is refused and the message names the field. On their own, these accents print: ^ ˘ ˙ ˛ ˍ and the Greek ΄ ΅ ͺ ᾽ ᾿ ῀ ῁ ῍ ῎ ῏ ῝ ῞ ῟ ῭ ῾; any other accent typed on its own, such as ` ´ ¨ ˆ ˇ or a combining accent, is refused. Signing is also refused, naming the field, when a field holds another script, such as Chinese, Japanese, Korean, Arabic or Hebrew, an emoji, or an invisible mark pasted from another program (a zero-width space or a soft hyphen). No-break, thin and other special spaces print as spaces. Correct the value if it is mistyped; if it is written correctly, its script or symbol is not supported yet and the case cannot be signed out until it is."}
       ]
@@ -132,6 +145,11 @@
     "cytology/templates/cytology/_roster.html",
     "reports/seen.py",
     "reports/cytology.py",
+    "reports/templates/reports/_consultation.html",
+    "signout/templates/signout/_consultation_review.html",
+    "consultations/reporting.py",
+    "consultations/views.py",
+    "reports/tests/test_consultation_release.py",
     "reports/templates/reports/_cytology.html",
     "reports/tests/test_cytology_sign_pages.py",
     "reports/templates/reports/_marker_results.html",

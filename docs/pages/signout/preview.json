@@ -3,7 +3,7 @@
   "routes": ["signout:preview"],
   "title": "Report preview",
   "purpose": "Review the current draft findings for a case.",
-  "summary": "Review the case's draft findings. Pathologists, pathologists' assistants and supervisors can open this page. The pathologist checks the report and any printed call log at sign-out.",
+  "summary": "Review the case's draft findings. Pathologists, pathologists' assistants, supervisors and administrators can open this page. The pathologist checks the report and any printed call log at sign-out.",
   "tasks": [
     {
       "title": "Check the drafts as a report",
@@ -12,6 +12,12 @@
         "On a case with [[Cytology]], check each part’s [[Adequacy]] and [[Preparations]]. Return to the case for any pending screening.",
         "Check [[Marker results]] for current results from checked IHC or ISH slides, grouped by part.",
         "Select [[Back to the case]] to return to the review page and change a draft."
+      ]
+    },
+    {
+      "title": "Check the outside case number and inventory",
+      "steps": [
+        "On an outside consultation, read [[Outside case number]] and compare the local identifiers by part under [[Consultation on outside material]]."
       ]
     },
     {
@@ -56,10 +62,18 @@
     {
       "title": "Diagnosis",
       "items": [
-        {"label": "Sections", "description": "One section per diagnosis, headed by the part letters and each part's source: its site, its side where the requisition gives one, and its procedure, in part order. A diagnosis covering several parts appears once. Only remaining parts appear in the Diagnosis panel."},
+        {"label": "Sections", "description": "One section per diagnosis, headed by the part letters and each part's source: its site, its side where the requisition gives one, and its procedure, in part order. On an outside consultation, the heading shows the part and its site details when recorded. A diagnosis covering several parts appears once. Only remaining parts appear in the Diagnosis panel."},
         {"label": "Diagnosis, Microscopic description, Comment", "description": "The draft's texts. Microscopic description and Comment appear only when written."},
-        {"label": "Gross description", "description": "A grouped diagnosis labels each gross description with the part it belongs to. On the non-gynecologic cytology workflow grossing is optional, so the preview omits missing gross descriptions. Other workflows show when grossing is still pending."},
+        {"label": "Gross description", "description": "A grouped diagnosis labels each gross description with the part it belongs to. On the non-gynecologic cytology workflow grossing is optional, so the preview omits missing gross descriptions. An outside consultation also shows only recorded gross descriptions. Other workflows show when grossing is still pending."},
         {"label": "No diagnosis drafted yet", "description": "Shown for a part no draft covers, and a line names the parts sign-out will need a diagnosis for. Rejected parts have a condition and disposition instead of a missing diagnosis."}
+      ]
+    },
+    {
+      "title": "Consultation on outside material",
+      "items": [
+        {"label": "Referring laboratory, Site and Referring pathologist", "description": "These identify the recorded ordering organization, any site and the referring clinician."},
+        {"label": "Outside case number", "description": "The current outside case reference as entered at accessioning or later corrected. The preview shows what recipients would see at sign-out. The referring diagnosis, outside item markings and custody history stay in staff records."},
+        {"label": "Part and received inventory", "description": "Groups each received tissue container, block and slide by part with its local identifier. Rejected, Withdrawn and Part rejected mark recorded exclusions."}
       ]
     },
     {
@@ -83,6 +97,9 @@
     "signout/diagnosis_views.py",
     "signout/permissions.py",
     "signout/selectors.py",
+    "consultations/reporting.py",
+    "reports/templates/reports/_consultation.html",
+    "reports/tests/test_consultation_release.py",
     "signout/templates/signout/preview.html",
     "reports/cytology.py",
     "signout/tests/test_cytology_diagnosis.py",
