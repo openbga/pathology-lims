@@ -405,7 +405,13 @@ def test_stage_current_priority_held_demonstration_and_setting_changes(
     assert stage(review)["delayed"] == 0
     assert review.get(old).status_code == 409 and review.get(info["delayed_url"]).status_code == 409
     lab_profile.save_case_delay(actor=admin, days=None, reason="No limit.")
-    assert set(tables(review)) == {"amendments", "deficiencies", "findings", "slides"}
+    assert set(tables(review)) == {
+        "amendments",
+        "deficiencies",
+        "findings",
+        "slides",
+        "intraoperative-outcomes",
+    }
     assert "delayed" not in stage(review)
     shown = review.get(DASHBOARD).content.split(b'data-figure="work_by_stage"')[1]
     assert b"Delayed cases" not in shown.split(b"</table>")[0]

@@ -4,8 +4,8 @@
     "quality-records"
   ],
   "title": "Quality indicator records",
-  "purpose": "Review the cases, deficiencies, slides, report versions or significant findings behind a monthly count.",
-  "summary": "Review a single count from Quality indicators. The heading names your selection. The month, time limit when applicable and cutoff for a month in progress appear below it.",
+  "purpose": "Review the cases, deficiencies, slides, report versions, significant findings or intraoperative consultations behind a monthly count.",
+  "summary": "Review a single count from Quality indicators. The heading names your selection. Its month, cutoff and time limit appear below the heading when they apply.",
   "tasks": [
     {
       "title": "Find a record",
@@ -28,6 +28,14 @@
         "Check the number under [[Call log]] to tell apart flags on the same case.",
         "Check [[First call recorded]]. A dash means no linked call remained on record at the cutoff.",
         "Select the number in [[Case]] to open the case and check its [[Call log]] for later entries."
+      ]
+    },
+    {
+      "title": "Identify an intraoperative consultation",
+      "steps": [
+        "Read the consultation number and part under [[Case]].",
+        "Use [[Received]] and [[Reported]] to check when the consultation happened.",
+        "Read [[Correlation]] for its signed outcome at calculation time."
       ]
     }
   ],
@@ -56,7 +64,7 @@
         },
         {
           "label": "List unavailable",
-          "description": "The selected period or filters are no longer available, or the laboratory changed or cleared its case delay limit. Return to Quality indicators for a current count."
+          "description": "The selected period or filters are no longer available, or the laboratory changed or cleared the limit used for that count. Return to Quality indicators for a current count."
         }
       ]
     },
@@ -163,6 +171,34 @@
       ]
     },
     {
+      "title": "Intraoperative consultation records",
+      "paragraphs": [
+        "The receipt month and calculation instant stay with the selected count. A later signing or correction can appear in a new calculation. Changes in access or cancellation can remove records from this list."
+      ],
+      "items": [
+        {
+          "label": "Case",
+          "description": "The case number, consultation number and part identify a specific consultation. Repeat consultations on one part have separate numbers and rows."
+        },
+        {
+          "label": "Received",
+          "description": "The actual receipt time of the consultation. The newest receipts appear first. Months use the laboratory's local calendar."
+        },
+        {
+          "label": "Reported",
+          "description": "The actual reporting time from the effective conversation, or from the signed report or amendment once issued. A dash means the consultation had no effective report at calculation time."
+        },
+        {
+          "label": "Correlation",
+          "description": "The signed outcome at calculation time, or Pending correlation while awaiting one. An unsigned review stays pending on this list."
+        },
+        {
+          "label": "Target",
+          "description": "Shown on reporting time lists. The Within target count uses exact elapsed time from receipt to reporting and includes reports exactly at the target."
+        }
+      ]
+    },
+    {
       "title": "Finding and arranging records",
       "items": [
         {
@@ -217,6 +253,8 @@
     "templates/includes/grid_toolbar.html",
     "templates/includes/list_results.html",
     "templates/includes/pagination.html",
-    "tests/test_quality_findings.py"
+    "tests/test_quality_findings.py",
+    "intraoperative/quality.py",
+    "intraoperative/tests/test_quality.py"
   ]
 }
