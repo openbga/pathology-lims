@@ -114,11 +114,16 @@ class Sources:
         return self == other
 
 
-def _case_rows(case_id):
+def _case_rows(case_id, *extra):
     return (
         Case.objects.filter(pk=case_id)
         .values_list(
-            "patient_id", "client_id", "site_id", "ordering_clinician_id", reporting.affiliation()
+            "patient_id",
+            "client_id",
+            "site_id",
+            "ordering_clinician_id",
+            reporting.affiliation(),
+            *extra,
         )
         .first()
     )
@@ -232,10 +237,10 @@ def directory_revisions(case_id, *, calls=None, markers=None, reader=None):
     """The revisions of every row outside the case tree that case `case_id`'s report prints from
     (the module docstring), read now: under the sign-out's locks, or in the sign page's reading.
     None for no such case."""
-    row = _case_rows(case_id)
+    row = _case_rows(case_id, operative.has_history())
     if row is None:
         return None
-    patient_id, client_id, site_id, clinician_id, affiliation_id = row
+    patient_id, client_id, site_id, clinician_id, affiliation_id, intraoperative = row
     # Every identifier the patient has, active or not, with its revision: one added and then
     # deactivated, or reactivated and deactivated again, is a change, though the active ones read
     # the same again.
@@ -265,7 +270,7 @@ def directory_revisions(case_id, *, calls=None, markers=None, reader=None):
         "copies": copies.revisions(case_id),
         **cytology.material_history(case_id),
         **({"consultation": reporting.evidence(reader, case_id)} if affiliation_id else {}),
-        **({"intraoperative": operative.evidence(case_id)} if operative.marked(case_id) else {}),
+        **({"intraoperative": operative.evidence(case_id)} if intraoperative else {}),
     }
 
 
@@ -605,7 +610,10 @@ def build(
     screening projection instead of diagnosis drafts."""
     case = (
         Case.objects.filter(pk=case_id)
-        .annotate(consultation_workflow=material.workflow())
+        .annotate(
+            consultation_workflow=material.workflow(),
+            has_intraoperative_history=operative.has_history(),
+        )
         .only(
             "number",
             "is_demonstration",
@@ -646,7 +654,7 @@ def build(
     )
     parts, diagnoses = _parts_and_diagnoses(case.pk, gynecology)
     review = cytology.project(case.pk) if gynecology is None else None
-    consultations = operative.project(case.pk)
+    consultations = operative.project(case.pk) if case.has_intraoperative_history else None
     return {
         "format": FORMAT,
         "version": _version(case.number, sequence, kind),

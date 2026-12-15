@@ -209,7 +209,9 @@ def matches_patient_context(expected, actor_id, case_id, diagnosis_id):
 
 
 def needs_review(facts):
-    return facts.cytology_workflow or facts.consultation_workflow or operative.marked(facts.pk)
+    return (
+        facts.cytology_workflow or facts.consultation_workflow or bool(facts.intraoperative_count)
+    )
 
 
 def _review_state(
@@ -264,13 +266,18 @@ def _review_reading(user, case_id):
         raise PermissionDenied(NOT_ALLOWED)
     row = (
         _review_case(reader, case_id)
-        .values_list("revision", "assignments__pk", "consultation__pk", "cytology_workflow__pk")
+        .values_list(
+            "revision",
+            "assignments__pk",
+            "consultation__pk",
+            "cytology_workflow__pk",
+            operative.has_history(),
+        )
         .first()
     )
     if row is None:
         raise PermissionDenied(NO_CASE)
-    revision, assignment, consultation, workflow = row
-    intraoperative = operative.marked(case_id)
+    revision, assignment, consultation, workflow, intraoperative = row
     if not (workflow or consultation or intraoperative):
         raise PermissionDenied(NO_CASE)
     if workflow:

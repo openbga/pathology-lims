@@ -10,6 +10,7 @@ import re
 from datetime import datetime
 
 from django.db import connection
+from django.db.models import BooleanField, Exists, Func, OuterRef, Value
 from django.views.decorators.debug import sensitive_variables
 
 from . import selectors
@@ -44,6 +45,11 @@ def marked(case_id):
     return Entry.objects.filter(case_id=case_id).exists()
 
 
+def has_history():
+    """Include voids in every case reading used to prepare a review."""
+    return Exists(Entry.objects.filter(case_id=OuterRef("pk")))
+
+
 def evidence(case_id):
     """Bind all immutable revision heads and work, including a change later undone."""
     return selectors._evidence(case_id)
@@ -53,6 +59,13 @@ def ready(case_id, signer_id):
     with connection.cursor() as cursor:
         cursor.execute("SELECT intraoperative_ready(%s, %s)", [case_id, signer_id])
         return cursor.fetchone()[0]
+
+
+def ready_for(signer_id):
+    """The same readiness rule in a scoped Case query, true for a case without receipts."""
+    return Func(
+        "pk", Value(signer_id), function="intraoperative_ready", output_field=BooleanField()
+    )
 
 
 def recorded_at(case_id):
@@ -66,8 +79,6 @@ def project(case_id):
     """The issue guard compares the same entries and the exact measured instants."""
     from reports.content import local_instant
 
-    if not marked(case_id):
-        return None
     with connection.cursor() as cursor:
         cursor.execute("SELECT reports_intraoperative_projection(%s)::text", [case_id])
         raw = cursor.fetchone()[0]

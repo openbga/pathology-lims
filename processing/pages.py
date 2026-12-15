@@ -17,7 +17,7 @@ def case_panel(user, facts):
     if rows:
         return {
             "rows": rows,
-            "frozen_blocks": frozen_block_ids(user, facts.pk),
+            "frozen_blocks": frozen_block_ids(user, facts.pk) if facts.intraoperative_count else (),
             "run_links": can_process(user),
             "slides_links": facts.status != CANCELLED,
         }

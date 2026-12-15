@@ -191,7 +191,9 @@ def case_slides_page(request, pk):
             "case": facts,
             "rows": rows,
             "uncut": uncut,
-            "frozen_blocks": frozen_block_ids(reader, pk) if blocks else (),
+            "frozen_blocks": frozen_block_ids(reader, pk)
+            if blocks and facts.intraoperative_count
+            else (),
             "cuttable": any(not block.out for block in uncut),
             "holding": any(row.holding for row in statuses.values()),
             "has_rejection": any(row.rejected for row in statuses.values()),

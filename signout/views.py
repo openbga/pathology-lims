@@ -42,7 +42,7 @@ from further_work.presentation import review_history
 from histology.selectors import case_blocks, case_slides, part_grossings
 from histology.status import READY_FOR_REVIEW
 from intraoperative.selectors import frozen_block_ids
-from intraoperative.selectors import summary as intraoperative_summary
+from intraoperative.selectors import summary_in_reading as intraoperative_summary
 from patients.permissions import reading_may_see
 from reports.amendments import can_amend
 from reports.call_selectors import can_log
@@ -302,8 +302,6 @@ def case_page(request, pk):
             "current": current,
             "open_case": open_case,
             "can_read_calls": can_log(reader),
-            "intraoperative": intraoperative_summary(reader, pk),
-            "frozen_blocks": frozen_block_ids(reader, pk) if work["work_parts"] else (),
             "consultation_review": consultation_review(request, reader, facts)
             if work["read_drafts"]
             else None,
@@ -416,6 +414,12 @@ def _work(reader, facts, roles, open_case, current, can_take):
     )
     return {
         "cytology_review": cytology_review(reader, facts, slides=slides),
+        "intraoperative": intraoperative_summary(
+            reader, facts, roles["user_roles"], statuses, assigned_to_reader=assigned_to_reader
+        ),
+        "frozen_blocks": frozen_block_ids(reader, pk)
+        if blocks and facts.intraoperative_count
+        else (),
         "work_parts": [
             {
                 "part": part,

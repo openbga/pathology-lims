@@ -223,7 +223,9 @@ def case_grossing(request, pk):
             "case": facts,
             "rows": rows,
             "cytology": facts.cytology_workflow,
-            "frozen_blocks": frozen_block_ids(reader, pk) if blocks else (),
+            "frozen_blocks": frozen_block_ids(reader, pk)
+            if blocks and facts.intraoperative_count
+            else (),
             "to_gross": sum(not statuses[p.pk].grossed for p in remaining),
             "remaining_parts": len(remaining),
             "holding": any(row.holding for row in statuses.values()),

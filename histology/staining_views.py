@@ -268,7 +268,9 @@ def _context(request, reader, facts, blocks, slides, send_backs, **forms):
         "list_url": reverse("histology:staining"),
         "case": facts,
         "slides": slides,
-        "frozen_blocks": frozen_block_ids(reader, facts.pk) if blocks else (),
+        "frozen_blocks": frozen_block_ids(reader, facts.pk)
+        if blocks and facts.intraoperative_count
+        else (),
         "holding": any(row.holding for row in statuses.values()),
         "has_rejection": any(row.rejected for row in statuses.values()),
         "send_backs": send_backs,

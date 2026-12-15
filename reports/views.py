@@ -83,7 +83,6 @@ from core.signoffs import name_of
 from cytology.permissions import require_reviewer
 from further_work import selectors as work
 from histology.status import READY_FOR_REVIEW
-from intraoperative.selectors import summary as intraoperative_summary
 from patients.permissions import reading_may_see
 from signout.permissions import LIST_ROLES, can_read_drafts
 from signout.selectors import consultation_review, cytology_review
@@ -215,7 +214,6 @@ def _sign_context(request, pk):
         preview = preview_content(reader, pk)
     except Case.DoesNotExist as exc:
         raise Http404("No such case.") from exc
-    intraoperative_history = intraoperative_summary(reader, pk)
     return None, {
         "page_title": f"Sign out {facts.number}",
         "crumbs": [_section(reader), (facts.number, _case_url(pk)), ("Sign out", None)],
@@ -224,8 +222,7 @@ def _sign_context(request, pk):
         "preview": preview,
         "can_manage_copies": can_accession(reader),
         "call_log_url": _call_log_url(reader, pk),
-        "has_intraoperative_history": intraoperative_history["eligible"]
-        and bool(intraoperative_history["count"]),
+        "has_intraoperative_history": bool(facts.intraoperative_count),
         "holding": HELD in preview.blockers,
         "cytology_review": cytology_review(reader, facts),
         "consultation_review": consultation_review(request, reader, facts),

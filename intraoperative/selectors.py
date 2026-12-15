@@ -14,7 +14,9 @@ from django.utils.crypto import salted_hmac
 from django.views.decorators.debug import sensitive_variables
 
 from cases.models import Case, Part
+from cases.permissions import KEEPER_ROLES
 from cases.selectors import case_records
+from cases.status import is_closed
 from catalog.models import CaseKind
 from consultations import material
 from core.concurrency import one_reading
@@ -27,6 +29,7 @@ from reports.call_selectors import available_affiliations
 from reports.models import ReportVersion
 from requisitions.status import holds
 from signout.models import Assignment, DiagnosisRevision
+from signout.permissions import TAKE_ROLE, can_take
 
 from .models import Correlation, Entry, Kind, Material, Receipt, Result
 from .permissions import permissions, reader
@@ -115,6 +118,33 @@ def summary(user, case_id):
         "can_receive": case["can_receive"],
         "count": Entry.objects.filter(case_id=case_id).count(),
     }
+
+
+def summary_in_reading(user, facts, roles, statuses, *, assigned_to_reader=None):
+    """Reuse an authorized case page's reading, including whole-case and part holds.
+
+    Review already knows the direct Pathologist assignment. The case record
+    only needs to look it up for a potential recipient without accession access.
+    """
+    eligible = facts.case_kind == CaseKind.SURGICAL and not (
+        facts.cytology_workflow or facts.gynecology_workflow or facts.consultation_workflow
+    )
+    available = (
+        eligible
+        and not is_closed(facts.status)
+        and any(not (part.rejected or part.holding) for part in statuses.values())
+    )
+    can_receive = available and bool(roles.intersection(KEEPER_ROLES))
+    if available and not can_receive and TAKE_ROLE in roles:
+        if assigned_to_reader is None:
+            assigned_to_reader = (
+                can_take(user)
+                and Assignment.objects.filter(
+                    case_id=facts.pk, pathologist_id=user.pk, replaced_by=None
+                ).exists()
+            )
+        can_receive = assigned_to_reader
+    return {"eligible": eligible, "can_receive": can_receive, "count": facts.intraoperative_count}
 
 
 @one_reading()

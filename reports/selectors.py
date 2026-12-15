@@ -516,6 +516,7 @@ def _reading(user, case_id):
             "revision",
             gynecology=gynecology.workflow(),
             consultation_workflow=material.workflow(),
+            intraoperative_ready=operative.ready_for(user.pk),
         )
         .first()
     )
@@ -573,11 +574,7 @@ def _blockers(user, case, assignment, uncovered, signed_number, destinations):
         messages.append(reporting.INVALID_PARTY)
     if any(not row.valid for row in destinations):
         messages.append(copies.INVALID_COPY)
-    if (
-        not signed_number
-        and operative.marked(case["pk"])
-        and not operative.ready(case["pk"], user.pk)
-    ):
+    if not signed_number and not case["intraoperative_ready"]:
         messages.append(operative.PENDING)
     return messages
 
