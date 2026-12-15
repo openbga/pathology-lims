@@ -178,6 +178,8 @@ LISTS = [
             "stains",
             "marker-choices",
             "marker-panels",
+            "gynecology-choices",
+            "gynecology-authority",
             "amendment-categories",
         )
     ),
@@ -227,6 +229,7 @@ def test_list_rows_come_first_behind_one_filter_and_sort_button(page: Page, demo
     from test_cytology_grossing import add_cell_block, fresh_part
 
     from accounts.models import User
+    from catalog.gynecology import create_choice
     from catalog.selectors import offered_marker_stains
     from catalog.services import create_marker_choice, create_marker_panel
     from custody.services import create_location
@@ -245,6 +248,7 @@ def test_list_rows_come_first_behind_one_filter_and_sort_button(page: Page, demo
         address="Example District",
         location_revision_id=location.revisions.get().pk,
     )
+    create_choice(actor=actor, kind="adequacy", code="PHONE", wording="Example phone choice")
     create_marker_choice(actor=actor, code="PHONE", name="Example phone result")
     create_marker_panel(
         actor=actor,

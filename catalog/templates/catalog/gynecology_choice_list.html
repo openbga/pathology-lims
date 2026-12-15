@@ -9,7 +9,7 @@
 {% section_tabs "reference-data" %}
 {% panel title="Gynecologic choices" heading_id="gynecology-choice-heading" table=True hidden_title=True %}
   {% grid_toolbar label="Filter gynecologic choices" grid=grid invalid=filter_form.errors chips=active_filters sort=sort %}
-  {% list_results items=page_obj noun="choices" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter above to see the choices." no_results_title="No gynecologic choices match these filters" empty_title="No gynecologic choices yet" empty_body="The laboratory provides the adequacy and interpretation wording offered during screening." action_url=create_url action_label="New gynecologic choice" %}
+  {% list_results items=page_obj noun=page_obj.paginator.count|pluralize:"choice,choices" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter above to see the choices." no_results_title="No gynecologic choices match these filters" empty_title="No gynecologic choices yet" empty_body="The laboratory provides the adequacy and interpretation wording offered during screening." action_url=create_url action_label="New gynecologic choice" %}
   <div class="vr-table-wrap">
     <table class="table table-hover vr-table" data-vr-grid="{{ grid }}" data-vr-grid-version="1" aria-labelledby="gynecology-choice-heading">
       <thead>
