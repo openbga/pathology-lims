@@ -69,6 +69,7 @@ from django.views.decorators.debug import sensitive_variables
 from cases.days import laboratory_zone
 from cases.models import Case, Laterality, Part
 from clients.models import Client, ClientSite, Clinician, IdentifierScheme
+from consultations import material, reporting
 from core.concurrency import one_reading
 from core.models import CallLogPlacement, Lab, SignOffMeaning
 from histology.models import Grossing
@@ -101,6 +102,7 @@ class Sources:
     client_id: int
     site_id: int | None
     clinician_id: int | None
+    affiliation_id: int | None
     # The patient's active identifiers and their schemes, read under the identifier lock.
     identifier_ids: tuple
     scheme_ids: tuple
@@ -114,7 +116,9 @@ class Sources:
 def _case_rows(case_id):
     return (
         Case.objects.filter(pk=case_id)
-        .values_list("patient_id", "client_id", "site_id", "ordering_clinician_id")
+        .values_list(
+            "patient_id", "client_id", "site_id", "ordering_clinician_id", reporting.affiliation()
+        )
         .first()
     )
 
@@ -133,13 +137,14 @@ def sources_of(case_id):
     row = _case_rows(case_id)
     if row is None:
         return None
-    patient_id, client_id, site_id, clinician_id = row
+    patient_id, client_id, site_id, clinician_id, affiliation_id = row
     held = _identifiers(patient_id)
     return Sources(
         patient_id=patient_id,
         client_id=client_id,
         site_id=site_id,
         clinician_id=clinician_id,
+        affiliation_id=affiliation_id,
         identifier_ids=tuple(pk for pk, _ in held),
         scheme_ids=tuple(sorted({scheme for _, scheme in held})),
         copy_rows=copies.references(case_id),
@@ -167,7 +172,7 @@ def hold_sources(case_id):
     row = _case_rows(case_id)
     if row is None:
         return None
-    patient_id, client_id, site_id, clinician_id = row
+    patient_id, client_id, site_id, clinician_id, affiliation_id = row
     _hold_identifier_lock()
     held = _identifiers(patient_id)  # a new statement, after the lock: what is committed
     found = Sources(
@@ -175,6 +180,7 @@ def hold_sources(case_id):
         client_id=client_id,
         site_id=site_id,
         clinician_id=clinician_id,
+        affiliation_id=affiliation_id,
         identifier_ids=tuple(pk for pk, _ in held),
         scheme_ids=tuple(sorted({scheme for _, scheme in held})),
         copy_rows=copies.references(case_id),
@@ -182,7 +188,7 @@ def hold_sources(case_id):
     share_lock(IdentifierScheme, found.scheme_ids)
     share_lock(Patient, [found.patient_id])
     share_lock(PatientIdentifier, found.identifier_ids)
-    copies.hold_directory((client_id, site_id, clinician_id), found.copy_rows)
+    copies.hold_directory(row[1:], found.copy_rows)
     share_lock(Lab, [1])
     return found
 
@@ -221,14 +227,14 @@ def laboratory_version():
     )
 
 
-def directory_revisions(case_id, *, calls=None, markers=None):
+def directory_revisions(case_id, *, calls=None, markers=None, reader=None):
     """The revisions of every row outside the case tree that case `case_id`'s report prints from
     (the module docstring), read now: under the sign-out's locks, or in the sign page's reading.
     None for no such case."""
     row = _case_rows(case_id)
     if row is None:
         return None
-    patient_id, client_id, site_id, clinician_id = row
+    patient_id, client_id, site_id, clinician_id, affiliation_id = row
     # Every identifier the patient has, active or not, with its revision: one added and then
     # deactivated, or reactivated and deactivated again, is a change, though the active ones read
     # the same again.
@@ -257,6 +263,7 @@ def directory_revisions(case_id, *, calls=None, markers=None):
         **({"call_log": calls.evidence} if calls is not None else {}),
         "copies": copies.revisions(case_id),
         **cytology.material_history(case_id),
+        **({"consultation": reporting.evidence(reader, case_id)} if affiliation_id else {}),
     }
 
 
@@ -596,6 +603,7 @@ def build(
     screening projection instead of diagnosis drafts."""
     case = (
         Case.objects.filter(pk=case_id)
+        .annotate(consultation_workflow=material.workflow())
         .only(
             "number",
             "is_demonstration",
@@ -657,6 +665,7 @@ def build(
         "diagnoses": diagnoses,
         **({"gynecology": gynecology} if gynecology is not None else {}),
         **({"cytology": review} if review else {}),
+        **({"consultation": reporting.project(case.pk)} if case.consultation_workflow else {}),
         **({"markers": markers.markers} if markers.markers else {}),
         **({"call_log": calls.section} if calls.section else {}),
     }

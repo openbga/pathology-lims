@@ -49,7 +49,7 @@ from contextlib import contextmanager
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, connection, transaction
-from django.db.models import Max, OuterRef, Subquery
+from django.db.models import Max, OuterRef, Q, Subquery
 from django.utils import timezone
 from django.utils.crypto import constant_time_compare, salted_hmac
 
@@ -61,6 +61,7 @@ from cases.selectors import readable_cases
 from cases.services import CANCELLED, closed_stage, lock_case_parts
 from cases.status import CANCELLED as CANCELLED_STAGE
 from cases.status import with_status
+from consultations import reporting
 from core.audit import record_event
 from core.concurrency import at_read_committed, one_reading
 from cytology import gynecology
@@ -205,21 +206,25 @@ def matches_patient_context(expected, actor_id, case_id, diagnosis_id):
     )
 
 
-def _review_state(actor_id, case_id, revision, assignment_id, work):
+def needs_review(facts):
+    return facts.cytology_workflow or facts.consultation_workflow
+
+
+def _review_state(reader, case_id, revision, assignment_id, work, *, consultation):
     """One case reading, repeated under the material locks. Appends also catch undone work.
 
     Correcting a part advances the part's own revision. Every screening or correction,
     including a void, advances histology_work. A transfer back creates a new assignment.
     """
     return (
-        patient_context(actor_id, case_id, None),
+        patient_context(reader.pk, case_id, None),
         revision,
         assignment_id,
         tuple(Part.objects.filter(case_id=case_id).order_by("pk").values_list("pk", "revision")),
         issue_sequence(case_id),
         handoffs(case_id),
         work,
-        cytology.material_history(case_id),
+        reporting.evidence(reader, case_id) if consultation else cytology.material_history(case_id),
         DiagnosisRevision.objects.filter(case_id=case_id).aggregate(last=Max("case_sequence"))[
             "last"
         ],
@@ -231,20 +236,33 @@ def _review_reading(user, case_id):
     reader = User.objects.filter(pk=getattr(user, "pk", None)).first()
     if reader is None or not is_pathologist(own_roles(reader)):
         raise PermissionDenied(NOT_ALLOWED)
-    require_capability(reader, SIGN_OUT_CAPABILITY)
     row = (
-        with_status(readable_cases(reader).filter(pk=case_id, cytology_workflow__isnull=False))
+        with_status(
+            readable_cases(reader).filter(
+                Q(cytology_workflow__isnull=False) | Q(consultation__isnull=False), pk=case_id
+            )
+        )
         .filter(
             status__in=review_stages(),
             assignments__pathologist=reader,
             assignments__replaced_by__isnull=True,
         )
-        .values_list("revision", "assignments__pk")
+        .values_list("revision", "assignments__pk", "consultation__pk")
         .first()
     )
     if row is None:
         raise PermissionDenied(NO_CASE)
-    return _review_state(reader.pk, case_id, *row, histology_work(case_id))
+    revision, assignment, consultation = row
+    if consultation is None:
+        require_capability(reader, SIGN_OUT_CAPABILITY)
+    return _review_state(
+        reader,
+        case_id,
+        revision,
+        assignment,
+        histology_work(case_id),
+        consultation=consultation is not None,
+    )
 
 
 def _review_token(state, diagnosis_id, removing):
@@ -254,13 +272,13 @@ def _review_token(state, diagnosis_id, removing):
 
 
 def review_evidence(user, case_id, diagnosis_id=None, *, removing=False):
-    """Opaque evidence for one cytology draft action, from the editor's reading."""
+    """Opaque evidence for one draft action, from the editor's reading."""
     return _review_token(_review_reading(user, case_id), diagnosis_id, removing)
 
 
 def removal_confirmations(user, facts, drafts):
     """The shared confirmation dialog posts one hidden field. Read the case once for all drafts."""
-    if not facts.cytology_workflow or not drafts:
+    if not needs_review(facts) or not drafts:
         return [(draft, draft.revision) for draft in drafts]
     state = _review_reading(user, facts.pk)
     return [(draft, f"{draft.revision}.{_review_token(state, draft.pk, True)}") for draft in drafts]
@@ -286,7 +304,10 @@ def _lock(current, case_id, part_ids, *, diagnosis_id, expected_review, removing
         raise ValidationError(GYNECOLOGY_UNAVAILABLE, code="workflow")
     # Hold the marked case's material and screening heads in the same order as sign-out.
     workflow = cytology.hold_material(case.pk)
-    work = histology_work(case.pk, lock=True) if workflow else None
+    consultation = reporting.marked(case.pk)
+    if consultation:
+        reporting.hold_material(case.pk)
+    work = histology_work(case.pk, lock=True) if workflow or consultation else None
     # Role and grant from the held account after waiting for the case and material.
     if not is_pathologist(hold_group_names(current.pk, mode="key share")):
         raise PermissionDenied(NOT_ALLOWED)
@@ -305,8 +326,10 @@ def _lock(current, case_id, part_ids, *, diagnosis_id, expected_review, removing
         raise ValidationError(
             NOT_YOURS.format(person=pathologist_label(assignment.pathologist)), code="not_yours"
         )
-    if workflow:
-        state = _review_state(current.pk, case.pk, case.revision, assignment.pk, work)
+    if workflow or consultation:
+        state = _review_state(
+            current, case.pk, case.revision, assignment.pk, work, consultation=consultation
+        )
         if (
             not isinstance(expected_review, str)
             or len(expected_review) != 64
@@ -314,7 +337,9 @@ def _lock(current, case_id, part_ids, *, diagnosis_id, expected_review, removing
                 expected_review, _review_token(state, diagnosis_id, removing)
             )
         ):
-            raise ValidationError(REVIEW_CHANGED, code="stale")
+            raise ValidationError(
+                reporting.REVIEW_CHANGED if consultation else REVIEW_CHANGED, code="stale"
+            )
     parts = {
         part.pk: part
         for part in Part.objects.filter(case_id=case.pk, rejection__isnull=True)

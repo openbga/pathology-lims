@@ -147,6 +147,7 @@ from cases.models import DESIGNATOR_PATTERN, Case
 from cases.selectors import readable_cases
 from cases.services import lock_case_parts
 from cases.status import with_status
+from consultations import reporting
 from core import signoffs
 from core.audit import record_event
 from core.concurrency import at_read_committed, one_reading
@@ -540,6 +541,9 @@ def _sign(actor, case_id, seen, verified):
         holding = holds(case.pk).exists()
         rejected = set(rejected_parts(case.pk))
         workflow = cytology.hold_material(case.pk)
+        consultation = reporting.marked(case.pk)
+        if consultation:
+            reporting.hold_material(case.pk)
         work = histology_work(case.pk, lock=True)
         assignment, covered = _hold_tree(case)
         report = Report.objects.filter(case_id=case.pk).select_for_update().first()
@@ -570,13 +574,15 @@ def _sign(actor, case_id, seen, verified):
             raise problems[0]
         if not held.same_case_rows(document.sources_of(case.pk)):
             raise ValidationError(CHANGED, code="changed")
+        if consultation and not reporting.valid_party(case.pk):
+            raise ValidationError(reporting.INVALID_PARTY, code="invalid_party")
         try:
             calls = document.call_log_for(case.pk)
             markers = marker_projection.project(case.pk)
             body = document.build(case.pk, calls=calls, markers=markers)
         except Lab.DoesNotExist as exc:
             raise ValidationError(NO_LABORATORY, code="no_laboratory") from exc
-        if workflow != ("cytology" in body):
+        if workflow != ("cytology" in body) or consultation != ("consultation" in body):
             raise ValidationError(CHANGED, code="changed")
         signer_name = signoffs.name_of(current)
         destinations = copies.for_signing(case.pk)
@@ -593,7 +599,9 @@ def _sign(actor, case_id, seen, verified):
                 handoffs=handoffs(case.pk),
                 work=work,
                 sources=document.sources_claim(
-                    document.directory_revisions(case.pk, calls=calls, markers=markers),
+                    document.directory_revisions(
+                        case.pk, calls=calls, markers=markers, reader=current
+                    ),
                     destinations,
                 ),
                 signer=document.signer_claim(current.pk, signer_name),
@@ -645,6 +653,11 @@ def _write(
         if any((amendment_revision, call_recorded_at, cytology_recorded_at))
         else _moment(case_pk)
     )
+    if report is None and "consultation" in body and signed_at < reporting.recorded_at(case_pk):
+        raise ValidationError(
+            "The clock precedes the latest consultation change. Nothing was signed. Try later.",
+            code="clock",
+        )
     if marker_recorded_at is not None and signed_at < marker_recorded_at:
         raise ValidationError(
             "The clock precedes the latest marker result change. Nothing was signed. "
@@ -901,7 +914,7 @@ def _check_part_groups(frozen):
 
 
 @sensitive_variables()
-def _target_content(target, *, workflow, gynecologic):
+def _target_content(target, *, case_id, workflow, gynecologic):
     """Verify the target internally, including any row written before the release triggers.
 
     A legacy document without its own findings and attributable signature cannot
@@ -949,6 +962,7 @@ def _target_content(target, *, workflow, gynecologic):
         # Exercise both readers of the frozen fields, without rendering or returning
         # the report. Early versions could omit fields the PDF needs to reproduce.
         _check_part_groups(frozen)
+        reporting.check_document(frozen, case_id)
         marker_fields.check_document(frozen)
         cytology.check_document(frozen, target, workflow=workflow)
         gynecologic_findings.check_document(frozen, target, workflow=gynecologic)
@@ -992,7 +1006,9 @@ def _frozen_versions(report, target_id, *, changed):
         raise changed()
     workflow = cytology.has_workflow(report.case_id)
     gynecologic = gynecology.is_gynecologic(report.case_id)
-    target_content = _target_content(target, workflow=workflow, gynecologic=gynecologic)
+    target_content = _target_content(
+        target, case_id=report.case_id, workflow=workflow, gynecologic=gynecologic
+    )
     latest = report.versions.order_by("-sequence").values("pk", "sequence").first()
     source = (
         versions.filter(kind__in=[VersionKind.ORIGINAL, VersionKind.AMENDMENT])
@@ -1004,7 +1020,9 @@ def _frozen_versions(report, target_id, *, changed):
     source_content = (
         target_content
         if source.pk == target.pk
-        else _target_content(source, workflow=workflow, gynecologic=gynecologic)
+        else _target_content(
+            source, case_id=report.case_id, workflow=workflow, gynecologic=gynecologic
+        )
     )
     return _FrozenVersions(target, source, target_content, source_content, latest)
 

@@ -84,7 +84,7 @@ def revisions(case_id):
 
 def hold_directory(ordering, copies, choice=None):
     """One ordered lock per kind across the order, all active copies and any choice."""
-    parties = [(*ordering, None), *(row[1:] for row in copies)]
+    parties = [ordering, *(row[1:] for row in copies)]
     if choice is not None:
         parties.append(choice)
     for index, model in enumerate((Client, ClientSite, Clinician, ClinicianAffiliation)):

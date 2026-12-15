@@ -220,9 +220,9 @@ class DiagnosisForm(StyledForm, forms.Form):
         help_text=f"Optional. {DRAFT_HELP}",
     )
 
-    def __init__(self, *args, part_choices=(), cytology=False, **kwargs):
+    def __init__(self, *args, part_choices=(), reviewed=False, **kwargs):
         super().__init__(*args, **kwargs)
-        if cytology:
+        if reviewed:
             self.fields["review"] = forms.CharField(
                 widget=forms.HiddenInput, min_length=64, max_length=64, strip=False
             )
@@ -235,5 +235,5 @@ class RemoveConfirmForm(StyledForm, forms.Form):
     """The confirmation page of a draft's removal (where the dialog cannot open): it carries the
     revision the page showed, which signout.diagnosis compares under the case lock."""
 
-    # A cytology confirmation carries both the revision and the opaque review token.
+    # A confirmation for a reviewed draft carries both the revision and the opaque review token.
     revision = forms.CharField(widget=forms.HiddenInput)

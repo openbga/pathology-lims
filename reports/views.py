@@ -74,7 +74,6 @@ from attachments.downloads import file_response
 from cases.models import Case
 from cases.permissions import can_accession
 from cases.selectors import case_facts, readable_cases
-from catalog.models import CaseKind
 from core import access, reveal_confirmation, reveal_confirmation_views
 from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import menu_reading
@@ -529,12 +528,7 @@ def version(request, number):
         holder = may_read_content(reader)
         can_manage_copies = can_accession(reader)
         may_add = not facts.replaced_by_number and can_add_addendum(reader)
-        may_order = (
-            may_add
-            and readable_cases(reader)
-            .filter(pk=facts.case_pk, case_type__kind=CaseKind.SURGICAL)
-            .exists()
-        )
+        may_order = may_add and work.orderable_case(reader, facts.case_pk)
         # A content reader's amendment access follows the held authorization below.
         may_amend = False
         if not holder:

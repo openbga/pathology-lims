@@ -52,6 +52,7 @@ from cases.models import Case, Laterality, case_label
 from cases.selectors import case_facts, part_rows
 from cases.services import CANCELLED
 from cases.status import CANCELLED as CANCELLED_STAGE
+from consultations import reporting
 from core import access
 from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import menu_reading
@@ -78,6 +79,7 @@ from .diagnosis import (
     REFUSED,
     REVIEW_CHANGED,
     matches_patient_context,
+    needs_review,
     patient_context,
     removal_confirmations,
     remove_diagnosis,
@@ -412,7 +414,7 @@ def _draft_page(request, pk, draft_pk=None):
                 "revision": draft.revision if draft else 0,
                 "patient_context": patient_context(seen.reader.pk, pk, draft_pk),
             }
-            if seen.facts.cytology_workflow:
+            if needs_review(seen.facts):
                 initial["review"] = review_evidence(seen.reader, pk, draft_pk)
             if draft is not None:
                 initial.update(
@@ -424,7 +426,7 @@ def _draft_page(request, pk, draft_pk=None):
             form = DiagnosisForm(
                 initial=initial,
                 part_choices=_choices(seen.parts, seen.drafts, draft),
-                cytology=seen.facts.cytology_workflow,
+                reviewed=needs_review(seen.facts),
             )
             context = _form_context(request, seen, form, draft=draft)
     if context is not None:
@@ -435,7 +437,7 @@ def _draft_page(request, pk, draft_pk=None):
     posted_form = DiagnosisForm(
         request.POST,
         part_choices=_choices(seen.parts, seen.drafts, seen.draft),
-        cytology=seen.facts.cytology_workflow,
+        reviewed=needs_review(seen.facts),
     )
     # The claim as the page writes it: 0 on Add, the revision shown on Change.
     claim = _claim(request.POST.get("revision"))
@@ -444,7 +446,7 @@ def _draft_page(request, pk, draft_pk=None):
         seen.may_draft
         and (draft_pk is None or seen.draft is not None)
         and fits
-        and (not seen.facts.cytology_workflow or len(request.POST.getlist("review")) == 1)
+        and (not needs_review(seen.facts) or len(request.POST.getlist("review")) == 1)
         and posted_form.is_valid()
     ):
         data = posted_form.cleaned_data
@@ -564,7 +566,7 @@ def _redraw(request, pk, draft_pk, *, refused_by_database=False):
         data["revision"] = str(draft.revision if draft else 0)
         data["patient_context"] = patient_context(seen.reader.pk, pk, None if removed else draft_pk)
         review_changed = False
-        if seen.facts.cytology_workflow:
+        if needs_review(seen.facts):
             data.pop("review", None)
             if seen.may_draft:
                 data["review"] = review_evidence(seen.reader, pk, None if removed else draft_pk)
@@ -578,7 +580,7 @@ def _redraw(request, pk, draft_pk, *, refused_by_database=False):
             gone = {str(part.pk) for part in [*taken, *rejected]}
             data.setlist("parts", [value for value in data.getlist("parts") if value not in gone])
         form = DiagnosisForm(
-            data, part_choices=choices, cytology=seen.facts.cytology_workflow and seen.may_draft
+            data, part_choices=choices, reviewed=needs_review(seen.facts) and seen.may_draft
         )
         valid = form.is_valid()
         if seen.cancelled:
@@ -609,7 +611,9 @@ def _redraw(request, pk, draft_pk, *, refused_by_database=False):
         elif claim != 0:
             said.append(OUT_OF_DATE)
         if review_changed and not removed:
-            said.append(REVIEW_CHANGED)
+            said.append(
+                reporting.REVIEW_CHANGED if seen.facts.consultation_workflow else REVIEW_CHANGED
+            )
         for message in said:
             form.add_error(None, message)
         if (taken or rejected) and not data.getlist("parts"):
@@ -695,7 +699,7 @@ def diagnosis_remove(request, pk, draft_pk):
     claims = request.POST.getlist("revision")
     value = claims[0] if len(claims) == 1 else ""
     expected_review = None
-    if facts.cytology_workflow:
+    if needs_review(facts):
         value, _, expected_review = value.partition(".")
     revision = _claim(value)
     if revision is None or not 1 <= revision <= 10**9 - 1:
@@ -781,6 +785,7 @@ def preview(request, pk):
             "ready": facts.status == READY_FOR_REVIEW,
             "report_lab": Lab.objects.filter(pk=1).first(),
             "sections": sections,
+            "consultation": reporting.project(pk) if facts.consultation_workflow else None,
             "cytology": cytology_projection(pk) if facts.cytology_workflow else None,
             "marker_rows": tuple(
                 replace(row, history=(row.current,), may_edit=False)

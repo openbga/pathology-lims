@@ -65,6 +65,7 @@ from accounts.roles import SIGN_OUT_CAPABILITY, effective_roles, has_capability
 from cases.models import Case, Part, case_label
 from cases.selectors import readable_cases
 from cases.status import with_status
+from consultations import material, reporting
 from core.concurrency import one_reading
 from core.models import Lab
 from core.patient_information import may_view
@@ -428,7 +429,12 @@ def version_content(user, number):
     )
     if document.checksum(text) != facts.content_sha256:
         raise Damaged(f"Report version {facts.number}'s content does not match its checksum.")
-    return json.loads(text)
+    try:
+        body = json.loads(text)
+        reporting.check_document(body, facts.case_pk)
+    except LookupError, AttributeError, TypeError, ValueError:
+        raise Damaged from None
+    return body
 
 
 @sensitive_variables()
@@ -502,7 +508,14 @@ def _reading(user, case_id):
     case_id = _case_id(case_id)
     case = (
         with_status(Case.objects.filter(pk__in=readable_cases(user), pk=case_id))
-        .values("pk", "number", "status", "revision", gynecology=gynecology.workflow())
+        .values(
+            "pk",
+            "number",
+            "status",
+            "revision",
+            gynecology=gynecology.workflow(),
+            consultation_workflow=material.workflow(),
+        )
         .first()
     )
     if case is None:
@@ -550,6 +563,12 @@ def _blockers(user, case, assignment, uncovered, signed_number, destinations):
         password=confirmation.read(user).password,
     )
     messages = [message_of(problem) for problem in problems]
+    if (
+        case["consultation_workflow"]
+        and not signed_number
+        and not reporting.valid_party(case["pk"])
+    ):
+        messages.append(reporting.INVALID_PARTY)
     if any(not row.valid for row in destinations):
         messages.append(copies.INVALID_COPY)
     return messages
@@ -605,7 +624,9 @@ def preview_content(user, case_id, *, reveal=False):
                 handoffs=handoffs(case["pk"]),
                 work=histology_work(case["pk"]),
                 sources=document.sources_claim(
-                    document.directory_revisions(case["pk"], calls=calls, markers=markers),
+                    document.directory_revisions(
+                        case["pk"], calls=calls, markers=markers, reader=user
+                    ),
                     destinations,
                 ),
                 signer=document.signer_claim(user.pk, name_of(user)),
