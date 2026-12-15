@@ -24,7 +24,8 @@ an earlier waiter, so two orders can deadlock even with FOR SHARE):
    the link in this order too);
 5. the laboratory's reference rows the change names, FOR SHARE, by kind in this order and by id
    within a kind: the case type, the priority, procedures, fixatives (and, for later items,
-   stains and their revisions); a sign-out holds the laboratory's profile row (core.Lab);
+   stains and their revisions). Consultation intake then holds its internal location.
+   A sign-out holds the laboratory's profile row (core.Lab);
 6. the case row: FOR UPDATE to change the case or to add a part, a block or a slide to it, FOR
    SHARE to decide from it alone or to add a file to it;
 7. its parts in letter order (by sequence), then blocks by id, slides by id, work orders by id
@@ -281,7 +282,7 @@ def _details(details):
     return typed
 
 
-def _part_rows(parts):
+def _part_rows(parts, *, outside=False):
     """The parts as given, read once: each a dict of PART_FIELDS, typed."""
     if isinstance(parts, (str, bytes, dict)):
         raise ValidationError({"parts": NO_PARTS})
@@ -298,9 +299,11 @@ def _part_rows(parts):
                 "container_label": _text("container_label", row.get("container_label")),
                 "site_text": _text("site_text", row.get("site_text")),
                 "laterality": _text("laterality", row.get("laterality")),
-                "procedure_id": _pk(row.get("procedure"), Procedure, "procedure"),
-                "fixative_id": _pk(row.get("fixative"), Fixative, "fixative"),
-                "containers": _count("containers", row.get("containers", 1)),
+                "procedure_id": _pk(row.get("procedure"), Procedure, "procedure", optional=outside),
+                "fixative_id": _pk(row.get("fixative"), Fixative, "fixative", optional=outside),
+                "containers": _count(
+                    "containers", row.get("containers", None if outside else 1), optional=outside
+                ),
                 "pieces": _count("pieces", row.get("pieces"), optional=True),
                 "removed_at": _instant("removed_at", row.get("removed_at"), optional=True),
                 "fixed_at": _instant("fixed_at", row.get("fixed_at"), optional=True),
@@ -427,7 +430,7 @@ def _check_case(case, errors):
             errors.setdefault(name, messages)
 
 
-def _check_part(index, part, case, skip=()):
+def _check_part(index, part, case, skip=(), *, outside=False):
     """A part's own checks, against the case's dates; fields in `skip` are not checked (a
     correction that leaves the container label as it is does not read it)."""
     errors = {}
@@ -442,6 +445,11 @@ def _check_part(index, part, case, skip=()):
             errors["fixed_at"] = FIXED_IN_FUTURE
         elif part.removed_at is not None and part.fixed_at < part.removed_at:
             errors["fixed_at"] = FIXED_BEFORE_REMOVED
+    if outside:
+        if not part.site_text:
+            skip = (*skip, "site_text")
+        if part.containers is None:
+            skip = (*skip, "containers")
     try:
         part.full_clean(
             exclude=["case", "procedure", "fixative", "created_by", *errors, *skip],
@@ -571,6 +579,7 @@ def accession_receipt(
     oral_requested_at=None,
     gynecology=None,
     expected_gynecologic=None,
+    consultation=None,
     **details,
 ):
     """Accession a case of `case_type` from organization `client` (records or ids) for `patient`
@@ -588,12 +597,16 @@ def accession_receipt(
     order. Omit gynecology to leave history unrecorded. Pass expected_gynecologic from
     the form's selected case type to detect a route change under the case type lock.
     Pass patient_lookup and expected_patient_revision from a picker to recheck the match.
-    A repeated submission_id for this actor and client returns the original case.
+    A new consultation requires a reviewed source and item roster (consultations.intake).
+    A repeated submission_id for this actor and client returns the original case. For an
+    outside consultation the complete request must also match the original receipt.
     A refused case issues no number. A part's refusal
     raises PartError naming it. An identifier of the new patient that another active patient
     holds raises patients.services.DuplicateIdentifier unless the person confirmed the notice
     (`confirm_duplicates` and its `confirmation` token). `demonstration` marks a case of the
     demonstration seed (cases.seed); it never changes."""
+    from consultations import intake as outside_intake
+
     require_accessioner(actor)  # who asks, before anything is read or locked
     _read_committed()
     confirm_duplicates = _flag("confirm_duplicates", confirm_duplicates)
@@ -614,7 +627,13 @@ def accession_receipt(
     if patient_id is None and new_patient is None:
         raise ValidationError({"patient": NO_PATIENT})
     typed = _details(details)
-    rows = _part_rows(parts)
+    outside = consultation is not None
+    rows = _part_rows(parts, outside=outside)
+    if outside:
+        typed["submitter_reference"] = outside_intake.outside_number(
+            details.get("submitter_reference")
+        )
+        consultation = outside_intake.prepare(consultation, rows)
     patient_details = identifiers = sex_id = None
     if new_patient is not None:
         patient_details, identifiers, sex_id = _new_patient(new_patient)
@@ -623,6 +642,29 @@ def accession_receipt(
     receiver_id = typed.pop("received_by_id")
     if receiver_id is None:
         receiver_id = actor.pk
+    digest = None
+    if outside:
+        digest = outside_intake.submission_digest(
+            files=files,
+            consultation=consultation,
+            details=typed,
+            receiver=receiver_id,
+            client=client_id,
+            case_type=case_type_id,
+            parts=rows,
+            patient=patient_id,
+            expected_patient_revision=expected_patient_revision,
+            patient_lookup=patient_lookup,
+            new_patient=patient_details,
+            identifiers=identifiers,
+            confirmation=confirmation,
+            confirm_duplicates=confirm_duplicates,
+            demonstration=demonstration,
+            deficiency=deficiency,
+            oral_requested_at=oral_requested_at,
+            gynecology=gynecology,
+            expected_gynecologic=expected_gynecologic,
+        )
     accounts = {actor.pk: actor}
     if receiver_id not in accounts:
         receiver = User.objects.filter(pk=receiver_id).first()
@@ -658,6 +700,7 @@ def accession_receipt(
         if previous is not None:
             if previous.created_by_id != actor.pk or previous.client_id != client_id:
                 raise ValidationError("This accession form is no longer available.")
+            outside_intake.check_retry(previous.pk, digest)
             return _receipt(previous), False
         if patient_lookup is not None and patient_id is not None:
             # A laboratory number is immutable. For an external identifier the mapping can
@@ -699,7 +742,11 @@ def accession_receipt(
             errors["case_type"] = CASE_TYPE_NOT_OFFERED
         else:
             is_gynecologic = case_type.kind == CaseKind.GYN_CYTOLOGY
-            if expected_gynecologic is not None and expected_gynecologic != is_gynecologic:
+            if outside != (case_type.kind == CaseKind.CONSULTATION):
+                errors["case_type"] = (
+                    outside_intake.WRONG_KIND if outside else outside_intake.REQUIRED
+                )
+            elif expected_gynecologic is not None and expected_gynecologic != is_gynecologic:
                 errors["case_type"] = GYNECOLOGY_ROUTE_CHANGED
             elif gynecology is not None:
                 if is_gynecologic:
@@ -720,6 +767,15 @@ def accession_receipt(
                 oral_requested_at=oral_requested_at,
                 part_count=len(rows),
             )
+        if outside and not errors:
+            outside_intake.check_party(
+                current,
+                consultation["party"],
+                client_id,
+                typed["site_id"],
+                typed["ordering_clinician_id"],
+            )
+            outside_intake.hold_material(current, consultation)
         if typed["received_at"] is None:
             typed["received_at"] = timezone.now().astimezone(datetime.UTC)
         case = Case(
@@ -739,11 +795,11 @@ def accession_receipt(
             part = Part(
                 sequence=index + 1, designator=designator_for(index + 1), created_by=current, **row
             )
-            if row["procedure_id"] not in procedures:
+            if row["procedure_id"] is not None and row["procedure_id"] not in procedures:
                 raise PartError(index, ValidationError({"procedure": PROCEDURE_NOT_OFFERED}))
-            if row["fixative_id"] not in fixatives:
+            if row["fixative_id"] is not None and row["fixative_id"] not in fixatives:
                 raise PartError(index, ValidationError({"fixative": FIXATIVE_NOT_OFFERED}))
-            _check_part(index, part, case)
+            _check_part(index, part, case, outside=outside)
             new_parts.append(part)
 
         # 8. The number, then the new patient (whose number is taken last, inside
@@ -769,6 +825,8 @@ def accession_receipt(
             part.case = case
             part.save()
             record_event(actor=current, action="part.added", obj=part, after=_audited_part(part))
+        if outside:
+            outside_intake.register(current, case, new_parts, consultation, digest)
         if gynecology is not None:
             from cytology.gynecology import history_for_case, record_history
 
