@@ -92,6 +92,7 @@ def dialog_action(page, view, action, article, *, row=None):
     link.press("Enter")
     dialog = page.locator("#vr-form-dialog")
     expect(dialog).to_be_visible()
+    expect(dialog.locator("#vr-form-content")).to_have_attribute("aria-busy", "false")
     check_layout(page, view, action)
     check_help(page, article, dialog)
     return dialog

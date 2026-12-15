@@ -105,6 +105,9 @@
       }
       var field = content.querySelector("[aria-invalid=true], .is-invalid");
       var focused = document.activeElement;
+      if (!field && (tools.contains(focused) || element.contains(focused) && focused.closest("#vr-documentation"))) {
+        return; // Keep keyboard focus on the header or Help while the form finishes loading.
+      }
       if (!field && content.contains(focused) && focused.matches("input, select, textarea, [contenteditable=true]") && !focused.matches(":disabled")) {
         return; // A ready form must not take focus away from an edit already in progress.
       }
