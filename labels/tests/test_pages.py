@@ -7,6 +7,7 @@ from django.test import Client
 from django.urls import reverse
 
 from cases.tests.conftest import PASSWORD
+from cases.tests.test_correction_services import cancel
 from core import reveal_confirmation
 from core.models import AccessKind, AccessRecord
 from core.signoffs import name_of
@@ -159,6 +160,36 @@ def test_supervisor_uses_the_case_slides_return_on_every_gynecologic_label_tab(
             bench_label="Slides page",
             number=case.number,
         )
+
+
+def test_closed_gynecologic_label_post_links_to_the_readable_case(
+    client, supervisor, plain_assistant, gynecology_case
+):
+    case = gynecology_case
+    configure(supervisor)
+    client.force_login(plain_assistant)
+    label_url = bench_url(case)
+    slides_url = reverse("histology:slides", args=[case.pk])
+    case_url = reverse("cases:detail", args=[case.pk])
+    opened = client.get(label_url)
+    assert opened.status_code == 200
+    assert f'href="{slides_url}">{case.number}</a>' in region(
+        opened.content, '<nav aria-label="Breadcrumb">'
+    )
+
+    cancel(supervisor, case)
+
+    closed = client.post(label_url, data_from(opened, 0))
+    assert closed.status_code == 200
+    assert b"This case closed before the PDF could open." in closed.content
+    assert f'href="{case_url}">{case.number}</a>' in region(
+        closed.content, '<nav aria-label="Breadcrumb">'
+    )
+    assert f'href="{case_url}">Case page</a>'.encode() in closed.content
+    assert client.get(case_url).status_code == 200
+    assert client.get(slides_url).status_code == 404
+    assert client.get(label_url).status_code == 404
+    assert not LabelIssue.objects.exists()
 
 
 @pytest.mark.parametrize(

@@ -170,6 +170,7 @@ def _print_context(facts, options, kind, form, tokens, problem, *, bench, manage
         section_name, section_route = "Grossing", "histology:queue"
     from_slides = bench != "grossing"
     bench_url = reverse("histology:slides" if from_slides else "histology:case", args=[pk])
+    record_url = reverse("cases:detail", args=[pk]) if options is None else bench_url
     url = _print_url(pk, kind)
     layout = options.layout if options else None
     return {
@@ -180,7 +181,7 @@ def _print_context(facts, options, kind, form, tokens, problem, *, bench, manage
         "nav_item": bench,
         "crumbs": [
             (section_name, reverse(section_route)),
-            (facts.number, bench_url),
+            (facts.number, record_url),
             (f"{kind.label} labels", None),
         ],
         "label_tabs": [

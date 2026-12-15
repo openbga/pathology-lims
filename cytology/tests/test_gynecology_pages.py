@@ -348,6 +348,37 @@ def test_correction_omits_selected_history_at_capacity_and_requires_both_text_ke
     assert not page.context["can_add_history"]
     assert page.content.count(b">Remove</label>") == 50
 
+    invalid = current_data(page) | {
+        "other-history-0-label": "",
+        "other-history-0-DELETE": "on",
+        "other-history-49-label": "",
+    }
+    missing_reason = client.post(edit_url, invalid)
+    assert missing_reason.context["form"].has_error("reason", "required")
+    assert not any(
+        row.fields["label"].widget.attrs.get("autofocus")
+        for row in missing_reason.context["other_history"].forms
+    )
+
+    invalid["reason"] = "Example correction"
+    multiple_errors = client.post(edit_url, invalid | {"other-history-1-label": ""})
+    assert [
+        index
+        for index, row in enumerate(multiple_errors.context["other_history"].forms)
+        if row.fields["label"].widget.attrs.get("autofocus")
+    ] == [1]
+
+    last_error = client.post(edit_url, invalid)
+    assert last_error.status_code == 200
+    assert b"Check the history fields below." in last_error.content
+    rows = last_error.context["other_history"].forms
+    assert not rows[0].errors
+    assert rows[49].errors["label"] == ["Give the history field a label."]
+    assert [
+        index for index, row in enumerate(rows) if row.fields["label"].widget.attrs.get("autofocus")
+    ] == [49]
+    assert rows[49]["value"].value() == original[49]["value"]
+
     correction = current_data(page) | {
         "reason": "Example correction",
         "other-history-49-label": "",
