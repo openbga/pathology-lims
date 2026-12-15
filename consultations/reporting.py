@@ -13,6 +13,7 @@ from django.db.models import OuterRef, Subquery
 from django.views.decorators.debug import sensitive_variables
 
 from cases.models import Part
+from reports import copies
 
 from .intake import outside_number
 from .models import Consultation, ReceiptKind, SourceRevision
@@ -41,9 +42,26 @@ def affiliation():
     )
 
 
-def evidence(reader, case_id):
+def hold_draft_source(draft_case):
+    """Before Case, hold the directory keys of the assigned, reviewable case's latest source."""
+    row = (
+        SourceRevision.objects.filter(consultation_id__in=draft_case.values("pk"))
+        .order_by("-sequence")
+        .values_list("pk", "client_id", "site_id", "clinician_id", "affiliation_id")
+        .first()
+    )
+    if row is None:
+        return None
+    copies.hold_directory(row[1:], ())
+    return row[0]
+
+
+def evidence(reader, case_id, *, held_source=None):
     """Bind corrections even when the operator sees the original wording again."""
     source, lines = intake_evidence(reader, case_id)
+    # A correction while waiting for Case can name a different set of directory rows.
+    if held_source is not None and source != held_source:
+        raise ValidationError(REVIEW_CHANGED, code="stale")
     directory = (
         SourceRevision.objects.filter(pk=source)
         .values_list(
