@@ -511,6 +511,7 @@ def create_case_type(*, actor, code, name, kind, prefix, reason=""):
 def update_case_type(*, actor, case_type_id, expected_revision, reason, **data):
     """Keep the type's recorded route and the kind of every signed case."""
     from consultations.models import Consultation
+    from intraoperative.models import Entry
 
     require_catalog_keeper(actor)  # who asks, before the reason and before anything is locked
     reason = _reason(reason)
@@ -533,6 +534,10 @@ def update_case_type(*, actor, case_type_id, expected_revision, reason, **data):
                 raise ValidationError({"kind": SIGNED_KIND_FIXED})
             if Consultation.objects.filter(case__case_type_id=case_type.pk).exists():
                 raise ValidationError({"kind": CONSULTATION_FIXED})
+            if Entry.objects.filter(case__case_type_id=case_type.pk).exists():
+                raise ValidationError(
+                    {"kind": "This type has an intraoperative consultation. Create a new type."}
+                )
 
     return _update(CaseType, actor, case_type_id, expected_revision, data, reason, check)
 
