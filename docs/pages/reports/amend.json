@@ -18,7 +18,7 @@
       "steps": [
         "Enter each replacement in full. For [[Cytology adequacy]], match the part letter. For [[Gynecologic findings]], pick a replacement or [[Leave unchanged]].",
         "For [[Marker results]], match the output in parentheses. For a long list, choose an [[Output group]] and select [[Show outputs]]. Save marker edits before switching groups.",
-        "To remove an optional detail, leave its field blank and select the matching Clear box.",
+        "To remove an optional detail, leave it blank and select its Clear box. Under [[Part sites]], you can clear a site if the source includes Consultation on outside material.",
         "Select [[Save changes]]. You can return to your draft from [[Amend report]] on the same version."
       ]
     },
@@ -99,7 +99,7 @@
       "title": "Details you can correct",
       "items": [
         {"label": "Diagnosis and Comment", "description": "Replace the diagnosis or optional comment for the exact group of part letters shown, up to 4,000 characters each. For a gynecologic screening report, use Gynecologic findings for these results. The group stays together. Leave out patient names and identifiers."},
-        {"label": "Site", "description": "Replace the printed site of the named part. Use one line of up to 200 characters. Leave out patient names and identifiers."},
+        {"label": "Site", "description": "In Part sites, replace the printed site of the named part on one line of up to 200 characters. Leave out patient names and identifiers. Only a source report with the Consultation on outside material section lets you clear a site. For example, leave Site (A) blank and select Clear site (A). The part and its diagnosis stay on the report."},
         {"label": "Gynecologic findings", "description": "Appears when the Source report contains Gynecologic screening and you have the explicit Can supervise cytology capability in addition to ordinary amendment authority. You need it while editing, reviewing and signing any draft correcting these findings. If the capability ends, the saved draft and its version action are hidden until it is restored."},
         {"label": "Interpretation and Adequacy (part letter)", "description": "Select an active laboratory choice to replace the interpretation for all remaining parts or the adequacy for the named part. Leave unchanged keeps the signed selection. The original screening and original release stay as signed."},
         {"label": "Gynecologic choices changed", "description": "If a saved selection is no longer current, choose a current result or Leave unchanged for each named finding, then save and review again."},
@@ -167,6 +167,8 @@
     "reports/amendment_views.py",
     "reports/amendment_forms.py",
     "reports/tests/test_consultation_release.py",
+    "reports/tests/test_consultation_amendment_site.py",
+    "reports/render.py",
     "reports/amendments.py",
     "reports/amendment_fields.py",
     "reports/cytology.py",

@@ -182,9 +182,11 @@ def _entries(source):
             "diagnosis",
         )
         yield Field(f"comment:{key}", f"Comment ({label})", COMMENT_MAX, False), row, "comment"
+    # Earlier consultations can share the case type without this signed section.
+    site_required = "consultation" not in source
     for row in source["parts"]:
         letter = row["designator"]
-        yield Field(f"site:{letter}", f"Site ({letter})", 200, True), row, "site"
+        yield Field(f"site:{letter}", f"Site ({letter})", 200, site_required), row, "site"
     for row in source.get("cytology", {}).get("parts", ()):
         letter = row["designator"]
         yield (
