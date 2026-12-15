@@ -72,6 +72,15 @@ def _history_url(case_id, entry_id=None):
     return f"{url}#consultation-{entry_id}" if entry_id else url
 
 
+def _return_to_history(request, case_id, entry_id):
+    response = redirect(_history_url(case_id, entry_id))
+    current = request.headers.get("HX-Current-URL", "").partition("#")[0]
+    if current == request.build_absolute_uri(_history_url(case_id)):
+        # A fragment-only redirect leaves the dialog and previous history on screen.
+        response.headers["HX-Refresh"] = "true"
+    return response
+
+
 def _note(request, kind, case, entries):
     access.note(request, kind, target=Case(pk=case["pk"]), patient_id=case["patient_id"])
     for entry in entries:
@@ -306,7 +315,7 @@ def _action(request, pk, action, entry_id):
                 _errors(form, exc)
             return _action_page(request, review, action, form, stale)
     messages.success(request, ACTIONS[action][1])
-    return redirect(_history_url(pk, saved.entry_id))
+    return _return_to_history(request, pk, saved.entry_id)
 
 
 @handles_patient_information
@@ -330,7 +339,7 @@ def action_page(request, pk, *, action, entry_id=None):
             messages.warning(
                 request, "This action is no longer available. Review the consultation history."
             )
-            return redirect(_history_url(pk, entry_id))
+            return _return_to_history(request, pk, entry_id)
         if isinstance(exc, PermissionDenied):
             raise
         raise Http404 from exc

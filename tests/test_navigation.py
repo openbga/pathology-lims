@@ -623,3 +623,8 @@ def test_follow_up_tabs_respect_direct_pathologist_membership_and_signing_capabi
     body = client.get(worklist).content.decode()
     assert reverse("further_work:waiting") not in body
     assert reverse("further_work:awaiting") not in body
+
+
+def test_intraoperative_routes_stay_under_cases():
+    for route in ("history", "receive", "correct", "result", "void", "correlate"):
+        assert ROUTE_ITEMS[f"intraoperative:{route}"] == "cases"
