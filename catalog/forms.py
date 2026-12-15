@@ -86,6 +86,10 @@ class CaseTypeForm(GroupedForm, StyledForm, forms.ModelForm):
         model = CaseType
         fields = ["name", "code", "kind", "prefix"]
         field_classes = {"code": CodeField, "prefix": CodeField}
+        help_texts = {
+            "kind": "Change to or from cytology only before the first case. Switch between "
+            "Surgical pathology and Consultation only before the first signed report of this type."
+        }
 
 
 class CaseTypeEditForm(CaseTypeForm):
@@ -94,7 +98,7 @@ class CaseTypeEditForm(CaseTypeForm):
 
     class Meta(CaseTypeForm.Meta):
         fields = ["name", "kind", "prefix", "is_active"]
-        help_texts = {"is_active": _retire_help("case type")}
+        help_texts = {**CaseTypeForm.Meta.help_texts, "is_active": _retire_help("case type")}
 
 
 class ProcedureForm(GroupedForm, StyledForm, forms.ModelForm):

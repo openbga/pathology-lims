@@ -30,11 +30,11 @@ here holds no row the caller takes later, the two never deadlock.
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, connection, transaction
 
-from accounts.acting import hold_actor
+from accounts.acting import INT4, hold_actor
 from core.audit import record_event, snapshot
 from core.preferences import WRITABLE_ISOLATION
 from jobs.locks import share_lock
-from reports.models import AmendmentCategory
+from reports.models import AmendmentCategory, ReportVersion
 from requisitions.models import DeficiencyReason
 
 from .models import (
@@ -140,6 +140,10 @@ CHANGED = {
 NO_CHANGE = "Change at least one detail before saving."
 CODE_FIXED = "A code never changes once saved."
 PREFIX_FIXED = "This prefix is on cases already, so it never changes now."
+SIGNED_KIND_FIXED = (
+    "A case of this type has a signed report. Create a new case type to switch between "
+    "Surgical pathology and Consultation."
+)
 CYTOLOGY_FIXED = (
     "Cases already use this type. Create a new case type to switch to or from "
     "non-gynecologic cytology."
@@ -481,6 +485,16 @@ def _typed(model, data):
 # Case types
 
 
+def _has_signed_case(case_type_id):
+    # Pair with the shared lock on original issue in cytology.0009. Read after
+    # waiting, without taking any case or report row locks from the catalog.
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT pg_advisory_xact_lock(19628, %s)", [case_type_id % INT4])
+    return ReportVersion.objects.filter(
+        report__case__case_type_id=case_type_id, sequence=1
+    ).exists()
+
+
 @transaction.atomic
 def create_case_type(*, actor, code, name, kind, prefix, reason=""):
     actor = _held_keeper(actor)
@@ -490,7 +504,7 @@ def create_case_type(*, actor, code, name, kind, prefix, reason=""):
 
 @transaction.atomic
 def update_case_type(*, actor, case_type_id, expected_revision, reason, **data):
-    """A used type keeps its prefix and its cytology route."""
+    """Keep the prefix and cytology route from first use, and surgical status from first issue."""
     require_catalog_keeper(actor)  # who asks, before the reason and before anything is locked
     reason = _reason(reason)
     actor = _held_keeper(actor)
@@ -507,6 +521,8 @@ def update_case_type(*, actor, case_type_id, expected_revision, reason, **data):
                 raise ValidationError({"prefix": PREFIX_FIXED})
             message = GYNECOLOGY_FIXED if CaseKind.GYN_CYTOLOGY in kinds else CYTOLOGY_FIXED
             raise ValidationError({"kind": message})
+        if kinds == {CaseKind.SURGICAL, CaseKind.CONSULTATION} and _has_signed_case(case_type.pk):
+            raise ValidationError({"kind": SIGNED_KIND_FIXED})
 
     return _update(CaseType, actor, case_type_id, expected_revision, data, reason, check)
 
