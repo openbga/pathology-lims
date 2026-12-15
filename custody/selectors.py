@@ -209,6 +209,7 @@ class History:
     locations: tuple[Location, ...]
     token: str
     correction_token: str
+    received: bool
 
 
 def history(user, *, case_id, kind, item_id):
@@ -235,4 +236,5 @@ def history(user, *, case_id, kind, item_id):
         places,
         token,
         correction,
+        record.received,
     )

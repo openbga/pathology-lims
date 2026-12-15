@@ -9,6 +9,7 @@ from cases.services import accession_case
 from cases.tests.issued import cancel_case
 from consultations import return_selectors as selectors
 from custody.tests.helpers import location
+from referrals.directory import create_laboratory
 
 from .arrivals import item
 
@@ -16,6 +17,18 @@ from .arrivals import item
 @pytest.fixture
 def outside(supervisor):
     return location(supervisor, "OTHER", "external")
+
+
+@pytest.fixture
+def referral(supervisor, outside):
+    laboratory = create_laboratory(
+        actor=supervisor,
+        code="OUT",
+        name="Example receiving laboratory",
+        address="Example road, Example region",
+        location_revision_id=outside.revisions.get().pk,
+    )
+    return laboratory.revisions.get()
 
 
 @pytest.fixture

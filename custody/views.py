@@ -146,7 +146,9 @@ def record_handling(request, case_id, kind, item_id, *, correction=False):
             if correction:
                 initial["destination_id"] = page.row.location.pk if page.row.location else 0
             form = form_type(initial=initial)
-        form.show_locations(page.locations, keep=page.row.location if correction else None)
+        form.show_locations(
+            page.locations, keep=page.row.location if correction else None, received=page.received
+        )
     access.note(
         request, AccessKind.RECORD, target=Case(pk=page.case_id), patient_id=page.patient_id
     )

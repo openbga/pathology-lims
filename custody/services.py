@@ -271,6 +271,8 @@ def handover(
     prior = _retry(current, claim, destination_id, receiver_id, correction, reason)
     if prior:
         return prior
+    if record.received and destination_id is None:
+        raise ValidationError({"destination_id": "Keep a known location for a received item."})
     seen = events.position(case_id, kind, item_id)
     places = evidence.offered(internal=record.received)
     if (

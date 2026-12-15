@@ -174,6 +174,7 @@ class Batch:
     voided: bool
     correct_token: str
     void_token: str
+    void_unavailable: str
 
 
 @dataclass(frozen=True)
@@ -395,11 +396,13 @@ def _batch(user, case, stock, batch, supervisor):
     )
     current = revisions[-1]
     voided = current.action == ReturnAction.VOIDED
-    correct = void = ""
+    correct = void = blocked = ""
     if not voided and all(i.kind in stock.allowed for i in items) and _unchanged(stock, lines):
         reading = _change_reading(stock, batch, current, lines)
         correct = evidence.issue(user, ReturnAction.CORRECTED, case.pk, reading, batch_id=batch.pk)
-        if supervisor and all(line.sent.source.location.is_active for line in lines):
+        if supervisor and not all(line.sent.source.location.is_active for line in lines):
+            blocked = "Reactivate the original internal locations before voiding this return."
+        elif supervisor:
             void = evidence.issue(
                 user,
                 ReturnAction.VOIDED,
@@ -419,6 +422,7 @@ def _batch(user, case, stock, batch, supervisor):
         voided,
         correct,
         void,
+        blocked,
     )
 
 

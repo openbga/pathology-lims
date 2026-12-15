@@ -303,7 +303,7 @@ BEGIN
         END IF;
         RETURN true;
     END IF;
-    IF NOT stain_runs_open_case(e.case_id)
+    IF NOT stain_runs_open_case(e.case_id) OR e.destination_id IS NULL
        OR EXISTS (SELECT FROM consultations_returned WHERE receipt_id = receipt)
        OR EXISTS (SELECT FROM custody_locationrevision WHERE id = e.destination_id AND kind = 'external')
        OR (e.kind = 'block' AND EXISTS (SELECT FROM histology_block WHERE id = e.item_id AND withdrawn_at IS NOT NULL))
