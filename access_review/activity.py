@@ -108,7 +108,7 @@ WITH entries AS (
         WHEN (NOT starts_with(operation, 'referrals.') OR starts_with(object_type, 'referrals.'))
          AND (NOT starts_with(operation, 'cytology.')
               OR object_type IN ('cytology.partrecord', 'cytology.screening',
-                                 'cytology.gynecologyhistory'))
+                                 'cytology.gynecologyhistory', 'cytology.gynecologyscreen'))
         THEN {_id("object_id")} END AS target
     FROM entries
     WHERE (%(person)s::bigint IS NULL OR person_id = %(person)s)
@@ -276,6 +276,18 @@ CYTOLOGY = """
                    )
             FROM cytology_gynecologyhistory h
             WHERE s.object_type = 'cytology.gynecologyhistory' AND h.id = s.target
+            UNION ALL
+            SELECT primary_screen.case_id, primary_screen.patient_id, primary_screen.recorded_by_id,
+                   primary_screen.xmin,
+                   CASE primary_screen.action WHEN 'screen' THEN 'cytology.primary_screened'
+                        WHEN 'correct' THEN 'cytology.primary_corrected'
+                        WHEN 'void' THEN 'cytology.primary_voided' END,
+                   primary_screen.reason, jsonb_build_object(
+                       'case', primary_screen.case_id, 'number', primary_screen.number,
+                       'previous', primary_screen.previous_id
+                   )
+            FROM cytology_gynecologyscreen primary_screen
+            WHERE s.object_type = 'cytology.gynecologyscreen' AND primary_screen.id = s.target
         ) p
         WHERE s.source = 'change' AND p.recorded_by_id = s.person_id AND p.action = s.operation
           AND s.entry_id = (
@@ -283,7 +295,7 @@ CYTOLOGY = """
                         THEN min(exact_id) FILTER (WHERE same_write)
                         WHEN count(*) = 1 THEN min(exact_id) END
             FROM (
-                -- Part and gynecologic history triggers check numeric spelling in JSON text.
+                -- The non-gynecologic screening trigger compares JSONB without its spelling.
                 SELECT a.xmin = p.written AS same_write,
                        CASE WHEN a.reason = p.reason AND a.before = '{}'::jsonb
                             AND CASE WHEN s.object_type = 'cytology.screening'

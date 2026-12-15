@@ -88,6 +88,7 @@
         {"label": "Stain runs", "description": "A roster review records each displayed case once for the patient at that visit. Scans and counts follow the expected slide’s case. Ending or abandoning a run records one change per counted case, even for several slides. Starting a run or abandoning it without a count has no patient link."},
         {"label": "Marker result changes", "description": "Entries, corrections and withdrawals use the patient number recorded with that result revision, even after a case move or patient merge. The activity shows the case and change. Result values and reasons stay in the clinical history."},
         {"label": "Cytology activity", "description": "Changes to cytology part details, screening and gynecologic history keep the patient number recorded at the time, even after a case move or patient merge. A case or editor read uses the patient at that visit. An unverified change stays outside patient reports. History answers, preparation choices, adequacy wording, volume, screening notes and reasons stay out of the activity."},
+        {"label": "Gynecology screen", "description": "Choose this record type to find primary screening, corrections and voids. A verified entry shows the case and patient number at the time of that action. Find unverified entries by person or record key. The results, individual release decisions, requisition answers and correction reasons stay in their original histories."},
         {"label": "Patient", "description": "The number when known. From case history and From identifier history mark links inferred from the sequence of moves. Unknown means the entry has no reliable link and stays outside patient reports. A dash means no patient link is available. Previous-case link entries keep the patient numbers recorded at the time."},
         {"label": "Already held on", "description": "The record kept already had this identifier. The duplicate was retired on the merged record and stayed there. This change appears under both numbers."},
         {"label": "References", "description": "Expand for the entry's key within its kind of activity, the account number and the request ID. Entries from one request share that ID. It can be missing for older records and work outside a browser request."}
@@ -166,6 +167,7 @@
     "access_review/tests/test_pages.py",
     "access_review/tests/test_signing.py",
     "cytology/gynecology_views.py",
-    "access_review/tests/test_gynecology_activity.py"
+    "access_review/tests/test_gynecology_activity.py",
+    "access_review/tests/test_primary_activity.py"
   ]
 }
