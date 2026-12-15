@@ -89,7 +89,7 @@ EXPECTED = {
     ],
     "pathologists_assistant": ["unassigned_ready_for_review", *GROSSING],
     "histotechnologist": BENCH,
-    "cytotechnologist": ["nongyn_to_screen"],
+    "cytotechnologist": ["nongyn_to_screen", "gynecology_to_screen"],
     "client_services": [
         "organizations_without_contact",
         "clinicians_without_urgent_contact",
