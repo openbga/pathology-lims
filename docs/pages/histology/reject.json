@@ -61,6 +61,7 @@
       "items": [
         {"label": "Reject slide", "description": "Records who rejected the slide, when and why, then returns to the case's Staining and checking page."},
         {"label": "Non-gynecologic cytology", "description": "A rejected direct preparation leaves screening and stays in history. Each remaining part still needs an active preparation. A cell block needs another slide for review if its last usable slide is rejected. Changing the checked slides a screening covered can require a new screening."},
+        {"label": "Gynecologic cytology", "description": "Rejecting the last active slide returns the open case to Accessioned until another active direct slide is recorded on a remaining part."},
         {"label": "Cancel", "description": "Returns to the case and rejects nothing."}
       ]
     },
@@ -97,6 +98,8 @@
     "stain_runs/eligibility.py",
     "histology/forms.py",
     "histology/permissions.py",
-    "histology/templates/histology/reject_form.html"
+    "histology/templates/histology/reject_form.html",
+    "histology/status.py",
+    "histology/tests/test_gynecology_slide_pages.py"
   ]
 }

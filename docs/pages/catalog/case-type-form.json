@@ -33,7 +33,7 @@
   "good_to_know": [
     "Only Laboratory supervisors and Administrators can open this form. Other staff can read the lists.",
     "A code stays fixed once saved. Each type has its own case number prefix, which stays fixed after the first case.",
-    "Once a case uses this type, create a new type to switch to or from Non-gynecologic cytology. You can still change between the other kinds.",
+    "Once a case uses this type, switching to or from either cytology kind requires a new type.",
     "Retiring a case type keeps it on existing cases. Select [[Active]] to offer it again.",
     "If someone else changed the record after you opened the form, saving is refused and your typing stays. Reload and review first."
   ],
@@ -54,7 +54,7 @@
         },
         {
           "label": "Kind",
-          "description": "Required. Choose Surgical pathology, Gynecologic cytology, Non-gynecologic cytology or Consultation. New cases of the Non-gynecologic cytology kind follow the cytology workflow regardless of the code. Cases accessioned before that workflow became available keep their original workflow, including open cases."
+          "description": "Required. Choose Surgical pathology, Gynecologic cytology, Non-gynecologic cytology or Consultation. New cases of either cytology kind use the workflow for that kind, regardless of the code. Cases accessioned before their respective workflow became available keep their original workflow, including open cases."
         },
         {
           "label": "Case number prefix",
@@ -79,7 +79,7 @@
         },
         {
           "label": "Change of kind",
-          "description": "Once any case uses this type, saving a change to or from Non-gynecologic cytology is refused. This includes cases accessioned while the form was open. Create a new type with an unused code and prefix for future cases. You can still change between the other kinds, rename the type or retire it."
+          "description": "Any case using the type prevents a change to or from either cytology kind, including a case accessioned while the form was open. Create a new type with an unused code and prefix for future cases. Renaming, retiring and changes between Surgical pathology and Consultation remain available."
         },
         {
           "label": "No change",
@@ -122,6 +122,8 @@
     "catalog/usage.py",
     "cytology/migrations/0001_initial.py",
     "cytology/tests/test_workflow.py",
-    "cytology/tests/test_workflow_storage.py"
+    "cytology/tests/test_workflow_storage.py",
+    "cases/services.py",
+    "cytology/models.py"
   ]
 }

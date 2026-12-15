@@ -63,7 +63,7 @@
     {
       "title": "Header",
       "items": [
-        {"label": "Status and priority", "description": "The case's current status label (Ready for review is shown in green) and its priority."},
+        {"label": "Status and priority", "description": "The case's current status label (Ready for review is shown in green) and its priority. Gynecologic cytology reaches In histology with its first active direct slide. Checking the slides keeps this status. Rejecting the final active slide or its part returns an open case to Accessioned."},
         {"label": "N of M slides checked", "description": "Slides checked out of the expected slides. Expected slides exclude unstained slides, rejected slides and slides from rejected parts."},
         {"label": "Demonstration record", "description": "Shown for demonstration cases."},
         {"label": "Case assembly", "description": "Histotechnologists, supervisors and administrators can count the slides for review on an open case. The count excludes slides from rejected parts. A part rejection invalidates the previous count. Inventory leaves staining, checking and case status unchanged."},
@@ -121,6 +121,14 @@
       ]
     },
     {
+      "title": "Gynecologic cytology",
+      "items": [
+        {"label": "Slides page", "description": "Follow the notice to Slides to review the parts or record a new direct slide. The slide table says No slides recorded yet when empty."},
+        {"label": "Recorded, to stain", "description": "The slide is recorded and still awaits staining. Use the existing staining, identifier verification and checking actions for eligible slides. The usual rules for rejection, replacement, controls and sent-out slides still apply."},
+        {"label": "Case assembly", "description": "Use the existing assembly station to verify the count for eligible slides. This does not make the case Ready for review. Gynecologic cases have no Send back to histology action and no release on this workflow."}
+      ]
+    },
+    {
       "title": "Sent back to histology",
       "items": [
         {"label": "History", "description": "Shown once the case was sent back: when and by whom, the reason, and when and by whom it was marked ready again (Open until then). Earlier send-backs stay."},
@@ -170,6 +178,8 @@
     "histology/status.py",
     "histology/forms.py",
     "histology/permissions.py",
-    "histology/templates/histology/case_staining.html"
+    "histology/templates/histology/case_staining.html",
+    "histology/tests/test_gynecology_slide_pages.py",
+    "reports/tests/test_gynecology_gates.py"
   ]
 }

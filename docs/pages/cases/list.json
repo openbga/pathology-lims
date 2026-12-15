@@ -88,7 +88,7 @@
         },
         {
           "label": "Case type, client, priority, parts and status",
-          "description": "The laboratory’s type, sender, assigned priority, count of parts and their current stage. Use Columns to adjust your table."
+          "description": "The laboratory’s type, sender, assigned priority, count of parts and their current stage. Use Columns to adjust your table. Gynecologic cytology on the new workflow shows Accessioned until an active direct slide exists on a remaining part. In histology persists after checking. Earlier cases keep their original stages."
         },
         {
           "label": "No cases yet",
@@ -104,6 +104,8 @@
     "cases/selectors.py",
     "cases/status.py",
     "cases/templates/cases/case_list.html",
-    "cases/dashboard.py"
+    "cases/dashboard.py",
+    "histology/status.py",
+    "reports/tests/test_gynecology_gates.py"
   ]
 }

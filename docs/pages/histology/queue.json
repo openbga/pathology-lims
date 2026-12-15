@@ -36,7 +36,7 @@
     }
   ],
   "good_to_know": [
-    "Cases on the non-gynecologic cytology workflow skip this queue because grossing is optional. You can still open Grossing from the case.",
+    "Cases on either cytology workflow skip this queue. Grossing is optional for non-gynecologic cytology. Gynecologic cytology starts slide work from [[Slides]] on the case.",
     "The list shows no patient information. The case's grossing page shows the patient number, and the name only through Reveal.",
     "Pathologists, pathologists' assistants and laboratory supervisors can gross. Other staff roles can read the queue but see no gross buttons on the case page.",
     "In fixative longer than the limit is offered only once the laboratory has set its longest time in fixative. A link that uses it before then shows no rows and an error.",
@@ -76,8 +76,8 @@
           "description": "Open cases with a remaining part to gross. Held parts stay in the queue until resolved. Rejected parts are excluded. A case leaves when every remaining part is grossed."
         },
         {
-          "label": "Non-gynecologic cytology",
-          "description": "Cases accessioned on the cytology workflow are excluded from this queue, its Time in fixative filter and both dashboard counts. Earlier cases of the same type keep their original grossing requirements."
+          "label": "Cytology workflows",
+          "description": "Cases on either cytology workflow are excluded from this queue, its Time in fixative filter and the grossing dashboard counts. Non-gynecologic cytology still offers optional grossing. Gynecologic cytology uses direct slides from parts. Earlier cases of either kind keep their original grossing requirements."
         },
         {
           "label": "Initial order",
@@ -135,6 +135,7 @@
     "histology/dashboard.py",
     "histology/tests/test_cytology_storage.py",
     "histology/tests/test_cytology_readiness.py",
-    "docs/pages/core/lab-profile.json"
+    "docs/pages/core/lab-profile.json",
+    "reports/tests/test_gynecology_gates.py"
   ]
 }

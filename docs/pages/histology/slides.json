@@ -2,9 +2,17 @@
   "id": "histology-slides",
   "routes": ["histology:slides"],
   "title": "Slides",
-  "purpose": "See a case's parts with their blocks and the slides cut from them, and start cutting or making preparations.",
-  "summary": "Review a case's blocks, slides, direct preparations and stain controls. Histotechnologists and supervisors cut and prepare slides here. Every staff role can read the slide facts.",
+  "purpose": "Review a case's slides and their specimen sources, and start the available slide work.",
+  "summary": "Review a case's slides, their sources and stain controls. Record a direct slide on gynecologic cytology or start the available block and preparation work on other cases.",
   "tasks": [
+    {
+      "title": "Record a gynecologic slide",
+      "steps": [
+        "In the part's heading, select [[Record slide]]. If the preparation is missing, open [[Gynecologic history]] first.",
+        "Check the part and its [[Preparation]], choose the [[Stain revision]] and select [[Record slide]].",
+        "Select [[Staining and checking]] when you need to record work on the slide."
+      ]
+    },
     {
       "title": "Cut slides from a block",
       "steps": [
@@ -40,7 +48,7 @@
     "A slide keeps the stain as the catalog held it when the slide was cut. Changing the stain later does not change the slide.",
     "On the non-gynecologic cytology workflow, you can open Slides before grossing. Each cell block needs a slide for review, even if it has slides set aside unstained.",
     "A rejected slide waiting to be cut again shows a Cut again button, to cutters only. Cutting it on the block's Cut slides form does not replace it.",
-    "Only histotechnologists and supervisors see the cutting buttons; others read the page and the server refuses them. A signed-out case still shows recorded control history and does not take new work."
+    "Cytotechnologists and Administrators record gynecologic slides. Histotechnologists and Laboratory supervisors can use cutting actions. Every staff role can read the slides."
   ],
   "sections": [
     {
@@ -66,7 +74,16 @@
         {"label": "Demonstration record", "description": "Shown for demonstration cases."},
         {"label": "Grossing page", "description": "Opens the case's grossing page. The breadcrumb Microtomy returns to the queue."},
         {"label": "Cut first slides", "description": "Shown to histotechnologists and supervisors only while at least one block has no slide. Opens the form for the whole case."},
-        {"label": "Staining and checking", "description": "Opens the case's Staining and checking page, where slides are recorded stained and checked, rejected or sent back. Shown to every staff role."}
+        {"label": "Staining and checking", "description": "Opens the case's Staining and checking page, where slides are recorded stained and checked, rejected or sent back. Shown to every staff role. For gynecologic cases this stays available for slide work without a send-back action."}
+      ]
+    },
+    {
+      "title": "Gynecologic cytology",
+      "items": [
+        {"label": "Part, Source (part site) and Preparation", "description": "Each panel shows the part’s label, current site and preparation from Gynecologic history. Preparation is Conventional, Liquid-based or Not recorded. On hold and Part rejected identify the affected parts. If a remaining part lacks a preparation, open Gynecologic history to review it."},
+        {"label": "Record slide", "description": "Shown to Cytotechnologists and Administrators on open cases. Opens the selected part’s form to save one direct slide. A hold allows recording on a remaining part. Rejected parts, missing preparations, full numbering, numbers reserved for replacements and an empty stain catalog disable the action. Closed cases accept no new slide work."},
+        {"label": "Slide, Stain, Recorded and Status", "description": "The part’s slide number and any replaced slide, the stain as recorded, the recorder and time, and the current work step. Recorded, to stain means staining has yet to be recorded. Use Cut again for an eligible replacement if your role allows cutting. Control and send-out history appears where applicable. No slides recorded means the part has no slide history."},
+        {"label": "Cases", "description": "The breadcrumb opens the Cases list. The gynecologic route uses direct slides from parts and does not offer Grossing, Cut first slides or Make preparations. Earlier gynecologic cases retain the original bench pages."}
       ]
     },
     {
@@ -120,6 +137,11 @@
     "requisitions/tests/test_resolved.py",
     "docs/workflows.md",
     "histology/staining_views.py",
-    "processing/templates/processing/_case_panel.html"
+    "processing/templates/processing/_case_panel.html",
+    "histology/templates/histology/_gynecology_part_slides.html",
+    "histology/gynecology_views.py",
+    "histology/tests/test_gynecology_slide_pages.py",
+    "cytology/permissions.py",
+    "cytology/gynecology.py"
   ]
 }

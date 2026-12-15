@@ -28,13 +28,13 @@
       "steps": [
         "Select [[Correct details]] to fix the requisition or receipt, or [[Correct part A]] under a part (the letter is the part's). Select [[Cancel case]] if the case should not go on.",
         "A supervisor selects [[More]], then [[Move to another patient]], when the case is on the wrong patient.",
-        "Each needs a reason. Do not write a patient's name or identifiers in it."
+        "To correct gynecologic answers or an editable preparation, select [[Correct gynecologic history]]. Give a reason without the patient’s name or identifiers."
       ]
     },
     {
       "title": "Follow the case through the laboratory",
       "steps": [
-        "For a case on the new cytology workflow, select [[Cytology]]. On other cases, use Grossing, Slides and Staining and checking when offered.",
+        "Open [[Cytology]] or [[Gynecologic history]] for the respective cytology workflow. For bench work, open [[Grossing]], [[Slides]] or [[Staining and checking]] when offered.",
         "Use [[Material custody]] for item history, [[Processing and embedding]] for runs that counted a cassette, and [[Send-outs]] to check items still out or start a send-out.",
         "Choose Pathologist to read the assignment or open the case for review. Accessioning staff and supervisors select [[Copy recipients]] to check or change who should receive a copy.",
         "Once signed, select a version number in [[Report versions]]. Staff with Can view patient information can read the report and download its PDF."
@@ -131,11 +131,29 @@
       ]
     },
     {
+      "title": "Gynecologic history",
+      "paragraphs": [
+        "Every staff role can read this panel on a case accessioned into gynecologic cytology. It contains clinical details. Access is recorded when you open the staff case. Earlier gynecologic cases keep their original workflow."
+      ],
+      "items": [
+        {"label": "Current entry", "description": "Shows the answers from the latest entry. Recorded by and Recorded at identify its recorder and time. A correction also shows Reason for the correction. No gynecologic history recorded means the case has no entry yet."},
+        {"label": "Last menstrual period, Prior abnormal reports, Prior treatment, Prior biopsy and Requested adjunct tests", "description": "Read-only requisition answers as recorded. Unanswered means the field was left blank. A supplied negative stays as entered. The adjunct request is text and does not create an order."},
+        {"label": "Other history fields", "description": "Each additional field displays the recorded label and answer or Unanswered."},
+        {"label": "Specimen sources and preparations", "description": "Each part shows its current Source (part site) and Preparation. Preparation is Conventional or Liquid-based. Not recorded means the source or preparation is absent. Rejected identifies parts kept as history. Correct part changes the site separately."},
+        {"label": "Earlier gynecologic history", "description": "Open to read the Original entry and earlier numbered corrections, with their answers, recorders, times and any reasons. Preparations at entry shows the part preparations saved with each entry. Part site corrections stay in the case’s History."},
+        {"label": "Record gynecologic history and Correct gynecologic history", "description": "Laboratory supervisors, Accessioning and client services staff and Administrators see the editor action. It is available on open cases, including requisition holds. The button is disabled for a closed case or when a remaining part is missing its source. Correct the part site on the case before opening the editor."}
+      ]
+    },
+    {
       "title": "Actions and states",
       "items": [
         {
           "label": "Cytology and Cytology history",
           "description": "Cytotechnologists, Pathologists, Pathologists’ assistants, Laboratory supervisors and Administrators can open Cytology for a case accessioned on the non-gynecologic cytology workflow. It opens before any material is recorded. A cancelled case offers a read-only Cytology history link to the same readers. Older non-gynecologic cases show a notice and follow the original Grossing and Slides workflow."
+        },
+        {
+          "label": "Slides and Staining and checking",
+          "description": "Both bench pages open from accession for the gynecologic cytology workflow. Use Slides for part preparations and direct slide records. Staining and checking opens the associated bench work. The case starts Accessioned and is In histology while an active direct slide remains on a remaining part, including after checking. Assignment remains available. Screening, diagnosis and report release are unavailable for this workflow."
         },
         {
           "label": "Call log",
@@ -288,6 +306,14 @@
     "referrals/tests/test_dispatch_seed.py",
     "referrals/templates/referrals/dispatch_case_panel.html",
     "cytology/apps.py",
-    "cytology/templates/cytology/_case_panel.html"
+    "cytology/templates/cytology/_case_panel.html",
+    "cytology/gynecology_views.py",
+    "cytology/gynecology.py",
+    "cytology/templates/cytology/_gynecology_case_panel.html",
+    "cytology/templates/cytology/_gynecology_answers.html",
+    "cytology/tests/test_gynecology_pages.py",
+    "histology/apps.py",
+    "histology/status.py",
+    "reports/tests/test_gynecology_gates.py"
   ]
 }

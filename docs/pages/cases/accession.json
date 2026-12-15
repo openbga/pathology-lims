@@ -29,6 +29,15 @@
       ]
     },
     {
+      "title": "Accession gynecologic cytology",
+      "steps": [
+        "Choose a Gynecologic cytology [[Case type]]. If scripting is off, select [[Show fields for case type]].",
+        "Enter the supplied answers in [[Gynecologic history]]. Select [[Add history field]] for other answers.",
+        "Enter each specimen's [[Site]] and choose Conventional or Liquid-based in [[Preparation]].",
+        "Select [[Accession case]] to save the history and preparations with the case."
+      ]
+    },
+    {
       "title": "Record intake follow-up",
       "steps": [
         "Under [[Requisition follow-up]], choose the [[Deficiency reason]], the [[Affected material]] and the [[Type of deficiency]], then enter an [[Internal note]].",
@@ -41,7 +50,8 @@
     "The time of receipt defaults to now and the receiver defaults to you. Change them to match the actual receipt.",
     "A refused accession saves no patient, case or part. Correct the highlighted entries and select any files the form asks for again.",
     "Only accessioning and client services, supervisors and administrators can accession. Every staff role can read the finished case.",
-    "Carrier labels and requisition scans can identify a patient. Keep names and identifiers out of narratives and uploaded filenames."
+    "Carrier labels and requisition scans can identify a patient. Keep names and identifiers out of narratives and uploaded filenames.",
+    "A blank gynecologic answer stays unanswered. [[Requested adjunct tests]] records the request as text and creates no order."
   ],
   "sections": [
     {
@@ -53,7 +63,7 @@
         },
         {
           "label": "Case type and priority",
-          "description": "The active case type supplies the number prefix. The laboratory’s default priority is offered initially. Accessioning with a non-gynecologic cytology case type uses the Cytology workflow, including when the laboratory uses its own code for that type."
+          "description": "The active case type supplies the number prefix. The laboratory’s default priority is offered initially. Accessioning with a non-gynecologic cytology case type uses the Cytology workflow, including when the laboratory uses its own code for that type. Accessioning with a case type of the Gynecologic cytology kind opens Gynecologic history and each part’s Preparation, regardless of the laboratory’s code."
         },
         {
           "label": "Submitter’s reference",
@@ -95,11 +105,28 @@
       ]
     },
     {
+      "title": "Gynecologic history",
+      "paragraphs": [
+        "Each answer takes up to 2,000 characters. Enter answers as supplied, leaving missing answers blank. These clinical narratives are audited as written and stay out of kept typing. Use the patient fields for identifiers."
+      ],
+      "items": [
+        {"label": "Show fields for case type", "description": "With scripting off, redraw the form after selecting the case type. This and Add history field keep the current entries on the form without saving the accession. Reselect any files after a redraw if asked."},
+        {"label": "Last menstrual period", "description": "Optional. Enter the wording supplied on the requisition, including any date or uncertainty as supplied."},
+        {"label": "Prior abnormal reports", "description": "Optional. Enter the supplied answer about earlier abnormal reports."},
+        {"label": "Prior treatment", "description": "Optional. Enter what the requisition says about prior treatment."},
+        {"label": "Prior biopsy", "description": "Optional. Enter what the requisition says about prior biopsy."},
+        {"label": "Requested adjunct tests", "description": "Optional. Transcribes the requisition’s request as text. Saving the case creates no test order from this answer."},
+        {"label": "History label and History answer", "description": "Use a row for a field on the requisition. The label can have up to 120 characters and is required if you give an answer. A label with no answer stays unanswered. Leave both fields blank to skip the row."},
+        {"label": "Add history field", "description": "Adds another row without saving. The form accepts up to 50 other history fields."},
+        {"label": "Changing the case type", "description": "If you switch to a different kind, clear the gynecologic answers, other history rows and preparations before saving. If the selected type changed in the catalog while the form was open, review the case type and the fields offered before saving again."}
+      ]
+    },
+    {
       "title": "Specimen parts",
       "items": [
         {
           "label": "Container label and site",
-          "description": "Transcribe the label as received and the specimen site as written. The label has a separate recorded reveal on the case page."
+          "description": "Transcribe the label as received and the specimen site as written. The label has a separate recorded reveal on the case page. For gynecologic cytology, each part’s Site supplies the specimen source."
         },
         {
           "label": "Laterality, procedure and fixative",
@@ -114,8 +141,12 @@
           "description": "Enter times when given. Removal must fall on or after the collection day in the laboratory time zone and on or before receipt. Fixation cannot precede recorded removal."
         },
         {
+          "label": "Preparation",
+          "description": "Required for each recorded gynecologic part. Choose Conventional or Liquid-based. No preparation is selected initially."
+        },
+        {
           "label": "Add part and Accession case",
-          "description": "At least one part is required. Complete the lettered rows in order. You can leave unused rows blank at the end. Saving records the case, parts, new patient and scans together."
+          "description": "At least one part is required. Complete the lettered rows in order. You can leave unused rows blank at the end. Saving records the case, parts, new patient and scans together. For gynecologic cytology, saving also records the attributed original history and all part preparations with the receipt."
         }
       ]
     },
@@ -161,6 +192,11 @@
     "requisitions/forms.py",
     "requisitions/services.py",
     "requisitions/tests/test_staff.py",
-    "cytology/workflow.py"
+    "cytology/workflow.py",
+    "cases/templates/cases/_gynecology_intake_fields.html",
+    "cases/tests/test_gynecology_intake.py",
+    "cytology/gynecology.py",
+    "cytology/gynecology_forms.py",
+    "static/js/case-accession.js"
   ]
 }

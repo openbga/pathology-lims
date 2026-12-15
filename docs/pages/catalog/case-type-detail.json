@@ -38,7 +38,7 @@
     "Every staff role can read the reference lists. Only Laboratory supervisors and Administrators add and change records.",
     "A case type's code never changes. A retired case type stays on the records that use it and is not offered for new ones.",
     "A case number prefix cannot be changed once a case uses it.",
-    "If this type has been used, create a new case type to switch to or from Non-gynecologic cytology. You can still rename or retire this one.",
+    "If this type has been used, create a new type to switch to or from either cytology kind. You can still rename or retire this one.",
     "The History panel lists every recorded change, oldest first, each with its reason."
   ],
   "sections": [
@@ -79,7 +79,7 @@
         },
         {
           "label": "Kind",
-          "description": "Surgical pathology, Gynecologic cytology, Non-gynecologic cytology or Consultation. You can change the kind to or from Non-gynecologic cytology only before the first case uses this type. Cases accessioned before the cytology workflow became available keep their original workflow, even if still open."
+          "description": "Surgical pathology, Gynecologic cytology, Non-gynecologic cytology or Consultation. Changing to or from either cytology kind is available only before the first case uses the type. New cases follow the workflow for the selected kind. Cases accessioned before their workflow became available keep the original route, even if still open."
         },
         {
           "label": "Case number prefix",
@@ -119,6 +119,8 @@
     "core/concurrency.py",
     "cytology/migrations/0001_initial.py",
     "cytology/tests/test_workflow.py",
-    "cytology/tests/test_workflow_storage.py"
+    "cytology/tests/test_workflow_storage.py",
+    "cases/services.py",
+    "cytology/models.py"
   ]
 }

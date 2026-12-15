@@ -1,0 +1,56 @@
+{
+  "id": "histology-gynecology-slide",
+  "routes": ["histology:gynecology-slide"],
+  "title": "Record slide",
+  "purpose": "Record one numbered slide directly from a specimen part on the gynecologic cytology workflow.",
+  "summary": "Check the part's source and preparation and choose the stain for one direct slide. Cytotechnologists and Administrators can record slides on open cases in this workflow.",
+  "tasks": [
+    {"title": "Record a slide for this part", "steps": [
+      "Check the part letter, [[Source (part site)]], [[Preparation]] and [[Next slide]].",
+      "Choose a [[Stain revision]] from the list.",
+      "Select [[Record slide]] to save and return to [[Slides]]."
+    ]},
+    {"title": "Review the preparation before recording", "steps": [
+      "If the preparation is missing, open [[Gynecologic history]] from the notice to review the part.",
+      "If the part or preparation is wrong, select [[Cancel]] and review the case before reopening the form."
+    ]}
+  ],
+  "good_to_know": [
+    "The preparation comes from the part's gynecologic history. A part with slides keeps that preparation.",
+    "A requisition hold still allows a slide on a remaining part.",
+    "Use [[Staining and checking]] from [[Slides]] to record staining or checking after the slide is listed.",
+    "If the case material, history or stain catalog changes while you have the form open, return to [[Slides]] and review the current records before trying again."
+  ],
+  "sections": [
+    {"title": "Case and specimen part", "items": [
+      {"label": "Cases, case number and Slides", "description": "The breadcrumbs open the case list, case record and Slides page. The header shows the current case status and marks a demonstration case."},
+      {"label": "Requisition hold", "description": "The notice links to the deficiencies on the case. An open hold does not prevent recording a slide on a remaining part."},
+      {"label": "Part", "description": "The selected specimen part's label, including its case number and letter."},
+      {"label": "Source (part site)", "description": "The current site from the part. Not recorded marks an absent site."},
+      {"label": "Preparation", "description": "Conventional or Liquid-based, as recorded in the gynecologic history. The slide uses this choice. If the preparation is missing, open Gynecologic history from the notice so authorized staff can record it."},
+      {"label": "Next slide", "description": "The next direct slide number from this part, such as A-1. It is assigned automatically, and earlier numbers are never reused. Shown while recording is available."}
+    ]},
+    {"title": "Fields and actions", "items": [
+      {"label": "Stain revision", "description": "Required. Select a stain by name, code and current revision from the laboratory's active catalog. The recorded slide keeps that revision after future catalog updates."},
+      {"label": "Record slide", "description": "Adds one direct slide, credits the signed-in account and records the time. Returns to Slides. Staining and checking are recorded separately."},
+      {"label": "Cancel", "description": "Returns to Slides without saving. If the case was cancelled, returns to its case record."}
+    ]},
+    {"title": "Rules and blocked states", "items": [
+      {"label": "Who can record", "description": "Cytotechnologists and Administrators can open the form or save on the gynecologic cytology workflow. Other staff can review the Slides page. Opening the form records access to the case."},
+      {"label": "Action unavailable", "description": "A closed case, rejected part, missing preparation, exhausted slide numbers, numbers reserved for replacements or an empty stain catalog can prevent recording. Review the notice and return to Slides or Gynecologic history as directed."},
+      {"label": "Changed or incomplete form", "description": "A changed part, preparation, slide list or stain catalog, or an incomplete submission, can require a fresh form. Return to Slides and review the current records before trying again. A field validation error on a current form can be corrected in place."}
+    ]}
+  ],
+  "sources": [
+    "histology/urls.py",
+    "histology/gynecology_views.py",
+    "histology/forms.py",
+    "histology/cytology.py",
+    "histology/models.py",
+    "histology/templates/histology/gynecology_slide_form.html",
+    "histology/templates/histology/case_slides.html",
+    "histology/tests/test_gynecology_slide_pages.py",
+    "cytology/permissions.py",
+    "cytology/gynecology.py"
+  ]
+}

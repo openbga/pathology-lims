@@ -55,7 +55,7 @@
       "items": [
         {
           "label": "Case number",
-          "description": "Histotechnologists, laboratory supervisors and administrators can use this station on an open case. The number links to the case. Demonstration record identifies synthetic work. Cancelled and signed-out cases take no new checks."
+          "description": "Histotechnologists, laboratory supervisors and administrators can use this station on an open case. The number links to the case. Demonstration record identifies synthetic work. Cancelled and signed-out cases take no new checks. Recorded gynecologic slides can be counted here when they are eligible. Use Slides on the case to record a new one."
         },
         {
           "label": "Staining and checking",
@@ -173,6 +173,7 @@
     "stations/tests/test_inventory_page.py",
     "histology/status.py",
     "custody/station.py",
-    "custody/evidence.py"
+    "custody/evidence.py",
+    "histology/tests/test_gynecology_slide_pages.py"
   ]
 }
