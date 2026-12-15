@@ -6,7 +6,7 @@ import pytest
 from django.contrib.auth.models import Permission
 from django.urls import reverse
 from django.utils import timezone
-from helpers import field, grid_search, native_select, pick
+from helpers import check_direct_form_dialog, field, grid_search, native_select, pick
 from playwright.sync_api import expect
 from test_phone_layout import PHONES, check, filter_button
 
@@ -19,6 +19,8 @@ from cytology.models import GynecologyScreen
 from cytology.tests.primary_helpers import choices, ready_case
 
 pytestmark = pytest.mark.django_db(transaction=True)
+
+PRIMARY_SCREENING_DIALOGS = {"cytology:gynecology-action"}
 
 
 def ready_example():
@@ -88,6 +90,12 @@ def test_screening_keyboard_validation_and_no_script(page, sign_in_as, view, liv
     expect(page).to_have_url(re.compile(re.escape(detail) + "$"))
     expect(page.get_by_role("heading", name="Gynecologic screening", exact=True)).to_be_visible()
 
+    check_direct_form_dialog(
+        page,
+        reverse("cytology:gynecology-action", args=[case.pk, "screen"]),
+        title="Record screening",
+        destination=detail,
+    )
     start = page.get_by_role("link", name="Record screening", exact=True)
     start.press("Enter")
     dialog = page.get_by_role("dialog", name="Record screening")
