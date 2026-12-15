@@ -4,7 +4,7 @@
 
 Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
-## December 2026 (2026-12-08 to 2026-12-12)
+## December 2026 (2026-12-08 to 2026-12-15)
 
 ### High impact
 
@@ -696,6 +696,10 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
   Pathologists now open their own dashboard page. It shows their cases ready for review and their cases still in histology, the cases ready for review that need a pathologist (none is assigned, or the one assigned can no longer take cases), and the grossing figures. Pathologists' assistants and supervisors see the unassigned cases ready for review too. Each count opens the worklist or the unassigned list with the same cases, and both lists can be filtered to priorities ahead of the default. Waiting time is counted from receipt.
 
 ### Low impact
+
+- **Fixed:** Clarify custody links in Access review (2026-12-15)
+
+  Access review help explains which custody entries use a recorded patient and when a case move leaves the patient unknown.
 
 - **Fixed:** Correct collection times in amended reports (2026-12-12)
 
