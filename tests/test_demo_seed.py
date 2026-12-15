@@ -36,8 +36,9 @@ def test_demo_seed_creates_synthetic_records_and_preserves_existing_data(
         assert user.client_id is None
     # The demonstration grants Can view patient information to every staff account but billing's,
     # Can use emergency access to billing's, Can sign out cases to the pathologist's and Can
-    # review access records to the supervisor's. Only a fresh sealed demo also gives the
-    # pathologist cytology supervision. Each grant is direct and has no last day.
+    # review access records to the supervisor's. A fresh sealed demo also gives cytology
+    # supervision to the pathologist and gynecologic rescreening to the supervisor.
+    # Each grant is direct and has no last day.
     assert not Group.objects.filter(permissions__isnull=False).exists()
     granted = User.user_permissions.through.objects.values_list(
         "user__username", "permission__codename"
@@ -46,7 +47,14 @@ def test_demo_seed_creates_synthetic_records_and_preserves_existing_data(
         [(f"demo_{role}", "view_patient_information") for role in ROLES if role != "billing"]
         + [("demo_billing", "use_emergency_access")]
         + [("demo_pathologist", "sign_out_cases")]
-        + ([] if existing_group else [("demo_pathologist", "supervise_cytology")])
+        + (
+            []
+            if existing_group
+            else [
+                ("demo_pathologist", "supervise_cytology"),
+                ("demo_supervisor", "rescreen_gynecologic_cytology"),
+            ]
+        )
         + [("demo_supervisor", "review_access_records")]
     )
     assert not CapabilityEnd.objects.exists()

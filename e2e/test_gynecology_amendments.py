@@ -13,6 +13,7 @@ from cases.days import laboratory_date
 from cases.models import Case
 from catalog.selectors import default_stain
 from cytology.tests.primary_helpers import choices, revise, screen
+from cytology.tests.rescreen_helpers import draw, rescreen
 from cytology.tests.screen_helpers import direct
 from histology.tests.helpers import accession_case
 from histology.tests.test_staining_services import done
@@ -51,6 +52,8 @@ def original(supervisor, password):
     slide = direct(screener, case.parts.get(), default_stain(), "liquid_based")
     done(User.objects.get(username="demo_histotechnologist"), case, slide)
     screen(screener, case, *choices(supervisor, allow_release=False, suffix="FIRST"))
+    draw(supervisor, case)
+    rescreen(supervisor, case)
     signer = supervise(User.objects.get(username="demo_pathologist"))
     assign_case(actor=supervisor, case_id=case.pk, pathologist=signer.pk, seen=None)
     return issue(signer, case, password=password)

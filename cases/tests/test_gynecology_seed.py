@@ -12,9 +12,19 @@ from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
 
 from accounts.models import User
-from accounts.roles import SUPERVISE_CYTOLOGY_CAPABILITY, has_capability
+from accounts.roles import (
+    RESCREEN_CYTOLOGY_CAPABILITY,
+    SUPERVISE_CYTOLOGY_CAPABILITY,
+    has_capability,
+)
 from cases.models import Case
-from cases.seed import DEMO_CONFIRMATION, DEMO_RELEASE, demo_cases
+from cases.seed import (
+    DEMO_CONFIRMATION,
+    DEMO_RELEASE,
+    DEMO_RESCREEN_CHANGED,
+    DEMO_RESCREEN_WAITING,
+    demo_cases,
+)
 from cases.tests.conftest import PASSWORD
 from catalog.gynecology import authority_for, decide_authority, update_choice
 from catalog.models import GynecologyAuthority, GynecologyChoice
@@ -25,6 +35,12 @@ from cytology.models import (
     GynecologyHistory,
     GynecologyScreen,
     GynecologyWorkflow,
+    RescreenDecision,
+    RescreenDraw,
+    RescreenEnrollment,
+    RescreenMark,
+    RescreenPolicy,
+    RescreenResult,
     Screening,
     WorkloadDay,
     WorkloadLimit,
@@ -32,15 +48,26 @@ from cytology.models import (
 )
 from cytology.primary import review
 from cytology.queues import screening_cases
+from cytology.rescreen import rescreen_state, set_rescreen_policy
 from histology.models import Slide
 from jobs.models import Notice
-from reports.models import GynecologyRelease, Report
+from reports.models import GynecologyRelease, Report, ReportVersion
 from reports.selectors import preview_gynecology
+from reports.tests.gynecology_helpers import issue
 from signout.models import Assignment
 from signout.services import take_case
 
 pytestmark = pytest.mark.django_db
 EXAMPLE = "DEMO-REQ-006"
+SCREENED = (DEMO_CONFIRMATION, DEMO_RELEASE, DEMO_RESCREEN_WAITING, DEMO_RESCREEN_CHANGED)
+RESCREEN_MODELS = (
+    RescreenPolicy,
+    RescreenEnrollment,
+    RescreenDraw,
+    RescreenMark,
+    RescreenResult,
+    RescreenDecision,
+)
 
 
 @pytest.fixture(autouse=True)
@@ -67,11 +94,10 @@ def seed_example():
 
 def test_fresh_seed_records_one_attributed_history_and_leaves_first_slide_waiting():
     case = seed_example()
-    assert Case.objects.count() == Case.objects.filter(is_demonstration=True).count() == 22
+    assert Case.objects.count() == Case.objects.filter(is_demonstration=True).count() == 24
     assert set(GynecologyWorkflow.objects.values_list("case__submitter_reference", flat=True)) == {
         EXAMPLE,
-        DEMO_CONFIRMATION,
-        DEMO_RELEASE,
+        *SCREENED,
     }
     part = case.parts.get()
     actor = User.objects.get(username="demo_client_services")
@@ -135,10 +161,7 @@ def test_reseed_preserves_visitor_history_and_sealed_reset_restores_example():
         "occurred_at", "pk"
     )
     before = list(events.values())
-    assert [event["action"] for event in before] == [
-        "cytology.gynecology_recorded",
-        "cytology.gynecology_recorded",
-        "cytology.gynecology_recorded",
+    assert [event["action"] for event in before] == ["cytology.gynecology_recorded"] * 5 + [
         "cytology.gynecology_corrected",
     ]
 
@@ -154,7 +177,7 @@ def test_reseed_preserves_visitor_history_and_sealed_reset_restores_example():
     assert entry.number == 1 and entry.adjunct_tests == first.current.adjunct_tests
     assert entry.other_history == first.current.other_history
     assert entry.preparations == {restored.parts.get().pk: "liquid_based"}
-    assert list(events.values_list("action", flat=True)) == ["cytology.gynecology_recorded"] * 3
+    assert list(events.values_list("action", flat=True)) == ["cytology.gynecology_recorded"] * 5
 
 
 def test_setup_lab_creates_no_demonstration_history():
@@ -168,6 +191,8 @@ def test_setup_lab_creates_no_demonstration_history():
     assert not GynecologyWorkflow.objects.exists()
     assert not GynecologyHistory.objects.exists()
     assert not GynecologyChoice.objects.exists() and not GynecologyAuthority.objects.exists()
+    assert not any(model.objects.exists() for model in RESCREEN_MODELS)
+    assert not User.objects.filter(user_permissions__codename=RESCREEN_CYTOLOGY_CAPABILITY).exists()
     assert not demo.is_sealed(Lab.objects.get())
 
 
@@ -186,7 +211,7 @@ def check_queues():
         ("interpretation", "Demo category I", False, False),
         ("interpretation", "Demo category II", True, True),
     }
-    cases = demo_cases((EXAMPLE, DEMO_CONFIRMATION, DEMO_RELEASE))
+    cases = demo_cases((EXAMPLE, *SCREENED))
     assert list(screening_cases(screener, "gynecology")) == [cases[EXAMPLE].pk]
     assert not review(screener, cases[EXAMPLE].pk).history
     assert not Assignment.objects.filter(case__in=cases.values()).exists()
@@ -204,9 +229,63 @@ def check_queues():
     assert not GynecologyRelease.objects.exists() and not Notice.objects.exists()
 
 
+def check_rescreens():
+    admin = User.objects.get(username="demo_admin")
+    reviewer = User.objects.get(username="demo_supervisor")
+    screener = User.objects.get(username="demo_cytotechnologist")
+    assert list(
+        User.objects.filter(user_permissions__codename=RESCREEN_CYTOLOGY_CAPABILITY).values_list(
+            "username", flat=True
+        )
+    ) == [reviewer.username]
+    assert list(
+        User.objects.filter(user_permissions__codename=SUPERVISE_CYTOLOGY_CAPABILITY).values_list(
+            "username", flat=True
+        )
+    ) == ["demo_pathologist"]
+    policy = RescreenPolicy.objects.get()
+    assert (policy.percent, policy.sequence, policy.recorded_by) == (10, 1, admin)
+    assert policy.audit_event.actor == admin
+    cases = demo_cases(SCREENED)
+    selected = {cases[key].pk for key in SCREENED if key != DEMO_CONFIRMATION}
+    marked = {cases[DEMO_RESCREEN_WAITING].pk, cases[DEMO_RESCREEN_CHANGED].pk}
+    marks = RescreenMark.objects.all()
+    assert set(marks.values_list("case_id", flat=True)) == marked
+    for mark in marks:
+        assert mark.recorded_by == mark.audit_event.actor == screener
+    enrollments = {row.case_id: row for row in RescreenEnrollment.objects.all()}
+    assert set(enrollments) == selected
+    draw = RescreenDraw.objects.get()
+    assert (draw.members, draw.quota, draw.recorded_by) == (3, 1, reviewer)
+    assert set(draw.mandatory) == {enrollments[case_id].pk for case_id in marked}
+    assert set(draw.winners + draw.mandatory + draw.replacements) == {
+        row.pk for row in enrollments.values()
+    }
+    results = {row.case_id: row for row in RescreenResult.objects.all()}
+    assert set(results) == {cases[DEMO_RELEASE].pk, cases[DEMO_RESCREEN_CHANGED].pk}
+    for key, stage, changed in (
+        (DEMO_RELEASE, "clear", False),
+        (DEMO_RESCREEN_WAITING, "waiting", None),
+        (DEMO_RESCREEN_CHANGED, "changed", True),
+    ):
+        case_id = cases[key].pk
+        state = rescreen_state(case_id)
+        assert state.stage == stage and state.selected_at is not None
+        assert state.primary_author_id == state.enrolled_by_id == screener.pk
+        if changed is None:
+            assert state.result_id is None
+            continue
+        result = results[case_id]
+        assert result.recorded_by == reviewer and result.audit_event.actor == reviewer
+        assert result.primary_id == state.primary_id and result.pk == state.result_id
+        assert (result.interpretation_id != result.primary.interpretation_id) == changed
+    assert not RescreenDecision.objects.exists()
+
+
 def test_fresh_screening_examples_can_be_reviewed_without_signing():
     seed_example()
     check_queues()
+    check_rescreens()
     cases = demo_cases((DEMO_CONFIRMATION, DEMO_RELEASE))
     reviewer = User.objects.get(username="demo_pathologist")
     screener = User.objects.get(username="demo_cytotechnologist")
@@ -225,6 +304,32 @@ def test_fresh_screening_examples_can_be_reviewed_without_signing():
     assert not Notice.objects.exists()
 
 
+def test_issuing_both_demonstration_originals_preserves_their_rescreen_links_on_reseed():
+    seed_example()
+    cases = demo_cases((DEMO_CONFIRMATION, DEMO_RELEASE))
+    pathologist = User.objects.get(username="demo_pathologist")
+    screener = User.objects.get(username="demo_cytotechnologist")
+    confirmation, direct = cases[DEMO_CONFIRMATION], cases[DEMO_RELEASE]
+    take_case(actor=pathologist, case_id=confirmation.pk, seen=None)
+    confirmed = issue(pathologist, confirmation, password=PASSWORD)
+    released = issue(screener, direct, password=PASSWORD)
+    assert confirmed.number == f"{confirmation.number}-R1"
+    assert released.number == f"{direct.number}-R1"
+    links = GynecologyRelease.objects.order_by("case_id")
+    by_case = {row.case_id: row for row in links}
+    assert by_case[confirmation.pk].route == "confirmation"
+    assert by_case[confirmation.pk].result_id is None
+    assert by_case[direct.pk].route == "direct"
+    assert by_case[direct.pk].result_id == RescreenResult.objects.get(case=direct).pk
+    before = list(links.values())
+    versions = ReportVersion.objects.filter(pk__in=(confirmed.pk, released.pk)).order_by("pk")
+    frozen = list(versions.values())
+    assert len(frozen) == 2
+    command("seed_demo")
+    assert list(links.values()) == before
+    assert list(versions.values()) == frozen
+
+
 def test_rerun_preserves_withdrawals_and_catalog_changes_until_reset():
     seed_example()
     screener = User.objects.get(username="demo_cytotechnologist")
@@ -240,6 +345,15 @@ def test_rerun_preserves_withdrawals_and_catalog_changes_until_reset():
     reviewer.user_permissions.remove(
         reviewer.user_permissions.get(codename=SUPERVISE_CYTOLOGY_CAPABILITY)
     )
+    keeper.user_permissions.remove(
+        keeper.user_permissions.get(codename=RESCREEN_CYTOLOGY_CAPABILITY)
+    )
+    set_rescreen_policy(
+        actor=User.objects.get(username="demo_admin"),
+        percent=20,
+        expected_revision=1,
+        reason="Synthetic selection policy revision.",
+    )
     category = GynecologyChoice.objects.get(allow_release=True)
     update_choice(
         actor=keeper,
@@ -249,19 +363,23 @@ def test_rerun_preserves_withdrawals_and_catalog_changes_until_reset():
         reason="Synthetic retirement.",
     )
     before = list(GynecologyScreen.objects.order_by("pk").values())
+    recorded = [list(model.objects.order_by("pk").values()) for model in RESCREEN_MODELS]
     command("seed_demo")
     with pytest.raises(CommandError, match="REFUSING TO PUBLISH") as error:
         command("seed_demo", announce_accounts=True)
-    assert "demo_cytotechnologist" in str(error.value) and "demo_pathologist" in str(error.value)
+    assert all(user.username in str(error.value) for user in (screener, reviewer, keeper))
     assert not Announcement.objects.exists()
     category.refresh_from_db()
     assert category.revision == 2 and not category.is_active
     assert authority_for(screener.pk) == withdrawal
     assert not has_capability(User.objects.get(pk=reviewer.pk), SUPERVISE_CYTOLOGY_CAPABILITY)
+    assert not has_capability(User.objects.get(pk=keeper.pk), RESCREEN_CYTOLOGY_CAPABILITY)
     assert not screening_cases(screener, "direct").exists()
     assert list(GynecologyScreen.objects.order_by("pk").values()) == before
+    assert [list(model.objects.order_by("pk").values()) for model in RESCREEN_MODELS] == recorded
     command("reset_demo", interactive=False, announce_accounts=True)
     check_queues()
+    check_rescreens()
     assert Announcement.objects.exists()
 
 
@@ -279,6 +397,7 @@ def test_upgrading_a_sealed_intake_demo_does_not_add_grants_or_change_routes(mon
         )
         with monkeypatch.context() as previous:
             previous.setattr("core.management.commands.seed_demo.SUPERVISE_CYTOLOGY_ROLES", ())
+            previous.setattr("core.management.commands.seed_demo.RESCREEN_CYTOLOGY_ROLES", ())
             previous.setattr("cytology.seed.seed_setup", lambda ctx: None)
             previous.setattr("cytology.screening.hold_workload", lambda user_id: None)
             case = seed_example()
@@ -307,4 +426,5 @@ def test_upgrading_a_sealed_intake_demo_does_not_add_grants_or_change_routes(mon
     assert Screening.objects.values().get() == screening
     assert not GynecologyChoice.objects.exists() and not GynecologyAuthority.objects.exists()
     assert not GynecologyScreen.objects.exists()
+    assert not any(model.objects.exists() for model in RESCREEN_MODELS)
     assert not any(model.objects.exists() for model in (WorkloadPolicy, WorkloadLimit, WorkloadDay))

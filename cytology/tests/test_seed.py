@@ -1,8 +1,11 @@
 from decimal import Decimal
 from io import StringIO
 from secrets import token_hex
+from types import SimpleNamespace
 
 import pytest
+from django.apps import apps
+from django.contrib.auth.management import create_permissions
 from django.core.exceptions import PermissionDenied
 from django.core.management import call_command
 from django.db import connection
@@ -11,7 +14,11 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import User
-from accounts.roles import SUPERVISE_CYTOLOGY_CAPABILITY, has_capability
+from accounts.roles import (
+    RESCREEN_CYTOLOGY_CAPABILITY,
+    SUPERVISE_CYTOLOGY_CAPABILITY,
+    has_capability,
+)
 from accounts.setup import setup_lab
 from cases.days import laboratory_date
 from cases.models import Case
@@ -20,6 +27,8 @@ from cases.seed import (
     DEMO_NONGYN_CASE,
     DEMO_NONGYN_SOURCE,
     DEMO_RELEASE,
+    DEMO_RESCREEN_CHANGED,
+    DEMO_RESCREEN_WAITING,
     demo_cases,
     demo_submission,
 )
@@ -38,6 +47,8 @@ from cytology.models import (
     GynecologyScreen,
     GynecologyScreenSlide,
     PartRecord,
+    RescreenEnrollment,
+    RescreenPolicy,
     Screening,
     ScreeningSlide,
     WorkloadDay,
@@ -45,6 +56,8 @@ from cytology.models import (
     WorkloadPolicy,
 )
 from cytology.parts import part_records
+from cytology.primary import primary_state
+from cytology.rescreen import rescreen_state
 from cytology.screening import preparations, record_screening
 from cytology.workflow import has_workflow
 from cytology.workload import assess_limit, declare_day, save_policy
@@ -87,40 +100,50 @@ def workload_history():
     ]
 
 
-def test_fresh_workload_uses_marked_examples_and_counts_three_screened_slides():
+def test_fresh_workload_counts_five_primary_and_two_rescreened_slides():
     assert "Skipped" not in seed_demo()
     assert demo.is_sealed(Lab.objects.get())
-    assert Case.objects.count() == Case.objects.filter(is_demonstration=True).count() == 22
+    assert Case.objects.count() == Case.objects.filter(is_demonstration=True).count() == 24
     admin = User.objects.get(username="demo_admin")
     pathologist = User.objects.get(username="demo_pathologist")
     screener = User.objects.get(username="demo_cytotechnologist")
+    reviewer = User.objects.get(username="demo_supervisor")
     now = timezone.now()
     today = laboratory_date(now)
 
     policy = WorkloadPolicy.objects.get()
-    limit = WorkloadLimit.objects.get()
-    hours = WorkloadDay.objects.get()
+    assert WorkloadLimit.objects.count() == WorkloadDay.objects.count() == 2
     assert (policy.maximum, policy.review_months) == (100, 6)
-    assert (limit.user_id, limit.limit, limit.assessed_on) == (screener.pk, 64, today)
-    assert (hours.user_id, hours.hours, hours.day) == (screener.pk, Decimal("6.00"), today)
-    for row, actor in ((policy, admin), (limit, pathologist), (hours, screener)):
+    attributed = [(policy, admin)]
+    for worker in (screener, reviewer):
+        limit = WorkloadLimit.objects.get(user=worker)
+        hours = WorkloadDay.objects.get(user=worker)
+        assert (limit.limit, limit.assessed_on) == (64, today)
+        assert (hours.hours, hours.day) == (Decimal("6.00"), today)
+        assert "synthetic demonstration" in hours.note
+        attributed.extend(((limit, pathologist), (hours, worker)))
+    for row, actor in attributed:
         assert row.sequence == 1 and row.recorded_by == actor
         assert row.audit_event.actor == actor
         assert "synthetic demonstration" in row.reason
-    assert "synthetic demonstration" in hours.note
-
-    reading = day_for(screener, screener.pk, today, now)
-    assert reading.state.slide_count == 3 and reading.state.allowance == 48
-    assert reading.state.remaining == 45 and not missing_days(screener, now)
-    assert reading.events == reading.rolling_events
-    assert len(reading.events) == 3
-    cases = demo_cases((DEMO_NONGYN_CASE, DEMO_CONFIRMATION, DEMO_RELEASE))
-    assert {(row.case_id, row.case_number, row.route) for row in reading.events} == {
-        (cases[DEMO_NONGYN_CASE].pk, cases[DEMO_NONGYN_CASE].number, "non_gynecologic"),
-        (cases[DEMO_CONFIRMATION].pk, cases[DEMO_CONFIRMATION].number, "gynecologic"),
-        (cases[DEMO_RELEASE].pk, cases[DEMO_RELEASE].number, "gynecologic"),
+    primary = {
+        DEMO_NONGYN_CASE: "non_gynecologic",
+        DEMO_CONFIRMATION: "gynecologic",
+        DEMO_RELEASE: "gynecologic",
+        DEMO_RESCREEN_WAITING: "gynecologic",
+        DEMO_RESCREEN_CHANGED: "gynecologic",
     }
-    assert all(row.is_demonstration and row.slide_count == 1 for row in reading.events)
+    secondary = {DEMO_RELEASE: "rescreen", DEMO_RESCREEN_CHANGED: "rescreen"}
+    cases = demo_cases(primary)
+    for worker, expected, remaining in ((screener, primary, 43), (reviewer, secondary, 46)):
+        reading = day_for(worker, worker.pk, today, now)
+        assert reading.state.slide_count == len(expected) and reading.state.allowance == 48
+        assert reading.state.remaining == remaining and not missing_days(worker, now)
+        assert reading.events == reading.rolling_events and len(reading.events) == len(expected)
+        assert {(row.case_id, row.case_number, row.route) for row in reading.events} == {
+            (cases[key].pk, cases[key].number, route) for key, route in expected.items()
+        }
+        assert all(row.is_demonstration and row.slide_count == 1 for row in reading.events)
     assert not limits_for(pathologist, today, due=True).rows
     assert [row.user_id for row in limits_for(pathologist, today, unassessed=True).rows] == [
         admin.pk
@@ -133,7 +156,7 @@ def test_reseeding_preserves_workload_corrections_and_revoked_supervision():
     admin = User.objects.get(username="demo_admin")
     reviewer = User.objects.get(username="demo_pathologist")
     screener = User.objects.get(username="demo_cytotechnologist")
-    day = WorkloadDay.objects.get().day
+    day = WorkloadDay.objects.get(user=screener).day
     reason = "Synthetic visitor correction."
     save_policy(actor=admin, maximum=90, review_months=5, expected_revision=1, reason=reason)
     assess_limit(
@@ -354,7 +377,8 @@ def test_reseed_leaves_demonstration_material_on_the_legacy_route(
 
 
 @pytest.mark.django_db(transaction=True)
-def test_upgrading_a_sealed_demo_keeps_its_work_and_does_not_set_example_limits(monkeypatch):
+@pytest.mark.parametrize("workload", [False, True], ids=["primary", "workload"])
+def test_upgrading_a_sealed_demo_keeps_its_work_without_new_examples(monkeypatch, workload):
     def archive():
         models = (
             Lab,
@@ -373,17 +397,33 @@ def test_upgrading_a_sealed_demo_keeps_its_work_and_does_not_set_example_limits(
             User.user_permissions.through,
             AuditEvent,
         )
-        return tuple(list(model.objects.order_by("pk").values()) for model in models)
+        rows = tuple(list(model.objects.order_by("pk").values()) for model in models)
+        return (rows, workload_history() if workload else None)
 
     executor = MigrationExecutor(connection)
     heads = executor.loader.graph.leaf_nodes()
     try:
-        executor.migrate([("cytology", "0006_primary")])
+        executor.migrate(
+            [
+                ("accounts", "0007_supervise_cytology"),
+                ("cytology", "0007_workload" if workload else "0006_primary"),
+            ]
+        )
         with monkeypatch.context() as previous:
             # Run every seed phase with the then-current screening services and constraints.
-            previous.setattr("cytology.seed._workload_example", lambda staff: None)
-            previous.setattr("cytology.primary.hold_workload", lambda user_id: None)
-            previous.setattr("cytology.screening.hold_workload", lambda user_id: None)
+            previous.setattr("core.management.commands.seed_demo.RESCREEN_CYTOLOGY_ROLES", ())
+            previous.setattr("cytology.seed._rescreen_setup", lambda ctx, today: None)
+            previous.setattr("cytology.rescreen.hold_selection", lambda: None)
+            previous.setattr("cytology.rescreen.defer_selection", lambda: None)
+            previous.setattr("cytology.rescreen.register_primary", lambda *args: None)
+            previous.setattr(
+                "cytology.rescreen.rescreen_state",
+                lambda case_id: SimpleNamespace(route=primary_state(case_id).route),
+            )
+            if not workload:
+                previous.setattr("cytology.seed._workload_example", lambda staff: None)
+                previous.setattr("cytology.primary.hold_workload", lambda user_id: None)
+                previous.setattr("cytology.screening.hold_workload", lambda user_id: None)
             assert "Skipped" not in seed_demo()
         assert demo.is_sealed(Lab.objects.get())
         assert Case.objects.filter(is_demonstration=True).count() == 22
@@ -393,15 +433,24 @@ def test_upgrading_a_sealed_demo_keeps_its_work_and_does_not_set_example_limits(
         before = archive()
     finally:
         MigrationExecutor(connection).migrate(heads)
+        create_permissions(apps.get_app_config("accounts"), verbosity=0)
 
     assert archive() == before
     seed_demo()
     assert archive() == before
-    assert workload_history() == [[], [], []]
+    assert not RescreenPolicy.objects.exists() and not RescreenEnrollment.objects.exists()
+    assert not User.objects.filter(user_permissions__codename=RESCREEN_CYTOLOGY_CAPABILITY).exists()
+    cases = demo_cases((DEMO_CONFIRMATION, DEMO_RELEASE))
+    assert rescreen_state(cases[DEMO_CONFIRMATION].pk).route == "confirmation"
+    assert rescreen_state(cases[DEMO_RELEASE].pk).stage == "setup"
     screener = User.objects.get(username="demo_cytotechnologist")
     now = timezone.now()
     reading = day_for(screener, screener.pk, laboratory_date(now), now)
-    assert reading.state.slide_count == 3 and reading.state.maximum is None
-    (missing,) = missing_days(screener, now)
-    assert missing.day == laboratory_date(now) and missing.slide_count == 3
-    assert missing.demonstration
+    assert reading.state.slide_count == 3
+    if workload:
+        assert reading.state.allowance == 48 and not missing_days(screener, now)
+    else:
+        assert workload_history() == [[], [], []] and reading.state.maximum is None
+        (missing,) = missing_days(screener, now)
+        assert missing.day == laboratory_date(now) and missing.slide_count == 3
+        assert missing.demonstration

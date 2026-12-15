@@ -320,7 +320,7 @@ def test_a_second_seed_run_reports_no_refusal_of_grossing_it_already_made(monkey
     call_command("seed_demo", stdout=first)
     assert Grossing.objects.count() == expected_grossing and "Skipped" not in first.getvalue()
     cases = Case.objects.filter(is_demonstration=True)
-    assert cases.count() == 22
+    assert cases.count() == 24
     assert set(cases.values_list("client__account_number", flat=True)) == {
         "EXDERM",
         "EXGI",
@@ -342,11 +342,9 @@ def test_a_second_seed_run_reports_no_refusal_of_grossing_it_already_made(monkey
         "ROUTINE",
     }
     annotated = with_status(cases)
-    assert dict(
-        annotated.filter(submitter_reference__in=["DEMO-REQ-021", "DEMO-REQ-022"]).values_list(
-            "submitter_reference", "status"
-        )
-    ) == {"DEMO-REQ-021": "in_histology", "DEMO-REQ-022": "in_histology"}
+    gynecologic = {f"DEMO-REQ-{index:03d}": "in_histology" for index in range(21, 25)}
+    screening_examples = annotated.filter(submitter_reference__in=gynecologic)
+    assert dict(screening_examples.values_list("submitter_reference", "status")) == gynecologic
     assert set(annotated.values_list("status", flat=True)) == {
         "accessioned",
         "at_grossing",

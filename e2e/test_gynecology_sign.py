@@ -21,6 +21,7 @@ from catalog.selectors import default_stain
 from core.models import AccessRecord
 from cytology.gynecology import record_history
 from cytology.tests.primary_helpers import choices, grant, revise, screen
+from cytology.tests.rescreen_helpers import draw, rescreen
 from cytology.tests.screen_helpers import direct
 from cytology.tests.test_gynecology_history import form as history_form
 from histology.tests.test_staining_services import done
@@ -67,6 +68,8 @@ def ready_case(route):
     done(User.objects.get(username="demo_histotechnologist"), case, slide)
     interpretation, adequacy = choices(supervisor, allow_release=route == "direct", suffix="E2E")
     screen(screener, case, interpretation, adequacy)
+    draw(supervisor, case)
+    rescreen(supervisor, case, interpretation)
     if route == "confirmation":
         actor = supervise(User.objects.get(username="demo_pathologist"))
         assign(case, supervisor, actor)
@@ -142,7 +145,9 @@ def test_review_and_sign_with_keyboard(
     expect(shown).to_contain_text(interpretation.wording)
     expect(main).not_to_contain_text(PRIVATE_HISTORY)
     check_layout(page, view, "Signed gynecologic original")
-    assert GynecologyRelease.objects.get(case_id=case.pk).route == route
+    release = GynecologyRelease.objects.get(case_id=case.pk)
+    assert release.route == route
+    assert release.result.interpretation.choice_id == interpretation.choice_id
     reads = AccessRecord.objects.filter(
         object_type="cases.case", object_id=str(case.pk), kind="record"
     )

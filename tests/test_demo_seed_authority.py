@@ -6,6 +6,7 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 
 from accounts.models import User
+from accounts.roles import RESCREEN_CYTOLOGY_CAPABILITY
 from cases.models import Case
 from catalog.models import GynecologyAuthority, GynecologyChoice
 from clients.models import Client, ClientContact, ClientSite
@@ -13,6 +14,7 @@ from clients.services import set_portal_access
 from core import demo
 from core.management.commands import reset_demo, seed_demo
 from core.models import Announcement, Lab
+from cytology.models import RescreenPolicy
 
 pytestmark = pytest.mark.django_db
 
@@ -62,6 +64,8 @@ def test_seed_on_other_leftover_records_is_not_sealed(demo_env):
     assert Case.objects.count() == 20
     assert not GynecologyChoice.objects.exists() and not GynecologyAuthority.objects.exists()
     assert not User.objects.filter(user_permissions__codename="supervise_cytology").exists()
+    assert not User.objects.filter(user_permissions__codename=RESCREEN_CYTOLOGY_CAPABILITY).exists()
+    assert not RescreenPolicy.objects.exists()
 
 
 def test_seed_on_an_empty_database_is_sealed_and_says_nothing(demo_env, capsys):
@@ -182,9 +186,9 @@ def test_announced_authority_is_derived_from_the_seed():
         "portal": None,
     }
     assert seed_demo.seeded_authority("demo_supervisor")["roles"] == {"supervisor"}
-    # The seed grants Can view patient information to every staff account but billing's, Can use
-    # emergency access to billing's, Can sign out cases to the pathologist's, Can review access
-    # records to the supervisor's and nothing to a portal account.
+    # The seed grants patient information to every staff account but billing's, emergency access
+    # to billing's, sign-out and cytology supervision to the pathologist's, and access review and
+    # gynecologic rescreening to the supervisor's. Portal accounts get none of these.
     holders = {f"demo_{role}" for role in seed_demo.PATIENT_INFORMATION_ROLES}
     assert "demo_billing" not in holders and "demo_supervisor" in holders
     for name, _ in seed_demo.ANNOUNCED_ACCOUNTS:
@@ -194,7 +198,7 @@ def test_announced_authority_is_derived_from_the_seed():
         if name == "demo_pathologist":
             expected.update(("sign_out_cases", "supervise_cytology"))
         if name == "demo_supervisor":
-            expected.add("review_access_records")
+            expected.update(("review_access_records", "rescreen_gynecologic_cytology"))
         assert seed_demo.seeded_authority(name)["capabilities"] == expected
         assert seed_demo.seeded_authority(name)["gynecologic release"] == (
             name == "demo_cytotechnologist"

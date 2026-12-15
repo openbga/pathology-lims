@@ -175,7 +175,7 @@ def test_demonstration_cases_use_only_the_patient_ids_the_seed_supplies(monkeypa
     expected = [eligible[spec.patient_index] for spec in DEMO_CASES]
     assert len(expected) == 20
     expected.extend(eligible[spec.patient_index] for spec in DEMO_SCREENING_CASES.values())
-    assert len(expected) == 22
+    assert len(expected) == 24
     assert case_patients() == expected
     ctx = SeedContext(
         password="",

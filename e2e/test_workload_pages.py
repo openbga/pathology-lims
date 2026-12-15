@@ -13,11 +13,32 @@ from test_phone_layout import PHONES, check
 from accounts.models import User
 from accounts.roles import SUPERVISE_CYTOLOGY_CAPABILITY
 from cases.days import laboratory_date
+from cases.seed import DEMO_RELEASE, DEMO_RESCREEN_CHANGED, demo_cases
 from cytology.models import WorkloadLimit, WorkloadPolicy
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
 EXAMPLE_DATE = "2020-01-02"
+
+
+def test_demo_rescreener_can_view_their_two_workload_slides(page, sign_in_as, view):
+    sign_in_as("supervisor")
+    page.goto(reverse("cytology:workload"))
+    expect(page.get_by_role("heading", name="My workload", level=1)).to_be_visible()
+    rolling = page.get_by_role("region", name="Slides in 24 hours")
+    slides = rolling.get_by_role("rowheader")
+    expect(slides).to_have_count(2)
+    for case in demo_cases((DEMO_RELEASE, DEMO_RESCREEN_CHANGED)).values():
+        expect(
+            rolling.get_by_role("rowheader", name=f"{case.number} (demonstration)", exact=True)
+        ).to_be_visible()
+    expect(page.get_by_role("link", name="Correct hours", exact=True)).to_be_visible()
+    if view.phone:
+        problems = []
+        for viewport in PHONES:
+            page.set_viewport_size(viewport)
+            check(page, "Demo rescreener workload", problems)
+        assert not problems, "\n".join(problems)
 
 
 def test_hours_keyboard_validation_and_native_date_navigation(page, sign_in_as, view, live_server):

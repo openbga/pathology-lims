@@ -261,15 +261,17 @@ def seed_layout(*, further_work=True, screening=True):
         worklist.add(("DEMO-REQ-017", FURTHER_WORK))
     assert set(mine.values_list("submitter_reference", "status")) == worklist
     waiting = unassigned_cases(reviewer)
-    expected_count = 22 if screening else 20
+    expected_count = 24 if screening else 20
     # Every example except the assigned cases and the cancelled DEMO-REQ-008.
     assert waiting.count() == expected_count - 1 - len(expected)
     assert set(
-        waiting.filter(submitter_reference__in=["DEMO-REQ-021", "DEMO-REQ-022"]).values_list(
-            "submitter_reference", "status"
-        )
+        waiting.filter(
+            submitter_reference__in=[f"DEMO-REQ-{index:03d}" for index in range(21, 25)]
+        ).values_list("submitter_reference", "status")
     ) == (
-        {("DEMO-REQ-021", "in_histology"), ("DEMO-REQ-022", "in_histology")} if screening else set()
+        {(f"DEMO-REQ-{index:03d}", "in_histology") for index in range(21, 25)}
+        if screening
+        else set()
     )
     assert not waiting.filter(submitter_reference="DEMO-REQ-008").exists()
     # The signout seed takes no histology step; the histology seed brings DEMO-REQ-016 to ready
@@ -310,6 +312,7 @@ def test_upgrading_a_previous_demonstration_keeps_its_cases_and_seed_seal(monkey
             previous.setattr(guards, "outstanding", DispatchLine.objects.none)
             previous.setattr(seeding, "SEED_APPS", OLD_SEED_APPS)
             previous.setattr("core.management.commands.seed_demo.SUPERVISE_CYTOLOGY_ROLES", ())
+            previous.setattr("core.management.commands.seed_demo.RESCREEN_CYTOLOGY_ROLES", ())
             previous.setattr(case_seed, "accession_receipt", historical_accession)
             # Run the historical seed on the historical schema. Rollback leaves startup
             # registrations and the current histology-to-order links in memory.
