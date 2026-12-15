@@ -6,12 +6,13 @@ database clock and the operator's own account.
 """
 
 import uuid
+from contextlib import contextmanager
 from datetime import date
 from unicodedata import category, normalize
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import connection, transaction
+from django.db import IntegrityError, connection, transaction
 from django.db.models import F
 from django.utils import timezone
 from django.views.decorators.debug import sensitive_variables
@@ -63,6 +64,9 @@ def _begin(actor, case_id, token, action, batch_id=None):
     current = {u.pk: u for u in hold_actors([User(pk=pk) for pk in ids])}.get(actor.pk)
     if current is None:
         raise PermissionDenied
+    # The return triggers need the writer FOR SHARE NOWAIT. A separate
+    # original handler on a void keeps the ordinary account lock.
+    share_lock(User, [current.pk])
     require_accessioner(current)
     if action == ReturnAction.VOIDED:
         require_role(current, "supervisor")
@@ -181,6 +185,19 @@ def _date(returned_on, earliest, latest, time_zone=None):
     return zone.key
 
 
+@contextmanager
+def _return_date_errors():
+    # PostgreSQL can see a different day or lack the application's zone.
+    # Translate its named date refusal after the entire write has rolled back.
+    try:
+        yield
+    except IntegrityError as exc:
+        details = getattr(exc.__cause__, "diag", None)
+        if getattr(details, "constraint_name", None) != "consultations_return_date":
+            raise
+        raise ValidationError({"returned_on": DATE_ERROR}) from None
+
+
 def _append(user, case, batch, claim, action, details, zone, *, prior=None, reason=""):
     returned_on, carrier = details
     revision = ReturnRevision.objects.create(
@@ -213,6 +230,7 @@ def _append(user, case, batch, claim, action, details, zone, *, prior=None, reas
 
 
 @sensitive_variables()
+@_return_date_errors()
 @transaction.atomic
 def record(
     *, actor, case_id, token, line_ids, location_revision_id, confirmed, returned_on, carrier
@@ -307,6 +325,7 @@ def _restore(user, case, lines, reason):
 
 
 @sensitive_variables()
+@_return_date_errors()
 @transaction.atomic
 def _revise(actor, case_id, batch_id, token, reason, action, proposed=None):
     user, claim, subject = _begin(actor, case_id, token, action, batch_id)

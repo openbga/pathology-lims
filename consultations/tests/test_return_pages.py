@@ -1,6 +1,7 @@
 """The return pages show, review and revise exactly one consultation's physical receipts."""
 
 from datetime import timedelta
+from unittest.mock import patch
 
 import pytest
 from django.db import connection
@@ -11,8 +12,9 @@ from django.utils import timezone
 from cases.days import laboratory_date
 from cases.models import Case
 from cases.services import accession_case
+from consultations import return_selectors, return_views, returns
 from consultations.models import ReturnBatch, ReturnRevision
-from core.models import AccessKind, AccessRecord
+from core.models import AccessKind, AccessRecord, AuditEvent
 from custody.models import Action, CustodyEvent
 from custody.tests.helpers import edit
 from reports.tests.addenda import synthetic_pdf as synthetic_pdf
@@ -26,7 +28,7 @@ from requisitions.tests.helpers import decided, raised
 
 from .arrivals import MARKING, REFERENCE, item
 from .arrivals import consultation_args as consultation_args
-from .return_helpers import cancel, commit_checks
+from .return_helpers import cancel, commit_checks, submit
 from .return_helpers import mixed as mixed
 from .return_helpers import outside as outside
 
@@ -81,6 +83,67 @@ def assert_access(page, case, actor, kind=AccessKind.RECORD):
         object_id=str(case.pk),
         object_type="cases.case",
     ).exists()
+
+
+def test_database_date_refusal_keeps_the_reviewed_return(rf, mixed, outside, supervisor):
+    cancel(supervisor, mixed)
+    args = submit(supervisor, mixed, outside)
+    page = return_selectors.options(supervisor, mixed.pk)
+    tomorrow = args["returned_on"] + timedelta(days=1)
+    data = {
+        "selection_token": page.token,
+        "token": args["token"],
+        "line_ids": args["line_ids"],
+        "location_revision_id": args["location_revision_id"],
+        "confirmed": "on",
+        "returned_on": tomorrow.isoformat(),
+        "carrier": args["carrier"],
+    }
+    request = rf.post(url("review", mixed), data)
+    request.user = supervisor
+    # Only the application's clock has crossed midnight.
+    with patch("consultations.returns.timezone", wraps=timezone) as clock:
+        clock.now.return_value = timezone.now() + timedelta(days=1)
+        response = return_views.review(request, mixed.pk)
+    assert response.status_code == 200
+    html = response.content.decode()
+    for value in (
+        returns.DATE_ERROR,
+        data["token"],
+        data["selection_token"],
+        data["carrier"],
+        data["returned_on"],
+    ):
+        assert value in html
+    assert not ReturnBatch.objects.exists() and not ReturnRevision.objects.exists()
+    assert not CustodyEvent.objects.filter(action=Action.SENT).exists()
+    assert not AuditEvent.objects.filter(action="consultation.returned").exists()
+    assert return_selectors.options(supervisor, mixed.pk).owed == page.owed
+    assert returns.record(**args).lines.count() == len(page.owed)
+    commit_checks()
+
+
+def test_database_date_refusal_keeps_the_correction_form(rf, mixed, outside, supervisor):
+    cancel(supervisor, mixed)
+    returns.record(**submit(supervisor, mixed, outside))
+    [batch] = return_selectors.options(supervisor, mixed.pk).batches
+    data = {
+        "token": batch.correct_token,
+        "returned_on": (batch.current.returned_on + timedelta(days=1)).isoformat(),
+        "carrier": "Revised example courier",
+        "reason": "Correct the entry from the original receipt.",
+    }
+    request = rf.post(url("correct", mixed, batch), data)
+    request.user = supervisor
+    with patch("consultations.returns.timezone", wraps=timezone) as clock:
+        clock.localtime.side_effect = lambda moment, zone: (
+            timezone.localtime(moment, zone) + timedelta(days=1)
+        )
+        response = return_views.change(request, mixed.pk, batch.pk)
+    assert response.status_code == 200
+    html = response.content.decode()
+    assert returns.DATE_ERROR in html and all(value in html for value in data.values())
+    assert ReturnRevision.objects.get().pk == batch.current.pk
 
 
 def test_partial_and_complete_returns_on_rejected_and_cancelled_case(

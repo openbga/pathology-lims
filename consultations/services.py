@@ -2,6 +2,8 @@
 
 Original receipt is part of cases.services.accession_receipt. Corrections use
 the same actor, directory and case lock order, and check the exact version seen.
+Both correction triggers need the writer FOR SHARE NOWAIT, so take that lock
+before any directory or case row.
 """
 
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -9,6 +11,7 @@ from django.db import transaction
 from django.views.decorators.debug import sensitive_variables
 
 from accounts.acting import holding
+from accounts.models import User
 from cases import corrections
 from cases.models import Case
 from cases.selectors import case_records
@@ -52,6 +55,7 @@ def correct_source(*, actor, case_id, shown, reason, reference, diagnosis, party
     reference = intake.outside_number(reference)
     diagnosis = intake.diagnosis_text(diagnosis)
     with holding(actor) as current:
+        share_lock(User, [actor.pk])
         require_corrector(current)
         prior = selectors.latest_source(current, case_id)
         if prior is None:
@@ -90,6 +94,7 @@ def correct_receipt(
         dict(designation=designation, marking=marking, unmarked=unmarked, description=description)
     )
     with holding(actor) as current:
+        share_lock(User, [actor.pk])
         require_corrector(current, receipt=True)
         lock_case_parts(actor=current, case_id=case_id)
         selectors.check_correction(current, shown, case_id, line_id)

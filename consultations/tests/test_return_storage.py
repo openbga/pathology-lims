@@ -263,6 +263,56 @@ def test_batch_and_custody_audit_are_all_or_nothing(mixed, supervisor, outside):
     assert not CustodyEvent.objects.filter(action=Action.CORRECTED).exists()
 
 
+def test_database_zone_refusal_is_a_date_error_only(mixed, supervisor, outside):
+    cancel(supervisor, mixed)
+    args = submit(supervisor, mixed, outside)
+    # A zone accepted by the application can be unknown to PostgreSQL.
+    with (
+        patch("consultations.returns._date", return_value="Missing/Example"),
+        pytest.raises(ValidationError) as refused,
+    ):
+        returns.record(**args)
+    assert refused.value.message_dict == {"returned_on": [returns.DATE_ERROR]}
+    with (
+        patch.object(ReturnRevision.objects, "create", side_effect=IntegrityError("unrelated")),
+        pytest.raises(IntegrityError, match="unrelated"),
+    ):
+        returns.record(**args)
+    assert not ReturnBatch.objects.exists()
+    assert not CustodyEvent.objects.filter(action=Action.SENT).exists()
+
+
+def test_database_date_refusal_preserves_the_original_return(mixed, supervisor, outside):
+    cancel(supervisor, mixed)
+    saved = returns.record(**submit(supervisor, mixed, outside))
+    [row] = selectors.options(supervisor, mixed.pk).batches
+    change = dict(
+        actor=supervisor,
+        case_id=mixed.pk,
+        batch_id=row.pk,
+        token=row.correct_token,
+        carrier="Corrected carrier",
+        reason="Correct the entry.",
+        returned_on=row.current.returned_on,
+    )
+    # Corrections use the original recording day in the original zone. Simulate
+    # Python resolving that day one day later than PostgreSQL.
+    later = row.current.returned_on + timedelta(days=1)
+    with patch("consultations.returns.timezone", wraps=timezone) as clock:
+        clock.localtime.side_effect = lambda moment, zone: (
+            timezone.localtime(moment, zone) + timedelta(days=1)
+        )
+        with pytest.raises(ValidationError) as refused:
+            returns.correct(**(change | {"returned_on": later}))
+    assert refused.value.message_dict == {"returned_on": [returns.DATE_ERROR]}
+    assert saved.revisions.get().pk == row.current.pk
+    assert not AuditEvent.objects.filter(action="consultation.return_corrected").exists()
+    assert not selectors.owed(supervisor, mixed.pk).exists()
+    assert returns.correct(**change).sequence == 2
+    assert CustodyEvent.objects.filter(action=Action.SENT).count() == 3
+    commit_checks()
+
+
 def test_revisions_are_immutable_and_void_is_final(mixed, supervisor, outside):
     cancel(supervisor, mixed)
     saved = returns.record(**submit(supervisor, mixed, outside))

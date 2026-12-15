@@ -676,6 +676,9 @@ def accession_receipt(
     current = readings.get(actor.pk)
     if current is None:
         raise PermissionDenied("Your role does not permit this action.")
+    if outside:
+        # The consultation source trigger needs the writer FOR SHARE NOWAIT.
+        share_lock(User, [current.pk])
     require_accessioner(current)
     errors = {}
     receiver = readings.get(receiver_id)
