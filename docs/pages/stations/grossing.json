@@ -56,7 +56,7 @@
       "items": [
         {
           "label": "Case number",
-          "description": "Pathologists, pathologists' assistants, laboratory supervisors and administrators can use this station on an open case. The number links to the case. Demonstration record identifies synthetic work. Cancelled and signed-out cases take no new checks."
+          "description": "Pathologists, pathologists' assistants, laboratory supervisors and administrators can use this station on an open case. The number links to the case. Demonstration record identifies synthetic work. Cancelled and signed-out cases take no new checks. Cases on the gynecologic cytology workflow use the case’s Slides page for new slide records and the Staining and Assembly stations for eligible slides."
         },
         {
           "label": "Grossing page",
@@ -162,6 +162,7 @@
     "histology/permissions.py",
     "cases/closing.py",
     "custody/station.py",
-    "custody/evidence.py"
+    "custody/evidence.py",
+    "histology/tests/test_gynecology_slide_pages.py"
   ]
 }

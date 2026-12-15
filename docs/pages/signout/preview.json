@@ -48,6 +48,12 @@
       ]
     },
     {
+      "title": "Availability",
+      "items": [
+        {"label": "Preview the report", "description": "Unavailable on the gynecologic cytology workflow. Earlier gynecologic cases keep the preview on their original review workflow."}
+      ]
+    },
+    {
       "title": "Diagnosis",
       "items": [
         {"label": "Sections", "description": "One section per diagnosis, headed by the part letters and each part's source: its site, its side where the requisition gives one, and its procedure, in part order. A diagnosis covering several parts appears once. Only remaining parts appear in the Diagnosis panel."},
@@ -81,6 +87,7 @@
     "signout/templates/signout/_marker_results.html",
     "signout/marker_selectors.py",
     "reports/templates/reports/sign.html",
-    "reports/tests/test_staff_signing_call_log.py"
+    "reports/tests/test_staff_signing_call_log.py",
+    "reports/tests/test_gynecology_gates.py"
   ]
 }

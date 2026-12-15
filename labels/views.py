@@ -162,9 +162,14 @@ def _pdf_response(data, number, kind):
 
 def _print_context(facts, options, kind, form, tokens, problem, *, bench, manager, menu):
     pk = facts.pk
-    from_microtomy = bench == "microtomy"
-    bench_name = "Microtomy" if from_microtomy else "Grossing"
-    bench_url = reverse("histology:slides" if from_microtomy else "histology:case", args=[pk])
+    if bench == "cases":
+        section_name, section_route = "Cases", "cases:list"
+    elif bench == "microtomy":
+        section_name, section_route = "Microtomy", "histology:microtomy"
+    else:
+        section_name, section_route = "Grossing", "histology:queue"
+    from_slides = bench != "grossing"
+    bench_url = reverse("histology:slides" if from_slides else "histology:case", args=[pk])
     url = _print_url(pk, kind)
     layout = options.layout if options else None
     return {
@@ -174,7 +179,7 @@ def _print_context(facts, options, kind, form, tokens, problem, *, bench, manage
         "kind": kind,
         "nav_item": bench,
         "crumbs": [
-            (bench_name, reverse("histology:microtomy" if from_microtomy else "histology:queue")),
+            (section_name, reverse(section_route)),
             (facts.number, bench_url),
             (f"{kind.label} labels", None),
         ],
@@ -187,7 +192,7 @@ def _print_context(facts, options, kind, form, tokens, problem, *, bench, manage
             for choice in LabelKind
         ],
         "bench_url": bench_url,
-        "bench_page": "Slides page" if from_microtomy else "Grossing page",
+        "bench_page": "Slides page" if from_slides else "Grossing page",
         "refresh_url": url,
         "post_url": f"{url}?{urlencode({'next': url})}" if layout and layout.include_name else url,
         "layout_url": _layout_url(kind) if manager else "",
@@ -237,11 +242,12 @@ def print_page(request, pk, kind):
 
     with one_reading():
         reader, facts, options = _print_reading(request, pk, kind)
-        bench = (
-            "microtomy"
-            if can_cut(reader) and (kind == LabelKind.SLIDE or not can_gross(reader))
-            else "grossing"
-        )
+        if facts.gynecology_workflow:
+            bench = "cases"
+        elif can_cut(reader) and (kind == LabelKind.SLIDE or not can_gross(reader)):
+            bench = "microtomy"
+        else:
+            bench = "grossing"
         manager = can_manage(reader)
         menu = menu_reading(request, reader)
     problem = ""

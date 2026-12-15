@@ -101,7 +101,7 @@
       "title": "Who and when",
       "items": [
         {"label": "Who drafts", "description": "Only the current assignee with the Pathologist role can draft. On the non-gynecologic cytology workflow they must also hold Can sign out cases. An Administrator, Laboratory supervisor or Cytotechnologist role alone gives no drafting authority."},
-        {"label": "Pathologists who will not sign", "description": "On other workflows an assigned pathologist without Can sign out cases can still draft. The case can then be reassigned for sign-out."},
+        {"label": "Pathologists who will not sign", "description": "On other workflows an assigned pathologist without Can sign out cases can still draft. The case can then be reassigned for sign-out. Cases on the gynecologic cytology workflow have no diagnosis editor. Cases accessioned earlier keep their original route."},
         {"label": "Review the current preparations", "description": "On the cytology workflow, changes to the case, assignment, drafts, part details, requisition decisions, material, send-backs or screening can stop a save, even after a change is reversed. Compare your draft with the refreshed details before saving again. Losing Can sign out cases also stops a save."},
         {"label": "Open cases only", "description": "Drafting stops once the case is past review or cancelled: the case is no longer drafted here. A cancelled case's pages here answer as missing; its own case page keeps it."},
         {"label": "Revisions", "description": "Each save is numbered and kept. A draft is changed against the revision the page showed; a later save refuses yours instead of overwriting it. A removed draft cannot be changed. The database refuses any other write that would leave a draft and its revisions or parts disagreeing."},
@@ -165,6 +165,7 @@
     "snippets/selectors.py",
     "snippets/templates/snippets/_editor_field.html",
     "static/js/text-snippets.js",
-    "signout/tests/test_previous_cases.py"
+    "signout/tests/test_previous_cases.py",
+    "reports/tests/test_gynecology_gates.py"
   ]
 }

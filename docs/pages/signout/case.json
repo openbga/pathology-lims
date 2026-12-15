@@ -87,7 +87,7 @@
         },
         {
           "label": "Slides",
-          "description": "Opens the case's Slides page. On the non-gynecologic cytology workflow this is available from accession. Other cases need to have passed the Accessioned stage."
+          "description": "Opens the case's Slides page. On either cytology workflow this is available from accession. Cases on the original workflow need to have passed the Accessioned stage."
         },
         {
           "label": "Missing buttons",
@@ -193,12 +193,20 @@
         },
         {
           "label": "Not ready to sign out",
-          "description": "Shown to a pathologist on an open case that is not signed out, naming each reason a sign-out would be refused now: the case is not Ready for review, a part has no diagnosis, it is assigned to someone else or to nobody, or you lack Can sign out cases. Other roles never see it."
+          "description": "For gynecologic cytology the notice says diagnosis and sign-out are unavailable, even with an assignment. For other open cases the notice tells pathologists what still prevents sign-out, such as the stage, diagnosis coverage, assignment or signing permission."
         },
         {
           "label": "Signed out",
           "description": "Shown once the case is signed out. Names the original signer, signing time and report, with a link to that version. The signing time is the laboratory's time and offset then, as printed in its PDF."
         }
+      ]
+    },
+    {
+      "title": "Gynecologic cytology",
+      "items": [
+        {"label": "Assignment", "description": "You can still assign, reassign or take an open case if your role and the current assignment allow it. The case appears under Still in histology, including after the slides are checked."},
+        {"label": "Slides", "description": "Open slide work or return to Case for Gynecologic history and any corrections."},
+        {"label": "Diagnosis, Preview the report and Sign out", "description": "These actions are unavailable for cases accessioned into the gynecologic cytology workflow. Diagnosis and Draft history are hidden. Earlier gynecologic cases can still use the original review and release workflow."}
       ]
     },
     {
@@ -359,7 +367,7 @@
         },
         {
           "label": "Gross description",
-          "description": "Submitted shows how the part was submitted once grossed. An empty gross description is omitted for rejected parts and on the non-gynecologic cytology workflow, where grossing is optional. Other parts show when grossing is still pending."
+          "description": "Submitted shows how the part was submitted once grossed. An empty gross description is omitted for rejected parts and on both cytology workflows, where grossing is optional for non-gynecologic cytology and unavailable for gynecologic cytology. Other parts show when grossing is still pending."
         },
         {
           "label": "Blocks",
@@ -464,6 +472,7 @@
     "signout/marker_selectors.py",
     "signout/templates/signout/_marker_results.html",
     "signout/templates/signout/_marker_history.html",
-    "signout/tests/test_marker_pages.py"
+    "signout/tests/test_marker_pages.py",
+    "reports/tests/test_gynecology_gates.py"
   ]
 }

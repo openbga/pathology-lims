@@ -1,0 +1,80 @@
+{
+  "id": "cytology-gynecology-history",
+  "routes": ["cytology:gynecology-history"],
+  "title": "Record gynecologic history",
+  "purpose": "Record the supplied requisition answers and part preparations for a case on the gynecologic cytology workflow or correct an earlier entry.",
+  "summary": "Record the supplied gynecologic history and each part's preparation. Laboratory supervisors, Accessioning and client services staff and Administrators can record or correct an entry.",
+  "tasks": [
+    {"title": "Record the first entry", "steps": [
+      "In [[Gynecologic history]], enter the answers as supplied and leave unanswered fields blank.",
+      "Choose a preparation for each remaining part under [[Specimen sources and preparations]].",
+      "Select [[Save history]] to return to the case."
+    ]},
+    {"title": "Correct the current entry", "steps": [
+      "Review the current answers and preparations, then make the correction.",
+      "Enter the [[Reason for the correction]].",
+      "Select [[Save correction]]. Open [[Earlier gynecologic history]] on the case to see what the correction replaced."
+    ]},
+    {"title": "Add another requisition answer", "steps": [
+      "Use the available row or select [[Add history field]] for another.",
+      "Enter the requisition's label in [[History label]] and the supplied answer in [[History answer]]."
+    ]},
+    {"title": "Remove an additional answer", "steps": [
+      "Check [[Remove]] on the row you want to leave out.",
+      "Enter the [[Reason for the correction]] and select [[Save correction]]."
+    ]}
+  ],
+  "good_to_know": [
+    "Leave the patient's name and identifiers out of answers, labels and correction reasons.",
+    "[[Requested adjunct tests]] records the text supplied on the requisition. It creates no test order.",
+    "Fix a missing or incorrect specimen source on the case using the part's correction action, such as [[Correct part A]].",
+    "A rejected part or a part with any recorded slides keeps its preparation. You can still correct the history answers on an open case.",
+    "A requisition hold still allows a history entry. A closed case keeps its history for review and accepts no edits."
+  ],
+  "sections": [
+    {"title": "Case and actions", "items": [
+      {"label": "Case number and status", "description": "The breadcrumb opens the staff case record. The header shows its current status and identifies demonstration cases."},
+      {"label": "Record gynecologic history", "description": "Opens a blank entry when no history exists. The editor is available on open cases on the gynecologic cytology workflow to Laboratory supervisors, Accessioning and client services staff and Administrators. Opening it records access to the case."},
+      {"label": "Correct gynecologic history", "description": "Starts with the latest answers and preparations. Saving a correction requires at least one changed answer or editable preparation and a reason. Earlier entries remain on the staff case page with their attribution."},
+      {"label": "Cancel", "description": "Returns to the staff case page without saving this entry."}
+    ]},
+    {"title": "Gynecologic history", "paragraphs": [
+      "Enter answers as supplied, with up to 2,000 characters per answer. A blank appears as Unanswered on the case. Preserve a supplied negative as written."
+    ], "items": [
+      {"label": "Last menstrual period", "description": "Enter the supplied wording as text, including any date or uncertainty as supplied."},
+      {"label": "Prior abnormal reports", "description": "The requisition's answer about any earlier abnormal reports."},
+      {"label": "Prior treatment", "description": "The requisition's answer about earlier treatment."},
+      {"label": "Prior biopsy", "description": "The requisition's answer about any prior biopsy."},
+      {"label": "Requested adjunct tests", "description": "Transcribe the supplied request as administrative text. No order is created."},
+      {"label": "History label", "description": "A label of up to 120 characters for another requisition field. Required on a row you keep if it has an answer. If the label is missing on a row you keep, the form asks you to check the history fields and marks the label field."},
+      {"label": "History answer", "description": "Up to 2,000 characters. A label alone records an unanswered field. Clear both values to remove the row from the new entry."},
+      {"label": "Add history field", "description": "Opens another Other history row without saving the entry. Up to 50 rows are available. The same button works with scripting off."},
+      {"label": "Remove", "description": "Check this box on an Other history row to leave it out when you save. Uncheck it to keep the row. Earlier entries retain their answers. The checkbox works with scripting off."}
+    ]},
+    {"title": "Specimen sources and preparations", "items": [
+      {"label": "Part", "description": "Listed by part letter. Rejected marks material recorded as rejected."},
+      {"label": "Source (part site)", "description": "Read-only. It reflects the case's current part site. If a remaining part has no source, correct the part before reopening this form."},
+      {"label": "Preparation for part A", "description": "Each editable part has a field named for its letter. Choose Conventional or Liquid-based for each remaining part with no slides. On a correction, the recorded choice is selected initially. Rejected parts and parts with any recorded slides show the existing preparation as read-only. Not recorded marks an absent source or preparation."}
+    ]},
+    {"title": "Saving and errors", "items": [
+      {"label": "Save history", "description": "Saves the first entry with the signed-in recorder and the time of entry, then returns to the case."},
+      {"label": "Reason for the correction", "description": "Required for a correction, up to 1,000 characters. It stays with the correction in Gynecologic history."},
+      {"label": "Save correction", "description": "Adds the corrected entry without changing earlier entries and returns to the case."},
+      {"label": "Action unavailable", "description": "A closed case or a remaining part with no source blocks the form. A change to the case or its history, or an incomplete submission, clears the form and shows this notice. Select Return to the case, review the current history and reopen the editor."},
+      {"label": "Validation", "description": "Ordinary validation errors leave your entries in the open form. If the server clock is behind an earlier entry, wait until it catches up before saving again. The browser's kept typing does not save the history or correction reason."}
+    ]}
+  ],
+  "sources": [
+    "cases/permissions.py",
+    "cytology/urls.py",
+    "cytology/gynecology_views.py",
+    "cytology/gynecology_forms.py",
+    "cytology/gynecology_models.py",
+    "cytology/gynecology.py",
+    "cytology/templates/cytology/gynecology_history_form.html",
+    "cytology/templates/cytology/_gynecology_history_row.html",
+    "cytology/templates/cytology/_gynecology_case_panel.html",
+    "cytology/templates/cytology/_gynecology_answers.html",
+    "cytology/tests/test_gynecology_pages.py"
+  ]
+}

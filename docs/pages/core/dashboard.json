@@ -107,7 +107,7 @@
         },
         {
           "label": "My cases in histology",
-          "description": "Pathologists. Counts cases assigned to you that are not ready for review yet (Accessioned, At grossing or In histology). The oldest is by when the case was received. Shows how many are ahead of the default priority. Opens your Worklist with Stage set to Still in histology."
+          "description": "Pathologists. Counts cases assigned to you that are not ready for review yet (Accessioned, At grossing or In histology). The oldest is by when the case was received. Shows how many are ahead of the default priority. Opens your Worklist with Stage set to Still in histology. Assigned gynecologic cytology cases on the new workflow appear here while open."
         },
         {
           "label": "My cases waiting for further work",
@@ -123,11 +123,11 @@
         },
         {
           "label": "Cases to gross",
-          "description": "Counts cases with a remaining part that needs grossing. Cases on the non-gynecologic cytology workflow do not require grossing. Older cases that follow the original workflow can still appear. Seen by Pathologists' assistants and Pathologists. The oldest is by when the case was received. Opens the Grossing queue."
+          "description": "Counts cases with a remaining part that needs grossing. New cases on either cytology workflow are excluded. Older cytology cases that follow the original workflow can still appear. Seen by Pathologists' assistants and Pathologists. The oldest is by when the case was received. Opens the Grossing queue."
         },
         {
           "label": "Non-gynecologic cases to screen",
-          "description": "On the Cytotechnologist page, counts open non-gynecologic cytology cases with an active preparation that needs screening, including blocked preparations. Each case counts once. The oldest is by when the case was received. Opens Screening. The ahead count opens the same list filtered to cases before the laboratory's default priority. Demonstration cases are included and marked."
+          "description": "On the Cytotechnologist page, counts open non-gynecologic cytology cases with an active preparation that needs screening, including blocked preparations. Each case counts once. The oldest is by when the case was received. Opens Screening. The ahead count opens the same list filtered to cases before the laboratory's default priority. Demonstration cases are included and marked. The gynecologic cytology workflow has no screening queue."
         },
         {
           "label": "Blocks to cut",
@@ -180,7 +180,7 @@
       "items": [
         {
           "label": "Specimens in fixative too long",
-          "description": "Counts cases with a part still to gross that was placed in fixative longer ago than the laboratory's longest time in fixative before grossing. Cases on the non-gynecologic cytology workflow are excluded, while older cases on the original workflow can still appear. The figure uses recorded placement times only. Seen by Pathologists' assistants and Pathologists. The oldest is by the earliest time placed in fixative. Opens the Grossing queue with Time in fixative set to In fixative longer than the limit. The figure appears when an administrator sets Longest time in fixative before grossing on the laboratory profile. Until then, Queue definitions explains why the figure is absent."
+          "description": "Counts cases with a part still to gross that was placed in fixative longer ago than the laboratory's longest time in fixative before grossing. Cases on either cytology workflow are excluded. Older cases on the original workflow can still appear. The figure uses recorded placement times only. Seen by Pathologists' assistants and Pathologists. The oldest is by the earliest time placed in fixative. Opens the Grossing queue with Time in fixative set to In fixative longer than the limit. The figure appears when an administrator sets Longest time in fixative before grossing on the laboratory profile. Until then, Queue definitions explains why the figure is absent."
         },
         {
           "label": "Cases with slides to cut again",
@@ -340,6 +340,8 @@
     "reports/delivery_queue.py",
     "reports/delivery_selectors.py",
     "further_work/dashboard.py",
-    "further_work/queues.py"
+    "further_work/queues.py",
+    "histology/status.py",
+    "reports/tests/test_gynecology_gates.py"
   ]
 }

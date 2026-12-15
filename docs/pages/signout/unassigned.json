@@ -72,7 +72,7 @@
         },
         {
           "label": "Stage",
-          "description": "Any worklist stage is the default. Choose Ready for review, Further work for cases with open further-work orders, or Still in histology for stages before review."
+          "description": "Any worklist stage is the default. Choose Ready for review, Further work for cases with open further-work orders, or Still in histology for stages before review. Open cases on the gynecologic cytology workflow appear under Still in histology, according to assignment. Diagnosis and sign-out are unavailable for this workflow."
         },
         {
           "label": "Case type",
@@ -191,6 +191,8 @@
     "signout/templates/signout/unassigned.html",
     "signout/templates/signout/_row_cells.html",
     "signout/templates/signout/_head_cells.html",
-    "core/templatetags/navigation.py"
+    "core/templatetags/navigation.py",
+    "histology/status.py",
+    "reports/tests/test_gynecology_gates.py"
   ]
 }

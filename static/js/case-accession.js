@@ -18,14 +18,17 @@
   function showGynecology() {
     if (!historySections.length) return;
     const gynecologic = Boolean(caseType.value) && gynecologicTypes.includes(caseType.value);
+    const removalSelector = "[data-other-history-row] input[type=checkbox]:checked";
+    const hasRemovals = form.querySelector(removalSelector);
     const hasAnswers = historySections.some(section =>
-      Array.from(section.querySelectorAll("textarea, input[type=text], select")).some(
-        control => control.value.trim()
+      Array.from(section.querySelectorAll("textarea, input[type=text], select")).some(control =>
+        control.value.trim() &&
+        !control.closest("[data-other-history-row]")?.querySelector("input[type=checkbox]:checked")
       )
     );
     const hasErrors = historySections.some(section => section.querySelector("[aria-invalid=true]"));
     for (const section of historySections) {
-      section.hidden = !gynecologic && !hasAnswers && !hasErrors;
+      section.hidden = !gynecologic && !hasAnswers && !hasErrors && !hasRemovals;
     }
     conflict.hidden = gynecologic || !caseType.value || !hasAnswers;
   }

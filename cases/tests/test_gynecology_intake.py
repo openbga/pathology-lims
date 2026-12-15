@@ -239,6 +239,70 @@ def test_accession_form_redraws_history_and_requires_each_active_preparation(
     assert b"Example context as written" not in listed.content
 
 
+def test_accession_summarizes_an_invalid_history_row_by_itself(
+    client,
+    accessioner,
+    clinic,
+    gyn,
+    data,  # noqa: F811
+):
+    client.force_login(accessioner)
+    url = reverse("cases:new", query={"client": clinic.pk})
+    posted = {
+        **data,
+        "case_type": gyn.pk,
+        "part-0-preparation": "liquid_based",
+        "biopsy": "Example biopsy answer",
+        "other-history-TOTAL_FORMS": "1",
+        "other-history-INITIAL_FORMS": "0",
+        "other-history-0-label": "",
+        "other-history-0-value": "Synthetic answer without a label",
+    }
+
+    invalid = client.post(url, posted)
+
+    assert invalid.status_code == 200
+    assert invalid.context["formset"].is_valid()
+    assert not invalid.context["form"].errors.as_data().keys() - {"__all__"}
+    assert b"Check the history fields below." in invalid.content
+    assert b'role="alert"' in invalid.content
+    row = invalid.context["other_history"].forms[0]
+    assert row.errors["label"] == ["Give the history field a label."]
+    assert row.fields["label"].widget.attrs["autofocus"]
+    assert row["value"].value() == posted["other-history-0-value"]
+    assert invalid.context["form"]["biopsy"].value() == posted["biopsy"]
+    assert invalid.context["formset"].forms[0]["preparation"].value() == "liquid_based"
+    assert not Case.objects.exists()
+
+
+def test_accession_can_omit_a_selected_history_row_at_capacity(
+    client,
+    accessioner,
+    clinic,
+    gyn,
+    data,  # noqa: F811
+):
+    client.force_login(accessioner)
+    url = reverse("cases:new", query={"client": clinic.pk})
+    posted = {
+        **data,
+        "case_type": gyn.pk,
+        "part-0-preparation": "liquid_based",
+        "other-history-TOTAL_FORMS": "50",
+        "other-history-INITIAL_FORMS": "0",
+        **{f"other-history-{index}-label": f"Example field {index}" for index in range(50)},
+        **{f"other-history-{index}-value": f"Example answer {index}" for index in range(50)},
+        "other-history-49-label": "",
+        "other-history-49-DELETE": "on",
+    }
+    assert client.post(url, posted).status_code == 302
+    entry = GynecologyHistory.objects.get()
+    assert entry.other_history == [
+        {"label": f"Example field {index}", "value": f"Example answer {index}"}
+        for index in range(49)
+    ]
+
+
 def test_accession_and_correction_count_stored_line_endings(
     client,
     accessioner,

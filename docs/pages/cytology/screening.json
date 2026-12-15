@@ -32,7 +32,7 @@
   "good_to_know": [
     "A case appears once even if it has several direct preparations, cell blocks or slides.",
     "A case stays in the queue while an active preparation needs screening, even if checks or other work are still pending. Open the case to see what is blocking it.",
-    "Cases accessioned before the non-gynecologic cytology workflow began keep their original workflow.",
+    "Gynecologic cytology uses the case’s Gynecologic history and Slides. This queue is for non-gynecologic cases only. Earlier non-gynecologic cases keep their original workflow.",
     "The queue updates whenever you open or reload it. A voided screening or a change to material or record details can bring a case back."
   ],
   "sections": [
@@ -112,6 +112,8 @@
     "core/grids.py",
     "core/preferences.py",
     "templates/includes/grid_toolbar.html",
-    "templates/includes/list_results.html"
+    "templates/includes/list_results.html",
+    "cytology/gynecology.py",
+    "reports/tests/test_gynecology_gates.py"
   ]
 }

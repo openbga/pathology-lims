@@ -26,7 +26,7 @@
     ]},
     {"title": "Part", "items": [
       {"label": "Container label", "description": "Shown only to staff who hold Can view patient information, because a label can identify a patient. Opening the page with a recorded label is a reveal recorded with your name, and the laboratory may ask Confirm it is you first. The label is cleared from the page when you leave it. Staff without the permission do not see the field, and the label stays as it is."},
-      {"label": "Site", "description": "Where on the patient the specimen came from, as written on the container."},
+      {"label": "Site", "description": "Where on the patient the specimen came from, as written on the container. On the gynecologic cytology workflow, the part’s site supplies Source (part site) in history and on the Slides page. To correct Preparation, open Gynecologic history from the case."},
       {"label": "Laterality", "description": "Not given, or the side recorded."},
       {"label": "Procedure", "description": "A newly chosen procedure must be offered now; the current one stays selectable if retired."},
       {"label": "Fixative", "description": "A newly chosen fixative must be offered now; the current one stays selectable if retired."},
@@ -42,5 +42,5 @@
       {"label": "Case history", "description": "A correction appears as Part corrected: part A, with who, when, the reason and each changed field before and after. A changed container label is said to have changed, without its value; the label it replaced is kept apart from the history."}
     ]}
   ],
-  "sources": ["cases/urls.py", "cases/views.py", "cases/forms.py", "cases/corrections.py", "cases/permissions.py", "cases/templates/cases/part_correct.html"]
+  "sources": ["cases/urls.py", "cases/views.py", "cases/forms.py", "cases/corrections.py", "cases/permissions.py", "cases/templates/cases/part_correct.html", "cytology/templates/cytology/_gynecology_case_panel.html", "histology/templates/histology/_gynecology_part_slides.html"]
 }

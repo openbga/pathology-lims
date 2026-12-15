@@ -490,6 +490,10 @@ See [Recover production](#recover-production).
    Try the [intake and first slide](workflows.md#try-gynecologic-intake-in-the-demonstration)
    in an isolated fresh demonstration.
 
+The application accepts up to 7,500 request fields to fit all 702 parts, up to 50 additional
+history rows, and the intake controls. Keep this capacity when overriding Django settings.
+The existing request-body and file-upload limits still apply.
+
 | Migration | What it adds | When reversal is refused |
 | --- | --- | --- |
 | `cytology.0004_gynecology` | Accession-time routing after `cytology.0003_screening` | A case uses the new route, even without history or material |

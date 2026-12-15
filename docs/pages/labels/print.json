@@ -3,7 +3,7 @@
   "routes": ["labels:print"],
   "title": "Print labels",
   "purpose": "Open a label PDF for one case and review earlier issues and reprints.",
-  "summary": "From Grossing or Microtomy, choose labels for an open case and open one PDF at the laboratory's stock size. Each item has its own issue count.",
+  "summary": "From the bench, choose labels for an open case and open one PDF at the laboratory's stock size. Each item has its own issue count.",
   "tasks": [
     {"title": "Print labels", "steps": ["Choose [[Container labels]], [[Cassette labels]] or [[Slide labels]] and select the rows you want.", "Select [[Open label PDF]] or [[Open PDF with patient name]].", "In the print dialog choose actual size (100%).", "Return to the case's labels and select [[Refresh print counts]]."]},
     {"title": "Reprint a label", "steps": ["Check [[PDFs issued]] and select the item to reprint.", "Give a [[Reprint reason]] and open the PDF.", "Review the entry in [[Print history]]."]},
@@ -18,7 +18,7 @@
   ],
   "sections": [
     {"title": "Header and label type", "items": [
-      {"label": "Grossing page / Slides page", "description": "Return to the case at the bench. Only staff who can gross or cut can open this label page."},
+      {"label": "Grossing page / Slides page", "description": "Return to the case at the bench. Only staff who can gross or cut can open this label page. From any label type for a case on the gynecologic cytology workflow, Slides page goes back to the case’s slides, and the Cases breadcrumb opens the case list."},
       {"label": "Label layout", "description": "Supervisors and administrators can open the layout for the selected label type."},
       {"label": "Refresh print counts", "description": "Load the latest layout, counts and selections available to print. Use it after returning from the PDF."},
       {"label": "Container labels, Cassette labels, Slide labels", "description": "Each option uses its own stock, barcode, patient name setting and history for this case."},

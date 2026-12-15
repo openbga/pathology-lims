@@ -262,8 +262,9 @@ CONTENT_SECURITY_POLICY = os.environ.get("CONTENT_SECURITY_POLICY", DEFAULT_CONT
 # Requests declaring a larger body are refused before any of it is read. The largest upload a
 # form accepts is 10 MiB; the rest is room for the other fields of a multipart form.
 MAX_REQUEST_BODY_BYTES = int(os.environ.get("MAX_REQUEST_BODY_BYTES", str(12 * 1024 * 1024)))
-# A two-letter accession can contain 702 parts with nine controls apiece, plus the requisition.
-DATA_UPLOAD_MAX_NUMBER_FIELDS = 7000
+# A two-letter accession can post 702 parts with ten controls apiece, 50 other history rows,
+# and the intake, formset management, and requisition retry controls.
+DATA_UPLOAD_MAX_NUMBER_FIELDS = 7500
 DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
 FILE_UPLOAD_MAX_MEMORY_SIZE = 1024 * 1024
 
