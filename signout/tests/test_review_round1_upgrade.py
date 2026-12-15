@@ -26,8 +26,8 @@ from catalog.models import CaseType, Fixative, Priority, Procedure, SexValue, St
 from clients.models import Client
 from core import demo, seeding
 from core.models import AccessKind, AccessRecord, AuditEvent, Lab
-from cytology import coverage
-from cytology.models import Screening, Workflow
+from cytology import coverage, gynecology
+from cytology.models import GynecologyWorkflow, Screening, Workflow
 from emergency import services as emergency
 from further_work import links
 from further_work.models import Order
@@ -106,6 +106,7 @@ def historical_case_stages(*excluded):
     tables = connection.introspection.table_names()
     assert not {stage_tables[code] for code in excluded}.intersection(tables)
     assert Screening._meta.db_table not in tables
+    assert GynecologyWorkflow._meta.db_table not in tables
     workflow_installed = Workflow._meta.db_table in tables
     assert not workflow_installed or not Workflow.objects.exists()
 
@@ -116,6 +117,7 @@ def historical_case_stages(*excluded):
 
     current = case_status.STAGES
     has_workflow = report_cytology.has_workflow
+    gyn_hooks = (gynecology.workflow, gynecology.is_gynecologic)
     for code in excluded:
         assert [stage.code for stage in current].count(code) == 1
     with (
@@ -123,6 +125,8 @@ def historical_case_stages(*excluded):
         patch.multiple(
             coverage, workflow=no_cytology, in_histology=no_cytology, ready_for_review=no_cytology
         ),
+        patch.object(gynecology, "workflow", no_cytology),
+        patch.object(gynecology, "is_gynecologic", return_value=False),
         # Draft saves also check the route directly. Keep that lookup when its table exists.
         nullcontext()
         if workflow_installed
@@ -132,6 +136,7 @@ def historical_case_stages(*excluded):
         yield
     assert case_status.STAGES is current
     assert report_cytology.has_workflow is has_workflow
+    assert (gynecology.workflow, gynecology.is_gynecologic) == gyn_hooks
 
 
 def setup():
