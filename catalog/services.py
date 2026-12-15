@@ -42,6 +42,8 @@ from .models import (
     CaseKind,
     CaseType,
     Fixative,
+    GynecologyChoice,
+    GynecologyChoiceRevision,
     MarkerChoice,
     MarkerChoiceRevision,
     MarkerPanel,
@@ -67,6 +69,7 @@ FIELDS = {
     Priority: ("name", "position", "is_default", "is_active"),
     SexValue: ("name", "position", "means_unknown", "is_active"),
     Stain: ("name", "kind", "needs_control", "note", *MARKER_FIELDS, "is_default", "is_active"),
+    GynecologyChoice: ("kind", "wording", "position", "is_active", "is_negative", "allow_release"),
     MarkerChoice: ("name", "position", "is_active"),
     MarkerPanel: ("name", "is_active"),
 }
@@ -80,6 +83,7 @@ STRIPPED = {
     Priority: ("name",),
     SexValue: ("name",),
     Stain: ("name", "note", *MARKER_FIELDS),
+    GynecologyChoice: ("wording",),
     MarkerChoice: ("name",),
     MarkerPanel: ("name",),
 }
@@ -117,6 +121,7 @@ NOUNS = {
     Priority: "priority",
     SexValue: "sex value",
     Stain: "stain",
+    GynecologyChoice: "gynecologic choice",
     MarkerChoice: "marker result",
     MarkerPanel: "marker panel",
 }
@@ -276,23 +281,34 @@ def _record_change(actor, obj, reason, *, before=None, members=None):
         after=after,
         reason=reason,
     )
-    if isinstance(obj, (MarkerChoice, MarkerPanel)):
+    if isinstance(obj, (GynecologyChoice, MarkerChoice, MarkerPanel)):
         # Use the audit's database time so history and the immutable selection agree exactly.
         fields = {
             "sequence": obj.revision,
             "code": obj.code,
-            "name": obj.name,
             "is_active": obj.is_active,
             "created_by": actor,
             "created_at": event.occurred_at,
             "reason": reason,
             "audit_event": event,
         }
-        if isinstance(obj, MarkerChoice):
-            MarkerChoiceRevision.objects.create(choice=obj, position=obj.position, **fields)
+        if isinstance(obj, GynecologyChoice):
+            GynecologyChoiceRevision.objects.create(
+                choice=obj,
+                kind=obj.kind,
+                wording=obj.wording,
+                position=obj.position,
+                is_negative=obj.is_negative,
+                allow_release=obj.allow_release,
+                **fields,
+            )
+        elif isinstance(obj, MarkerChoice):
+            MarkerChoiceRevision.objects.create(
+                choice=obj, name=obj.name, position=obj.position, **fields
+            )
         else:
             revision = MarkerPanelRevision.objects.create(
-                panel=obj, member_count=len(members), **fields
+                panel=obj, name=obj.name, member_count=len(members), **fields
             )
             MarkerPanelMember.objects.bulk_create(
                 MarkerPanelMember(panel_revision=revision, position=position, **member)
@@ -425,7 +441,7 @@ def _position(value):
     return value
 
 
-TEXT = ("code", "name", "kind", "prefix", "note", *MARKER_FIELDS)
+TEXT = ("code", "name", "wording", "kind", "prefix", "note", *MARKER_FIELDS)
 
 
 def _typed(model, data):
@@ -434,7 +450,14 @@ def _typed(model, data):
     for name in TEXT:
         if name in data:
             _text(name, data[name])
-    for name in ("is_active", "is_default", "means_unknown", "needs_control"):
+    for name in (
+        "is_active",
+        "is_default",
+        "means_unknown",
+        "needs_control",
+        "is_negative",
+        "allow_release",
+    ):
         if name in data:
             _flag(data[name], name)
     if "position" in data:
