@@ -246,13 +246,13 @@ def _histology(reader, originals, sealed, counts):
 def _names(authors):
     people = User.objects.filter(pk__in=authors).only("first_name", "last_name", "username")
     names = {person.pk: name_of(person) for person in people}
-    # Someone else's full name may already be "Name (username)". Expand
-    # that name too if the first pass introduced a collision.
-    while len(set(names.values())) < len(names):
-        duplicates = Counter(names.values())
-        for person in people:
-            if duplicates[names[person.pk]] > 1:
-                names[person.pk] += f" ({person.username})"
+    frequencies = Counter(names.values())
+    # "Name" sorts before "Name (username)". Reserve each expanded label
+    # before anyone whose full name would otherwise collide with it.
+    for person in sorted(people, key=name_of):
+        if frequencies[names[person.pk]] > 1:
+            names[person.pk] += f" ({person.username})"
+            frequencies[names[person.pk]] += 1
     return names
 
 
