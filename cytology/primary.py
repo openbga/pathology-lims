@@ -352,6 +352,22 @@ def _selections(action, interpretation_id, adequacies):
     return {str(part_id): revision for part_id, revision in adequacies.items()}
 
 
+def _corrected_interpretation(state, prior, interpretation_id, selected):
+    # A compatible catalog edit can change a revision key without changing
+    # the selection. An adequacy correction cannot promote an interpretation
+    # whose original revision did not allow direct release.
+    if interpretation_id != state.effective_interpretation_id:
+        return interpretation_id
+    parents = dict(
+        GynecologyChoiceRevision.objects.filter(
+            pk__in=(*prior.adequacies.values(), *selected.values())
+        ).values_list("pk", "choice_id")
+    )
+    if all(parents[key] == parents[selected[part]] for part, key in prior.adequacies.items()):
+        raise ValidationError("Change a selection before saving a correction.", code="unchanged")
+    return prior.interpretation_id
+
+
 @sensitive_variables()
 def _locked(actor, case_id, action, evidence):
     patient_id = hold_patient_key(actor, case_id)
@@ -439,12 +455,8 @@ def record_primary(
         raise ValidationError({"reason": "Give a reason for the new entry."})
     if not prior and reason:
         raise ValidationError({"reason": "A first screening has no reason for a change."})
-    if (
-        action == PrimaryAction.CORRECT
-        and interpretation_id == prior.interpretation_id
-        and selected == prior.adequacies
-    ):
-        raise ValidationError("Change a selection before saving a correction.", code="unchanged")
+    if action == PrimaryAction.CORRECT:
+        interpretation_id = _corrected_interpretation(state, prior, interpretation_id, selected)
     try:
         return _append(current, case, state, prior, action, interpretation_id, selected, reason)
     except IntegrityError as exc:

@@ -211,8 +211,8 @@ BEGIN
        OR (prior.id IS NOT NULL AND normalize(NEW.reason, NFKC) !~ '\S')
        OR (NEW.action = 'screen' AND live.covered AND NEW.recorded_by_id = prior.recorded_by_id)
        OR (NEW.action <> 'screen' AND (NOT live.covered OR NEW.recorded_by_id <> prior.recorded_by_id))
-       OR (NEW.action = 'correct' AND NEW.interpretation_id = prior.interpretation_id
-           AND NEW.adequacies = prior.adequacies) THEN
+       OR (NEW.action = 'correct' AND NEW.interpretation_id = live.effective_interpretation_id
+           AND NEW.interpretation_id <> prior.interpretation_id) THEN
         RAISE EXCEPTION 'Review the latest screening, its author and the reason for the change.'
             USING ERRCODE = 'check_violation', CONSTRAINT = TG_NAME;
     END IF;
@@ -223,6 +223,20 @@ BEGIN
                 USING ERRCODE = 'check_violation', CONSTRAINT = TG_NAME;
         END IF;
     ELSE
+        -- Correcting only an adequacy preserves the selected interpretation,
+        -- including its original release restriction. The effective revision
+        -- of the same parent still governs compatibility and chronology.
+        IF NEW.action = 'correct' AND NEW.interpretation_id = prior.interpretation_id THEN
+            IF NEW.adequacies = (
+                SELECT jsonb_object_agg(x.key, catalog_gynecology_effective(x.value::bigint))
+                FROM jsonb_each_text(prior.adequacies) x
+            ) THEN
+                RAISE EXCEPTION 'Change a selection before saving a correction.'
+                    USING ERRCODE = 'check_violation', CONSTRAINT = TG_NAME;
+            END IF;
+            selections := array_replace(selections, prior.interpretation_id,
+                                        live.effective_interpretation_id);
+        END IF;
         IF NOT EXISTS (SELECT FROM catalog_gynecologychoicerevision
                        WHERE id = NEW.interpretation_id AND kind = 'interpretation')
            OR EXISTS (SELECT FROM unnest(selections) id

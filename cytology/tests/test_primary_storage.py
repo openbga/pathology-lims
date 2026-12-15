@@ -300,3 +300,37 @@ def test_upgrade_retains_prior_case_and_cannot_discard_new_screening(
         assert GynecologyScreen.objects.get() == saved and saved.slides.count() == 2
     finally:
         MigrationExecutor(connection).migrate(heads)
+
+
+def test_adequacy_correction_keeps_the_original_restriction_even_after_expansion(
+    marked, screener, supervisor
+):
+    from .primary_helpers import grant
+
+    grant(supervisor, screener)
+    original, description = choices(supervisor, allow_release=False)
+    first = screen(screener, marked, original, description)
+    expanded = revise(supervisor, original, allow_release=True)
+    reordered = revise(supervisor, description, position=1)
+    _, different = choices(supervisor, suffix="DIFFERENT")
+    correction = {"action": "correct", "reason": "Description corrected."}
+    with pytest.raises(ValidationError) as error:
+        screen(screener, marked, expanded, reordered, **correction)
+    assert error.value.code == "unchanged"
+    proposed = (
+        fields(screener, marked, (expanded, reordered))
+        | correction
+        | {"previous_id": first.pk, "number": 2}
+    )
+    refused(proposed)
+    refused(proposed, interpretation_id=original.pk)
+    refused(proposed, adequacies={key: different.pk for key in first.adequacies})
+    second = screen(screener, marked, expanded, different, **correction)
+    assert second.interpretation_id == first.interpretation_id
+    assert second.adequacies == {key: different.pk for key in first.adequacies}
+    state = primary_state(marked.pk)
+    assert state.covered and state.effective_interpretation_id == expanded.pk
+    assert state.route == "confirmation"
+    screen(screener, marked, action="void", reason="Withdrawn.")
+    fresh = screen(screener, marked, expanded, different, reason="New reading.")
+    assert fresh.interpretation_id == expanded.pk and primary_state(marked.pk).route == "direct"
