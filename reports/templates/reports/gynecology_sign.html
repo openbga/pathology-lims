@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block form_surface_attributes %}{{ block.super }} data-vr-forget-content data-vr-forget-text="Report review hidden after leaving the page. Return to Screening to open it again."{% endblock %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% if preview %}{% page_meta %}
+  <li>{% status label=case.status_label tone="info" plain=True %}</li>
+  <li>Report {{ preview.number }}</li>
+  {% if case.is_demonstration %}<li>Demonstration record</li>{% endif %}
+{% endpage_meta %}{% endif %}{% endblock %}
+{% block page_intro %}{% if preview %}
+  <p class="vr-page-intro">Check the screening, report and copy recipients before signing.</p>
+{% endif %}{% endblock %}
+{% block content %}
+{% record_layout %}
+  {% if unavailable %}
+    {% notice tone="warning" label="Cannot sign" blocking=True %}
+      <p>{{ unavailable }}</p>
+      <p class="mb-0"><a href="{{ screening_url }}">Return to Screening</a></p>
+    {% endnotice %}
+  {% else %}
+    {% if refusal %}{% notice tone="danger" label="Not signed" blocking=True %}
+      {% for message in refusal %}<p{% if forloop.last %} class="mb-0"{% endif %}>{{ message }}</p>{% endfor %}
+    {% endnotice %}{% endif %}
+    {% if changed %}{% notice tone="warning" label="Changed" %}
+      {% if changes %}<p>Review these changes since you opened the page.</p><ul>{% for change in changes %}<li>{{ change }}</li>{% endfor %}</ul>{% endif %}
+      <p class="mb-0">The report below reflects the current screening and release route. Read it again before signing.</p>
+    {% endnotice %}{% endif %}
+    {% if preview.blockers %}{% notice tone="warning" label="Cannot sign yet" blocking=True %}
+      {% for blocker in preview.blockers %}<p{% if forloop.last %} class="mb-0"{% endif %}>{{ blocker }}</p>{% endfor %}
+    {% endnotice %}{% endif %}
+    {% if doc.call_log %}{% notice tone="warning" label="Call log on this report" %}
+      <p>Print placement is <strong>{{ doc.call_log.placement_label }}</strong>. Authorized report recipients will see the printed names and what was communicated.</p>
+      {% if call_log_url %}<a class="btn btn-outline-secondary" href="{{ call_log_url }}">Call log</a>{% endif %}
+    {% endnotice %}{% endif %}
+    {% if doc %}{% include "reports/_document.html" with doc=doc revealed=False only %}{% endif %}
+    {% include "reports/_sign_copies.html" with destinations=preview.destinations can_manage_copies=can_manage_copies case_pk=case.pk only %}
+    {% if doc and direct %}{% include "reports/_gynecology_signature.html" with preview=preview title="Sign and release" signer=signer screening_url=screening_url form=form direct=True only %}
+    {% elif doc %}{% include "reports/_gynecology_signature.html" with preview=preview title="Confirm and sign" signer=signer screening_url=screening_url form=form only %}
+    {% else %}<p><a href="{{ screening_url }}">Return to Screening</a></p>{% endif %}
+  {% endif %}
+{% endrecord_layout %}
+{% endblock %}

@@ -81,6 +81,7 @@ from core.lab_profile_views import menu_reading
 from core.models import AccessKind
 from core.patient_information import handles_patient_information
 from core.signoffs import name_of
+from cytology.permissions import require_reviewer
 from further_work import selectors as work
 from histology.status import READY_FOR_REVIEW
 from patients.permissions import reading_may_see
@@ -93,6 +94,7 @@ from .amendment_queues import has_saved_send_out_correction
 from .amendments import can_amend
 from .call_selectors import can_log
 from .forms import FACTOR_FIELDS, SignForm
+from .gynecology_release import NEEDS_SCREEN, NOT_AUTHORIZED
 from .models import ReportVersion
 from .render import presentation
 from .rules import ALREADY, HELD
@@ -100,6 +102,7 @@ from .selectors import (
     Damaged,
     may_read_content,
     preview_content,
+    preview_gynecology,
     readable_version,
     version_additions,
     version_content,
@@ -108,7 +111,7 @@ from .selectors import (
     version_pdf,
     version_summary_correction,
 )
-from .services import CHANGED, can_add_addendum, sign_out
+from .services import CHANGED, can_add_addendum, sign_gynecology, sign_out
 
 logger = logging.getLogger(__name__)
 
@@ -310,6 +313,28 @@ def _redrawn_form(context, refusal):
     return form, kept
 
 
+def _sign_refusal(context, refusal, posted, *, cytology_workflow):
+    """Use the fresh review's claim and blockers, plus errors specific to this attempt."""
+    form, said = _redrawn_form(context, refusal)
+    preview = context["preview"]
+    changes = _changes(posted, preview, cytology_workflow=cytology_workflow)
+    stale = changes == [OUT_OF_DATE]
+    if changes:
+        said.insert(0, OUT_OF_DATE if stale else CHANGED)
+    if preview.blockers:
+        # The form is hidden while blocked, so show any rejected factors in the notice.
+        for field in FACTOR_FIELDS.values():
+            said.extend(form.errors.get(field, []))
+    if not (said or form.errors or preview.blockers):
+        said.append(CHANGED_BACK)
+    return {
+        "form": form,
+        "refusal": said,
+        "changed": bool(changes),
+        "changes": [] if stale else changes,
+    }
+
+
 @handles_patient_information
 @require_http_methods(["GET", "POST"])
 @transaction.non_atomic_requests  # one_reading opens its own transaction; sign_out its own
@@ -340,31 +365,14 @@ def sign(request, pk):
         # Drawn again from one reading taken now, which says why (the module docstring).
         with one_reading():
             issued, context = _sign_context(request, pk)
-            if issued is None:
-                form, said = _redrawn_form(context, refusal)
-                changes = _changes(
-                    request.POST.get("seen", ""),
-                    context["preview"],
-                    cytology_workflow=context["case"].cytology_workflow,
-                )
-                stale = changes == [OUT_OF_DATE]
-                if changes:
-                    said.insert(0, OUT_OF_DATE if stale else CHANGED)
-                if context["preview"].blockers:
-                    # The form is not drawn while the case cannot be signed: a password or code
-                    # the attempt was told is wrong is said with the refusal instead.
-                    for field in FACTOR_FIELDS.values():
-                        said.extend(form.errors.get(field, []))
-                if not (said or form.errors or context["preview"].blockers):
-                    said.append(CHANGED_BACK)
         if issued is not None:
             return _to_issued(request, issued)  # signed meanwhile, by another attempt
-        context |= {
-            "form": form,
-            "refusal": said,
-            "changed": bool(changes),
-            "changes": [] if stale else changes,
-        }
+        context |= _sign_refusal(
+            context,
+            refusal,
+            request.POST.get("seen", ""),
+            cytology_workflow=context["case"].cytology_workflow,
+        )
     else:
         with one_reading():
             issued, context = _sign_context(request, pk)
@@ -376,6 +384,95 @@ def sign(request, pk):
         request, AccessKind.RECORD, target=Case(pk=pk), patient_id=context["case"].patient_pk
     )
     return render(request, "reports/sign.html", context)
+
+
+GYNECOLOGY_TITLE = "Review gynecologic report"
+
+
+def _gynecology_case_reading(request, pk):
+    reader = reading_account(request)
+    require_reviewer(reader)
+    facts = case_facts(reader, pk)
+    if facts is None or not facts.gynecology_workflow:
+        raise Http404("No such case.")
+    return reader, facts
+
+
+@sensitive_variables()
+def _gynecology_review(request, pk, refusal):
+    with one_reading():
+        reader, facts = _gynecology_case_reading(request, pk)
+        if issued := _issued(pk):
+            return _to_issued(request, issued)
+        screening = reverse("cytology:gynecology", args=[pk])
+        context = {
+            "page_title": GYNECOLOGY_TITLE,
+            "crumbs": [("Screening", screening), (GYNECOLOGY_TITLE, None)],
+            "screening_url": screening,
+            **menu_reading(request, reader),
+        }
+        try:
+            preview = preview_gynecology(reader, pk)
+        except Case.DoesNotExist as exc:
+            raise Http404("No such case.") from exc
+        except PermissionDenied:
+            context["unavailable"] = NOT_AUTHORIZED
+            status = 403
+        except ValidationError:
+            context["unavailable"] = NEEDS_SCREEN
+            status = 409
+        else:
+            doc = presentation(preview.content) if preview.content is not None else None
+            context |= {
+                "case": facts,
+                "preview": preview,
+                "doc": doc,
+                "direct": bool(
+                    preview.content and preview.content["gynecology"]["route"] == "direct"
+                ),
+                "can_manage_copies": can_accession(reader),
+                "call_log_url": _call_log_url(reader, pk),
+                "signer": name_of(reader),
+            }
+            status = 200
+    if status == 200:
+        if refusal is None:
+            context["form"] = SignForm.review(preview)
+        else:
+            context |= _sign_refusal(
+                context, refusal, request.POST.get("seen", ""), cytology_workflow=True
+            )
+        access.note(request, AccessKind.RECORD, target=Case(pk=pk), patient_id=facts.patient_pk)
+    return render(request, "reports/gynecology_sign.html", context, status=status)
+
+
+@handles_patient_information
+@require_http_methods(["GET", "POST"])
+@transaction.non_atomic_requests
+@login_required
+def gynecology_sign(request, pk):
+    """Review the masked original and sign it on the route decided by the release service."""
+    if request.method == "GET":
+        return _gynecology_review(request, pk, None)
+    with one_reading():
+        _gynecology_case_reading(request, pk)
+        issued = _issued(pk)
+    if issued is not None:
+        return _to_issued(request, issued)
+    try:
+        made = sign_gynecology(
+            actor=request.user,
+            case_id=pk,
+            seen=request.POST.get("seen", ""),
+            password=request.POST.get(PASSWORD_FIELD, ""),
+            otp=request.POST.get(CODE_FIELD, "") or None,
+        )
+    except Case.DoesNotExist as exc:
+        raise Http404("No such case.") from exc
+    except (ValidationError, PermissionDenied) as refusal:
+        return _gynecology_review(request, pk, refusal)
+    messages.success(request, f"Case {made.case_label} signed out. Report {made.number} is issued.")
+    return redirect("reports:version", number=made.number)
 
 
 # --- A version's page ---------------------------------------------------------------------------
