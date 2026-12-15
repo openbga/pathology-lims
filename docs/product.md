@@ -41,8 +41,9 @@ at each station; stain runs and controls; further work ordered from the microsco
 pathologist's worklist, diagnosis and sign-out; significant findings and case communications;
 versioned reports with addenda and amendments;
 the client portal; cytology screening with its workload and rescreen records; consultation
-cases on outside material; intraoperative consultations; structured reporting with
-templates the laboratory builds; storage, retention, loans and disposal of blocks and slides;
+cases on outside material; intraoperative consultations; [laboratory-authored report templates](workflows.md#set-up-report-templates)
+and planned [structured findings on cases and reports](roadmap.md#structured-findings-on-cases-and-reports);
+storage, retention, loans and disposal of blocks and slides;
 charge capture; and the records a laboratory needs to show what was done, by whom and when.
 
 Not in scope:
@@ -637,7 +638,7 @@ accreditation and contracts that apply to it. Read on the date given; the
 | Unique user identification and an emergency access procedure (Required); automatic logoff; audit controls; integrity; person or entity authentication; transmission security | One account per person, emergency access with a reason, session limits, access records and change history, frozen report versions, a second factor for holders of the patient capability, HTTPS | 45 CFR §164.312 (United States), 2026-12-08 |
 | A provider's policy that delays the release of laboratory results so the ordering clinician can review them first is likely an interference with access to electronic health information | Reports are released at sign-out; nothing holds them back by default | ONC information blocking FAQ, updated 2025-09-12 (United States), 2026-12-08 |
 | Software for transferring, storing, converting formats or displaying laboratory data and results and a professional's findings is excluded from the device definition unless it is intended to interpret or analyze them | No interpretation, no suggested diagnosis, no automatic release of a diagnosis | 21 U.S.C. §360j(o)(1)(D) (United States), Cornell LII copy, 2026-12-08 |
-| Use of the cancer protocols in pathology information systems or as discrete data fields needs a written licence from their publisher | The product ships no protocol content; laboratories build their own structured templates | College of American Pathologists, cancer protocol templates page, terms read 2026-12-08 |
+| The publisher requires a written licence to store its cancer protocols as discrete data fields or distribute the originals or modified protocols publicly | The product ships no protocol content. Laboratories author their own structured templates. | [College of American Pathologists, Current Cancer Protocols terms of use](https://www.cap.org/protocols-and-guidelines/cancer-protocols/current-cancer-protocols/) (United States), 2026-12-15 |
 
 ## What differs between countries
 
@@ -648,7 +649,7 @@ accreditation and contracts that apply to it. Read on the date given; the
 | Audit trails | One append-only change history serves rules that name an audit trail explicitly |
 | Where data is stored | Self-hosted: the laboratory chooses where its installation and backups live |
 | Terms | Case types, priorities, procedures, fixatives, deficiency reasons and interpretation categories are the laboratory's lists, so "histopathology" and "surgical pathology" are both available |
-| Structured reporting | Laboratories build templates after their own national datasets; no dataset content ships |
+| Structured reporting | Laboratories author and preview templates for their own case types and procedures. The application ships without licensed protocol or dataset content. Applying templates and recording findings are planned. |
 | Dates, times and names | Stored as dates and instants; shown in the laboratory's format; names as family and given parts with other names as text. Planned: [multiple languages](roadmap.md#multiple-languages), with the laboratory's formats for dates, times and name order |
 | Payers | Coverage details are optional, entered as written, and never required |
 
@@ -716,7 +717,7 @@ requirement below is built by exactly one roadmap item.
 | 39 | Annual cytology statistics | [Annual comparison and CSV](workflows.md#review-annual-cytology-statistics) are [built](roadmap.md#annual-cytology-statistics). |
 | 40 | Consultation cases on outside material | [Accession, local work, report and return](workflows.md#record-a-consultation-on-outside-material) are [built](roadmap.md#consultation-cases-on-outside-material). |
 | 41 | Intraoperative consultations with the call record and correlation | [Receipt, preliminary result and signed correlation](workflows.md#record-intraoperative-consultations) are [built](roadmap.md#intraoperative-consultations). |
-| 42 | Structured report templates the laboratory builds | [Structured report templates](roadmap.md#structured-report-templates) |
+| 42 | Structured report templates the laboratory builds | [Authoring, preview and version history](workflows.md#set-up-report-templates) are [built](roadmap.md#structured-report-templates). |
 | 43 | Structured findings on cases and in reports, with required items checked | [Structured findings on cases and reports](roadmap.md#structured-findings-on-cases-and-reports) |
 | 44 | Template files exported and imported | [Template files: export and import](roadmap.md#template-files-export-and-import) |
 | 45 | Code systems the laboratory loads and coded diagnoses and sites | [Code systems the laboratory loads](roadmap.md#code-systems-the-laboratory-loads) |

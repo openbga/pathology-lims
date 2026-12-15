@@ -41,7 +41,7 @@ hold protected health information under the [safeguards](safeguards.md).
 | `clients` | Client organizations with parent organizations, sites, contacts, portal accounts and portal access, the staff timeline of an organization's changes, the portal home and cases, report notice preferences, ordering clinicians with their identifiers and organization links, and the laboratory's identifier schemes |
 | `attachments` | Upload inspection, file metadata and bytes, withdrawal, authorized downloads and the download answer every file download uses, for the record kinds that feature work registers |
 | `jobs` | The notification outbox and report-ready delivery, the scheduled jobs command and its registry, and the account the jobs act as |
-| `catalog` | The laboratory's reference lists (case types with their case number prefixes, procedures, fixatives, priorities with one default, patient sex values with one meaning unknown), the stain and procedure catalog with its frozen revisions (`catalog.revisions`, formats `pl.stain-revision/1` and `pl.stain-revision/2`), revisioned marker result choices and panels, the starter for `setup_lab`, and selectors for records that use the catalog |
+| `catalog` | The laboratory's reference lists (case types with their case number prefixes, procedures, fixatives, priorities with one default, patient sex values with one meaning unknown), the stain and procedure catalog with its frozen revisions (`catalog.revisions`, formats `pl.stain-revision/1` and `pl.stain-revision/2`), revisioned marker result choices, panels and report templates, the starter for `setup_lab`, and selectors for records that use the catalog |
 | `cases` | Staff accession, numbered cases and parts, requisition attachments, case status and scope for later case work |
 | `requisitions` | Laboratory deficiency reasons, case and part holds, attributed contacts and decisions, specimen disposition, oral requests and written authorization, and staff follow-up queues |
 | `histology` | Grossing records of parts, blocks numbered within their part, gross photographs, slides cut from blocks or made from parts with their stain's catalog revision, slides stained, checked, rejected and cut again, cases sent back to histology, the grossing, microtomy and staining queues and the case stages At grossing, In histology and Ready for review |
@@ -101,6 +101,14 @@ work keeps what it was made against. The database also checks that a revision ho
 is when written, with the right checksum, and that a change of what a stain is commits with its
 revision. `catalog.selectors.default_stain` is the stain for a new
 block.
+
+[Report templates](workflows.md#set-up-report-templates) use frozen `pl.report-template/1`
+definitions with an ordered question and option roster and stable identities for conditional
+references. The authoring form carries signed evidence of the account, version and reviewed
+selections. Publication rechecks authorization and reviewed case types and procedures, then
+commits the attributed version and audit event together. Historical previews use the saved
+scope labels and definition even after changes in the reference lists. Definitions live in the
+catalog and have no case answers or report signatures.
 
 ## Authorization
 

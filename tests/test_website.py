@@ -225,7 +225,7 @@ def test_overview_lists_the_next_items_in_the_roadmaps_order(site):
     journey = page.split('<ol class="journey"')[1].split("</ol>")[0]
     assert re.findall(r'href="roadmap/#([^"]+)"', journey) == [item.slug for item in upcoming.items]
     assert "<!-- roadmap:" not in page
-    assert [item.slug for item in upcoming.items] == ["structured-report-templates"]
+    assert [item.slug for item in upcoming.items] == ["structured-findings-on-cases-and-reports"]
     roadmap = (site / "roadmap" / "index.html").read_text()
     built = roadmap.split('id="built" aria-labelledby=')[1].split("</section>")[0]
     assert (
@@ -486,14 +486,33 @@ def test_intraoperative_consultations_are_built_and_link_to_the_guides(site):
         assert f"## {heading}" in (ROOT / f"docs/{file}.md").read_text().splitlines()
 
 
-def test_structured_report_templates_are_next(site):
+def test_template_authoring_is_built_and_findings_and_file_transfer_are_planned(site):
     roadmap = (site / "roadmap" / "index.html").read_text()
+    overview = (site / "index.html").read_text()
+    built = roadmap.split('id="built" aria-labelledby=')[1].split("</section>")[0]
     next_items = roadmap.split('id="next" aria-labelledby=')[1].split("</section>")[0]
+    later = roadmap.split('id="later" aria-labelledby=')[1].split("</section>")[0]
     marker = 'id="structured-report-templates"'
-    templates = next_items.split(f"<li {marker}>")[1].split("</li>")[0]
-    assert '<a class="status" href="#next">Planned next</a>' in templates
+    templates = built.split(f"<li {marker}>")[1].split("</li>")[0]
     assert "<h3>Structured report templates</h3>" in templates
     assert roadmap.count(marker) == 1
+    assert 'id="structured-findings-on-cases-and-reports"' in next_items
+    assert 'id="template-files-export-and-import"' in later
+    for file, fragment, heading in (
+        ("workflows", "set-up-report-templates", "Set up report templates"),
+        ("operations", "upgrade-for-report-templates", "Upgrade for report templates"),
+    ):
+        link = f"{builder.SOURCE_URL}docs/{file}.md#{fragment}"
+        assert f'href="{link}"' in templates
+        assert f'<a href="{link}">{heading}</a>' in overview
+        assert f"## {heading}" in (ROOT / f"docs/{file}.md").read_text().splitlines()
+    demo = "try-report-templates-in-the-demonstration"
+    assert f'href="{builder.SOURCE_URL}docs/workflows.md#{demo}"' in templates
+    assert f"docs/workflows.md#{demo}" in (ROOT / "README.md").read_text()
+    assert (
+        "### Try report templates in the demonstration"
+        in (ROOT / "docs/workflows.md").read_text().splitlines()
+    )
 
 
 def test_each_capability_says_built_or_planned_and_planned_ones_link_to_the_roadmap():
@@ -519,6 +538,8 @@ def test_each_capability_says_built_or_planned_and_planned_ones_link_to_the_road
     assert status["Annual cytology statistics"] == "built"
     assert status["Consultation cases on outside material"] == "built"
     assert status["Intraoperative consultations"] == "built"
+    assert status["Structured report templates"] == "built"
+    assert status["Structured reports and archive"] == "planned"
     assert status["Cytology dashboard"] == "built"
     assert status["Specimen label printing"] == "built"
     assert status["Scanning at each station"] == "built"

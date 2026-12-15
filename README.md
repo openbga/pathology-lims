@@ -58,6 +58,7 @@ the [roadmap](docs/roadmap.md) and the
 | [Significant findings and the call log](docs/workflows.md#record-significant-findings-and-communications) | Pathologists flag findings. Staff with case access and an eligible role record completed phone or in-person communications, including who spoke, who received the message and whether it was read back. Pathologists and supervisors can open outstanding cases from their dashboards. Printing starts off and can be enabled for future report issues. |
 | Previous cases | The assigned pathologist can open earlier cases while drafting. With **Can view patient information**, they can review signed findings and link or withdraw a relevant histology or cytology case with a reason. [Previous-case workflow](docs/workflows.md#review-and-link-previous-cases) |
 | [Text snippets](docs/workflows.md#text-snippets-for-gross-and-diagnosis) | Insert reusable wording by short code in a gross description, diagnosis, microscopic description or comment. Pathologists keep personal snippets. Supervisors and administrators maintain shared snippets, including gross text for a procedure. |
+| [Structured report templates](docs/workflows.md#set-up-report-templates) | Supervisors and administrators create, preview and version laboratory-authored definitions for selected case types and optional procedures. Staff can read saved previews and history. [Recording answers and signing structured findings](docs/roadmap.md#structured-findings-on-cases-and-reports) are planned. |
 | Report delivery | Choose copy recipients by clinician, organization, exact site and method. Portal copies share the case immediately with eligible accounts. Track print and fax deliveries against each signed version and [record who was told about an amendment](docs/workflows.md#record-who-was-told-about-an-amendment). [Report delivery workflow](docs/workflows.md#copy-to-clinicians-and-report-delivery-records) |
 | Client portal | Give referring practices whole-organization or selected-site access, with an optional last day. Clients can find cases, download signed PDFs and open new reports, recent addenda and amendments, cases in progress or cases on hold from Home. With email configured, eligible recipients receive a case number and portal link. Portal users can turn report notices off on Home. |
 | [Quality indicators](docs/workflows.md#review-monthly-quality-indicators) | Supervisors and administrators can compare monthly case delays, requisition deficiencies, slide rejections, report amendment rates, communications about significant findings and intraoperative correlation outcomes. Select a count to see the records behind it. The case delay limit and intraoperative reporting target are optional laboratory settings. |
@@ -101,6 +102,8 @@ a separate outbound send-out. The examples start unsigned. Example Reference Lab
 ordering portal requires a synthetic account and explicit grant in an isolated demo.
 Use a fresh or reset demo to [try intraoperative consultations](docs/workflows.md#try-intraoperative-consultations-in-the-demonstration)
 on `DEMO-REQ-003`, from three separate receipts to signed outcomes and monthly counts.
+On a fresh or reset sealed demonstration, sign in as `demo_supervisor` and
+[preview the invented Paper shapes template](docs/workflows.md#try-report-templates-in-the-demonstration).
 As `demo_cytotechnologist`, see five example screening slides in
 [My workload](docs/workflows.md#try-screening-workload-in-the-demonstration). The public
 demonstration's independent rescreener, `demo_supervisor`, starts with two.
@@ -206,6 +209,8 @@ reports, addenda and amendments. It starts at **Do not print**.
 Add the laboratory's bench and storage places under **Locations** before recording material
 moves. Supervisors and administrators can also [register referral laboratories](docs/workflows.md#set-up-referral-laboratories)
 by outside location under **Setup**.
+Under **Reference data > Report templates**, supervisors and administrators can
+[set up report templates](docs/workflows.md#set-up-report-templates). The list starts empty.
 
 **Can view patient information** is granted to a person or a role group in the admin console, and no
 role has it; so is **Can use emergency access**, which can be used only once Security settings has
@@ -246,8 +251,9 @@ or patient records. See [Upgrade for patient merges](docs/operations.md#upgrade-
 [Upgrade for screening workload](docs/operations.md#upgrade-for-screening-workload),
 [Upgrade for rescreening](docs/operations.md#upgrade-for-rescreening),
 [Upgrade for correlation and look-back](docs/operations.md#upgrade-for-correlation-and-look-back),
-[Upgrade for outside consultations](docs/operations.md#upgrade-for-outside-consultations) and
-[Upgrade for intraoperative consultations](docs/operations.md#upgrade-for-intraoperative-consultations)
+[Upgrade for outside consultations](docs/operations.md#upgrade-for-outside-consultations),
+[Upgrade for intraoperative consultations](docs/operations.md#upgrade-for-intraoperative-consultations) and
+[Upgrade for report templates](docs/operations.md#upgrade-for-report-templates)
 for migration and rollback behavior. For the separate, destructive demo reset job, see
 [Public demonstration](docs/operations.md#public-demonstration).
 

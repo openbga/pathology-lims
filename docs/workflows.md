@@ -2535,7 +2535,95 @@ Review the procedure and any wording you inserted before saving again.
 
 Insertion copies plain text into the field. Saving records the wording you reviewed. Later
 edits and retirements leave saved case narratives, draft history and signed reports as recorded.
-The roadmap covers [structured report templates](roadmap.md#structured-report-templates).
+
+## Set up report templates
+
+Open **Reference data > Report templates** to find a template by name or code. Staff can open
+the saved **Definition preview** and **Version history**, including retired templates. Laboratory
+supervisors and administrators can create, edit, preview unsaved changes, retire and restore
+templates. Client portal accounts have no access. Setup starts with an empty template list.
+
+1. Select **New report template**. Enter a name and a permanent code. The application saves
+   letters in the code as capitals. **Protocol name** and **Edition** are optional labels,
+   independent of the version number the application assigns. Use your laboratory's own wording
+   or material it has permission to use. Keep patient details and copied protocol documents out
+   of template fields and reasons. The application ships without publisher content.
+2. Under **Scope**, pick an active case type and select **Add case type**. Use **Add procedure**
+   to restrict the scope to particular active procedures. If procedures are listed, a matching
+   case type and a matching procedure on the part are both required. An empty procedure list
+   covers any procedure, including when none is recorded. Scope defines eligibility by the
+   catalog entries you select. It sets no automatic default. Without JavaScript, use the search
+   and paging controls in each list to find entries.
+3. Give each section a name and at least one question. Add sections, questions and options as
+   needed. Give siblings distinct positive order numbers, with the lowest first. Select
+   **Update order** to review the resulting order. Mark each question **Required** or **Optional**
+   under **When shown**.
+4. For a conditional question, select **Choose condition** and pick one option from an earlier
+   single-choice or multiple-choice question. **Always show** clears the condition. After changing
+   earlier wording or options, use **Refresh conditions** to see the current choices. Replace or
+   clear a rule before saving if its source has been removed or moved after the question.
+5. Select **Preview**. The **Definition preview** shows every branch in order, with its required
+   or optional label, choices, unit and condition. Use **Back to editor** to continue with your
+   entries. Preview and editor refreshes leave the saved list intact. **Create report template**
+   saves the first complete version as active.
+
+| Answer type | What to define |
+| --- | --- |
+| Single choice | One or more distinct options. The eventual answer selects one. |
+| Multiple choices | One or more distinct options. The eventual answer can include more than one. |
+| Number with unit | One written unit on a single line. The question defines the unit for a future exact numeric answer. |
+| Text | Question wording for an eventual text answer. |
+| Date | Question wording for an eventual date answer. |
+
+Choice labels in the same question must differ even when case is ignored. Both choice types
+start without a preselected answer. A condition checks for one exact option in a single choice
+or for that option among multiple choices. An unanswered or hidden source keeps the dependent
+question hidden. **Required** applies only when the question is shown. Conditions have no
+scripts, expressions or calculations.
+
+| Template limit | Maximum |
+| --- | --- |
+| Sections | 30 |
+| Questions across all sections | 200 |
+| Options across all questions | 800 |
+| Case types and procedures combined | 200 |
+| Code | 20 characters |
+| Template name, section name, protocol name or option label | 120 characters each |
+| Edition | 80 characters |
+| Question | 500 characters |
+| Unit | 60 characters |
+
+### Review, retire or restore a template version
+
+To edit an active version, open **Edit**, enter a **Reason for change** and select **Save
+changes**. Each saved change adds a version with the wording, order, status and reviewed case
+type and procedure names, codes and revisions. The history keeps the signed-in author, time and
+reason for each edit, retirement and restoration. The template code stays fixed. Renaming or
+reordering a section, question or choice preserves its identity. New entries and questions
+whose answer type changes get new identities. Earlier previews keep every original entry.
+A template version carries no report signature.
+
+If another person saves first, keep your editor open and use **current version in a new tab**
+to compare it with your proposal. Start a new edit from the current version and apply the
+changes you still want. The earlier form keeps your entries for comparison and cannot save them.
+
+**Scope needs review** appears if a case type or procedure in the current definition has
+changed or been retired. On **Edit**, review a changed active entry and select **Use current
+revision**. Remove retired entries and choose a suitable active case type or procedure as needed.
+Review the whole scope before saving. Saving and restoring require current active entries.
+
+Use **Retire report template** and give a reason to take a template out of use. Retirement can
+keep scope entries that need review. Use the status filter on the list to find retired templates.
+Open any saved version from **Version history** to see its original wording and scope, even if
+the template or a scope entry has since been renamed or retired. To make a retired template
+active again, choose **Restore report template**, review the definition and scope and give a
+reason. Restoration adds a new active version.
+
+This release covers authoring and preview. Choosing a template for a case part, recording
+answers, signed report output and completeness checks are planned under
+[Structured findings on cases and reports](roadmap.md#structured-findings-on-cases-and-reports).
+[Template file export and import](roadmap.md#template-files-export-and-import) is a separate
+planned workflow. Existing cases, drafts and signed reports keep their recorded content.
 
 ## Sign out a case and issue the report
 
@@ -3472,6 +3560,31 @@ consultations or calls. Use invented wording throughout.
    a temporary value and reason in **Edit intraoperative report limit**. Open the receipt month's
    timing counts as the supervisor. Clear the setting with a reason afterwards. The seeded
    demonstration starts with the target blank.
+
+### Try report templates in the demonstration
+
+On a fresh or reset sealed demonstration, sign in as `demo_supervisor` and open **Reference
+data > Report templates > Demonstration — Paper shapes** (`DEMO-PAPER`). The invented **Paper
+shapes exercise**, edition **1**, starts at active version 1. Its scope is **Surgical pathology**
+(`SURG`) with any procedure, including when none is recorded.
+
+| Question | What the preview shows |
+| --- | --- |
+| What shape is the paper? | Required single choice with Circle, Triangle and Rectangle. |
+| What colours appear on the paper? | Optional multiple choices with Red, Blue and Yellow. |
+| How wide is the paper shape? | Required number with the unit `mm`. |
+| What pattern is drawn inside the circle? | Required text shown only if the first answer is Circle. |
+| When was the shape made? | Optional date. |
+
+On a disposable demonstration, open **Edit**, change the option label **Circle** and select
+**Preview** to see the new wording and updated condition. Use **Back to editor** and cancel to leave version 1
+as saved. Then select **Retire report template**, give an invented reason and open version 1 from
+**Version history** to see its active status and original definition. As another staff role,
+you can read the saved preview and history.
+
+The example is added to a fresh sealed demonstration or by an eligible reset. Running
+`seed_demo` again preserves edits and retirement. Running it on an earlier demonstration
+leaves this example absent until reset. See [Public demonstration](operations.md#public-demonstration).
 
 ## Planned work
 

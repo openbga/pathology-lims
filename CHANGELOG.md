@@ -8,6 +8,19 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
 ### High impact
 
+- **Added:** Author and preview report templates (2026-12-15, Reference data)
+
+  Supervisors and administrators can author report templates for their laboratory, and staff can preview their saved definitions and history.
+
+  <details><summary>Technical notes</summary>
+
+  Back up PostgreSQL and apply `catalog.0010_report_templates` before serving requests.
+  The template list starts empty on existing installations. Reversal is refused once
+  template or audit history exists, including after retirement.
+  See [Upgrade for report templates](https://github.com/openbga/pathology-lims/blob/main/docs/operations.md#upgrade-for-report-templates).
+
+  </details>
+
 - **Added:** Compare annual cytology counts (2026-12-15, Annual cytology statistics)
 
   Compare each screener's recorded work and first-report outcomes with laboratory counts on a page or in a CSV.

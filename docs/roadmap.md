@@ -205,7 +205,7 @@ and keep earlier signed values and attribution.
   Staff reads follow case access and draft permissions. Signed content follows report access rules.
 - **Leaves out:** image analysis and automated scoring,
   [reagent lots](#reagent-and-antibody-lots-on-stain-runs) and predictive marker reporting
-  templates ([Structured report templates](#structured-report-templates)).
+  in structured findings ([Structured findings on cases and reports](#structured-findings-on-cases-and-reports)).
 
 ### Send-out tests to another laboratory
 
@@ -434,6 +434,24 @@ outcomes by receipt month and reporting time when the laboratory sets its target
 - **Leaves out:** Operating-room screens and [turnaround targets and overdue cases](#turnaround-targets-and-overdue-cases).
 - **Related:** [Upgrade for intraoperative consultations](operations.md#upgrade-for-intraoperative-consultations).
 
+### Structured report templates
+
+Supervisors and administrators can [set up report templates](workflows.md#set-up-report-templates)
+with ordered sections and questions, a permanent code and optional protocol name and edition.
+They select one or more active case types and can restrict eligibility to particular procedures.
+Each question can accept single choice, multiple choices, a number with unit, text or a date.
+A question can be required when shown and can depend on an option from an earlier choice question.
+Staff can preview saved definitions and open their immutable history. A
+[fresh demonstration](workflows.md#try-report-templates-in-the-demonstration) shows all five types
+with invented paper shapes.
+
+- **Depends on:** [Diagnosis by specimen part](workflows.md#draft-the-diagnosis-by-part) (built).
+- **Patient information:** none. Template definitions contain reusable laboratory wording.
+- **Leaves out:** [Case answers and signed findings](#structured-findings-on-cases-and-reports),
+  [template file transfer](#template-files-export-and-import), scripted logic and publisher files.
+  No licensed protocol content ships. See [Sources](#sources) and [open decision 4](#open-decisions).
+- **Related:** [Upgrade for report templates](operations.md#upgrade-for-report-templates).
+
 ## Why this order
 
 The laboratory can issue a signed surgical pathology report, and the referring practice can
@@ -448,29 +466,25 @@ Reviewed 2026-12-08.
 
 ## Next
 
-### Structured report templates
+### Structured findings on cases and reports
 
-Let supervisors build versioned report templates for case types and procedures. Each has a name,
-sections and items. For each item the laboratory writes the question, selects the answer type
-(single choice, multiple choices, number with unit, text or date) and decides if an answer is
-required. Record the protocol name and edition as text. Save each change as a new version and keep
-the version used on the case. Ship only invented examples marked as demonstration content.
+Choose a template version for a part on the diagnosis page and record answers as question and
+answer pairs. Keep the selected version with the part. Refuse sign-out while any required item
+is unanswered. Print the findings together in the report, one item per line. After sign-out use
+an addendum or amendment for changes. Count completeness by template and month.
 
-- **Basis:** College of American Pathologists, cancer protocol templates page (terms read
-  2026-12-08): use of the protocols as discrete data fields in an information system needs a written
-  licence, so no protocol content ships (United States).
-- **Depends on:** Diagnosis by part (built).
-- **Port from:** OpenBGA Veterinary LIMS `catalog/revisions.py` (frozen versions).
-- **Patient information:** none.
-- **Leaves out:** importing licensed protocol files (Exploring, [open decision](#open-decisions) 4);
-  scripted logic between items beyond "shown when answer is".
+- **Basis:** Commission on Cancer, Optimal Resources for Cancer Care, 2020 Standards, Standard 5.1
+  (synoptic format as diagnostic parameter pairs; binds accredited cancer programs, not the
+  software; United States). Read the cited text again before building.
+- **Depends on:** [Structured report templates](#structured-report-templates) and [Amended reports](#amended-reports) (both built).
+- **Patient information:** answers are clinical findings (rule 4).
+- **Leaves out:** staging calculations; registry messages.
 
 ## Later
 
 The project plans to add these workflows before completing the first version with
 [charge capture and export](#charge-lines-and-their-export).
 
-- Pathologists could record [structured findings](#structured-findings-on-cases-and-reports) using the laboratory's templates.
 - The archive would track [storage locations](#storage-locations-and-filing) and [loans](#loans-and-retrievals).
 
 After the first version, [second review](#second-review-before-sign-out) comes first because
@@ -485,26 +499,12 @@ records](#remote-review-records), [multiple languages](#multiple-languages) and
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
 
-### Structured findings on cases and reports
-
-Choose a template for a part on the diagnosis page and record answers as question and answer
-pairs. Refuse sign-out while any required item is unanswered. Print the findings together in the
-report, one item per line. After sign-out use an addendum or amendment for changes. Count
-completeness by template and month.
-
-- **Basis:** Commission on Cancer, Optimal Resources for Cancer Care, 2020 Standards, Standard 5.1
-  (synoptic format as diagnostic parameter pairs; binds accredited cancer programs, not the
-  software; United States). Read the cited text again before building.
-- **Depends on:** Structured report templates; [Amended reports](#amended-reports) (built).
-- **Patient information:** answers are clinical findings (rule 4).
-- **Leaves out:** staging calculations; registry messages.
-
 ### Template files: export and import
 
 Export a template version as documented JSON. Preview the import on another installation and
 import all items or none. Record where the imported template came from.
 
-- **Depends on:** Structured report templates.
+- **Depends on:** [Structured report templates](#structured-report-templates) (built).
 - **Patient information:** none.
 - **Leaves out:** files in a protocol publisher's format.
 
@@ -1103,7 +1103,7 @@ Use the listed defaults until the maintainers decide.
 | 1 | Case number format | The case type's prefix, a two-digit year, a hyphen and a six-digit sequence per prefix that starts again each year (`S26-000123`). Parts, blocks and slides extend it (`S26-000123-A1-2`), report versions too (`S26-000123-R2`) |
 | 2 | Whether labels print the patient's name | No, until the laboratory turns it on per label kind; printing a named label needs Can view patient information |
 | 3 | Whether reports travel by email | No: email carries a notice naming the case number and a portal link |
-| 4 | Whether to ask the publisher of the cancer protocols for a licence or a written answer on importing a laboratory's own protocol files | No import; laboratories build their own templates; the item stays in Exploring |
+| 4 | Whether to ask the publisher of the cancer protocols for a licence or a written answer on importing a laboratory's own protocol files | Laboratories build their own templates. Importing publisher files stays in Exploring. |
 | 5 | Whether the product ships any terminology content, such as report section codes | No, until a maintainer reads each licence in full; the laboratory loads its own |
 | 6 | Whether the product ships retention periods, turnaround targets or workload limits | No. The laboratory enters its own; the demonstration's are marked |
 | 7 | Whether a signed report can be held back before the client sees it | No hold by default; a later item may add a hold with a recorded reason |
@@ -1143,7 +1143,7 @@ contracts that apply to it.
 | [Royal College of Pathologists, G133](https://www.rcpath.org/static/f5b53c2a-44aa-484b-ad76f80c36d73228/a705b54a-1283-4931-84124e67fcd64744/Communication-of-unexpected-findings-urgent-reports-delayed-reports-and-the-use-of-Alert-systems.pdf) (United Kingdom) | 2026-12-12 | February 2026, version 2, §5. Guidance on interim reports for significant delays and tracking cases until final reporting. |
 | [CAP, thoracic biopsy and cytology guidance FAQ](https://documents.cap.org/documents/thoracic-faq.pdf) (United States) | 2026-12-12 | May 2020. Discusses on-site assessment of adequacy and allocation of material for further tests in thoracic cases. Its scope does not cover every aspiration. |
 | [ONC, SAFER Guide on contingency planning](https://healthit.gov/wp-content/uploads/2025/01/SAFER-Guide-2.-Contingency-Planning-Final.pdf#page=12) (United States) | 2026-12-12 | August 2024, practice 1.3. Guidance on reconciling records kept on paper during an electronic health record outage. |
-| [College of American Pathologists, cancer protocol templates](https://www.cap.org/protocols-and-guidelines/cancer-reporting-tools/cancer-protocol-templates) | 2026-12-08 | Terms of use: computerized use only as a single text document, not as discrete data fields; any use in pathology information systems needs a written licence |
+| [College of American Pathologists, Current Cancer Protocols terms of use](https://www.cap.org/protocols-and-guidelines/cancer-protocols/current-cancer-protocols/) (United States) | 2026-12-15 | The computerized text exception permits certain uses of intact documents. Storing protocol content as discrete fields requires a written licence from the publisher, as does public distribution of originals or modified protocols. |
 | [Commission on Cancer, Optimal Resources for Cancer Care, 2020 Standards](https://accreditation.facs.org/accreditationdocuments/CoC/Standards/Optimal_Resources_for_Cancer_Care.pdf) | 2026-12-08 | Effective January 2020, updated March 2026. Standard 5.1: each diagnostic parameter pair listed on its own line; binds accredited cancer programs |
 | [NAACCR, Laboratory Electronic Pathology Reporting Guidelines, version 5.1](https://www.naaccr.org/wp-content/uploads/2024/04/NAACCR-EPath-Reporting-guide_v51_Revised_20240328.pdf) (United States and Canada) | 2026-12-08 | January 2024, revised March 2024. HL7 v2.5.1 |
 | ISO 15189:2022, Medical laboratories: requirements for quality and competence (international) | 2026-12-09, with 5.5 d) and 8.8.2 reviewed again on 2026-12-10 and 2026-12-12 | Reviewed the [August 2022 final draft](https://nata.com.au/files/2022/09/ISO_FDIS_15189_E.pdf) and [NATA's Australian assessment worksheet](https://nata.com.au/files/2023/06/15189-Assessment-Worksheet-2022.pdf). The published text was unavailable for review. Clauses 3.30 (turnaround time), 5.5 d) and its note (quality indicators), 7.4.1.3 (critical result reports), 7.4.1.8 (amended results), 8.8.2 (monitoring quality indicators), 8.9.2 c) (indicators as management review input) |

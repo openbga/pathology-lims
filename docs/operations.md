@@ -782,6 +782,29 @@ migrations and roll forward. See [Recover production](#recover-production) for d
 In a fresh or reset synthetic demonstration, `DEMO-REQ-003` supplies a ready case and draft.
 The consultations, calls and timing target are set separately during the exercise.
 
+## Upgrade for report templates
+
+1. Schedule a cutover. Pause writes, including scheduled jobs and demonstration resets, and
+   [take an encrypted PostgreSQL backup](#take-a-backup). Keep the deployment configuration
+   and secrets in their separate backup.
+2. Review `python manage.py migrate --plan` and apply the full plan with
+   `python manage.py migrate --noinput` before the updated application serves requests.
+   `catalog.0010_report_templates` adds the template and version tables with database guards
+   for permanent codes, attributed versions and immutable history.
+3. Open **Reference data > Report templates** on the updated installation. The list starts
+   empty. Existing staff roles already control access. Check authoring, preview and history in
+   an isolated installation using [the synthetic walkthrough](workflows.md#try-report-templates-in-the-demonstration).
+
+The migration adds no starter templates or case data. Earlier cases, drafts, signatures and
+issued reports keep their existing content. Back up the complete database after the laboratory
+starts using templates so the backup includes both definitions and attributed history.
+
+On an unused installation, stop readers and writers and inspect the reversal with
+`python manage.py migrate catalog 0009_gynecology_unsatisfactory --plan`. PostgreSQL refuses to
+reverse the migration once a template, version or associated audit event exists, including after
+retirement. Keep the schema and roll forward once it holds history. See
+[Recover production](#recover-production) if database recovery is needed.
+
 ## Security settings
 
 Setup > Security settings shows administrators the values this deployment runs with, among them
@@ -1093,6 +1116,10 @@ A fresh sealed seed also creates [example screening workload settings and hours]
 An in-place upgrade preserves existing rights and adds no example policy. The seed enters
 hours for its own laboratory date. Visitors between local midnight and the daily reset
 must enter hours for the new date before saving new screening.
+A fresh sealed demonstration or eligible reset creates the invented
+[Paper shapes template](workflows.md#try-report-templates-in-the-demonstration).
+An upgrade or repeat seed on an earlier demonstration leaves the example absent until reset.
+Repeat seeds keep visitor edits and retirement.
 The first seed also adds example case and part holds, administrative follow-up, oral requests
 and two manual copy destinations for the ready-to-sign case. The sealed demo also
 seeds example amendment categories. Use the [demo workflow](workflows.md#the-public-demonstration)
