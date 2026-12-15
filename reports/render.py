@@ -25,9 +25,10 @@ from django.views.decorators.debug import sensitive_variables
 from cases.models import case_label
 from core.models import CallLogPlacement
 from core.pdf import UnprintableText, check_printable, render_document
+from intraoperative.models import Kind, Outcome
 from patients.ages import Age
 
-from .content import call_log_html_time, display_call_log, laboratory_display
+from .content import _offset_text, call_log_html_time, display_call_log, laboratory_display
 from .models import VersionKind
 
 TEMPLATE = "reports/report.html"
@@ -96,6 +97,47 @@ def display_markers(rows):
                 **_recorded_time(row["recorded_at"]),
             }
         )
+    return shown
+
+
+def _intraoperative_time(value):
+    at = datetime.fromisoformat(value)
+    reading = at.replace(tzinfo=None).isoformat(sep=" ")
+    return {
+        "exact": value,
+        "datetime": call_log_html_time(at),
+        "label": f"{reading} (UTC{_offset_text(at.utcoffset())})",
+    }
+
+
+@sensitive_variables()
+def display_intraoperative(section):
+    """Present only the shared, report-facing facts, using their recorded offsets."""
+    shown = []
+    for entry in section["entries"] if section else ():
+        row = {
+            "heading": f"Consultation {entry['number']} · Part {entry['designator']}",
+            "kind": Kind(entry["kind"]).label,
+            "materials": [
+                {"identifier": material["identifier"], "status": material["status"]}
+                for material in entry["materials"]
+            ],
+            "received": _intraoperative_time(entry["received_at"]),
+            "preliminary": entry["preliminary"],
+            "deferred": entry["deferred"],
+            "speaker": entry["speaker_name"],
+            "reported": _intraoperative_time(entry["reported_at"]),
+            "outcome": Outcome(entry["outcome"]).label,
+            "reviewer": entry["reviewer"],
+            "reviewed": _intraoperative_time(entry["reviewed_at"]),
+        }
+        if "corrected_in" in entry:
+            row["correction"] = {
+                "version": entry["corrected_in"],
+                "recorder": entry["recorder"],
+                "recorded": _intraoperative_time(entry["recorded_at"]),
+            }
+        shown.append(row)
     return shown
 
 
@@ -278,6 +320,8 @@ def presentation(content, *, cytology_workflow=False):
         "call_log": display_call_log(content.get("call_log")),
         **(_signature(signature) if signature else {"signer": "", "signed_at": ""}),
     }
+    if section := content.get("intraoperative"):
+        shown["intraoperative"] = display_intraoperative(section)
     for key, display in (("cytology", _cytology), ("gynecology", _gynecology)):
         if key in content:
             shown[key] = display(content[key])
@@ -350,6 +394,27 @@ def _signature_fields(label, signature):
         (f"the {label} signature meaning", signature["meaning"]),
         (f"the {label} signer's name", signature["signer"]["name"]),
     ]
+
+
+@sensitive_variables()
+def _intraoperative_fields(section):
+    for row in display_intraoperative(section):
+        yield "the intraoperative consultation heading", row["heading"]
+        yield "the intraoperative consultation type", row["kind"]
+        for item in row["materials"]:
+            yield "the intraoperative material identifier", item["identifier"]
+            yield "the intraoperative material status", item["status"]
+        yield "the intraoperative receipt time", row["received"]["label"]
+        yield "the preliminary diagnosis", row["preliminary"]
+        yield "the preliminary reporter's name", row["speaker"]
+        yield "the preliminary reporting time", row["reported"]["label"]
+        yield "the intraoperative correlation", row["outcome"]
+        if correction := row.get("correction"):
+            yield "the correcting report number", correction["version"]
+            yield "the correlation corrector's name", correction["recorder"]
+            yield "the correlation correction time", correction["recorded"]["label"]
+        yield "the intraoperative reviewer's name", row["reviewer"]
+        yield "the intraoperative review time", row["reviewed"]["label"]
 
 
 @sensitive_variables()
@@ -543,6 +608,7 @@ def printed_fields(content):
             ]
     if call_log.get("placement") == CallLogPlacement.AFTER_DIAGNOSES:
         fields += call_fields
+    fields += _intraoperative_fields(content.get("intraoperative"))
     fields += _marker_fields(content)
     for entry in content["diagnoses"]:
         parts = _parts_label(entry["parts"])

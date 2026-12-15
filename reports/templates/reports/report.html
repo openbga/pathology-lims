@@ -92,6 +92,15 @@ table.facts { table-layout: fixed; }
 .report-call-log dd { display: inline; }
 .report-call-log .vr-verbatim { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
 .report-call-log .vr-fact-wide dt { display: block; break-after: avoid; }
+{% endif %}{% if intraoperative %}.report-intraoperative dl, .report-intraoperative dd { margin: 0; }
+.report-intraoperative .vr-facts > div { margin-bottom: 0.6mm; }
+.report-intraoperative .vr-facts > div:not(.vr-fact-wide) { break-inside: avoid; }
+.report-intraoperative dt { display: inline; font-weight: 600; margin-right: 2mm; }
+.report-intraoperative dd { display: inline; overflow-wrap: anywhere; }
+.report-intraoperative .vr-verbatim { white-space: pre-wrap; }
+.report-intraoperative .vr-fact-wide dt { display: block; break-after: avoid; }
+.report-intraoperative .vr-fact-wide dd { display: block; }
+.report-intraoperative ul { margin: 0; padding-left: 0; list-style: none; }
 {% endif %}{% if markers or addition.markers or amendment.markers %}.report-markers dl, .report-markers dd { margin: 0; }
 .report-markers .vr-facts > div { margin-bottom: 0.6mm; }
 .report-markers .vr-facts > div:not(.vr-fact-wide) { break-inside: avoid; }
@@ -200,7 +209,7 @@ table.facts { table-layout: fixed; }
 </div>
 {% endfor %}
 
-{% endif %}{% if call_log.placement == "after_diagnoses" %}{% include "reports/_call_log.html" with call_log=call_log only %}{% endif %}{% if markers %}{% include "reports/_marker_results.html" with title="Marker results" markers=markers only %}{% endif %}{% if microscopic %}
+{% endif %}{% if call_log.placement == "after_diagnoses" %}{% include "reports/_call_log.html" with call_log=call_log only %}{% endif %}{% if intraoperative %}{% include "reports/_intraoperative.html" with rows=intraoperative only %}{% endif %}{% if markers %}{% include "reports/_marker_results.html" with title="Marker results" markers=markers only %}{% endif %}{% if microscopic %}
 <h2>Microscopic description</h2>
 {% for entry in microscopic %}
 <div class="entry">

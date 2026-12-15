@@ -61,9 +61,12 @@ from core.patient_information import handles_patient_information
 from further_work.presentation import review_history
 from histology.selectors import case_blocks, case_slides, part_grossings
 from histology.status import READY_FOR_REVIEW
+from intraoperative import reporting as operative
+from intraoperative.selectors import summary as intraoperative_summary
 from patients.permissions import reading_may_see
 from reports.content import part_dispositions
 from reports.cytology import project as cytology_projection
+from reports.render import display_intraoperative
 from requisitions.selectors import part_statuses
 from snippets.models import Target
 from snippets.selectors import editor_snippets
@@ -620,9 +623,12 @@ def _redraw(request, pk, draft_pk, *, refused_by_database=False):
         elif claim != 0:
             said.append(OUT_OF_DATE)
         if review_changed and not removed:
-            said.append(
-                reporting.REVIEW_CHANGED if seen.facts.consultation_workflow else REVIEW_CHANGED
-            )
+            if seen.facts.consultation_workflow:
+                said.append(reporting.REVIEW_CHANGED)
+            elif seen.facts.cytology_workflow:
+                said.append(REVIEW_CHANGED)
+            else:
+                said.append(operative.REVIEW_CHANGED)
         for message in said:
             form.add_error(None, message)
         if (taken or rejected) and not data.getlist("parts"):
@@ -789,6 +795,7 @@ def preview(request, pk):
                     "draft": draft,
                 }
             )
+        intraoperative_history = intraoperative_summary(reader, pk)
         context = {
             "page_title": f"Report preview of {facts.number}",
             "crumbs": _crumbs(facts, "Report preview"),
@@ -797,6 +804,9 @@ def preview(request, pk):
             "report_lab": Lab.objects.filter(pk=1).first(),
             "sections": sections,
             "consultation": reporting.project(pk) if facts.consultation_workflow else None,
+            "intraoperative": display_intraoperative(operative.project(pk)),
+            "has_intraoperative_history": intraoperative_history["eligible"]
+            and bool(intraoperative_history["count"]),
             "cytology": cytology_projection(pk) if facts.cytology_workflow else None,
             "marker_rows": tuple(
                 replace(row, history=(row.current,), may_edit=False)

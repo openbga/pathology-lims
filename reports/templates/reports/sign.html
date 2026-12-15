@@ -1,8 +1,9 @@
 {% extends "base.html" %}
 {% load ui %}
-{% block form_surface_attributes %}{{ block.super }}{% if case.consultation_workflow or case.cytology_workflow or doc.call_log or doc.markers %} data-vr-forget-content data-vr-forget-text="Sign-out review hidden after leaving the page. Open Sign out again to review the report."{% endif %}{% endblock %}
+{% block form_surface_attributes %}{{ block.super }}{% if case.consultation_workflow or case.cytology_workflow or doc.call_log or doc.markers or doc.intraoperative %} data-vr-forget-content data-vr-forget-text="Sign-out review hidden after leaving the page. Open Sign out again to review the report."{% endif %}{% endblock %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block page_meta %}{% page_meta %}<li>{% if ready %}{% status label=case.status_label tone="success" plain=True %}{% else %}{% status label=case.status_label tone="info" plain=True %}{% endif %}</li><li>Report {{ preview.number }}</li>{% if case.is_demonstration %}<li>Demonstration record</li>{% endif %}{% endpage_meta %}{% endblock %}
+{% block page_actions %}{% if has_intraoperative_history %}<a class="btn btn-outline-secondary" href="{% url 'intraoperative:history' case.pk %}">Intraoperative consultations</a>{% endif %}{% endblock %}
 {% block page_intro %}
   {% if case.consultation_workflow %}<p class="vr-page-intro">Review the referring laboratory, outside case number and received items. Check the local diagnosis and copy recipients before signing.</p>
   {% elif case.cytology_workflow %}<p class="vr-page-intro">Review the screening for each preparation, then check the report and copy recipients. The report includes the preparations and each part’s adequacy. Screening notes stay with staff.</p>
