@@ -327,6 +327,10 @@ def test_new_patient_consumers_and_modules_require_review():
         # test_waiting_correction_rechecks_the_committed_record cover the authorized
         # case's patient key lock, the link recheck and each entry's original attribution.
         ("cytology/gynecology.py", "patients.models"): {"Patient"},
+        # cytology/tests/test_rescreen.py
+        # test_rescreen_and_decision_hold_only_the_current_patient_key_after_a_move
+        # checks each grant, the key held for each entry and refusal of stale evidence.
+        ("cytology/rescreen.py", "patients.models"): {"Patient"},
         # test_receipt_rechecks_the_revision_in_patient_facts, and
         # test_requisition_lookup_distinguishes_number_and_number_shaped_identifier:
         # a posted selection's immutable id/revision and current number or identifier match.
