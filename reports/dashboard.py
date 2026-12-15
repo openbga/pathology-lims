@@ -57,7 +57,9 @@ MY_AMENDMENTS = Figure(
     definition="Your drafts on versions that have not been replaced. Can view patient "
     "information is required if your draft changes patient identification, selects an original "
     "for a send-out correction, or the version needs send-out review. "
-    "The oldest is by when you opened the draft.",
+    "If your latest saved draft corrects a gynecologic finding, it counts only while you hold "
+    "Can supervise cytology. When that capability returns, the draft counts again if you can "
+    "still resume it on an unreplaced version. The oldest is by when you opened the draft.",
     shown=lambda reading: can_amend(reading.reader),
     rows=lambda reading: filtered_rows(my_amendments(reading.reader), {}, **DRAFT_FILTERS),
     url="reports:amendment_worklist",
