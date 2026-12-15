@@ -279,10 +279,12 @@ it with **Edit** on its page, giving a reason that the record's history keeps wi
 - A case type's prefix is unique among all case types, retired ones included, and never changes
   once a case uses it. After a case uses a type, its kind cannot change into or out of
   **Gynecologic cytology** or **Non-gynecologic cytology**. A type can switch between
-  **Surgical pathology** and **Consultation** until the first report is signed or the
-  first case with outside material uses the type. The type can still be renamed or retired.
-  Set up a new case type with a distinct prefix for future accessions when the route needs
-  to change.
+  **Surgical pathology** and **Consultation** only until any case of that type has a signed
+  report, a consultation with outside material or an intraoperative consultation receipt.
+  The first intraoperative consultation receipt fixes the surgical kind even before sign-out.
+  Voiding the receipt leaves the kind fixed. You can still rename or retire the type.
+  Set up a new case type with a distinct prefix for future accessions when the route needs to
+  change.
 - Marking a priority as **Default for new cases**, a sex value as **Means unknown** or a stain as
   **Default for new blocks** moves the mark from the record that had it, which records the change in its own history. The marked record
   cannot lose the mark any other way and cannot be retired, so a patient whose sex was not stated

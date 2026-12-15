@@ -88,8 +88,9 @@ class CaseTypeForm(GroupedForm, StyledForm, forms.ModelForm):
         field_classes = {"code": CodeField, "prefix": CodeField}
         help_texts = {
             "kind": "Change to or from cytology only before the first case. Switch between "
-            "Surgical pathology and Consultation only before the first signed report or the "
-            "first consultation with outside material."
+            "Surgical pathology and Consultation only before the first signed report, "
+            "consultation with outside material or intraoperative consultation receipt on any "
+            "case of this type. A voided receipt still counts."
         }
 
 
