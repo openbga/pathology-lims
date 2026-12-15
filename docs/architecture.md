@@ -548,6 +548,16 @@ the effective compatible revision saved on release. An issued interpretation ame
 supplies its own revision. The projection reads report references without loading signed
 documents. Empty and retired work remain discoverable within scope.
 
+The histology projection uses the case type's kind. Earlier signed reports have no
+reliable surgical or consultation snapshot, so the migration takes the kind in effect
+at upgrade as the starting point. A type can switch between Surgical pathology and
+Consultation until the first report of that type is signed. In `cytology.0009_correlation`,
+inserting an original version takes a shared transaction advisory lock keyed by case type.
+The catalog service and database trigger take the corresponding exclusive lock on a
+switch between those two kinds, then recheck for a signed original. Name changes and
+retirement continue through the catalog. Existing cytology rules still protect routes
+from first accession.
+
 Each review or correction keeps the reviewed versions and both historical patient
 references. Its event commits with the review and any amendment draft it opens. Protected
 history holds the outcome and private narratives, while the general audit payload holds

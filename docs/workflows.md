@@ -257,8 +257,10 @@ it with **Edit** on its page, giving a reason that the record's history keeps wi
 - Names are unique, ignoring capitals, among the active records of a list.
 - A case type's prefix is unique among all case types, retired ones included, and never changes
   once a case uses it. After a case uses a type, its kind cannot change into or out of
-  **Gynecologic cytology** or **Non-gynecologic cytology**. Set up a new case type with a
-  distinct prefix for future accessions when the route needs to change.
+  **Gynecologic cytology** or **Non-gynecologic cytology**. A type can switch between
+  **Surgical pathology** and **Consultation** until its first report is signed. The type
+  can still be renamed or retired after signing. Set up a new case type with a distinct
+  prefix for future accessions when the route needs to change.
 - Marking a priority as **Default for new cases**, a sex value as **Means unknown** or a stain as
   **Default for new blocks** moves the mark from the record that had it, which records the change in its own history. The marked record
   cannot lose the mark any other way and cannot be retired, so a patient whose sex was not stated
@@ -1424,6 +1426,8 @@ same-patient cases in this deployment, including linked patient records after a 
 cases from different ordering sites. It excludes unsigned or cancelled candidates. The
 laboratory decides which findings are associated and what material is available, including
 specimens, reports or clinical information held in storage or elsewhere.
+For reports signed before this feature, the application uses the case type's surgical or
+consultation kind at upgrade. See [the upgrade checks](operations.md#upgrade-for-correlation-and-look-back).
 
 ### Find correlations and look-back reviews
 
@@ -1432,8 +1436,10 @@ cytology** grant. Review pairs, decisions and their history require case access 
 sides. Case assignment, emergency access and signing authority alone give no access to
 the queue. The **Open** tab shows one row per pending pair. **All** also shows current
 findings with zero eligible comparisons and earlier findings with accessible review history.
-Open a case number in **All** to see **Histology correlations**, **Five-year reviews** and
-**Earlier comparisons**. When the local histology list is empty, there is no histology
+In **All**, use **Status** and **Finding version** to tell findings for the same case
+apart. Open a case number to see **Histology correlations**, **Five-year reviews** and
+**Earlier comparisons**. In **Earlier comparisons**, **Finding version** identifies the
+comparison case's report. When the local histology list is empty, there is no histology
 outcome or pending histology pair.
 
 On the dashboard, **Work > Cytology supervision > Correlations and look-back reviews open**
@@ -1453,9 +1459,11 @@ and client portal. Keep names and identifiers out of reasons and notes.
 
 ### Record or correct a comparison
 
-1. Open an eligible pair and check its case and version references. The page shows the
-   versions that established the findings, the current shared report versions, and any newer
-   issue such as an addendum. Select **Record review**.
+1. Open an eligible pair and check its case and report numbers. **Finding version** identifies
+   the report that supplied the finding. **Current shared version** identifies the latest
+   original or amendment. When these are the same, the page shows **Finding and shared
+   version**. A newer issue such as an addendum appears as **Latest issue**. Select
+   **Record review** and check the **Shared report versions** the form will record.
 2. Choose **Agreement**, **Minor discrepancy** or **Major discrepancy**. A discrepancy
    requires a cause and a separate **Affects current care** decision. Agreement accepts an
    optional note. For unrelated histology, choose **Not associated** and give a reason. This
@@ -1465,12 +1473,24 @@ and client portal. Keep names and identifiers out of reasons and notes.
    resumes the amendment as part of saving the review. A supervisor without signing
    authority leaves that action for an authorized pathologist. In a five-year review the
    target is the prior case's current shared report.
-   For histology, choose the **Affected report** from the two cases. For a new draft, select
-   an active **Amendment category** and enter a separate **Client-visible amendment reason**.
+   For histology, choose the **Affected report** from the available reports. For a new
+   draft, select an active **Amendment category** and enter a separate **Client-visible
+   amendment reason**.
    To resume your own draft for that report, select **Resume my existing draft unchanged**
-   and leave the category and client-visible reason empty.
+   and leave the category and client-visible reason empty if shown. If the draft's
+   category has changed or been retired, update it in **Worklist > Amendments** before
+   linking the draft. If **No active categories** appears, ask a laboratory supervisor
+   or administrator to
+   [set up a category](#set-amendment-categories-for-your-laboratory), then reopen the action.
+   You can still save decisions that need no amendment.
 4. Saving takes the pair out of **Open**. An opened or resumed draft takes its owner to the
-   regular editor and remains in **Amendments** while unsigned. Follow
+   regular editor. Use **Continue amendment for** the listed report in **Amendment drafts**
+   to return to your own linked draft while it is available, or open it from **Worklist >
+   Amendments**. Some send-out reviews need **Can view patient information** before the
+   report can be amended. A draft with a saved identification correction or send-out
+   selection also requires that grant. An existing draft stays saved if your access
+   changes. If **Amendment unavailable** appears, ask an authorized reviewer to record
+   any decision that needs that amendment. Follow
    [the amended report workflow](#amend-a-signed-report) to review and sign it. The software
    does not issue a report or email a physician when the review is saved. Follow the on-page
    reminder to notify the physician and record the communication under the laboratory's
@@ -1486,9 +1506,11 @@ A later signature or a merge can add comparisons. An issued amendment with a new
 clock. A change to an unmarked interpretation retires the earlier pairs. An issued histology
 amendment that changes a shared diagnosis or comment opens a fresh comparison. Addenda and
 amendments that leave the relevant finding unchanged preserve the original comparison and
-clock. Changes to evidence, such as another report issue or a draft edit, can still make an
-open form stale. Reopen the pair and check the updated evidence before saving. Earlier
-recorded comparisons stay readable within scope even when the pair has retired.
+clock. If the evidence changes while the form is open, select **Return to review**, check
+the updated evidence and reopen the action. If the pair is unavailable, use **Return to
+open reviews** or check **Open** when sent back to the queue. Unsaved typing from an
+out-of-date submission is cleared. Earlier recorded comparisons remain readable within
+scope even when the pair has retired.
 
 See [Upgrade for correlation and look-back](operations.md#upgrade-for-correlation-and-look-back)
 and [the synthetic demonstration](#try-correlation-and-look-back-in-the-demonstration).
