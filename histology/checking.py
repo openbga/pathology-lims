@@ -43,6 +43,7 @@ from attachments.models import Attachment
 from cases.models import Case
 from cases.selectors import readable_cases
 from cases.status import label_of
+from consultations.return_guards import require_available
 from core.audit import record_event, snapshot
 from custody import events as custody
 from cytology.coverage import screening_work
@@ -177,6 +178,7 @@ def _lock_slides(current, case_id, slide_ids, *, against_blocks=False):
     require_material(case.pk, {slide.part_id for slide in locked})
     blocks = {slide.block_id for slide in locked if slide.block_id} if against_blocks else ()
     require_internal(slides=slide_ids, blocks=blocks)
+    require_available(slides=slide_ids, blocks=blocks)
     sources = dict(Slide.objects.filter(pk__in=slide_ids).values_list("pk", "part__designator"))
     numbers = dict(Slide.objects.filter(pk__in=slide_ids).values_list("pk", "block__number"))
     return case, {

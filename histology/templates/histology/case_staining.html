@@ -131,7 +131,8 @@
       <td>{% include "histology/_slide_control.html" with slide=slide control_run_ids=control_run_ids can_start_run=can_start_run show_history=True only %}</td>
       {% if can_check %}<td>{% if not slide.rejected and not slide.part_rejected and not slide.unstained and not slide.outside and not slide.out %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'stations:check' case.pk 'staining' 'slide' slide.pk %}">Verify identifier<span class="visually-hidden"> for slide {{ slide.code }}</span></a>{% endif %}</td>
       <td>{% if slide.awaiting_cut_again and not slide.block_out %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'histology:cut-again' case.pk slide.pk %}">Cut again<span class="visually-hidden"> slide {{ slide.code }}</span></a>{% elif not slide.rejected and not slide.part_rejected and not slide.out %}
-        {% if slide.order_source_out %}Record the return of the order’s source before rejecting this slide.
+        {% if slide.order_source_returned %}You cannot reject this slide because the order’s source was returned to the referring laboratory.
+        {% elif slide.order_source_out %}Record the return of the order’s source before rejecting this slide.
         {% else %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'histology:reject' case.pk slide.pk %}">Reject<span class="visually-hidden"> slide {{ slide.code }}</span></a>{% endif %}
       {% endif %}</td>{% endif %}
     </tr>{% endfor %}</tbody>

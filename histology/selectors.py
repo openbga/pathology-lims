@@ -423,6 +423,11 @@ class SlideRow:
     out: bool = False
     block_out: bool = False
     order_source_out: bool = False
+    order_source_returned: bool = False
+
+    @property
+    def rejection_blocked(self):
+        return self.out or self.order_source_out or self.order_source_returned
 
     @property
     def can_check(self):
@@ -569,8 +574,9 @@ def _slide_orders(user, case_id):
     }
 
 
-def _order_source_out():
+def _order_sources():
     """Match the output links that rejecting the slide would reopen, including completed work."""
+    from further_work.links import source_returned
     from further_work.models import EventKind, Order
 
     linked = Order.objects.filter(
@@ -578,7 +584,8 @@ def _order_source_out():
         events__kind=EventKind.OUTPUT,
         events__slide_id=OuterRef("pk"),
     ).exclude(events__kind=EventKind.CANCELLED)
-    return Exists(linked.filter(is_out("block", "block_id") | is_out("slide", "slide_id")))
+    out = is_out("block", "block_id") | is_out("slide", "slide_id")
+    return Exists(linked.filter(out)), Exists(linked.filter(source_returned()))
 
 
 def case_slides(user, case_id, *, with_orders=False, with_rejection=False):
@@ -588,7 +595,9 @@ def case_slides(user, case_id, *, with_orders=False, with_rejection=False):
 
     from .models import Slide, slide_code, slide_label
 
-    order_source_out = _order_source_out() if with_rejection and can_check(user) else Value(False)
+    order_source_out = order_source_returned = Value(False)
+    if with_rejection and can_check(user):
+        order_source_out, order_source_returned = _order_sources()
     found = list(
         Slide.objects.filter(part__case__in=readable_cases(user).filter(pk=case_id))
         .order_by("part__sequence", F("block__number").asc(nulls_first=True), "number")
@@ -626,6 +635,7 @@ def case_slides(user, case_id, *, with_orders=False, with_rejection=False):
             out=is_out("slide"),
             block_out=is_out("block", "block_id"),
             order_source_out=order_source_out,
+            order_source_returned=order_source_returned,
             part_rejected=Q(part__rejection__isnull=False),
         )
     )
@@ -648,6 +658,7 @@ def case_slides(user, case_id, *, with_orders=False, with_rejection=False):
                 out=row["out"],
                 block_out=row["block_out"],
                 order_source_out=row["order_source_out"],
+                order_source_returned=row["order_source_returned"],
                 part_rejected=row["part_rejected"],
                 code=codes[row["pk"]],
                 label=slide_label(

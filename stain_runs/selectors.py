@@ -18,6 +18,7 @@ from cases.models import Case
 from cases.selectors import case_records, open_cases
 from cases.status import is_closed, label_of, with_status
 from catalog.revisions import FrozenStain, frozen
+from consultations import return_guards
 from core.signoffs import name_of
 from custody import evidence as custody_evidence
 from custody.material import valid_id
@@ -130,6 +131,7 @@ def _active(user):
     return Slide.objects.filter(
         supported(),
         ~part_rejected(),
+        ~return_guards.is_returned("slide"),
         part__case_id__in=open_cases(user),
         checked_at=None,
         rejected_at=None,
@@ -296,6 +298,7 @@ def controls_for_slides(user, slides):
             active=Q(
                 ~part_rejected(),
                 ~guards.is_out("slide"),
+                ~return_guards.is_returned("slide"),
                 part__case_id__in=open_cases(user),
                 checked_at=None,
                 rejected_at=None,
@@ -315,7 +318,11 @@ def _rows(user, slides, *, run_id=None):
     scope = case_records(user)
     selected = list(
         slides.filter(part__case_id__in=scope)
-        .annotate(part_rejected=part_rejected(), out=guards.is_out("slide"))
+        .annotate(
+            part_rejected=part_rejected(),
+            out=guards.is_out("slide"),
+            returned=return_guards.is_returned("slide"),
+        )
         .select_related("part", "block", "stain_revision")
         .only(
             "number",
@@ -371,6 +378,8 @@ def _rows(user, slides, *, run_id=None):
             status = f"{status} · Part rejected" if status else "Part rejected"
         if slide.out:
             status = status or guards.OUT
+        if slide.returned:
+            status = status or return_guards.RETURNED
         revision = slide.stain_revision
         stain = frozen(revision)
         current = control(stain, history[slide.pk], active=not status)

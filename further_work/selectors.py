@@ -15,7 +15,8 @@ from cases.status import CANCELLED, with_status
 from catalog.models import CaseKind, StainKind, StainRevision
 from catalog.revisions import FrozenStain
 from catalog.selectors import offered_marker_panels, offered_stains, stain_as_frozen
-from consultations import material
+from consultations import material, return_guards
+from consultations.return_models import ReturnLine
 from core import access
 from core.models import AccessKind
 from core.signoffs import name_of
@@ -31,7 +32,7 @@ from signout.models import Assignment
 from stain_runs.eligibility import RUN_KINDS
 from stain_runs.models import Outcome
 
-from . import evidence
+from . import evidence, links
 from .models import Event, EventKind, Kind, Observation, Order, PanelOrder, order_number
 from .permissions import responsible
 from .status import FURTHER_WORK, work_count
@@ -49,6 +50,7 @@ def _review_case(user, case_id, *, records=False):
         return None
     latest = Assignment.objects.filter(case_id=OuterRef("pk")).order_by("-sequence")
     version = ReportVersion.objects.filter(report__case_id=OuterRef("pk")).order_by("-sequence")
+    sent = ReturnLine.objects.filter(receipt__consultation_id=OuterRef("pk")).order_by("-pk")
     return (
         with_status(scope.filter(pk=case_id))
         .annotate(
@@ -56,6 +58,7 @@ def _review_case(user, case_id, *, records=False):
             assignment_id=Subquery(latest.values("pk")[:1]),
             assignee=Subquery(latest.values("pathologist_id")[:1]),
             version_id=Subquery(version.values("pk")[:1]),
+            last_return=Subquery(sent.values("pk")[:1]),
         )
         .values_list(
             "pk",
@@ -68,6 +71,7 @@ def _review_case(user, case_id, *, records=False):
             "assignment_id",
             "assignee",
             "version_id",
+            "last_return",
             "patient_id",
             named=True,
         )
@@ -158,8 +162,12 @@ def _source_rows(case_id, *, include_out=False):
         )
     )
     if not include_out:
-        blocks = blocks.exclude(guards.is_out("block"))
-        slides = slides.exclude(guards.is_out("slide"))
+        blocks = blocks.exclude(guards.is_out("block") | return_guards.is_returned("block"))
+        slides = slides.exclude(
+            guards.is_out("slide")
+            | return_guards.is_returned("slide")
+            | return_guards.is_returned("block", "block_id")
+        )
     return blocks, slides
 
 
@@ -214,7 +222,8 @@ def _order_review(user, case, sources):
     if case.consultation_workflow:
         from consultations.selectors import intake_evidence
 
-        facts += (intake_evidence(user, case.pk),)
+        # A void restores the same choices, but a new request needs a fresh review.
+        facts += (intake_evidence(user, case.pk), case.last_return)
     # A completed send-back can leave every other reviewed fact unchanged.
     # Earlier forms are still verifiable before the first handoff or after sign-out.
     if case.status != SIGNED_OUT and (count := handoffs(case.pk)):
@@ -601,7 +610,12 @@ def _detail(user, case, order, *, checker, owner, issues, next_numbers, cancella
             else:
                 completion = head.pk
                 status = "Awaiting addendum"
-                if order.source_out:
+                if order.source_returned:
+                    blocked = (
+                        "You cannot reopen this order. Its source material was returned "
+                        "to the referring laboratory."
+                    )
+                elif order.source_out:
                     blocked = guards.RETURN_FIRST
                 else:
                     actions = ["invalidate"]
@@ -635,6 +649,8 @@ def _detail(user, case, order, *, checker, owner, issues, next_numbers, cancella
         order.slide_id and order.slide.revision,
         issued and issued.pk,
     )
+    if case.last_return and "invalidate" in actions:
+        reading = evidence.digest(reading, case.last_return)
     tokens = {
         action: evidence.issue(user, action, case.pk, order.pk, reading)
         for action in actions
@@ -712,6 +728,7 @@ def _readings(user, case, order_id=None):
         .order_by("sequence")
     )
     orders = Order.objects.filter(case_id=case.pk).annotate(
+        source_returned=links.source_returned(),
         source_out=guards.is_out("block", "block_id") | guards.is_out("slide", "slide_id"),
         parent_out=guards.is_out("block", "slide__block_id"),
     )

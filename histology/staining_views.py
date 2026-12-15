@@ -439,7 +439,7 @@ def reject(request, pk, slide_pk):
     if request.method == "POST":
         form = RejectForm(request.POST, recut=slide.recut_source)
         refused = None
-        if not (slide.part_rejected or slide.out or slide.order_source_out) and form.is_valid():
+        if not (slide.part_rejected or slide.rejection_blocked) and form.is_valid():
             try:
                 reject_slide(
                     actor=request.user,
@@ -472,12 +472,12 @@ def reject(request, pk, slide_pk):
             form = RejectForm(data, recut=slide.recut_source)
             form.is_valid()
         # A retired form takes no step: the refusal's account of the entries no longer applies.
-        retired = slide.rejected or slide.part_rejected or slide.out or slide.order_source_out
+        retired = slide.rejected or slide.part_rejected or slide.rejection_blocked
         state = refused is not None and not retired and input_errors(form, refused)
         if slide.part_rejected:
             clear_errors(form)
             form.add_error(None, REJECTED_PART)
-        elif slide.out or slide.order_source_out:
+        elif slide.rejection_blocked:
             clear_errors(form)
         elif slide.rejected:
             form.add_error(None, f"{_rejected_by(slide)}: it has no further step.")
@@ -515,7 +515,7 @@ def reject(request, pk, slide_pk):
             "form": form,
             "ordered_output": orders[0],
             "source_count": len(orders[1]),
-            "retired": slide.rejected or slide.part_rejected or slide.out or slide.order_source_out,
+            "retired": slide.rejected or slide.part_rejected or slide.rejection_blocked,
             "crumbs": _crumbs(facts, title),
             "cancel_url": _page_url(pk),
             "submit_label": "Reject slide",

@@ -303,7 +303,6 @@ def test_upgrade_preserves_manual_transfer_without_claiming_it(
         with (
             historical_case_stages(),
             patch.object(DispatchLine, "objects", DispatchLine.objects.none()),
-            patch.object(ReturnLine, "objects", ReturnLine.objects.none()),
         ):
             old = move(supervisor, case, material.block, outside.location_revision.location)
         before = list(CustodyEvent.objects.values())

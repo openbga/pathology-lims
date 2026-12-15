@@ -11,6 +11,7 @@ from datetime import datetime
 
 from cases.models import Case, Part
 from cases.selectors import open_cases
+from consultations.return_guards import is_returned
 from core.signoffs import name_of
 from custody import evidence as custody_evidence
 from custody.models import Location
@@ -104,7 +105,7 @@ def _eligible_parts(case_id, station):
 def _parts(target):
     parts = _eligible_parts(target.case_id, target.station)
     if target.kind == Kind.PART:
-        parts = parts.filter(pk=target.item_id, containers__isnull=False)
+        parts = parts.filter(~is_returned(Kind.PART), pk=target.item_id, containers__isnull=False)
     elif target.kind == Kind.BLOCK:
         parts = parts.filter(blocks__pk=target.item_id)
     elif target.kind == Kind.SLIDE:
@@ -120,9 +121,11 @@ def _parts(target):
 def _material(target, parts, *, lock):
     """Restrict both levels to the selected source. Direct slides have no block."""
     blocks = Block.objects.filter(part_id__in=parts).annotate(out=is_out(Kind.BLOCK))
-    slides = Slide.objects.filter(part_id__in=parts).annotate(out=is_out(Kind.SLIDE))
+    slides = Slide.objects.filter(part_id__in=parts).annotate(
+        out=is_out(Kind.SLIDE), returned=is_returned(Kind.SLIDE)
+    )
     if target.kind == Kind.BLOCK:
-        blocks = blocks.filter(pk=target.item_id)
+        blocks = blocks.filter(~is_returned(Kind.BLOCK), pk=target.item_id)
         slides = slides.filter(block_id=target.item_id)
     elif target.kind == Kind.SLIDE:
         blocks = blocks.filter(slides__pk=target.item_id)
@@ -229,7 +232,9 @@ def expectation(user, target, confirmed=None, *, lock=False):
     material = _fingerprint(case, target, parts, blocks, slides)
     blocks = {pk: b for pk, b in blocks.items() if not b.is_withdrawn}
     slides = [
-        s for s in slides if not s.is_rejected and (s.block_id is None or s.block_id in blocks)
+        s
+        for s in slides
+        if not s.is_rejected and not s.returned and (s.block_id is None or s.block_id in blocks)
     ]
     out = {(Kind.BLOCK, b.pk) for b in blocks.values() if b.out}
     out.update((Kind.SLIDE, s.pk) for s in slides if s.out)

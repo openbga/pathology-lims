@@ -37,7 +37,7 @@ from catalog.models import (
 )
 from clients.models import Client
 from consultations import material
-from consultations.models import Consultation
+from consultations.models import Consultation, ReceiptLine, ReturnLine
 from core import demo, seeding
 from core.models import AccessKind, AccessRecord, AuditEvent, Lab
 from cytology import coverage, gynecology
@@ -145,6 +145,14 @@ def historical_case_stages(*excluded):
         patch.multiple(
             material, workflow=no_route, in_histology=no_route, material_complete=no_route
         ),
+        # Bench services still use the current custody checks on a rolled-back schema.
+        # Keep the real querysets for each table that is already present.
+        nullcontext()
+        if ReceiptLine._meta.db_table in tables
+        else patch.object(ReceiptLine, "objects", ReceiptLine.objects.none()),
+        nullcontext()
+        if ReturnLine._meta.db_table in tables
+        else patch.object(ReturnLine, "objects", ReturnLine.objects.none()),
         patch.object(gynecology, "workflow", no_route),
         patch.object(gynecology, "is_gynecologic", return_value=False),
         # Draft saves also check the route directly. Keep that lookup when its table exists.

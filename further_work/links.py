@@ -7,6 +7,7 @@ from django.core.exceptions import PermissionDenied
 from django.db.models import F
 
 from cases.selectors import case_records, readable_cases
+from consultations.return_guards import is_returned, require_available
 from custody.material import valid_id
 from histology.permissions import can_check
 from referrals.guards import require_internal
@@ -16,6 +17,15 @@ from requisitions.status import require_material
 from . import history
 from .models import EventKind, Order, order_number
 from .status import awaiting
+
+
+def source_returned():
+    """A slide order needs its actual parent block as well as the slide."""
+    return (
+        is_returned("block", "block_id")
+        | is_returned("slide", "slide_id")
+        | is_returned("block", "slide__block_id")
+    )
 
 
 def _linked(slide_ids):
@@ -39,6 +49,7 @@ def _orders(actor, slides):
         .annotate(
             patient_now=F("case__patient_id"),
             source_rejected=F("slide__rejected_at"),
+            source_parent=F("slide__block_id"),
             output_id=F("events__slide_id"),
         )
         .order_by("pk")
@@ -64,9 +75,11 @@ def checked_locked(*, actor, slides):
 def rejected_locked(*, actor, slide):
     # Rejection can reopen completed work on a different item.
     orders = list(_orders(actor, [slide.pk]))
-    require_internal(
-        blocks=[o.block_id for o in orders if o.block_id],
-        slides=[o.slide_id for o in orders if o.slide_id],
+    blocks = [o.block_id for o in orders if o.block_id]
+    slides = [o.slide_id for o in orders if o.slide_id]
+    require_internal(blocks=blocks, slides=slides)
+    require_available(
+        blocks=blocks + [o.source_parent for o in orders if o.source_parent], slides=slides
     )
     for order in orders:
         require_material(order.case_id, [order.part_id])

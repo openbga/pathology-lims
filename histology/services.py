@@ -46,6 +46,7 @@ from cases.days import laboratory_zone
 from cases.models import Case, Part
 from cases.services import lock_case_parts
 from consultations.material import require_container
+from consultations.return_guards import require_available
 from core.audit import record_event, snapshot
 from core.concurrency import at_read_committed
 from cytology import gynecology
@@ -232,6 +233,7 @@ def _lock_part(current, case_id, part_id, *, grossing=False):
     if grossing:
         require_ordinary_material(case.pk)
         require_container(part_id)
+        require_available(parts=[part_id])
     return case, parts[0]
 
 
@@ -503,6 +505,8 @@ def withdraw_block(*, actor, case_id, block_id, expected_revision, reason):
             raise ValidationError(STALE)
         if block.is_withdrawn:
             raise ValidationError(ALREADY_WITHDRAWN.format(block=code))
+        if block.received:
+            require_available(blocks=[block.pk])
         if block.pk in blocks_in_use([block.pk]):
             # A send-out alone can keep an uncut block in use.
             require_internal(blocks=[block.pk])
