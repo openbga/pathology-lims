@@ -21,18 +21,21 @@ JOIN reports_report r ON r.case_id = c.id
 JOIN reports_reportversion original ON original.report_id = r.id AND original.sequence = 1
 LEFT JOIN cytology_gynecologyworkflow w ON w.case_id = c.id
 LEFT JOIN reports_gynecologyrelease g ON g.case_id = w.case_id
-LEFT JOIN LATERAL (
-    SELECT v.id, v.signed_at,
+-- Only issued amendments can move a finding. Search the issued revision keys
+-- once, including corrections targeting addenda. Newest is by issue sequence.
+LEFT JOIN (
+    SELECT DISTINCT ON (v.report_id) v.report_id, v.id, v.signed_at,
            (a.amendment_values ->> 'gynecology:interpretation')::bigint AS interpretation_id
     FROM reports_reportversion v
     JOIN reports_amendmentrevision a ON a.id = v.amendment_revision_id
-    WHERE v.report_id = r.id
-      AND CASE WHEN k.kind = 'surgical' THEN EXISTS (
+    WHERE v.amendment_revision_id IS NOT NULL AND (
+        a.amendment_values ? 'gynecology:interpretation' OR EXISTS (
             SELECT FROM jsonb_object_keys(a.amendment_values) key
             WHERE starts_with(key, 'diagnosis:') OR starts_with(key, 'comment:')
-          ) ELSE a.amendment_values ? 'gynecology:interpretation' END
-    ORDER BY v.sequence DESC LIMIT 1
-) f ON true
+        )
+    )
+    ORDER BY v.report_id, v.sequence DESC
+) f ON f.report_id = r.id
 LEFT JOIN catalog_gynecologychoicerevision i
     ON i.id = coalesce(f.interpretation_id, g.effective_interpretation_id)
 WHERE c.cancelled_at IS NULL
@@ -51,8 +54,10 @@ WITH RECURSIVE family AS (
 SELECT t.origin_id AS trigger_id, p.origin_id AS peer_id, p.kind,
        t.case_id AS trigger_case_id, p.case_id AS peer_case_id,
        -- Only an exact insert needs these keys. Keep them out of the shared CTE.
-       (SELECT reports_shared_source(t.report_id)) AS trigger_source_id,
-       (SELECT reports_shared_source(p.report_id)) AS peer_source_id,
+       (SELECT v.id FROM reports_reportversion v WHERE v.report_id = t.report_id
+        AND v.kind IN ('original', 'amendment') ORDER BY v.sequence DESC LIMIT 1) AS trigger_source_id,
+       (SELECT v.id FROM reports_reportversion v WHERE v.report_id = p.report_id
+        AND v.kind IN ('original', 'amendment') ORDER BY v.sequence DESC LIMIT 1) AS peer_source_id,
        (SELECT v.id FROM reports_reportversion v WHERE v.report_id = t.report_id
         ORDER BY v.sequence DESC LIMIT 1) AS trigger_latest_id,
        (SELECT v.id FROM reports_reportversion v WHERE v.report_id = p.report_id
