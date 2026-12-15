@@ -14,7 +14,16 @@ from cases.seed import DEMO_NONGYN_CASE, demo_cases
 from clients.models import Client, ClientContact
 from core.announcements import announcements_for, save_announcement, withdraw_announcement
 from core.models import Announcement, AuditEvent, Lab
-from cytology.models import PartRecord, Screening, WorkloadDay, WorkloadLimit, WorkloadPolicy
+from cytology.models import (
+    PartRecord,
+    RescreenDraw,
+    RescreenPolicy,
+    RescreenResult,
+    Screening,
+    WorkloadDay,
+    WorkloadLimit,
+    WorkloadPolicy,
+)
 from cytology.screening import preparations, record_screening
 from cytology.workload import declare_day
 
@@ -41,10 +50,19 @@ def state():
         "audit": sorted(AuditEvent.objects.values_list("action", flat=True)),
         "announcements": list(Announcement.objects.values_list("title", "withdrawn_at")),
         "cytology": (PartRecord.objects.count(), Screening.objects.count()),
+        "rescreening": (
+            list(RescreenPolicy.objects.values_list("percent", flat=True)),
+            list(RescreenDraw.objects.values_list("members", "quota")),
+            sorted(
+                RescreenResult.objects.values_list(
+                    "case__submitter_reference", "recorded_by__username", "interpretation__code"
+                )
+            ),
+        ),
         "workload": (
             list(WorkloadPolicy.objects.values_list("maximum", "review_months")),
-            list(WorkloadLimit.objects.values_list("user__username", "limit")),
-            list(WorkloadDay.objects.values_list("user__username", "hours", "note")),
+            sorted(WorkloadLimit.objects.values_list("user__username", "limit")),
+            sorted(WorkloadDay.objects.values_list("user__username", "hours", "note")),
         ),
     }
 
@@ -57,6 +75,14 @@ def test_reset_returns_a_used_demo_to_the_seed_state(demo):
     seeded = state()
     assert seeded["contacts"] and seeded["audit"]  # history the row triggers protect
     assert seeded["cytology"] == (1, 1)
+    assert seeded["rescreening"] == (
+        [10],
+        [(3, 1)],
+        [
+            ("DEMO-REQ-022", "demo_supervisor", "DEMO-II"),
+            ("DEMO-REQ-024", "demo_supervisor", "DEMO-I"),
+        ],
+    )
 
     # A day of visitors: a changed password, a stray account, announcements withdrawn and added.
     technician = User.objects.get(username="demo_histotechnologist")
@@ -78,7 +104,7 @@ def test_reset_returns_a_used_demo_to_the_seed_state(demo):
     assert Screening.objects.count() == 2
     declare_day(
         actor=screener,
-        day=WorkloadDay.objects.get().day,
+        day=WorkloadDay.objects.get(user=screener).day,
         hours=Decimal("4.00"),
         expected_revision=1,
         reason="Synthetic visitor correction.",
@@ -86,8 +112,9 @@ def test_reset_returns_a_used_demo_to_the_seed_state(demo):
 
     reset()
     assert state() == seeded
-    restored_hours = WorkloadDay.objects.get()
-    assert restored_hours.day == laboratory_date(restored_hours.recorded_at)
+    restored_hours = list(WorkloadDay.objects.all())
+    assert len(restored_hours) == 2
+    assert all(hours.day == laboratory_date(hours.recorded_at) for hours in restored_hours)
     case = demo_cases((DEMO_NONGYN_CASE,))[DEMO_NONGYN_CASE]
     screener = User.objects.get(username="demo_cytotechnologist")
     assert [row.code for row in preparations(screener, case.pk) if row.pending] == ["A1"]
