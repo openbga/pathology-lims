@@ -75,6 +75,7 @@ def test_staff_read_choices_but_only_keepers_read_settings_and_mutate(
         assert b"Example Screener" not in response.content
     assert (authority_url("list").encode() in client.get(choice_url("list")).content) == keeper
     detail = client.get(choice_url("detail", choice.pk)).content
+    assert b"High-grade or malignant" in detail
     history_link = choice_url("history", choice.pk).encode()
     assert (history_link in detail) == keeper
     for path in (
@@ -122,12 +123,15 @@ def test_choice_validation_kind_status_filters_and_immutable_revisions(client, k
     data = {"code": "demo-a", "wording": "Example wording A", "position": "4"}
     response = client.post(new, {"kind": "adequacy", **data, "allow_release": "on"})
     assert b"Only an interpretation can allow release." in response.content
+    response = client.post(new, {"kind": "adequacy", **data, "requires_correlation": "on"})
+    assert b"Only an interpretation can be marked high-grade or malignant." in response.content
     assert not GynecologyChoice.objects.exists()
     assert client.post(new, {"kind": "adequacy", **data}).status_code == 302
     adequacy = GynecologyChoice.objects.get()
     assert adequacy.code == "DEMO-A"
     form = client.get(choice_url("edit", adequacy.pk)).context["form"]
     assert {"kind", "code", "is_negative", "allow_release"}.isdisjoint(form.fields)
+    assert "requires_correlation" not in form.fields
     response = client.post(new, {"kind": "interpretation", **data, "allow_release": "on"})
     assert b"Mark the interpretation Negative to allow release." in response.content
     data["wording"] = "Example wording B"
@@ -173,6 +177,28 @@ def test_choice_validation_kind_status_filters_and_immutable_revisions(client, k
     )
     assert b"Example choice retirement" in history
     assert choice.revisions.count() == 2
+
+
+def test_stale_edit_cannot_clear_the_saved_classification(client, keeper, choice):
+    client.force_login(keeper)
+    path = choice_url("edit", choice.pk)
+    data = {
+        "wording": choice.wording,
+        "position": "0",
+        "is_active": "on",
+        "reason": "Example classification change",
+        "expected_revision": "1",
+    }
+    assert client.post(path, {**data, "requires_correlation": "on"}).status_code == 302
+    stale = client.post(path, {**data, "position": "4"})
+    assert CHANGED[GynecologyChoice].encode() in stale.content
+    assert stale.context["form"]["position"].value() == "4"
+    choice.refresh_from_db()
+    assert choice.requires_correlation and choice.revisions.count() == 2
+    history = client.get(choice_url("history", choice.pk)).content
+    assert history.index(b"High-grade or malignant no") < history.index(
+        b"High-grade or malignant yes"
+    )
 
 
 def test_explicit_grant_stale_action_role_loss_and_withdrawal(client, keeper, subject, reader):

@@ -20,6 +20,7 @@ from catalog.models import (
 )
 from core.audit import snapshot
 from core.models import AuditEvent
+from reports.gynecology import choice as report_choice
 
 pytestmark = pytest.mark.django_db
 
@@ -172,7 +173,13 @@ def test_personal_grant_and_withdrawal_preserve_history_after_role_loss(keeper, 
 
 
 @pytest.mark.parametrize(
-    "change", [{"is_active": False}, {"wording": "Other wording"}, {"is_negative": True}]
+    "change",
+    [
+        {"is_active": False},
+        {"wording": "Other wording"},
+        {"is_negative": True},
+        {"requires_correlation": True},
+    ],
 )
 def test_retired_renamed_or_reclassified_choice_needs_reselection_even_when_restored(
     keeper, change
@@ -190,11 +197,68 @@ def test_retired_renamed_or_reclassified_choice_needs_reselection_even_when_rest
             assert refused.value.code == "changed"
 
 
+def test_correlation_uses_the_saved_revision_and_never_changes_report_facts(keeper, subject):
+    decision = decide(keeper, subject)
+    choice = create(keeper, requires_correlation=True)
+    selected = choice.revisions.get()
+    frozen = report_choice(selected)
+    assert "requires_correlation" not in frozen
+    assert selected.requires_correlation and selected.audit_event.after == snapshot(choice)
+    moved = edit(keeper, choice, position=1)
+    head = moved.revisions.get(sequence=2)
+    assert gynecology.hold_choices([selected.pk], compatible=True) == {selected.pk: head}
+    assert head.requires_correlation
+    changed = edit(keeper, moved, requires_correlation=False)
+    restored = edit(keeper, changed, requires_correlation=True)
+    assert list(
+        restored.revisions.order_by("sequence").values_list("requires_correlation", flat=True)
+    ) == [True, True, False, True]
+    for row in restored.revisions.filter(sequence__lt=4):
+        with pytest.raises(ValidationError, match="selection changed"):
+            gynecology.hold_choices([row.pk], compatible=True)
+    retired = edit(keeper, restored, is_active=False)
+    assert retired.requires_correlation and not gynecology.offered(choice.kind).exists()
+    selected.refresh_from_db()
+    assert selected.requires_correlation and report_choice(selected) == frozen
+    assert gynecology.authority_for(subject.pk) == decision
+    assert not has_capability(subject, SUPERVISE_CYTOLOGY_CAPABILITY)
+
+
+def test_correlation_is_explicit_and_cannot_overlap_negative_or_release(keeper):
+    choice = create(keeper, wording="High-grade or malignant")
+    assert not choice.requires_correlation and not choice.revisions.get().requires_correlation
+    for change in (
+        {"requires_correlation": "true"},
+        {"requires_correlation": 1},
+        {"requires_correlation": True, "reason": " "},
+        {"requires_correlation": True, "is_negative": True},
+        {"requires_correlation": True, "allow_release": True},
+        {"requires_correlation": True, "is_negative": True, "allow_release": True},
+    ):
+        with pytest.raises(ValidationError):
+            edit(keeper, choice, **change)
+    assert choice.revisions.count() == 1
+    marked = edit(keeper, choice, requires_correlation=True)
+    revision = marked.revisions.get(sequence=2)
+    assert revision.audit_event.before == snapshot(choice)
+    assert revision.audit_event.after == snapshot(marked)
+    assert revision.created_by == keeper and revision.reason == "Example edit"
+    with pytest.raises(ValidationError, match="changed"):
+        edit(keeper, choice, position=9)
+    with pytest.raises(ValidationError, match="high-grade"):
+        edit(keeper, marked, is_negative=True, allow_release=True)
+    assert choice.revisions.count() == 2
+
+
 def test_flags_never_inferred_and_only_explicit_negative_interpretations_allow_release(keeper):
     invalid = (
         {"kind": "unknown"},
         {"kind": "adequacy", "is_negative": True},
         {"kind": "adequacy", "allow_release": True, "is_negative": True},
+        {"kind": "adequacy", "requires_correlation": True},
+        {"requires_correlation": True, "is_negative": True},
+        {"requires_correlation": True, "allow_release": True},
+        {"requires_correlation": "false"},
         {"allow_release": True},
         {"allow_release": "false"},
         {"is_negative": 1},
@@ -261,6 +325,8 @@ def test_non_keeper_revoked_and_client_accounts_cannot_manage_settings(
             create(actor, code="NEW")
         with pytest.raises(PermissionDenied):
             edit(actor, choice, position=4)
+        with pytest.raises(PermissionDenied):
+            edit(actor, choice, requires_correlation=True)
         with pytest.raises(PermissionDenied):
             decide(actor, subject)
     assert not GynecologyAuthority.objects.exists()

@@ -120,6 +120,16 @@ def test_waiting_choice_selection_rejects_the_retired_revision(keeper):
         )
 
 
+def test_waiting_release_rechecks_correlation_classification(keeper):
+    choice = create(keeper)
+    selected = choice.revisions.get()
+    with pytest.raises(ValidationError, match="selection changed"):
+        after_wait(
+            lambda: edit(keeper, choice, requires_correlation=True),
+            lambda: gynecology.hold_choices([selected.pk], compatible=True),
+        )
+
+
 def test_waiting_grant_checks_both_accounts_after_role_removal(keeper, subject):
     with pytest.raises(ValidationError, match="active cytotechnologist"):
         after_wait(subject.groups.clear, lambda: decide(keeper, subject))

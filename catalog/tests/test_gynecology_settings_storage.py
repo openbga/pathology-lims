@@ -11,7 +11,7 @@ from django.db import DatabaseError, IntegrityError, connection, transaction
 from django.db.migrations.executor import MigrationExecutor
 
 from accounts.roles import SUPERVISE_CYTOLOGY_CAPABILITY
-from catalog import services
+from catalog import gynecology, services
 from catalog.models import (
     GynecologyAuthority,
     GynecologyChoice,
@@ -21,7 +21,7 @@ from catalog.models import (
 from core.audit import record_event, snapshot
 from core.models import AuditEvent
 
-from .test_gynecology_settings import create, decide
+from .test_gynecology_settings import create, decide, edit
 from .test_gynecology_settings import subject as subject
 
 pytestmark = pytest.mark.django_db
@@ -43,6 +43,8 @@ def test_database_requires_fixed_identity_consistent_flags_and_each_revision(kee
         {"wording": "\u00a0"},
         {"position": 1000},
         {"allow_release": True},
+        {"requires_correlation": True, "is_negative": True},
+        {"requires_correlation": True, "is_negative": True, "allow_release": True},
         {"revision": 3, "wording": "Skipped"},
         {"revision": 2},
     ):
@@ -51,6 +53,7 @@ def test_database_requires_fixed_identity_consistent_flags_and_each_revision(kee
     invalid = (
         {"kind": "adequacy", "is_negative": True},
         {"kind": "adequacy", "allow_release": True},
+        {"kind": "adequacy", "requires_correlation": True},
         {"kind": "unknown"},
         {"kind": "interpretation", "is_active": False},
         {"kind": "interpretation", "revision": 2},
@@ -87,10 +90,25 @@ def test_personal_decisions_and_choice_revisions_cannot_be_edited_or_deleted(kee
 
 @pytest.mark.parametrize(
     "disagreement",
-    ["keeper", "actor", "time", "wording", "flags", "reason", "blank", "prior", "decimal"],
+    [
+        "keeper",
+        "actor",
+        "time",
+        "wording",
+        "flags",
+        "reason",
+        "blank",
+        "prior",
+        "decimal",
+        "correlation",
+        "missing_before",
+        "missing_after",
+    ],
 )
 def test_revision_must_match_choice_and_exact_audit(keeper, reader, disagreement):
-    choice = create(keeper)
+    choice = create(
+        keeper, requires_correlation=disagreement in ("missing_before", "missing_after")
+    )
     before = snapshot(choice)
     with pytest.raises(IntegrityError, match="attributed history"), transaction.atomic():
         choice.position = 2
@@ -99,6 +117,10 @@ def test_revision_must_match_choice_and_exact_audit(keeper, reader, disagreement
         after = snapshot(choice)
         if disagreement == "decimal":
             after["revision"] = 2.0
+        if disagreement == "missing_before":
+            del before["requires_correlation"]
+        if disagreement == "missing_after":
+            del after["requires_correlation"]
         actor = reader if disagreement == "keeper" else keeper
         reason = " " if disagreement == "blank" else "New order"
         event = record_event(
@@ -117,6 +139,7 @@ def test_revision_must_match_choice_and_exact_audit(keeper, reader, disagreement
             wording="Changed" if disagreement == "wording" else choice.wording,
             position=2,
             is_negative=disagreement == "flags",
+            requires_correlation=disagreement == "correlation" or choice.requires_correlation,
             created_by=reader if disagreement == "actor" else actor,
             created_at=event.occurred_at + timedelta(seconds=int(disagreement == "time")),
             reason="Other" if disagreement == "reason" else reason,
@@ -124,6 +147,68 @@ def test_revision_must_match_choice_and_exact_audit(keeper, reader, disagreement
         )
         immediate()
     assert choice.revisions.count() == 1
+
+
+def legacy_choice(apps, keeper, code):
+    """Write the exact pre-correlation snapshots, including with the new DB defaults."""
+    choice_model = apps.get_model("catalog", "GynecologyChoice")
+    revision_model = apps.get_model("catalog", "GynecologyChoiceRevision")
+    fields = {"kind": "interpretation", "code": code, "wording": f"Example {code}"}
+    with transaction.atomic():
+        choice = choice_model.objects.create(**fields)
+        event = record_event(
+            actor=keeper, action="gynecologychoice.created", obj=choice, after=snapshot(choice)
+        )
+        revision_model.objects.create(
+            choice=choice,
+            sequence=1,
+            created_by_id=keeper.pk,
+            created_at=event.occurred_at,
+            audit_event_id=event.pk,
+            **fields,
+        )
+    return choice.pk
+
+
+@pytest.mark.django_db(transaction=True)
+def test_upgrade_preserves_unmarked_revisions_and_audits_through_first_edit(keeper, subject):
+    executor = MigrationExecutor(connection)
+    heads = executor.loader.graph.leaf_nodes()
+    old = [("catalog", MIGRATION)]
+    try:
+        legacy = executor.migrate(old).apps
+        pk = legacy_choice(legacy, keeper, "EARLY")
+        grant = decide(keeper, subject)
+        original = list(AuditEvent.objects.order_by("pk").values())
+        assert all("requires_correlation" not in event["after"] for event in original)
+    finally:
+        MigrationExecutor(connection).migrate(heads)
+
+    assert list(AuditEvent.objects.order_by("pk").values()) == original
+    assert GynecologyAuthority.objects.get() == grant
+    choice = GynecologyChoice.objects.get(pk=pk)
+    first = GynecologyChoiceRevision.objects.get()
+    assert not choice.requires_correlation and not first.requires_correlation
+    with transaction.atomic():
+        assert gynecology.hold_choices([first.pk], compatible=True) == {first.pk: first}
+    second = edit(keeper, choice, requires_correlation=True).revisions.get(sequence=2)
+    first.refresh_from_db()
+    assert not first.requires_correlation and second.requires_correlation
+    assert "requires_correlation" not in first.audit_event.after
+    assert second.audit_event.before == {**first.audit_event.after, "requires_correlation": False}
+    assert second.audit_event.after["requires_correlation"] is True
+    earlier = AuditEvent.objects.exclude(pk=second.audit_event_id).order_by("pk")
+    assert list(earlier.values()) == original
+    late = legacy_choice(legacy, keeper, "LATE")
+    assert not GynecologyChoice.objects.get(pk=late).requires_correlation
+    assert not GynecologyChoiceRevision.objects.get(choice_id=late).requires_correlation
+    # Reversals of dependent migrations must roll back with the refused downgrade.
+    with (
+        pytest.raises(DatabaseError, match="correlation settings history exists"),
+        transaction.atomic(),
+    ):
+        MigrationExecutor(connection).migrate(old)
+    assert GynecologyChoiceRevision.objects.count() == 3
 
 
 def insert_decision(row, *, disagreement=None):
