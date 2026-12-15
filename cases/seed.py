@@ -329,7 +329,7 @@ DEMO_SCREENING_CASES = {
         gynecology={"preparations": ("liquid_based",)},
     ),
     DEMO_RESCREEN_WAITING: DemoCase(
-        patient_index=16,
+        patient_index=10,
         account="EXWHC",
         case_type="GYN",
         priority="ROUTINE",
@@ -338,7 +338,7 @@ DEMO_SCREENING_CASES = {
         gynecology={"preparations": ("liquid_based",)},
     ),
     DEMO_RESCREEN_CHANGED: DemoCase(
-        patient_index=18,
+        patient_index=14,
         account="EXWHC",
         case_type="GYN",
         priority="RUSH",
