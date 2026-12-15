@@ -38,7 +38,7 @@
       "items": [
         {
           "label": "Waiting",
-          "description": "Staff with Can rescreen gynecologic cytology see open selected cases in their case scope with a current primary and a rescreen still due. Cases they first screened as negative or currently screened are excluded. Opens by default if available."
+          "description": "Staff with Can rescreen gynecologic cytology see open selected cases in their case scope with a current primary and a rescreen still due. Cases are excluded if the reader recorded the first negative screening or the current primary screening. Opens by default if available."
         },
         {
           "label": "Changed",

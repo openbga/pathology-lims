@@ -25,6 +25,7 @@
     }
   ],
   "good_to_know": [
+    "You can correct your current rescreen when there is a different active interpretation to choose.",
     "A correction preserves the previous result and its counted slides. A correction adds zero slides.",
     "An unresolved change still needs a supervisory decision even if the corrected result matches the primary interpretation.",
     "Reasons stay in staff history. Leave out patient names and identifying numbers.",
@@ -69,7 +70,7 @@
         },
         {
           "label": "Action unavailable",
-          "description": "If the evidence changed, the action is no longer available or the submission was incomplete, the form is cleared. Use Return to Gynecologic rescreening, review the current entries and reopen the action if available. When no interpretations are offered, ask a laboratory supervisor or administrator to set up an active choice."
+          "description": "If the evidence changed, the action is no longer available or the submission was incomplete, the form is cleared. Use Return to Gynecologic rescreening, review the current entries and reopen the action if available. If the current interpretation is the only active choice, there is no different interpretation to select. When no interpretations are offered, ask a laboratory supervisor or administrator to set up an active choice."
         }
       ]
     }
@@ -83,6 +84,7 @@
     "cytology/templates/cytology/rescreen_action.html",
     "cytology/templates/cytology/_case_meta.html",
     "cytology/tests/test_rescreen.py",
+    "cytology/tests/test_rescreen_pages.py",
     "cytology/templates/cytology/_rescreen_entry.html"
   ]
 }

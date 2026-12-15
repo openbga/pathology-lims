@@ -58,7 +58,7 @@
         },
         {
           "label": "Record decision and Correct decision",
-          "description": "Saves a new entry with the evidence used and returns to Gynecologic rescreening. A correction is available when the current categories differ and requires a different choice. Decisions count zero slides. The assigned signer must be someone other than the current primary screener. The signer needs direct Pathologist membership, Can supervise cytology and Can sign out cases."
+          "description": "Saves a new entry with the evidence used and returns to Gynecologic rescreening. Use Record decision for the first decision on a replacement rescreen. Correct decision changes the decision for the same rescreen when the current categories differ and requires a different choice. Decisions count zero slides. The assigned signer must be someone other than the current primary screener. The signer needs direct Pathologist membership, Can supervise cytology and Can sign out cases."
         }
       ]
     },

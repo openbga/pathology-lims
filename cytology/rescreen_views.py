@@ -65,6 +65,7 @@ NO_CHOICES = (
     "Ask a laboratory supervisor or administrator to set up an active "
     "gynecologic interpretation choice."
 )
+NO_DIFFERENT_INTERPRETATION = "No different active interpretation is available for this correction."
 
 
 def rescreening_link(reader, case_id, *, state=None):
@@ -100,6 +101,7 @@ def _actions(pk, reading):
         (_action_title(action, reading), reverse(ACTION, args=[pk, action]), action)
         for action, (_, _, evidence) in ACTIONS.items()
         if getattr(reading, evidence)
+        and (action != "correct" or _can_change_interpretation(reading, _choices(action, reading)))
         and (action != "decide" or not reading.decision or len(_choices(action, reading)) > 1)
     ]
 
@@ -175,22 +177,26 @@ def _choices(action, reading):
     return ()
 
 
+def _can_change_interpretation(reading, choices):
+    return any(pk != reading.state.result_effective_id for pk, _ in choices)
+
+
 def _action_form(action, reading, data=None):
     raw = getattr(reading, ACTIONS[action][2])
-    choices = _choices(action, reading) if raw else ()
-    needs_choice = action in {"rescreen", "correct", "decide"}
-    if (
-        not raw
-        or (needs_choice and not choices)
-        or (action == "decide" and reading.decision and len(choices) == 1)
-    ):
-        return None, ""
+    if not raw:
+        return None, "", BLOCKED
+    choices = _choices(action, reading)
+    if action in {"rescreen", "correct", "decide"} and not choices:
+        return None, "", NO_CHOICES
+    if action == "correct" and not _can_change_interpretation(reading, choices):
+        return None, "", NO_DIFFERENT_INTERPRETATION
+    if action == "decide" and reading.decision and len(choices) == 1:
+        return None, "", "The decision already accepts the interpretation that both entries share."
     token = salted_hmac(
         "cytology.rescreen.form", repr((raw, choices)), algorithm="sha256"
     ).hexdigest()
-    return RescreenActionForm(
-        data, action=action, review=reading, evidence=token, choices=choices
-    ), raw
+    form = RescreenActionForm(data, action=action, review=reading, evidence=token, choices=choices)
+    return form, raw, ""
 
 
 def _matches(form, data):
@@ -262,35 +268,19 @@ def _read_action(request, pk, action, data=None):
     gate = allowed.get(action)
     if gate and not gate(reader):
         raise PermissionDenied
-    form, raw = _action_form(action, reading, data)
-    return reader, facts, reading, form, raw
-
-
-def _unavailable(action, reading):
-    if action == "decide" and reading.decision and reading.decision_evidence:
-        return "The decision already accepts the interpretation that both entries share."
-    if getattr(reading, ACTIONS[action][2]):
-        return NO_CHOICES
-    return BLOCKED
+    form, raw, blocked = _action_form(action, reading, data)
+    return reader, facts, reading, form, raw, blocked
 
 
 def _handle_action(request, pk, action):
     if request.method != "POST":
         with one_reading():
-            reader, facts, reading, form, _ = _read_action(request, pk, action)
-            context = _action_context(
-                request,
-                reader,
-                facts,
-                reading,
-                action,
-                form,
-                "" if form else _unavailable(action, reading),
-            )
+            reader, facts, reading, form, _, blocked = _read_action(request, pk, action)
+            context = _action_context(request, reader, facts, reading, action, form, blocked)
         return _render(request, facts, "rescreen_action", context)
 
     with one_reading():
-        reader, _, _, form, raw = _read_action(request, pk, action, request.POST)
+        reader, _, _, form, raw, _ = _read_action(request, pk, action, request.POST)
     matches = _matches(form, request.POST)
     complete = matches and _complete(form, request)
     error = None
@@ -305,20 +295,17 @@ def _handle_action(request, pk, action):
             return redirect(DETAIL, pk=pk)
 
     with one_reading():
-        reader, facts, reading, latest, _ = _read_action(request, pk, action)
-        if latest is None:
-            blocked = _unavailable(action, reading)
-        elif (
-            not matches
-            or not _matches(latest, request.POST)
-            or getattr(error, "code", "") == "stale"
-        ):
-            blocked = STALE
-        elif not complete:
-            blocked = INCOMPLETE
-        else:
-            blocked = ""
-            if error:
+        reader, facts, reading, latest, _, blocked = _read_action(request, pk, action)
+        if latest is not None:
+            if (
+                not matches
+                or not _matches(latest, request.POST)
+                or getattr(error, "code", "") == "stale"
+            ):
+                blocked = STALE
+            elif not complete:
+                blocked = INCOMPLETE
+            elif error:
                 _errors(form, error)
         context = _action_context(
             request, reader, facts, reading, action, form if not blocked else None, blocked

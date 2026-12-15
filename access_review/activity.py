@@ -331,10 +331,12 @@ RESCREENING = """
             WHERE s.object_type = 'cytology.rescreenresult' AND r.id = s.target
             UNION ALL
             SELECT d.case_id, d.patient_id, d.recorded_by_id, d.audit_event_id,
-                   CASE WHEN d.previous_id IS NULL THEN 'Recorded supervisory rescreen decision'
-                        ELSE 'Corrected supervisory rescreen decision' END,
+                   CASE WHEN predecessor.result_id = d.result_id
+                        THEN 'Corrected supervisory rescreen decision'
+                        ELSE 'Recorded supervisory rescreen decision' END,
                    d.number, d.previous_id
             FROM cytology_rescreendecision d
+            LEFT JOIN cytology_rescreendecision predecessor ON predecessor.id = d.previous_id
             WHERE s.object_type = 'cytology.rescreendecision' AND d.id = s.target
         ) p
         JOIN core_auditevent a ON a.id = p.audit_event_id

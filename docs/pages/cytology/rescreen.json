@@ -36,7 +36,7 @@
     }
   ],
   "good_to_know": [
-    "You need Can rescreen gynecologic cytology to record the rescreen. Another eligible staff member must review if you first screened the case as negative or recorded its current screening.",
+    "You need Can rescreen gynecologic cytology to record the rescreen. Another eligible staff member must review if you recorded the first negative screening or the current primary screening.",
     "A replacement primary screening needs fresh review on a selected case. History stays visible and an unresolved change still needs a decision.",
     "A supervisory decision sends the case to confirmation even when it keeps the primary interpretation.",
     "If a case changed while you had an action open, reopen the case and read the current entries before trying again."
@@ -116,11 +116,11 @@
         },
         {
           "label": "Correct rescreen and Void rescreen",
-          "description": "Eligible staff can correct or void their own current result, with a reason. A void needs another rescreen. Previous work stays in history and in the original reviewer's workload."
+          "description": "Eligible staff can correct or void their own current result, with a reason. Correct rescreen is available when there is a different active interpretation to select. A void needs another rescreen. Previous work stays in history and in the original reviewer's workload."
         },
         {
           "label": "Record decision and Correct decision",
-          "description": "Staff with Can supervise cytology can decide an unresolved change. When the current categories differ, they can correct a current decision by choosing the other interpretation and giving a reason."
+          "description": "Staff with Can supervise cytology can decide an unresolved change. The first decision for a replacement result uses Record decision. When the current categories differ, staff can correct the decision for that same result by choosing the other interpretation and giving a reason."
         }
       ]
     },
@@ -137,7 +137,7 @@
         },
         {
           "label": "Decision history",
-          "description": "Shows attributed decisions and corrections, newest first. Primary screening entry and Rescreen entry reviewed identify the exact evidence, with the retained result wording and Reason. An applicable decision is marked current. An empty history says No supervisory decision recorded."
+          "description": "Shows attributed decisions, newest first. The first decision for each rescreen result shows Decision recorded. A change to the decision for that same result shows Decision corrected. Primary screening entry and Rescreen entry reviewed identify the exact evidence, with the retained result wording and Reason. An applicable decision is marked current. An empty history says No supervisory decision recorded."
         }
       ]
     }

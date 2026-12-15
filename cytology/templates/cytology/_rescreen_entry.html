@@ -2,7 +2,7 @@
 {% load ui %}
 <dl class="vr-facts">
   {% fact label="Entry" %}
-    {{ entry.number }}{% if decision %} · {% if entry.previous_id %}Decision corrected{% else %}Decision recorded{% endif %}{% else %} · {{ entry.get_action_display }}{% endif %}
+    {{ entry.number }}{% if decision %} · {% if entry.previous_id and entry.previous.result_id == entry.result_id %}Decision corrected{% else %}Decision recorded{% endif %}{% else %} · {{ entry.get_action_display }}{% endif %}
   {% endfact %}
   {% fact label="Recorded by" value=entry.recorder %}
   {% fact label="Recorded at" %}<time datetime="{{ entry.recorded_at|date:'c' }}">{{ entry.recorded_at|date:"Y-m-d H:i T" }}</time>{% endfact %}

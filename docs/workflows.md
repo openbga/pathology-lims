@@ -1366,15 +1366,17 @@ general draft, patient identity and signing each require their existing authorit
    and save. A later examination requires a **Reason**. The new examination counts its slides
    against [your workload](#record-and-review-screening-workload).
 2. If you recorded the current rescreen, you can **Correct rescreen** or **Void rescreen**
-   with a reason. Those actions preserve the original record and its counted work. A void,
-   replacement primary screening or loss of coverage can require a new independent review.
+   with a reason. A correction requires a different active interpretation. Both actions
+   preserve the original record and its counted work. A void, replacement primary screening
+   or loss of coverage can require a new independent review.
 3. From **Changed**, select **Record decision**. Choose the current primary or rescreen
    interpretation and give a **Reason**. If a new review agrees after an unresolved change,
-   explicitly acknowledge that result. A correction to an earlier decision records a new
-   choice and a reason when there is another option.
-4. Once the case is clear, use **Review gynecologic report** from **Gynecologic screening**
-   or from the assigned case's review page. A matching rescreen without an unresolved change
-   keeps the existing route. Any discrepancy decision requires **Confirm and sign** by an
+   explicitly acknowledge that result. Use **Correct decision** to change the decision for
+   the same rescreen when there is another option. Give a reason.
+4. Once the case is clear, select **Review gynecologic report** on **Gynecologic screening**.
+   From the assigned case's review page, open **Gynecologic screening** first. A matching
+   rescreen without an unresolved change keeps the existing release route. Any discrepancy
+   decision requires **Confirm and sign** by an
    assigned direct Pathologist other than the current primary screener, holding both signing
    and supervision capabilities. An eligible signer can also record the decision.
    The issued interpretation and diagnoses use the selected wording. The original screener
