@@ -197,5 +197,8 @@ def test_earlier_case_of_the_same_type_retains_ordinary_signing(
     save_diagnosis(actor=signer, case_id=legacy.pk, parts=part_ids(legacy), text="Example.")
     assert sign(signer, legacy).number == f"{legacy.number}-R1"
     assert status_of(signer, current) == ACCESSIONED
-    with pytest.raises(DatabaseError, match="Refusing to unapply reports.0019"):
-        MigrationExecutor(connection).migrate([("reports", "0018_cytology_review")])
+    try:
+        with pytest.raises(DatabaseError, match="Refusing to unapply reports.0019"):
+            MigrationExecutor(connection).migrate([("reports", "0018_cytology_review")])
+    finally:
+        MigrationExecutor(connection).migrate(heads)

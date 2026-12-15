@@ -282,6 +282,6 @@ def test_upgrade_preserves_existing_screenings_and_ordinary_releases_and_refuses
     assert archive(*saved) == saved
     assert not GynecologyRelease.objects.exists()
     issue(screener, ready)
-    with pytest.raises(DatabaseError, match="Refusing to unapply reports.0020"):
+    with restore_release(), pytest.raises(DatabaseError, match="Refusing to unapply reports.0020"):
         migrate(PRIOR)
     assert GynecologyRelease.objects.get().screen_id == direct.pk
