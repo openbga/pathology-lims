@@ -1,5 +1,9 @@
 from django.db import models
 
+from .correlation_models import CorrelationKind as CorrelationKind
+from .correlation_models import CorrelationOutcome as CorrelationOutcome
+from .correlation_models import CorrelationReview as CorrelationReview
+from .correlation_models import CorrelationRow as CorrelationRow
 from .gynecology_models import GynecologyHistory as GynecologyHistory
 from .part_models import PartRecord as PartRecord
 from .primary_models import GynecologyScreen as GynecologyScreen

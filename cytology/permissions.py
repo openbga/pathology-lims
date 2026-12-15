@@ -21,6 +21,11 @@ def can_screen(user):
     return has_role(user, *SCREEN_ROLES)
 
 
+def can_correlate(user):
+    roles, capabilities = roles_and_capabilities(user)
+    return bool(roles.intersection(ROLES)) and SUPERVISE_CYTOLOGY_CAPABILITY in capabilities
+
+
 def can_rescreen(user):
     roles, capabilities = roles_and_capabilities(user)
     return bool(roles.intersection(ROLES)) and RESCREEN_CYTOLOGY_CAPABILITY in capabilities
