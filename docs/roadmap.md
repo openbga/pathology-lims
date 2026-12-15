@@ -305,7 +305,7 @@ arrive. Staff could [trace a reagent lot to slides](#reagent-and-antibody-lots-o
 and [match paper receipts to cases after an outage](#paper-receipts-after-an-outage).
 
 Further plans include exchange with other systems, [remote review
-records](#remote-review-records), [regional formats](#languages-and-regional-formats) and
+records](#remote-review-records), [multiple languages](#multiple-languages) and
 [clinical pathology](#clinical-sections-and-tests-with-result-components).
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
@@ -782,16 +782,21 @@ screen reader labels on the main journeys. Publish what passed review and any kn
 - **Patient information:** none.
 - **Leaves out:** a conformance claim without an outside audit.
 
-### Languages and regional formats
+### Multiple languages
 
-Prepare the interface for translation, with one additional language contributed as a worked
-example. Let the laboratory choose report and label languages and formats for dates, times and
-name order.
+The application is in English today. Offer the staff interface, the client portal, reports and
+notifications in the ten most widely spoken languages: English, Mandarin Chinese, Hindi, Spanish,
+Standard Arabic, French, Bengali, Portuguese, Indonesian and Urdu, with right-to-left layout for
+Arabic and Urdu. Let the laboratory choose report and label languages and formats for dates, times
+and name order.
 
+- **Basis:** [Ethnologue 200](https://www.ethnologue.com/insights/ethnologue200/), 2026 edition
+  (languages ranked by total speakers).
 - **Depends on:** nothing unbuilt.
 - **Patient information:** none.
-- **Leaves out:** translated page help beyond the worked example; right-to-left layouts.
-- **Skip until:** the maintainers choose the first further language and a reviewer for it ([open
+- **Leaves out:** translating what the laboratory enters, such as its lists, snippets and
+  diagnoses.
+- **Skip until:** the maintainers choose the order of the languages and a reviewer for each ([open
   decision](#open-decisions) 12).
 
 ### Clinical sections and tests with result components
@@ -1077,7 +1082,7 @@ Use the listed defaults until the maintainers decide.
 | 9 | Whether charge codes from licensed code sets may appear in the demonstration and tests | No: only invented charge codes, marked as demonstration values |
 | 10 | Whether a cytotechnologist may release negative gynecologic cases | The laboratory lists the categories a cytotechnologist may release; none until it does |
 | 11 | Whether to pursue HL7 reports to clinician systems and registry messages | Later, each waiting for a partner willing to test it |
-| 12 | Which further language comes first | None until chosen |
+| 12 | Which of the planned languages comes after English, and who reviews each | English only until chosen |
 | 13 | Which OpenBGA product keeps nonconformance, equipment, competency and proficiency records for a pathology laboratory | OpenBGA Lab Ops; this product keeps holds, controls and the cytology program records |
 
 ## Sources
@@ -1115,4 +1120,5 @@ contracts that apply to it.
 | ISO 15189:2022, Medical laboratories: requirements for quality and competence (international) | 2026-12-09, with 5.5 d) and 8.8.2 reviewed again on 2026-12-10 and 2026-12-12 | Reviewed the [August 2022 final draft](https://nata.com.au/files/2022/09/ISO_FDIS_15189_E.pdf) and [NATA's Australian assessment worksheet](https://nata.com.au/files/2023/06/15189-Assessment-Worksheet-2022.pdf). The published text was unavailable for review. Clauses 3.30 (turnaround time), 5.5 d) and its note (quality indicators), 7.4.1.3 (critical result reports), 7.4.1.8 (amended results), 8.8.2 (monitoring quality indicators), 8.9.2 c) (indicators as management review input) |
 | [The Royal College of Pathologists, Key performance indicators: proposals for implementation](https://www.rcpath.org/static/a428b2af-7ae9-42da-bf9343e184ee05cf/Key-Performance-Indicators-Proposals-for-implementation-Current-version.pdf) (United Kingdom) | 2026-12-09 and 2026-12-12 | July 2013. KPI 6.4 covered the monthly share of cellular pathology cases reported within 7 and 10 calendar days of the procedure. KPI 6.5 covered cases unreported after 20 calendar days. The College [replaced this guidance](https://www.rcpath.org/profession/guidelines/kpis-for-laboratory-services.html) with key assurance indicators in November 2019. |
 | [28 CFR §35.200](https://www.law.cornell.edu/cfr/text/28/35.200), web and mobile accessibility of state and local governments | 2026-12-08 | Cornell LII copy. WCAG 2.1 Level AA from 2027-04-26 for public entities of 50,000 people or more, from 2028-04-26 for smaller ones and special districts |
+| [Ethnologue 200](https://www.ethnologue.com/insights/ethnologue200/) (SIL International) | 2026-12-13 | 2026 edition. The ten most widely spoken languages by total speakers are English, Mandarin Chinese, Hindi, Spanish, Standard Arabic, French, Bengali, Portuguese, Indonesian and Urdu. |
 | Published requisition forms, specimen handling guides and user guides of pathology laboratories in the United States, Canada and the United Kingdom | 2026-12-08 | Read for the fields a requisition carries, labelling practice and bench steps. Not named here, since this page describes no particular laboratory; the maintainers' research notes list them |

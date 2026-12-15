@@ -31,8 +31,7 @@ planned work.
 - Do not add licensed content: procedure codes, clinical terminologies, staging manuals, cancer
   reporting protocols or report templates that need a licence. Laboratories enter or load them
   under their own licence.
-- Do not hard-code a US-only identifier, payer, code set, date or name format; the product is
-  also meant for laboratories elsewhere.
+- Do not hard-code one country's identifier, payer, code set, date or name format.
 - Follow the [UI standards](docs/ui-standards.md). Check user-facing changes on a phone and a
   desktop in both light and dark themes. Update the operator help in `docs/pages/` for changes
   to a page, field, action, permission or workflow.
