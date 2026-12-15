@@ -46,6 +46,7 @@ from accounts.roles import require_staff
 from core import access, reveal_confirmation, reveal_confirmation_views
 from core.concurrency import one_reading, reading_account
 from core.forms import SearchFilter
+from core.grids import chosen_query
 from core.ids import whole_number
 from core.lab_profile_views import menu_reading
 from core.lists import list_response, presented_page_of, return_list_params
@@ -270,9 +271,9 @@ def patient_list(request):
     if "q" in request.GET:
         # The list has no free-text search: a search typed into an address is dropped, not drawn
         # back into the page or carried into its links.
-        params = request.GET.copy()
-        params.pop("q")
-        return redirect(f"{request.path}?{params.urlencode()}" if params else request.path)
+        allowed = {"active", "sex", "page", "per_page", "sort"}
+        params = {key: value for key, value in chosen_query(request).items() if key in allowed}
+        return redirect(reverse("patients:list", query=params))
     return list_response(
         request,
         page_of=_list_page,

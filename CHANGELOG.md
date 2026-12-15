@@ -8,6 +8,10 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
 ### High impact
 
+- **Security:** Limit details in error messages and logs (2026-12-15, [#56](https://github.com/openbga/pathology-lims/pull/56))
+
+  Dashboard, report and display setting errors share fewer details, and Patients keeps only list choices when clearing a search.
+
 - **Added:** Amend a signed report (2026-12-12)
 
   Pathologists with Can sign out cases can correct a signed report and keep every earlier version available.

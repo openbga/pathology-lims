@@ -273,8 +273,9 @@ def test_a_page_runs_as_many_queries_for_one_organization_as_for_forty(
 # --- A section that fails ---
 
 
+@pytest.mark.parametrize("params", [{}, {"role": "client_services"}], ids=["default", "chosen"])
 def test_a_failing_section_shows_its_error_alone_and_logs_no_record_content(
-    client, staff, organizations, monkeypatch, caplog
+    client, staff, organizations, monkeypatch, caplog, params
 ):
     """A query error in one figure is caught in its own savepoint: its section says it could not
     be calculated, the other sections are worked out in the same reading, and the log names the
@@ -292,7 +293,7 @@ def test_a_failing_section_shows_its_error_alone_and_logs_no_record_content(
     broken = dataclasses.replace(original, key="broken", section=dashboards.AT_RISK, rows=failing)
     monkeypatch.setitem(dashboards._FIGURES, "broken", broken)
     caplog.set_level(logging.ERROR, logger="core.dashboards")
-    response = page(client, staff("failing", "client_services"))
+    response = page(client, staff("failing", "client_services"), **params)
     work, at_risk = response.context["sections"]
     assert (work["key"], work["failed"]) == ("work", False)
     assert figure(response)["count"] == 3  # worked out after the failure, in the same reading
@@ -300,6 +301,10 @@ def test_a_failing_section_shows_its_error_alone_and_logs_no_record_content(
     assert b"This section could not be calculated just now." in response.content
     (record,) = [r for r in caplog.records if "dashboard.figure_failed" in r.getMessage()]
     message = record.getMessage()
+    # A requested role is resolved to the page's registered name before logging.
+    (role,) = dashboards.pages_for({"client_services"})
+    assert record.args[0] is role
+    assert "role=client_services" in message
     assert "figure=broken" in message and "section=at_risk" in message
     assert "Example" not in message and "1 / (0" not in message
     assert record.exc_info is None
