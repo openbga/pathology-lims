@@ -65,6 +65,7 @@ from cytology.workload_selectors import day_for, limits_for, missing_days
 from histology.checking import reject_slide
 from histology.models import Block, Grossing, Slide
 from histology.status import IN_HISTOLOGY, READY_FOR_REVIEW
+from intraoperative.models import Entry
 from jobs.models import Notice
 from labels.models import LabelIssue, LabelLayout
 from reports.models import Report
@@ -409,8 +410,10 @@ def test_upgrading_a_sealed_demo_keeps_its_work_without_new_examples(monkeypatch
                 ("cytology", "0007_workload" if workload else "0006_primary"),
             ]
         )
+        assert Entry._meta.db_table not in connection.introspection.table_names()
         with monkeypatch.context() as previous:
             # Run every seed phase with the then-current screening services and constraints.
+            previous.setattr(Entry, "objects", Entry.objects.none())
             previous.setattr("core.management.commands.seed_demo.RESCREEN_CYTOLOGY_ROLES", ())
             previous.setattr("cytology.seed._rescreen_setup", lambda ctx, today: None)
             previous.setattr("cytology.rescreen.hold_selection", lambda: None)
@@ -438,6 +441,7 @@ def test_upgrading_a_sealed_demo_keeps_its_work_without_new_examples(monkeypatch
     assert archive() == before
     seed_demo()
     assert archive() == before
+    assert not Entry.objects.exists()
     assert not RescreenPolicy.objects.exists() and not RescreenEnrollment.objects.exists()
     assert not User.objects.filter(user_permissions__codename=RESCREEN_CYTOLOGY_CAPABILITY).exists()
     cases = demo_cases((DEMO_CONFIRMATION, DEMO_RELEASE))

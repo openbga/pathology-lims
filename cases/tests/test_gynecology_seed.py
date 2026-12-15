@@ -65,6 +65,7 @@ from cytology.rescreen import rescreen_state, set_rescreen_policy
 from cytology.tests.rescreen_helpers import decide
 from histology.models import Slide
 from histology.seed import CONTROL_REPEAT_CASE, finish_demo_slides
+from intraoperative.models import Entry
 from jobs.models import Notice
 from reports.models import AmendmentCategory, GynecologyRelease, Report, ReportFile, ReportVersion
 from reports.selectors import preview_gynecology
@@ -563,8 +564,11 @@ def test_upgrading_a_sealed_intake_demo_does_not_add_grants_or_change_routes(mon
                 ("cytology", "0005_gynecology_history"),
             ]
         )
+        assert Entry._meta.db_table not in connection.introspection.table_names()
         with monkeypatch.context() as previous:
             previous.setattr("catalog.seed._seed_report_template", lambda *args: None)
+            # The current draft writer checks intraoperative entries even on this earlier schema.
+            previous.setattr(Entry, "objects", Entry.objects.none())
             previous.setattr("core.management.commands.seed_demo.SUPERVISE_CYTOLOGY_ROLES", ())
             previous.setattr("core.management.commands.seed_demo.RESCREEN_CYTOLOGY_ROLES", ())
             previous.setattr("cytology.seed.seed_setup", lambda ctx: None)
@@ -595,6 +599,7 @@ def test_upgrading_a_sealed_intake_demo_does_not_add_grants_or_change_routes(mon
     assert GynecologyHistory.objects.values().get() == history
     assert Screening.objects.values().get() == screening
     assert not ReportTemplate.objects.exists() and not ReportTemplateRevision.objects.exists()
+    assert not Entry.objects.exists()
     assert not GynecologyChoice.objects.exists() and not GynecologyAuthority.objects.exists()
     assert not GynecologyScreen.objects.exists()
     assert not any(model.objects.exists() for model in RESCREEN_MODELS)
