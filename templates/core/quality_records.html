@@ -15,8 +15,14 @@
   </p>
 {% endblock %}
 {% block content %}
+{% if reading_changed %}
+  {% notice tone="warning" label="List changed" id="quality-reading-changed" %}
+    The consultations or their details have changed since calculation. The original count may differ. <a href="{{ return_url }}">Calculate again</a>
+  {% endnotice %}
+{% endif %}
 {% panel title=page_title table=True hidden_title=True %}
   {% grid_toolbar label=filter_label grid=grid invalid=filter_form.errors chips=active_filters sort=sort hidden=hidden clear_url=clear_url %}
+  {% if kind == "intraoperative" %}{% firstof page_obj.paginator.count|pluralize:"consultation,consultations" as noun %}{% endif %}
   {% list_results items=page_obj noun=noun filtered=active_filters invalid=filter_form.errors clear_url=clear_url empty_title="No records in this count" empty_body="No records currently meet these conditions." %}
     <div class="vr-table-wrap"><table class="table table-hover vr-table" data-vr-grid="{{ grid }}" data-vr-grid-version="1" aria-label="{{ page_title }}">
       <thead><tr>

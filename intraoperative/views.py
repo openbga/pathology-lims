@@ -28,7 +28,7 @@ from signout.models import DiagnosisRevision
 
 from . import selectors, services
 from .forms import CorrelationForm, ReasonForm, ReceiptForm, ResultForm
-from .models import Entry, Kind, Outcome
+from .models import Entry, Kind, Outcome, Receipt
 
 TITLE = "Intraoperative consultations"
 ACTIONS = {
@@ -84,12 +84,22 @@ def _return_to_history(request, case_id, entry_id):
 def _note(request, kind, case, entries):
     access.note(request, kind, target=Case(pk=case["pk"]), patient_id=case["patient_id"])
     for entry in entries:
-        if entry["earlier_scope"]:
+        if not entry["earlier_scope"]:
+            continue
+        original = entry["receipts"][0]["patient_id"]
+        access.note(request, kind, target=Entry(pk=entry["pk"]), patient_id=original)
+        # A void can be recorded after a move, before the case moves again.
+        receipt = entry["receipt"]
+        if (
+            kind == AccessKind.HISTORY
+            and receipt["voided"]
+            and receipt["patient_id"] not in (original, case["patient_id"])
+        ):
             access.note(
                 request,
                 kind,
-                target=Entry(pk=entry["pk"]),
-                patient_id=entry["receipts"][0]["patient_id"],
+                target=Receipt(pk=receipt["pk"]),
+                patient_id=receipt["patient_id"],
             )
 
 

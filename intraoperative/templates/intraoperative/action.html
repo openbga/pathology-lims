@@ -46,7 +46,9 @@
       {% notice tone="warning" label="Review again" blocking=True %}Cancel and reopen the action from the current consultation history before submitting.{% endnotice %}
     {% endif %}
     {% if action == "result" %}
-      {% if entry.result and entry.result.receipt_id != entry.receipt.pk %}
+      {% if form.material_blocked %}
+        {% notice tone="warning" label="Reported material must stay linked" blocking=True %}A rejected part must keep its reported material. The current consultation type cannot keep all these links, so the earlier result stays unchanged. Select Cancel to review the consultation history.{% endnotice %}
+      {% elif entry.result and entry.result.receipt_id != entry.receipt.pk %}
         {% notice tone="warning" label="Receipt corrected" %}Confirm the preliminary result against the corrected receipt and select its communication again.{% endnotice %}
       {% endif %}
       {% if no_calls %}
@@ -56,7 +58,7 @@
         <p><a href="{% url 'reports:call_record' case.pk %}">Record communication</a> · <a href="{% url 'reports:call_log' case.pk %}">Call log</a></p>
       {% endif %}
     {% endif %}
-    {% form_page form=form times=form.received_at cancel_url=cancel_url submit_label=page_title destructive=destructive no_submit=no_submit %}
+    {% form_page form=form times=form.received_at cancel_url=cancel_url submit_label=page_title destructive=destructive no_submit=form.material_blocked|default:no_submit %}
       {% fill actions %}
         {% if form.receiver_page.has_other_pages and not stale %}
           <noscript>{% pagination page_obj=form.receiver_page noun="receivers" post_name="receiver_page" %}</noscript>

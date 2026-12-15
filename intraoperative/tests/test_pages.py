@@ -324,3 +324,131 @@ def test_native_receiver_pages_preserve_selection_and_validate_the_roster(
     received = Receipt.objects.get(entry__case=assigned)
     assert received.received_by == later
     assert received.recorded_by == signer
+
+
+@pytest.mark.parametrize("change", ["inactive", "roleless", "renamed"])
+def test_correction_keeps_only_its_recorded_receiver(
+    client, assigned, accessioner, make_user, change
+):
+    original = make_user("original-receiver", "billing", first_name="Initial Name")
+    replacement = make_user("new-receiver", "billing", first_name="Other Staff")
+    saved = receipt(accessioner, assigned, received_by_id=original.pk)
+    other = receipt(accessioner, assigned)
+    client.force_login(accessioner)
+    url = _url("correct", assigned, saved)
+    fields = _receipt_fields(assigned, saved.entry.part, original, Kind.TOUCH)
+    fields.pop("part_id")
+    fields["reason"] = REASON
+    old = _seen(client, url)
+    original.first_name = "Changed Name"
+    original.is_active = change != "inactive"
+    original.save(update_fields=["first_name", "is_active"])
+    if change == "roleless":
+        original.groups.clear()
+
+    stale = client.post(url, {**fields, "seen": old})
+    assert b"This consultation or case changed" in stale.content
+    assert "seen" not in stale.context["form"].fields
+    assert saved.entry.receipts.count() == 1
+    shown = client.get(url)
+    assert _receiver_options(shown)[str(original.pk)]
+    assert b"Initial Name (recorded receiver)" in shown.content
+    assert b"Changed Name" not in shown.content
+    data = {**fields, "seen": shown.context["form"]["seen"].value()}
+    invalid = client.post(url, {**data, "kind": ""})
+    assert invalid.context["form"].errors.keys() == {"kind"}
+    assert _receiver_options(invalid)[str(original.pk)]
+    assert invalid.context["form"]["reason"].value() == REASON
+    assert b"Changed Name" not in invalid.content
+    assert client.post(url, data).status_code == 302
+    revised = saved.entry.receipts.get(revision=2)
+    assert revised.kind == Kind.TOUCH and revised.reason == REASON
+    assert revised.received_by_id == original.pk
+    assert revised.received_by_name == saved.received_by_name == "Initial Name"
+
+    change_person = {**data, "received_by_id": replacement.pk, "seen": _seen(client, url)}
+    assert client.post(url, change_person).status_code == 302
+    latest = saved.entry.receipts.get(revision=3)
+    assert latest.received_by_id == replacement.pk and latest.received_by_name == "Other Staff"
+    for action in (url, _url("correct", assigned, other), _url("receive", assigned)):
+        page = client.get(action)
+        assert b"Initial Name (recorded receiver)" not in page.content
+        if change == "renamed":
+            assert b"Changed Name (original-receiver)" in page.content
+            continue
+        assert str(original.pk) not in _receiver_options(page)
+        refused = client.post(
+            action, {**fields, "part_id": saved.entry.part_id, "seen": _seen(client, action)}
+        )
+        assert refused.context["form"].errors.keys() == {"received_by_id"}
+    assert assigned.intraoperative_entries.count() == 2
+    assert saved.entry.receipts.count() == 3 and other.entry.receipts.count() == 1
+
+
+def test_correction_preserves_inactive_receiver_when_only_type_changes(
+    client, assigned, accessioner, billing
+):
+    saved = receipt(accessioner, assigned, received_by_id=billing.pk)
+    billing.is_active = False
+    billing.save(update_fields=["is_active"])
+    client.force_login(accessioner)
+    url = _url("correct", assigned, saved)
+    data = {
+        "kind": Kind.FROZEN,
+        "received_at": saved.received_at.astimezone(laboratory_zone()).strftime(
+            "%Y-%m-%dT%H:%M:%S"
+        ),
+        "received_by_id": billing.pk,
+        "reason": REASON,
+        "seen": _seen(client, url),
+    }
+    response = client.post(url, data)
+    assert response.status_code == 302, response.context["form"].errors
+    corrected = saved.entry.receipts.get(revision=2)
+    assert corrected.received_by_id == billing.pk and corrected.kind == Kind.FROZEN
+    assert corrected.received_at == saved.received_at
+
+
+def test_correction_requires_a_receiver_and_rechecks_a_new_choice(
+    client, assigned, accessioner, billing
+):
+    saved = receipt(accessioner, assigned)
+    client.force_login(accessioner)
+    url = _url("correct", assigned, saved)
+    fields = _receipt_fields(assigned, saved.entry.part, billing, Kind.GROSS)
+    fields.pop("part_id")
+    fields.update(seen=_seen(client, url), reason=REASON)
+    missing = client.post(url, {**fields, "received_by_id": ""})
+    assert missing.context["form"].errors.keys() == {"received_by_id"}
+    assert _receiver_options(missing)[""]
+    assert not _receiver_options(missing)[str(accessioner.pk)]
+
+    billing.groups.clear()
+    stale = client.post(url, fields)
+    assert b"This consultation or case changed" in stale.content
+    assert "seen" not in stale.context["form"].fields
+    assert str(billing.pk) not in _receiver_options(stale)
+    refused = client.post(url, {**fields, "seen": _seen(client, url)})
+    assert refused.context["form"].errors.keys() == {"received_by_id"}
+    assert saved.entry.receipts.count() == 1
+
+
+def test_replacement_search_leaves_the_recorded_option_alone(client, assigned, signer, make_user):
+    saved = make_user("roster-original", "billing")
+    eligible = [make_user(f"roster-{i:02}", "billing") for i in range(21)]
+    make_user("roster-former", "billing", is_active=False)
+    make_user("roster-no-role")
+    url = reverse("lookup", args=["consultation-replacements"])
+    query = {"recorded": saved.pk, "q": "roster"}
+    client.force_login(signer)
+    first = client.post(url, query)
+    assert "no-store" in first["Cache-Control"]
+    assert first.json()["more"]
+    last = client.post(url, {**query, "page": 2})
+    assert not last.json()["more"]
+    results = first.json()["results"] + last.json()["results"]
+    assert [option["value"] for option in results] == [str(user.pk) for user in eligible]
+    assert client.post(url, {"q": "roster"}).json()["results"] == []
+    assert client.get(url, query).status_code == 405
+    client.force_login(make_user("portal-receiver", client=assigned.client))
+    assert client.post(url, query).status_code == 403

@@ -2,6 +2,7 @@
 
 import pytest
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.urls import reverse
 
 from cases.tests.test_correction_services import move
 from cases.tests.test_correction_services import other_patient as other_patient
@@ -55,9 +56,8 @@ def links(slide):
     return {"block_ids": [slide.block_id], "slide_ids": [slide.pk]}
 
 
-def test_marker_requires_exact_receipt_and_result_heads(
-    slide_case, signer, supervisor, assistant, histotechnologist
-):
+@pytest.fixture
+def two_blocks(slide_case, assistant, histotechnologist):
     case, first = slide_case
     add_blocks(
         actor=assistant,
@@ -70,6 +70,76 @@ def test_marker_requires_exact_receipt_and_result_heads(
     (later,) = cut_slides(
         actor=histotechnologist, case_id=case.pk, cuts=[Cut(second.pk, 1, 1)], kind="unstained"
     )
+    return case, first, later
+
+
+def test_result_correction_reviews_the_dispatched_block_and_its_slide(
+    client, two_blocks, signer, supervisor, outside
+):
+    case, first, second = two_blocks
+    saved = receipt(signer, case, kind=Kind.FROZEN)
+    prior = result(
+        signer,
+        saved,
+        block_ids=[first.block_id, second.block_id],
+        slide_ids=[first.pk, second.pk],
+    )
+    correlation(signer, prior)
+    assert ready(case, signer)
+    dispatch.send(**sending(supervisor, case, outside, second.block))
+    assert not ready(case, signer)
+    client.force_login(signer)
+    url = reverse("intraoperative:result", args=[case.pk, saved.entry_id])
+    shown = client.get(url)
+    form = shown.context["form"]
+    assert "no-store" in shown["Cache-Control"]
+    assert not form["remove_unavailable"].value()
+    assert form["remove_unavailable"].help_text.startswith("Block A2, Slide A2-1.")
+    assert list(form.fields["block_ids"].choices) == [(first.block_id, "A1")]
+    assert list(form.fields["slide_ids"].choices) == [(first.pk, "A1-1")]
+    fields = {
+        "seen": form["seen"].value(),
+        "preliminary": "Revised synthetic wording.",
+        "deferred": "no",
+        "call_id": prior.call_id,
+        "reason": REASON,
+        **links(first),
+    }
+    refused = client.post(url, fields)
+    assert saved.entry.results.count() == 1
+    assert refused.context["form"].errors.keys() == {"remove_unavailable"}
+    assert refused.context["form"]["preliminary"].value() == fields["preliminary"]
+    assert refused.context["form"]["reason"].value() == REASON
+    assert not ready(case, signer)
+
+    for invalid in ("false", "yes", ["on", "on"]):
+        invalid_post = client.post(url, {**fields, "remove_unavailable": invalid})
+        assert "remove_unavailable" in invalid_post.context["form"].errors
+    confirmed = {**fields, "remove_unavailable": "on"}
+    forged = client.post(url, {**confirmed, "block_ids": [first.block_id, second.block_id]})
+    assert "block_ids" in forged.context["form"].errors
+    assert saved.entry.results.count() == 1
+    history = client.post(url, confirmed, follow=True)
+    assert history.redirect_chain and "no-store" in history["Cache-Control"]
+    revised = saved.entry.results.get(revision=2)
+    assert revised.supersedes == prior and revised.reason == REASON
+    assert prior.materials.count() == prior.material_count == 4
+    assert revised.material_count == 2
+    assert revised.materials.get(block_id=first.block_id)
+    assert revised.materials.get(slide_id=first.pk)
+    for text in (prior.preliminary, revised.preliminary, REASON, "A2-1", "Out on a send-out"):
+        assert text.encode() in history.content
+    assert b"Correlation needs review" in history.content
+    assert not ready(case, signer)
+    correlation(signer, revised, reason=REASON)
+    assert ready(case, signer)
+
+
+def test_marker_requires_exact_receipt_and_result_heads(
+    two_blocks, signer, supervisor, histotechnologist
+):
+    case, first, later = two_blocks
+    second = later.block
     initial = receipt(signer, case, kind=Kind.FROZEN)
     reported = result(signer, initial, **links(first))
     correlation(signer, reported)
@@ -87,7 +157,15 @@ def test_marker_requires_exact_receipt_and_result_heads(
     assert selectors.frozen_block_ids(supervisor, case.pk) == {second.pk}
     gross = corrected(signer, updated, kind=Kind.GROSS)
     assert not selectors.frozen_block_ids(supervisor, case.pk)
-    changed = result(signer, gross, call_id=reported.call_id, reason=REASON)
+    removals = (f"block:{second.pk}", f"slide:{later.pk}")
+    for attempted in ((), True, removals[:1], removals + removals, (f"block:{first.block_id}",)):
+        with pytest.raises(ValidationError, match="exact unavailable links"):
+            result(
+                signer, gross, call_id=reported.call_id, reason=REASON, remove_unavailable=attempted
+            )
+    changed = result(
+        signer, gross, call_id=reported.call_id, reason=REASON, remove_unavailable=removals
+    )
     assert changed.supersedes == replaced
     history = selectors.history(signer, case.pk)[1][0]
     assert [len(row["materials"]) for row in history["results"]] == [2, 2, 2, 0]
@@ -279,3 +357,147 @@ def test_custody_changes_require_review_even_after_return(
     assert not ready(case, signer)
     correlation(signer, current, reason=REASON)
     assert ready(case, signer)
+
+
+def test_slide_removal_must_match_the_review_even_after_return(
+    client, slide_case, histotechnologist, signer, supervisor, outside, inside
+):
+    case, first = slide_case
+    (second,) = cut_slides(
+        actor=histotechnologist, case_id=case.pk, cuts=[Cut(first.block_id, 2, 1)], kind="unstained"
+    )
+    saved = receipt(signer, case, kind=Kind.FROZEN)
+    prior = result(signer, saved, block_ids=[first.block_id], slide_ids=[first.pk, second.pk])
+    client.force_login(signer)
+    url = reverse("intraoperative:result", args=[case.pk, saved.entry_id])
+    before = client.get(url).context["form"]
+    assert "remove_unavailable" not in before.fields
+    sent = dispatch.send(**sending(supervisor, case, outside, second))
+    shown = client.get(url).context["form"]
+    assert shown["remove_unavailable"].help_text.startswith("Slide A1-2.")
+    assert list(shown.fields["slide_ids"].choices) == [(first.pk, "A1-1")]
+    data = {
+        "seen": shown["seen"].value(),
+        "call_id": prior.call_id,
+        "preliminary": "Updated synthetic wording.",
+        "deferred": "no",
+        "reason": REASON,
+        **links(first),
+    }
+    assert "remove_unavailable" in client.post(url, data).context["form"].errors
+    confirmed = {**data, "remove_unavailable": "on"}
+    stale = client.post(url, {**confirmed, "seen": before["seen"].value()})
+    assert "seen" not in stale.context["form"].fields
+    assert b"This consultation or case changed" in stale.content
+    returns.scan(**scanning(supervisor, sent, inside))
+    returned = client.post(url, confirmed)
+    assert b"This consultation or case changed" in returned.content
+    assert returned.context["form"]["preliminary"].value() == data["preliminary"]
+    assert returned.context["form"]["reason"].value() == REASON
+    assert "seen" not in returned.context["form"].fields
+    assert saved.entry.results.count() == 1
+    with pytest.raises(ValidationError, match="changed"):
+        result(
+            signer,
+            saved,
+            call_id=prior.call_id,
+            reason=REASON,
+            seen=data["seen"],
+            remove_unavailable=(f"slide:{second.pk}",),
+            **links(first),
+        )
+    fresh = client.get(url).context["form"]
+    assert "remove_unavailable" not in fresh.fields
+    assert set(fresh["slide_ids"].value()) == {first.pk, second.pk}
+    restored = {**data, "seen": fresh["seen"].value(), "slide_ids": [first.pk, second.pk]}
+    assert client.post(url, restored).status_code == 302
+    assert saved.entry.results.get(revision=2).material_count == 3
+
+
+def test_deferred_result_cannot_silently_drop_its_only_slide(
+    client, slide_case, histotechnologist, he, signer, supervisor, outside
+):
+    case, block_slide = slide_case
+    (touch,) = prepare_from_part(
+        actor=histotechnologist,
+        case_id=case.pk,
+        part_id=block_slide.part_id,
+        first=1,
+        count=1,
+        kind="touch",
+        stain=he.pk,
+    )
+    saved = receipt(signer, case, kind=Kind.TOUCH)
+    prior = result(signer, saved, slide_ids=[touch.pk], deferred=True)
+    dispatch.send(**sending(supervisor, case, outside, touch))
+    client.force_login(signer)
+    url = reverse("intraoperative:result", args=[case.pk, saved.entry_id])
+    form = client.get(url).context["form"]
+    assert form["remove_unavailable"].help_text.startswith("Slide A-1.")
+    fields = {
+        "call_id": prior.call_id,
+        "preliminary": "Corrected synthetic deferral.",
+        "reason": REASON,
+        "seen": form["seen"].value(),
+    }
+    with pytest.raises(ValidationError, match="exact unavailable links"):
+        result(signer, saved, **fields, deferred=True)
+    with pytest.raises(ValidationError, match="exact unavailable links"):
+        result(signer, saved, **fields, deferred=True, remove_unavailable=(f"block:{touch.pk}",))
+    data = {**fields, "deferred": "yes"}
+    assert "remove_unavailable" in client.post(url, data).context["form"].errors
+    assert saved.entry.results.count() == 1
+    assert client.post(url, {**data, "remove_unavailable": "on"}).status_code == 302
+    assert saved.entry.results.get(revision=2).material_count == 0
+    assert prior.materials.get().slide_id == touch.pk
+
+
+@pytest.mark.parametrize("changed_type", [False, True])
+def test_rejected_part_keeps_its_reported_material_on_correction(
+    client, assigned, signer, histotechnologist, he, accessioner, parts, reason, changed_type
+):
+    (touch,) = prepare_from_part(
+        actor=histotechnologist,
+        case_id=assigned.pk,
+        part_id=parts[0].pk,
+        first=1,
+        count=1,
+        kind="touch",
+        stain=he.pk,
+    )
+    saved = receipt(signer, assigned, kind=Kind.TOUCH)
+    prior = result(signer, saved, slide_ids=[touch.pk])
+    if changed_type:
+        corrected(signer, saved, kind=Kind.GROSS)
+    issue = raised(accessioner, assigned, reason, part=parts[0])
+    decided(accessioner, issue, "reject", reviewed_material=True)
+    client.force_login(signer)
+    url = reverse("intraoperative:result", args=[assigned.pk, saved.entry_id])
+    response = client.get(url)
+    form = response.context["form"]
+    assert "remove_unavailable" not in form.fields
+    fields = {
+        "seen": form["seen"].value(),
+        "call_id": prior.call_id,
+        "preliminary": "Corrected synthetic wording.",
+        "reason": REASON,
+        "deferred": "yes",
+    }
+    refused = client.post(url, {**fields, "remove_unavailable": "on"})
+    assert b"Keep the reported material on a rejected part" in refused.content
+    assert saved.entry.results.count() == 1
+    if changed_type:
+        for page in (response, refused):
+            assert b"Reported material must stay linked" in page.content
+            assert b"earlier result stays unchanged" in page.content
+            assert b">Correct preliminary result</button>" not in page.content
+        assert prior.materials.get().slide_id == touch.pk
+        history = client.get(reverse("intraoperative:history", args=[assigned.pk]))
+        assert (
+            reverse("intraoperative:void", args=[assigned.pk, saved.entry_id])
+            in history.content.decode()
+        )
+        return
+    assert list(form.fields["slide_ids"].choices) == [(touch.pk, "A-1 (Part rejected)")]
+    assert client.post(url, {**fields, "slide_ids": [touch.pk]}).status_code == 302
+    assert saved.entry.results.get(revision=2).materials.get().slide_id == touch.pk

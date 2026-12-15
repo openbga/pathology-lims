@@ -6,6 +6,7 @@ from django.urls import reverse
 from cases.tests.conftest import PASSWORD
 from intraoperative import reporting, selectors, services
 from intraoperative.tests.factories import receipt
+from reports.rules import NOT_ALLOWED
 from reports.tests.conftest import nothing_signed
 
 pytestmark = pytest.mark.django_db
@@ -55,4 +56,8 @@ def test_sign_out_guidance_for_pending_and_then_voided_receipt(
     staff_review = client.get(url)
     assert staff_review.status_code == 200
     assert staff_review.context["reviewed_material"]
+    assert NOT_ALLOWED in staff_review.context["preview"].blockers
+    assert reporting.PENDING not in staff_review.context["preview"].blockers
+    assert b"Resolve the items under Cannot sign yet before signing." in staff_review.content
+    assert b"with your password at the end of the page" not in staff_review.content
     assert b'name="confirm_password"' not in staff_review.content

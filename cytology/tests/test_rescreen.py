@@ -5,7 +5,8 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import connection
 
 from cases.selectors import open_cases
-from cases.tests.test_correction_services import correct_part
+from cases.tests.test_correction_services import correct_part, move
+from cases.tests.test_correction_services import other_patient as other_patient
 from cytology.models import (
     RescreenDecision,
     RescreenDraw,
@@ -345,6 +346,45 @@ def test_decision_and_result_evidence_cannot_move_between_cases_or_be_replayed(
     with pytest.raises(ValidationError):
         decide(second, marked, evidence=old)
     assert not RescreenDecision.objects.exists()
+
+
+def test_rescreen_and_decision_hold_only_the_current_patient_key_after_a_move(
+    admin, screener, marked, offered, independent, supervisor, patient, other_patient
+):
+    screen(screener, marked, *offered)
+    configure(admin)
+    alternative = choices(supervisor, suffix="B")[0]
+    old = rescreen_form(independent, marked, alternative)
+    assert old["evidence"]
+    move(supervisor, marked, patient, other_patient)
+    screen(screener, marked, *offered, reason="Updated patient link.")
+    with pytest.raises(ValidationError) as stale:
+        record_rescreen(**old)
+    assert stale.value.code == "stale"
+
+    locks = []
+
+    def track(execute, sql, params, many, context):
+        if "patients_patient" in sql:
+            assert sql.startswith('SELECT "id" FROM "patients_patient" WHERE "id" = ANY(%s)')
+            assert sql.endswith("FOR SHARE")
+            locks.append(params[0])
+        return execute(sql, params, many, context)
+
+    supervise(admin)
+    with connection.execute_wrapper(track):
+        fresh = rescreen_form(independent, marked, alternative)
+        with pytest.raises(PermissionDenied):
+            record_rescreen(**(fresh | {"actor": admin}))
+        assert not locks
+        result = record_rescreen(**fresh)
+        with pytest.raises(PermissionDenied):
+            decide(independent, marked)
+        assert locks == [[other_patient.pk]]
+        decision = decide(admin, marked)
+    assert locks == [[other_patient.pk], [other_patient.pk]]
+    assert result.patient_id == decision.patient_id == other_patient.pk
+    assert decision.result_id == result.pk
 
 
 def test_material_change_needs_new_primary_and_review_without_losing_open_discrepancy(

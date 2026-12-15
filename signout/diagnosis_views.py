@@ -62,6 +62,7 @@ from further_work.presentation import review_history
 from histology.selectors import case_blocks, case_slides, part_grossings
 from histology.status import READY_FOR_REVIEW
 from intraoperative import reporting as operative
+from intraoperative.selectors import frozen_block_ids
 from patients.permissions import reading_may_see
 from reports.content import part_dispositions
 from reports.cytology import project as cytology_projection
@@ -191,6 +192,7 @@ class Reading:
     rejected: list = field(default_factory=list)
     holding: bool = False
     work: list = field(default_factory=list)  # each part with its grossing, blocks and slides
+    frozen_blocks: set[int] = field(default_factory=set)
     cytology: dict | None = None
 
     @property
@@ -257,6 +259,8 @@ def _read(request, pk, draft_pk=None, *, work=True, posted=False):
         grossings = part_grossings(reader, pk)
         blocks = case_blocks(reader, pk)
         slides = case_slides(reader, pk)
+        if seen.may_draft and blocks and facts.intraoperative_count:
+            seen.frozen_blocks = frozen_block_ids(reader, pk)
         if seen.may_draft or (posted and seen.keeps_typing):
             seen.cytology = cytology_review(reader, facts, slides=slides)
         seen.work = [
@@ -337,6 +341,7 @@ def _form_context(
         "draft": draft,
         "saved_now": saved_now,
         "work_parts": seen.work,
+        "frozen_blocks": seen.frozen_blocks,
         "cytology_review": seen.cytology,
         "consultation_review": consultation_review(request, seen.reader, facts)
         if seen.may_draft

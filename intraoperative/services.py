@@ -331,6 +331,24 @@ def _same_material(prior, blocks, slides):
     )
 
 
+def unavailable_material(review):
+    """Prior links the current picker cannot offer, keyed by kind and id."""
+    prior = review.entry["result"]
+    if not prior:
+        return {}
+    available = {
+        "block": {item["pk"] for item in review.blocks},
+        "slide": {item["pk"] for item in review.slides},
+    }
+    missing = {}
+    for link in prior["materials"]:
+        kind = "block" if link["block_id"] else "slide"
+        pk = link[f"{kind}_id"]
+        if pk not in available[kind]:
+            missing[f"{kind}:{pk}"] = link
+    return missing
+
+
 @sensitive_variables()
 @transaction.atomic
 def record_result(
@@ -343,6 +361,7 @@ def record_result(
     call_id,
     block_ids=(),
     slide_ids=(),
+    remove_unavailable=(),
     deferred=False,
     reason="",
 ):
@@ -365,6 +384,10 @@ def record_result(
                 prior["deferred"],
             ):
                 raise ValidationError("Change a reported fact before recording a correction.")
+        if remove_unavailable != tuple(unavailable_material(review)):
+            raise ValidationError(
+                {"remove_unavailable": "Confirm the exact unavailable links to remove."}
+            )
         row = Result.objects.create(
             entry_id=entry_id,
             receipt_id=receipt_id,

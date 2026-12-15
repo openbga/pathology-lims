@@ -295,7 +295,7 @@ def test_upgrade_preserves_manual_transfer_without_claiming_it(
     executor = MigrationExecutor(connection)
     original = executor.loader.graph.leaf_nodes()
     try:
-        executor.migrate([("referrals", "0001_initial")])
+        previous = executor.migrate([("referrals", "0001_initial")])
         tables = connection.introspection.table_names()
         assert DispatchLine._meta.db_table not in tables
         assert ReturnLine._meta.db_table not in tables
@@ -305,11 +305,15 @@ def test_upgrade_preserves_manual_transfer_without_claiming_it(
             patch.object(DispatchLine, "objects", DispatchLine.objects.none()),
         ):
             old = move(supervisor, case, material.block, outside.location_revision.location)
-        before = list(CustodyEvent.objects.values())
+        assert old.action == Action.SENT and old.destination_id == outside.location_revision_id
+        historical_event = previous.apps.get_model("custody", "CustodyEvent")
+        before = list(historical_event.objects.values())
     finally:
         MigrationExecutor(connection).migrate(original)
     assert list(CustodyEvent.objects.values()) == before and not read.outstanding().exists()
+    assert not DispatchLine.objects.exists()
     receipt = move(supervisor, case, material.block, inside.location)
+    assert receipt.action == Action.RETURNED
     assert receipt.previous_id == old.pk and not ReturnAttempt.objects.exists()
     current = dispatch.send(**sending(supervisor, case, outside, material.block))
     assert current.lines.get().sent.previous_id == receipt.pk

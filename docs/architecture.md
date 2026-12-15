@@ -600,7 +600,10 @@ documents. Empty and retired work remain discoverable within scope.
 The histology projection uses the case type's kind. Earlier signed reports have no
 reliable surgical or consultation snapshot, so the migration takes the kind in effect
 at upgrade as the starting point. A type can switch between Surgical pathology and
-Consultation until the first report of that type is signed. In `cytology.0009_correlation`,
+Consultation only until any case of that type has a signed original report, a consultation
+accessioned with outside material or an intraoperative consultation receipt. The first
+intraoperative consultation receipt fixes the surgical kind even before signature, and
+voiding it leaves the kind fixed. In `cytology.0009_correlation`,
 inserting an original version takes a shared transaction advisory lock keyed by case type.
 The catalog service and database trigger take the corresponding exclusive lock on a
 switch between those two kinds, then recheck for a signed original. Name changes and

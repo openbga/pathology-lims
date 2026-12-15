@@ -620,7 +620,13 @@ def test_histology_requires_an_affected_report_and_confirmation_to_resume(
     assert result.url.encode() not in comparison.content
 
 
-def test_retired_finding_keeps_its_history_read_only(client, correlation_cases, signer):
+def test_retired_finding_keeps_its_history_read_only(
+    client, correlation_cases, signer, monkeypatch
+):
+    from unittest.mock import Mock
+
+    from cytology import correlation_selectors
+
     flagged = correlation_cases.flagged()
     surgery = correlation_cases.surgery()
     url = action(flagged, surgery)
@@ -628,12 +634,21 @@ def test_retired_finding_keeps_its_history_read_only(client, correlation_cases, 
     assert client.post(
         url, input_from(client.get(url)) | {"outcome": "agreement", "cause": CAUSE}
     ).url == pair_page(flagged, surgery)
+    lookup = Mock(wraps=correlation_selectors.linked_patient_ids)
+    monkeypatch.setattr(correlation_selectors, "linked_patient_ids", lookup)
+    correction = input_from(client.get(url)) | {
+        "outcome": "unrelated",
+        "cause": CAUSE,
+        "reason": REASON,
+    }
+    lookup.assert_called_once_with(signer, flagged.report.case.patient_id)
     amendment(
         signer,
         flagged.report.case,
         flagged,
         values=[("gynecology:interpretation", str(correlation_cases.negative_choice.pk))],
     )
+    lookup.reset_mock()
     all_cases = client.get(queue("all"))
     assert trigger_page(flagged).encode() in all_cases.content
     assert b"Earlier finding" in all_cases.content
@@ -644,3 +659,5 @@ def test_retired_finding_keeps_its_history_read_only(client, correlation_cases, 
     assert b"Earlier comparison" in pair.content
     assert url.encode() not in pair.content
     assert client.get(url).context["form"] is None
+    assert client.post(url, correction).status_code == 409
+    lookup.assert_not_called()

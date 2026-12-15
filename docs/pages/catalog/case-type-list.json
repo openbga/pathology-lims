@@ -44,8 +44,8 @@
   "good_to_know": [
     "Every staff role can read the reference lists. Only Laboratory supervisors and Administrators add and change records.",
     "A retired case type stays in this list and on the records that use it. It is no longer offered for new records. Nothing is deleted.",
-    "After the first signed report or consultation with outside material, select [[New case type]] for a different kind. Changes to or from cytology require a new type after first use.",
-    "A case number prefix is used by one case type only, retired ones included, so a retired case type keeps its prefix.",
+    "Select [[New case type]] for a different kind once a case of this type has a signed report, a consultation with outside material or an intraoperative consultation receipt. A voided receipt counts.",
+    "Each case type keeps its own prefix, even when retired. The first case fixes the prefix and prevents changes to or from either cytology kind.",
     "Setting up the laboratory loads a starter set of each list. The laboratory edits it, adds to it and retires what it does not use."
   ],
   "sections": [
@@ -101,7 +101,7 @@
         },
         {
           "label": "Kind",
-          "description": "Surgical pathology, Gynecologic cytology, Non-gynecologic cytology or Consultation. Sortable. New cytology and consultation cases follow the workflow for their kind regardless of the catalog code. A change to or from either cytology kind is possible only before the first case. You can switch between Surgical pathology and Consultation until someone signs a report or records outside material for a consultation of this type."
+          "description": "Surgical pathology, Gynecologic cytology, Non-gynecologic cytology or Consultation. Sortable. New cytology and consultation cases follow the workflow for their kind regardless of the catalog code. A change to or from either cytology kind is possible only before the first case. You can switch between Surgical pathology and Consultation only until any case of this type has a signed report, a consultation with outside material or an intraoperative consultation receipt. Voiding the receipt leaves the kind fixed, even before a report is signed. You can still rename or retire the case type."
         },
         {
           "label": "Prefix",
@@ -159,6 +159,8 @@
     "cytology/migrations/0004_gynecology.py",
     "cytology/migrations/0009_correlation.py",
     "consultations/migrations/0002_intake_rules.py",
+    "intraoperative/migrations/0002_guards.py",
+    "intraoperative/tests/test_review.py",
     "catalog/tests/test_signed_case_kind.py",
     "cytology/tests/test_workflow.py",
     "cytology/tests/test_workflow_storage.py",

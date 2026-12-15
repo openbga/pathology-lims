@@ -1,15 +1,18 @@
 """Supervisor review of monthly indicators and their patient-free supporting lists."""
 
+import json
 import logging
 from dataclasses import replace
 from datetime import datetime
 
 from django import forms
 from django.contrib.auth.decorators import login_required
+from django.core.signing import BadSignature, Signer
 from django.db import DatabaseError, transaction
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.crypto import constant_time_compare
 from django.utils.http import urlencode
 from django.views.decorators.http import require_safe
 
@@ -94,6 +97,22 @@ def _instant(moment):
     return moment.isoformat().replace("+00:00", "Z")
 
 
+def _reading_signer(month, metric, cohort, params):
+    selection = [
+        laboratory_zone().key,
+        month.key,
+        metric,
+        cohort,
+        params["at"],
+        str(params.get("minutes", "")),
+    ]
+    return Signer(salt="quality.intraoperative." + json.dumps(selection), sep=".")
+
+
+def _fingerprint(signer, tally):
+    return signer.signature(f"{tally.total}/{tally.checksum}")
+
+
 def _count(metric, cohort, month, days, number, reason=None, *, cutoff=None, minutes=None):
     params = {}
     if cutoff is not None:
@@ -102,6 +121,12 @@ def _count(metric, cohort, month, days, number, reason=None, *, cutoff=None, min
         params["at"] = _instant(month.end)
     if metric == INTRAOPERATIVE_TIMING:
         params["minutes"] = minutes
+    if metric in INTRAOPERATIVE:
+        # Sign the opaque fingerprint too, so an edited link is distinguishable
+        # from an intact one whose underlying records have changed.
+        signer = _reading_signer(month, metric, cohort, params)
+        params["reading"] = signer.sign(_fingerprint(signer, number))
+        number = number.total
     if metric in DELAY:
         params["days"] = days
     if reason:
@@ -137,7 +162,7 @@ def _row(scope, month, metric, totals):
             link = row[cohort]
             link["label"] = f"{link['count']} · {heading} · {month.key}"
         if metric == INTRAOPERATIVE_TIMING:
-            row["rate"] = quality.per_hundred(totals["within"], totals["all"])
+            row["rate"] = quality.per_hundred(row["within"]["count"], row["all"]["count"])
     elif metric == "findings":
         row["median_hours"] = totals["median_hours"]
         nouns = ("flag", "flags")
@@ -290,6 +315,8 @@ def records(request, month, metric, cohort):
         selection = {"at"}
         if metric in DELAY:
             selection.add("days")
+        if metric in INTRAOPERATIVE:
+            selection.add("reading")
         if metric == INTRAOPERATIVE_TIMING:
             selection.add("minutes")
         if cohort == "reason":
@@ -340,12 +367,18 @@ def _intraoperative_records(request, scope, month, metric, cohort, title, select
     cutoff = _link_instant(request.GET.get("at", ""))
     if period is None or cutoff is None or not period.start <= cutoff <= scope.months[0].end:
         return _unavailable(request)
+    signer = _reading_signer(period, metric, cohort, request.GET)
+    try:
+        original = signer.unsign(request.GET.get("reading", ""))
+    except BadSignature:
+        return _unavailable(request)
     if metric == INTRAOPERATIVE_TIMING and (
         scope.minutes is None or request.GET.get("minutes") != str(scope.minutes)
     ):
         return _unavailable(request, stale=True, intraoperative=True)
     period = replace(period, end=min(period.end, cutoff))
     rows = intraoperative_quality.records(scope, period, cutoff, cohort)
+    current = _fingerprint(signer, intraoperative_quality.tally(rows))
     return _list(
         request,
         rows,
@@ -354,6 +387,7 @@ def _intraoperative_records(request, scope, month, metric, cohort, title, select
         selection,
         period.day,
         month=period,
+        reading_changed=not constant_time_compare(original, current),
         cutoff=cutoff,
         cutoff_text=_local_instant(cutoff),
         minutes=scope.minutes if metric == INTRAOPERATIVE_TIMING else None,
