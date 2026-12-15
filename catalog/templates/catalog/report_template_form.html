@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block breadcrumbs %}
+  {% breadcrumbs section="Reference data" tab="Report templates" tab_url=list_url record=record.name record_url=detail_url current=page_title %}
+{% endblock %}
+{% block page_meta %}
+  {% if record %}{% page_meta %}
+    <li>{% if form.restoring %}{% status label="Retired" tone="neutral" plain=True %}{% else %}{% status label="Active" tone="success" plain=True %}{% endif %}</li>
+    <li>Code <span class="vr-id">{{ record.code }}</span></li>
+    <li>Editing version {{ form.version }}</li>
+  {% endpage_meta %}{% endif %}
+{% endblock %}
+{% block content %}
+{% if form.stale %}
+  {% notice tone="warning" label="Newer version available" %}
+    Keep this page open to compare your entries with the <a href="{{ detail_url }}" target="_blank" rel="noopener">current version in a new tab</a>. Start a new edit from that version.
+  {% endnotice %}
+{% elif form.restoring %}
+  {% notice tone="warning" label="Restore this template" %}
+    Review the scope and all questions. Restoring creates a new active version and keeps the retired version in history.
+  {% endnotice %}
+{% endif %}
+{% if preview %}
+  <section class="vr-break-anywhere" aria-labelledby="preview-heading" data-template-preview>
+    <h2 class="h4" tabindex="-1" id="preview-heading" {% if native %}autofocus{% endif %}>Unsaved preview</h2>
+    <p>This shows every question and condition at the last preview. Preview again after editing. <a href="#template-heading">Back to editor</a></p>
+    <p><strong>{{ preview.name }}</strong> ({{ preview.code }})</p>
+    {% if preview.protocol_name %}<p>Protocol name · {{ preview.protocol_name }}</p>{% endif %}
+    {% if preview.edition %}<p>Edition · {{ preview.edition }}</p>{% endif %}
+    <p>Case types · {% for ref in preview.case_types %}{{ ref.name }} ({{ ref.code }}, revision {{ ref.revision }}){% if not forloop.last %}, {% endif %}{% endfor %}</p>
+    <p>Procedures · {% for ref in preview.procedures %}{{ ref.name }} ({{ ref.code }}, revision {{ ref.revision }}){% if not forloop.last %}, {% endif %}{% empty %}Any procedure, including when none is recorded{% endfor %}</p>
+    {% include "catalog/_report_template_definition.html" with definition=preview only %}
+    <p><a href="#template-heading">Back to editor</a></p>
+  </section>
+{% endif %}
+<div class="vr-break-anywhere">{% page_toc items=toc label="Edit template" %}</div>
+{% form_page form=form cancel_url=cancel_url no_submit=True id="template-editor" note="Use only wording your laboratory can use. Leave out patient details." %}
+  {{ form.review }}
+  {# Enter on a text field can refresh the form but cannot remove a row or publish. #}
+  <button type="submit" name="command" value="refresh" hidden formnovalidate>Refresh form</button>
+  <fieldset class="vr-form-section" data-template-focus="{{ focus_id|default:'' }}">
+    <legend id="template-heading" tabindex="-1">Template details</legend>
+    {% if form.code %}
+      <div class="row g-3 mb-3">
+        <div class="col-md-8">{{ form.name.as_field_group }}</div>
+        <div class="col-md-4">{{ form.code.as_field_group }}</div>
+      </div>
+    {% else %}
+      <p>The code stays fixed. Saving creates a new version.</p>
+      {{ form.name.as_field_group }}
+    {% endif %}
+    <div class="row g-3">
+      <div class="col-md-8">{{ form.protocol_name.as_field_group }}</div>
+      <div class="col-md-4">{{ form.edition.as_field_group }}</div>
+    </div>
+  </fieldset>
+  <fieldset class="vr-form-section">
+    <legend id="scope-heading" tabindex="-1">Scope</legend>
+    <p>Choose at least one case type. If you choose procedures, both the case type and the part’s procedure must match. Choose up to {{ max_references }} entries in total.</p>
+    <p>Choose an entry and select Add to keep it on the list. Preview and save also include any entry still in the picker.</p>
+    <div class="row g-3">
+      {% for picker in form.pickers %}
+        <div class="col-md-6">
+          {% include "catalog/_report_template_picker.html" with picker=picker only %}
+        </div>
+      {% endfor %}
+    </div>
+  </fieldset>
+  <fieldset class="vr-form-section">
+    <legend id="order-heading">Sections and questions</legend>
+    <p>Give each section a different positive order number. Do the same for questions in a section and options in a question. Lower numbers come first. Update order to see the result before saving.</p>
+    <p>Use a unit only for a number and add options only for a choice question. Choose condition lists the options from earlier questions. Required applies only when the question is shown.</p>
+    <p class="vr-muted">Up to {{ max_sections }} sections, {{ max_items }} questions and {{ max_options }} options per template. Keep at least one section and one question per section.</p>
+    <button type="submit" class="btn btn-outline-secondary" id="update-order" name="command" value="refresh" formnovalidate>Update order</button>
+  </fieldset>
+  {% for section in form.sections %}
+    <fieldset class="vr-form-section">
+      <legend id="section-{{ section.key }}" tabindex="-1">Section {{ forloop.counter }}</legend>
+      <div class="row g-3 mb-3">
+        <div class="col-md-9">{{ section.name.as_field_group }}</div>
+        <div class="col-md-3">{{ section.order.as_field_group }}</div>
+      </div>
+      {% for row in section.items %}
+        {% include "catalog/_report_template_question.html" with row=row section=section section_number=forloop.parentloop.counter number=forloop.counter only %}
+      {% endfor %}
+      <div class="d-flex flex-wrap gap-2">
+        {% if form.sections|length > 1 %}
+          <button type="submit" class="btn btn-outline-danger" name="command" value="remove-section:{{ section.key }}" formnovalidate>Remove section and its questions</button>
+        {% endif %}
+        <button type="submit" class="btn btn-outline-secondary" name="command" value="add-question:{{ section.key }}" formnovalidate>{% icon name="plus-lg" %}Add question</button>
+      </div>
+    </fieldset>
+  {% endfor %}
+  <button type="submit" class="btn btn-outline-secondary mb-3" name="command" value="add-section" formnovalidate>{% icon name="plus-lg" %}Add section</button>
+  {% if record %}
+    <fieldset class="vr-form-section">
+      <legend id="reason-heading" tabindex="-1">Change record</legend>
+      {{ form.reason.as_field_group }}
+    </fieldset>
+  {% endif %}
+  {% fill actions %}
+    {% if not form.stale %}
+      <button type="submit" class="btn btn-outline-secondary" name="command" value="preview">Preview</button>
+      <button type="submit" class="btn btn-primary" name="command" value="{{ form.save_action }}">{{ submit_label }}</button>
+    {% endif %}
+  {% endfill %}
+{% endform_page %}
+{% endblock %}
+{% block extra_js %}
+  <script src="{% static 'js/report-template-form.js' %}" defer></script>
+{% endblock %}

@@ -403,7 +403,8 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     from django.contrib.auth.models import Group
 
     from cases.models import Case
-    from catalog.selectors import offered_marker_stains
+    from catalog.report_templates import Item, Kind, Section, create_template
+    from catalog.selectors import offered_case_types, offered_marker_stains
     from catalog.services import create_marker_choice, create_marker_panel
     from custody.models import Location
     from custody.services import create_location
@@ -425,6 +426,14 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     snippet = Snippet.objects.get(owner__isnull=True, target=Target.COMMENT, code="DEMO-NOTE")
     admin = User.objects.get(username="demo_admin")
     admin.groups.add(Group.objects.get(name="pathologist"))
+    case_type = offered_case_types().first()
+    template = create_template(
+        actor=admin,
+        code="DIALOG",
+        name="Demonstration — Dialog paper",
+        case_types={case_type.pk: case_type.revision},
+        sections=[Section("Appearance", [Item("Paper shape", Kind.TEXT, False)])],
+    )
     marker_choice = create_marker_choice(actor=admin, code="DIALOG", name="Example dialog result")
     marker_panel = create_marker_panel(
         actor=admin,
@@ -504,6 +513,11 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         "catalog:marker-choice-create": reverse("catalog:marker-choice-create"),
         "catalog:marker-choice-edit": reverse(
             "catalog:marker-choice-edit", args=[marker_choice.pk]
+        ),
+        "catalog:report-template-create": reverse("catalog:report-template-create"),
+        "catalog:report-template-edit": reverse("catalog:report-template-edit", args=[template.pk]),
+        "catalog:report-template-retire": reverse(
+            "catalog:report-template-retire", args=[template.pk]
         ),
         "catalog:marker-panel-create": reverse("catalog:marker-panel-create"),
         "catalog:marker-panel-edit": reverse("catalog:marker-panel-edit", args=[marker_panel.pk]),

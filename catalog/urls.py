@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import gynecology_views, report_template_views, views
+from . import gynecology_views, report_template_editor, report_template_views, views
 
 app_name = "catalog"
 urlpatterns = []
@@ -80,6 +80,17 @@ urlpatterns += [
 ]
 urlpatterns += [
     path("report-templates/", report_template_views.template_list, name="report-template-list"),
+    path("report-templates/new/", report_template_editor.form, name="report-template-create"),
+    path(
+        "report-templates/<int:pk>/edit/",
+        report_template_editor.form,
+        name="report-template-edit",
+    ),
+    path(
+        "report-templates/<int:pk>/retire/",
+        report_template_editor.retire,
+        name="report-template-retire",
+    ),
     path(
         "report-templates/<int:pk>/",
         report_template_views.template_detail,

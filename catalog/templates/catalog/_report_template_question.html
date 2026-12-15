@@ -1,0 +1,41 @@
+{% load ui %}
+<fieldset class="d-grid gap-3 mb-4" data-template-question>
+  <legend class="h5" id="question-{{ row.key }}">Question {{ number }}</legend>
+  <div class="row g-3">
+    <div class="col-md-9">{{ row.question.as_field_group }}</div>
+    <div class="col-md-3">{{ row.order.as_field_group }}</div>
+  </div>
+  <div class="row g-3">
+    <div class="col-md-6" data-template-kind>{{ row.kind.as_field_group }}</div>
+    <div class="col-md-6">{{ row.answer.as_field_group }}</div>
+  </div>
+  <div data-template-unit>{{ row.unit.as_field_group }}</div>
+  <div data-template-options>
+    {% for option in row.options %}
+      <fieldset>
+        <legend class="form-label">Option {{ forloop.counter }}</legend>
+        <div class="row g-3 align-items-end mb-3">
+          <div class="col-md-6">{{ option.label.as_field_group }}</div>
+          <div class="col-md-3">{{ option.order.as_field_group }}</div>
+          <div class="col-md-3"><button type="submit" class="btn btn-outline-danger" name="command" value="remove-option:{{ option.key }}" formnovalidate>Remove option<span class="visually-hidden"> {{ forloop.counter }}</span></button></div>
+        </div>
+      </fieldset>
+    {% endfor %}
+    <button type="submit" class="btn btn-outline-secondary" name="command" value="add-option:{{ row.key }}" formnovalidate>{% icon name="plus-lg" %}Add option</button>
+  </div>
+  {% if row.condition %}
+    <div>{{ row.condition.as_field_group }}
+      {% if row.no_choices %}<p>Enter an earlier choice question and its options, then select Refresh conditions.</p>{% endif %}
+    </div>
+  {% elif row.trigger %}
+    <div class="vr-break-anywhere"><strong>Shown only if</strong> {{ row.trigger }}</div>
+  {% endif %}
+  <div class="d-flex flex-wrap gap-2">
+    {% if section.items|length > 1 %}
+      <button type="submit" class="btn btn-outline-danger" name="command" value="remove-question:{{ row.key }}" formnovalidate>Remove question<span class="visually-hidden"> {{ number }} in section {{ section_number }}</span></button>
+    {% endif %}
+    {% if section_number > 1 or number > 1 or row.trigger or row.condition %}
+      <button type="submit" class="btn btn-outline-secondary" name="command" value="choose-condition:{{ row.key }}" formnovalidate>{% if row.condition %}Refresh conditions{% elif row.trigger %}Change condition{% else %}Choose condition{% endif %}</button>
+    {% endif %}
+  </div>
+</fieldset>
