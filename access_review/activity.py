@@ -32,6 +32,10 @@ CONSULTATION_RECORDS = {
     "consultations.receiptline": "Consultation receipt",
     "consultations.receiptrevision": "Consultation receipt revision",
     "consultations.returnrevision": "Consultation return revision",
+    "intraoperative.entry": "Intraoperative consultation",
+    "intraoperative.receipt": "Intraoperative receipt revision",
+    "intraoperative.result": "Intraoperative preliminary result revision",
+    "intraoperative.correlation": "Intraoperative correlation revision",
 }
 
 
@@ -124,6 +128,9 @@ WITH entries AS (
          AND (NOT starts_with(operation, 'consultation.')
               OR object_type IN ('consultations.sourcerevision', 'consultations.receiptline',
                                  'consultations.receiptrevision', 'consultations.returnrevision'))
+         AND (NOT starts_with(operation, 'intraoperative.')
+              OR object_type IN ('intraoperative.receipt', 'intraoperative.result',
+                                 'intraoperative.correlation'))
         THEN {_id("object_id")} END AS target
     FROM entries
     WHERE (%(person)s::bigint IS NULL OR person_id = %(person)s)
@@ -519,6 +526,93 @@ CONSULTATIONS = f"""
     ) consultation_change ON TRUE
 """
 
+# Use the exact revision and the facts enforced by intraoperative_audit. A copied or
+# unmatched audit event remains visible to reviewers without a case or a patient link.
+# Prefer a sole event in the revision's transaction. A logical restore can change xmin,
+# so also allow a sole matching event across transactions.
+# An entry read uses the first receipt's patient even after a move, a later void,
+# or a return to the same patient under a different ordering boundary.
+INTRAOPERATIVE = """
+    LEFT JOIN LATERAL (
+        SELECT e.case_id, e.number, r.revision, r.patient_id, r.activity
+        FROM (
+            SELECT receipt.entry_id, receipt.patient_id, NULL::integer AS revision,
+                   NULL::text AS activity
+            FROM intraoperative_receipt receipt
+            WHERE s.source = 'read' AND s.object_type = 'intraoperative.entry'
+              AND s.capacity = 'laboratory' AND s.marked_use IS NULL
+              AND s.operation IN ('history', 'record')
+              AND receipt.entry_id = s.target AND receipt.revision = 1
+              AND receipt.patient_id = s.recorded_patient AND receipt.recorded_at <= s.at
+            UNION ALL
+            SELECT revision.entry_id, revision.patient_id, revision.revision, revision.activity
+            FROM (
+                SELECT r.entry_id, r.patient_id, r.revision, r.supersedes_id, r.recorded_by_id,
+                       r.xmin AS written, r.reason,
+                       CASE WHEN r.voided THEN 'intraoperative.voided'
+                            WHEN r.revision = 1 THEN 'intraoperative.received'
+                            ELSE 'intraoperative.corrected' END AS action,
+                       CASE WHEN r.voided THEN 'Voided intraoperative consultation'
+                            WHEN r.revision = 1 THEN 'Recorded intraoperative receipt'
+                            ELSE 'Corrected intraoperative receipt' END AS activity,
+                       jsonb_build_object('kind', r.kind, 'received_by', r.received_by_id,
+                           'received_at', to_char(r.received_at AT TIME ZONE 'UTC',
+                                                  'YYYY-MM-DD"T"HH24:MI:SS.US"+00:00"')) AS facts
+                FROM intraoperative_receipt r
+                WHERE s.object_type = 'intraoperative.receipt' AND r.id = s.target
+                UNION ALL
+                SELECT r.entry_id, receipt.patient_id, r.revision, r.supersedes_id,
+                       r.recorded_by_id, r.xmin, r.reason,
+                       CASE WHEN r.revision = 1 THEN 'intraoperative.reported'
+                            ELSE 'intraoperative.report_corrected' END,
+                       CASE WHEN r.revision = 1 THEN 'Recorded intraoperative preliminary result'
+                            ELSE 'Corrected intraoperative preliminary result' END,
+                       jsonb_build_object('receipt', r.receipt_id, 'call', r.call_id,
+                           'preliminary', r.preliminary, 'deferred', r.deferred,
+                           'blocks', ARRAY(SELECT block_id FROM intraoperative_material
+                                           WHERE result_id = r.id AND block_id IS NOT NULL
+                                           ORDER BY block_id),
+                           'slides', ARRAY(SELECT slide_id FROM intraoperative_material
+                                           WHERE result_id = r.id AND slide_id IS NOT NULL
+                                           ORDER BY slide_id))
+                FROM intraoperative_result r
+                JOIN intraoperative_receipt receipt ON receipt.id = r.receipt_id
+                WHERE s.object_type = 'intraoperative.result' AND r.id = s.target
+                UNION ALL
+                SELECT r.entry_id, receipt.patient_id, r.revision, r.supersedes_id,
+                       r.recorded_by_id, r.xmin, r.reason,
+                       CASE WHEN r.revision = 1 THEN 'intraoperative.correlated'
+                            ELSE 'intraoperative.correlation_corrected' END,
+                       CASE WHEN r.revision = 1 THEN 'Recorded intraoperative correlation'
+                            ELSE 'Corrected intraoperative correlation' END,
+                       jsonb_build_object('receipt', r.receipt_id, 'result', r.result_id,
+                           'diagnosis_revision', r.diagnosis_revision_id, 'outcome', r.outcome)
+                FROM intraoperative_correlation r
+                JOIN intraoperative_receipt receipt ON receipt.id = r.receipt_id
+                WHERE s.object_type = 'intraoperative.correlation' AND r.id = s.target
+            ) revision
+            WHERE s.source = 'change' AND revision.recorded_by_id = s.person_id
+              AND revision.action = s.operation AND s.entry_id = (
+                  SELECT CASE WHEN count(*) FILTER (WHERE same_write) = 1
+                              THEN min(exact_id) FILTER (WHERE same_write)
+                              WHEN count(*) = 1 THEN min(exact_id) END
+                  FROM (
+                      SELECT a.xmin = revision.written AS same_write,
+                             CASE WHEN a.reason = revision.reason AND a.before = '{}'::jsonb
+                                   AND a.after = revision.facts || jsonb_build_object(
+                                       'entry', revision.entry_id, 'revision', revision.revision,
+                                       'supersedes', revision.supersedes_id)
+                                  THEN a.id::text END AS exact_id
+                      FROM core_auditevent a
+                      WHERE a.object_type = s.object_type AND a.object_id = s.object_id
+                        AND a.actor_id = s.person_id AND a.action = s.operation
+                  ) candidates
+              )
+        ) r
+        JOIN intraoperative_entry e ON e.id = r.entry_id
+    ) intraoperative ON TRUE
+"""
+
 # Walk only a target's immutable relationships to its case. Follow each attachment through
 # its actual owner, a contact through its one subject and a label issue through its item.
 # A scan belongs to the selected case (the resolved case for a general lookup). A mismatch
@@ -561,8 +655,11 @@ LINKS = f"""
            END AS counterpart_id,
            rel.prior_id AS prior_case_id,
            correlation.peer_case_id,
-           coalesce(rescreen.activity, correlation.activity, consultation_change.activity)
+           coalesce(rescreen.activity, correlation.activity, consultation_change.activity,
+                    intraoperative.activity)
                AS change_activity,
+           intraoperative.number AS consultation_number,
+           intraoperative.revision AS consultation_revision,
            coalesce(consultation_change.accession, false) AS consultation_accession,
            consultation_change.case_sequence AS consultation_case_sequence,
            coalesce(ordinary.recorded_patient,
@@ -572,6 +669,7 @@ LINKS = f"""
                     referral.patient_id, cytology.patient_id, rescreen.patient_id,
                     correlation.trigger_patient_id,
                     consultation_read.patient_id, consultation_change.patient_id,
+                    intraoperative.patient_id,
                     CASE WHEN s.operation = 'patient_identifier.moved_by_merge'
                            THEN transfer.kept_id
                          WHEN s.operation = 'patient_identifier.retired_by_merge'
@@ -581,7 +679,7 @@ LINKS = f"""
                     END) AS direct_patient,
            coalesce(CASE WHEN s.object_type = 'cases.case' AND paired_source.id IS NULL
                          THEN s.target END,
-                    consultation_read.case_id, consultation_change.case_id,
+                    consultation_read.case_id, consultation_change.case_id, intraoperative.case_id,
                     u.case_id, part.case_id, deficiency.case_id, oral.case_id,
                     scan.case_id, inventory.case_id, referral.case_id,
                     CASE WHEN shipment.id IS NULL AND outside_sent.id IS NULL
@@ -617,7 +715,9 @@ LINKS = f"""
         WHERE NOT starts_with(s.object_type, 'referrals.')
           AND NOT starts_with(s.object_type, 'cytology.')
           AND NOT starts_with(s.object_type, 'consultations.')
+          AND NOT starts_with(s.object_type, 'intraoperative.')
           AND NOT starts_with(s.operation, 'cytology.')
+          AND NOT starts_with(s.operation, 'intraoperative.')
           AND f.owner_type IS DISTINCT FROM 'referrals.source'
     ) ordinary ON TRUE
     LEFT JOIN emergency_emergencyuse u
@@ -649,6 +749,7 @@ LINKS = f"""
     {RESCREENING}
     {CORRELATION}
     {CONSULTATIONS}
+    {INTRAOPERATIVE}
     LEFT JOIN processing_attempt attempt
       ON s.object_type = 'processing.attempt' AND attempt.id = s.target
     LEFT JOIN processing_member member

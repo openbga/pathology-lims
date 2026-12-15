@@ -88,6 +88,8 @@
         {"label": "Consultation source revision", "description": "Recorded consultation source and Corrected consultation source follow the patient at that change. Consultation order corrected marks the accompanying change to the case order when present. The outside case number, diagnosis, referring party details and reasons stay off this page."},
         {"label": "Consultation receipt and consultation receipt revision", "description": "Recorded received consultation item identifies the physical receipt. Recorded consultation transcription and Corrected consultation transcription identify the exact revision. A record opening, history read and protected reveal are separate activity. A reveal of an earlier revision follows the patient at the read. Outside marks, descriptions and designations stay private."},
         {"label": "Consultation return revision", "description": "Recorded consultation return, Corrected consultation return and Voided consultation return use the patient recorded at each action. The linked custody send and void correction carry the same attribution. Opening the return history records a case history read for the patient at the visit. Carrier, destination and reasons stay off this page."},
+        {"label": "Intraoperative consultation", "description": "Opening consultation history or an action form records a case read for the patient at the visit. If it shows a consultation from an earlier order or patient, a second entry names that consultation and its original patient number."},
+        {"label": "Intraoperative receipt revision, Intraoperative preliminary result revision and Intraoperative correlation revision", "description": "Each verified change shows the consultation number within the case and the revision number of the receipt, preliminary result or correlation. Receipts and corrections use the patient at that action. Preliminary results and correlations use the patient of the receipt they refer to. A void uses the patient at the time of the void. Later patient moves, mergers and order corrections keep these earlier links. Preliminary wording, conversation details, correlation decisions and correction reasons stay in the consultation history."},
         {"label": "Processing runs", "description": "Reviewing a roster records each case once for the patient at that visit. A scan attempt follows the expected cassette's case, even on a mismatch. Counts and embedding follow the block's case. These changes use the patient at the time of each entry. Starting or ending a run has no patient link."},
         {"label": "Stain runs", "description": "A roster review records each displayed case once for the patient at that visit. Scans and counts follow the expected slide’s case. Ending or abandoning a run records one change per counted case, even for several slides. Starting a run or abandoning it without a count has no patient link."},
         {"label": "Marker result changes", "description": "Entries, corrections and withdrawals use the patient number recorded with that result revision, even after a case move or patient merge. The activity shows the case and change. Result values and reasons stay in the clinical history."},
@@ -117,6 +119,9 @@
   ],
   "sources": [
     "access_review/tests/test_correlation_activity.py",
+    "access_review/tests/test_intraoperative_activity.py",
+    "intraoperative/services.py",
+    "intraoperative/views.py",
     "cytology/correlation_views.py",
     "access_review/tests/test_rescreen_activity.py",
     "access_review/urls.py",

@@ -130,6 +130,14 @@ def _describe(row, people, patients, emergencies):
             peer_case_demo=row["peer_demo_case"],
             peer_case_patient=other,
         )
+    consultation = (
+        {
+            "consultation_number": row["consultation_number"],
+            "consultation_revision": row["consultation_revision"],
+        }
+        if row["consultation_number"] is not None
+        else {}
+    )
     return {
         "source": source,
         "id": row["entry_id"],
@@ -153,6 +161,7 @@ def _describe(row, people, patients, emergencies):
         "emergency": emergency,
         "request_ref": row["request_ref"],
         **relation,
+        **consultation,
     }
 
 

@@ -44,6 +44,7 @@
         {"label": "Person", "description": "The account and the capacity in which it acted. The account number remains under References even when a username was unavailable."},
         {"label": "Record and Patient", "description": "The type and key, case number and patient number when known. From case history and From identifier history mark inferred links. Unknown means the link was uncertain. A dash means no patient link was available. A move shows both patient numbers. A previous-case link shows both case numbers and keeps any different patient numbers recorded at the time. Already held on marks an identifier retired because the other record already had it."},
         {"label": "Gynecology screen", "description": "The signed entry keeps the screening action and the case and patient number shown at review. Screening results, individual release decisions, requisition answers and correction reasons stay in their original histories."},
+        {"label": "Intraoperative consultation", "description": "A signed entry keeps the consultation number shown at review and the revision number for a verified change. It also keeps the case and patient numbers shown at review."},
         {"label": "References", "description": "Expand for the entry key within its kind of activity, the account number and the request ID when recorded. Entries made in the same request share that ID."}
       ]
     }
@@ -63,6 +64,7 @@
     "core/signoffs.py",
     "access_review/tests/test_merges.py",
     "access_review/tests/test_signing.py",
+    "access_review/tests/test_intraoperative_activity.py",
     "access_review/tests/test_primary_activity.py"
   ]
 }
