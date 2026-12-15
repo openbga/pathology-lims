@@ -25,6 +25,7 @@ from requisitions.tests.conftest import reason as reason
 from requisitions.tests.helpers import decided, raised
 
 from .primary_helpers import form, screen
+from .rescreen_helpers import complete_review
 from .screen_helpers import direct
 from .test_gynecology_history import form as history_form
 from .test_gynecology_history import gynecology_case as gynecology_case
@@ -190,7 +191,7 @@ def test_dispatch_and_return_stale_open_forms_and_set_the_date_floor(
 
 
 def test_queues_do_not_duplicate_cases_or_issue_queries_per_row(
-    marked, offered, screener, accessioner, accession_args, cyto_case
+    marked, offered, screener, accessioner, accession_args, cyto_case, make_user
 ):
     rows = open_cases(screener)
     pending = rows.filter(primary_queue("gynecology"))
@@ -203,6 +204,7 @@ def test_queues_do_not_duplicate_cases_or_issue_queries_per_row(
         assert summary == {"total": size, "oldest": marked.received_at} and len(queries) == 1
     first = screen(screener, marked, *offered)
     assert pending.count() == 39
+    complete_review(make_user, marked)
     with CaptureQueriesContext(connection) as queries:
         waiting = rows.filter(primary_queue("confirmation")).annotate(at=screening_time())
         summary = waiting.aggregate(total=Count("pk"), oldest=Min("at"))

@@ -21,6 +21,7 @@ from reports.tests.test_amendment_contacts import recipient as recipient
 from reports.tests.test_call_history import MESSAGE, recording, voiding
 
 from .primary_helpers import choices, form, grant, ready_case, revise, screen
+from .rescreen_helpers import complete_review
 
 pytestmark = pytest.mark.django_db
 
@@ -40,7 +41,7 @@ def events():
 
 
 def test_primary_records_every_part_and_author_without_issuing(
-    marked, offered, screener, supervisor, pathologist, patient
+    marked, offered, screener, supervisor, pathologist, patient, make_user
 ):
     case = marked
     interpretation, adequacy = offered
@@ -85,6 +86,8 @@ def test_primary_records_every_part_and_author_without_issuing(
     state = primary_state(case.pk)
     assert state.route == "confirmation" and state.covered and not state.authority_id
     queue = open_cases(pathologist).filter(primary_queue("confirmation"))
+    assert not queue.exists() and review(screener, case.pk).route is None
+    complete_review(make_user, case)
     assert (
         queue.annotate(at=screening_time()).values_list("at", flat=True).get() == first.recorded_at
     )
@@ -136,6 +139,7 @@ def test_review_and_save_require_live_scope_and_never_cross_another_workflow(
         record_primary(**data)
     saved = screen(admin, marked, *offered)
     assert saved.recorded_by_id == admin.pk and events().count() == 1
+    complete_review(make_user, marked)
     assert review(admin, marked.pk).route == "confirmation"
 
 
@@ -265,7 +269,7 @@ def test_live_direct_membership_personal_decision_and_printable_call_scope(
 
 
 def test_only_explicitly_allowed_original_and_effective_interpretations_release(
-    marked, screener, supervisor
+    marked, screener, supervisor, make_user
 ):
     grant(supervisor, screener)
     interpretation, adequacy = choices(supervisor, allow_release=False)
@@ -281,6 +285,7 @@ def test_only_explicitly_allowed_original_and_effective_interpretations_release(
     with pytest.raises(ValidationError):
         screen(screener, marked, current, adequacy, reason="Stale choice.")
     latest = screen(screener, marked, current, resumed, reason="New reading.")
+    complete_review(make_user, marked)
     assert review(screener, marked.pk).route == "direct"
     reordered = revise(supervisor, current, position=1)
     assert primary_state(marked.pk).effective_interpretation_id == reordered.pk
