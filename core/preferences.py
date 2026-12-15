@@ -41,6 +41,7 @@ from core.ids import whole_number
 from core.models import UserPreference
 
 MAX_PREFERENCES = 300  # per user: grids and pages are a bounded set
+LIMIT_REACHED = "Too many saved preferences."  # recognized by static/js/preferences.js
 MAX_BODY = 8_000  # bytes of one request
 GRID_KEY = re.compile(r"^grid:[a-z0-9_.-]{1,80}:v\d{1,3}$")
 logger = logging.getLogger(__name__)
@@ -50,6 +51,10 @@ SORT = re.compile(r"^-?[a-z0-9_]{1,40}$")
 WHATS_NEW_KEY = "whats_new.seen"  # written only by the What's new page, never by /preferences/
 DASHBOARD_KEY = "dashboard.role"  # written only by the dashboard, never by /preferences/
 CLIENT_KEYS = re.compile(r"^(grid:|nav\.)")  # what the page hands to its scripts
+
+
+class PreferenceLimitReached(ValueError):
+    """Adding a preference would exceed the account's limit."""
 
 
 def _columns(value):
@@ -191,7 +196,7 @@ def _add(user_id, key, value):
     if counted["total"] >= MAX_PREFERENCES:
         if counted["this"]:
             return False
-        raise ValueError("Too many saved preferences.")
+        raise PreferenceLimitReached(LIMIT_REACHED)
     try:
         with transaction.atomic():
             UserPreference.objects.create(user_id=user_id, key=key, value=value)
@@ -314,15 +319,17 @@ def save_if_absent(request, key, value):
 def preference(request):
     """POST {"key": …, "value": …} (value null removes it): the signed-in user's own setting."""
     if len(request.body) > MAX_BODY:
-        return HttpResponseBadRequest("Too large.")
+        return HttpResponseBadRequest("Too large.", content_type="text/plain")
     try:
         data = json.loads(request.body)
         key, value = data["key"], data["value"]
         if not isinstance(key, str) or not (GRID_KEY.match(key) or key == "nav.collapsed"):
             raise ValueError("Unknown preference.")
         save(request, key, value)
-    except (ValueError, KeyError, TypeError) as error:
-        return HttpResponseBadRequest(str(error))
+    except PreferenceLimitReached:
+        return HttpResponseBadRequest(LIMIT_REACHED, content_type="text/plain")
+    except ValueError, KeyError, TypeError:
+        return HttpResponseBadRequest("Could not save preference.", content_type="text/plain")
     return HttpResponse(status=204)
 
 

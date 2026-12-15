@@ -345,7 +345,7 @@ def test_the_claim_carries_ids_counts_and_a_keyed_digest_only(client, signer, dr
     assert len(claim.content) == 64
 
 
-def test_a_damaged_content_records_the_page_and_no_reveal(client, holder, signed):
+def test_a_damaged_content_records_the_page_and_no_reveal(client, holder, signed, caplog):
     from reports.tests.test_readers import tamper
 
     tamper("UPDATE reports_reportversion SET content = %s", ["{}"])
@@ -353,6 +353,9 @@ def test_a_damaged_content_records_the_page_and_no_reveal(client, holder, signed
     response = client.get(version_url(signed.number))
     assert response.status_code == 200 and "does not match the checksum" in html(response)
     assert access_kinds("reports.reportversion") == ["record"]
+    (record,) = [r for r in caplog.records if r.name == "reports.views"]
+    assert record.getMessage() == "Report version content does not match its checksum."
+    assert record.exc_info is None
 
 
 # --- A version's page ---------------------------------------------------------------------------

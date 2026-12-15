@@ -141,7 +141,7 @@ def download(request, number):
         except ObjectDoesNotExist as error:
             raise Http404 from error
         except Damaged:
-            logger.error("report version %s: the PDF does not match its checksum", number)
+            logger.error("Report version PDF does not match its checksum.")
             return HttpResponse(DAMAGED, status=500, content_type="text/plain; charset=utf-8")
     access.note(request, AccessKind.FILE, target=ReportVersion(pk=facts.pk), patient_id=patient_id)
     return file_response(
@@ -454,7 +454,7 @@ def version(request, number):
             except PermissionDenied:
                 holder = False
             except Damaged:
-                logger.error("report version %s: the content does not match its checksum", number)
+                logger.error("Report version content does not match its checksum.")
                 damaged = True
             if referral_link:
                 may_amend = _may_amend_version(current, facts, referral_link, holder=holder)

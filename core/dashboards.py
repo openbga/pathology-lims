@@ -168,9 +168,11 @@ def default_page(pages):
 def chosen_page(pages, asked, saved):
     """The page to show: the one asked for if the person holds it, else the saved choice if they
     still hold it, else default_page. None when they hold no staff role."""
+    # Keep the registered role for the page and its diagnostics.
     for candidate in (asked, saved):
-        if candidate and candidate in pages:
-            return candidate
+        for role in pages:
+            if role == candidate:
+                return role
     return default_page(pages)
 
 

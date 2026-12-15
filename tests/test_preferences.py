@@ -6,7 +6,7 @@ import pytest
 from django.urls import reverse
 
 from core.models import UserPreference
-from core.preferences import clean
+from core.preferences import MAX_BODY, clean
 
 LAYOUT = {"order": ["name", "account_number"], "hidden": ["state"]}
 
@@ -70,6 +70,30 @@ def test_bad_values_are_refused_and_stored_junk_falls_back(client, staff):
     assert page_prefs(client, reverse("clients:client-list")) == {}
     response = client.get(reverse("clients:client-list"))
     assert response.context["page_obj"].paginator.per_page == 25
+
+
+@pytest.mark.django_db
+def test_refusals_use_fixed_text_and_distinguish_the_preference_limit(client, staff, monkeypatch):
+    client.force_login(staff("preference-limit", "histotechnologist"))
+    for refused in (
+        post(client, "grid:clients.clients:v1", {"order": "account_number"}),
+        client.post(reverse("preference"), "not json", content_type="application/json"),
+        client.post(reverse("preference"), {}, content_type="application/json"),
+        client.post(reverse("preference"), [], content_type="application/json"),
+    ):
+        assert refused.status_code == 400
+        assert refused["Content-Type"] == "text/plain"
+        assert refused.content == b"Could not save preference."
+
+    oversized = post(client, "nav.collapsed", "x" * MAX_BODY)
+    assert oversized.status_code == 400 and oversized.content == b"Too large."
+    assert oversized["Content-Type"] == "text/plain"
+
+    monkeypatch.setattr("core.preferences.MAX_PREFERENCES", 0)
+    full = post(client, "nav.collapsed", True)
+    assert full.status_code == 400
+    assert full["Content-Type"] == "text/plain"
+    assert full.content == b"Too many saved preferences."  # static/js/preferences.js
 
 
 def test_clean_accepts_only_the_declared_shapes():

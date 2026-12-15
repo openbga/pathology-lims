@@ -244,7 +244,7 @@ def test_the_first_reveal_confirmation_is_asked_before_the_download(client, hold
     assert not AccessRecord.objects.exists()
 
 
-def test_a_damaged_pdf_is_refused_and_not_recorded(client, holder, signed):
+def test_a_damaged_pdf_is_refused_and_not_recorded(client, holder, signed, caplog):
     tamper(
         "UPDATE reports_reportfile SET pdf = %s WHERE version_id = %s",
         [b"%PDF-1.7 changed", signed.pk],
@@ -253,6 +253,9 @@ def test_a_damaged_pdf_is_refused_and_not_recorded(client, holder, signed):
     assert response.status_code == 500
     assert b"does not match" in response.content and b"%PDF" not in response.content
     assert not AccessRecord.objects.exists()
+    (record,) = [r for r in caplog.records if r.name == "reports.views"]
+    assert record.getMessage() == "Report version PDF does not match its checksum."
+    assert record.exc_info is None
 
 
 # --- The sign page's preview --------------------------------------------------------------------
