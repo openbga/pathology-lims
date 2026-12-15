@@ -67,7 +67,7 @@ def section(route, *, result=None):
         )
         for part, letter, pk, number in [(13, "A", 121, 1), (13, "A", 125, 3), (12, "B", 123, 2)]
     ]
-    return gynecology._section(screen, route, revisions, slides)
+    return gynecology._section(screen, route, revisions, slides, screen.interpretation_id)
 
 
 def preview(route="confirmation"):

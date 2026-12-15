@@ -23,6 +23,7 @@ from core.pdf import RenderError
 from core.signoffs import name_of
 from cytology.tests.conftest import screener as screener
 from cytology.tests.primary_helpers import choices, grant, ready_case, revise, screen
+from cytology.tests.rescreen_helpers import complete_review
 from jobs.models import Notice
 from jobs.tests.conftest import locmem as locmem
 from referrals import dispatch, returns
@@ -59,9 +60,11 @@ def ready(accessioner, accession_args, screener, histotechnologist, he, lab, fre
 
 
 @pytest.fixture
-def direct(ready, supervisor, screener):
+def direct(ready, supervisor, screener, make_user):
     grant(supervisor, screener)
-    return screen(screener, ready, *choices(supervisor))
+    primary = screen(screener, ready, *choices(supervisor))
+    complete_review(make_user, ready)
+    return primary
 
 
 def assign(case, supervisor, signer):
@@ -70,10 +73,11 @@ def assign(case, supervisor, signer):
 
 @pytest.mark.parametrize("route", ["direct", "confirmation"])
 def test_original_binds_real_selections_and_checked_slides(
-    ready, screener, supervisor, signer, identified, renderer, route
+    ready, screener, supervisor, signer, identified, renderer, route, make_user
 ):
     interpretation, adequacy = choices(supervisor, allow_release=route == "direct")
     primary = screen(screener, ready, interpretation, adequacy)
+    result = complete_review(make_user, ready)
     decision = grant(supervisor, screener)
     if route == "confirmation":
         assign(ready, supervisor, supervise(signer))
@@ -82,7 +86,9 @@ def test_original_binds_real_selections_and_checked_slides(
         author = screener
     preview = preview_gynecology(author, ready.pk)
     assert not preview.blockers and not preview.revealed
-    section = gynecology.project(ready.pk, screen_id=primary.pk, route=route)
+    section = gynecology.project(
+        ready.pk, screen_id=primary.pk, route=route, interpretation_id=interpretation.pk
+    )
     assert section == preview.content["gynecology"]
     assert section["interpretation"] == gynecology.choice(interpretation)
     assert section["screened_at"] == content.local_instant(primary.recorded_at)
@@ -112,6 +118,7 @@ def test_original_binds_real_selections_and_checked_slides(
     version = check_release(ready, author)
     link = version.report.gynecology_release
     assert link.case_id == ready.pk and link.screen_id == primary.pk
+    assert link.result == result and link.decision is None
     assert link.route == route and link.authority_id == decision.pk
     assert link.effective_interpretation_id == interpretation.pk
     body = selectors.version_content(supervisor, result.number)
@@ -190,9 +197,10 @@ def test_authorization_precedes_any_factor_and_requires_the_reviewed_reader(
 
 
 def test_supervisor_needs_both_live_grants_and_the_current_assignment(
-    ready, supervisor, screener, signer, viewer_signer, synthetic_pdf
+    ready, supervisor, screener, signer, viewer_signer, synthetic_pdf, make_user
 ):
     screen(screener, ready, *choices(supervisor))
+    complete_review(make_user, ready)
     supervise(signer)
     with pytest.raises(PermissionDenied):
         preview_gynecology(signer, ready.pk)
@@ -231,11 +239,12 @@ def test_supervisor_needs_both_live_grants_and_the_current_assignment(
 
 
 def test_a_dual_role_does_not_authorize_self_confirmation(
-    ready, screener, supervisor, signer, synthetic_pdf
+    ready, screener, supervisor, signer, synthetic_pdf, make_user
 ):
     screener.groups.add(signer.groups.get(name="pathologist"))
     supervise(grant_sign_out(screener))
     screen(screener, ready, *choices(supervisor, allow_release=False))
+    complete_review(make_user, ready)
     grant(supervisor, screener)
     assign(ready, supervisor, screener)
     with pytest.raises(PermissionDenied):
@@ -271,7 +280,7 @@ def test_lost_author_eligibility_requires_a_different_assigned_signer(
 
 
 def test_enabling_a_restricted_interpretation_does_not_promote_an_adequacy_correction(
-    ready, screener, signer, supervisor, synthetic_pdf
+    ready, screener, signer, supervisor, synthetic_pdf, make_user
 ):
     original, adequacy = choices(supervisor, allow_release=False)
     screen(screener, ready, original, adequacy)
@@ -282,6 +291,7 @@ def test_enabling_a_restricted_interpretation_does_not_promote_an_adequacy_corre
         screener, ready, effective, new_adequacy, action="correct", reason="Changed description."
     )
     assert corrected.interpretation_id == original.pk
+    complete_review(make_user, ready)
     with pytest.raises(PermissionDenied):
         preview_gynecology(screener, ready.pk)
     assign(ready, supervisor, supervise(signer))
@@ -447,7 +457,7 @@ def test_no_profile_or_address_blocks_both_preview_and_issue(ready, direct, scre
 
 
 def test_rejected_parts_keep_dispositions_and_lifting_a_hold_needs_a_new_reading(
-    ready, direct, screener, supervisor, reason, accessioner, synthetic_pdf
+    ready, direct, screener, supervisor, reason, accessioner, synthetic_pdf, make_user
 ):
     prior = preview_gynecology(screener, ready.pk).seen
     hold = raised(accessioner, ready, reason, ready.parts.order_by("sequence").last())
@@ -459,6 +469,7 @@ def test_rejected_parts_keep_dispositions_and_lifting_a_hold_needs_a_new_reading
     assert nothing_signed()
     selected = GynecologyChoiceRevision.objects.get(pk=next(iter(direct.adequacies.values())))
     screen(screener, ready, direct.interpretation, selected, reason="Reviewed remaining work.")
+    complete_review(make_user, ready)
     made = issue(screener, ready)
     frozen = selectors.version_content(supervisor, made.number)
     assert frozen["parts"][1]["rejected"] and frozen["parts"][1]["dispositions"]
@@ -491,7 +502,7 @@ def test_material_out_and_back_requires_a_new_preview_and_current_clock(
 
 
 def test_moves_and_merges_need_new_screening_before_issue(
-    ready, direct, screener, supervisor, patient, duplicate, synthetic_pdf
+    ready, direct, screener, supervisor, patient, duplicate, synthetic_pdf, make_user
 ):
     before = preview_gynecology(screener, ready.pk).seen
     move(supervisor, ready, patient, duplicate)
@@ -500,11 +511,13 @@ def test_moves_and_merges_need_new_screening_before_issue(
         issue(screener, ready, seen=before)
     selected = GynecologyChoiceRevision.objects.get(pk=next(iter(direct.adequacies.values())))
     second = screen(screener, ready, direct.interpretation, selected, reason="Updated assignment.")
+    complete_review(make_user, ready)
     shown = preview_gynecology(screener, ready.pk)
     merge(supervisor, patient, duplicate)
     with pytest.raises(ValidationError):
         issue(screener, ready, seen=shown.seen)
     third = screen(screener, ready, direct.interpretation, selected, reason="Updated links.")
+    complete_review(make_user, ready)
     assert third.merge_sequence > second.merge_sequence
     with pytest.raises(ValidationError):
         issue(screener, ready, seen=shown.seen)

@@ -12,6 +12,7 @@ from core.signoffs import name_of
 from cytology.gynecology import record_history
 from cytology.tests.conftest import screener as screener
 from cytology.tests.primary_helpers import choices, grant, ready_case, revise, screen
+from cytology.tests.rescreen_helpers import complete_review
 from cytology.tests.test_gynecology_history import form as history_form
 from patients.services import create_patient
 from reports import calls, rules, services
@@ -103,6 +104,7 @@ def test_each_signer_reviews_and_can_open_the_issued_report_and_pdf(
     grant(supervisor, screener)
     interpretation, adequacy = choices(supervisor, allow_release=route == "direct")
     screen(screener, ready, interpretation, adequacy)
+    complete_review(make_user, ready)
     if route == "direct":
         actor = screener
     else:
@@ -174,6 +176,7 @@ def test_review_displays_only_the_masked_age_at_collection(
     route,
     birth_date,
     expected,
+    make_user,
 ):
     private_name = "Zzsyntheticcasefamily"
     patient = create_patient(
@@ -186,6 +189,7 @@ def test_review_displays_only_the_masked_age_at_collection(
     case = ready_case(accessioner, args, screener, histotechnologist, he, parts=1)
     grant(supervisor, screener)
     screen(screener, case, *choices(supervisor, allow_release=route == "direct"))
+    complete_review(make_user, case)
     if route == "direct":
         actor = screener
     else:
@@ -272,8 +276,10 @@ def test_lost_route_refuses_before_factors_and_returns_to_screening(
     pathologist,
     monkeypatch,
     lost,
+    make_user,
 ):
     screen(screener, ready, *choices(supervisor))
+    complete_review(make_user, ready)
     if lost == "release authority":
         grant(supervisor, screener)
         actor = screener

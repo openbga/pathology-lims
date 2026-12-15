@@ -12,6 +12,7 @@ from cytology.models import GynecologyScreen
 from cytology.primary import record_primary
 from cytology.tests.conftest import screener as screener
 from cytology.tests.primary_helpers import choices, form, grant, revise, screen
+from cytology.tests.rescreen_helpers import complete_review
 from histology.tests.test_staining_services import reject
 from jobs.models import Notice
 from reports import services
@@ -89,9 +90,10 @@ def test_waiting_signer_rechecks_authority_choices_and_work(
 
 @pytest.mark.parametrize("change", ["assignment", "grant", "first_authority"])
 def test_waiting_supervisor_rechecks_both_accounts_and_the_assignment(
-    ready, supervisor, screener, signer, viewer_signer, change
+    ready, supervisor, screener, signer, viewer_signer, change, make_user
 ):
     screen(screener, ready, *choices(supervisor))
+    complete_review(make_user, ready)
     assigned = assign(ready, supervisor, supervise(signer))
     attempt = partial(issue, signer, ready, seen=preview_gynecology(signer, ready.pk).seen)
     with ThreadPoolExecutor(max_workers=1) as pool:

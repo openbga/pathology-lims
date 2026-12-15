@@ -14,13 +14,14 @@ from core.models import SignOff
 from core.signoffs import name_of
 from cytology.models import GynecologyScreen, GynecologyScreenSlide
 from cytology.primary import primary_state
+from cytology.rescreen import rescreen_state
 from cytology.tests.conftest import screener as screener
 from cytology.tests.primary_helpers import choices, grant, revise, screen
 from reports import content, gynecology, selectors
 from reports.models import GynecologyRelease, Report, ReportFile, ReportVersion
 from reports.tests.addenda import synthetic_pdf as synthetic_pdf
 from reports.tests.conftest import grant_sign_out, nothing_signed, sign
-from reports.tests.gynecology_helpers import issue, supervise
+from reports.tests.gynecology_helpers import issue, issue_before_rescreen, supervise
 from reports.tests.test_addendum_database import raw_addendum
 from reports.tests.test_addendum_database import raw_document as addition
 from reports.tests.test_cytology_database import changed
@@ -39,18 +40,26 @@ PRIOR = ("reports", "0019_gynecology_gates")
 
 def link_data(case):
     state = primary_state(case.pk)
+    review = rescreen_state(case.pk)
     return {
         "case_id": case.pk,
         "screen_id": state.head_id,
-        "route": state.route,
-        "effective_interpretation_id": state.effective_interpretation_id,
+        "route": review.route,
+        "effective_interpretation_id": review.effective_interpretation_id,
         "authority_id": state.authority_id,
+        "result_id": review.result_id,
+        "decision_id": review.decision_id,
     }
 
 
 def original(case, actor, at):
-    state = primary_state(case.pk)
-    section = gynecology.project(case.pk, screen_id=state.head_id, route=state.route)
+    state = rescreen_state(case.pk)
+    section = gynecology.project(
+        case.pk,
+        screen_id=state.primary_id,
+        route=state.route,
+        interpretation_id=state.interpretation_id,
+    )
     return content.signed(
         content.build(case.pk, gynecology=section),
         signer_id=actor.pk,
@@ -66,6 +75,7 @@ def test_link_and_report_must_match_in_both_directions(ready, direct, case, scre
         {"screen_id": direct.pk + 1},
         {"route": "confirmation"},
         {"authority_id": None},
+        {"result_id": None},
         {"effective_interpretation_id": next(iter(direct.adequacies.values()))},
     ):
         with pytest.raises(IntegrityError) as refusal, transaction.atomic():
@@ -88,8 +98,9 @@ def test_link_and_report_must_match_in_both_directions(ready, direct, case, scre
     sql = """
         WITH proposed AS (
             INSERT INTO reports_gynecologyrelease
-                (case_id, screen_id, route, effective_interpretation_id, authority_id)
-            VALUES (%s, %s, %s, %s, %s) RETURNING case_id
+                (case_id, screen_id, route, effective_interpretation_id, authority_id,
+                 result_id, decision_id)
+            VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING case_id
         )
         INSERT INTO reports_report (case_id) SELECT %s FROM proposed
     """
@@ -267,8 +278,10 @@ def test_raw_addition_preserves_signed_review_and_generated_diagnosis(
 
 @pytest.mark.django_db(transaction=True)
 def test_upgrade_preserves_existing_screenings_and_ordinary_releases_and_refuses_data_loss(
-    ready, direct, screener, signer, drafted
+    ready, supervisor, screener, signer, drafted
 ):
+    grant(supervisor, screener)
+    direct = screen(screener, ready, *choices(supervisor))
     sign(signer, drafted)
     saved = archive(
         GynecologyScreen, GynecologyScreenSlide, Report, ReportVersion, ReportFile, SignOff
@@ -281,7 +294,8 @@ def test_upgrade_preserves_existing_screenings_and_ordinary_releases_and_refuses
         assert refusal.value.__cause__.diag.constraint_name == "reports_gynecology_gate"
     assert archive(*saved) == saved
     assert not GynecologyRelease.objects.exists()
-    issue(screener, ready)
-    with restore_release(), pytest.raises(DatabaseError, match="Refusing to unapply reports.0020"):
-        migrate(PRIOR)
+    with restore_release():
+        issue_before_rescreen(screener, ready)
+        with pytest.raises(DatabaseError, match="Refusing to unapply reports.0020"):
+            migrate(PRIOR)
     assert GynecologyRelease.objects.get().screen_id == direct.pk

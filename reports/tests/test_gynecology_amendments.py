@@ -22,6 +22,7 @@ from core.signoffs import intact, name_of
 from cytology.models import GynecologyScreen, GynecologyScreenSlide
 from cytology.tests.conftest import screener as screener
 from cytology.tests.primary_helpers import choices, grant, ready_case, revise, screen
+from cytology.tests.rescreen_helpers import complete_review
 from histology.tests.helpers import accession_case
 from jobs.models import Notice
 from reports import amendment_fields, amendments, content, gynecology, services
@@ -40,7 +41,7 @@ from reports.tests.addenda import addendum
 from reports.tests.addenda import synthetic_pdf as synthetic_pdf
 from reports.tests.amendments import amendment, saved
 from reports.tests.conftest import part_ids, sign, signed_in
-from reports.tests.gynecology_helpers import issue, supervise
+from reports.tests.gynecology_helpers import issue, issue_before_rescreen, supervise
 from reports.tests.test_addendum_database import raw_addendum
 from reports.tests.test_addendum_database import raw_document as added
 from reports.tests.test_amendment_database import raw_document, raw_issue
@@ -73,8 +74,9 @@ def examined(accessioner, accession_args, screener, histotechnologist, he, lab, 
 
 
 @pytest.fixture
-def direct(examined, screener, supervisor):
+def direct(examined, screener, supervisor, make_user):
     grant(supervisor, screener)
+    complete_review(make_user, examined)
     return issue(screener, examined)
 
 
@@ -132,8 +134,10 @@ def test_replacements_keep_the_screen_and_r1_review_on_every_issue_and_portal_pd
     signer,
     viewer_signer,
     replacements,
+    make_user,
 ):
     case = examined
+    complete_review(make_user, case)
     supervise(signer)
     if route == "direct":
         grant(supervisor, screener)
@@ -623,7 +627,8 @@ def test_an_earlier_case_of_the_same_type_keeps_its_ordinary_amendment_through_u
 @pytest.mark.django_db(transaction=True)
 def test_upgrade_preserves_signed_shared_fields_and_guards_later_drafts(
     synthetic_pdf,
-    direct,
+    screener,
+    supervisor,
     examined,
     signer,
     replacements,
@@ -631,8 +636,10 @@ def test_upgrade_preserves_signed_shared_fields_and_guards_later_drafts(
     key = ("reports", MIGRATION)
     prior = ("reports", "0020_gynecology_release")
     latest = applied()
-    original = archive(ReportVersion, GynecologyRelease, ReportFile, SignOff)
+    grant(supervisor, screener)
     with restore_release():
+        direct, old_link = issue_before_rescreen(screener, examined)
+        original = archive(ReportVersion, old_link, ReportFile, SignOff)
         migrate(prior)
         assert key not in applied() and archive(*original) == original
         predicate = "reports_amendment_has_gynecology_findings"
