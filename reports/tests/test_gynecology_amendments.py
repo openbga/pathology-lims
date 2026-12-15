@@ -607,7 +607,9 @@ def test_an_earlier_case_of_the_same_type_keeps_its_ordinary_amendment_through_u
     with restore_release():
         migrate(("cytology", "0003_screening"))
         legacy = accession_case(actor=accessioner, **args)
-        migrate(("reports", "0019_gynecology_gates"), ("histology", "0009_gynecology_slides"))
+        # Restore the material and custody rules for today's case reader only
+        # after accession, while keeping the original report and amendment schema.
+        migrate(("reports", "0019_gynecology_gates"), ("consultations", "0004_returns"))
         assert ("reports", "0020_gynecology_release") not in applied()
         gross_all(assistant, legacy)
         take_case(actor=signer, case_id=legacy.pk, seen=None)

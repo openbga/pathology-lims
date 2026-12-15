@@ -132,7 +132,9 @@ def test_pre_workflow_original_is_never_classified_by_the_case_type_alone(
     with restore_release():
         migrate(("cytology", "0003_screening"))
         earlier = accession_case(actor=accessioner, **accession_args(case_type=kind))
-        migrate(("reports", "0019_gynecology_gates"), ("histology", "0009_gynecology_slides"))
+        # Restore the material and custody rules for today's case reader only
+        # after accession, while keeping the earlier report schema.
+        migrate(("reports", "0019_gynecology_gates"), ("consultations", "0004_returns"))
         gross_all(supervisor, earlier)
         take_case(actor=signer, case_id=earlier.pk, seen=None)
         save_diagnosis(actor=signer, case_id=earlier.pk, parts=part_ids(earlier), text="Example.")

@@ -1,10 +1,11 @@
 """Only an accession after activation opens the inventory, including for a reused type."""
 
+from importlib import import_module
 from uuid import uuid4
 
 import pytest
 from django.core.exceptions import ValidationError
-from django.db import DatabaseError, IntegrityError, transaction
+from django.db import DatabaseError, IntegrityError, connection, transaction
 from django.utils import timezone
 
 from cases.models import Case, CaseNumberCounter, Part
@@ -45,16 +46,19 @@ def earlier_insert(original):
 def test_open_and_signed_cases_keep_their_history(
     accessioner, supervisor, surgical, drafted, signer, synthetic_pdf, consultation_args
 ):
+    # Issue the unmarked case while the current reader has its material rules.
+    # Only the historical writer below runs on the pre-activation schema.
+    changed = CASE_TYPE.change(supervisor, surgical, kind=CaseKind.CONSULTATION)
+    issued = sign(signer, drafted)
+    frozen = bytes(ReportFile.objects.with_pdf().get(pk=issued.pk).pdf)
     with restore_release():
         migrate(PRIOR)
-        changed = CASE_TYPE.change(supervisor, surgical, kind=CaseKind.CONSULTATION)
         with transaction.atomic():
             earlier = earlier_insert(drafted)
-        issued = sign(signer, drafted)
         saved = archive(
             CaseType, CaseNumberCounter, Case, Part, ReportVersion, ReportFile, SignOff, AuditEvent
         )
-        frozen = bytes(ReportFile.objects.with_pdf().get(pk=issued.pk).pdf)
+        assert bytes(ReportFile.objects.with_pdf().get(pk=issued.pk).pdf) == frozen
         assert not Consultation.objects.exists()
     assert archive(*saved) == saved
     assert not is_consultation(accessioner, earlier.pk)
@@ -71,7 +75,16 @@ def test_open_and_signed_cases_keep_their_history(
     assert refused.value.message_dict == {"kind": [SIGNED_KIND_FIXED]}
     with pytest.raises(IntegrityError, match="signed report"), transaction.atomic():
         CaseType.objects.filter(pk=changed.pk).update(kind=CaseKind.SURGICAL)
-    with restore_release(), pytest.raises(DatabaseError, match="Refusing to unapply consultations"):
+    # A later material guard runs first on a real rollback. Exercise activation's
+    # own refusal independently as well, so neither can mask a missing guard.
+    activation = import_module("consultations.migrations.0002_intake_rules")
+    with (
+        pytest.raises(DatabaseError, match="Refusing to unapply consultations.0002"),
+        transaction.atomic(),
+        connection.cursor() as cursor,
+    ):
+        cursor.execute(activation.REVERSE)
+    with restore_release(), pytest.raises(DatabaseError, match="Refusing to remove material rules"):
         migrate(PRIOR)
     assert is_consultation(accessioner, current.pk)
     assert not is_consultation(accessioner, earlier.pk)
