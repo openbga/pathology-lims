@@ -116,6 +116,41 @@ LEFT JOIN cases_case p ON p.id = br.case_id;
 """
 
 GUARDS = r"""
+-- A signed original has no snapshot of surgical vs consultation. Preserve the
+-- kind in effect at cutover or first issue, whichever is later. Issue already
+-- holds the case, so use a shared gate instead of locking the type out of order.
+CREATE FUNCTION cytology_correlation_issue() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    PERFORM pg_advisory_xact_lock_shared(19628, mod(c.case_type_id, 2147483647)::integer)
+        FROM reports_report r JOIN cases_case c ON c.id = r.case_id
+        WHERE r.id = NEW.report_id;
+    RETURN NULL;
+END;
+$$;
+CREATE TRIGGER cytology_correlation_issue AFTER INSERT ON reports_reportversion
+    FOR EACH ROW WHEN (NEW.sequence = 1) EXECUTE FUNCTION cytology_correlation_issue();
+
+CREATE FUNCTION cytology_correlation_keep_kind() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    PERFORM cases_require_read_committed();
+    PERFORM pg_advisory_xact_lock(19628, mod(OLD.id, 2147483647)::integer);
+    IF EXISTS (
+        SELECT FROM cases_case c JOIN reports_report r ON r.case_id = c.id
+        JOIN reports_reportversion v ON v.report_id = r.id AND v.sequence = 1
+        WHERE c.case_type_id = OLD.id
+    ) THEN
+        RAISE EXCEPTION 'A case type with a signed report cannot switch surgical status.'
+            USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+-- The existing cytology guards still apply from accession.
+CREATE TRIGGER cytology_correlation_keep_kind BEFORE UPDATE OF kind ON catalog_casetype
+    FOR EACH ROW WHEN ((OLD.kind = 'surgical' AND NEW.kind = 'consultation')
+                    OR (OLD.kind = 'consultation' AND NEW.kind = 'surgical'))
+    EXECUTE FUNCTION cytology_correlation_keep_kind();
+
 -- The immutable linked review holds the private decision, cause and correction reason.
 -- Keep general change and activity payloads limited to attribution and evidence keys.
 CREATE FUNCTION cytology_correlation_after(r cytology_correlationreview)
@@ -332,6 +367,10 @@ DROP VIEW cytology_correlation_rows;
 DROP FUNCTION cytology_correlation_in_range(text,timestamptz,timestamptz,text);
 DROP VIEW cytology_correlation_pairs;
 DROP VIEW cytology_correlation_sources;
+DROP TRIGGER cytology_correlation_keep_kind ON catalog_casetype;
+DROP FUNCTION cytology_correlation_keep_kind();
+DROP TRIGGER cytology_correlation_issue ON reports_reportversion;
+DROP FUNCTION cytology_correlation_issue();
 """
 
 
