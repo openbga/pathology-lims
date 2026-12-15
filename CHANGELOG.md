@@ -66,6 +66,10 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
   confirmations and signed reports have protected history and limit schema reversal.
   A received wording correction requires fresh client confirmation on the same
   deficiency before relabelling.
+  After `reports.0023_consultation_release`, `reports.0024_consultation_amendment_site`
+  allows a reasoned, reauthenticated amendment to clear an optional printed part site on
+  a marked consultation. Reversal is refused once any saved amendment revision clears a
+  part site, including unsigned or superseded revisions.
 
   </details>
 

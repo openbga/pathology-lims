@@ -721,6 +721,7 @@ restarting earlier application code. See [Recover production](#recover-productio
 | `requisitions.0004_receipt_confirmation` | Binds new relabelling confirmations to the receipt corrections recorded on that case. Existing conversations and decisions keep their data. | Refused if a client confirmation exists on a marked consultation, even when no item was corrected. |
 | `consultations.0004_returns` | Protects original received inventory, return history, custody and availability for new work. | Refused when a return batch or its audit history exists, including a voided return. |
 | `reports.0023_consultation_release` | Checks the current consultation evidence and freezes its signed section with the original referring party. | Refused if any signed version belongs to a marked consultation. |
+| `reports.0024_consultation_amendment_site` | Allows an amendment to clear the optional printed site of a part when the source report has the frozen consultation section. | Refused once any saved amendment revision clears a part site, even if it is unsigned or a later report restores the value. |
 
 Only newly accessioned cases take the outside-material route. Earlier cases of the
 **Consultation** kind remain unmarked and continue through their previous workflow,

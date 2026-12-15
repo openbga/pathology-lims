@@ -530,10 +530,11 @@ record them.
 **Built.** Bench staff [print specimen labels](workflows.md#print-specimen-labels) for open
 cases from Grossing or Microtomy, or from **Outside consultation** for eligible physical receipts.
 Each label shows the full part, block or slide identifier in text.
-The QR code or Code 128 barcode contains exactly that identifier. Slide labels add the recorded
-stain code or **Unstained**. Supervisors set the stock and can opt in to printing the patient's
-name for each label type. Named PDFs require **Can view patient information** and record an access.
-Each reprint requires a reason.
+The QR code or Code 128 barcode contains exactly that identifier. Slide labels show the frozen
+stain code when recorded, **Unstained** for an unstained local slide, or **External** for a
+received slide without a requested local stain. Supervisors set the stock and can opt in to printing
+the patient's name for each label type. Named PDFs require **Can view patient information** and
+record an access. Each reprint requires a reason.
 
 **Built.** Staff [scan labels at the bench](workflows.md#scan-labels-at-the-bench) to open a
 permitted record or verify an identifier against selected work. At assembly, the inventory

@@ -2,7 +2,7 @@
   "id": "further-work-order-panel",
   "routes": ["further_work:order-panel"],
   "title": "Order marker panel",
-  "purpose": "Review a laboratory marker panel and place all its member orders from the same block or slide on a surgical case.",
+  "purpose": "Review a laboratory marker panel and place all its member orders from one eligible block or slide on a surgical case or a case accessioned through Outside consultation.",
   "summary": "Review a marker panel and order its listed markers from one block or slide. Each marker gets its own order.",
   "tasks": [
     {"title": "Request the panel", "steps": [

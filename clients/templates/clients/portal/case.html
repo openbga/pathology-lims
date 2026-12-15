@@ -23,7 +23,7 @@
         {% if case.copy_only %}
           {% fact label="Access" value="Portal copy" %}
         {% else %}
-          {% fact label="Your reference" value=case.reference empty="Not recorded" %}
+          {% fact label="Your reference" value=case.reference empty="Not recorded" class="vr-verbatim" %}
         {% endif %}
         {% fact label="Collected" %}<time datetime="{{ case.collected_on|date:'Y-m-d' }}">{{ case.collected_on|date:"Y-m-d" }}</time>{% endfact %}
       </dl>

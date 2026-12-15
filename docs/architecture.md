@@ -1155,7 +1155,9 @@ and each original receipt's local identifier, kind, disposition and revision gro
 The report also freezes the reviewed referring organization, site and pathologist. The
 outside diagnosis, received markings, descriptions, correction reasons and custody facts
 stay in attributed staff history. Addenda and amendments carry the original section and
-referring party forward. Existing issued versions retain their content and PDF checksums.
+referring party forward. For a report with this frozen section, amendment validation allows
+an empty printed part site. The change applies to the report content. The case record and
+existing issued versions retain their data and issued PDFs retain their checksums.
 
 Order and explicit copy routes apply their ordinary organization and site checks to the same
 signed PDF. Custody returns and manual report deliveries are separately recorded facts. See
