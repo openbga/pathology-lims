@@ -234,7 +234,16 @@ def assert_no_documents(captured):
 
 
 def test_each_dashboard_and_its_list_use_fixed_queries_for_one_or_forty_rows(
-    client, accessioner, accession_args, signer, supervisor, assistant, lab, routine, settings
+    client,
+    accessioner,
+    accession_args,
+    signer,
+    viewer_signer,
+    supervisor,
+    assistant,
+    lab,
+    routine,
+    settings,
 ):
     # Exercise the real release constraints without making the timing of repeated password
     # hashes and PDF renders part of a query-count test.
@@ -254,9 +263,10 @@ def test_each_dashboard_and_its_list_use_fixed_queries_for_one_or_forty_rows(
         original = sign(signer, case)
         version = amendment(signer, case, original)
         draft = amendments.open_amendment(**opening(signer, case, version))
-        return version, draft
+        viewer_draft = amendments.open_amendment(**opening(viewer_signer, case, version))
+        return version, draft, viewer_draft
 
-    first, draft = issue(priority=urgent, demonstration=True)
+    first, draft, viewer_draft = issue(priority=urgent, demonstration=True)
 
     def measure(who, definition, oldest, expected):
         client.force_login(who)
@@ -280,13 +290,14 @@ def test_each_dashboard_and_its_list_use_fixed_queries_for_one_or_forty_rows(
             assert not listed(client, base + "?ahead=wrong")
         return len(dashboard_queries), len(list_queries)
 
-    def both(expected):
+    def queues(expected):
         return (
             measure(signer, MY_AMENDMENTS, draft.opened_at, expected),
+            measure(viewer_signer, MY_AMENDMENTS, viewer_draft.opened_at, expected),
             measure(accessioner, CLIENT_NOTICE, first.signed_at, expected),
         )
 
-    one = both(1)
+    one = queues(1)
     for _ in range(39):
         issue()
-    assert both(40) == one
+    assert queues(40) == one

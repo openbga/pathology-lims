@@ -23,6 +23,7 @@
       {% fill lead %}
         {% panel title="Current screening" %}
           {% if screening.current %}
+            {% if release_status %}<p class="vr-muted">{{ release_status }}</p>{% endif %}
             {% include "cytology/_primary_entry.html" with entry=screening.current only %}
           {% elif closed %}
             <p>See Screening history for recorded entries.</p>

@@ -39,6 +39,10 @@ ACTION_LABELS = {
     PrimaryAction.VOID: ("Void screening", "Screening voided."),
 }
 NEW = "Record new screening"
+RELEASE_STATUS = {
+    "confirmation": "Awaiting confirmation by another pathologist.",
+    "direct": "Awaiting release by the screener.",
+}
 STALE = "The case, screening, or choices changed. Open the action again to review current details."
 INCOMPLETE = "The form submission was incomplete. Open the action again before saving."
 NO_CHOICES = (
@@ -193,6 +197,11 @@ def gynecology_page(request, pk):
         secondary, primary = _header(facts, screening, actions, release)
         context.update(
             requisition_history=history.current if history else None,
+            release_status=(
+                RELEASE_STATUS.get(screening.route)
+                if screening.current and not context["closed"]
+                else None
+            ),
             earlier=tuple(entry for entry in screening.history if entry != screening.current),
             secondary_actions=secondary,
             primary_action=primary,

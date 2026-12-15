@@ -252,6 +252,7 @@ def test_changed_facts_retire_open_form_without_echoing_reason(
     decided(supervisor, hold)
     page = client.get(detail(ready))
     assert b"no longer covers this case" in page.content and b"Record new screening" in page.content
+    assert b"Awaiting confirmation" not in page.content and b"Awaiting release" not in page.content
     assert action(ready, "correct").encode() not in page.content
     assert action(ready, "void").encode() not in page.content
 
@@ -268,6 +269,12 @@ def test_confirmation_and_direct_release_links_require_live_eligibility(
     screen(screener, ready, *offered)
     sign_url = reverse("reports:gynecology-sign", args=[ready.pk]).encode()
     take = reverse("signout:take", args=[ready.pk]).encode()
+    confirmation_status = b"Awaiting confirmation by another pathologist"
+    direct_status = b"Awaiting release by the screener"
+    client.force_login(screener)
+    response = client.get(detail(ready))
+    assert confirmation_status in response.content and direct_status not in response.content
+    assert sign_url not in response.content and take not in response.content
     client.force_login(eligible)
     response = client.get(detail(ready))
     assert take in response.content and b"Take this case" in response.content
@@ -293,7 +300,9 @@ def test_confirmation_and_direct_release_links_require_live_eligibility(
     response = client.get(detail(ready))
     assert sign_url in response.content and take not in response.content
     grant(supervisor, screener)
-    assert sign_url not in client.get(detail(ready)).content
+    response = client.get(detail(ready))
+    assert direct_status in response.content and confirmation_status not in response.content
+    assert sign_url not in response.content and take not in response.content
 
     client.force_login(screener)
     assert sign_url in client.get(detail(ready)).content

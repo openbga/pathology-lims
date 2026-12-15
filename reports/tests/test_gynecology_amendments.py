@@ -6,7 +6,9 @@ from datetime import timedelta
 import pytest
 from django.contrib.auth.models import Group
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import DatabaseError, IntegrityError, transaction
+from django.db import DatabaseError, IntegrityError, connection, transaction
+from django.test.utils import CaptureQueriesContext
+from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import CapabilityEnd, KeptDraft
@@ -24,6 +26,7 @@ from histology.tests.helpers import accession_case
 from jobs.models import Notice
 from reports import amendment_fields, amendments, content, gynecology, services
 from reports.amendment_fields import BAD_SELECTION, FINDING_CHANGED
+from reports.dashboard import MY_AMENDMENTS
 from reports.models import (
     AmendmentDraft,
     AmendmentRevision,
@@ -42,10 +45,12 @@ from reports.tests.test_addendum_database import raw_addendum
 from reports.tests.test_addendum_database import raw_document as added
 from reports.tests.test_amendment_database import raw_document, raw_issue
 from reports.tests.test_amendment_document import poppler
+from reports.tests.test_amendment_queues import assert_no_documents, figure
 from reports.tests.test_amendment_release import opening, review
 from reports.tests.test_cytology_database import changed
 from reports.tests.test_database import at_commit, guard, insert_file, run
 from reports.tests.test_gynecology_gates import local_type as local_type
+from reports.tests.test_pages import no_patient_value, version_url
 from reports.tests.test_review_round1_handoffs import WAIT, backend_pid, submit, wait_for_block
 from reports.tests.test_review_round1_storage import applied, archive, migrate, restore_release
 from signout.diagnosis import save_diagnosis
@@ -268,6 +273,66 @@ def test_loss_of_a_grant_blocks_saving_over_a_result_review_and_signature(
     signer.groups.add(team)
     renewed = review(signer, examined, direct)
     assert amendment(signer, examined, direct, seen=renewed.seen).sequence == 2
+
+
+@pytest.mark.parametrize("patient_grant", [False, True])
+def test_supervision_controls_only_pending_finding_corrections_on_queues_and_version_pages(
+    patient_grant,
+    client,
+    synthetic_pdf,
+    examined,
+    direct,
+    signer,
+    viewer_signer,
+    replacements,
+    identified,
+):
+    author = supervise(viewer_signer if patient_grant else signer)
+    alternate = addendum(author, examined, direct)
+    findings = [(SECOND, str(replacements[1].pk))]
+    private_reason = "Synthetic finding correction reason."
+    private_site = "Synthetic corrected site."
+    saved(author, examined, direct, values=findings, reason=private_reason)
+    saved(author, examined, alternate, values=findings, reason=private_reason)
+    saved(author, examined, alternate, values=[("site:A", private_site)])
+    client.force_login(author)
+
+    def check(*expected):
+        with CaptureQueriesContext(connection) as queries:
+            dashboard = figure(client, MY_AMENDMENTS)
+            assert dashboard["url"] == reverse("reports:amendment_worklist")
+            worklist = client.get(dashboard["url"])
+        assert_no_documents(queries)
+        rows = worklist.context["page_obj"]
+        assert rows.paginator.count == dashboard["count"] == len(expected)
+        assert [row["number"] for row in rows] == [target.number for target in expected]
+        assert all(
+            set(row) == {"opened_at", "number", "priority_name", "demonstration"} for row in rows
+        )
+        body = worklist.content.decode()
+        assert no_patient_value(body)
+        assert private_reason not in body and private_site not in body
+        for choice in replacements:
+            assert choice.wording not in body
+        for target in (direct, alternate):
+            editor = page.address(target)
+            action = f'href="{editor}"'
+            assert (action in body) == (target in expected)
+            version = client.get(version_url(target.number))
+            assert version.status_code == 200
+            assert (action in version.content.decode()) == (target in expected)
+            assert client.get(editor).status_code == (200 if target in expected else 403)
+
+    check(direct, alternate)
+    permission = author.user_permissions.get(codename=SUPERVISE_CYTOLOGY_CAPABILITY)
+    CapabilityEnd.objects.create(
+        user=author, permission=permission, ends_at=timezone.now() - timedelta(days=1)
+    )
+    check(alternate)
+    team = Group.objects.create(name="Example returning supervisors")
+    team.permissions.add(permission)
+    author.groups.add(team)
+    check(direct, alternate)
 
 
 def test_the_editor_keeps_other_edits_and_requires_a_new_review_after_a_choice_edit(
@@ -568,11 +633,25 @@ def test_upgrade_preserves_signed_shared_fields_and_guards_later_drafts(
     with restore_release():
         migrate(prior)
         assert key not in applied() and archive(*original) == original
+        predicate = "reports_amendment_has_gynecology_findings"
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT to_regprocedure(%s)", [f"{predicate}(bigint)"])
+            assert cursor.fetchone() == (None,)
         second = amendment(signer, examined, direct)
+        ordinary = AmendmentRevision.objects.order_by("-revision").first()
         records = archive(*original, AmendmentRevision)
         migrate(key)
         assert archive(*records) == records
-        saved(supervise(signer), examined, second, values=list(both(replacements).items()))
+        findings = saved(
+            supervise(signer), examined, second, values=list(both(replacements).items())
+        )
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT reports_amendment_has_gynecology_findings(%s), "
+                "reports_amendment_has_gynecology_findings(%s)",
+                [ordinary.pk, findings.pk],
+            )
+            assert cursor.fetchone() == (False, True)
         with pytest.raises(DatabaseError, match="Refusing to unapply reports.0021"):
             migrate(prior)
         assert key in applied()

@@ -25,6 +25,16 @@ LANGUAGE sql IMMUTABLE AS $$
     FROM jsonb_array_elements(source #> '{gynecology,parts}') WITH ORDINALITY p(body, ord);
 $$;
 
+-- Worklists and report actions check a selected revision for finding keys.
+-- The result carries only the boolean needed to check supervision.
+CREATE FUNCTION reports_amendment_has_gynecology_findings(revision_id bigint)
+RETURNS boolean LANGUAGE sql STABLE AS $$
+    SELECT EXISTS (
+        SELECT FROM reports_amendmentrevision a, jsonb_object_keys(a.amendment_values) k
+        WHERE a.id = revision_id AND k LIKE 'gynecology:%'
+    );
+$$;
+
 -- Like the service, lock selected parents in key order before the case.
 -- Check currency in a fresh statement after any wait.
 CREATE FUNCTION reports_gynecology_amendment() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -187,6 +197,7 @@ DROP TRIGGER reports_amendment_gynecology ON reports_reportversion;
 DROP TRIGGER reports_amendment_gynecology ON reports_amendmentrevision;
 DROP FUNCTION reports_gynecology_amendment();
 DROP FUNCTION reports_gynecology_fields(jsonb);
+DROP FUNCTION reports_amendment_has_gynecology_findings(bigint);
 """
 
 REVERSE_GUARD = """

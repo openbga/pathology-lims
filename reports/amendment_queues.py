@@ -8,11 +8,11 @@ from django import forms
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.db.models import F, OuterRef, Subquery
+from django.db.models import BooleanField, F, Func, OuterRef, Subquery
 from django.utils import timezone
 from django.views.decorators.http import require_GET
 
-from accounts.roles import PATIENT_CAPABILITY, has_capability
+from accounts.roles import PATIENT_CAPABILITY, SUPERVISE_CYTOLOGY_CAPABILITY, has_capability
 from cases.days import laboratory_zone
 from cases.selectors import readable_cases
 from catalog.selectors import ahead_of_default
@@ -43,6 +43,11 @@ def _open_drafts(reader):
     ).alias(
         has_identity=Subquery(latest.values("has_identity")[:1]),
         referral_selected=Subquery(latest.values("referral_source_id")[:1]),
+        findings_selected=Func(
+            Subquery(latest.values("pk")[:1]),
+            function="reports_amendment_has_gynecology_findings",
+            output_field=BooleanField(),
+        ),
     )
 
 
@@ -53,12 +58,19 @@ def has_saved_send_out_correction(reader, version_id):
     )
 
 
+def has_saved_gynecology_correction(reader, version_id):
+    """Only an opener's latest revision can require supervision on this version."""
+    return _open_drafts(reader).filter(target_id=version_id, findings_selected=True).exists()
+
+
 def my_amendments(reader):
     """This reader's open drafts on signed cases, irrespective of R1 assignment."""
     drafts = _open_drafts(reader)
+    # Check the latest revision's access gates without retrieving its proposed values.
+    if not has_capability(reader, SUPERVISE_CYTOLOGY_CAPABILITY):
+        drafts = drafts.filter(findings_selected=False)
     if has_capability(reader, PATIENT_CAPABILITY):
         return drafts
-    # Check the latest revision's access gates without retrieving its proposed values.
     drafts = drafts.filter(has_identity=False, referral_selected__isnull=True)
     targets = ReportVersion.objects.filter(pk__in=drafts.order_by().values("target_id"))
     return drafts.exclude(target_id__in=referrals.requiring_review(targets))

@@ -1,5 +1,7 @@
 """The masked gynecologic review, its confirmation fields and the issued report."""
 
+from datetime import date
+
 import pytest
 from django.urls import reverse
 
@@ -9,8 +11,9 @@ from core.models import AccessRecord, Lab
 from core.signoffs import name_of
 from cytology.gynecology import record_history
 from cytology.tests.conftest import screener as screener
-from cytology.tests.primary_helpers import choices, grant, revise, screen
+from cytology.tests.primary_helpers import choices, grant, ready_case, revise, screen
 from cytology.tests.test_gynecology_history import form as history_form
+from patients.services import create_patient
 from reports import calls, rules, services
 from reports.models import GynecologyRelease, ReportVersion
 from reports.tests.addenda import synthetic_pdf as synthetic_pdf
@@ -120,6 +123,9 @@ def test_each_signer_reviews_and_can_open_the_issued_report_and_pdf(
     assert issue.url == version_url(original.number)
     assert reads(issue) == []
     assert GynecologyRelease.objects.get(case_id=ready.pk).route == route
+    closed = client.get(screening_url(ready))
+    assert closed.status_code == 200 and "Screening records are read-only" in html(closed)
+    assert "Awaiting confirmation" not in html(closed) and "Awaiting release" not in html(closed)
     assert client.get(review_url(ready)).url == issue.url
     assert post(client, ready, token, password=WRONG).url == issue.url
     assert ReportVersion.objects.filter(report__case=ready).count() == 1
@@ -148,6 +154,47 @@ def test_each_signer_reviews_and_can_open_the_issued_report_and_pdf(
         assert PRIVATE_HISTORY not in document and PRIVATE_REASON not in document
         assert ("Confirmed by" in document) == (route == "confirmation")
     assert not KeptDraft.objects.exists()
+
+
+@pytest.mark.parametrize("route", ["direct", "confirmation"])
+@pytest.mark.parametrize(
+    ("birth_date", "expected"), [(date(1983, 4, 2), "41–42 years"), (None, "Unknown")]
+)
+def test_review_displays_only_the_masked_age_at_collection(
+    client,
+    accessioner,
+    accession_args,
+    screener,
+    histotechnologist,
+    he,
+    lab,
+    supervisor,
+    female,
+    viewer_signer,
+    route,
+    birth_date,
+    expected,
+):
+    private_name = "Zzsyntheticcasefamily"
+    patient = create_patient(
+        actor=supervisor, family_name=private_name, sex=female, birth_date=birth_date
+    )
+
+    def args(**changes):
+        return accession_args(patient=patient.pk, collected_on=date(2025, 8, 9), **changes)
+
+    case = ready_case(accessioner, args, screener, histotechnologist, he, parts=1)
+    grant(supervisor, screener)
+    screen(screener, case, *choices(supervisor, allow_release=route == "direct"))
+    if route == "direct":
+        actor = screener
+    else:
+        actor = supervise(viewer_signer)
+        assign(case, supervisor, actor)
+    client.force_login(actor)
+    shown = masked(client.get(review_url(case)), actor, case)
+    assert f"<dt>Age at collection</dt><dd>{expected}</dd>" in shown
+    assert private_name not in shown and "1983-04-02" not in shown
 
 
 @pytest.mark.confirmation
