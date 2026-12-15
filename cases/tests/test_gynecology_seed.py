@@ -28,7 +28,14 @@ from cases.seed import (
 from cases.tests.conftest import PASSWORD
 from catalog import services as catalog_services
 from catalog.gynecology import authority_for, create_choice, decide_authority, update_choice
-from catalog.models import CaseKind, GynecologyAuthority, GynecologyChoice, GynecologyChoiceRevision
+from catalog.models import (
+    CaseKind,
+    GynecologyAuthority,
+    GynecologyChoice,
+    GynecologyChoiceRevision,
+    ReportTemplate,
+    ReportTemplateRevision,
+)
 from core import demo
 from core.models import Announcement, AuditEvent, Lab, SignOff
 from cytology.correlation import record_review
@@ -492,6 +499,7 @@ def test_upgrading_a_sealed_rescreen_demo_preserves_grants_choices_and_signed_hi
         return create_choice(**fields)
 
     with monkeypatch.context() as previous:
+        previous.setattr("catalog.seed._seed_report_template", lambda *args: None)
         previous.setattr("cytology.seed.create_choice", legacy_choice)
         previous.setattr(catalog_services, "snapshot", legacy_snapshot)
         seed_example()
@@ -528,7 +536,9 @@ def test_upgrading_a_sealed_rescreen_demo_preserves_grants_choices_and_signed_hi
             assert event["before"] == {}
             assert later_fields.isdisjoint(event["after"])
 
+    assert not ReportTemplate.objects.exists() and not ReportTemplateRevision.objects.exists()
     command("seed_demo")
+    assert not ReportTemplate.objects.exists() and not ReportTemplateRevision.objects.exists()
     assert archive(*grants) == grants
     assert archive(*history) == history
     assert Case.objects.count() == 24
@@ -554,6 +564,7 @@ def test_upgrading_a_sealed_intake_demo_does_not_add_grants_or_change_routes(mon
             ]
         )
         with monkeypatch.context() as previous:
+            previous.setattr("catalog.seed._seed_report_template", lambda *args: None)
             previous.setattr("core.management.commands.seed_demo.SUPERVISE_CYTOLOGY_ROLES", ())
             previous.setattr("core.management.commands.seed_demo.RESCREEN_CYTOLOGY_ROLES", ())
             previous.setattr("cytology.seed.seed_setup", lambda ctx: None)
@@ -568,6 +579,7 @@ def test_upgrading_a_sealed_intake_demo_does_not_add_grants_or_change_routes(mon
     finally:
         MigrationExecutor(connection).migrate(heads)
         create_permissions(apps.get_app_config("accounts"), verbosity=0)
+    assert not ReportTemplate.objects.exists() and not ReportTemplateRevision.objects.exists()
     assert seed_example().pk == case.pk
     with pytest.raises(CommandError, match="REFUSING TO PUBLISH"):
         command("seed_demo", announce_accounts=True)
@@ -582,6 +594,7 @@ def test_upgrading_a_sealed_intake_demo_does_not_add_grants_or_change_routes(mon
     assert Case.objects.count() == 20 and GynecologyWorkflow.objects.get().pk == case.pk
     assert GynecologyHistory.objects.values().get() == history
     assert Screening.objects.values().get() == screening
+    assert not ReportTemplate.objects.exists() and not ReportTemplateRevision.objects.exists()
     assert not GynecologyChoice.objects.exists() and not GynecologyAuthority.objects.exists()
     assert not GynecologyScreen.objects.exists()
     assert not any(model.objects.exists() for model in RESCREEN_MODELS)
