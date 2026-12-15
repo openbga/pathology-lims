@@ -60,6 +60,7 @@ from .forms import (
 )
 from .permissions import (
     ASSIGN_ROLES,
+    GYNECOLOGY_UNAVAILABLE,
     LIST_ROLES,
     can_read_drafts,
     is_pathologist,
@@ -287,7 +288,7 @@ def case_page(request, pk):
         can_take = is_pathologist(own_roles(reader))
         open_case = is_open(reader, pk)
         work = _work(reader, facts, roles, open_case, current, can_take)
-        signing = _signing(reader, pk, open_case, can_take)
+        signing = _signing(reader, facts, open_case, can_take)
         context = {
             "page_title": facts.number,
             "crumbs": _crumbs(facts, _section(reader)),
@@ -357,10 +358,15 @@ def _header(context):
         primary = "take_over"
     else:
         primary = None
-    if context["read_drafts"] and not context.get("signed_version"):
+    facts = context["case"]
+    if (
+        context["read_drafts"]
+        and not context.get("signed_version")
+        and not facts.gynecology_workflow
+    ):
         secondary.append(("Preview the report", reverse("signout:preview", args=[pk])))
     secondary.append(("Case", reverse("cases:detail", args=[pk])))
-    if context["case"].cytology_workflow or context["case"].status != "accessioned":
+    if facts.cytology_workflow or facts.gynecology_workflow or facts.status != "accessioned":
         secondary.append(("Slides", reverse("histology:slides", args=[pk])))
     if context["can_read_calls"]:
         secondary.append(("Call log", reverse("reports:call_log", args=[pk])))
@@ -426,12 +432,16 @@ def _work(reader, facts, roles, open_case, current, can_take):
     }
 
 
-def _signing(reader, pk, open_case, can_take):
+def _signing(reader, facts, open_case, can_take):
     """The case's report versions, and for a pathologist on an open case whether they may sign it
     out now or why not (reports.selectors.signing_blockers, the sign-out's own rules), read in the
     page's reading."""
-    versions = case_versions(reader, pk)
-    blockers = signing_blockers(reader, pk) if open_case and can_take and not versions else ()
+    versions = case_versions(reader, facts.pk)
+    blockers = ()
+    if facts.gynecology_workflow:
+        blockers = (GYNECOLOGY_UNAVAILABLE,)
+    elif open_case and can_take and not versions:
+        blockers = signing_blockers(reader, facts.pk)
     return {
         "versions": versions,
         "signed_version": versions[0] if versions else None,

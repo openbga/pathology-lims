@@ -4,8 +4,9 @@ The case's pathologist (its current assignment, signout.models.Assignment) draft
 one part or for several parts together, with an optional microscopic description and comment,
 changes it, and removes it, until sign-out (a later item). Each save keeps a numbered revision of
 the draft (signout.models.DiagnosisRevision): the draft's history. A part is covered by one draft
-at a time. Only the case's pathologist writes. On the cytology workflow they must also hold
-Can sign out cases and return evidence of the material and screening they saw. Elsewhere a
+at a time. Only the case's pathologist writes. Gynecologic cytology has no diagnosis step.
+On the non-gynecologic workflow the pathologist must also hold Can sign out cases
+and return evidence of the material and screening they saw. Elsewhere a
 pathologist without the right to sign out may still prepare drafts for a colleague to sign.
 Who reads drafts is signout.permissions (DRAFT_READERS).
 
@@ -62,6 +63,7 @@ from cases.status import CANCELLED as CANCELLED_STAGE
 from cases.status import with_status
 from core.audit import record_event
 from core.concurrency import at_read_committed, one_reading
+from cytology import gynecology
 from histology.checking import handoffs, histology_work
 from jobs.locks import hold_group_names
 from reports import cytology
@@ -76,7 +78,7 @@ from .models import (
     DiagnosisPart,
     DiagnosisRevision,
 )
-from .permissions import is_pathologist, own_roles
+from .permissions import GYNECOLOGY_UNAVAILABLE, is_pathologist, own_roles
 from .selectors import pathologist_label, review_stages
 
 logger = logging.getLogger(__name__)
@@ -280,6 +282,8 @@ def _lock(current, case_id, part_ids, *, diagnosis_id, expected_review, removing
         if stage is not None:  # another closed stage (Signed out): past review
             raise ValidationError(NOT_OPEN, code="not_open") from exc
         raise ValidationError(NO_CASE) from exc
+    if gynecology.is_gynecologic(case.pk):
+        raise ValidationError(GYNECOLOGY_UNAVAILABLE, code="workflow")
     # Hold the marked case's material and screening heads in the same order as sign-out.
     workflow = cytology.hold_material(case.pk)
     work = histology_work(case.pk, lock=True) if workflow else None

@@ -33,7 +33,7 @@ from django.core.exceptions import PermissionDenied
 from django.db.models import Count, F, Q
 
 from accounts.roles import require_staff
-from cytology import coverage
+from cytology import coverage, gynecology
 from patients.ages import age_range
 
 from .models import Case, Part
@@ -145,6 +145,7 @@ class CaseFacts:
     case_type: str
     case_kind: str
     cytology_workflow: bool
+    gynecology_workflow: bool
     patient_pk: int
     patient_number: str
     patient_is_demonstration: bool
@@ -220,6 +221,7 @@ def case_facts(user, case_id, records=False):
             "revision",
             "cancelled_at",
             uses_cytology=coverage.workflow(),
+            uses_gynecology=gynecology.workflow(),
         )
         .first()
     )
@@ -241,6 +243,7 @@ def case_facts(user, case_id, records=False):
         case_type=row["case_type__name"],
         case_kind=row["case_type__kind"],
         cytology_workflow=row["uses_cytology"],
+        gynecology_workflow=row["uses_gynecology"],
         patient_pk=row["patient_id"],
         patient_number=row["patient__number"],
         patient_is_demonstration=row["patient__is_demonstration"],

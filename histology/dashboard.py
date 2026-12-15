@@ -137,8 +137,8 @@ def register_figures():
             area="grossing",
             icon="scissors",
             unit="case",
-            definition="Cases with a part still to gross. Cases on the non-gynecologic cytology "
-            "workflow do not require grossing. The oldest is by when the case was received.",
+            definition="Cases with a part still to gross. Neither cytology workflow requires "
+            "grossing. The oldest is by when the case was received.",
             rows=_grossing_rows({}),
             url="histology:queue",
             oldest=lambda: F("received_at"),
@@ -157,8 +157,8 @@ def register_figures():
             icon="clock-history",
             unit="case",
             definition="Cases with a part still to gross that was placed in fixative longer ago "
-            f"than the laboratory's {FIXATIVE_SETTING.lower()}. This excludes cases on the "
-            "non-gynecologic cytology workflow and parts without a recorded time placed in "
+            f"than the laboratory's {FIXATIVE_SETTING.lower()}. This excludes cases on either "
+            "cytology workflow and parts without a recorded time placed in "
             "fixative. The oldest is by the earliest time placed in fixative.",
             rows=_grossing_rows({"fixative": OVER_LIMIT}),
             url="histology:queue",

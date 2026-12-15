@@ -57,6 +57,9 @@ def can_take(user):
 # Who reads a case's diagnosis drafts before sign-out: those who work from the lists. Other staff
 # roles see that a draft exists, not what it says.
 DRAFT_READERS = LIST_ROLES
+GYNECOLOGY_UNAVAILABLE = (
+    "Diagnosis and sign-out are unavailable on the gynecologic cytology workflow."
+)
 
 
 def can_read_drafts(roles):
@@ -65,5 +68,7 @@ def can_read_drafts(roles):
 
 
 def may_diagnose(facts, capabilities):
-    """Additional grant for the assigned pathologist on the accession-time cytology route."""
-    return not facts.cytology_workflow or SIGN_OUT_CAPABILITY in capabilities
+    """The assigned pathologist's access to diagnosis on this case's route."""
+    return not facts.gynecology_workflow and (
+        not facts.cytology_workflow or SIGN_OUT_CAPABILITY in capabilities
+    )

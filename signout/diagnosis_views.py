@@ -204,13 +204,19 @@ def _read(request, pk, draft_pk=None, *, work=True, posted=False):
     facts = case_facts(reader, pk)
     if facts is None:
         cancelled = case_facts(reader, pk, records=True) if posted else None
-        if cancelled is None or cancelled.status != CANCELLED_STAGE:
+        if (
+            cancelled is None
+            or cancelled.status != CANCELLED_STAGE
+            or cancelled.gynecology_workflow
+        ):
             raise Http404("No such case.")
         # The typing comes back only on Add or for a draft the case has (CC-30): the Change
         # address of a draft that does not exist answers as missing, cancelled or not.
         if draft_pk is not None and not draft_exists(reader, pk, draft_pk):
             raise Http404("No such draft.")
         return _cancelled(request, reader, cancelled)
+    if facts.gynecology_workflow:
+        raise Http404("No such case.")
     roles = menu_reading(request, reader)
     history = assignment_history(reader, pk)
     current = current_of(history)
@@ -721,7 +727,7 @@ def preview(request, pk):
     with one_reading():
         reader = reading_account(request)
         facts = case_facts(reader, pk)
-        if facts is None:
+        if facts is None or facts.gynecology_workflow:
             raise Http404("No such case.")
         roles = menu_reading(request, reader)
         if not can_read_drafts(roles["user_roles"]):

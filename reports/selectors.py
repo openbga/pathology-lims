@@ -69,6 +69,7 @@ from core.concurrency import one_reading
 from core.models import Lab
 from core.patient_information import may_view
 from core.signoffs import name_of
+from cytology import gynecology
 from further_work.links import issued_orders
 from further_work.models import Order, order_number
 from further_work.selectors import Reference
@@ -76,7 +77,7 @@ from histology.checking import handoffs, histology_work
 from requisitions.status import holds, issue_sequence
 from signout import marker_projection
 from signout.models import Assignment, DiagnosisPart, DiagnosisRevision
-from signout.permissions import can_read_drafts, own_roles
+from signout.permissions import GYNECOLOGY_UNAVAILABLE, can_read_drafts, own_roles
 
 from . import call_selectors, copies
 from . import content as document
@@ -501,7 +502,7 @@ def _reading(user, case_id):
     case_id = _case_id(case_id)
     case = (
         with_status(Case.objects.filter(pk__in=readable_cases(user), pk=case_id))
-        .values("pk", "number", "status", "revision")
+        .values("pk", "number", "status", "revision", gynecology=gynecology.workflow())
         .first()
     )
     if case is None:
@@ -559,7 +560,10 @@ def signing_blockers(user, case_id):
     they may. The rules of a sign-out (reports.rules) without building the content, for a page that
     offers Sign out or says why not; call it inside the page's reading. Raises Case.DoesNotExist
     for a case the reader may not open."""
-    return tuple(_blockers(user, *_reading(user, case_id), copies.for_signing(case_id)))
+    case, assignment, uncovered, number = _reading(user, case_id)
+    if case["gynecology"]:
+        return (GYNECOLOGY_UNAVAILABLE,)
+    return tuple(_blockers(user, case, assignment, uncovered, number, copies.for_signing(case_id)))
 
 
 @sensitive_variables()
@@ -574,6 +578,8 @@ def preview_content(user, case_id, *, reveal=False):
         raise TypeError("reveal is True or False.")
     with one_reading():
         case, assignment, uncovered, signed_number = _reading(user, case_id)
+        if case["gynecology"]:
+            raise Case.DoesNotExist
         if not can_read_drafts(effective_roles(user)):
             raise PermissionDenied(NO_DRAFTS)
         if reveal and not may_view(user):

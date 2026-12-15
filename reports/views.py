@@ -177,7 +177,7 @@ def _case_reading(request, pk):
     a role that does not read diagnosis drafts 403."""
     reader = reading_account(request)
     facts = case_facts(reader, pk)
-    if facts is None:
+    if facts is None or facts.gynecology_workflow:
         raise Http404("No such case.")
     if not can_read_drafts(effective_roles(reader)):
         raise PermissionDenied(NOT_A_DRAFT_READER)

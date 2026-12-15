@@ -33,7 +33,9 @@
   Slides from rejected parts are kept in the slide history and have no further work.
   {% include "histology/_requisition_link.html" with case_pk=case.pk only %}
 {% endnotice %}{% endif %}
-{% if case.cytology_workflow and not closed %}
+{% if case.gynecology_workflow and not closed %}
+  {% notice tone="info" label="Gynecologic cytology" %}Checking slides does not make this case ready for review. Screening and sign-out are unavailable on this workflow.{% endnotice %}
+{% elif case.cytology_workflow and not closed %}
   {% if no_remaining_parts %}
     {% notice tone="hold" label="No remaining parts" %}All specimen parts were rejected. This case cannot become ready for review.{% endnotice %}
   {% elif to_prepare %}
@@ -123,7 +125,7 @@
       {% endif %}</td>{% endif %}
     </tr>{% endfor %}</tbody>
   </table></div>
-  {% else %}{% panel_section %}<p class="mb-0">No slides cut yet. Slides are cut on the <a href="{% url 'histology:slides' case.pk %}">Slides page</a>.</p>{% endpanel_section %}{% endif %}
+  {% else %}{% panel_section %}<p class="mb-0">{% if case.gynecology_workflow %}No slides recorded yet. Open the <a href="{% url 'cases:detail' case.pk %}">case page</a> for gynecologic cytology.{% else %}No slides cut yet. Slides are cut on the <a href="{% url 'histology:slides' case.pk %}">Slides page</a>.{% endif %}</p>{% endpanel_section %}{% endif %}
 {% endpanel %}
 
 {% if send_backs %}

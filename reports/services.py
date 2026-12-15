@@ -147,6 +147,7 @@ from core.concurrency import at_read_committed, one_reading
 from core.models import Lab
 from core.pdf import RenderError
 from core.request_logging import current_request_id
+from cytology import gynecology
 from further_work import links as further_work
 from histology.checking import handoffs, histology_work
 from jobs import report_notices
@@ -154,7 +155,7 @@ from jobs.locks import hold_group_names, share_lock
 from requisitions.status import holds, issue_sequence, rejected_parts
 from signout import marker_projection
 from signout.models import Assignment, Diagnosis, DiagnosisPart, DiagnosisRevision
-from signout.permissions import is_pathologist, own_roles
+from signout.permissions import GYNECOLOGY_UNAVAILABLE, is_pathologist, own_roles
 
 from . import content as document
 from . import copies, cytology, marker_fields, referrals
@@ -514,6 +515,8 @@ def _sign(actor, case_id, seen, verified):
             case, parts = lock_case_parts(actor=current, case_id=case_id, open_only=False)
         except ValidationError as exc:
             raise ValidationError(NO_CASE) from exc
+        if gynecology.is_gynecologic(case.pk):
+            raise ValidationError(GYNECOLOGY_UNAVAILABLE, code="workflow")
         # Requisition history is append-only. Every append takes this case lock first.
         issues = issue_sequence(case.pk)
         holding = holds(case.pk).exists()
