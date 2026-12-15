@@ -1,6 +1,6 @@
 """Independent PostgreSQL checks for the assignment upgrade and demonstration commands."""
 
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from io import StringIO
 from unittest.mock import patch
 
@@ -39,6 +39,7 @@ from patients.models import Patient
 from patients.services import create_patient
 from referrals import guards
 from referrals.models import DispatchLine
+from reports import cytology as report_cytology
 from reports import delivery
 from reports.models import CopyRecipient, Report
 from reports.stage import SIGNED_OUT
@@ -105,7 +106,8 @@ def historical_case_stages(*excluded):
     tables = connection.introspection.table_names()
     assert not {stage_tables[code] for code in excluded}.intersection(tables)
     assert Screening._meta.db_table not in tables
-    assert Workflow._meta.db_table not in tables or not Workflow.objects.exists()
+    workflow_installed = Workflow._meta.db_table in tables
+    assert not workflow_installed or not Workflow.objects.exists()
 
     # Neither historical schema can have a case on the cytology route. Rebuild
     # the registered predicates with the original grossing and slide rules only.
@@ -113,6 +115,7 @@ def historical_case_stages(*excluded):
         return Q(pk__in=[])
 
     current = case_status.STAGES
+    has_workflow = report_cytology.has_workflow
     for code in excluded:
         assert [stage.code for stage in current].count(code) == 1
     with (
@@ -120,10 +123,15 @@ def historical_case_stages(*excluded):
         patch.multiple(
             coverage, workflow=no_cytology, in_histology=no_cytology, ready_for_review=no_cytology
         ),
+        # Draft saves also check the route directly. Keep that lookup when its table exists.
+        nullcontext()
+        if workflow_installed
+        else patch.object(report_cytology, "has_workflow", return_value=False),
     ):
         histology_status.register()
         yield
     assert case_status.STAGES is current
+    assert report_cytology.has_workflow is has_workflow
 
 
 def setup():
