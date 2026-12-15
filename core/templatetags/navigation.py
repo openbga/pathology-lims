@@ -670,7 +670,7 @@ SECTION_TABS = {
 # "nav_item" in the template context (a contact page that belongs to another item, say).
 # Any other value is ignored.
 SHARED_ROUTES = {
-    "labels:print": frozenset({"microtomy"}),
+    "labels:print": frozenset({"microtomy", "cases"}),
     "histology:slides": frozenset({"cases"}),
 }
 

@@ -122,6 +122,7 @@
     },
     {
       "title": "Gynecologic cytology",
+      "paragraphs": ["Screening and sign-out are unavailable on this workflow."],
       "items": [
         {"label": "Slides page", "description": "Follow the notice to Slides to review the parts or record a new direct slide. The slide table says No slides recorded yet when empty."},
         {"label": "Recorded, to stain", "description": "The slide is recorded and still awaits staining. Use the existing staining, identifier verification and checking actions for eligible slides. The usual rules for rejection, replacement, controls and sent-out slides still apply."},
