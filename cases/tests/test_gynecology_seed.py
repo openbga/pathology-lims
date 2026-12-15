@@ -479,11 +479,13 @@ def test_upgrading_a_sealed_rescreen_demo_preserves_grants_choices_and_signed_hi
     monkeypatch, synthetic_pdf
 ):
     snapshot = catalog_services.snapshot
+    later_fields = {"requires_correlation", "is_unsatisfactory"}
 
     def legacy_snapshot(obj):
         values = snapshot(obj)
         if isinstance(obj, GynecologyChoice):
-            values.pop("requires_correlation")
+            for field in later_fields:
+                values.pop(field)
         return values
 
     def legacy_choice(*, requires_correlation=False, **fields):
@@ -516,6 +518,15 @@ def test_upgrading_a_sealed_rescreen_demo_preserves_grants_choices_and_signed_hi
             ReportVersion,
             *RESCREEN_MODELS,
         )
+        choice_audits = [
+            event
+            for event in history[AuditEvent]
+            if event["object_type"] == "catalog.gynecologychoice"
+        ]
+        assert len(choice_audits) == 3
+        for event in choice_audits:
+            assert event["before"] == {}
+            assert later_fields.isdisjoint(event["after"])
 
     command("seed_demo")
     assert archive(*grants) == grants
@@ -524,6 +535,8 @@ def test_upgrading_a_sealed_rescreen_demo_preserves_grants_choices_and_signed_hi
     assert GynecologyChoice.objects.count() == GynecologyChoiceRevision.objects.count() == 3
     assert not GynecologyChoice.objects.filter(requires_correlation=True).exists()
     assert not GynecologyChoiceRevision.objects.filter(requires_correlation=True).exists()
+    assert not GynecologyChoice.objects.filter(is_unsatisfactory__isnull=False).exists()
+    assert not GynecologyChoiceRevision.objects.filter(is_unsatisfactory__isnull=False).exists()
     assert not correlation_rows(pathologist, "all").exists()
     assert not CorrelationReview.objects.exists()
 
