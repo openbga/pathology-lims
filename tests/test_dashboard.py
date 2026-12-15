@@ -464,3 +464,26 @@ def test_a_saved_choice_wins_over_the_default_page(client, staff):
         "gynecology_to_screen",
         "my_workload_missing_days",
     ]
+
+
+def test_rescreening_figures_are_available_to_each_staff_role_with_its_own_grant():
+    expected = {
+        "negative_to_rescreen": ("Negative cases to rescreen", "screening", "waiting"),
+        "rescreens_changed_category": (
+            "Rescreens that changed the category",
+            "cytology_supervision",
+            "changed",
+        ),
+    }
+    for role in ROLES:
+        registered = {
+            item.key: item
+            for item in dashboards.figures_for(role)
+            if item.url == "cytology:rescreening"
+        }
+        assert set(registered) == set(expected)
+        for key, (label, area, queue) in expected.items():
+            item = registered[key]
+            assert (item.label, item.section, item.area) == (label, dashboards.WORK, area)
+            assert item.params == {"queue": queue}
+            assert item.oldest is not None

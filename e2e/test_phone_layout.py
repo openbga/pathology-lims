@@ -154,6 +154,8 @@ LISTS = [
     "/cases/oral-requests/",
     "/cytology/screening/",
     "/cytology/screening/?queue=gynecology",
+    "/cytology/rescreening/?queue=waiting",
+    "/cytology/rescreening/?queue=changed",
     "/quality-indicators/{month}/open/all/?days=20&at={at}",
     "/cases/delayed/in_histology/?days=20&received_before={before}",
     "/reports/undelivered/",
@@ -277,8 +279,10 @@ def test_list_rows_come_first_behind_one_filter_and_sort_button(page: Page, demo
         )
         private = url == "/portal/cases/"
         account = "demo_client" if private else "demo_admin"
-        if url == "/reports/amendments/":
+        if url in ("/reports/amendments/", "/cytology/rescreening/?queue=changed"):
             account = "demo_pathologist"
+        if url == "/cytology/rescreening/?queue=waiting":
+            account = "demo_supervisor"
         if account != signed_in:
             page.context.clear_cookies()
             sign_in(page, account, demo.password)

@@ -11,6 +11,8 @@ from playwright.sync_api import Page, expect
 pytestmark = pytest.mark.django_db(transaction=True)
 
 WORKLOAD_DUE = "Workload limits due for reassessment"
+WAITING_RESCREENS = "Negative cases to rescreen"
+CHANGED_RESCREENS = "Rescreens that changed the category"
 
 # role -> (the sections, in order, and the figure labels each shows).
 PAGES = {
@@ -22,6 +24,7 @@ PAGES = {
             "Unassigned cases ready for review",
             "My cases waiting for further work",
             "Gynecologic cases to confirm",
+            CHANGED_RESCREENS,
             WORKLOAD_DUE,
             "Cases to gross",
         ],
@@ -40,11 +43,13 @@ PAGES = {
         ],
     },
     "supervisor": {
-        "Work": ["Unassigned cases ready for review"],
+        "Work": ["Unassigned cases ready for review", WAITING_RESCREENS],
         "At risk": [
             "Cases sent back to histology",
             "Requisition holds",
             "Significant findings without a call",
+            "My slides in the current 24 hours",
+            "My days without hours entered",
         ],
         "Performance": [],
     },

@@ -45,7 +45,7 @@ def test_screening_dashboard_links_and_status(page, sign_in_as, view):
     missing = at_risk.get_by_role("link", name="My days without hours entered")
     expect(rolling).to_be_visible()
     expect(rolling).to_contain_text("Limit 48 slides (demonstration)")
-    assert figure_count(rolling) == 3
+    assert figure_count(rolling) == 5
     expect(missing).to_be_visible()
     assert figure_count(missing) == 0
     expect(rolling).to_have_attribute("href", f"{workload}?view=rolling#rolling")
@@ -65,7 +65,7 @@ def test_screening_dashboard_links_and_status(page, sign_in_as, view):
     facts = rolling_region.locator(".vr-facts > div")
     slides = facts.filter(has=page.get_by_text("Slides screened", exact=True))
     allowance = facts.filter(has=page.get_by_text("Prorated limit", exact=True))
-    expect(slides.locator("dd")).to_have_text("3")
+    expect(slides.locator("dd")).to_have_text("5")
     expect(allowance.locator("dd")).to_have_text("48")
 
     page.goto(dashboard)
@@ -126,7 +126,7 @@ def test_screening_dashboard_links_and_status(page, sign_in_as, view):
     page.goto(dashboard)
     expect(figure()).to_be_visible()
     assert figure_count(figure()) == before - 1
-    assert figure_count(rolling) == 4
+    assert figure_count(rolling) == 6
     figure().press("Enter")
     assert list_total(page) == before - 1
     expect(page.get_by_role("link", name=case.number, exact=True)).to_have_count(0)
