@@ -169,6 +169,7 @@ urlpatterns = [
     path("clinicians/", include("clients.clinician_urls")),
     path("patients/", include("patients.urls")),
     path("cases/", include("requisitions.urls")),
+    path("cases/<int:pk>/outside-material-returns/", include("consultations.return_urls")),
     path("cases/", include("cases.urls")),
     path("histology/", include("histology.urls")),
     path("cytology/", include("cytology.urls")),

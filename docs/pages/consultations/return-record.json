@@ -1,0 +1,62 @@
+{
+  "id": "consultations-return-record",
+  "routes": ["consultation_returns:select", "consultation_returns:review"],
+  "title": "Record outside material return",
+  "purpose": "Select, review and record the outside shipment of one or more received items.",
+  "summary": "Choose only the items in this shipment, then review the referring laboratory, outside location and current custody before recording the return.",
+  "tasks": [
+    {
+      "title": "Choose the items and destination",
+      "steps": [
+        "Select one or more entries under [[Received items]].",
+        "Choose the active [[Outside location]] for the referring laboratory.",
+        "Select [[Review outside material return]]."
+      ]
+    },
+    {
+      "title": "Confirm and record the return",
+      "steps": [
+        "Compare the referring laboratory and outside location with the shipment.",
+        "Check each entry under [[Selected received items]] against the material in the shipment.",
+        "Enter the [[Return date]] and [[Carrier]], and confirm the location is for the referring laboratory.",
+        "Select [[Record return]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "You can return one item or several. Items left out of this shipment are still owed.",
+    "The record documents outgoing custody. It does not record receipt at the destination or delivery of the report.",
+    "If the case, custody or destination changes during review, select [[Choose items again]] and check the current details.",
+    "Leave patient details out of the carrier field."
+  ],
+  "sections": [
+    {
+      "title": "Choose material and destination",
+      "items": [
+        {"label": "Referring laboratory", "description": "Shows the current ordering organization and its site where recorded. It is fixed for this return."},
+        {"label": "Received items", "description": "Select at least one available original item. Each choice shows the local identifier and current location. An item with unresolved work or no known internal location cannot be selected."},
+        {"label": "Outside location", "description": "Choose a current active external custody location. A location is not automatically assigned to this organization."},
+        {"label": "Review outside material return", "description": "Verifies the chosen items and destination against the current consultation, work, custody and directory records. The review step makes no entry in custody or return history."}
+      ]
+    },
+    {
+      "title": "Review and record",
+      "items": [
+        {"label": "Selected received items", "description": "Lists the exact local identifiers, current locations and any exclusions. A local identifier opens the item's custody history."},
+        {"label": "Return date", "description": "Required. Enter the date as observed in the laboratory's time zone. It must be on or after receipt and the last recorded handling of each chosen item, and no later than today."},
+        {"label": "Carrier", "description": "Required, up to 160 characters. Enter the carrier used for this shipment and leave out patient information."},
+        {"label": "I confirm this location is for the referring laboratory.", "description": "Required. The staff member confirms the exact outside location on the review matches the referring laboratory for this shipment."},
+        {"label": "Record return", "description": "Requires current accessioning and custody handover authority for every selected item. Records the staff member and an outgoing custody entry for each item together with the return. Repeating the identical submission cannot record a second shipment."},
+        {"label": "Cancel", "description": "Closes the form or returns to Outside material returns without recording changes. Choose items again if the evidence changed."}
+      ]
+    }
+  ],
+  "sources": [
+    "consultations/return_forms.py",
+    "consultations/return_views.py",
+    "consultations/return_selectors.py",
+    "consultations/returns.py",
+    "consultations/templates/consultations/returns/select.html",
+    "consultations/templates/consultations/returns/review.html"
+  ]
+}
