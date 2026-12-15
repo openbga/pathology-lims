@@ -17,6 +17,7 @@ from test_gynecology_slides import GYNECOLOGY_SLIDE_DIALOGS
 from test_marker_panel_orders import PANEL_ORDER_DIALOGS
 from test_marker_results import MARKER_RESULT_DIALOGS
 from test_primary_screening import PRIMARY_SCREENING_DIALOGS
+from test_rescreen_pages import RESCREEN_DIALOGS
 from test_workload_pages import WORKLOAD_DIALOGS
 
 from core.form_surfaces import FORM_SURFACES
@@ -586,6 +587,7 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         | GYNECOLOGY_SETUP_DIALOGS
         | PRIMARY_SCREENING_DIALOGS
         | WORKLOAD_DIALOGS
+        | RESCREEN_DIALOGS
     )
     assert set(paths) | {"emergency:start"} | specialized == set(FORM_SURFACES), (
         "A form route was added or removed: update this test."
