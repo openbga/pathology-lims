@@ -11,6 +11,7 @@ from django.db.models import Count, DateField, Exists, F, Func, OuterRef, Q, Sub
 from django.db.models.functions import Cast
 from django.http import Http404
 from django.shortcuts import get_object_or_404
+from django.views.decorators.debug import sensitive_variables
 
 from accounts.models import User
 from accounts.roles import ROLES, SUPERVISE_CYTOLOGY_CAPABILITY, roles_and_capabilities
@@ -172,6 +173,7 @@ def _name(user):
     return user.get_full_name() or user.username
 
 
+@sensitive_variables()
 def _history(rows, entry, fields):
     authors = tuple(f"recorded_by__{field}" for field in _NAME_FIELDS)
     history = (
@@ -293,6 +295,7 @@ def _state(user_id, at):
         return WorkloadState(*cursor.fetchone())
 
 
+@sensitive_variables()
 def _recomputed_state(recorded, policies, assessments, declarations):
     hours = declarations[0].hours if declarations else None
     if not policies:
@@ -316,6 +319,7 @@ def _recomputed_state(recorded, policies, assessments, declarations):
 
 
 @one_reading()
+@sensitive_variables()
 def day_for(reader, user_id, day, now):
     """One day's work and the rolling window as it stood at day's end or at now.
 
@@ -411,25 +415,24 @@ def _missing_days(reader, now, *, aggregate):
             f"""
             WITH work AS (
                 SELECT reports_local_time(slides.recorded_at, %s)::date AS day,
-                       slides.user_id, refs.demonstration
+                       count(*) AS slide_count,
+                       coalesce(bool_or(refs.demonstration), false) AS demonstration
                 {source}
                 WHERE slides.user_id = %s AND slides.recorded_at >= %s
                   AND slides.recorded_at <= %s
+                GROUP BY 1
             ), missing AS (
-                SELECT work.day, count(*) AS slide_count,
-                       coalesce(bool_or(work.demonstration), false) AS demonstration
-                FROM work
+                SELECT * FROM work
                 WHERE (
                     SELECT declaration.hours FROM cytology_workloadday AS declaration
-                    WHERE declaration.user_id = work.user_id AND declaration.day = work.day
+                    WHERE declaration.user_id = %s AND declaration.day = work.day
                       AND declaration.recorded_at <= %s
                     ORDER BY declaration.sequence DESC LIMIT 1
                 ) IS NULL
-                GROUP BY work.day
             )
             {projection}
             """,
-            [settings.TIME_ZONE, *params, reader.pk, start_at, now, now],
+            [settings.TIME_ZONE, *params, reader.pk, start_at, now, reader.pk, now],
         )
         if aggregate:
             return cursor.fetchone()
@@ -525,6 +528,7 @@ def limits_for(reader, today, due=False, *, unassessed=False):
 
 
 @one_reading()
+@sensitive_variables()
 def assessment_for(reader, user_id):
     _require_supervision(reader)
     if not valid_id(user_id):
@@ -535,6 +539,7 @@ def assessment_for(reader, user_id):
 
 
 @one_reading()
+@sensitive_variables()
 def policy_for(reader):
     if not can_manage(reader):
         raise PermissionDenied("Workload policy setup needs the administrator role.")
