@@ -800,12 +800,17 @@ def signed(body, *, signer_id, signer_name, signed_at, signer_has_name=False):
                 body["gynecology"], body["amendment"]["changes"], attribution
             )
         if "intraoperative" in body:
-            # The signature keeps its own attribution. As for the recorded
-            # speaker, never repeat a login or email in a consultation.
-            if not signer_has_name or "@" in signer_name:
-                attribution = attribution | {"recorder": "Laboratory staff member"}
+            # Keep the exact laboratory clock and offset printed on this signature.
+            # As for the speaker, never repeat a login or email in a consultation.
+            recorder = (
+                signer_name
+                if signer_has_name and "@" not in signer_name
+                else "Laboratory staff member"
+            )
             body["intraoperative"] = intraoperative_fields.attribute(
-                body["intraoperative"], body["amendment"]["changes"], attribution
+                body["intraoperative"],
+                body["amendment"]["changes"],
+                attribution | {"recorder": recorder, "recorded_at": signature["signed_at"]},
             )
     return {**body, "signature": signature}
 

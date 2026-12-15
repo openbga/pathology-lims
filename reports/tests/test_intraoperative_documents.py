@@ -1,6 +1,6 @@
 """Shared report and draft rendering from synthetic intraoperative records."""
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 from xml.etree import ElementTree
 
 import pytest
@@ -101,6 +101,16 @@ def document():
 def consultation_markup(markup):
     assert markup.count(HEADING) == 1
     return markup.split(HEADING, 1)[1].split("</section>", 1)[0]
+
+
+def correction_label(document, issue):
+    stamp = document["signature"]["signed_at"]
+    assert stamp == content.local_instant(issue.signed_at)
+    assert document["intraoperative"]["entries"][0]["recorded_at"] == stamp
+    moment = datetime.fromisoformat(stamp)
+    assert moment == issue.signed_at and moment.utcoffset() != timedelta()
+    reading = moment.replace(tzinfo=None).isoformat(sep=" ")
+    return f"Corrected at {reading} (UTC{stamp[-6:]})"
 
 
 @pytest.mark.parametrize("html", [render.render_html, render_page], ids=["print", "staff"])
@@ -270,11 +280,19 @@ def test_signed_and_amended_pdfs_keep_original_attribution_and_version_bytes(
             ("intraoperative:1:outcome", "minor"),
         ),
     )
-    correction_clock = corrected.signed_at.replace(tzinfo=None).isoformat(sep=" ")
+    corrected_body = version_content(viewer_signer, corrected.number)
+    corrected_pdf = version_pdf(viewer_signer, corrected.number)[1]
+    correction_clock = correction_label(corrected_body, corrected)
+    settings.TIME_ZONE = "Pacific/Auckland"
     later = addendum(signer, drafted, corrected)
-    for version in (first, corrected, later):
+    settings.TIME_ZONE = "Asia/Kathmandu"
+    unrelated = amendment(signer, drafted, later, values=(("diagnosis:B", "Another example."),))
+    settings.TIME_ZONE = "UTC"
+    for version in (first, corrected, later, unrelated):
         body = version_content(viewer_signer, version.number)
         current = body["intraoperative"]["entries"][0]
+        if version != first:
+            assert body["intraoperative"] == corrected_body["intraoperative"]
         for key in ("received_at", "reported_at", "reviewed_at", "reviewer", "speaker_name"):
             assert current[key] == first_entry[key]
         pdf = version_pdf(viewer_signer, version.number)[1]
@@ -300,10 +318,12 @@ def test_signed_and_amended_pdfs_keep_original_attribution_and_version_bytes(
                 assert "Original reviewer Jordan Reviewer" in text
                 assert f"Corrected in {corrected.number}" in text
                 assert "Corrected by Jordan Corrector" in text
-                assert f"Corrected at {correction_clock} (UTC+00:00)" in text
+                assert correction_clock in text
 
     assert version_content(viewer_signer, first.number) == first_body
     assert version_pdf(viewer_signer, first.number)[1] == first_pdf
+    assert version_content(viewer_signer, corrected.number) == corrected_body
+    assert version_pdf(viewer_signer, corrected.number)[1] == corrected_pdf
     client.force_login(signer)
     metadata = client.get(reverse("reports:version", args=[corrected.number]))
     assert metadata.status_code == 200 and HEADING not in metadata.content.decode()
@@ -403,8 +423,9 @@ def test_the_separate_preview_and_sign_review_keep_existing_permissions_and_acti
 
 @pytest.mark.django_db
 def test_an_unnamed_corrector_uses_public_fallback_in_the_consultation_section(
-    renderer, drafted, signer, viewer_signer
+    renderer, drafted, signer, viewer_signer, settings
 ):
+    settings.TIME_ZONE = "America/New_York"
     signer.first_name, signer.last_name = "Jordan", "Reviewer"
     signer.save(update_fields=["first_name", "last_name"])
     arrived = receipt(signer, drafted)
@@ -413,14 +434,19 @@ def test_an_unnamed_corrector_uses_public_fallback_in_the_consultation_section(
 
     signer.first_name = signer.last_name = ""
     signer.save(update_fields=["first_name", "last_name"])
+    settings.TIME_ZONE = "Asia/Kathmandu"
     corrected = amendment(signer, drafted, first, values=(("intraoperative:1:outcome", "minor"),))
     document = version_content(viewer_signer, corrected.number)
+    correction_clock = correction_label(document, corrected)
+    assert correction_clock.endswith("(UTC+05:45)")
+    settings.TIME_ZONE = "Pacific/Auckland"
     html = text_of(consultation_markup(render_page(document)))
     printed = " ".join(
         poppler(version_pdf(viewer_signer, corrected.number)[1], "-layout").decode().split()
     )
     for shown in (html, printed):
         assert "Corrected by Laboratory staff member" in shown
+        assert correction_clock in shown
         assert f"Corrected by {signer.username}" not in shown
         assert "Original reviewer Jordan Reviewer" in shown
 

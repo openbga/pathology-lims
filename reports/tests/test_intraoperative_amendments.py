@@ -48,7 +48,7 @@ def entry(user, version):
 
 
 def test_correction_attribution_follows_the_latest_shared_source(
-    drafted, original, signer, viewer_signer, billing
+    drafted, original, signer, viewer_signer, billing, settings
 ):
     before = archive(Receipt, Result, Correlation)
     original_body = selectors.version_content(viewer_signer, original.number)
@@ -59,6 +59,7 @@ def test_correction_attribution_follows_the_latest_shared_source(
     viewer_signer.first_name = "Jordan"
     viewer_signer.last_name = "Example"
     viewer_signer.save()
+    settings.TIME_ZONE = "America/New_York"
     selected = [(WORDING, REVISED), (DEFERRED, "yes"), (OUTCOME, "agreement")]
     correction = amendment(viewer_signer, drafted, added, values=selected, reason=REASON)
     signed = selectors.version_content(viewer_signer, correction.number)
@@ -74,9 +75,12 @@ def test_correction_attribution_follows_the_latest_shared_source(
         "deferred": True,
         "corrected_in": correction.number,
         "recorder": "Jordan Example",
-        "recorded_at": content.iso_instant(correction.signed_at),
+        "recorded_at": content.local_instant(correction.signed_at),
     }
     assert entry(viewer_signer, correction) == corrected
+    assert corrected["recorded_at"] == signed["signature"]["signed_at"]
+    assert datetime.fromisoformat(corrected["recorded_at"]) == correction.signed_at
+    settings.TIME_ZONE = "Asia/Kathmandu"
     viewer_signer.last_name = "Renamed"
     viewer_signer.save()
     second = addendum(signer, drafted, original)
@@ -87,7 +91,7 @@ def test_correction_attribution_follows_the_latest_shared_source(
     assert entry(viewer_signer, replacement) == corrected | {
         "corrected_in": replacement.number,
         "recorder": "Laboratory staff member",
-        "recorded_at": content.iso_instant(replacement.signed_at),
+        "recorded_at": content.local_instant(replacement.signed_at),
         "outcome": "major",
     }
     assert archive(*before) == before
@@ -237,8 +241,9 @@ def test_no_material_deferral_cannot_be_removed(drafted, signer):
 
 
 def test_sql_requires_a_fresh_correlation_at_save_and_the_exact_correction_at_issue(
-    drafted, original, signer, viewer_signer, monkeypatch
+    drafted, original, signer, viewer_signer, monkeypatch, settings
 ):
+    settings.TIME_ZONE = "Asia/Kathmandu"
     values = [("diagnosis:A", REVISED), (OUTCOME, "minor")]
     head = saved(viewer_signer, drafted, original, values=values)
     row = AmendmentRevision.objects.values().get(pk=head.pk)
@@ -274,9 +279,15 @@ def test_sql_requires_a_fresh_correlation_at_save_and_the_exact_correction_at_is
         with pytest.raises(RuntimeError, match="Capture"):
             amendment(viewer_signer, drafted, original, seen=preview.seen)
     body = captured[0]
+    at = datetime.fromisoformat(body["signature"]["signed_at"])
+    assert at.utcoffset() == timedelta(hours=5, minutes=45)
+    same_instant = content.iso_instant(at)
+    assert datetime.fromisoformat(same_instant) == at
     for path, value in (
         ((*ROW, "corrected_in"), original.number),
         ((*ROW, "recorded_at"), None),
+        ((*ROW, "recorded_at"), same_instant),
+        ((*ROW, "recorded_at"), content.local_instant(at + timedelta(microseconds=1))),
         ((*ROW, "recorder"), "Another example"),
         ((*ROW, "recorder"), viewer_signer.username),
         ((*ROW, "reviewer"), "Another example"),
@@ -291,7 +302,7 @@ def test_sql_requires_a_fresh_correlation_at_save_and_the_exact_correction_at_is
                 head,
                 viewer_signer,
                 document=changed(body, path, value),
-                at=datetime.fromisoformat(body["signature"]["signed_at"]),
+                at=at,
             )
     assert ReportVersion.objects.count() == 1
     amendment(viewer_signer, drafted, original, seen=preview.seen)

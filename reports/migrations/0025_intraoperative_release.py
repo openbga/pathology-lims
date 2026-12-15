@@ -348,6 +348,13 @@ BEGIN
         proposal.amendment_values := proposal.amendment_values - ARRAY[
             prefix || 'preliminary', prefix || 'deferred', prefix || 'call', prefix || 'outcome'];
         IF NOT saving THEN
+            -- Rebuild this correction with the signature's exact offset and
+            -- independently verify that the reading represents the issue instant.
+            instant := issue.content::jsonb #>> '{signature,signed_at}';
+            IF reports_intraoperative_instant(instant) IS DISTINCT FROM issue.signed_at THEN
+                RAISE EXCEPTION 'Keep the signing time of the consultation correction.'
+                    USING ERRCODE = 'check_violation';
+            END IF;
             row_data := row_data || jsonb_build_object(
                 'corrected_in', issue.number,
                 'recorder', reports_intraoperative_name(
@@ -355,7 +362,7 @@ BEGIN
                     reports_call_staff(issue.signed_by_id, issue.content::jsonb #>> '{signature,signer,name}',
                                        ARRAY['pathologist'], true)
                 ),
-                'recorded_at', to_char(issue.signed_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"+00:00"')
+                'recorded_at', instant
             );
             section := jsonb_set(section, ARRAY['entries', (item.ord - 1)::text], row_data, false);
         END IF;
