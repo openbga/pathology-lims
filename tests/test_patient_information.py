@@ -109,6 +109,7 @@ def test_the_capability_is_declared_and_no_role_implies_it(make_user):
         "use_emergency_access": "Can use emergency access",
         "sign_out_cases": "Can sign out cases",
         "review_access_records": "Can review access records",
+        "supervise_cytology": "Can supervise cytology",
     }
     assert capability().name == "Can view patient information"
     for role in ("admin", "supervisor", "pathologist", "histotechnologist", "client_services"):

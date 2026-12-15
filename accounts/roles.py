@@ -56,11 +56,13 @@ CAPABILITIES = {
     "sign_out_cases": "Can sign out cases",
     # Examining activity and signing findings. Revealing a patient's name is a separate grant.
     "review_access_records": "Can review access records",
+    "supervise_cytology": "Can supervise cytology",
 }
 PATIENT_CAPABILITY = "view_patient_information"
 EMERGENCY_CAPABILITY = "use_emergency_access"
 SIGN_OUT_CAPABILITY = "sign_out_cases"
 REVIEW_ACCESS_CAPABILITY = "review_access_records"
+SUPERVISE_CYTOLOGY_CAPABILITY = "supervise_cytology"
 
 
 def effective_roles(user):

@@ -533,3 +533,116 @@ class MarkerPanelMember(models.Model):
             ),
             models.CheckConstraint(condition=Q(position__gte=1), name="markerpanel_position"),
         ]
+
+
+class GynecologyKind(models.TextChoices):
+    ADEQUACY = "adequacy", "Adequacy"
+    INTERPRETATION = "interpretation", "Interpretation"
+
+
+class _GynecologyChoiceFields(models.Model):
+    kind = models.CharField(max_length=14, choices=GynecologyKind)
+    code = models.CharField(max_length=CODE_MAX, validators=[code_format], help_text=CODE_HELP)
+    wording = models.CharField(
+        max_length=240,
+        help_text="Clients can see this wording on reports. Leave out patient details.",
+    )
+    position = _position_field()
+    is_active = models.BooleanField("Active", default=True)
+    is_negative = models.BooleanField("Negative", default=False)
+    allow_release = models.BooleanField("Allow cytotechnologist release", default=False)
+
+    class Meta:
+        abstract = True
+
+    def __str__(self):
+        return self.wording
+
+
+class GynecologyChoice(_GynecologyChoiceFields):
+    """One entry in either of the laboratory's two independent screening lists."""
+
+    revision = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        default_permissions = ()
+        ordering = ["kind", "position", "wording", "pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["kind", "code"],
+                name="gynecology_choice_code",
+                violation_error_message="This list already contains that code.",
+            ),
+            models.UniqueConstraint(
+                "kind",
+                Lower("wording"),
+                condition=Q(is_active=True),
+                name="gynecology_choice_active_wording",
+                violation_error_message="An active choice in this list already has that wording.",
+            ),
+            _code_format("gynecology_choice", "gynecologic choice"),
+            models.CheckConstraint(
+                condition=Q(kind__in=GynecologyKind.values), name="gynecology_choice_kind"
+            ),
+            models.CheckConstraint(
+                condition=Q(position__lte=POSITION_MAX), name="gynecology_choice_position"
+            ),
+            models.CheckConstraint(
+                condition=Q(kind=GynecologyKind.INTERPRETATION) | Q(is_negative=False),
+                name="gynecology_choice_negative",
+                violation_error_message="Only an interpretation can be marked negative.",
+            ),
+            models.CheckConstraint(
+                condition=Q(is_negative=True) | Q(allow_release=False),
+                name="gynecology_choice_release",
+                violation_error_message="Only a negative interpretation can allow release.",
+            ),
+        ]
+
+
+class _GynecologyChange(models.Model):
+    sequence = models.PositiveIntegerField()
+    created_at = models.DateTimeField()
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    reason = models.TextField(blank=True)
+    audit_event = models.OneToOneField(
+        "core.AuditEvent", on_delete=models.PROTECT, related_name="+"
+    )
+
+    class Meta:
+        abstract = True
+
+
+class GynecologyChoiceRevision(_GynecologyChoiceFields, _GynecologyChange):
+    """The exact wording and release settings of one saved choice."""
+
+    choice = models.ForeignKey(GynecologyChoice, on_delete=models.PROTECT, related_name="revisions")
+
+    class Meta:
+        default_permissions = ()
+        ordering = ["choice_id", "-sequence"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["choice", "sequence"], name="gynecology_choice_revision_once"
+            ),
+        ]
+
+
+class GynecologyAuthority(_GynecologyChange):
+    """An explicit personal grant or withdrawal, preserved across account changes."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    previous = models.OneToOneField(
+        "self", null=True, on_delete=models.PROTECT, related_name="successor"
+    )
+    granted = models.BooleanField()
+    reason = models.TextField()
+
+    class Meta:
+        default_permissions = ()
+        ordering = ["user_id", "-sequence"]
+        constraints = [
+            models.UniqueConstraint(fields=["user", "sequence"], name="gynecology_authority_once"),
+        ]
