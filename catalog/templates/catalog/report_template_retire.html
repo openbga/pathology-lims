@@ -1,10 +1,10 @@
 {% extends "base.html" %}
 {% load ui %}
 {% block breadcrumbs %}
-  {% breadcrumbs section="Reference data" tab="Report templates" tab_url=list_url record=record.name record_url=detail_url current=page_title %}
+  {% breadcrumbs section="Reference data" tab="Report templates" tab_url=list_url record=form.reviewed_name record_url=detail_url current=page_title %}
 {% endblock %}
 {% block content %}
-<p class="vr-break-anywhere"><strong>{{ record.name }}</strong> ({{ record.code }}), version {{ form.version }}</p>
+<p class="vr-break-anywhere"><strong>{{ form.reviewed_name }}</strong> ({{ record.code }}), version {{ form.version }}</p>
 {% if form.stale %}
   {% notice tone="warning" label="Newer version available" %}
     Check the <a href="{{ detail_url }}" target="_blank" rel="noopener">current version in a new tab</a> before retiring this template.

@@ -55,7 +55,7 @@ class RetireForm(StyledForm, forms.Form):
 
     def __init__(self, post, *, actor, record):
         if post is None:
-            state = {"binding": [actor.pk, record.pk, record.revision]}
+            state = {"binding": [actor.pk, record.pk, record.revision], "name": record.name}
             super().__init__(initial={"review": signing.dumps(state, salt=RETIRE)})
         else:
             values = _single_values(post)
@@ -63,6 +63,7 @@ class RetireForm(StyledForm, forms.Form):
             if values.keys() - self.base_fields.keys():
                 raise signing.BadSignature
             super().__init__(values)
+        self.reviewed_name = state["name"]
         self.version = state["binding"][2]
         self.stale = self.version != record.revision
         if self.stale:
@@ -118,7 +119,7 @@ class TemplateForm(StyledForm, forms.Form):
             self._redraw()
         self.pickers = [Picker(name, self) for name in SOURCES]
         for picker in self.pickers:
-            if post is not None and not self.stale:
+            if post is not None:
                 picker.change(self)
             picker.check(self)
         self._order()
@@ -157,7 +158,7 @@ class TemplateForm(StyledForm, forms.Form):
             "sections": [],
             "rules": {},
             "picker": "",
-            "allowed": [],
+            "allowed": {},
             "pages": {},
         }
         for name in SOURCES:
@@ -171,11 +172,14 @@ class TemplateForm(StyledForm, forms.Form):
             self._section()
 
     def _row(self, siblings, key):
-        position = max(
-            (whole_number(self.values.get(f"order_{row['key']}"), 9) or 0 for row in siblings),
-            default=0,
-        )
-        self.values[f"order_{key}"] = str(position + 10)
+        # Existing rows on GET are already in order. A new row on POST follows any typed gaps.
+        position = len(siblings) * 10
+        if self.action:
+            position = max(
+                (whole_number(self.values[f"order_{row['key']}"], 9) or 0 for row in siblings),
+                default=0,
+            )
+        self.values[f"order_{key}"] = str(min(position + 10, ORDER_LIMIT))
         row = {"key": key}
         siblings.append(row)
         return row
@@ -259,7 +263,11 @@ class TemplateForm(StyledForm, forms.Form):
                     self.pages[name] = 1
                 self.focus = name
                 return
-            if command == f"page-{name}" and (page := whole_number(target)):
+            if (
+                command == f"page-{name}"
+                and (page := whole_number(target))
+                and abs(page - self.pages.get(name, 1)) == 1
+            ):
                 self.pages[name] = page
                 self.focus = name
                 return
@@ -504,6 +512,8 @@ class TemplateForm(StyledForm, forms.Form):
 
     def service_errors(self, exc):
         if not hasattr(exc, "message_dict"):
+            if getattr(exc, "code", None) == "changed":
+                self.stale = True
             self.add_error(None, exc)
             return
         for path, errors in exc.message_dict.items():

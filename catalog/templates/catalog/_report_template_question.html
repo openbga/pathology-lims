@@ -24,8 +24,14 @@
     <button type="submit" class="btn btn-outline-secondary" name="command" value="add-option:{{ row.key }}" formnovalidate>{% icon name="plus-lg" %}Add option</button>
   </div>
   {% if row.condition %}
-    <div>{{ row.condition.as_field_group }}
-      {% if row.no_choices %}<p>Enter an earlier choice question and its options, then select Refresh conditions.</p>{% endif %}
+    <div data-template-condition>
+      {{ row.condition.as_field_group }}
+      <p class="vr-break-anywhere" role="status" data-condition-summary><strong>At last refresh</strong> · <span>{{ row.trigger|default:"Always show" }}</span></p>
+      {% if row.no_choices %}
+        <p>Enter an earlier choice question and its options, then select Refresh conditions.</p>
+      {% else %}
+        <p data-condition-hint>After choosing, select Refresh conditions to check the full wording.</p>
+      {% endif %}
     </div>
   {% elif row.trigger %}
     <div class="vr-break-anywhere"><strong>Shown only if</strong> {{ row.trigger }}</div>

@@ -34,7 +34,7 @@
   </section>
 {% endif %}
 <div class="vr-break-anywhere">{% page_toc items=toc label="Edit template" %}</div>
-{% form_page form=form cancel_url=cancel_url no_submit=True id="template-editor" note="Use only wording your laboratory can use. Leave out patient details." %}
+{% form_page form=form cancel_url=cancel_url no_submit=True id="template-editor" note="Use your laboratory’s own wording or material it has permission to use. Leave out patient details." %}
   {{ form.review }}
   {# Enter on a text field can refresh the form but cannot remove a row or publish. #}
   <button type="submit" name="command" value="refresh" hidden formnovalidate>Refresh form</button>

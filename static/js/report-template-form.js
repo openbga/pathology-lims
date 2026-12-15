@@ -18,6 +18,21 @@
     showFields();
   });
 
+  // The selected option can be much longer than a phone-width select.
+  const condition = form.querySelector("[data-template-condition]");
+  if (condition) {
+    const select = condition.querySelector("select");
+    const summary = condition.querySelector("[data-condition-summary]");
+    const hint = condition.querySelector("[data-condition-hint]");
+    if (hint) hint.hidden = true;
+    summary.querySelector("strong").textContent = "Selected condition";
+    function describeCondition() {
+      summary.querySelector("span").textContent = select.selectedOptions[0]?.text || "";
+    }
+    select.addEventListener("change", describeCondition);
+    describeCondition();
+  }
+
   // Button-only changes to an existing record also need the dialog's discard confirmation.
   form.addEventListener("submit", function (event) {
     if (/^(add|remove|review)-/.test(event.submitter?.value)) {
@@ -39,12 +54,18 @@
       block.hidden = Boolean(select.tomselect && !block.querySelector("[aria-invalid=true]"));
     });
     const id = form.querySelector("[data-template-focus]").dataset.templateFocus;
-    const target = id ? document.getElementById(id) : form.querySelector("[role=alert]");
+    const target = form.querySelector("[aria-invalid=true]") ||
+      (id ? document.getElementById(id) : form.querySelector("[role=alert]"));
     if (target) {
-      if (!id) target.tabIndex = -1;
-      const node = target.tomselect?.focus_node || target;
-      node.focus();
-      node.scrollIntoView({ block: "center" });
+      // The shared dialog focuses the first control just after its ready event. Let that
+      // finish before moving to a non-input target such as the unsaved preview heading.
+      queueMicrotask(function () {
+        if (!target.isConnected) return;
+        if (target.matches("[role=alert]")) target.tabIndex = -1;
+        const node = target.tomselect?.focus_node || target;
+        node.focus();
+        node.scrollIntoView({ block: "center" });
+      });
     }
   }
   // A fragment may arrive before or after the dialog finishes enabling its controls.

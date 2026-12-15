@@ -29,16 +29,16 @@
     {{ picker.search.as_field_group }}
     <div class="d-flex flex-wrap gap-2">
       <button type="submit" class="btn btn-outline-secondary" name="command" value="find-{{ picker.name }}" formnovalidate>Find {{ picker.plural }}</button>
-      {% if picker.page.has_previous %}
-        <button type="submit" class="btn btn-outline-secondary" name="command" value="page-{{ picker.name }}:{{ picker.page.previous_page_number }}" formnovalidate>Previous {{ picker.plural }}</button>
+      {% if picker.previous %}
+        <button type="submit" class="btn btn-outline-secondary" name="command" value="page-{{ picker.name }}:{{ picker.previous }}" formnovalidate>Previous {{ picker.plural }}</button>
       {% endif %}
-      {% if picker.page.has_next %}
-        <button type="submit" class="btn btn-outline-secondary" name="command" value="page-{{ picker.name }}:{{ picker.page.next_page_number }}" formnovalidate>Next {{ picker.plural }}</button>
+      {% if picker.next %}
+        <button type="submit" class="btn btn-outline-secondary" name="command" value="page-{{ picker.name }}:{{ picker.next }}" formnovalidate>Next {{ picker.plural }}</button>
       {% endif %}
     </div>
-    {% if picker.page.paginator.num_pages > 1 %}<p>Page {{ picker.page.number }} of {{ picker.page.paginator.num_pages }}</p>{% endif %}
+    {% if picker.previous or picker.next %}<p>Page {{ picker.number }}</p>{% endif %}
   </div>
-  {% if not picker.page %}<p>No active {{ picker.plural }}{% if picker.search.value %} match this search{% endif %}.</p>{% endif %}
+  {% if picker.empty %}<p>No active {{ picker.plural }}{% if picker.search.value %} match this search{% endif %}.</p>{% endif %}
   {{ picker.choice.as_field_group }}
   <div><button type="submit" class="btn btn-outline-secondary" name="command" value="add-{{ picker.name }}" formnovalidate>Add {{ picker.noun|lower }}</button></div>
 </fieldset>

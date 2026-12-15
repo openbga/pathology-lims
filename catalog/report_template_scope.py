@@ -5,7 +5,6 @@ from dataclasses import asdict, dataclass
 from django import forms
 from django.core import signing
 from django.core.exceptions import PermissionDenied
-from django.core.paginator import Paginator
 from django.db.models import Value
 
 from core.lookups import MAX_QUERY, Lookup, RemoteSelect, register, search
@@ -99,27 +98,51 @@ class Picker:
 
     def __init__(self, name, editor):
         self.name = name
-        self.noun, selector = SOURCES[name]
+        self.noun, self.selector = SOURCES[name]
         self.plural = name.replace("_", " ")
         self.review = lookup_token(editor.state["binding"])
         self.entries = editor.state[name]
         self.selected = []
         self.search_name = f"search_{name}"
+        self.pending = None
+
+    def _offered(self, editor):
+        """Read just the selected entries and one native page, without a count or per-row reads."""
         term = editor.values.get(self.search_name, "")
         if len(term) > MAX_QUERY or "\x00" in term:
             editor.error(self.search_name, f"Search with up to {MAX_QUERY} characters.")
             term = ""
-        self.page = Paginator(search(selector(), SEARCH, term), PAGE_SIZE).get_page(
-            editor.pages.get(name, 1)
-        )
+        self.number = editor.pages.get(self.name, 1)
+        offset = PAGE_SIZE * (self.number - 1)
+        active = self.selector().only("code", "name", "revision")
+        rows = search(active, SEARCH, term).annotate(in_page=Value(True))[
+            offset : offset + PAGE_SIZE + 1
+        ]
+        if self.entries:
+            selected = active.filter(pk__in=[row["id"] for row in self.entries])
+            rows = rows.union(selected.annotate(in_page=Value(False)), all=True).order_by(
+                "name", "pk"
+            )
+        offered, results = {}, []
+        for row in rows:
+            if row.in_page:
+                results.append(row)
+            else:
+                offered[row.pk] = row
+        self.previous = self.number - 1
+        self.next = self.number + 1 if len(results) > PAGE_SIZE else None
+        self.empty = not results
         self.options = [("", f"Choose a {self.noun.lower()}")]
-        for row in self.page:
-            self.options.append((_offer(name, self.review, row), label(row)))
+        for row in results[:PAGE_SIZE]:
+            self.options.append((_offer(self.name, self.review, row), label(row)))
+        if self.pending and self.pending not in self.options:
+            self.options.append(self.pending)
+        return offered
 
     def change(self, editor):
         """Consume the choice on any redraw, preview or save. A blank picker removes nothing."""
         name = self.name
-        action = editor.action
+        action = "" if editor.stale else editor.action
         value = editor.values.pop(name, "")
         if action.startswith(f"remove-{name}:"):
             identifier = action.split(":", 1)[1]
@@ -157,15 +180,14 @@ class Picker:
                 self.name, f"Choose at most {MAX_REFERENCES} case types and procedures in total."
             )
             # Keep the pending selection visible, including if the page changed.
-            if value not in dict(self.options):
-                self.options.append((value, label(Reference(**row))))
+            self.pending = (value, label(Reference(**row)))
             editor.values[self.name] = value
             return
         else:
             self.entries.append(row)
 
     def check(self, editor):
-        offered = SOURCES[self.name][1]().in_bulk(row["id"] for row in self.entries)
+        offered = self._offered(editor)
         stale = False
         for row in self.entries:
             ref = Reference(**row)

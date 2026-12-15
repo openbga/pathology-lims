@@ -139,7 +139,6 @@ def retire(request, pk):
         except signing.BadSignature:
             return _incomplete()
     context = _context(request, record, editor, "Retire report template")
-    context["unavailable"] = editor.stale or not record.is_active
     if record.is_active and editor.is_valid():
         try:
             templates.retire_template(
@@ -149,10 +148,13 @@ def retire(request, pk):
                 reason=editor.cleaned_data["reason"],
             )
         except ValidationError as exc:
+            if getattr(exc, "code", None) == "changed":
+                editor.stale = True
             _errors(editor, exc)
         except DatabaseError as exc:
             _contention(editor, exc)
         else:
             messages.success(request, "Report template retired.")
             return redirect(context["detail_url"])
+    context["unavailable"] = editor.stale or not record.is_active
     return render(request, "catalog/report_template_retire.html", context)
