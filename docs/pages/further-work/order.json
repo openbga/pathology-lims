@@ -2,7 +2,7 @@
   "id": "further-work-order",
   "routes": ["further_work:order"],
   "title": "Order further work",
-  "purpose": "Request one further-work output from eligible material on a surgical or consultation case.",
+  "purpose": "Request one further-work output from eligible material on a surgical case or a case accessioned through Outside consultation.",
   "summary": "Request one new output from a block or slide, or choose a marker panel to order several together. After sign-out, choose the report version the work is for.",
   "tasks": [
     {"title": "Request an output", "steps": [

@@ -707,8 +707,9 @@ Staff who can gross or cut can select **Print labels** from Grossing or Microtom
 choose **Container labels**, **Cassette labels** or **Slide labels**, select the items and open the
 PDF. It has one page per container, cassette or slide. Containers for the same part repeat its
 identifier. Each page shows the full identifier in text and encodes just that identifier in the
-barcode. Slides also show the recorded stain code or **Unstained**. Demonstration cases or patients
-add a **DEMO** mark.
+barcode. Slide labels show the frozen stain code when recorded, **Unstained** for an unstained
+local slide, or **External** for a received slide without a requested local stain. Demonstration
+cases or patients add a **DEMO** mark.
 
 You can print and reprint labels during a requisition hold. Once staff reject a part, you can
 no longer print labels for its containers, cassettes or slides. Withdrawn blocks and rejected
@@ -2095,22 +2096,26 @@ Report notices identify the case by number.
 ## Order and complete further work
 
 Use **Order further work** on the case's **Pathologist** page or from **Diagnosis** on a
-surgical case at **Ready for review** or **Further work**. The current assigned pathologist
-can order before sign-out. After sign-out, a pathologist with **Can sign out cases** can order
+surgical case or a case accessioned through **Outside consultation** with eligible material.
+Before sign-out, the assigned pathologist can order at **Ready for review** or **Further work**.
+After sign-out, a pathologist with **Can sign out cases** can order
 on a case they can access, including one a colleague signed. Open an unreplaced report version
 and select **Order further work**, or open the order form from **Pathologist** and choose an
 unreplaced **Report version**. Review the version even when the form fills it from the link.
 
 Choose the active block or slide in **Source**, using its full identifier. Each request is
 for one new output. A source slide cut from a block stays named on the order and the new
-output comes from that block. A direct slide, such as a smear, can be the source for a
-catalog stain, which before sign-out makes a new direct slide of the same kind on that part.
+output comes from that block. A locally made direct slide, such as a smear, can be the
+source for a catalog stain, which before sign-out makes a new direct slide of the same
+kind on that part. A received slide needs its actual source block. An independently
+received slide has no source block and is ineligible. A consultation return removes the
+returned source and any linked slide that needs the returned block from the choices.
 
 | Kind of work | Source and stain choice |
 | --- | --- |
 | **Level**, **Deeper section**, **Recut** | A block or a slide from a block. Choose an active routine **Stain revision**. |
 | **Unstained slide** | A block or a slide from a block. Choose **No stain**. |
-| **Special stain**, **Immunohistochemistry**, **In situ hybridization** | An active block or slide. Choose an active revision of the corresponding kind from the laboratory's catalog. |
+| **Special stain**, **Immunohistochemistry**, **In situ hybridization** | An eligible block or slide, including a locally made direct slide. Choose an active revision of the corresponding kind from the laboratory's catalog. |
 
 Give a **Reason** and select **Order further work**. Leave patient names, identifiers and
 clinical details out of the reason. **Further work** on the Pathologist page shows the
@@ -2121,9 +2126,8 @@ source. If the case or choices have changed, reload the form and review them aga
 
 ### Order a marker panel
 
-On a surgical case before sign-out, the assigned pathologist can order at **Ready for review**
-or **Further work**. After sign-out, a pathologist with **Can sign out cases** can order on a
-case they can access.
+The same case, source and pathologist rules apply to panels. A panel also needs a recorded
+procedure on the source's part. An eligible individual order can use material without one.
 
 1. Open **Order further work**. Under **Marker panels**, select an available panel.
 2. Review the panel revision and every stain revision under **Markers in order**. In **Source**,
@@ -2200,12 +2204,16 @@ runs stay closed to signed-case work. Record each step on the order.
    earlier ended evidence in effect. Once eligible, select **Complete order** to send the
    order to **Awaiting addendum**.
 4. A pathologist with **Can sign out cases** can **Cancel order** with a reason before
-   completion. End or abandon an open run first. A qualified pathologist can **Withdraw
-   completion** with a reason before the results are issued. This returns the order to
-   **Waiting for output** and requires a fresh output. The earlier steps stay in **History**.
+   completion. End or abandon an open run first. For an unreported completion, **Withdraw
+   completion** requires a reason. If the selected source is out on
+   a send-out, record its return first. If a consultation return includes the source or the
+   block linked to its source slide, withdrawal is unavailable. Withdrawing a completion
+   returns the order to **Waiting for output** and requires a fresh output. Earlier steps
+   stay in **History**.
 
-From **Awaiting addendum**, select **Add addendum** on the order. Report one completed order
-per linked addendum. If the requested version has been replaced, explicitly review its
+From **Awaiting addendum**, select **Add addendum** on the order. An otherwise eligible
+completion can still be reported after the consultation material is returned. Report one completed
+order per linked addendum. If the requested version has been replaced, explicitly review its
 unreplaced successor. The order still shows the original version under **Requested for**.
 Enter **Addendum text** and the required **Further-work results**, leaving out patient names
 and identifiers. You can also [record a marker result](#for-further-work-after-sign-out)
@@ -2556,7 +2564,11 @@ a draft was open, choose a current category, save and review again.
    use the permissions for the fields they change.
 3. Enter replacements for the printed diagnosis or comment by part group, site by part, or
    collection date, collection time or clinical history. Use the appropriate **Clear** box to
-   remove optional wording. To correct a printed name or identifier, select **Edit patient
+   remove optional wording. If **Source report** includes **Consultation on outside material**,
+   you can clear the optional printed site in **Part sites**. For example, leave **Site (A)**
+   blank and select **Clear site (A)**. The part, its diagnosis, the case and earlier signed
+   versions stay as recorded. Other workflows require replacement wording for a site correction.
+   To correct a printed name or identifier, select **Edit patient
    identification** before typing other changes. Confirm it is you if asked. Enter identifying
    details only in those fields. Select **Save changes**. A collection date change keeps the age
    printed on the signed report. A correction with a collection time uses the laboratory's

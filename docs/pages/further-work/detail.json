@@ -20,11 +20,15 @@
   ],
   "sections": [
     {
-      "title": "Send-out availability",
+      "title": "Source availability",
       "items": [
         {
           "label": "Out on a send-out",
           "description": "If the source block is out, cutting, recutting and checking an internal output can wait for its return. You can still cancel an eligible order. An unissued completion with an out source cannot be withdrawn to reopen the work until the source returns. Its completed history stays readable."
+        },
+        {
+          "label": "Returned to the referring laboratory",
+          "description": "If a consultation return includes the order's source or the block linked to its source slide, Withdraw completion is unavailable. You can still report the completion in an addendum when eligible."
         }
       ]
     },
@@ -45,7 +49,7 @@
       {"label": "Record staining and Complete order", "description": "Record the signed-case output's staining and check. Completion requires acceptable control evidence when required, and no open run."},
       {"label": "Start stain run, Check output identifier and End stain run", "description": "Create a run for this output, record an exact identifier match and enter any applicable reaction and control fields. The latest counted run that was ended governs its status. A repeat can add fresh evidence."},
       {"label": "Abandon stain run", "description": "Record why the open run is being abandoned. Earlier counted, ended evidence remains available."},
-      {"label": "Cancel order and Withdraw completion", "description": "The responsible pathologist can cancel unfinished work with a reason. A pathologist with signing authority can withdraw an unreported completion after sign-out. A new output is then needed. Earlier events stay in History."},
+      {"label": "Cancel order and Withdraw completion", "description": "The responsible pathologist can cancel unfinished work with a reason. After sign-out, a pathologist with signing authority can give a reason to withdraw an eligible unreported completion when source availability allows it. A new output is then needed. Earlier events stay in History."},
       {"label": "Enter marker result", "description": "A pathologist with Can sign out cases can record or correct the result for an eligible completed marker order after sign-out, including one ordered as part of a panel. Saving returns to the addendum for this exact completion."},
       {"label": "Add addendum", "description": "For a pathologist with Can sign out cases while the signed-case completion is available. Opens the addendum for this completion on the current unreplaced target."}
     ]},
@@ -57,5 +61,5 @@
       "The history follows the order sequence. Later actions append events and preserve earlier attempts. After an addendum has been issued the recorded completion stays linked to the issued version."
     ]}
   ],
-  "sources": ["further_work/urls.py", "further_work/views.py", "further_work/selectors.py", "further_work/services.py", "further_work/links.py", "further_work/templates/further_work/detail.html", "further_work/templates/further_work/_event_evidence.html", "signout/marker_selectors.py", "signout/marker_views.py", "signout/templates/signout/_marker_history.html", "further_work/tests/test_marker_links.py", "e2e/test_marker_links.py"]
+  "sources": ["consultations/tests/test_returned_material.py", "further_work/urls.py", "further_work/views.py", "further_work/selectors.py", "further_work/services.py", "further_work/links.py", "further_work/templates/further_work/detail.html", "further_work/templates/further_work/_event_evidence.html", "signout/marker_selectors.py", "signout/marker_views.py", "signout/templates/signout/_marker_history.html", "further_work/tests/test_marker_links.py", "e2e/test_marker_links.py"]
 }
