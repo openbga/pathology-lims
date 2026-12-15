@@ -60,18 +60,20 @@ diagnosis) are audited as written; their help says not to repeat a patient's det
 
 import datetime
 import uuid
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import connection, transaction
 from django.db.models import Model
 from django.utils import timezone
+from django.views.decorators.debug import sensitive_variables
 
 from accounts.acting import hold_actors, scope
 from accounts.models import User
 from accounts.roles import ROLES, has_role
 from attachments.services import attach
-from catalog.models import CaseType, Fixative, Priority, Procedure, SexValue
+from catalog.models import CaseKind, CaseType, Fixative, Priority, Procedure, SexValue
 from clients.models import (
     Client,
     ClientSite,
@@ -154,6 +156,8 @@ CLIENT_INACTIVE = "This organization is inactive. Reactivate it before accession
 SITE_NOT_OFFERED = "Choose an active site of this organization."
 CLINICIAN_NOT_OFFERED = "Choose an active clinician who works at this organization."
 CASE_TYPE_NOT_OFFERED = "Choose an active case type."
+GYNECOLOGY_ROUTE_CHANGED = "The case type changed. Review the gynecologic fields and save again."
+GYNECOLOGY_ONLY = "Gynecologic history and preparations require a gynecologic case type."
 PRIORITY_NOT_OFFERED = "Choose an active priority."
 PROCEDURE_NOT_OFFERED = "Choose an active procedure."
 FIXATIVE_NOT_OFFERED = "Choose an active fixative."
@@ -519,7 +523,35 @@ def accession_case(**requisition):
     return case
 
 
+@sensitive_variables()
+def _gynecology_input(values, part_count):
+    from cytology.gynecology import PREPARATION_CHOICES
+    from cytology.gynecology import TEXT_FIELDS as HISTORY_FIELDS
+
+    if not isinstance(values, Mapping) or values.keys() - {
+        *HISTORY_FIELDS,
+        "other_history",
+        "preparations",
+    }:
+        raise ValidationError({"gynecology": "Use the supported gynecologic history fields."})
+    methods = values.get("preparations")
+    if (
+        not isinstance(methods, Sequence)
+        or isinstance(methods, (str, bytes, bytearray))
+        or len(methods) != part_count
+    ):
+        raise ValidationError({"gynecology": "Give the preparation for each part in order."})
+    choices = dict(PREPARATION_CHOICES)
+    for index, method in enumerate(methods):
+        if not isinstance(method, str) or method not in choices:
+            raise PartError(
+                index, ValidationError({"preparation": "Choose Conventional or Liquid-based."})
+            )
+    return {**values, "preparations": tuple(methods)}
+
+
 @transaction.atomic
+@sensitive_variables()
 def accession_receipt(
     *,
     actor,
@@ -537,6 +569,8 @@ def accession_receipt(
     demonstration=False,
     deficiency=None,
     oral_requested_at=None,
+    gynecology=None,
+    expected_gynecologic=None,
     **details,
 ):
     """Accession a case of `case_type` from organization `client` (records or ids) for `patient`
@@ -549,6 +583,10 @@ def accession_receipt(
 
     Optionally record a deficiency (part_sequence 1 = A, or None for the case) or
     oral_requested_at with the new case. A retry records neither twice.
+    Gynecologic accessions may also record the clinical history answers and other_history
+    from cytology.gynecology.record_history, with preparations given as a sequence in part
+    order. Omit gynecology to leave history unrecorded. Pass expected_gynecologic from
+    the form's selected case type to detect a route change under the case type lock.
     Pass patient_lookup and expected_patient_revision from a picker to recheck the match.
     A repeated submission_id for this actor and client returns the original case.
     A refused case issues no number. A part's refusal
@@ -560,6 +598,8 @@ def accession_receipt(
     _read_committed()
     confirm_duplicates = _flag("confirm_duplicates", confirm_duplicates)
     demonstration = _flag("demonstration", demonstration)
+    if expected_gynecologic is not None:
+        _flag("expected_gynecologic", expected_gynecologic)
     if not isinstance(confirmation, str):
         raise ValidationError({"confirmation": NOT_TEXT})
     client_id = _pk(client, Client, "client")
@@ -657,6 +697,15 @@ def accession_receipt(
         case_type = CaseType.objects.filter(pk=case_type_id).first()
         if case_type is None or not case_type.is_active:
             errors["case_type"] = CASE_TYPE_NOT_OFFERED
+        else:
+            is_gynecologic = case_type.kind == CaseKind.GYN_CYTOLOGY
+            if expected_gynecologic is not None and expected_gynecologic != is_gynecologic:
+                errors["case_type"] = GYNECOLOGY_ROUTE_CHANGED
+            elif gynecology is not None:
+                if is_gynecologic:
+                    gynecology = _gynecology_input(gynecology, len(rows))
+                else:
+                    errors["case_type"] = GYNECOLOGY_ONLY
         if not _held_reference(Priority, [typed["priority_id"]]):
             errors["priority"] = PRIORITY_NOT_OFFERED
         procedures = _held_reference(Procedure, [row["procedure_id"] for row in rows])
@@ -720,6 +769,22 @@ def accession_receipt(
             part.case = case
             part.save()
             record_event(actor=current, action="part.added", obj=part, after=_audited_part(part))
+        if gynecology is not None:
+            from cytology.gynecology import history_for_case, record_history
+
+            methods = gynecology.pop("preparations")
+            history = history_for_case(current, case.pk)
+            if history is None or not history.evidence:
+                raise ValidationError("Gynecologic history is unavailable. Nothing was saved.")
+            record_history(
+                actor=current,
+                case_id=case.pk,
+                evidence=history.evidence,
+                preparations={
+                    part.pk: method for part, method in zip(new_parts, methods, strict=True)
+                },
+                **gynecology,
+            )
         if intake:
             intake(case, new_parts)
         if files:
