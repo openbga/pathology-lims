@@ -1376,9 +1376,9 @@ general draft, patient identity and signing each require their existing authorit
 4. Once the case is clear, select **Review gynecologic report** on **Gynecologic screening**.
    From the assigned case's review page, open **Gynecologic screening** first. A matching
    rescreen without an unresolved change keeps the existing release route. Any discrepancy
-   decision requires **Confirm and sign** by an
-   assigned direct Pathologist other than the current primary screener, holding both signing
-   and supervision capabilities. An eligible signer can also record the decision.
+   decision requires **Confirm and sign** by an assigned direct Pathologist who is someone
+   other than the current primary screener and holds both signing and supervision capabilities.
+   An eligible signer can also record the decision.
    The issued interpretation and diagnoses use the selected wording. The original screener
    and signer remain attributed. The selection, risk mark, alternate interpretation and
    decision reasons stay in staff history.

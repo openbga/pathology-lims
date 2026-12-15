@@ -7,6 +7,7 @@ from django.urls import reverse
 from helpers import field, native_select, pick
 from playwright.sync_api import expect
 from test_phone_layout import PHONES, check
+from test_requisition_queues import check_help
 
 from cases.models import Case
 from cytology.primary import primary_state
@@ -61,7 +62,13 @@ def test_independent_rescreen_from_waiting_to_case_history(page, sign_in_as, vie
 
     page.goto(reverse("cases:detail", args=[case.pk]))
     page.get_by_role("link", name="Gynecologic rescreening", exact=True).press("Enter")
-    expect(page.get_by_role("link", name="Correct rescreen", exact=True)).to_be_visible()
+    check_help(page, "cytology-rescreen")
+    correction = page.get_by_role("link", name="Correct rescreen", exact=True)
+    expect(correction).to_be_visible()
+    correction.press("Enter")
+    check_help(
+        page, "cytology-rescreen-correct", page.get_by_role("dialog", name="Correct rescreen")
+    )
     assert not problems, problems
     assert not page.console_errors
 
@@ -79,11 +86,13 @@ def test_supervisory_decision_with_native_correction(page, sign_in_as, view, liv
         check(page, "Rescreen awaiting decision", problems)
     page.get_by_role("link", name="Record decision", exact=True).press("Enter")
     dialog = page.get_by_role("dialog", name="Record decision")
+    check_help(page, "cytology-rescreen-decide", dialog)
     pick(field(dialog, "Interpretation"), index=1)
     field(dialog, "Reason").fill("Example decision from the browser.")
     dialog.get_by_role("button", name="Record decision", exact=True).press("Enter")
     expect(page.get_by_text("Decision recorded.", exact=True)).to_be_visible()
     expect(page.get_by_role("heading", name="Decision entry 1 (current)")).to_be_visible()
+    expect(page.get_by_text("1 · Decision recorded", exact=True)).to_be_visible()
 
     with page.context.browser.new_context(
         base_url=live_server.url,
@@ -101,6 +110,7 @@ def test_supervisory_decision_with_native_correction(page, sign_in_as, view, liv
         field(native, "Reason").fill("Example correction in the native form.")
         native.get_by_role("button", name="Correct decision", exact=True).press("Enter")
         expect(native.get_by_role("heading", name="Decision entry 2 (current)")).to_be_visible()
+        expect(native.get_by_text("2 · Decision corrected", exact=True)).to_be_visible()
         expect(native.get_by_text("Example decision from the browser.", exact=True)).to_be_visible()
         expect(
             native.get_by_text("Example correction in the native form.", exact=True)

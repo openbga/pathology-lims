@@ -137,7 +137,7 @@
         },
         {
           "label": "Decision history",
-          "description": "Shows attributed decisions, newest first. The first decision for each rescreen result shows Decision recorded. A change to the decision for that same result shows Decision corrected. Primary screening entry and Rescreen entry reviewed identify the exact evidence, with the retained result wording and Reason. An applicable decision is marked current. An empty history says No supervisory decision recorded."
+          "description": "Shows attributed decisions, newest first. The first decision for each rescreen result shows Decision recorded. A change to the decision for that same result shows Decision corrected. Primary screening entry and Rescreen entry reviewed identify the exact evidence. Primary interpretation at entry and Interpretation show the retained primary wording and the chosen interpretation. Reason gives the explanation. An applicable decision is marked current. An empty history says No supervisory decision recorded."
         }
       ]
     }

@@ -93,7 +93,11 @@ def test_history_follows_the_patient_and_actor_at_each_action(
 
     merge(supervisor, duplicate, other_patient)
     screen(screener, case, primary, adequacy, reason=REASON)
-    third = rescreen(rescreener, case, reason=REASON)
+    third = rescreen(rescreener, case, alternative, reason=REASON)
+    replacement = decide(workload_supervisor, case, alternative, reason=REASON)
+    assert revised.previous_id == decision.pk and revised.result_id == decision.result_id
+    assert replacement.previous_id == revised.pk and replacement.result_id == third.pk
+    assert replacement.audit_event.after == {"case": case.pk, "number": 3, "previous": revised.pk}
     rescreener.user_permissions.remove(
         rescreener.user_permissions.get(codename=RESCREEN_CYTOLOGY_CAPABILITY)
     )
@@ -110,7 +114,13 @@ def test_history_follows_the_patient_and_actor_at_each_action(
                 (voided, "Voided rescreen result"),
             ],
         ),
-        (duplicate, [(third, "Recorded rescreen result")]),
+        (
+            duplicate,
+            [
+                (third, "Recorded rescreen result"),
+                (replacement, "Recorded supervisory rescreen decision"),
+            ],
+        ),
     ):
         for record_type in (MARK, RESULT, DECISION):
             rows = entries(reader, patient=owner.pk, source="change", record_type=record_type)
@@ -278,3 +288,31 @@ def test_result_query_count_and_exact_record_filter_stay_bounded(
     search = {"record_type": RESULT, "record": first.pk, "patient": patient.pk}
     assert client.get(report, search).context["facts"]["rows"] == original
     assert not client.get(url("person", reader.pk), search).context["page_obj"]
+
+
+def test_decision_history_query_count_stays_bounded(
+    review_case, selections, reader, screener, rescreener, workload_supervisor, patient
+):
+    primary, adequacy, alternative = selections
+    screen(screener, review_case, primary, adequacy)
+    draw(rescreener, review_case)
+    rescreen(rescreener, review_case, alternative)
+    decide(workload_supervisor, review_case, primary)
+    scope = DEFAULT | {"record_type": DECISION, "patient": patient.pk, "source": "change"}
+
+    def collect():
+        with CaptureQueriesContext(connection) as queries:
+            total = activity.count(reader, scope)
+            rows = selectors.selection(reader, scope)["rows"]
+        return total, rows, len(queries)
+
+    total, original, budget = collect()
+    assert total == len(original) == 1
+    assert original[0]["action"] == "Recorded supervisory rescreen decision"
+    for index in range(25):
+        choice = primary if index % 2 else alternative
+        decide(workload_supervisor, review_case, choice)
+    total, rows, query_count = collect()
+    assert total == 26 and len(rows) == 25 and query_count == budget
+    assert {row["action"] for row in rows} == {"Corrected supervisory rescreen decision"}
+    assert selectors.selection(reader, scope | {"page": 2})["rows"] == original
