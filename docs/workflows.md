@@ -1269,16 +1269,19 @@ is **Awaiting confirmation** open it directly.
 
 ### Review and sign the gynecologic report
 
-The current screening shows whether it awaits release by the screener or confirmation by
-another pathologist. Saving screening leaves the case open. The case remains at its
+The current screening shows whether it awaits release by the screener, confirmation by
+another pathologist or completion of [rescreening](#rescreen-negative-gynecologic-cases).
+Saving screening leaves the case open. The case remains at its
 material-based stage until signing or other casework changes the stage.
 
 | Signing action | Who can sign |
 | --- | --- |
 | **Sign and release** | The author of the current screening, with direct Cytotechnologist membership and current personal release authority. The interpretation must still qualify as explicitly negative and releasable. Pathologist assignment and **Can sign out cases** are unnecessary on this route. |
-| **Confirm and sign** | A different, assigned direct Pathologist with **Can sign out cases** and **Can supervise cytology**. Use **Take this case** for unassigned work or take over an assigned case with a reason before reviewing. |
+| **Confirm and sign** | An assigned direct Pathologist other than the current primary screener, with **Can sign out cases** and **Can supervise cytology**. Use **Take this case** for unassigned work or take over an assigned case with a reason before reviewing. |
 
-Changes to the category's release setting or the screener's eligibility can send the case for
+Both signing actions require any rescreening hold to be cleared first. A supervisory decision
+on a changed category sends the case for confirmation even when the decision retains the
+primary interpretation. Changes to the category's release setting or the screener's eligibility can send the case for
 confirmation. If a call log will print and the screener cannot read it, the case also goes for
 confirmation. A later permission expansion alone cannot turn a restricted interpretation
 recorded at screening into a direct release.
@@ -1304,6 +1307,84 @@ To change an issued interpretation or adequacy, use **Gynecologic findings** in 
 capabilities. Choose the applicable laboratory revisions and give a reason. The signed
 amendment attributes the correction and keeps the original screening and issue attribution.
 Earlier signed versions and their PDFs remain as issued.
+
+## Rescreen negative gynecologic cases
+
+### Set the selection percentage
+
+An administrator opens **Setup > Rescreening policy** and saves a whole-number **Random
+selection percentage** from 10 through 100 with a **Reason**. The laboratory supplies the
+percentage and determines who may mark higher risk, perform independent review and make
+supervisory decisions. A new or upgraded installation starts without a policy or new grants.
+
+Before the first save, any open gynecologic workflow case with a recorded negative
+interpretation waits for setup before either signing route can proceed. The first save
+selects all those cases for rescreening, even if an earlier negative was corrected or voided.
+A case with missing coverage needs current screening before it can be rescreened. Cases with
+no negative screening history proceed under their existing checks. Prior signed versions
+and cases on the earlier accession route keep their recorded history.
+
+### Follow selection and higher-risk marks
+
+After setup, each case joins one drawing group on its first negative screening, across
+screeners and laboratory sites. A group closes at ten cases, after one elapsed hour when
+**Draw rescreens** runs, or when the percentage changes. The previous percentage applies to
+any group already open. A screener, rescreener or supervisor with access to a case awaiting a
+draw can use **Gynecologic rescreening > Draw now** to close the whole group early. Review the
+displayed deadline before confirming. Release waits while the draw is pending, including
+during a job delay.
+
+The draw rounds the percentage up to a whole case and also selects cases marked higher risk.
+When the two selections overlap, the draw adds available unmarked cases in the same random
+order. At 10 percent, a full group with two marked cases and eight unmarked cases selects
+three cases. A group of one always selects its case. This applies to groups of first
+negatives. The proportion among final reports can differ, since cases can be corrected,
+cancelled or held after selection.
+
+Use **Mark higher risk** when recording or correcting primary screening where offered. The
+current primary author can also mark a case with a recorded negative later by giving a
+reason. The mark survives subsequent screening changes and adds a hold even after an
+unselected outcome. A late mark on a random winner can add an available unselected case from
+the same group. If none is still open and eligible, the selection record retains that
+outcome. A later update leaves earlier selection and review records in history.
+
+### Find and record rescreens and decisions
+
+| Where to start | Who can act and what opens |
+| --- | --- |
+| **Work > Screening > Negative cases to rescreen** | Staff with **Can rescreen gynecologic cytology** open **Rescreening > Waiting**. It counts eligible open cases awaiting review, excluding cases where the reader recorded the first negative or the current screening. Age starts at selection. |
+| **Work > Cytology supervision > Rescreens that changed the category** | Staff with **Can supervise cytology** open **Rescreening > Changed**. It counts open cases awaiting a decision, including a prior unresolved change after a new matching rescreen. Age starts at the current rescreen. |
+
+Both lists open **Gynecologic rescreening** from the displayed case number. They show case
+number, priority and the relevant time. The ahead count opens the same queue filtered to
+priorities ahead of the laboratory default. Staff with only the rescreening capability can
+use **Waiting**, the case's scoped review and their own workload. Primary screening, the
+general draft, patient identity and signing each require their existing authority.
+
+1. Open **Gynecologic rescreening** from **Waiting** and review the **Current primary
+   screening** and its checked slides. Select **Record rescreen**, choose an **Interpretation**
+   and save. A later examination requires a **Reason**. The new examination counts its slides
+   against [your workload](#record-and-review-screening-workload).
+2. If you recorded the current rescreen, you can **Correct rescreen** or **Void rescreen**
+   with a reason. Those actions preserve the original record and its counted work. A void,
+   replacement primary screening or loss of coverage can require a new independent review.
+3. From **Changed**, select **Record decision**. Choose the current primary or rescreen
+   interpretation and give a **Reason**. If a new review agrees after an unresolved change,
+   explicitly acknowledge that result. A correction to an earlier decision records a new
+   choice and a reason when there is another option.
+4. Once the case is clear, use **Review gynecologic report** from **Gynecologic screening**
+   or from the assigned case's review page. A matching rescreen without an unresolved change
+   keeps the existing route. Any discrepancy decision requires **Confirm and sign** by an
+   assigned direct Pathologist other than the current primary screener, holding both signing
+   and supervision capabilities. An eligible signer can also record the decision.
+   The issued interpretation and diagnoses use the selected wording. The original screener
+   and signer remain attributed. The selection, risk mark, alternate interpretation and
+   decision reasons stay in staff history.
+
+**Rescreen history** and **Decision history** retain entries, recorders, times and reasons.
+Opening the protected review leaves a case access record. Keep patient names and identifiers
+out of reasons. The [upgrade guide](operations.md#upgrade-for-rescreening) covers scheduled
+draws, preservation and reversal.
 
 ## Record and review non-gynecologic cytology
 
@@ -1407,8 +1488,8 @@ their PDFs remain available within the reader's grant.
 
 ## Record and review screening workload
 
-**My workload** covers the new screening you record on both cytology workflows in this
-deployment. Work recorded elsewhere stays with the laboratory to reconcile. Daily declarations
+**My workload** covers new primary screening on both cytology workflows and new gynecologic
+rescreens in this deployment. Work recorded elsewhere stays with the laboratory to reconcile. Daily declarations
 give a total for a laboratory date. They cannot establish how many hours fell inside an
 arbitrary 24-hour span.
 
@@ -1422,7 +1503,7 @@ An administrator opens **Setup > Workload policy** and enters a positive whole-s
 **Laboratory maximum** and a positive **Reassessment period** in calendar months. The first save
 activates the new screening checks immediately. Prior screening in the preceding 24 elapsed
 hours counts from that point. An eligible supervisor can then assess personal limits. Every new
-screening needs a personal limit and the screener's hours for the current laboratory date.
+screening or rescreen needs a personal limit and the recorder's hours for the current laboratory date.
 Missing hours on earlier dates remain available to enter. The new workload checks apply to new
 screening. Corrections, voids and signing use their existing rules.
 
@@ -1434,7 +1515,7 @@ deployment time zone and reversal limits.
 ### Assess and review personal limits
 
 Staff with **Can supervise cytology** open **Records > Workload limits**. Choose **Record
-assessment** or **Update assessment** for an active screener, including eligible administrators.
+assessment** or **Update assessment** for an active screener or rescreener, including eligible administrators.
 Enter a positive whole-slide **Personal limit** up to the laboratory maximum and an
 **Assessment date** through today. The date must be at least the latest recorded assessment date
 for that person. A later date can record a reassessment at the same limit. An update requires a
@@ -1451,7 +1532,8 @@ else's hours.
 
 ### Record or correct screening hours
 
-As a cytotechnologist or administrator, open **Records > My workload** and select **Record
+As a cytotechnologist, administrator or staff holder of **Can rescreen gynecologic cytology**,
+open **Records > My workload** and select **Record
 hours** for today or choose a past laboratory date first. Enter your own **Screening hours**
 to two decimal places or fewer, up to the actual length of that laboratory date. An optional
 note can explain the entry. Blank hours leave the date unentered even if you saved a note.
@@ -1472,10 +1554,10 @@ before saving new screening.
 | **Slides screened on this date** | The selected date in the laboratory time zone | The work recorded on that date, with a case number, recording time and slide count per entry. |
 | **Slides in 24 hours** | The latest 24 elapsed hours, ending now for today or at the end of a past date | Slides still in that window, the hours used, limits, and the remaining allowance or slides above the limit. |
 
-Each new screening counts once per captured slide, including each checked slide on a cell
-block or across a gynecologic case. Fresh work after lost coverage or a void, or by a different
-screener, counts again. Correcting a screening adds zero slides. Voids, later case changes and
-reporting leave the original work in the count until it ages out.
+Each new examination counts once per captured slide, including each checked slide on a cell
+block, across a gynecologic primary screening or on an independent rescreen. Fresh work after
+lost coverage or a void counts again. Corrections and rescreening decisions add zero slides.
+Voids, later case changes and reporting leave the original work in the count until it ages out.
 
 The current laboratory date supplies the hours for the entire rolling total. Midnight changes
 which hours apply. Each slide leaves the total 24 elapsed hours after recording. The application
@@ -2743,11 +2825,36 @@ grants in the examples apply only to the demonstration.
 | --- | --- |
 | `DEMO-REQ-006` | As `demo_cytotechnologist`, open **Gynecologic cases to screen**. This case is waiting for its first slide and has no screening. See [the intake exercise](#try-gynecologic-intake-in-the-demonstration). |
 | `DEMO-REQ-021` | As `demo_pathologist`, open **Gynecologic cases to confirm** and select **Take this case**. On the case review page, follow **Gynecologic screening**, then select **Review gynecologic report**. Check the masked report and use **Confirm and sign**. |
-| `DEMO-REQ-022` | As `demo_cytotechnologist`, open **Screening** > **My pending releases**. Open the case with screening recorded by that account, select **Review gynecologic report** and use **Sign and release**. |
+| `DEMO-REQ-022` | As `demo_cytotechnologist`, open **Screening** > **My pending releases**. The matching independent rescreen is complete. Open the case with screening recorded by that account, select **Review gynecologic report** and use **Sign and release**. |
 
 After signing either example, open the issued version to see the named screener and signer
 and download the synthetic PDF. A demonstration upgraded in place keeps its prior choices
 and grants. Start with a fresh isolated demonstration for this exercise.
+
+### Try rescreening in the demonstration
+
+Start with a fresh or reset sealed synthetic demonstration. Find the examples by submitter
+reference in **Cases** when you need to match them to an assigned case number.
+
+1. Sign in as `demo_supervisor`. In **Work**, open **Negative cases to rescreen** to see one
+   waiting example, `DEMO-REQ-023`. Select its case number and open **Record rescreen**.
+   To complete it, choose the same demonstration category as the current primary. The
+   dashboard count drops to zero. If the laboratory date has changed since the seed, first
+   record today's demonstration hours in **My workload**. The seed gives this account the
+   rescreening grant without primary screening or cytology supervision authority. Its
+   starting workload on the seed date is two slides with an allowance of 48.
+2. Sign in as `demo_pathologist`. In **Work > Cytology supervision**, open **Rescreens that
+   changed the category** to see one changed example, `DEMO-REQ-024`. Open its case number.
+   The synthetic primary is category II and the independent rescreen is category I. Select
+   **Record decision**, choose category I and enter an invented reason. The case leaves the
+   Changed queue and becomes eligible for confirmation.
+3. Open that case from **Gynecologic cases to confirm**. Use **Take this case**, open
+   **Gynecologic screening** and select **Review gynecologic report**. Review the selected
+   wording, enter the demo password and choose **Confirm and sign**. Open the issued version
+   and its synthetic PDF to verify the selected wording and the screener and signer attribution.
+
+A sealed demonstration from an earlier release keeps its records, grants and settings on
+upgrade and on ordinary seed reruns. These examples arrive with a fresh seed or reset.
 
 ### Try screening workload in the demonstration
 
@@ -2757,13 +2864,15 @@ cytotechnologist starts with a personal limit of 64 slides and six hours for the
 These settings belong to the synthetic laboratory.
 
 1. Sign in as `demo_cytotechnologist`. On the seed date, **My slides in the current 24 hours**
-   appears under **At risk** with a fresh count of three slides and an allowance of 48.
+   appears under **At risk** with a fresh count of five slides and an allowance of 48.
    Between local midnight and the next daily reset, first use **My workload > Record hours**
    to enter six example hours for the new date. The figure appears after you save today's
    hours. Prior slides still within 24 hours carry forward.
-2. Open the figure to see **Slides in 24 hours**. The three seeded entries each contribute one
-   slide and correspond to `DEMO-REQ-018`, `DEMO-REQ-021` and `DEMO-REQ-022`. To match the
-   displayed case numbers to these references, search **Cases**.
+2. Open the figure to see **Slides in 24 hours**. Five seeded entries each contribute one
+   slide and correspond to `DEMO-REQ-018`, `DEMO-REQ-021`, `DEMO-REQ-022`, `DEMO-REQ-023`
+   and `DEMO-REQ-024`. To match the displayed case numbers to these references, search
+   **Cases**. As `demo_supervisor`, use **My workload** to see the two independent rescreens
+   on `DEMO-REQ-022` and `DEMO-REQ-024` before recording additional work.
 3. Choose **Correct hours**, enter four example hours and a synthetic reason,
    and save. The allowance drops to 32. Open **Hours history** to see both declarations.
 4. Sign in as `demo_pathologist`, which holds **Can supervise cytology** in a fresh example.
@@ -2775,5 +2884,5 @@ arrive with a fresh sealed seed or the next eligible demonstration reset.
 
 ## Planned work
 
-The [product scope](product.md) describes planned journeys, including rescreening. The
+The [product scope](product.md) describes planned journeys. The
 [roadmap](roadmap.md) lists the order of the remaining work.

@@ -93,8 +93,8 @@ person can have a last day.
 | Can use emergency access | `use_emergency_access` | Built | Reveal one case's patient information for the laboratory's time limit, with a reason from its list and in the person's own words and Confirm it is you; each reveal recorded as emergency access and each use reviewed by an administrator other than the person. Holders of Can view patient information need none |
 | Can review access records | `review_access_records` | Built ([Access review](workflows.md#review-access-and-sign-findings)) | Staff with this grant can examine laboratory-wide reads, emergency uses and changes and sign findings for one page of entries. Revealing a patient's name requires Can view patient information as well |
 | Can sign out cases | `sign_out_cases` | Built ([Sign out a case and issue the report](workflows.md#sign-out-a-case-and-issue-the-report)) | Requires direct Pathologist membership. Sign out an assigned case. On the non-gynecologic cytology workflow, add, change or remove the diagnosis of an assigned case. On an accessible signed case, [sign an addendum](workflows.md#sign-an-addendum) or [amend an issued report](workflows.md#amend-a-signed-report). Each signature requires the password again and an authenticator or recovery code where the account has an authenticator |
-| Can supervise cytology | `supervise_cytology` | Built | Review [screening workload and set personal limits](workflows.md#assess-and-review-personal-limits). With direct Pathologist membership and Can sign out cases, [confirm and sign](workflows.md#record-and-release-gynecologic-screening) another person's screening on an assigned case and amend gynecologic findings on accessible issued reports |
-| Can rescreen gynecologic cytology | `rescreen_gynecologic_cytology` | Planned ([Rescreening of negative gynecologic cases](roadmap.md#rescreening-of-negative-gynecologic-cases)) | Record the rescreen of a selected negative gynecologic case |
+| Can supervise cytology | `supervise_cytology` | Built | Review [screening workload and set personal limits](workflows.md#assess-and-review-personal-limits). Record [decisions on changed rescreens](workflows.md#find-and-record-rescreens-and-decisions). With direct Pathologist membership and Can sign out cases, [confirm and sign](workflows.md#record-and-release-gynecologic-screening) another person's screening on an assigned case and amend gynecologic findings on accessible issued reports |
+| Can rescreen gynecologic cytology | `rescreen_gynecologic_cytology` | Built | Independently [review selected gynecologic cases](workflows.md#rescreen-negative-gynecologic-cases) within case scope and record personal workload. The grant covers the rescreening review. Primary screening, diagnosis drafting, patient identity and signing retain their own access checks |
 | Can authorize disposal | `authorize_disposal` | Planned ([Disposal with authorization](roadmap.md#disposal-with-authorization)) | Authorize the disposal of blocks, slides and tissue whose retention has ended |
 
 On the Grossing and Slides workflow, a pathologist without **Can sign out cases** can prepare
@@ -336,15 +336,25 @@ Cytotechnologist membership and personal authorization. A different assigned dir
 with **Can sign out cases** and **Can supervise cytology** confirms and signs cases routed for
 confirmation. The printable report preserves the screening evidence and original attribution.
 A signed amendment can correct the findings using laboratory choices and both capabilities.
-Private requisition answers and screening reasons stay in staff history. Rescreening,
-correlation and annual statistics are planned.
+Private requisition answers and screening reasons stay in staff history.
+
+[Rescreening](workflows.md#rescreen-negative-gynecologic-cases) holds selected cases before
+either signature. An administrator supplies the percentage. Groups contain first negatives
+from across the laboratory. The software draws cases and includes cases marked higher risk
+by the screener. An eligible independent reviewer records the rescreen. A supervision
+decision on a changed category requires confirmation and signature by an eligible assigned
+pathologist other than the current primary screener. The final interpretation appears in the
+report, and selection and decision history stay in staff records. Correlation, look-back and
+annual statistics are planned.
 
 ### Screening workload
 
-Cytotechnologists and administrators record their own screening hours by laboratory date.
+Cytotechnologists, administrators and staff with **Can rescreen gynecologic cytology**
+record their own screening hours by laboratory date.
 Administrators set the laboratory maximum and reassessment period. Staff with **Can supervise
 cytology** set dated personal limits and review workload and upcoming reassessments. The first
-policy activates a workload check for new screening across both cytology workflows. The check
+policy activates a workload check for new screening across both cytology workflows and for
+new gynecologic rescreens. The check
 uses today's declared hours and slides recorded in the last 24 elapsed hours in this deployment.
 [Record and review screening workload](workflows.md#record-and-review-screening-workload).
 
@@ -633,7 +643,7 @@ requirement below is built by exactly one roadmap item.
 | 34 | Gynecologic cytology cases with their history | [Requisition history, part preparation and direct slides](workflows.md#record-gynecologic-history-and-slides) are [built](roadmap.md#gynecologic-cytology-cases-with-their-history). |
 | 35 | Gynecologic screening, interpretation and release | [Primary screening, release and confirmation](workflows.md#record-and-release-gynecologic-screening) are [built](roadmap.md#gynecologic-screening-and-release). |
 | 36 | Workload limits and records per screener | [Policy, personal limits, hours and counts](workflows.md#record-and-review-screening-workload) are [built](roadmap.md#screening-workload-limits-and-records). |
-| 37 | Random rescreen of negative gynecologic cases before release | [Rescreening of negative gynecologic cases](roadmap.md#rescreening-of-negative-gynecologic-cases) |
+| 37 | Random rescreen of negative gynecologic cases before release | [Rescreening, decisions and confirmation](workflows.md#rescreen-negative-gynecologic-cases) are [built](roadmap.md#rescreening-of-negative-gynecologic-cases). |
 | 38 | Cytology-histology correlation and the five-year look-back | [Correlation with histology and the five-year look-back](roadmap.md#correlation-with-histology-and-the-five-year-look-back) |
 | 39 | Annual cytology statistics | [Annual cytology statistics](roadmap.md#annual-cytology-statistics) |
 | 40 | Consultation cases on outside material | [Consultation cases on outside material](roadmap.md#consultation-cases-on-outside-material) |
@@ -656,7 +666,7 @@ requirement below is built by exactly one roadmap item.
 | 57 | The pathologist's view of their cases ready for review and unassigned cases | Pathologist's dashboard (built) |
 | 58 | New reports, cases in progress and held cases on the client portal home | [Built — check work on portal Home](workflows.md#check-work-on-portal-home) |
 | 59 | Monthly quality indicators with their numerators and denominators | [Quality indicators for supervisors](workflows.md#review-monthly-quality-indicators) (built) |
-| 60 | The cytotechnologist's view of cases to screen, workload and rescreens | [Non-gynecologic](workflows.md#find-cases-that-need-screening) and [gynecologic](workflows.md#find-gynecologic-screening-work) screening and confirmation queues and [workload figures](roadmap.md#cytotechnologists-dashboard) are built. See [planned cytology dashboard figures](roadmap.md#planned-cytology-dashboard-figures) for rescreens. |
+| 60 | The cytotechnologist's view of cases to screen, workload and rescreens | [Screening and workload figures](roadmap.md#cytotechnologists-dashboard), [gynecologic confirmation](workflows.md#find-gynecologic-screening-work), and both [rescreening dashboard actions](workflows.md#find-and-record-rescreens-and-decisions) are built. |
 
 Already in place for the first version: accounts with roles, capabilities and second factors,
 client organizations, sites, contacts and portal access, the patient-information safeguards of the

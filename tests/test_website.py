@@ -225,7 +225,9 @@ def test_overview_lists_the_next_items_in_the_roadmaps_order(site):
     journey = page.split('<ol class="journey"')[1].split("</ol>")[0]
     assert re.findall(r'href="roadmap/#([^"]+)"', journey) == [item.slug for item in upcoming.items]
     assert "<!-- roadmap:" not in page
-    assert [item.slug for item in upcoming.items] == ["rescreening-of-negative-gynecologic-cases"]
+    assert [item.slug for item in upcoming.items] == [
+        "correlation-with-histology-and-the-five-year-look-back"
+    ]
     roadmap = (site / "roadmap" / "index.html").read_text()
     built = roadmap.split('id="built" aria-labelledby=')[1].split("</section>")[0]
     assert (
@@ -296,6 +298,7 @@ def test_cytology_dashboard_lists_only_shipped_figures_in_built(site):
     assert [row[0] for row in table[2]] == [
         "Non-gynecologic cases to screen",
         "Gynecologic cases to screen",
+        "Negative cases to rescreen",
         "My slides in the current 24 hours",
         "My days without hours entered",
     ]
@@ -313,6 +316,14 @@ def test_cytology_dashboard_lists_only_shipped_figures_in_built(site):
     figures = roadmap.split('id="dashboards" aria-labelledby=')[1].split("</section>")[0]
     assert f'<a href="{gynecologic_guide}">Screening, Awaiting confirmation</a>' in figures
     assert f'<a href="{gynecologic_guide}">Find gynecologic screening work</a>' in overview
+    (waiting,) = [row for row in table[2] if row[0] == "Negative cases to rescreen"]
+    assert "Can rescreen gynecologic cytology" in waiting[2]
+    assert "oldest selection" in waiting[2]
+    rescreen_anchor = "find-and-record-rescreens-and-decisions"
+    rescreen_guide = f"{builder.SOURCE_URL}docs/workflows.md#{rescreen_anchor}"
+    assert waiting[-1].endswith(f"(workflows.md#{rescreen_anchor})")
+    assert f'<a href="{rescreen_guide}">Rescreening, Waiting</a>' in built_markup
+    assert f'<a href="{rescreen_guide}">Find rescreens and decisions</a>' in overview
     assert (
         "### Find gynecologic screening work"
         in (ROOT / "docs/workflows.md").read_text().splitlines()
@@ -332,6 +343,11 @@ def test_cytology_dashboard_lists_only_shipped_figures_in_built(site):
     definitions = next(section for section in sections if section.slug == "dashboards")
     (shipped, *_) = [block for block in definitions.blocks if block[0] == "table"]
     (due,) = [row for row in shipped[2] if row[0] == "Workload limits due for reassessment"]
+    (changed,) = [row for row in shipped[2] if row[0] == "Rescreens that changed the category"]
+    assert "Can supervise cytology" in changed[1]
+    assert "oldest current rescreen" in changed[2]
+    assert changed[-1].endswith(f"(workflows.md#{rescreen_anchor})")
+    assert f'<a href="{rescreen_guide}">Rescreening, Changed</a>' in figures
     assert "Can supervise cytology" in due[1]
     assert due[-1].endswith("(workflows.md#assess-and-review-personal-limits)")
     guide = f"{builder.SOURCE_URL}docs/workflows.md#assess-and-review-personal-limits"
@@ -342,17 +358,12 @@ def test_cytology_dashboard_lists_only_shipped_figures_in_built(site):
     )
     (table,) = [block for block in planned.blocks if block[0] == "table"]
     look_back = "correlation-with-histology-and-the-five-year-look-back"
-    workflow_by_figure = {
-        "Negative cases to rescreen": "rescreening-of-negative-gynecologic-cases",
-        "Rescreens that changed the category": "rescreening-of-negative-gynecologic-cases",
-        "Correlations and look-back reviews open": look_back,
-    }
-    assert [row[0] for row in table[2]] == list(workflow_by_figure)
-    for figure, *_, added_by in table[2]:
-        assert f"](#{workflow_by_figure[figure]})" in added_by
+    ((figure, *_, added_by),) = table[2]
+    assert figure == "Correlations and look-back reviews open"
+    assert f"](#{look_back})" in added_by
 
 
-def test_workload_is_built_and_rescreening_is_next(site):
+def test_workload_and_rescreening_are_built_and_correlation_is_next(site):
     roadmap = (site / "roadmap" / "index.html").read_text()
     overview = (site / "index.html").read_text()
     built = roadmap.split('id="built" aria-labelledby=')[1].split("</section>")[0]
@@ -363,10 +374,19 @@ def test_workload_is_built_and_rescreening_is_next(site):
     assert f'href="{guide}"' in workload and f'href="{guide}"' in overview
     assert f'href="{operations}"' in workload and f'href="{operations}"' in overview
     next_items = roadmap.split('id="next" aria-labelledby=')[1].split("</section>")[0]
-    rescreening = 'id="rescreening-of-negative-gynecologic-cases"'
-    assert rescreening in next_items
-    assert rescreening not in built
-    assert 'href="#screening-workload-limits-and-records"' in next_items
+    rescreening_slug = "rescreening-of-negative-gynecologic-cases"
+    rescreening = built.split(f'<li id="{rescreening_slug}">')[1].split("</li>")[0]
+    assert "<h3>Rescreening of negative gynecologic cases</h3>" in rescreening
+    rescreen_guide = f"{builder.SOURCE_URL}docs/workflows.md#rescreen-negative-gynecologic-cases"
+    rescreen_operations = f"{builder.SOURCE_URL}docs/operations.md#upgrade-for-rescreening"
+    assert f'href="{rescreen_guide}"' in rescreening and f'href="{rescreen_guide}"' in overview
+    assert f'href="{rescreen_operations}"' in rescreening
+    assert f'href="{rescreen_operations}"' in overview
+    correlation_slug = "correlation-with-histology-and-the-five-year-look-back"
+    assert f'id="{correlation_slug}"' in next_items
+    assert f'id="{correlation_slug}"' not in built
+    assert f'href="#{rescreening_slug}"' in next_items
+    assert 'href="#screening-workload-limits-and-records"' in rescreening
 
 
 def test_each_capability_says_built_or_planned_and_planned_ones_link_to_the_roadmap():
@@ -387,7 +407,7 @@ def test_each_capability_says_built_or_planned_and_planned_ones_link_to_the_road
     assert status["Gynecologic cytology intake"] == "built"
     assert status["Gynecologic cytology screening records"] == "built"
     assert status["Screening workload limits and records"] == "built"
-    assert status["Rescreening of negative gynecologic cases"] == "planned"
+    assert status["Rescreening of negative gynecologic cases"] == "built"
     assert status["Cytology dashboard"] == "built"
     assert status["Specimen label printing"] == "built"
     assert status["Scanning at each station"] == "built"

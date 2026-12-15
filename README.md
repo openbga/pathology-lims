@@ -47,8 +47,9 @@ the [roadmap](docs/roadmap.md) and the
 | [Marker results](docs/workflows.md#record-marker-results) | Pathologists record optional results by checked IHC or ISH output and review them for first sign-out or a linked addendum. Corrections retain earlier values and attribution. |
 | [Gynecologic intake](docs/workflows.md#record-gynecologic-history-and-slides) | Accession new gynecologic cases with requisition history and a preparation for each part. Keep reasoned corrections and record numbered direct slides for staining and checking. |
 | [Gynecologic screening and release](docs/workflows.md#record-and-release-gynecologic-screening) | Record the laboratory's adequacy and interpretation choices against checked slides. An eligible screener releases their own work, or a different assigned pathologist with signing and supervision authority confirms and signs. |
+| [Gynecologic rescreening](docs/workflows.md#rescreen-negative-gynecologic-cases) | Hold selected negative cases before signature, record independent rescreens and send changed categories for a supervisory decision and pathologist confirmation. |
 | [Non-gynecologic cytology](docs/workflows.md#record-and-review-non-gynecologic-cytology) | On newly accessioned cases, cytotechnologists record part volume and adequacy, direct slides and cell blocks, and screening linked to checked slides. The assigned pathologist with **Can sign out cases** reviews the preparations and signs the report with its recorded adequacy. |
-| [Screening workload](docs/workflows.md#record-and-review-screening-workload) | Screeners enter their own hours and see their slides in the current 24 hours. Administrators set the laboratory policy, and staff with **Can supervise cytology** assess personal limits. Once the policy is active, new screening on both cytology workflows must fit the allowance. |
+| [Screening workload](docs/workflows.md#record-and-review-screening-workload) | Screeners and rescreeners enter their own hours and see their slides in the current 24 hours. Administrators set the laboratory policy, and staff with **Can supervise cytology** assess personal limits. Once the policy is active, new screening and rescreens must fit the allowance. |
 | Sign-out and reports | The case's pathologist drafts the diagnosis by part and, holding **Can sign out cases**, signs the case out with their password and an authenticator or recovery code if configured. A pathologist with the same permission can [sign an addendum](docs/workflows.md#sign-an-addendum) to a version they can access. The same permission lets a pathologist [amend a signed report](docs/workflows.md#amend-a-signed-report) with a reason. Each signed version and its PDF stay as issued. Staff with **Can view patient information** can read and download them, and each download is recorded. |
 | [Significant findings and the call log](docs/workflows.md#record-significant-findings-and-communications) | Pathologists flag findings. Staff with case access and an eligible role record completed phone or in-person communications, including who spoke, who received the message and whether it was read back. Pathologists and supervisors can open outstanding cases from their dashboards. Printing starts off and can be enabled for future report issues. |
 | Previous cases | The assigned pathologist can open earlier cases while drafting. With **Can view patient information**, they can review signed findings and link or withdraw a relevant histology or cytology case with a reason. [Previous-case workflow](docs/workflows.md#review-and-link-previous-cases) |
@@ -86,8 +87,11 @@ On a fresh demo, [record screening and sign out](docs/workflows.md#try-non-gynec
 on `DEMO-REQ-018`, or [review gynecologic history and record a first slide](docs/workflows.md#try-gynecologic-intake-in-the-demonstration)
 on `DEMO-REQ-006`. A fresh demonstration also has [gynecologic cases for confirmation
 and direct release](docs/workflows.md#try-gynecologic-screening-and-release-in-the-demonstration)
-at `DEMO-REQ-021` and `DEMO-REQ-022`. As `demo_cytotechnologist`, see the three example
-screening entries in [My workload](docs/workflows.md#try-screening-workload-in-the-demonstration).
+at `DEMO-REQ-021` and `DEMO-REQ-022`. Try [both rescreening dashboard actions and confirmation
+after a decision](docs/workflows.md#try-rescreening-in-the-demonstration) on `DEMO-REQ-023` and
+`DEMO-REQ-024`. As `demo_cytotechnologist`, see five example screening slides in
+[My workload](docs/workflows.md#try-screening-workload-in-the-demonstration). The public
+demonstration's independent rescreener, `demo_supervisor`, starts with two.
 The public demo resets daily. Between midnight in the laboratory's time zone and the reset,
 enter today's hours before saving new screening.
 [Open the demo](https://openbga-pathology-lims.onrender.com/) or follow the [snippet demo journey](docs/workflows.md#the-public-demonstration).
@@ -114,9 +118,9 @@ following accounts. Running it again preserves their passwords and records.
 | Account | Where to start |
 | --- | --- |
 | `demo_admin` | Laboratory profile, security settings, announcements, scheduled jobs and the admin console (its own password, never listed on the sign-in page) |
-| `demo_supervisor` | Quality indicators, delayed cases by stage, client organizations, sites, contacts, portal access, clinicians, identifier schemes, deficiency reasons and Access review |
+| `demo_supervisor` | Quality indicators, delayed cases by stage, client organizations, sites, contacts, portal access, clinicians, identifier schemes, deficiency reasons and Access review. Open `DEMO-REQ-023` from **Negative cases to rescreen** on a fresh demonstration. |
 | `demo_client_services` | Client organizations, sites, contacts, portal access, clinicians and requisition follow-up |
-| `demo_pathologist` | Read client organizations, clinicians and the laboratory profile. Draft diagnoses and sign out assigned cases with Can sign out cases. In a fresh demo, open the case marked Ready for review on Worklist or take `DEMO-REQ-021` from **Gynecologic cases to confirm**. |
+| `demo_pathologist` | Read client organizations, clinicians and the laboratory profile. Draft diagnoses and sign out assigned cases with Can sign out cases. In a fresh demo, take `DEMO-REQ-021` from **Gynecologic cases to confirm** or decide `DEMO-REQ-024` from **Rescreens that changed the category**. |
 | `demo_histotechnologist` | Open **Processing runs** and search for Demo processor B to see an open run with a missing cassette, a repeat and an embedding entry. |
 | `demo_cytotechnologist` | Open **Non-gynecologic cases to screen** from dashboard **Work**. In **Screening**, open the single case to review a screened smear and a cell block awaiting screening. From **Cases**, open `DEMO-REQ-006` and choose **Slides** to record a gynecologic direct slide. On a fresh demo, find `DEMO-REQ-022` in **My pending releases**. |
 | `demo_pathologists_assistant`, `demo_billing` | Read client organizations, clinicians and the laboratory profile |
@@ -225,8 +229,9 @@ or patient records. See [Upgrade for patient merges](docs/operations.md#upgrade-
 [upgrade steps for copy recipients and delivery](docs/operations.md#upgrade-for-copy-recipients-and-report-delivery),
 [Upgrade for access review](docs/operations.md#upgrade-for-access-review),
 [Upgrade for gynecologic cytology](docs/operations.md#upgrade-for-gynecologic-cytology),
-[Upgrade for gynecologic screening and release](docs/operations.md#upgrade-for-gynecologic-screening-and-release) and
-[Upgrade for screening workload](docs/operations.md#upgrade-for-screening-workload)
+[Upgrade for gynecologic screening and release](docs/operations.md#upgrade-for-gynecologic-screening-and-release),
+[Upgrade for screening workload](docs/operations.md#upgrade-for-screening-workload) and
+[Upgrade for rescreening](docs/operations.md#upgrade-for-rescreening)
 for migration and rollback behavior. For the separate, destructive demo reset job, see
 [Public demonstration](docs/operations.md#public-demonstration).
 

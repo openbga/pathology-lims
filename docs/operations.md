@@ -575,6 +575,42 @@ with `python manage.py migrate cytology 0006 --plan`. Reversal of the unused wor
 preserves prior screenings. Pause readers, writers and jobs and keep PostgreSQL at
 **READ COMMITTED** for a schema reversal. See [Recover production](#recover-production).
 
+## Upgrade for rescreening
+
+1. Pause web traffic, scheduled jobs, importers and demonstration resets. Allow active writes
+   to finish, stop older application instances and [back up PostgreSQL](#take-a-backup).
+2. Keep PostgreSQL at **READ COMMITTED** and preserve the recorded workload `TIME_ZONE`.
+   Inspect `python manage.py migrate --plan`, then run `python manage.py migrate --noinput`
+   from the new release. Apply the whole plan before resuming updated readers or writers.
+3. Resume the web service and [scheduled jobs](#scheduled-jobs) from the same release. In
+   **Setup > Scheduled jobs**, check that **Draw rescreens** runs. The first negative cases
+   on a workflow without a policy wait for setup. The upgrade creates no selections, reviews,
+   grants or policy values. Existing access, case routes, issued versions and PDFs retain
+   their recorded state.
+4. When the laboratory is ready to enable draws, assign the explicit rescreening capability
+   to the intended staff. If its workload policy is active, eligible staff need current
+   assessments and today's declared hours to record new rescreens. An administrator saves
+   the first percentage in **Setup > Rescreening policy**. This selects open gynecologic
+   workflow cases with any recorded negative for independent review, including those with a
+   superseded negative. It preserves the first negative, actual marks and existing coverage
+   requirements. See [Rescreen negative gynecologic cases](workflows.md#rescreen-negative-gynecologic-cases).
+
+| Migration | Dependencies and change | Reversal |
+| --- | --- | --- |
+| `accounts.0008_rescreen_gynecologic_cytology` | Adds the explicit permission after `accounts.0007_supervise_cytology`. | Removes the permission and its account and group grants. |
+| `cytology.0008_rescreen` | Adds append-only selection and review records and extends workload after `cytology.0007_workload`, `accounts.0008_rescreen_gynecologic_cytology` and `jobs.0003_report_notice_organization`. | Refused while selection, policy or review data or related audit or access records exist. |
+| `reports.0022_rescreen_release` | Adds nullable result and decision links to the original release after `reports.0021_gynecology_amendments` and `cytology.0008_rescreen`. | Refused while a release links to a rescreen result or decision. |
+
+Once selection or review history exists, keep all three migrations applied and roll forward.
+For an unused installation, inspect the rollback dependency plans, beginning with
+`python manage.py migrate reports 0021 --plan`, then `python manage.py migrate cytology 0007 --plan`
+and `python manage.py migrate accounts 0007 --plan`. Pause readers, writers and jobs for
+reversal. Start earlier application code after the authorized schema reversal completes.
+See [Recover production](#recover-production).
+
+A previously sealed demonstration preserves its records and settings. Use a fresh isolated
+demonstration or its next eligible reset for the [synthetic rescreening exercise](workflows.md#try-rescreening-in-the-demonstration).
+
 ## Security settings
 
 Setup > Security settings shows administrators the values this deployment runs with, among them
@@ -805,7 +841,11 @@ procedure](#recover-production) if a restore is needed.
 Run `python manage.py run_scheduled_jobs` every five minutes from the host's scheduler, with the
 same image, settings and database as the web service. One run sends waiting email notices and
 retries those that could not be sent (`send_notices`), and removes typing kept across a sign-out
-once 24 hours have passed since that sign-out (`remove_kept_typing`). Without it, notices are
+once 24 hours have passed since that sign-out (`remove_kept_typing`). It also runs
+**Draw rescreens** (`draw_rescreens`), which closes a pending group after one elapsed hour
+under the scheduled-job account. A busy or delayed run leaves the case on hold. The next
+eligible run can close the due group, as can a qualifying case entry or an authorized
+**Draw now**. Without the schedule, notices are
 still sent once right after each change, and kept typing is no longer given back after its 24
 hours but stays in the database until a run removes it. Feature work adds its periodic jobs to
 `jobs/registry.py`.

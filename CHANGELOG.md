@@ -58,6 +58,22 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+- **Added:** Rescreen selected gynecologic cases before release (2026-12-15, Rescreening)
+
+  Open selected cases for independent rescreening and record a supervisory decision on changed categories before a pathologist confirms and signs.
+
+  <details><summary>Technical notes</summary>
+
+  Drain older writers and apply `accounts.0008_rescreen_gynecologic_cytology`,
+  `cytology.0008_rescreen` and `reports.0022_rescreen_release` before restarting the application and
+  scheduled jobs on the new release. The migrations preserve earlier records and issue no new grants
+  or policy. An administrator's first policy save selects open gynecologic cases with a recorded
+  negative. The existing scheduler runs `draw_rescreens` for due groups. See the
+  [upgrade guide](https://github.com/openbga/pathology-lims/blob/main/docs/operations.md#upgrade-for-rescreening)
+  for activation and reversal limits.
+
+  </details>
+
 - **Added:** Amend a signed report (2026-12-12)
 
   Pathologists with Can sign out cases can correct a signed report and keep every earlier version available.
