@@ -565,6 +565,17 @@ attribution and evidence references. The write rechecks evidence and grants unde
 See [the workflow](workflows.md#correlate-gynecologic-findings-and-review-prior-cases) and
 [the upgrade](operations.md#upgrade-for-correlation-and-look-back).
 
+### Annual cytology statistics
+
+The page and CSV run the same grouped read within one database snapshot per request.
+Both use current staff and cytology supervision access. The selector combines the workload
+records, original report references, frozen issued interpretations and current histology
+reviews without loading signed documents. Case, part and review keys stay in the database.
+The system keeps no annual snapshot. Choice revisions retain the nullable unsatisfactory
+designation without adding it to signed report content. See the
+[workflow](workflows.md#review-annual-cytology-statistics) and
+[upgrade](operations.md#upgrade-for-annual-cytology-statistics).
+
 ### Screening workload
 
 Policy, individual limits and daily declarations use separate append-only histories. Each

@@ -8,6 +8,20 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
 ### High impact
 
+- **Added:** Compare annual cytology counts (2026-12-15, Annual cytology statistics)
+
+  Compare each screener's recorded work and first-report outcomes with laboratory counts on a page or in a CSV.
+
+  <details><summary>Technical notes</summary>
+
+  Drain older writers and apply `catalog.0009_gynecology_unsatisfactory` before resuming service.
+  Existing interpretations start unclassified. Staff use their existing **Can supervise cytology**
+  grant. Keep the migration applied once any choice or revision is classified or a choice audit
+  snapshot records the new field, even as null. See the
+  [upgrade guide](https://github.com/openbga/pathology-lims/blob/main/docs/operations.md#upgrade-for-annual-cytology-statistics).
+
+  </details>
+
 - **Security:** Limit details in error messages and logs (2026-12-15, [#56](https://github.com/openbga/pathology-lims/pull/56))
 
   Dashboard, report and display setting errors show fewer details. Clearing a search on Patients keeps only list choices. Form and list controls display punctuation in labels as written.

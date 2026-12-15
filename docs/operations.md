@@ -660,6 +660,39 @@ Its older example findings remain unmarked, even after an ordinary seed rerun. T
 uses a fresh isolated seed or eligible reset. Seeding prepares the examples through screening
 and rescreening and leaves sign-out to the person following the exercise.
 
+## Upgrade for annual cytology statistics
+
+1. Pause web traffic, scheduled jobs, importers and demonstration resets. Let active
+   requests finish, stop older application instances and [back up PostgreSQL](#take-a-backup).
+2. At **READ COMMITTED**, inspect `python manage.py migrate --plan` and apply the full
+   plan with `python manage.py migrate --noinput` before starting the updated application.
+   Preserve the laboratory `TIME_ZONE` used for year boundaries.
+3. Review the existing **Can supervise cytology** grants. Eligible staff can read the
+   page and download as soon as the upgrade is live. There is no activation setting,
+   grant migration, new scheduled job or dependency to install. On a sealed
+   demonstration, the [exercise](workflows.md#try-annual-cytology-statistics-in-the-demonstration)
+   uses the fresh seed's existing grant and unsigned examples. A previously seeded
+   demonstration keeps its settings and records.
+4. A laboratory supervisor or administrator sets **Unsatisfactory** on the applicable
+   interpretations in **Reference data > Gynecologic choices**. New choices without a
+   classification and all existing revisions start **Unclassified**. This cutover
+   supplies neither historical classifications nor case-level marks derived from part
+   adequacy. Earlier signed text, PDFs and classifications stay as issued. For unissued
+   work, open the relevant screening or amendment again, select the current choice with
+   the required reason, and review again before signing. Check any linked rescreen and
+   decision that used a changed interpretation.
+   [Screening and release](workflows.md#record-and-release-gynecologic-screening).
+
+| Migration | Change | Reversal |
+| --- | --- | --- |
+| `catalog.0009_gynecology_unsatisfactory` | Follows `catalog.0008_gynecology_correlation` and extends its choice revision and release compatibility checks with a nullable laboratory designation on choices and revisions. Audit history from older writers remains readable. | Refused if any choice or revision has a recorded Yes or No, or any choice audit snapshot contains `is_unsatisfactory`, including an explicit null. |
+
+A newer writer can record the key as null during a catalog edit even when the field is
+left **Unclassified**. Keep the migration applied and roll forward once the reversal
+guard applies. If reversal is allowed, pause readers and writers, inspect
+`python manage.py migrate catalog 0008 --plan`, and reverse at **READ COMMITTED** before
+restarting earlier application code. See [Recover production](#recover-production).
+
 ## Security settings
 
 Setup > Security settings shows administrators the values this deployment runs with, among them
