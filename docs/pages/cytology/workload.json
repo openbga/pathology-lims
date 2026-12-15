@@ -1,0 +1,212 @@
+{
+  "id": "cytology-workload",
+  "routes": [
+    "cytology:workload"
+  ],
+  "title": "My workload",
+  "purpose": "Review your screening hours, counted slides and workload limits by laboratory date.",
+  "summary": "See your screening hours and counted slides across both cytology workflows. Check your current allowance, review an earlier date or find days with missing hours.",
+  "tasks": [
+    {
+      "title": "Check how many slides you can still record",
+      "steps": [
+        "Open [[Slides in 24 hours]] for today.",
+        "Read [[Slides remaining]] or [[Slides above the limit]]."
+      ]
+    },
+    {
+      "title": "Enter your hours",
+      "steps": [
+        "Choose the [[Laboratory date]] and select [[Show date]] if you need an earlier date.",
+        "Select [[Record hours]] or [[Correct hours]]."
+      ]
+    },
+    {
+      "title": "Find dates that still need hours",
+      "steps": [
+        "Select [[Days without hours]].",
+        "Open the date you want to review."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Saving the first workload policy starts the checks for new screening. The preceding 24 hours of recorded work count immediately.",
+    "Hours left blank are missing. Zero counts as a declaration and gives a zero-slide allowance under an active policy.",
+    "The rolling count uses 24 elapsed hours and can include some of yesterday’s work. The allowance uses today’s declared hours.",
+    "Hours are daily totals. The count covers work recorded here, and the laboratory reconciles work elsewhere."
+  ],
+  "sections": [
+    {
+      "title": "Your records and actions",
+      "items": [
+        {
+          "label": "My workload",
+          "description": "Cytotechnologists and Administrators can read their own records. Open from the staff menu, the screening pages, or the Cytotechnologist dashboard’s workload figures."
+        },
+        {
+          "label": "Record hours and Correct hours",
+          "description": "Opens the editor for your selected date. Use Correct hours when a declaration already exists, even if it only has a note."
+        },
+        {
+          "label": "Days without hours",
+          "description": "Jumps to the latest 14 laboratory dates including today. It lists dates with counted work and blank hours, newest first, even before a policy exists. Laboratory date opens that date. Slides screened gives the date total. No days with missing hours means every date in this range with work has hours."
+        }
+      ]
+    },
+    {
+      "title": "Choose a laboratory date",
+      "items": [
+        {
+          "label": "Laboratory date",
+          "description": "Starts on today in the laboratory’s time zone. Enter or select today or an earlier date that exists in that zone. If a date is unavailable, return to this page and choose another."
+        },
+        {
+          "label": "Show date",
+          "description": "Refreshes the page for the chosen date."
+        },
+        {
+          "label": "Show today",
+          "description": "Returns to today’s records for the same screener. Appears on earlier dates."
+        },
+        {
+          "label": "Page header",
+          "description": "Shows the screener, selected date and laboratory time zone. Demonstration identifies the synthetic demonstration."
+        }
+      ]
+    },
+    {
+      "title": "Workload notices for today",
+      "items": [
+        {
+          "label": "Workload limits not set",
+          "description": "The laboratory has yet to save a policy. You can declare hours and see counted work. Workload limits start when an administrator saves the first policy."
+        },
+        {
+          "label": "Workload dates need review",
+          "description": "The laboratory time zone differs from the recorded policy zone. Ask an administrator to reconcile the workload dates before new screening."
+        },
+        {
+          "label": "New screening needs workload information",
+          "description": "When the policy is active, ask staff with Can supervise cytology to record a missing personal limit. The screener enters missing hours for today."
+        },
+        {
+          "label": "No slides remaining",
+          "description": "The current count has reached or exceeded the allowance. Review the hours and limits if a correction is needed. Work leaves the rolling count 24 hours after it was saved. The application checks the entire slide roster when you save new screening."
+        }
+      ]
+    },
+    {
+      "title": "Screening hours",
+      "items": [
+        {
+          "label": "Hours",
+          "description": "The latest declared hours for the selected date, including changes recorded later. Not entered means hours are missing, even if there is a note. A recorded zero is a declaration."
+        },
+        {
+          "label": "Recorded by and Recorded at",
+          "description": "Show who saved the latest entry and when the application recorded it. The timestamp is in laboratory time with its UTC offset. It can be later than the selected date."
+        },
+        {
+          "label": "Note and Reason",
+          "description": "The optional daily note and the explanation for the latest change, if entered."
+        }
+      ]
+    },
+    {
+      "title": "Slides screened on this date",
+      "items": [
+        {
+          "label": "Case number",
+          "description": "Identifies the case attached to the screening entry. Demonstration work is marked. Case number unavailable means the reference is outside your case access. The slides still count."
+        },
+        {
+          "label": "Recorded at",
+          "description": "The time the screening was saved, shown in laboratory time with its UTC offset."
+        },
+        {
+          "label": "Slides",
+          "description": "The number of slides captured in that screening entry. Rows show the newest work first, from the start of the selected laboratory date through the time the page was calculated or the end of that date. No screening recorded means this date has no counted work."
+        }
+      ]
+    },
+    {
+      "title": "Slides in 24 hours",
+      "paragraphs": [
+        "A daily declaration is one total for a laboratory date. It does not establish when those hours fell within the 24-hour window. The laboratory reconciles work and hours outside these records."
+      ],
+      "items": [
+        {
+          "label": "24 hours ending",
+          "description": "The calculation time for today, or the last instant of the selected earlier laboratory date. The count includes work saved at the ending time and excludes work exactly 24 hours before it. The window can include part of a preceding date."
+        },
+        {
+          "label": "Slides screened",
+          "description": "Counts each slide in a saved new screening across both cytology workflows. A new screen of previously screened material counts again. Corrections and voids add no slides and earlier work stays counted after a correction, void or later case change."
+        },
+        {
+          "label": "Laboratory maximum, Personal limit and Hours used",
+          "description": "The policy maximum, assessed limit and declared hours for the calculation date. If a value is missing, the allowance is unavailable. The policy can be unconfigured while the count is available."
+        },
+        {
+          "label": "Prorated limit",
+          "description": "Multiply the lower of the laboratory maximum and personal limit by the declared hours, up to eight. Divide by eight and round down to whole slides. The hours for the selected date apply to the entire rolling count."
+        },
+        {
+          "label": "Slides remaining and Slides above the limit",
+          "description": "Show the difference between the prorated limit and the count. Remaining is zero at the limit. If the count exceeds the limit, the page shows the excess instead."
+        },
+        {
+          "label": "Recorded by the end of this date",
+          "description": "On an earlier date, shows the count and records available at the end of that date."
+        },
+        {
+          "label": "Recalculated with current settings and hours",
+          "description": "Appears on an earlier date when a later policy, assessment or declaration changes the calculation shown. Uses the same ending time and count. A late entry can reveal an excess and cannot change the checks that applied at the time."
+        },
+        {
+          "label": "Screening entries",
+          "description": "When the rolling window contains work, the rows show Case number, Recorded at and Slides for each counted screening. Other laboratories’ work is outside this count."
+        }
+      ]
+    },
+    {
+      "title": "History",
+      "items": [
+        {
+          "label": "Hours history",
+          "description": "All declarations for the selected date, including later corrections. Each entry gives Screening hours and any Note."
+        },
+        {
+          "label": "Assessment history",
+          "description": "The screener’s assessments, including any since the selected date. Each entry gives Personal limit and Assessment date."
+        },
+        {
+          "label": "Policy history",
+          "description": "The laboratory policy entries, including any since the selected date. Each entry gives Laboratory maximum and Reassessment period."
+        },
+        {
+          "label": "Entry, Recorded by, Recorded at and Reason",
+          "description": "Expand a history panel to see the total entries and the numbered records newest first. Each keeps its recorder, recording time in laboratory time with the UTC offset, and any reason. No entries recorded means the history is empty."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "cytology/urls.py",
+    "cytology/workload_views.py",
+    "cytology/workload_selectors.py",
+    "cytology/permissions.py",
+    "cytology/workload_forms.py",
+    "cases/days.py",
+    "cases/selectors.py",
+    "cytology/templates/cytology/workload_day.html",
+    "cytology/templates/cytology/_workload_events.html",
+    "cytology/templates/cytology/_workload_calculation.html",
+    "cytology/templates/cytology/_workload_history.html",
+    "cytology/templates/cytology/_workload_notice.html",
+    "cytology/tests/test_workload_selectors.py",
+    "cytology/dashboard.py",
+    "core/templatetags/navigation.py",
+    "cytology/tests/test_workload_dashboard.py"
+  ]
+}

@@ -1,0 +1,104 @@
+{
+  "id": "cytology-workload-limits",
+  "routes": [
+    "cytology:workload-limits"
+  ],
+  "title": "Workload limits",
+  "purpose": "Find active screeners, track reassessments and open individual workload records.",
+  "summary": "Find active screeners who need an initial limit or a reassessment. Staff with Can supervise cytology can review records and save assessments once the laboratory sets its policy.",
+  "tasks": [
+    {
+      "title": "Find reassessments coming due",
+      "steps": [
+        "Select the [[Due for reassessment]] tab with its count.",
+        "Read each [[Reassessment due]] date and select [[Update assessment]] when ready to record it."
+      ]
+    },
+    {
+      "title": "Set a first personal limit",
+      "steps": [
+        "Select the [[Unassessed]] tab with its count.",
+        "Select [[Record assessment]] for the screener."
+      ]
+    },
+    {
+      "title": "Review a screener’s work",
+      "steps": [
+        "Find the person in [[All screeners]].",
+        "Select their name in [[Screener]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Can supervise cytology is an explicit grant even for Administrators. It is separate from screening, signing and case assignment.",
+    "A laboratory administrator must set the workload policy before supervisors can record a personal limit.",
+    "The reassessment date is a reminder. A personal limit stays in use after that date.",
+    "If the laboratory maximum drops below a personal limit, the lower maximum applies immediately."
+  ],
+  "sections": [
+    {
+      "title": "Filters and actions",
+      "items": [
+        {
+          "label": "All screeners",
+          "description": "Lists active internal Cytotechnologists and Administrators. Rows are ordered by first name, last name and username with a stable order for ties."
+        },
+        {
+          "label": "Due for reassessment",
+          "description": "The tab count and list include assessed screeners due today, overdue or due through the next 14 laboratory dates. The dashboard’s Workload limits due for reassessment figure opens this filter. With no policy, the due list is empty."
+        },
+        {
+          "label": "Unassessed",
+          "description": "The tab count and list include active screeners without any assessment. Choose one tab at a time. No matching screeners means there are no rows for the chosen tab."
+        },
+        {
+          "label": "Workload policy",
+          "description": "Appears for Administrators who can open this list. Opens the laboratory policy editor. The header gives the maximum in whole slides and reassessment interval in calendar months, marked Demonstration for the synthetic laboratory."
+        },
+        {
+          "label": "Workload limits not set and Assessment setup required",
+          "description": "Without a policy, the header warns that workload limits are unconfigured and the assessment actions are unavailable. Ask an administrator to save the first policy. Workload records still count."
+        }
+      ]
+    },
+    {
+      "title": "Active screeners",
+      "items": [
+        {
+          "label": "Screener",
+          "description": "Select a name to open today’s read-only Screener workload page for that person, including hours and histories."
+        },
+        {
+          "label": "Personal limit",
+          "description": "The latest recorded assessment in whole slides or Not assessed. Laboratory maximum applies marks a personal value above the current laboratory maximum."
+        },
+        {
+          "label": "Assessment date",
+          "description": "The date entered for the latest assessment. A dash means no assessment."
+        },
+        {
+          "label": "Reassessment due",
+          "description": "Adds the current policy’s calendar months to the latest assessment date, using the last day of the target month if needed. Shows a dash when no date can be calculated, Due today or Due in a number of days when close, and Overdue after the due date."
+        },
+        {
+          "label": "Assessment",
+          "description": "Record assessment opens the first entry and Update assessment opens a new revision. Both require an active screener and a configured policy. If the record is no longer available, return to All screeners and check the person’s eligibility."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "cytology/urls.py",
+    "cytology/workload_views.py",
+    "cytology/workload_selectors.py",
+    "cytology/permissions.py",
+    "cytology/templates/cytology/workload_limits.html",
+    "core/due.py",
+    "accounts/roles.py",
+    "core/lab_profile.py",
+    "core/templatetags/navigation.py",
+    "cytology/dashboard.py",
+    "cytology/tests/test_workload_selectors.py",
+    "cytology/tests/test_workload_dashboard.py"
+  ]
+}

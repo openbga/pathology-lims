@@ -5,7 +5,7 @@
   ],
   "title": "Dashboard",
   "purpose": "Start page for laboratory staff: the counts of work waiting for your role, what is at risk, how the laboratory is doing, and for client services the most recently added client organizations.",
-  "summary": "Your start page. It counts the work waiting for your role, what is at risk and how the laboratory is doing. Each figure opens the list it counts. Announcements appear at the top.",
+  "summary": "Your start page. It counts the work waiting for your role, what is at risk and how the laboratory is doing. Select a figure to open the related list or records. Announcements appear at the top.",
   "tasks": [
     {
       "title": "Open the work waiting for you",
@@ -28,7 +28,8 @@
       "title": "See what needs attention",
       "steps": [
         "In [[At risk]], select a figure. On the Histotechnologist page, [[Slides to stain again after a control]] opens [[Control not acceptable]] in Stain runs.",
-        "In Accessioning and client services, select [[Amended reports without a client notice]] to find amendments with no current record of who was told."
+        "In Accessioning and client services, select [[Amended reports without a client notice]] to find amendments with no current record of who was told.",
+        "On the Cytotechnologist page, select [[My slides in the current 24 hours]] or [[My days without hours entered]] to review your workload."
       ]
     },
     {
@@ -50,7 +51,7 @@
   "good_to_know": [
     "Each staff role has its own page. You can open only the pages of roles you hold, and an administrator can open every role's page. The page shows only records you may open.",
     "A figure and the list it opens show the same count.",
-    "Screening figures use receipt time. The gynecologic confirmation figure uses the time of the current screening.",
+    "Screening case queues use receipt time. The gynecologic confirmation figure uses the time of the current screening.",
     "The dashboard flags delayed cases, long times in fixative and late written authorizations only when the laboratory sets each limit. A renewal needs a certificate with a date.",
     "The page shows counts, case numbers and times only, never patient details. Client portal accounts do not see this page."
   ],
@@ -82,7 +83,7 @@
         "A page has the sections Work, At risk and Performance. A section with no figure for your role is left out. Figures are grouped by area under the section heading. Areas include Clients, Clinicians, Cases, Review, Grossing, Microtomy, Staining and checking, Screening, Cytology supervision, Laboratory profile, Security settings, Emergency access and Scheduled jobs.",
         "Most figures are a link showing the label and a count. Under the label it shows its status (Waiting, Needs attention or Overdue), then Oldest followed by what the oldest is measured from and how long ago, then the number ahead of the laboratory's default priority (for example, 3 ahead of Routine; in Queue definitions the same count is a link that opens the list with only those cases), then the number of demonstration records. A figure at zero is neutral and says None waiting. Parts of that line are left out when they do not apply. Some figures have no oldest or ahead count; their entries below say so.",
         "Two figures are small tables instead: Work in progress by stage and Slides rejected. Their columns are described under Work and Performance.",
-        "A figure and the list it opens count the same records with the same filters, among the records you may open. A record can be in more than one figure. The Screening and Cytology supervision figures count demonstration cases and show how many are ahead of the default priority. Their ahead links in Queue definitions open the respective queue with the priority filter applied. Ahead of the default priority counts records whose priority is listed before the laboratory's default priority; it is left out when no priority is marked default or none is ahead. Demonstration counts demonstration records and is left out when there are none.",
+        "A figure and the list it opens count the same records with the same filters, among the records you may open. A record can be in more than one figure. The case queue figures under Screening and Cytology supervision count demonstration cases and show how many are ahead of the default priority. Their ahead links in Queue definitions open the respective queue with the priority filter applied. Ahead of the default priority counts records whose priority is listed before the laboratory's default priority; it is left out when no priority is marked default or none is ahead. Demonstration counts demonstration records and is left out when there are none.",
         "Figures for the Administrator count what the page they open judges (Scheduled jobs, Security settings, Laboratory profile, Emergency access). They show a count and no ahead line. Only Emergency access uses awaiting review also shows its oldest start and its demonstration records; the others show no oldest or demonstration line.",
         "Ages are written as under 1 hour, then hours while under a day, then calendar days in the laboratory's time zone.",
         "When every figure in a section is zero, the section says No work is waiting right now (Work) or Nothing is at risk right now (At risk). Performance has no such message.",
@@ -127,6 +128,10 @@
         },
         {"label": "Gynecologic cases to screen", "description": "Under Screening on the Cytotechnologist page. Counts open gynecologic cases without a current screening, including blocked cases. Each case counts once. The oldest is by receipt time. Opens the Gynecologic tab."},
         {"label": "Gynecologic cases to confirm", "description": "Under Cytology supervision on the Pathologist page. Appears for direct Pathologists with both explicit capabilities Can sign out cases and Can supervise cytology. Counts open gynecologic cases with a current screening requiring confirmation, including assignment or reassignment. Each case counts once. The oldest is by current screening time. Opens Awaiting confirmation."},
+        {
+          "label": "Workload limits due for reassessment",
+          "description": "In Work under Cytology supervision on the staff role pages. Appears when you hold Can supervise cytology and the laboratory has a policy. Counts active screeners due through today plus 14 laboratory dates, including overdue assessments. An unassessed screener is counted separately in Workload limits. Select the figure to open the Due for reassessment tab. The calendar-month period appears beside the figure, with example settings marked in the demonstration."
+        },
         {
           "label": "Non-gynecologic cases to screen",
           "description": "Under Screening on the Cytotechnologist page. Counts open non-gynecologic cases with at least one active preparation that needs screening, including blocked preparations. Each case counts once. The oldest is by receipt time. Opens the Non-gynecologic tab."
@@ -180,6 +185,14 @@
     {
       "title": "At risk",
       "items": [
+        {
+          "label": "My slides in the current 24 hours",
+          "description": "Counts your slides from new screenings saved in the preceding 24 elapsed hours across both cytology workflows. Appears on the Cytotechnologist page when an active policy, personal limit, today’s declared hours and matching laboratory time zone give an allowance. The displayed limit is prorated using today’s entered hours, capped at eight, and the lower of the personal and laboratory limits. Select the figure to open Slides in 24 hours on today’s My workload page."
+        },
+        {
+          "label": "My days without hours entered",
+          "description": "Counts your dates with recorded screening and blank hours among the last 14 laboratory dates, including today. A note without hours is missing hours. A recorded zero is entered. Appears on the Cytotechnologist page even before setup and opens Days without hours in My workload."
+        },
         {
           "label": "Specimens in fixative too long",
           "description": "Counts cases with a part still to gross that was placed in fixative longer ago than the laboratory's longest time in fixative before grossing. Cases on either cytology workflow are excluded. Older cases on the original workflow can still appear. The figure uses recorded placement times only. Seen by Pathologists' assistants and Pathologists. The oldest is by the earliest time placed in fixative. Opens the Grossing queue with Time in fixative set to In fixative longer than the limit. The figure appears when an administrator sets Longest time in fixative before grossing on the laboratory profile. Until then, Queue definitions explains why the figure is absent."
@@ -314,6 +327,8 @@
     "clients/portal_cases.py",
     "histology/dashboard.py",
     "cytology/dashboard.py",
+    "cytology/workload_views.py",
+    "cytology/tests/test_workload_dashboard.py",
     "cytology/queues.py",
     "clients/dashboard.py",
     "cases/dashboard.py",

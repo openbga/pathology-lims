@@ -18,6 +18,7 @@
       "title": "Record or correct a screening",
       "steps": [
         "Select [[Record screening]] for the first entry or [[Record new screening]] for a fresh review.",
+        "Open [[My workload]] to check your current allowance.",
         "To change your own current entry, use [[Correct screening]]. Open [[Screening history]] to review earlier entries."
       ]
     },
@@ -117,6 +118,10 @@
       "title": "Actions",
       "items": [
         {
+          "label": "My workload",
+          "description": "Opens today’s Slides in 24 hours in My workload. Cytotechnologists and Administrators see their own declared hours and counts across both screening workflows."
+        },
+        {
           "label": "Slides and Staining and checking",
           "description": "Open the case's slide records or the bench page to review outstanding work. These shortcuts appear on open cases. The bench shows the current material status."
         },
@@ -140,6 +145,7 @@
     }
   ],
   "sources": [
+    "cytology/workload_views.py",
     "cytology/urls.py",
     "cytology/primary_views.py",
     "cytology/primary.py",

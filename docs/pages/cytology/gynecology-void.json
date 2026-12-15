@@ -80,6 +80,14 @@
       "title": "Fields and actions",
       "items": [
         {
+          "label": "My workload",
+          "description": "Opens today’s Slides in 24 hours in My workload. Cytotechnologists and Administrators see their own declared hours and counts across both screening workflows."
+        },
+        {
+          "label": "Workload count",
+          "description": "Earlier screening stays in the count until its original recording time leaves the 24-hour window. This action uses its usual eligibility checks and does not consume screening capacity."
+        },
+        {
           "label": "Reason",
           "description": "Required for every entry after the first. Enter up to 1,000 characters and leave out names and identifying numbers. The first screening has no Reason field. This text stays in private screening history."
         },
@@ -99,6 +107,8 @@
     }
   ],
   "sources": [
+    "cytology/workload_views.py",
+    "cytology/tests/test_workload_services.py",
     "cytology/urls.py",
     "cytology/primary_views.py",
     "cytology/primary.py",
