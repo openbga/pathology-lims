@@ -5,7 +5,7 @@ import re
 import pytest
 from django.urls import reverse
 from django.utils import timezone
-from helpers import field, pick, sign_in
+from helpers import check_direct_form_dialog, field, pick, sign_in
 from playwright.sync_api import expect
 from test_documentation import help_id, open_help
 from test_keyboard_focus import assert_focus_ring
@@ -25,6 +25,12 @@ from custody.models import Action, CustodyEvent
 
 pytestmark = pytest.mark.django_db(transaction=True)
 CONFIRM = "I confirm this location is for the referring laboratory."
+CONSULTATION_RETURN_DIALOGS = {
+    "consultation_returns:select",
+    "consultation_returns:review",
+    "consultation_returns:correct",
+    "consultation_returns:void",
+}
 
 
 def inventory_url(case):
@@ -52,15 +58,38 @@ def test_review_and_record_partial_return_with_keyboard(page, view, mixed, super
     assert help_id(page) == "consultations-return-inventory"
     page.get_by_role("button", name="Close documentation").press("Enter")
 
-    record.press("Enter")
+    inventory = inventory_url(mixed)
+    select = reverse("consultation_returns:select", args=[mixed.pk])
+    review = reverse("consultation_returns:review", args=[mixed.pk])
+    check_direct_form_dialog(
+        page, select, title="Record outside material return", destination=inventory
+    )
+    # Opening the review URL without a selection starts at the selection form.
+    check_direct_form_dialog(
+        page, review, title="Record outside material return", destination=inventory
+    )
+
     dialog = page.get_by_role("dialog", name="Record outside material return")
-    expect(dialog).to_be_visible()
-    checkbox = dialog.get_by_role("checkbox").first
-    expect(checkbox).to_be_focused()
-    checkbox.press("Space")
-    pick(field(dialog, "Outside location"), label=str(outside))
-    dialog.get_by_role("button", name="Review outside material return").press("Enter")
     confirm = page.get_by_role("dialog", name="Review outside material return")
+
+    def review_selection():
+        record.press("Enter")
+        expect(dialog).to_be_visible()
+        checkbox = dialog.get_by_role("checkbox").first
+        expect(checkbox).to_be_focused()
+        checkbox.press("Space")
+        pick(field(dialog, "Outside location"), label=str(outside))
+        dialog.get_by_role("button", name="Review outside material return").press("Enter")
+        expect(confirm.locator(":focus")).to_be_visible()
+
+    review_selection()
+    confirm.get_by_role("link", name="Cancel", exact=True).press("Enter")
+    page.get_by_role("button", name="Discard changes", exact=True).press("Enter")
+    expect(confirm).to_be_hidden()
+    expect(page).to_have_url(inventory)
+    expect(record).to_be_focused()
+    assert not ReturnBatch.objects.exists()
+    review_selection()
     selected = confirm.get_by_role("table", name="Selected received items")
     expect(selected.get_by_role("rowheader")).to_have_count(1)
     expect(confirm.get_by_role("region", name="Return destination")).to_contain_text(str(outside))
@@ -89,7 +118,20 @@ def test_review_and_record_partial_return_with_keyboard(page, view, mixed, super
     expect(table.get_by_text("Still owed", exact=True)).to_have_count(2)
     expect(main).not_to_contain_text("Example outside wording")
     expect(main).not_to_contain_text(mixed.patient.family_name)
-    line = ReturnBatch.objects.get().lines.get()
+    batch = ReturnBatch.objects.get()
+    line = batch.lines.get()
+    check_direct_form_dialog(
+        page,
+        reverse("consultation_returns:correct", args=[mixed.pk, batch.pk]),
+        title="Correct return details",
+        destination=inventory,
+    )
+    check_direct_form_dialog(
+        page,
+        reverse("consultation_returns:void", args=[mixed.pk, batch.pk]),
+        title="Void mistaken return",
+        destination=inventory,
+    )
     item = table.get_by_role("link", name=re.compile(r"^Custody history for")).first
     item.press("Enter")
     expect(main.get_by_role("heading", level=1, name="Custody history")).to_be_visible()
