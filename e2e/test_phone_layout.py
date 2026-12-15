@@ -146,8 +146,13 @@ def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone)
     assert not problems, "\n".join(problems)
 
 
+# Correlation needs issued reports. test_correlation_pages supplies them through the ordinary
+# signature workflow and checks both list routes against the same phone layouts.
+CORRELATION_LISTS = ("/cytology/correlation/?queue=open", "/cytology/correlation/?queue=all")
+
+
 # Every list page of the frame (one with a filter toolbar). Add a list here when you add one.
-LISTS = [
+DEMO_LISTS = [
     "/portal/cases/",
     "/cases/deficiencies/",
     "/cases/deficiencies/holds/",
@@ -187,6 +192,7 @@ LISTS = [
         )
     ),
 ]
+LISTS = (*DEMO_LISTS, *CORRELATION_LISTS)
 THUMBBAR = 64  # the phone bottom bar, --vr-thumbbar-height
 SHEET = "Filter and sort"
 
@@ -202,6 +208,58 @@ def open_filter_sheet(page: Page):
     expect(sheet).not_to_have_class(re.compile(r"\bshowing\b"))  # opened; focus has moved in
     expect(sheet).to_be_focused()
     return sheet
+
+
+def check_sort_filter_sheet(page: Page, url, phone, problems, *, private=False):
+    button = filter_button(page)
+    expect(button).to_be_visible()
+    expect(button).to_have_attribute("aria-expanded", "false")
+    assert button.bounding_box()["height"] >= 44, url
+    # The toolbar, its search box and the table's own sort chips are out of the way.
+    expect(grid_search(page, re.compile("^Filter"))).to_be_hidden()
+    # The head holds the sort chips, which the sheet copies.
+    expect(page.locator("table.vr-table > thead")).to_be_hidden()
+    summary = page.locator(".vr-filter-summary")
+    expect(summary).to_contain_text("No filters")
+
+    sheet = open_filter_sheet(page)
+    expect(button).to_have_attribute("aria-expanded", "true")
+    expect(sheet.get_by_role("button", name="Apply")).to_be_visible()
+    box = sheet.bounding_box()
+    assert box["y"] >= phone["height"] * 0.1, f"{url}: sheet taller than 85% of the screen"
+    assert box["y"] + box["height"] >= phone["height"] - 1, f"{url}: sheet not at the bottom"
+    check(page, f"{url} filter sheet", problems)
+    expect(sheet.get_by_role("searchbox")).to_be_visible()
+    expect(sheet.get_by_role("heading", name="Sort by")).to_be_visible()
+
+    # Choosing a sort reloads the list sorted, and the summary says so.
+    selector = ".vr-sort-chips button" if private else ".vr-sort-chips a"
+    chips = sheet.locator(selector)
+    assert chips.count() >= 2, url
+    chip = sheet.locator(f"{selector}:not([aria-current])").first
+    label = chip.inner_text().strip()
+    if private:
+        with page.expect_request("**/portal/cases/") as sorted_request:
+            chip.click()
+        assert sorted_request.value.method == "POST"
+        expect(page).to_have_url(re.compile("/portal/cases/$"))
+    else:
+        chip.click()
+        expect(page).to_have_url(re.compile(r"[?&]sort="))
+    expect(page.locator(".vr-filter-summary")).to_contain_text(f"Sorted by {label}")
+    expect(page.locator(".vr-filter-summary")).to_contain_text("No filters")
+    sheet = open_filter_sheet(page)
+    expect(sheet.locator(f"{selector}[aria-current]")).to_have_text(re.compile(label))
+
+    # Close returns focus to the button, by the Close button and by Escape.
+    sheet.get_by_role("button", name=f"Close {SHEET}").click()
+    expect(sheet).to_be_hidden()
+    expect(filter_button(page)).to_be_focused()
+    expect(filter_button(page)).to_have_attribute("aria-expanded", "false")
+    open_filter_sheet(page)
+    page.keyboard.press("Escape")
+    expect(page.get_by_role("dialog", name=SHEET)).to_be_hidden()
+    expect(filter_button(page)).to_be_focused()
 
 
 def post_announcement():
@@ -271,7 +329,7 @@ def test_list_rows_come_first_behind_one_filter_and_sort_button(page: Page, demo
 
     now = timezone.now()
     today = laboratory_date(now)
-    for pattern in LISTS:
+    for pattern in DEMO_LISTS:
         url = pattern.format(
             month=today.strftime("%Y-%m"),
             at=now.isoformat().replace("+00:00", "Z"),
@@ -298,55 +356,7 @@ def test_list_rows_come_first_behind_one_filter_and_sort_button(page: Page, demo
             problems.append(f"{url}: first row starts at {top:.0f}px of {phone['height']}px")
         check(page, url, problems)
 
-        button = filter_button(page)
-        expect(button).to_be_visible()
-        expect(button).to_have_attribute("aria-expanded", "false")
-        assert button.bounding_box()["height"] >= 44, url
-        # The toolbar, its search box and the table's own sort chips are out of the way.
-        expect(grid_search(page, re.compile("^Filter"))).to_be_hidden()
-        # The head holds the sort chips, which the sheet copies.
-        expect(page.locator("table.vr-table > thead")).to_be_hidden()
-        summary = page.locator(".vr-filter-summary")
-        expect(summary).to_contain_text("No filters")
-
-        sheet = open_filter_sheet(page)
-        expect(button).to_have_attribute("aria-expanded", "true")
-        expect(sheet.get_by_role("button", name="Apply")).to_be_visible()
-        box = sheet.bounding_box()
-        assert box["y"] >= phone["height"] * 0.1, f"{url}: sheet taller than 85% of the screen"
-        assert box["y"] + box["height"] >= phone["height"] - 1, f"{url}: sheet not at the bottom"
-        check(page, f"{url} filter sheet", problems)
-        expect(sheet.get_by_role("searchbox")).to_be_visible()
-        expect(sheet.get_by_role("heading", name="Sort by")).to_be_visible()
-
-        # Choosing a sort reloads the list sorted, and the summary says so.
-        selector = ".vr-sort-chips button" if private else ".vr-sort-chips a"
-        chips = sheet.locator(selector)
-        assert chips.count() >= 2, url
-        chip = sheet.locator(f"{selector}:not([aria-current])").first
-        label = chip.inner_text().strip()
-        if private:
-            with page.expect_request("**/portal/cases/") as sorted_request:
-                chip.click()
-            assert sorted_request.value.method == "POST"
-            expect(page).to_have_url(re.compile("/portal/cases/$"))
-        else:
-            chip.click()
-            expect(page).to_have_url(re.compile(r"[?&]sort="))
-        expect(page.locator(".vr-filter-summary")).to_contain_text(f"Sorted by {label}")
-        expect(page.locator(".vr-filter-summary")).to_contain_text("No filters")
-        sheet = open_filter_sheet(page)
-        expect(sheet.locator(f"{selector}[aria-current]")).to_have_text(re.compile(label))
-
-        # Close returns focus to the button, by the Close button and by Escape.
-        sheet.get_by_role("button", name=f"Close {SHEET}").click()
-        expect(sheet).to_be_hidden()
-        expect(filter_button(page)).to_be_focused()
-        expect(filter_button(page)).to_have_attribute("aria-expanded", "false")
-        open_filter_sheet(page)
-        page.keyboard.press("Escape")
-        expect(page.get_by_role("dialog", name=SHEET)).to_be_hidden()
-        expect(filter_button(page)).to_be_focused()
+        check_sort_filter_sheet(page, url, phone, problems, private=private)
     assert not problems, "\n".join(problems)
 
 

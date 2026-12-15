@@ -319,7 +319,8 @@ ROLE_MENUS = {
     "pathologist": COMMON_MENU | {"grossing", "worklist", "unassigned", "text-snippets"},
     "client_services": CLIENT_SERVICES_MENU,
     "billing": COMMON_MENU,
-    "admin": STAFF_KEYS - {"accounts-roles", "access-review", "workload-limits", "rescreening"},
+    "admin": STAFF_KEYS
+    - {"accounts-roles", "access-review", "workload-limits", "rescreening", "correlation"},
 }
 
 
@@ -498,7 +499,7 @@ def test_pages_without_arguments_mark_their_declared_item(
             account = signing_pathologist
         elif key == "access-review":
             account = access_reviewer
-        elif key in {"workload-limits", "rescreening"}:
+        elif key in {"workload-limits", "rescreening", "correlation"}:
             account = cytology_supervisor
         client.force_login(account)
         response = client.get(url)
@@ -516,6 +517,7 @@ def test_item_labels_equal_their_page_titles(
         "access-review": access_reviewer,
         "workload-limits": cytology_supervisor,
         "rescreening": cytology_supervisor,
+        "correlation": cytology_supervisor,
     }
     problems = []
     for item in STAFF_NAV + PORTAL_NAV:
