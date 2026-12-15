@@ -14,7 +14,7 @@ from django.db import IntegrityError, connection, transaction
 from django.utils.crypto import constant_time_compare, salted_hmac
 from django.views.decorators.debug import sensitive_variables
 
-from accounts.acting import hold_actor
+from accounts.acting import hold_actor, try_hold_access
 from accounts.models import User
 from cases.models import Case
 from cases.services import lock_case_parts
@@ -205,7 +205,7 @@ def _draw(actor, group, cause):
 def _enroll(actor, policy, case_id, primary_id, *, setup=False):
     group = _pending()
     if group and group.due:
-        _draw(actor, group, "expired")
+        _draw(actor, group, "setup" if setup else "expired")
         group = None
     _append(
         RescreenEnrollment,
@@ -339,7 +339,7 @@ def draw_due(now=None):
     if not group or not group.due:
         return {"draws": 0}
     actor = system_account(nowait=True)
-    if actor is None:
+    if actor is None or not try_hold_access([actor.pk]):
         return {"draws": 0, "busy": 1}
     with connection.cursor() as cursor:
         cursor.execute("SELECT pg_try_advisory_xact_lock(19627, 0)")
@@ -370,7 +370,11 @@ def _actions(actor, case, state, results, decisions):
             actions.append("rescreen")
         if state.result_id and results[0].recorded_by_id == actor.pk:
             actions.extend(("correct", "void"))
-    if (state.stage == "changed" or state.decision_id) and can_supervise(actor):
+    can_correct = (
+        state.decision_id
+        and results[0].interpretation.choice_id != results[0].primary.interpretation.choice_id
+    )
+    if (state.stage == "changed" or can_correct) and can_supervise(actor):
         actions.append("decide")
     if (
         not state.mark_id

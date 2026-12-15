@@ -72,7 +72,14 @@ CREATE FUNCTION cytology_lock_selection() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     PERFORM pg_advisory_xact_lock_shared(19553, mod(NEW.recorded_by_id, 2147483647)::integer);
     PERFORM cytology_hold_selection();
-    IF NEW.recorded_at IS DISTINCT FROM statement_timestamp() THEN
+    IF TG_TABLE_NAME = 'cytology_gynecologyscreen' THEN
+        IF NEW.previous_id IS NOT NULL AND NEW.recorded_at < (
+            SELECT recorded_at FROM cytology_rescreen_state(NEW.case_id)
+        ) THEN
+            RAISE EXCEPTION 'Record a primary revision after any rescreening work.'
+                USING ERRCODE = 'check_violation', CONSTRAINT = 'cytology_primary_time';
+        END IF;
+    ELSIF NEW.recorded_at IS DISTINCT FROM statement_timestamp() THEN
         RAISE EXCEPTION 'Use the database recording time.'
             USING ERRCODE = 'check_violation', CONSTRAINT = 'cytology_rescreen_time';
     END IF;
@@ -330,7 +337,8 @@ RETURNS TABLE (
                     WHEN d.id IS NOT NULL THEN least(m.recorded_at, extra.recorded_at)
                END AS selected,
                r.id AS result, r.recorded_at AS reviewed, r.interpretation_id AS reviewed_choice,
-               catalog_gynecology_effective(r.interpretation_id) AS reviewed_effective,
+               CASE WHEN r.primary_id = p.head_id AND p.covered AND r.action <> 'void'
+                    THEN catalog_gynecology_effective(r.interpretation_id) END AS reviewed_effective,
                decision.id AS decision, decision.result_id AS decided,
                decision.interpretation_id AS accepted, decision.recorded_at AS decided_at,
                last_change.number AS changed, resolved.number AS resolved,
@@ -349,7 +357,7 @@ RETURNS TABLE (
         LEFT JOIN LATERAL (
             SELECT * FROM cytology_rescreenresult WHERE case_id = subject
             ORDER BY number DESC LIMIT 1
-        ) r ON r.primary_id = p.head_id AND p.covered AND r.action <> 'void'
+        ) r ON true
         LEFT JOIN LATERAL (
             SELECT * FROM cytology_rescreendecision WHERE case_id = subject
             ORDER BY number DESC LIMIT 1
@@ -427,7 +435,7 @@ BEGIN
         FOR candidate IN
             SELECT e.id, e.case_id FROM cytology_rescreenenrollment e
             WHERE e.group_id = drawing.group_id
-              AND NOT e.id = ANY(drawing.winners || drawing.replacements)
+              AND NOT e.id = ANY(drawing.winners || drawing.mandatory || drawing.replacements)
               AND NOT EXISTS (SELECT FROM cytology_rescreenmark m
                               WHERE m.case_id = e.case_id OR m.supplement_id = e.id)
             ORDER BY array_position(drawing.ranking, e.id)
@@ -468,7 +476,11 @@ BEGIN
         WHERE case_id = NEW.case_id ORDER BY number DESC LIMIT 1;
     requested := ARRAY(
         SELECT value::bigint FROM jsonb_each_text(screen.adequacies)
-    ) || ARRAY[screen.interpretation_id, prior.interpretation_id];
+    ) || ARRAY[screen.interpretation_id];
+    IF prior.primary_id = screen.id AND catalog_gynecology_effective(prior.interpretation_id)
+         IS NOT NULL THEN
+        requested := array_append(requested, prior.interpretation_id);
+    END IF;
     IF TG_TABLE_NAME <> 'cytology_rescreenmark' THEN
         requested := array_append(requested, NEW.interpretation_id);
     END IF;
@@ -561,6 +573,14 @@ TABLES = (
     "cytology_rescreenresult",
     "cytology_rescreendecision",
 )
+DROP_TRIGGERS = """
+DROP TRIGGER cytology_rescreen_policy ON cytology_rescreenpolicy;
+DROP TRIGGER cytology_rescreen_enrollment ON cytology_rescreenenrollment;
+DROP TRIGGER cytology_rescreen_draw ON cytology_rescreendraw;
+DROP TRIGGER cytology_rescreen_validate_mark ON cytology_rescreenmark;
+DROP TRIGGER cytology_hold_screening ON cytology_rescreenresult;
+DROP TRIGGER cytology_workload_check ON cytology_rescreenresult;
+"""
 TRIGGERS = """
 CREATE TRIGGER cytology_rescreen_policy BEFORE INSERT ON cytology_rescreenpolicy
     FOR EACH ROW EXECUTE FUNCTION cytology_rescreen_policy();
@@ -576,6 +596,10 @@ CREATE TRIGGER cytology_workload_check AFTER INSERT ON cytology_rescreenresult
     FOR EACH ROW WHEN (NEW.action = 'rescreen') EXECUTE FUNCTION cytology_workload_check();
 """
 for table in TABLES:
+    DROP_TRIGGERS += f"""
+DROP TRIGGER cytology_rescreen_audited ON {table};
+DROP TRIGGER cytology_rescreen_kept ON {table};
+"""
     TRIGGERS += f"""
 CREATE TRIGGER cytology_rescreen_audited AFTER INSERT ON {table}
     FOR EACH ROW EXECUTE FUNCTION cytology_rescreen_audited();
@@ -583,16 +607,19 @@ CREATE TRIGGER cytology_rescreen_kept BEFORE UPDATE OR DELETE ON {table}
     FOR EACH ROW EXECUTE FUNCTION prevent_record_mutation();
 """
 for table in (*TABLES[:4], "cytology_gynecologyscreen"):
+    DROP_TRIGGERS += f"DROP TRIGGER cytology_lock_selection ON {table};\n"
     TRIGGERS += f"""
 CREATE TRIGGER cytology_lock_selection BEFORE INSERT ON {table}
     FOR EACH ROW EXECUTE FUNCTION cytology_lock_selection();
 """
 for table in TABLES[3:]:
+    DROP_TRIGGERS += f"DROP TRIGGER cytology_rescreen_valid ON {table};\n"
     TRIGGERS += f"""
 CREATE TRIGGER cytology_rescreen_valid BEFORE INSERT ON {table}
     FOR EACH ROW EXECUTE FUNCTION cytology_rescreen_valid();
 """
 for table in ("cytology_gynecologyscreen", *TABLES[:2]):
+    DROP_TRIGGERS += f"DROP TRIGGER cytology_rescreen_enrolled ON {table};\n"
     TRIGGERS += f"""
 CREATE CONSTRAINT TRIGGER cytology_rescreen_enrolled AFTER INSERT ON {table}
     DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION cytology_rescreen_enrolled();
@@ -615,9 +642,9 @@ BEGIN
 END;
 $$;
 """
-REVERSE = """
-DROP TRIGGER cytology_lock_selection ON cytology_gynecologyscreen;
-DROP TRIGGER cytology_rescreen_enrolled ON cytology_gynecologyscreen;
+REVERSE = (
+    DROP_TRIGGERS
+    + """
 DROP FUNCTION cytology_rescreen_state(bigint);
 DROP FUNCTION cytology_first_negative(bigint);
 DROP FUNCTION cytology_pending_group();
@@ -625,7 +652,7 @@ DROP FUNCTION cytology_review_grant(bigint, text);
 DROP FUNCTION cytology_hold_selection();
 DROP FUNCTION cytology_rescreen_order(bigint[]);
 """
-# Only triggers owned by this migration remain on its six new tables.
+)
 for name in (
     "cytology_rescreen_valid",
     "cytology_rescreen_mark",
@@ -636,7 +663,7 @@ for name in (
     "cytology_rescreen_audited",
     "cytology_lock_selection",
 ):
-    REVERSE += f"DROP FUNCTION {name}() CASCADE;\n"
+    REVERSE += f"DROP FUNCTION {name}();\n"
 
 
 class Migration(migrations.Migration):
