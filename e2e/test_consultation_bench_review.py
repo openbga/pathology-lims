@@ -1,7 +1,11 @@
 """Follow a received block through Microtomy and check an independent slide at Staining."""
 
+import re
+from datetime import timedelta
+
 import pytest
 from django.urls import reverse
+from django.utils import timezone
 from helpers import field, sign_in
 from playwright.sync_api import expect
 from test_documentation import open_help
@@ -41,7 +45,7 @@ from consultations.tests.conftest import (
 )
 from histology.tests.conftest import he as he
 from histology.tests.helpers import accession_case
-from histology.tests.test_staining_services import cut
+from histology.tests.test_staining_services import cut, gross
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -129,3 +133,56 @@ def test_received_block_filter_and_cut_action_without_javascript(
 ):
     block_link = microtomy_from_dashboard(page, histotechnologist, outside_work)
     open_individual_cut(page, block_link)
+
+
+@pytest.mark.parametrize("width", [360, 390])
+def test_microtomy_receipt_digits_and_age_remain_readable_on_a_phone(
+    page, width, histotechnologist, outside_work, accessioner, accession_args, supervisor
+):
+    received_at = timezone.now() - timedelta(hours=3, minutes=14)
+    ordinary = accession_case(
+        actor=accessioner,
+        **accession_args(received_at=received_at, collected_on=timezone.localdate(received_at)),
+    )
+    gross(supervisor, ordinary, ordinary.parts.get(), ["Example block", "Example second block"])
+    page.set_viewport_size({"width": width, "height": 844})
+    page.emulate_media(color_scheme="dark")
+    microtomy_from_dashboard(page, histotechnologist, outside_work)
+    rows = page.locator('table[data-vr-grid="histology.microtomy"] tbody tr')
+    expect(rows).to_have_count(3)
+    receipts = rows.locator("td:has(time)")
+    expect(receipts).to_have_count(3)
+    expect(rows.filter(has_text=ordinary.number).locator("td:has(time)").first).to_contain_text(
+        re.compile(r"\d+\s+hours,\s+\d+\s+minutes")
+    )
+    page.evaluate("document.fonts.ready")
+    for receipt in receipts.all():
+        # Range geometry catches disjoint lines inside visible numbers and elapsed-time units.
+        tokens = receipt.evaluate(
+            r"""cell => {
+                const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+                const {left, right} = cell.getBoundingClientRect();
+                const tokens = [];
+                while (walker.nextNode()) {
+                    const node = walker.currentNode;
+                    const pattern = /\d{4}-\d{2}-\d{2}|\d{2}:\d{2}|\d+\s+[a-z]+/g;
+                    for (const match of node.textContent.matchAll(pattern)) {
+                        const range = document.createRange();
+                        range.setStart(node, match.index);
+                        range.setEnd(node, match.index + match[0].length);
+                        const rects = Array.from(range.getClientRects());
+                        tokens.push({
+                            text: match[0],
+                            visible: rects.length === 1 && rects[0].left >= left
+                                && rects[0].right <= right
+                        });
+                    }
+                }
+                return tokens;
+            }"""
+        )
+        assert len(tokens) >= 3
+        assert all(token["visible"] for token in tokens), (width, tokens)
+    problems = []
+    check(page, "Microtomy receipt values", problems)
+    assert not problems, problems

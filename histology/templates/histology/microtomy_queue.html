@@ -14,7 +14,12 @@
       <tbody>{% for row in page_obj %}<tr>
         <th scope="row" class="vr-id"><a class="vr-row-link" href="{% url 'histology:slides' row.case_pk %}">{{ row.case_number }}-{{ row.designator }}{{ row.number }}</a>{% if row.case_is_demonstration %} (demonstration){% endif %}{% if row.cut_again %}<span class="d-block">{% status label="Slide to cut again" tone="warning" plain=True %}</span>{% endif %}</th>
         <td>{{ row.priority_name }}</td>
-        <td class="vr-nowrap"><time datetime="{{ row.received_at|date:'c' }}">{{ row.received_at|date:"Y-m-d H:i" }}</time> · {{ row.received_at|timesince }}</td>
+        <td class="vr-nowrap">
+          <div>
+            <time datetime="{{ row.received_at|date:'c' }}"><span class="vr-nowrap">{{ row.received_at|date:"Y-m-d" }}</span> <span class="vr-nowrap">{{ row.received_at|date:"H:i" }}</span></time>
+            <span class="d-inline-block">·&nbsp;{{ row.received_at|timesince }}</span>
+          </div>
+        </td>
         <td>{% if row.received %}Received block{% else %}{{ row.content_note }}{% endif %}</td>
       </tr>{% endfor %}</tbody>
     </table></div>
