@@ -36,7 +36,7 @@ from catalog.models import (
     Stain,
 )
 from clients.models import Client
-from consultations import material
+from consultations import material, reporting
 from consultations.models import Consultation, ReceiptLine, ReturnLine
 from core import demo, seeding
 from core.models import AccessKind, AccessRecord, AuditEvent, Lab
@@ -114,7 +114,7 @@ def schema_at(target):
 
 
 @contextmanager
-def historical_case_stages(*excluded):
+def historical_case_stages(*excluded, draft_case=None):
     """Django keeps its current stage registrations in memory across schema rollback."""
     stage_tables = {FURTHER_WORK: Order._meta.db_table, SIGNED_OUT: Report._meta.db_table}
     tables = connection.introspection.table_names()
@@ -125,6 +125,13 @@ def historical_case_stages(*excluded):
     assert not workflow_installed or not Workflow.objects.exists()
 
     assert Consultation._meta.db_table not in tables or not Consultation.objects.exists()
+    if draft_case is not None:
+        assert Consultation._meta.db_table not in tables
+        assert Case.objects.filter(pk=draft_case.pk, number=draft_case.number).exists()
+
+    def historical_draft_route(case_id):
+        assert case_id == draft_case.pk
+        return False
 
     # Neither historical schema has a cytology or received-material case. Rebuild
     # the registered predicates with the original grossing and slide rules only.
@@ -133,6 +140,7 @@ def historical_case_stages(*excluded):
 
     current = case_status.STAGES
     has_workflow = report_cytology.has_workflow
+    consultation_marked = reporting.marked
     gyn_hooks = (gynecology.workflow, gynecology.is_gynecologic)
     material_hooks = (material.workflow, material.in_histology, material.material_complete)
     for code in excluded:
@@ -159,11 +167,15 @@ def historical_case_stages(*excluded):
         nullcontext()
         if workflow_installed
         else patch.object(report_cytology, "has_workflow", return_value=False),
+        nullcontext()
+        if draft_case is None
+        else patch.object(reporting, "marked", historical_draft_route),
     ):
         histology_status.register()
         yield
     assert case_status.STAGES is current
     assert report_cytology.has_workflow is has_workflow
+    assert reporting.marked is consultation_marked
     assert (gynecology.workflow, gynecology.is_gynecologic) == gyn_hooks
     assert (material.workflow, material.in_histology, material.material_complete) == material_hooks
 
