@@ -49,6 +49,13 @@ class GynecologyScreen(models.Model):
 
     class Meta:
         default_permissions = ()
+        indexes = [
+            models.Index(
+                fields=["recorded_by", "recorded_at"],
+                condition=Q(action="screen"),
+                name="cytology_primary_workload",
+            )
+        ]
         constraints = [
             models.UniqueConstraint(fields=("case", "number"), name="cytology_primary_once"),
             models.CheckConstraint(

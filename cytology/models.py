@@ -8,6 +8,9 @@ from .primary_models import PrimaryAction as PrimaryAction
 from .screen_models import Screening as Screening
 from .screen_models import ScreeningAction as ScreeningAction
 from .screen_models import ScreeningSlide as ScreeningSlide
+from .workload_models import WorkloadDay as WorkloadDay
+from .workload_models import WorkloadLimit as WorkloadLimit
+from .workload_models import WorkloadPolicy as WorkloadPolicy
 
 
 class Workflow(models.Model):

@@ -44,6 +44,7 @@ from .models import GynecologyScreen, GynecologyScreenSlide, GynecologyWorkflow,
 from .parts import hold_patient_key
 from .permissions import can_screen, require_reviewer, require_screener
 from .screening import _text
+from .workload import hold_workload, workload_error
 
 EVENTS = {
     PrimaryAction.SCREEN: "cytology.primary_screened",
@@ -446,6 +447,8 @@ def record_primary(
         raise ValidationError("Choose a screening action.")
     if not isinstance(evidence, str) or len(evidence) != 64 or not evidence.isascii():
         _stale()
+    if action == PrimaryAction.SCREEN:
+        hold_workload(current.pk)
     selected = _selections(action, interpretation_id, adequacies)
     case, state, prior = _locked(current, case_id, action, evidence)
     if action != PrimaryAction.VOID and set(adequacies) != set(state.part_ids):
@@ -461,6 +464,7 @@ def record_primary(
         return _append(current, case, state, prior, action, interpretation_id, selected, reason)
     except IntegrityError as exc:
         constraint = getattr(getattr(exc.__cause__, "diag", None), "constraint_name", None)
+        workload_error(constraint)
         if constraint == "cytology_primary_time":
             raise ValidationError(
                 "The server clock is behind the recorded work. Try again later.", code="time_order"
