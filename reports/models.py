@@ -80,6 +80,42 @@ class Report(models.Model):
         return f"Report of case {self.case_id}"
 
 
+class GynecologyRelease(models.Model):
+    """The primary screening and effective release decision behind an original report."""
+
+    # The key is Report.case_id. A named deferred FK in 0020 lets the link
+    # precede the report in the same savepoint without changing Report itself.
+    case = models.OneToOneField(
+        Report,
+        to_field="case",
+        db_constraint=False,
+        primary_key=True,
+        on_delete=models.PROTECT,
+        related_name="gynecology_release",
+        editable=False,
+    )
+    screen = models.OneToOneField(
+        "cytology.GynecologyScreen", on_delete=models.PROTECT, related_name="+", editable=False
+    )
+    route = models.CharField(max_length=12, editable=False)
+    effective_interpretation = models.ForeignKey(
+        "catalog.GynecologyChoiceRevision",
+        on_delete=models.PROTECT,
+        related_name="+",
+        editable=False,
+    )
+    authority = models.ForeignKey(
+        "catalog.GynecologyAuthority",
+        on_delete=models.PROTECT,
+        related_name="+",
+        null=True,
+        editable=False,
+    )
+
+    class Meta:
+        default_permissions = ()
+
+
 class ReportVersionManager(models.Manager):
     """Default queries never load a version's content (patient information); read it with
     `with_content()` where reports.selectors has decided the reader may."""
