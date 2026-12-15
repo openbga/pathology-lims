@@ -23,7 +23,12 @@ from reports.tests.addenda import addendum
 from reports.tests.addenda import synthetic_pdf as synthetic_pdf
 from reports.tests.amendments import amendment
 from reports.tests.conftest import nothing_signed
-from reports.tests.gynecology_helpers import issue, issue_before_rescreen, supervise
+from reports.tests.gynecology_helpers import (
+    before_intraoperative,
+    issue,
+    issue_before_rescreen,
+    supervise,
+)
 from reports.tests.test_amendment_document import poppler
 from reports.tests.test_copy_notices import reader
 from reports.tests.test_database import insert_version
@@ -339,8 +344,9 @@ def test_existing_signed_bytes_survive_upgrade_and_old_links_stay_unreviewed(
     screen(screener, ready, *choices(supervisor))
     with restore_release():
         first, old_link = issue_before_rescreen(screener, ready)
-        second = addendum(signer, ready, first)
-        third = amendment(signer, ready, first, values=[("site:A", "Updated synthetic source")])
+        with before_intraoperative(ready):
+            second = addendum(signer, ready, first)
+            third = amendment(signer, ready, first, values=[("site:A", "Updated synthetic source")])
         baseline = archive(old_link, ReportVersion, ReportFile, SignOff)
     assert archive(*baseline) == baseline
     link = GynecologyRelease.objects.get()

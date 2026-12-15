@@ -41,7 +41,12 @@ from reports.tests.addenda import addendum
 from reports.tests.addenda import synthetic_pdf as synthetic_pdf
 from reports.tests.amendments import amendment, saved
 from reports.tests.conftest import part_ids, sign, signed_in
-from reports.tests.gynecology_helpers import issue, issue_before_rescreen, supervise
+from reports.tests.gynecology_helpers import (
+    before_intraoperative,
+    issue,
+    issue_before_rescreen,
+    supervise,
+)
 from reports.tests.test_addendum_database import raw_addendum
 from reports.tests.test_addendum_database import raw_document as added
 from reports.tests.test_amendment_database import raw_document, raw_issue
@@ -613,9 +618,10 @@ def test_an_earlier_case_of_the_same_type_keeps_its_ordinary_amendment_through_u
         assert ("reports", "0020_gynecology_release") not in applied()
         gross_all(assistant, legacy)
         take_case(actor=signer, case_id=legacy.pk, seen=None)
-        save_diagnosis(actor=signer, case_id=legacy.pk, parts=part_ids(legacy), text="Example.")
-        first = sign(signer, legacy)
-        second = amendment(signer, legacy, first, values=[("diagnosis:A", "Revised example.")])
+        with before_intraoperative(legacy):
+            save_diagnosis(actor=signer, case_id=legacy.pk, parts=part_ids(legacy), text="Example.")
+            first = sign(signer, legacy)
+            second = amendment(signer, legacy, first, values=[("diagnosis:A", "Revised example.")])
         records = archive(ReportVersion, ReportFile, AmendmentRevision, SignOff)
         migrate(("reports", MIGRATION))
         assert archive(*records) == records
@@ -648,14 +654,16 @@ def test_upgrade_preserves_signed_shared_fields_and_guards_later_drafts(
         with connection.cursor() as cursor:
             cursor.execute("SELECT to_regprocedure(%s)", [f"{predicate}(bigint)"])
             assert cursor.fetchone() == (None,)
-        second = amendment(signer, examined, direct)
+        with before_intraoperative(examined):
+            second = amendment(signer, examined, direct)
         ordinary = AmendmentRevision.objects.order_by("-revision").first()
         records = archive(*original, AmendmentRevision)
         migrate(key)
         assert archive(*records) == records
-        findings = saved(
-            supervise(signer), examined, second, values=list(both(replacements).items())
-        )
+        with before_intraoperative(examined):
+            findings = saved(
+                supervise(signer), examined, second, values=list(both(replacements).items())
+            )
         with connection.cursor() as cursor:
             cursor.execute(
                 "SELECT reports_amendment_has_gynecology_findings(%s), "

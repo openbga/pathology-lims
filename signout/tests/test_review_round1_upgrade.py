@@ -49,6 +49,7 @@ from further_work.status import FURTHER_WORK
 from histology import status as histology_status
 from histology.microtomy import Cut, cut_slides
 from histology.models import Block, Grossing, Slide
+from intraoperative.models import Entry
 from patients.models import Patient
 from patients.services import create_patient
 from referrals import guards
@@ -127,6 +128,7 @@ def historical_case_stages(*excluded, draft_case=None):
     assert Consultation._meta.db_table not in tables or not Consultation.objects.exists()
     if draft_case is not None:
         assert Consultation._meta.db_table not in tables
+        assert Entry._meta.db_table not in tables
         assert Case.objects.filter(pk=draft_case.pk, number=draft_case.number).exists()
 
     def historical_draft_route(case_id):
@@ -141,6 +143,7 @@ def historical_case_stages(*excluded, draft_case=None):
     current = case_status.STAGES
     has_workflow = report_cytology.has_workflow
     consultation_marked = reporting.marked
+    entries = Entry.objects
     gyn_hooks = (gynecology.workflow, gynecology.is_gynecologic)
     material_hooks = (material.workflow, material.in_histology, material.material_complete)
     for code in excluded:
@@ -161,6 +164,10 @@ def historical_case_stages(*excluded, draft_case=None):
         nullcontext()
         if ReturnLine._meta.db_table in tables
         else patch.object(ReturnLine, "objects", ReturnLine.objects.none()),
+        # Current case type changes and draft saves check for consultation entries.
+        nullcontext()
+        if Entry._meta.db_table in tables
+        else patch.object(Entry, "objects", entries.none()),
         patch.object(gynecology, "workflow", no_route),
         patch.object(gynecology, "is_gynecologic", return_value=False),
         # Draft saves also check the route directly. Keep that lookup when its table exists.
@@ -176,6 +183,7 @@ def historical_case_stages(*excluded, draft_case=None):
     assert case_status.STAGES is current
     assert report_cytology.has_workflow is has_workflow
     assert reporting.marked is consultation_marked
+    assert Entry.objects is entries
     assert (gynecology.workflow, gynecology.is_gynecologic) == gyn_hooks
     assert (material.workflow, material.in_histology, material.material_complete) == material_hooks
 
@@ -382,6 +390,7 @@ def test_upgrading_a_previous_demonstration_keeps_its_cases_and_seed_seal(monkey
         assert Order._meta.db_table not in connection.introspection.table_names()
         assert DispatchLine._meta.db_table not in connection.introspection.table_names()
         assert GynecologyHistory._meta.db_table not in connection.introspection.table_names()
+        assert Entry._meta.db_table not in connection.introspection.table_names()
         with (
             historical_case_stages(FURTHER_WORK),
             earlier_block_columns(),
@@ -417,6 +426,7 @@ def test_upgrading_a_previous_demonstration_keeps_its_cases_and_seed_seal(monkey
         migrate_to(LATEST)
         assert CopyRecipient._meta.db_table in connection.introspection.table_names()
         assert Order._meta.db_table in connection.introspection.table_names()
+        assert Entry._meta.db_table in connection.introspection.table_names()
         assert corrections.CASE_LEFT_HOOKS is current_hooks
         assert current_hooks.count(delivery.end_for_case) == 1
         assert current_hooks.count(emergency.end_for_case) == 1
@@ -431,6 +441,7 @@ def test_upgrading_a_previous_demonstration_keeps_its_cases_and_seed_seal(monkey
         assert with_status(Case.objects.all()).get(pk=case.pk).status == "in_histology"
         assert record_snapshot() == before
         assert not Block.objects.filter(received=True).exists()
+        assert not Entry.objects.exists()
         assert not Consultation.objects.exists()
         assert not GynecologyWorkflow.objects.exists() and not GynecologyHistory.objects.exists()
         assert not Assignment.objects.exists()
@@ -438,6 +449,7 @@ def test_upgrading_a_previous_demonstration_keeps_its_cases_and_seed_seal(monkey
         assert unassigned_cases(User.objects.get(username="demo_pathologist")).count() == 19
         command("seed_demo")
         seed_layout(further_work=False, screening=False)
+        assert not Entry.objects.exists()
         assert not Consultation.objects.exists()
         assert demo_case(6).case_type.code == "GYN"
         assert not GynecologyAuthority.objects.exists() and not GynecologyChoice.objects.exists()

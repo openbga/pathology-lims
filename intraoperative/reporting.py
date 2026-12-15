@@ -45,9 +45,9 @@ def marked(case_id):
     return Entry.objects.filter(case_id=case_id).exists()
 
 
-def has_history():
+def has_history(field="pk"):
     """Include voids in every case reading used to prepare a review."""
-    return Exists(Entry.objects.filter(case_id=OuterRef("pk")))
+    return Exists(Entry.objects.filter(case_id=OuterRef(field)))
 
 
 def evidence(case_id):

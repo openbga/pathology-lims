@@ -19,7 +19,7 @@ from referrals.tests.test_dispatch import outside as outside
 from referrals.tests.test_dispatch import scanning, sending
 from requisitions.tests.conftest import reason as reason
 from requisitions.tests.helpers import decided, raised
-from signout.diagnosis import save_diagnosis
+from signout.diagnosis import review_evidence, save_diagnosis
 
 pytestmark = pytest.mark.django_db
 
@@ -244,7 +244,13 @@ def test_rejected_part_requires_disposition_review_and_keeps_its_report(
     with pytest.raises(ValidationError):
         receipt(accessioner, assigned, parts[0])
     decision = decided(accessioner, blocked, "reject", reviewed_material=True)
-    save_diagnosis(actor=signer, case_id=assigned.pk, parts=[parts[1].pk], text="Example B")
+    save_diagnosis(
+        actor=signer,
+        case_id=assigned.pk,
+        parts=[parts[1].pk],
+        text="Example B",
+        expected_review=review_evidence(signer, assigned.pk),
+    )
     shown = selectors.review(signer, assigned.pk, "correlate", saved.entry_id)
     assert shown.diagnosis is None and shown.entry["rejected"]
     assert shown.entry["disposition"] == decision.disposition

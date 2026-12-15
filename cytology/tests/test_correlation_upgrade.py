@@ -122,6 +122,7 @@ def test_pre_workflow_original_is_never_classified_by_the_case_type_alone(
     from cytology.correlation_selectors import correlation_rows
     from histology.tests.helpers import accession_case
     from reports.tests.conftest import part_ids, sign
+    from reports.tests.gynecology_helpers import before_intraoperative
     from signout.diagnosis import save_diagnosis
     from signout.services import take_case
     from signout.tests.conftest import gross_all
@@ -137,8 +138,11 @@ def test_pre_workflow_original_is_never_classified_by_the_case_type_alone(
         migrate(("reports", "0019_gynecology_gates"), ("consultations", "0004_returns"))
         gross_all(supervisor, earlier)
         take_case(actor=signer, case_id=earlier.pk, seen=None)
-        save_diagnosis(actor=signer, case_id=earlier.pk, parts=part_ids(earlier), text="Example.")
-        sign(signer, earlier)
+        with before_intraoperative(earlier):
+            save_diagnosis(
+                actor=signer, case_id=earlier.pk, parts=part_ids(earlier), text="Example."
+            )
+            sign(signer, earlier)
         original = archive(ReportVersion, ReportFile)
     assert archive(*original) == original
     current = correlation_cases.flagged()

@@ -36,7 +36,7 @@ from intraoperative.tests.test_domain import REASON, ready
 from intraoperative.tests.test_material import corrected, voided
 from requisitions.tests.conftest import reason as reason
 from requisitions.tests.helpers import decided, raised
-from signout.diagnosis import save_diagnosis
+from signout.diagnosis import review_evidence, save_diagnosis
 from signout.services import assign_case
 from signout.tests.diagnosis_helpers import change
 
@@ -66,10 +66,22 @@ def test_grouped_revision_and_each_return_to_the_same_state_need_review(
     assert a.diagnosis_revision == b.diagnosis_revision and ready(assigned, signer)
     stale = selectors.review(signer, assigned.pk, "correlate", first.entry_id).seen
     edited = change(
-        signer, draft, ids, text=draft.text, microscopic=draft.microscopic, comment="Edit."
+        signer,
+        draft,
+        ids,
+        text=draft.text,
+        microscopic=draft.microscopic,
+        comment="Edit.",
+        expected_review=review_evidence(signer, assigned.pk, draft.pk),
     )
     change(
-        signer, edited, ids, text=draft.text, microscopic=draft.microscopic, comment=draft.comment
+        signer,
+        edited,
+        ids,
+        text=draft.text,
+        microscopic=draft.microscopic,
+        comment=draft.comment,
+        expected_review=review_evidence(signer, assigned.pk, edited.pk),
     )
     assert not ready(assigned, signer)
     with pytest.raises(ValidationError, match="changed"):
