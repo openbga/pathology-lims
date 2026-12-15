@@ -44,7 +44,7 @@ def assert_only_intake_custody(case):
         ReceiptLine.objects.filter(consultation_id=case.pk).values_list("placement_id", flat=True)
     )
     assert len(initial) == 2
-    events = CustodyEvent.objects.filter(case=case).values_list("pk", "action", "previous_id")
+    events = CustodyEvent.objects.filter(case_id=case.pk).values_list("pk", "action", "previous_id")
     assert set(events) == {(pk, Action.PLACED, None) for pk in initial}
 
 
@@ -134,13 +134,13 @@ def test_seed_does_not_backfill_a_sealed_installation(demo_passwords, monkeypatc
     assert not Dispatch.objects.exists()
     assert Consultation.objects.filter(pk=case.pk).exists() is not unmarked
     if unmarked:
-        assert not CustodyEvent.objects.filter(case=case).exists()
+        assert not CustodyEvent.objects.filter(case_id=case.pk).exists()
 
     call_command("seed_demo", verbosity=0)
     assert not Dispatch.objects.exists()
     assert Consultation.objects.filter(pk=case.pk).exists() is not unmarked
     if unmarked:
-        assert not CustodyEvent.objects.filter(case=case).exists()
+        assert not CustodyEvent.objects.filter(case_id=case.pk).exists()
     else:
         assert_only_intake_custody(case)
 
