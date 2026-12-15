@@ -97,6 +97,7 @@ DECLARE
     subject bigint;
     document jsonb := NEW.content::jsonb;
     original json := NEW.content::json;
+    copied json := coalesce(original #> '{addition,original}', original #> '{amendment,preserved}');
     party jsonb;
     section jsonb := document -> 'consultation';
 BEGIN
@@ -118,6 +119,8 @@ BEGIN
     -- jsonb equality alone accepts a fractional or exponential spelling of an integer.
     IF (original #> '{signature,signer,id}')::text IS DISTINCT FROM NEW.signed_by_id::text
        OR (original #> '{version,sequence}')::text IS DISTINCT FROM NEW.sequence::text
+       OR (copied #> '{version,sequence}')::text !~ '^[1-9][0-9]*$'
+       OR (copied #> '{signature,signer,id}')::text !~ '^(0|-?[1-9][0-9]*)$'
        OR (original #> '{consultation,source_revision}')::text ~ '^[1-9][0-9]*$' IS NOT TRUE
        OR EXISTS (
            SELECT FROM json_array_elements(original #> '{consultation,parts}') p,

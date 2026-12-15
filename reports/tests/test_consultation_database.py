@@ -14,6 +14,7 @@ from consultations.tests.test_corrections import REASON, receipt_details
 from histology.checking import handoffs, send_back
 from reports import selectors
 from reports.models import AmendmentRevision, ReportVersion
+from reports.tests.addenda import addendum
 from reports.tests.addenda import synthetic_pdf as synthetic_pdf
 from reports.tests.amendments import saved
 from reports.tests.conftest import nothing_signed, sign
@@ -165,3 +166,28 @@ def test_ordinary_cases_never_acquire_a_consultation_section(drafted, ready, sig
     with pytest.raises(IntegrityError), transaction.atomic():
         insert_version(drafted, signer, at=at, document=body)
     assert nothing_signed()
+
+
+@pytest.mark.parametrize("kind", ["addendum", "amendment"])
+def test_copied_signature_and_version_keep_the_exact_integer_tokens(
+    ready, signer, viewer_signer, kind
+):
+    original = sign(signer, ready)
+    if kind == "addendum":
+        target = ReportVersion.objects.with_content().get(pk=original.pk)
+        body = added(target, viewer_signer)
+        copied = ("addition", "original")
+        write = raw_addendum
+    else:
+        later = addendum(signer, ready, original)
+        target = saved(viewer_signer, ready, later, values=[("diagnosis:A", REVISED)])
+        body = replaced(target, viewer_signer, target.saved_at)
+        copied = ("amendment", "preserved")
+        write = raw_issue
+    held = body[copied[0]][copied[1]]
+    for path, value in [
+        ((*copied, "signature", "signer", "id"), float(held["signature"]["signer"]["id"])),
+        ((*copied, "version", "sequence"), float(held["version"]["sequence"])),
+    ]:
+        with pytest.raises(IntegrityError), transaction.atomic():
+            write(target, viewer_signer, document=changed(body, path, value))

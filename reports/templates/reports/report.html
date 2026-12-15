@@ -101,7 +101,7 @@ table.facts { table-layout: fixed; }
 .report-markers .vr-fact-wide dd { display: block; }
 {% endif %}{% if consultation %}.report-consultation dl { margin: 0; }
 .report-consultation dt { display: inline; font-weight: 600; margin-right: 2mm; }
-.report-consultation dd { display: inline; margin: 0; white-space: pre-wrap; }
+.report-consultation dd { display: inline; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .report-consultation .vr-fact-wide { break-inside: avoid; }
 {% endif %}{% if cytology or gynecology %}.report-cytology dl { margin: 0 0 1mm; }
 .report-cytology dt { display: inline; font-weight: 600; margin-right: 2mm; }
@@ -154,8 +154,7 @@ table.facts { table-layout: fixed; }
   <tr><th scope="row">Received</th><td>{{ received }}</td></tr>
 </table>
 
-{% if consultation %}{% include "reports/_consultation.html" with consultation=consultation only %}{% endif %}
-{% if amendment %}<section aria-labelledby="amendment-heading">
+{% if consultation %}{% include "reports/_consultation.html" with consultation=consultation only %}{% endif %}{% if amendment %}<section aria-labelledby="amendment-heading">
   <h2 id="amendment-heading">Replaces {{ amendment.target }}</h2>
   <p><span class="label">Source report</span> {{ amendment.source }}</p>
   <h3>Category</h3>

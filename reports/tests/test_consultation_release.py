@@ -9,10 +9,10 @@ from consultations.services import correct_source
 from consultations.tests.arrivals import MARKING, REFERENCE
 from consultations.tests.test_corrections import source_details
 from consultations.tests.test_intake import commit_checks
-from core import signoffs
+from core import pdf, signoffs
 from core.models import AccessKind, AccessRecord, AuditEvent, SignOff
 from jobs.models import Notice
-from reports import content, seen, selectors, services
+from reports import content, render, seen, selectors, services
 from reports.tests.addenda import addendum
 from reports.tests.addenda import synthetic_pdf as synthetic_pdf
 from reports.tests.amendments import amendment
@@ -20,6 +20,7 @@ from reports.tests.conftest import sign
 from reports.tests.consultations import *  # noqa: F403 - the consultation fixtures
 from reports.tests.consultations import LOCAL, REVISED
 from reports.tests.test_amendment_document import poppler
+from reports.tests.test_render import _boxes
 from signout.models import Diagnosis
 
 pytestmark = pytest.mark.django_db
@@ -181,3 +182,29 @@ def test_review_distinguishes_private_evidence_and_checks_every_read(
             "Gross description",
         ):
             assert private not in displayed
+
+
+def test_a_long_outside_number_fits_every_signed_issue(
+    ready, signer, viewer_signer, accessioner, renderer, django_assert_num_queries
+):
+    reference = "W" * 60
+    correct_source(**(source_details(accessioner, ready) | {"reference": reference}))
+    first = sign(signer, ready)
+    original = selectors.version_pdf(viewer_signer, first.number)[1]
+    added = addendum(viewer_signer, ready, first)
+    corrected = amendment(viewer_signer, ready, added, values=[("diagnosis:A", REVISED)])
+    for version in (first, added, corrected):
+        body = selectors.version_content(viewer_signer, version.number)
+        with django_assert_num_queries(0):
+            html = render.render_html(body)
+        for page in pdf.layout(html).pages:
+            width = page._page_box.margin_width()
+            for box in _boxes(page._page_box, []):
+                assert box.position_x + box.margin_width() <= width + 0.5, type(box).__name__
+        stored = selectors.version_pdf(viewer_signer, version.number)[1]
+        if version == first:
+            assert stored == original
+        text = poppler(stored, "-layout").decode()
+        assert "".join(text.split()).count(reference) == 1
+        assert "Another outside example." not in text and MARKING.strip() not in text
+        assert (REVISED if version == corrected else LOCAL) in text
