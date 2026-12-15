@@ -1,22 +1,31 @@
 """The return pages show, review and revise exactly one consultation's physical receipts."""
 
+from dataclasses import replace
 from datetime import timedelta
+from re import findall, fullmatch
 from unittest.mock import patch
 
 import pytest
+from django.core import signing
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
+from access_review.tests.conftest import reader as reader
+from access_review.tests.conftest import review_grant as review_grant
 from cases.days import laboratory_date
 from cases.models import Case
 from cases.services import accession_case
-from consultations import return_selectors, return_views, returns
-from consultations.models import ReturnBatch, ReturnRevision
+from cases.tests.issued import move_case
+from consultations import return_evidence, return_selectors, return_views, returns
+from consultations.models import ReturnAction, ReturnBatch, ReturnRevision
 from core.models import AccessKind, AccessRecord, AuditEvent
 from custody.models import Action, CustodyEvent
 from custody.tests.helpers import edit
+from emergency.tests.test_case_moves_and_cancellations import other_patient as other_patient
+from patients.services import update_patient
 from reports.tests.addenda import synthetic_pdf as synthetic_pdf
 from reports.tests.conftest import fresh_limits as fresh_limits
 from reports.tests.conftest import lab as lab
@@ -83,6 +92,241 @@ def assert_access(page, case, actor, kind=AccessKind.RECORD):
         object_id=str(case.pk),
         object_type="cases.case",
     ).exists()
+
+
+def assert_opaque_claim(token, actor, action, case, *, batch=None, handler=None):
+    scope, submission, reading, handler_id = signing.loads(token, salt=return_evidence.SALT)
+    assert scope == [actor.pk, action, case.pk, batch]
+    assert fullmatch(r"[0-9a-f]{32}", submission)
+    assert fullmatch(r"[0-9a-f]{64}", reading)
+    assert handler_id == handler
+    return reading
+
+
+def test_patient_revision_invalidates_opaque_return_evidence(
+    client, mixed, outside, supervisor, billing, patient
+):
+    cancel(supervisor, mixed)
+    mixed = Case.objects.get(pk=mixed.pk)
+    client.force_login(supervisor)
+    before = return_selectors.options(supervisor, mixed.pk)
+    selection = choose(client, mixed, outside)
+    payload = reviewed(client, mixed, selection)
+    confirmation = client.post(url("review", mixed), {**payload, "confirmed": ""})
+    assert confirmation.context["reviewed"]
+    assert b"Selected received items" in confirmation.content
+    assert_private(confirmation, mixed)
+    assert_access(confirmation, mixed, supervisor)
+    original = submit(supervisor, mixed, outside)
+
+    changed_name = "Zzreturnpatientcorrection"
+    updated = update_patient(
+        actor=supervisor,
+        patient_id=patient.pk,
+        expected_revision=patient.revision,
+        reason="Correct synthetic patient spelling.",
+        family_name=changed_name,
+    )
+    assert updated.revision != patient.revision
+    assert Case.objects.get(pk=mixed.pk).revision == mixed.revision
+    after = return_selectors.options(supervisor, mixed.pk)
+    assert before == replace(after, token=before.token)
+    assert assert_opaque_claim(before.token, supervisor, "select", mixed) != assert_opaque_claim(
+        after.token, supervisor, "select", mixed
+    )
+    with pytest.raises(ValidationError) as refused:
+        returns.record(**original)
+    assert refused.value.code == "changed"
+    stale_selection = client.post(url("review", mixed), selection)
+    stale_review = client.post(url("review", mixed), payload)
+    for response in (stale_selection, stale_review):
+        assert response.status_code == 200
+        assert response.context["blocked"] == return_evidence.CHANGED
+        assert_private(response, mixed)
+        assert_access(response, mixed, supervisor)
+        assert changed_name.encode() not in response.content
+    assert not stale_review.context["reviewed"]
+    assert stale_review.context["form"]["carrier"].value() == payload["carrier"]
+    assert not ReturnRevision.objects.exists()
+    assert not CustodyEvent.objects.filter(action=Action.SENT).exists()
+    assert not AuditEvent.objects.filter(action="consultation.returned").exists()
+
+    fresh = submit(supervisor, mixed, outside)
+    assert assert_opaque_claim(
+        original["token"], supervisor, ReturnAction.RETURNED, mixed
+    ) != assert_opaque_claim(fresh["token"], supervisor, ReturnAction.RETURNED, mixed)
+    with CaptureQueriesContext(connection) as refused_queries, pytest.raises(PermissionDenied):
+        returns.record(**(fresh | {"actor": billing}))
+    assert not any('"patients_patient"' in query["sql"] for query in refused_queries)
+    with CaptureQueriesContext(connection) as queries:
+        saved = returns.record(**fresh)
+    [lock] = [query["sql"] for query in queries if 'FROM "patients_patient"' in query["sql"]]
+    assert lock.startswith('SELECT "id" FROM "patients_patient" WHERE "id" = ANY(')
+    assert lock.endswith('ORDER BY "id" FOR SHARE')
+    assert findall(r"\b\d+\b", lock) == [str(patient.pk)]
+    assert set(findall(r'"patients_patient"\."([^"]+)"', " ".join(q["sql"] for q in queries))) == {
+        "id",
+        "revision",
+    }
+    assert saved.revisions.get().patient_id == patient.pk
+
+    [recorded] = return_selectors.options(supervisor, mixed.pk).batches
+    before_change = {
+        "correct": {
+            "token": recorded.correct_token,
+            "returned_on": recorded.current.returned_on.isoformat(),
+            "carrier": "Example revised courier",
+            "reason": "Correct the synthetic carrier entry.",
+        },
+        "void": {"token": recorded.void_token, "reason": "Example mistaken entry."},
+    }
+    update_patient(
+        actor=supervisor,
+        patient_id=patient.pk,
+        expected_revision=updated.revision,
+        reason="Correct synthetic given name.",
+        given_names="Qqreturnpatientcorrection",
+    )
+    assert returns.record(**fresh).pk == saved.pk
+    [current] = return_selectors.options(supervisor, mixed.pk).batches
+    assert recorded == replace(
+        current, correct_token=recorded.correct_token, void_token=recorded.void_token
+    )
+    for route, action, token, handler in (
+        ("correct", ReturnAction.CORRECTED, current.correct_token, None),
+        ("void", ReturnAction.VOIDED, current.void_token, supervisor.pk),
+    ):
+        old = before_change[route]
+        assert assert_opaque_claim(
+            old["token"], supervisor, action, mixed, batch=saved.pk, handler=handler
+        ) != assert_opaque_claim(token, supervisor, action, mixed, batch=saved.pk, handler=handler)
+        blocked = client.post(url(route, mixed, saved), old)
+        assert blocked.status_code == 200
+        assert blocked.context["blocked"] == return_evidence.CHANGED
+        assert blocked.context["batch"].current == current.current
+        assert_private(blocked, mixed)
+        assert_access(blocked, mixed, supervisor)
+    assert saved.revisions.count() == 1
+    assert not AuditEvent.objects.filter(
+        action__in=("consultation.return_corrected", "consultation.return_voided")
+    ).exists()
+    history = client.get(url("inventory", mixed))
+    assert fresh["carrier"].encode() in history.content
+    assert_private(history, mixed)
+    assert_access(history, mixed, supervisor, AccessKind.HISTORY)
+    shown = str((before, after, current, history.context["page"], confirmation.context["reviewed"]))
+    for value in (
+        patient.family_name,
+        patient.given_names,
+        patient.birth_date.isoformat(),
+        changed_name,
+        "Qqreturnpatientcorrection",
+        "patient__revision",
+        "patient_revision",
+    ):
+        assert value not in shown and value.encode() not in confirmation.content + history.content
+    commit_checks()
+
+
+def test_signed_patient_move_rebinds_return_review_and_preserves_activity(
+    client, mixed, outside, supervisor, reason, patient, other_patient, reader, make_user, clinic
+):
+    mixed = Case.objects.get(pk=mixed.pk)
+    first = mixed.parts.get(sequence=1)
+    decided(supervisor, raised(supervisor, mixed, reason, first), "reject", reviewed_material=True)
+    original = submit(supervisor, mixed, outside)
+    batch = returns.record(**original)
+    client.force_login(supervisor)
+    before = client.get(url("inventory", mixed))
+    assert_access(before, mixed, supervisor, AccessKind.HISTORY)
+    assert b"Recorded return 1" in before.content
+    correction = url("correct", mixed, batch)
+    form = client.get(correction).context["form"]
+    payload = {
+        "token": form["token"].value(),
+        "returned_on": original["returned_on"].isoformat(),
+        "carrier": "Example recorded carrier correction",
+        "reason": "Replace the invented shipment entry wording.",
+    }
+
+    move_case(
+        actor=supervisor,
+        case_id=mixed.pk,
+        to_patient=other_patient.pk,
+        reason="Correct the synthetic patient match.",
+    )
+    mixed.refresh_from_db()
+    assert mixed.patient_id == other_patient.pk
+    with pytest.raises(ValidationError) as refused:
+        returns.record(**original)
+    assert refused.value.code == "changed"
+    stale = client.post(correction, payload)
+    assert stale.context["blocked"] == return_evidence.CHANGED
+    assert stale.context["form"]["carrier"].value() == payload["carrier"]
+    assert_access(stale, mixed, supervisor)
+    assert batch.revisions.count() == 1
+    current = client.get(correction)
+    assert payload["token"] != current.context["form"]["token"].value()
+    payload["token"] = current.context["form"]["token"].value()
+    assert (
+        b"Correct return details" in current.content
+        and original["carrier"].encode() in current.content
+    )
+    assert client.post(correction, payload).status_code == 302
+    after = client.get(url("inventory", mixed))
+    assert_access(after, mixed, supervisor, AccessKind.HISTORY)
+    assert (
+        payload["carrier"].encode() in after.content
+        and original["carrier"].encode() in after.content
+    )
+    assert list(batch.revisions.order_by("sequence").values_list("patient_id", flat=True)) == [
+        patient.pk,
+        other_patient.pk,
+    ]
+    commit_checks()
+
+    client.force_login(reader)
+    activity = []
+    for subject, action in ((patient, "Recorded"), (other_patient, "Corrected")):
+        response = client.get(reverse("access_review:patient", args=[subject.pk]))
+        activity.append(response)
+        assert response.status_code == 200 and "no-store" in response.headers["Cache-Control"]
+        [row] = [
+            row
+            for row in response.context["facts"]["rows"]
+            if row["type"] == "consultations.returnrevision"
+        ]
+        assert row["case_id"] == mixed.pk
+        assert row["patient"] == {
+            "pk": subject.pk,
+            "number": subject.number,
+            "is_demonstration": subject.is_demonstration,
+        }
+        assert row["action"] == f"{action} consultation return"
+        assert row["action"].encode() in response.content
+        for value in (original["carrier"], payload["carrier"], payload["reason"], payload["token"]):
+            assert value not in str(row) and value.encode() not in response.content
+    for response in (before, stale, current, after, *activity):
+        assert_private(response, mixed)
+        for person in (patient, other_patient):
+            for value in (person.family_name, person.given_names, person.birth_date.isoformat()):
+                assert value.encode() not in response.content
+
+    for organization in (mixed.client, clinic):
+        client.force_login(make_user(f"return-client-{organization.pk}", client=organization))
+        for response in (
+            client.get(url("inventory", mixed)),
+            client.get(url("select", mixed)),
+            client.get(url("review", mixed)),
+            client.get(correction),
+            client.get(url("void", mixed, batch)),
+            client.get(reverse("access_review:patient", args=[other_patient.pk])),
+        ):
+            assert response.status_code == 403 and "no-store" in response.headers["Cache-Control"]
+            assert mixed.number.encode() not in response.content
+            assert not AccessRecord.objects.filter(
+                request_ref=response.headers["X-Request-ID"]
+            ).exists()
 
 
 def test_database_date_refusal_keeps_the_reviewed_return(rf, mixed, outside, supervisor):
