@@ -104,7 +104,7 @@ def _describe(row, people, patients, emergencies):
     elif source == "read":
         action = AccessKind(kind).label
     else:
-        action = kind.replace("_", " ").replace(".", " ").capitalize()
+        action = row["rescreen_activity"] or kind.replace("_", " ").replace(".", " ").capitalize()
     person = emergency["username"] if emergency else (account.username if account else "")
     capacity = row["capacity"]
     if not capacity and account:

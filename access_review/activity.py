@@ -108,7 +108,9 @@ WITH entries AS (
         WHEN (NOT starts_with(operation, 'referrals.') OR starts_with(object_type, 'referrals.'))
          AND (NOT starts_with(operation, 'cytology.')
               OR object_type IN ('cytology.partrecord', 'cytology.screening',
-                                 'cytology.gynecologyhistory', 'cytology.gynecologyscreen'))
+                                 'cytology.gynecologyhistory', 'cytology.gynecologyscreen',
+                                 'cytology.rescreenmark', 'cytology.rescreenresult',
+                                 'cytology.rescreendecision'))
         THEN {_id("object_id")} END AS target
     FROM entries
     WHERE (%(person)s::bigint IS NULL OR person_id = %(person)s)
@@ -309,6 +311,42 @@ CYTOLOGY = """
     ) cytology ON TRUE
 """
 
+# Rescreening rows keep the exact audit key, including after a logical restore.
+# Resolve only the three case records. Draws and enrollments have no patient link here.
+RESCREENING = """
+    LEFT JOIN LATERAL (
+        SELECT p.case_id, p.patient_id, p.activity
+        FROM (
+            SELECT m.case_id, m.patient_id, m.recorded_by_id, m.audit_event_id,
+                   'Recorded rescreen mark' AS activity, 1 AS number, NULL::bigint AS previous_id
+            FROM cytology_rescreenmark m
+            WHERE s.object_type = 'cytology.rescreenmark' AND m.id = s.target
+            UNION ALL
+            SELECT r.case_id, r.patient_id, r.recorded_by_id, r.audit_event_id,
+                   CASE r.action WHEN 'rescreen' THEN 'Recorded rescreen result'
+                                 WHEN 'correct' THEN 'Corrected rescreen result'
+                                 WHEN 'void' THEN 'Voided rescreen result' END,
+                   r.number, r.previous_id
+            FROM cytology_rescreenresult r
+            WHERE s.object_type = 'cytology.rescreenresult' AND r.id = s.target
+            UNION ALL
+            SELECT d.case_id, d.patient_id, d.recorded_by_id, d.audit_event_id,
+                   CASE WHEN d.previous_id IS NULL THEN 'Recorded supervisory rescreen decision'
+                        ELSE 'Corrected supervisory rescreen decision' END,
+                   d.number, d.previous_id
+            FROM cytology_rescreendecision d
+            WHERE s.object_type = 'cytology.rescreendecision' AND d.id = s.target
+        ) p
+        JOIN core_auditevent a ON a.id = p.audit_event_id
+        WHERE s.source = 'change' AND s.operation = s.object_type
+          AND p.recorded_by_id = s.person_id AND a.id::text = s.entry_id
+          AND a.before = '{}'::jsonb AND a.reason = ''
+          AND a.after::text = jsonb_build_object(
+              'case', p.case_id, 'number', p.number, 'previous', p.previous_id
+          )::text
+    ) rescreen ON TRUE
+"""
+
 
 # Walk only a target's immutable relationships to its case. Follow each attachment through
 # its actual owner, a contact through its one subject and a label issue through its item.
@@ -350,11 +388,12 @@ LINKS = f"""
                 ELSE coalesce(transfer.merged_id, nullif(rel.prior_patient_id, rel.case_patient_id))
            END AS counterpart_id,
            rel.prior_id AS prior_case_id,
+           rescreen.activity AS rescreen_activity,
            coalesce(ordinary.recorded_patient,
                     CASE WHEN s.object_type = 'patients.patient' THEN s.target END,
                     u.patient_at_start_id, p.patient_id, rel.case_patient_id,
                     work_step.patient_id, work_order.patient_id, marker.patient_id,
-                    referral.patient_id, cytology.patient_id,
+                    referral.patient_id, cytology.patient_id, rescreen.patient_id,
                     CASE WHEN s.operation = 'patient_identifier.moved_by_merge'
                            THEN transfer.kept_id
                          WHEN s.operation = 'patient_identifier.retired_by_merge'
@@ -368,7 +407,7 @@ LINKS = f"""
                     CASE WHEN shipment.id IS NULL THEN custody.case_id END,
                     cassette.case_id, embedding.case_id, stain_slide.case_id,
                     CASE WHEN stain_result.id IS NOT NULL THEN s.result_case END,
-                    work_order.case_id, marker.case_id, cytology.case_id,
+                    work_order.case_id, marker.case_id, cytology.case_id, rescreen.case_id,
                     back.case_id, a.case_id, d.case_id, rel.case_id, r.case_id,
                     CASE WHEN f.owner_type = 'cases.case' THEN f.owner END) AS case_id
     FROM selected s
@@ -424,6 +463,7 @@ LINKS = f"""
       ON s.object_type = 'custody.custodyevent' AND custody.id = s.target
     {REFERRALS}
     {CYTOLOGY}
+    {RESCREENING}
     LEFT JOIN processing_attempt attempt
       ON s.object_type = 'processing.attempt' AND attempt.id = s.target
     LEFT JOIN processing_member member
