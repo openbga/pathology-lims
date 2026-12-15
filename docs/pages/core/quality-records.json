@@ -33,6 +33,7 @@
     {
       "title": "Identify an intraoperative consultation",
       "steps": [
+        "If you see [[List changed]], select [[Calculate again]] and open the count you want to review.",
         "Read the consultation number and part under [[Case]].",
         "Use [[Received]] and [[Reported]] to check when the consultation happened.",
         "Read [[Correlation]] for its signed outcome at calculation time."
@@ -173,9 +174,17 @@
     {
       "title": "Intraoperative consultation records",
       "paragraphs": [
-        "The receipt month and calculation instant stay with the selected count. A later signing or correction can appear in a new calculation. Changes in access or cancellation can remove records from this list."
+        "The list keeps the receipt month and calculation time of the selected count. A signature or correction dated after that time appears only in a new calculation. Changes in access or cancellation can remove records from this list."
       ],
       "items": [
+        {
+          "label": "List changed",
+          "description": "The consultations, their report times or their signed outcomes differ from the original calculation. A record may have finished saving while the count was being calculated. The check covers the whole list before search and paging, even if the total stays the same."
+        },
+        {
+          "label": "Calculate again",
+          "description": "Return to the same table in Quality indicators for fresh counts. Open the count again to review the records behind the new figure."
+        },
         {
           "label": "Case",
           "description": "The case number, consultation number and part identify a specific consultation. Repeat consultations on one part have separate numbers and rows."
@@ -244,6 +253,7 @@
     "requisitions/models.py",
     "core/demo.py",
     "templates/core/quality_records.html",
+    "templates/includes/notice.html",
     "templates/includes/page_meta.html",
     "templates/core/quality_unavailable.html",
     "core/forms.py",

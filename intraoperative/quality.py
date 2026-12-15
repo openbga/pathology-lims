@@ -1,7 +1,9 @@
 """Monthly counts and patient-free lists using the same effective consultations."""
 
+from dataclasses import dataclass
 from datetime import timedelta
 
+from django.contrib.postgres.aggregates import BitXor
 from django.db.models import (
     Case,
     CharField,
@@ -93,40 +95,79 @@ def _report_time(cutoff):
 
 
 def _receipts(scope, cutoff, period):
-    return Receipt.objects.filter(
-        period.during("received_at"),
-        _effective_at("", cutoff),
-        entry__case__in=scope.cases,
-        voided=False,
-    ).order_by()
-
-
-def _timing(rows, cutoff, minutes):
     return (
-        rows.annotate(reported_at=_report_time(cutoff))
-        .alias(elapsed=F("reported_at") - F("received_at"))
+        Receipt.objects.filter(
+            period.during("received_at"),
+            _effective_at("", cutoff),
+            entry__case__in=scope.cases,
+            voided=False,
+        )
+        .order_by()
         .annotate(
-            timing=Case(
-                When(elapsed__lte=timedelta(minutes=minutes), then=Value("within")),
-                When(reported_at__isnull=False, then=Value("after")),
-                default=Value("awaiting-report"),
-            )
+            reported_at=_report_time(cutoff),
+            outcome=_signed_fact(cutoff, "outcome", CharField()),
         )
     )
 
 
-def _grouped(rows, category):
-    return (
-        rows.values(category, month=TruncMonth(TruncDate("received_at", tzinfo=laboratory_zone())))
-        .annotate(total=Count("pk"))
-        .values_list("month", category, "total")
+def _timing(rows, minutes):
+    return rows.alias(elapsed=F("reported_at") - F("received_at")).annotate(
+        timing=Case(
+            When(elapsed__lte=timedelta(minutes=minutes), then=Value("within")),
+            When(reported_at__isnull=False, then=Value("after")),
+            default=Value("awaiting-report"),
+        )
     )
+
+
+@dataclass(frozen=True)
+class Tally:
+    total: int = 0
+    checksum: int = 0
+
+    def __add__(self, other):
+        return Tally(self.total + other.total, self.checksum ^ other.checksum)
+
+
+def _aggregates():
+    # Each receipt revision occurs once. XOR of fixed-size hashes is independent
+    # of row order and combines the disjoint timing groups without fetching rows.
+    # Epoch seconds keep the exact instant across database session time zones.
+    epoch = "EXTRACT(EPOCH FROM %(expressions)s)"
+    row_hash = Func(
+        "pk",
+        Func("received_at", template=epoch),
+        Func("reported_at", template=epoch),
+        "outcome",
+        template=(
+            "('x' || encode(sha256(convert_to(jsonb_build_array(%(expressions)s)::text, "
+            "'UTF8')), 'hex'))::bit(256)"
+        ),
+        output_field=CharField(),
+    )
+    return {"total": Count("pk"), "bits": BitXor(row_hash)}
+
+
+def tally(rows):
+    """Compare the entire authorized selection before the grid narrows it."""
+    result = rows.aggregate(**_aggregates())
+    return Tally(result["total"], int(result["bits"] or "0", 2))
+
+
+def _grouped(rows, category):
+    groups = (
+        rows.values(category, month=TruncMonth(TruncDate("received_at", tzinfo=laboratory_zone())))
+        .annotate(**_aggregates())
+        .values_list("month", category, "total", "bits")
+    )
+    for month, group, total, bits in groups:
+        yield month, group, Tally(total, int(bits, 2))
 
 
 def timing_counts(scope):
     cutoff = scope.months[0].end
-    totals = {month.first: dict.fromkeys(TIMING_COHORTS, 0) for month in scope.months}
-    rows = _timing(_receipts(scope, cutoff, scope), cutoff, scope.minutes)
+    totals = {month.first: dict.fromkeys(TIMING_COHORTS, Tally()) for month in scope.months}
+    rows = _timing(_receipts(scope, cutoff, scope), scope.minutes)
     for month, timing, count in _grouped(rows, "timing"):
         tally = totals[month]
         tally["all"] += count
@@ -139,10 +180,8 @@ def timing_counts(scope):
 
 def outcome_counts(scope):
     cutoff = scope.months[0].end
-    totals = {month.first: dict.fromkeys(OUTCOME_COHORTS, 0) for month in scope.months}
-    rows = _receipts(scope, cutoff, scope).annotate(
-        outcome=_signed_fact(cutoff, "outcome", CharField())
-    )
+    totals = {month.first: dict.fromkeys(OUTCOME_COHORTS, Tally()) for month in scope.months}
+    rows = _receipts(scope, cutoff, scope)
     for month, outcome, count in _grouped(rows, "outcome"):
         totals[month][outcome or "awaiting-correlation"] = count
     return list(totals.values())
@@ -151,14 +190,11 @@ def outcome_counts(scope):
 def records(scope, period, cutoff, cohort):
     rows = _receipts(scope, cutoff, period)
     if cohort in TIMING_COHORTS:
-        rows = _timing(rows, cutoff, scope.minutes)
+        rows = _timing(rows, scope.minutes)
         if cohort == "reported":
             rows = rows.exclude(timing="awaiting-report")
         elif cohort != "all":
             rows = rows.filter(timing=cohort)
-    else:
-        rows = rows.annotate(reported_at=_report_time(cutoff))
-    rows = rows.annotate(outcome=_signed_fact(cutoff, "outcome", CharField()))
     if cohort == "awaiting-correlation":
         rows = rows.filter(outcome__isnull=True)
     elif cohort in OUTCOME_COHORTS:

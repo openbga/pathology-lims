@@ -51,7 +51,7 @@
     "The laboratory chooses the case delay limit. Changing it, correcting a receipt or cancelling a case can change earlier figures.",
     "One case can have several deficiencies or amendments. Each counts in the month the issue was raised or the amendment was signed.",
     "A slide checked and rejected in one month counts once in that month's total. A later rejection counts in its own month.",
-    "The calculation uses recorded events only. A zero opens an empty list. With no records to divide by, the rate is [[Unavailable]].",
+    "The calculation uses recorded events only. Select a zero to check the list. With no records to divide by, the rate is [[Unavailable]].",
     "Intraoperative figures use the month of consultation receipt. Later signatures and corrections can change that month's next calculation."
   ],
   "sections": [
@@ -68,7 +68,7 @@
         },
         {
           "label": "Records included",
-          "description": "Only cases you may open count. Cancelling a case removes it from all months. Demonstration cases count only in the demonstration laboratory and are marked on the lists. Each visit checks access and the source records again. The laboratory sets its own objectives and interprets these figures."
+          "description": "Only cases you may open count. Cancelling a case removes it from all months. Demonstration cases count only in the demonstration laboratory and are marked on the lists. Each visit checks access and the source records again. If the consultations, report times or signed outcomes differ from the calculation, the intraoperative list shows List changed. Select Calculate again for fresh figures. The laboratory sets its own objectives and interprets these figures."
         },
         {
           "label": "Unavailable",
@@ -269,6 +269,7 @@
     "requisitions/models.py",
     "core/demo.py",
     "templates/core/quality_indicators.html",
+    "templates/core/quality_records.html",
     "templates/core/_quality_reason.html",
     "cases/seed.py",
     "signout/seed.py",
