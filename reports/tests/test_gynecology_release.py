@@ -77,7 +77,7 @@ def test_original_binds_real_selections_and_checked_slides(
 ):
     interpretation, adequacy = choices(supervisor, allow_release=route == "direct")
     primary = screen(screener, ready, interpretation, adequacy)
-    result = complete_review(make_user, ready)
+    review = complete_review(make_user, ready)
     decision = grant(supervisor, screener)
     if route == "confirmation":
         assign(ready, supervisor, supervise(signer))
@@ -118,7 +118,7 @@ def test_original_binds_real_selections_and_checked_slides(
     version = check_release(ready, author)
     link = version.report.gynecology_release
     assert link.case_id == ready.pk and link.screen_id == primary.pk
-    assert link.result == result and link.decision is None
+    assert link.result == review and link.decision is None
     assert link.route == route and link.authority_id == decision.pk
     assert link.effective_interpretation_id == interpretation.pk
     body = selectors.version_content(supervisor, result.number)
