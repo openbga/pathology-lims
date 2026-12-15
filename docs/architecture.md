@@ -1142,15 +1142,16 @@ selector. See [report delivery workflow](workflows.md#copy-to-clinicians-and-rep
 ## Scheduled jobs and the outbox
 
 `manage.py run_scheduled_jobs` runs every job in [the registry](../jobs/registry.py) once, in
-order, holding a PostgreSQL advisory lock so two runs never overlap. The registry holds
-`send_notices` (`jobs.outbox.deliver_due`) and `remove_kept_typing` (`accounts.kept.remove_expired`);
-jobs that record notices come before the one that sends them, and feature work adds its jobs and
-its notice topics there. Each job works in short transactions and locks each record it changes the
-way the services do, skipping a record another transaction holds until the next run, so people
-working are never kept waiting. A job that fails is logged with its error's class and frames, and
-the remaining jobs still run. The command exits with an error when any job failed. Each job's last
-run is kept in `JobState` for the Scheduled jobs page, which administrators read and which has no
-settings.
+order, holding a PostgreSQL advisory lock so two runs never overlap. The current order is
+`send_notices` (`jobs.outbox.deliver_due`), `remove_kept_typing` (`accounts.kept.remove_expired`)
+and `draw_rescreens` (`cytology.rescreen.draw_due`). The draw job closes a pending group when it
+has waited one elapsed hour. Jobs that record notices come before the one that sends them, and
+feature work adds its jobs and notice topics in the registry. Each job works in short transactions
+and locks each record it changes the way the services do. It skips a record another transaction
+holds until the next run, so people working are never kept waiting. A job that fails is logged
+with its error's class and frames. The remaining jobs still run. The command exits with an error
+when any job failed. Each job's last run is kept in `JobState` for the Scheduled jobs page, which
+administrators read and which has no settings.
 
 A job that changes a record acts as a dedicated "Scheduled jobs" account
 ([jobs/actor.py](../jobs/actor.py)), created on first use, inactive, with no usable password, role or

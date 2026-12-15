@@ -355,7 +355,7 @@ def draw_due(now=None):
 def _entries(model, case_id):
     related = ["interpretation", "primary__interpretation"]
     if model is RescreenDecision:
-        related.append("result")
+        related.extend(("result", "previous"))
     return tuple(model.objects.filter(case_id=case_id).select_related(*related).order_by("-number"))
 
 
