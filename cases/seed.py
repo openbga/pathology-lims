@@ -46,6 +46,11 @@ class DemoCase:
 
 DEMO_NONGYN_CASE = "DEMO-REQ-018"
 DEMO_NONGYN_SOURCE = "Pleural fluid, left"
+DEMO_OUTSIDE_MIXED = "DEMO-REQ-007"
+DEMO_OUTSIDE_WORDING = {
+    DEMO_OUTSIDE_MIXED: "Synthetic outside wording for the soft-tissue example.",
+    "DEMO-REQ-020": "Synthetic outside wording for the skin and lymph node example.",
+}
 
 # The original twenty cases cover the five active client organizations, five active case types,
 # four priorities, eight procedures, five fixatives and four arrival methods. The first three keep
@@ -398,6 +403,8 @@ def seed_setup(ctx):
 
 
 def seed_records(ctx):
+    from .models import Case
+
     actor = User.objects.filter(username="demo_client_services", is_active=True).first()
     if actor is None:
         return
@@ -415,8 +422,15 @@ def seed_records(ctx):
     affiliations = {}
     examples = {demo_key(index): spec for index, spec in enumerate(DEMO_CASES, start=1)}
     examples.update({key: DEMO_SCREENING_CASES[key] for key in ctx.created.get("gynecology", {})})
+    submissions = {key: demo_submission(key) for key in examples}
+    existing = set(
+        Case.objects.filter(submission_id__in=submissions.values()).values_list(
+            "submission_id", flat=True
+        )
+    )
     for index, (key, spec) in enumerate(examples.items(), start=1):
-        if spec.patient_index >= len(patients):
+        submission = submissions[key]
+        if submission in existing or spec.patient_index >= len(patients):
             continue
         client = organizations.get(spec.account)
         if client is None:
@@ -449,16 +463,21 @@ def seed_records(ctx):
                 }
                 for number, part in enumerate(spec.parts, start=1)
             ]
+            site_id = link.site_id if link else None
+            outside = {}
+            if case_type.kind == CaseKind.CONSULTATION:
+                site_id, consultation = _outside_receipt(ctx, actor, key, client, link, parts)
+                outside["consultation"] = consultation
             case, created = accession_receipt(
                 actor=actor,
                 patient=patients[spec.patient_index],
                 client=client,
-                site=link.site_id if link else None,
+                site=site_id,
                 ordering_clinician=link.clinician_id if link else None,
                 case_type=case_type,
                 priority=priority,
                 submitter_reference=key,
-                submission_id=demo_submission(key),
+                submission_id=submission,
                 clinical_history=spec.clinical_history,
                 clinical_diagnosis=spec.clinical_diagnosis,
                 collected_on=laboratory_date(received),
@@ -467,6 +486,7 @@ def seed_records(ctx):
                 demonstration=True,
                 parts=parts,
                 gynecology=spec.gynecology if case_type.kind == CaseKind.GYN_CYTOLOGY else None,
+                **outside,
             )
             if created:
                 ctx.created.setdefault("cases", {})[key] = case
@@ -483,6 +503,66 @@ def seed_records(ctx):
                     f"Skipped demonstration case {index}: an accession choice is unavailable."
                 )
     _seed_corrections(ctx, actor)
+
+
+def _outside_receipt(ctx, actor, key, client, link, parts):
+    from consultations.models import ReceiptKind
+    from consultations.selectors import intake_locations, source_party
+    from custody.seed import BENCH
+
+    wording = DEMO_OUTSIDE_WORDING.get(key)
+    bench = ctx.created.get("custody", {}).get(BENCH)
+    site = client.sites.filter(code="LAB", is_active=True).first()
+    if not (wording and bench and link and site):
+        raise ValidationError("The demonstration consultation choices are unavailable.")
+    location = intake_locations(actor).filter(location_id=bench.pk, revision=bench.revision).first()
+    party = source_party(actor, client.pk, site.pk, link.clinician_id)
+    if location is None or party is None:
+        raise ValidationError("The demonstration consultation choices are unavailable.")
+
+    items = []
+    for sequence, part in enumerate(parts, start=1):
+        part.pop("containers")
+        items.append(
+            {
+                "key": f"container-{sequence}",
+                "part_sequence": sequence,
+                "kind": ReceiptKind.TISSUE,
+                "marking": part.pop("container_label"),
+            }
+        )
+    if key == DEMO_OUTSIDE_MIXED:
+        parts.append({"site_text": "Demonstration outside block and slides"})
+        sequence = len(parts)
+        items.extend(
+            (
+                {
+                    "key": "outside-block",
+                    "part_sequence": sequence,
+                    "kind": ReceiptKind.BLOCK,
+                    "marking": "Demo outside block 1",
+                },
+                {
+                    "key": "linked-slide",
+                    "part_sequence": sequence,
+                    "kind": ReceiptKind.SLIDE,
+                    "parent_key": "outside-block",
+                    "marking": "Demo outside slide 1",
+                },
+                {
+                    "key": "independent-slide",
+                    "part_sequence": sequence,
+                    "kind": ReceiptKind.SLIDE,
+                    "unmarked": True,
+                },
+            )
+        )
+    return site.pk, {
+        "diagnosis": wording,
+        "location_revision": location.pk,
+        "party": party,
+        "items": items,
+    }
 
 
 # Corrections of cases the grossing queue keeps waiting (histology.seed leaves them untouched):
