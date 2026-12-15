@@ -76,17 +76,32 @@ def test_staff_read_choices_but_only_keepers_read_settings_and_mutate(
     assert (authority_url("list").encode() in client.get(choice_url("list")).content) == keeper
     detail = client.get(choice_url("detail", choice.pk)).content
     assert b"High-grade or malignant" in detail
-    history_link = choice_url("history", choice.pk).encode()
+    # Help also names the settings. Check the saved values on the record itself.
+    main = detail.partition(b"<main ")[2].partition(b"</main>")[0]
+    assert b"<dt>High-grade or malignant</dt><dd>no</dd>" in main
+    assert b"<dt>Unsatisfactory</dt><dd>Unclassified</dd>" in main
+    history = choice_url("history", choice.pk)
+    create = choice_url("create")
+    edit = choice_url("edit", choice.pk)
+    history_link = history.encode()
     assert (history_link in detail) == keeper
+    assert (history_link in main) == keeper
+    assert (edit.encode() in detail) == keeper
     for path in (
-        choice_url("history", choice.pk),
-        choice_url("create"),
-        choice_url("edit", choice.pk),
+        history,
+        create,
+        edit,
         authority_url("list"),
         authority_url("detail", subject.pk),
         authority_url("grant", subject.pk),
     ):
-        assert client.get(path).status_code == (200 if keeper else 403), path
+        response = client.get(path)
+        assert response.status_code == (200 if keeper else 403), path
+        if path == history:
+            revisions = response.content.partition(b"<main ")[2].partition(b"</main>")[0]
+            assert (b"Unsatisfactory Unclassified" in revisions) == keeper
+        elif path in (create, edit):
+            assert (b'name="is_unsatisfactory"' in response.content) == keeper
     if not keeper:
         for path in (
             choice_url("create"),
@@ -125,6 +140,13 @@ def test_choice_validation_kind_status_filters_and_immutable_revisions(client, k
     assert b"Only an interpretation can allow release." in response.content
     response = client.post(new, {"kind": "adequacy", **data, "requires_correlation": "on"})
     assert b"Only an interpretation can be marked high-grade or malignant." in response.content
+    for value, flags in (("no", {}), ("yes", {}), ("yes", {"is_negative": "on"})):
+        response = client.post(
+            new, {"kind": "adequacy", **data, "is_unsatisfactory": value, **flags}
+        )
+        assert response.context["form"].errors["is_unsatisfactory"] == [
+            "Leave Unsatisfactory set to Unclassified for adequacy."
+        ]
     assert not GynecologyChoice.objects.exists()
     assert client.post(new, {"kind": "adequacy", **data}).status_code == 302
     adequacy = GynecologyChoice.objects.get()
@@ -132,6 +154,11 @@ def test_choice_validation_kind_status_filters_and_immutable_revisions(client, k
     form = client.get(choice_url("edit", adequacy.pk)).context["form"]
     assert {"kind", "code", "is_negative", "allow_release"}.isdisjoint(form.fields)
     assert "requires_correlation" not in form.fields
+    assert "is_unsatisfactory" not in form.fields
+    for action in ("detail", "history"):
+        # The help drawer covers both lists. The record itself only shows applicable settings.
+        page = client.get(choice_url(action, adequacy.pk))
+        assert b"Unsatisfactory" not in page.content.partition(b"</main>")[0]
     response = client.post(new, {"kind": "interpretation", **data, "allow_release": "on"})
     assert b"Mark the interpretation Negative to allow release." in response.content
     data["wording"] = "Example wording B"
@@ -177,6 +204,53 @@ def test_choice_validation_kind_status_filters_and_immutable_revisions(client, k
     )
     assert b"Example choice retirement" in history
     assert choice.revisions.count() == 2
+
+
+def test_unsatisfactory_choice_distinguishes_an_omission_from_clearing_the_status(client, keeper):
+    client.force_login(keeper)
+    new = choice_url("create")
+    data = {
+        "code": "demo-i",
+        "kind": "interpretation",
+        "wording": "Synthetic example",
+        "position": "0",
+        "is_unsatisfactory": "yes",
+    }
+    for conflict in ("is_negative", "allow_release", "requires_correlation"):
+        invalid = client.post(new, {**data, conflict: "on"}).context["form"]
+        assert invalid.has_error("is_unsatisfactory")
+        assert invalid["is_unsatisfactory"].value() == "yes"
+    invalid = client.post(new, {**data, "is_unsatisfactory": "other"})
+    assert b"Choose Unclassified, Yes or No." in invalid.content
+    assert not GynecologyChoice.objects.exists()
+    assert client.post(new, data).status_code == 302
+    choice = GynecologyChoice.objects.get()
+    assert choice.is_unsatisfactory is True
+    edit = choice_url("edit", choice.pk)
+    assert client.get(edit).context["form"]["is_unsatisfactory"].value() == "yes"
+    changes = {
+        "wording": choice.wording,
+        "position": "4",
+        "is_active": "on",
+        "reason": "Example revision",
+        "expected_revision": 1,
+    }
+    assert client.post(edit, changes).status_code == 302
+    assert choice.revisions.get(sequence=2).is_unsatisfactory is True
+    changes.update(expected_revision=2, is_unsatisfactory="no")
+    assert client.post(edit, changes).status_code == 302
+    assert client.get(edit).context["form"]["is_unsatisfactory"].value() == "no"
+    stale = client.post(edit, {**changes, "is_unsatisfactory": "yes"})
+    assert CHANGED[GynecologyChoice].encode() in stale.content
+    assert stale.context["form"]["is_unsatisfactory"].value() == "yes"
+    assert choice.revisions.get(sequence=3).is_unsatisfactory is False
+    changes.update(expected_revision=3, is_unsatisfactory="")
+    assert client.post(edit, changes).status_code == 302
+    choice.refresh_from_db()
+    assert choice.is_unsatisfactory is None
+    history = client.get(choice_url("history", choice.pk)).content
+    assert history.count(b"Unsatisfactory Yes") == 2
+    assert history.index(b"Unsatisfactory No") < history.index(b"Unsatisfactory Unclassified")
 
 
 def test_stale_edit_cannot_clear_the_saved_classification(client, keeper, choice):
