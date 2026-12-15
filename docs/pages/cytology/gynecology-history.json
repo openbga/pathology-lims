@@ -18,6 +18,10 @@
     {"title": "Add another requisition answer", "steps": [
       "Use the available row or select [[Add history field]] for another.",
       "Enter the requisition's label in [[History label]] and the supplied answer in [[History answer]]."
+    ]},
+    {"title": "Remove an additional answer", "steps": [
+      "Check [[Remove]] on the row you want to leave out.",
+      "Enter the [[Reason for the correction]] and select [[Save correction]]."
     ]}
   ],
   "good_to_know": [
@@ -42,9 +46,10 @@
       {"label": "Prior treatment", "description": "The requisition's answer about earlier treatment."},
       {"label": "Prior biopsy", "description": "The requisition's answer about any prior biopsy."},
       {"label": "Requested adjunct tests", "description": "Transcribe the supplied request as administrative text. No order is created."},
-      {"label": "History label", "description": "A label of up to 120 characters for another requisition field. Required when the row has an answer."},
+      {"label": "History label", "description": "A label of up to 120 characters for another requisition field. Required on a row you keep if it has an answer. If the label is missing on a row you keep, the form asks you to check the history fields and marks the label field."},
       {"label": "History answer", "description": "Up to 2,000 characters. A label alone records an unanswered field. Clear both values to remove the row from the new entry."},
-      {"label": "Add history field", "description": "Opens another Other history row without saving the entry. Up to 50 rows are available. The same button works with scripting off."}
+      {"label": "Add history field", "description": "Opens another Other history row without saving the entry. Up to 50 rows are available. The same button works with scripting off."},
+      {"label": "Remove", "description": "Check this box on an Other history row to leave it out when you save. Uncheck it to keep the row. Earlier entries retain their answers. The checkbox works with scripting off."}
     ]},
     {"title": "Specimen sources and preparations", "items": [
       {"label": "Part", "description": "Listed by part letter. Rejected marks material recorded as rejected."},

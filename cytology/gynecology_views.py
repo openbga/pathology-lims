@@ -4,6 +4,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
+from django.forms.formsets import DELETION_FIELD_NAME
 from django.http import Http404, HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -58,6 +59,7 @@ def case_panel(user, facts):
         return None
     can_edit = can_accession(user)
     return {
+        "toc": ("gynecologic-history-heading", "Gynecologic history"),
         "current": history.current,
         "parts": [(part, METHOD_LABELS.get(part.preparation)) for part in history.parts],
         "earlier": [
@@ -120,12 +122,14 @@ def _complete_submission(form, other, data):
     if initial != len(other.initial or []) or not initial <= total <= OtherHistory.max_num:
         return False
 
+    row_fields = [field for row in other for field in row]
     required = set(form.fields) | {
         management["INITIAL_FORMS"].html_name,
         management["TOTAL_FORMS"].html_name,
-        *(field.html_name for row in other for field in row),
+        *(field.html_name for field in row_fields if field.name != DELETION_FIELD_NAME),
     }
     allowed = required | {
+        *(field.html_name for field in row_fields if field.name == DELETION_FIELD_NAME),
         "csrfmiddlewaretoken",
         "add_history",
         management["MIN_NUM_FORMS"].html_name,

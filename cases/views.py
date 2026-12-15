@@ -25,6 +25,8 @@ marked with it. The page offers the reveals, the use's end and the start of emer
 its one reading (emergency.access.page_grant).
 """
 
+from collections.abc import Mapping
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -392,6 +394,14 @@ def case_new(request):
             formset.is_valid()
             rows = [row for row in formset.forms if row.has_changed()]
             gynecology = gynecology_values(form, rows, other_history)
+            if not other_valid:
+                if not form.errors:
+                    first = next(
+                        (field for row in other_history for field in row if field.errors), None
+                    )
+                    if first is not None:
+                        first.field.widget.attrs["autofocus"] = True
+                form.add_error(None, "Check the history fields below.")
             if form.is_valid() and formset.is_valid() and other_valid:
                 try:
                     case, created = accession_receipt(
@@ -456,6 +466,7 @@ def case_new(request):
         form.gynecology_selected
         or form.has_gynecology_answers
         or other_history.has_changed()
+        or other_history.total_error_count()
         or any(row["preparation"].value() for row in formset)
     )
     return render(
@@ -716,6 +727,11 @@ def case_detail(request, pk):
         ]
         if intake:
             toc.append(("oral-request", "Oral request"))
+        extra_panels = case_panels(reader, facts)
+        for extra in extra_panels:
+            panel = extra["panel"]
+            if isinstance(panel, Mapping) and (item := panel.get("toc")):
+                toc.append(item)
         toc.extend(
             (("requisition-files-heading", "Requisition files"), ("history-heading", "History"))
         )
@@ -731,7 +747,7 @@ def case_detail(request, pk):
             "cancelled": cancelled,
             "case_actions": case_actions(reader, facts),
             "can_read_calls": can_log(reader),
-            "case_panels": case_panels(reader, facts),
+            "case_panels": extra_panels,
             "parts": parts,
             "files": _files(pk),
             # Reveals are offered by the capability or by a use of emergency access in force.

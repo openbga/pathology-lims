@@ -116,9 +116,10 @@
         {"label": "Prior treatment", "description": "Optional. Enter what the requisition says about prior treatment."},
         {"label": "Prior biopsy", "description": "Optional. Enter what the requisition says about prior biopsy."},
         {"label": "Requested adjunct tests", "description": "Optional. Transcribes the requisition’s request as text. Saving the case creates no test order from this answer."},
-        {"label": "History label and History answer", "description": "Use a row for a field on the requisition. The label can have up to 120 characters and is required if you give an answer. A label with no answer stays unanswered. Leave both fields blank to skip the row."},
+        {"label": "History label and History answer", "description": "Use a row for a field on the requisition. The label can have up to 120 characters and is required on a row you keep if you give an answer. A label with no answer stays unanswered. Leave both fields blank to skip the row. If a label is missing on a row you keep, the form asks you to check the history fields and marks the label field. Your other entries stay in the form."},
         {"label": "Add history field", "description": "Adds another row without saving. The form accepts up to 50 other history fields."},
-        {"label": "Changing the case type", "description": "If you switch to a different kind, clear the gynecologic answers, other history rows and preparations before saving. If the selected type changed in the catalog while the form was open, review the case type and the fields offered before saving again."}
+        {"label": "Remove", "description": "Check Remove on an Other history row to leave it out when you accession the case. Uncheck it to keep the row. The checkbox works with scripting off."},
+        {"label": "Changing the case type", "description": "If you switch to a different kind, clear the gynecologic answers and preparations before saving. Clear each Other history row or check its Remove box. If the selected type changed in the catalog while the form was open, review the case type and the fields offered before saving again."}
       ]
     },
     {
@@ -197,6 +198,7 @@
     "cases/tests/test_gynecology_intake.py",
     "cytology/gynecology.py",
     "cytology/gynecology_forms.py",
+    "cytology/templates/cytology/_gynecology_history_row.html",
     "static/js/case-accession.js"
   ]
 }

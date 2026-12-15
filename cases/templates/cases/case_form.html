@@ -41,7 +41,7 @@
       <div class="row g-3">
         {% for field in part.specimen_fields %}<div class="col-md-6">{% field field=field %}</div>{% endfor %}
         {% if form.gynecology_types or show_gynecology %}
-          <div class="col-md-6" data-gynecology-fields{% if not show_gynecology %} hidden{% endif %}>{% field field=part.preparation %}</div>
+          <div class="col-md-6" data-gynecology-fields{% if not show_gynecology %} hidden{% endif %}>{% field field=part.gynecologic_preparation %}</div>
         {% endif %}
       </div>
     </fieldset>

@@ -1,6 +1,7 @@
 """Forms for transcribing and correcting gynecologic requisition history."""
 
 from django import forms
+from django.forms.formsets import DELETION_FIELD_NAME
 
 from cases.models import NARRATIVE_HELP
 from core.forms import StyledForm
@@ -45,7 +46,7 @@ class GynecologicAnswers(forms.Form):
 
 
 class OtherHistoryForm(StyledForm, forms.Form):
-    patient_information_fields = ("label", "value")
+    patient_information_fields = ("label", "value", DELETION_FIELD_NAME)
 
     label = forms.CharField(
         label="History label",
@@ -57,13 +58,44 @@ class OtherHistoryForm(StyledForm, forms.Form):
 
     def clean(self):
         data = super().clean()
-        if data.get("value") and not data.get("label") and "label" not in self.errors:
+        if data.get(DELETION_FIELD_NAME):
+            # Keep the submitted values on a redraw so the operator can uncheck Remove.
+            self.errors.clear()
+        elif data.get("value") and not data.get("label") and "label" not in self.errors:
             self.add_error("label", "Give the history field a label.")
         return data
 
 
+class BaseOtherHistory(forms.BaseFormSet):
+    deletion_widget = forms.CheckboxInput(attrs={"class": "form-check-input"})
+
+    def add_fields(self, form, index):
+        super().add_fields(form, index)
+        form.fields[DELETION_FIELD_NAME].label = "Remove"
+
+    def has_answers(self):
+        return any(
+            not row[DELETION_FIELD_NAME].value()
+            and any((row[name].value() or "").strip() for name in ("label", "value"))
+            for row in self
+        )
+
+    def answers(self):
+        return [
+            {"label": row["label"], "value": row["value"]}
+            for row in self.cleaned_data
+            if row.get("label") and not row.get(DELETION_FIELD_NAME)
+        ]
+
+
 OtherHistory = forms.formset_factory(
-    OtherHistoryForm, extra=1, max_num=OTHER_MAX, validate_max=True, absolute_max=OTHER_MAX
+    OtherHistoryForm,
+    formset=BaseOtherHistory,
+    extra=1,
+    max_num=OTHER_MAX,
+    validate_max=True,
+    absolute_max=OTHER_MAX,
+    can_delete=True,
 )
 
 
@@ -109,9 +141,7 @@ class GynecologyHistoryForm(StyledForm, GynecologicAnswers):
             **{name: self.cleaned_data[name] for name in TEXT_FIELDS},
             "evidence": self.cleaned_data["evidence"],
             "reason": self.cleaned_data.get("reason", ""),
-            "other_history": [
-                row.cleaned_data for row in other_history if row.cleaned_data.get("label")
-            ],
+            "other_history": other_history.answers(),
             "preparations": {
                 part.part_id: (
                     part.preparation

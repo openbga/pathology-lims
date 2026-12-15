@@ -47,6 +47,28 @@ def reads(case):
     ).order_by("pk")
 
 
+def test_case_toc_links_only_to_a_rendered_gynecologic_history_panel(
+    client, accessioner, gynecology_case, accession_args
+):
+    client.force_login(accessioner)
+    anchor = ("gynecologic-history-heading", "Gynecologic history")
+    page = client.get(reverse("cases:detail", args=[gynecology_case.pk]))
+    order = [name for name, _label in page.context["toc"]]
+    assert order[order.index(anchor[0]) - 1 : order.index(anchor[0]) + 2] == [
+        "oral-request",
+        anchor[0],
+        "requisition-files-heading",
+    ]
+    assert page.context["toc"].count(anchor) == 1
+    assert page.content.count(b'href="#gynecologic-history-heading"') == 1
+    assert page.content.count(b'id="gynecologic-history-heading"') == 1
+
+    ordinary_case = accession_case(actor=accessioner, **accession_args())
+    ordinary = client.get(reverse("cases:detail", args=[ordinary_case.pk]))
+    assert anchor not in ordinary.context["toc"]
+    assert b"gynecologic-history-heading" not in ordinary.content
+
+
 def test_staff_history_shows_original_and_correction_once(
     client, accessioner, supervisor, gynecology_case, patient
 ):
@@ -140,10 +162,16 @@ def test_history_form_adds_fields_without_saving_and_preserves_invalid_input(
     assert not GynecologyHistory.objects.filter(case=case).exists()
 
     details = current_data(added) | {
-        "adjunct_tests": "a" * 2000 + "\r\nb",
         **{f"preparation_{part.pk}": "smear" for part in case.parts.all()},
     }
-    refused = client.post(edit_url, details)
+    history_only = client.post(edit_url, details)
+    assert not history_only.context["form"].errors
+    assert b"Check the history fields below." in history_only.content
+    assert b'role="alert"' in history_only.content
+    assert b"Give the history field a label." in history_only.content
+    assert b"Text without a label." in history_only.content
+
+    refused = client.post(edit_url, details | {"adjunct_tests": "a" * 2000 + "\r\nb"})
     assert refused.context["form"].has_error("adjunct_tests", "max_length")
     assert refused.context["form"]["last_menstrual_period"].value() == "Example words"
     assert refused.context["other_history"].forms[0].has_error("label")
@@ -294,3 +322,42 @@ def test_partial_correction_cannot_clear_existing_answers(client, accessioner, g
     assert saved.current.biopsy == "" and saved.current.other_history == []
     assert saved.history[1].biopsy == "Earlier synthetic answer."
     assert saved.history[1].other_history[0]["value"] == "Earlier additional answer."
+
+
+def test_correction_omits_selected_history_at_capacity_and_requires_both_text_keys(
+    client, accessioner, gynecology_case
+):
+    case = gynecology_case
+    client.force_login(accessioner)
+    edit_url = reverse(ROUTE, args=[case.pk])
+    original = [
+        {"label": f"Example label {index}", "value": f"Example answer {index}"}
+        for index in range(50)
+    ]
+    data = current_data(opening(client, case)) | {
+        **{f"preparation_{part.pk}": "smear" for part in case.parts.all()},
+        "other-history-TOTAL_FORMS": "50",
+        **{
+            f"other-history-{index}-{name}": value
+            for index, row in enumerate(original)
+            for name, value in row.items()
+        },
+    }
+    assert client.post(edit_url, data).status_code == 302
+    page = opening(client, case)
+    assert not page.context["can_add_history"]
+    assert page.content.count(b">Remove</label>") == 50
+
+    correction = current_data(page) | {
+        "reason": "Example correction",
+        "other-history-49-label": "",
+        "other-history-49-DELETE": "on",
+    }
+    missing_key = {
+        key: value for key, value in correction.items() if key != "other-history-49-value"
+    }
+    assert client.post(edit_url, missing_key).status_code == 409
+    assert client.post(edit_url, correction).status_code == 302
+    history = history_for_case(accessioner, case.pk)
+    assert history.current.other_history == original[:-1]
+    assert history.history[1].other_history == original

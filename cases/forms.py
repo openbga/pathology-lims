@@ -9,6 +9,7 @@ hide them from error reports (sensitive_post_parameters).
 
 import datetime
 import uuid
+from copy import copy
 from functools import cached_property
 
 from django import forms
@@ -557,6 +558,15 @@ class AccessionPartForm(PartForm):
     def specimen_fields(self):
         return [field for field in self.visible_fields() if field.name != "preparation"]
 
+    @property
+    def gynecologic_preparation(self):
+        # The gynecologic section shows the requirement. Validation also considers the case
+        # type and whether this row is used.
+        bound = copy(self["preparation"])
+        bound.field = copy(bound.field)
+        bound.field.required = True
+        return bound
+
 
 class BaseParts(forms.BaseFormSet):
     def clean(self):
@@ -591,7 +601,7 @@ def gynecology_values(form, parts, other):
     if case_type.kind != CaseKind.GYN_CYTOLOGY:
         if (
             form.has_gynecology_answers
-            or other.has_changed()
+            or other.has_answers()
             or any(part["preparation"].value() for part in parts)
         ):
             form.add_error("case_type", GYNECOLOGY_ONLY)
@@ -602,7 +612,7 @@ def gynecology_values(form, parts, other):
     if not other.is_bound or not other.is_valid() or any(part.errors for part in parts):
         other_answers = []
     else:
-        other_answers = [row.cleaned_data for row in other if row.has_changed()]
+        other_answers = other.answers()
     return {
         **{name: form.cleaned_data.get(name, "") for name in GYNECOLOGY_FIELDS},
         "other_history": other_answers,
