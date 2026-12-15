@@ -5,6 +5,7 @@ from types import SimpleNamespace
 import pytest
 
 from histology.tests.helpers import accession_case
+from reports.models import ReportVersion
 from reports.tests.conftest import sign
 from reports.tests.gynecology_helpers import issue, supervise
 from signout.diagnosis import save_diagnosis
@@ -49,7 +50,7 @@ def correlation_cases(
         if interpretation.is_negative:
             complete_review(make_user, case)
         assign(case)
-        return issue(signer, case)
+        return ReportVersion.objects.get(pk=issue(signer, case).pk)
 
     def surgery(**overrides):
         case = accession_case(actor=accessioner, **accession_args(**overrides))
@@ -61,7 +62,7 @@ def correlation_cases(
             parts=[part.pk for part in case.parts.all()],
             text="Synthetic description.",
         )
-        return sign(signer, case)
+        return ReportVersion.objects.get(pk=sign(signer, case).pk)
 
     return SimpleNamespace(
         flagged=lambda **kwargs: gynecology(flagged, **kwargs),

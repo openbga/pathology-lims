@@ -12,9 +12,6 @@ CREATE VIEW cytology_correlation_sources AS
 SELECT c.id AS case_id, c.patient_id, c.received_at, r.id AS report_id,
        coalesce(f.id, original.id) AS origin_id,
        coalesce(f.signed_at, original.signed_at) AS signed_at,
-       reports_shared_source(r.id) AS source_id,
-       (SELECT v.id FROM reports_reportversion v WHERE v.report_id = r.id
-        ORDER BY v.sequence DESC LIMIT 1) AS latest_id,
        coalesce(i.requires_correlation, false) AS flagged,
        CASE WHEN k.kind = 'surgical' THEN 'histology'
             WHEN i.is_negative THEN 'lookback' END AS kind
@@ -53,8 +50,13 @@ WITH RECURSIVE family AS (
 )
 SELECT t.origin_id AS trigger_id, p.origin_id AS peer_id, p.kind,
        t.case_id AS trigger_case_id, p.case_id AS peer_case_id,
-       t.source_id AS trigger_source_id, p.source_id AS peer_source_id,
-       t.latest_id AS trigger_latest_id, p.latest_id AS peer_latest_id,
+       -- Only an exact insert needs these keys. Keep them out of the shared CTE.
+       (SELECT reports_shared_source(t.report_id)) AS trigger_source_id,
+       (SELECT reports_shared_source(p.report_id)) AS peer_source_id,
+       (SELECT v.id FROM reports_reportversion v WHERE v.report_id = t.report_id
+        ORDER BY v.sequence DESC LIMIT 1) AS trigger_latest_id,
+       (SELECT v.id FROM reports_reportversion v WHERE v.report_id = p.report_id
+        ORDER BY v.sequence DESC LIMIT 1) AS peer_latest_id,
        t.patient_id AS trigger_patient_id, p.patient_id AS peer_patient_id,
        t.survivor, t.signed_at, p.received_at AS peer_received_at
 FROM signed t JOIN signed p ON p.survivor = t.survivor AND p.case_id <> t.case_id
@@ -142,8 +144,9 @@ END;
 $$;
 
 -- The target must be the latest shared source, even if a newer addendum exists.
--- Opening an amendment uses its own savepoint. Match its INSERT transaction lock
--- (still owned after RELEASE SAVEPOINT) and its exact revision and opening event.
+-- A visible row inserted by a transaction still in progress belongs to this
+-- transaction, including a released child savepoint. Recover the full XID from
+-- its age so the check continues to work across transaction number wraparound.
 CREATE FUNCTION cytology_correlation_amendment(r cytology_correlationreview)
 RETURNS bigint LANGUAGE plpgsql AS $$
 DECLARE
@@ -176,11 +179,9 @@ BEGIN
            AND NOT cytology_review_grant(r.recorded_by_id, 'view_patient_information'))
        OR (NOT r.reuse_draft AND (
            proposal.revision <> 1 OR proposal.saved <> proposal.opened
-           OR NOT EXISTS (
-               SELECT FROM pg_locks l
-               WHERE l.pid = pg_backend_pid() AND l.locktype = 'transactionid'
-                 AND l.transactionid = proposal.opened AND l.granted AND l.mode = 'ExclusiveLock'
-           )
+           OR pg_xact_status(
+               (pg_current_xact_id()::text::bigint - age(proposal.opened))::text::xid8
+           ) IS DISTINCT FROM 'in progress'
            OR NOT EXISTS (
                SELECT FROM core_auditevent a WHERE a.xmin = proposal.opened
                  AND a.action = 'report.amendment_opened' AND a.actor_id = r.recorded_by_id
