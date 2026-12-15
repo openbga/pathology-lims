@@ -32,7 +32,7 @@
       <p>Print placement is <strong>{{ doc.call_log.placement_label }}</strong>. Authorized report recipients will see the printed names and what was communicated.</p>
       {% if call_log_url %}<a class="btn btn-outline-secondary" href="{{ call_log_url }}">Call log</a>{% endif %}
     {% endnotice %}{% endif %}
-    {% if doc %}{% include "reports/_document.html" with doc=doc revealed=False only %}{% endif %}
+    {% if doc %}{% include "reports/_document.html" with doc=doc case=case revealed=False viewer=False only %}{% endif %}
     {% include "reports/_sign_copies.html" with destinations=preview.destinations can_manage_copies=can_manage_copies case_pk=case.pk only %}
     {% if doc and direct %}{% include "reports/_gynecology_signature.html" with preview=preview title="Sign and release" signer=signer screening_url=screening_url form=form csrf_token=csrf_token direct=True only %}
     {% elif doc %}{% include "reports/_gynecology_signature.html" with preview=preview title="Confirm and sign" signer=signer screening_url=screening_url form=form csrf_token=csrf_token only %}

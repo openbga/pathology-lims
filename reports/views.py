@@ -69,7 +69,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 
 from accounts.acting import holding
 from accounts.confirmation import CODE_FIELD, PASSWORD_FIELD
-from accounts.roles import effective_roles, has_role
+from accounts.roles import SUPERVISE_CYTOLOGY_CAPABILITY, effective_roles, has_capability, has_role
 from attachments.downloads import file_response
 from cases.models import Case
 from cases.permissions import can_accession
@@ -90,7 +90,7 @@ from signout.selectors import cytology_review
 
 from . import referrals
 from . import seen as claims
-from .amendment_queues import has_saved_send_out_correction
+from .amendment_queues import has_saved_gynecology_correction, has_saved_send_out_correction
 from .amendments import can_amend
 from .call_selectors import can_log
 from .forms import FACTOR_FIELDS, SignForm
@@ -496,6 +496,10 @@ def _may_amend_version(reader, facts, referral_link, *, holder):
             and not holder
             and (referral_link.review_required or has_saved_send_out_correction(reader, facts.pk))
         )
+        and (
+            has_capability(reader, SUPERVISE_CYTOLOGY_CAPABILITY)
+            or not has_saved_gynecology_correction(reader, facts.pk)
+        )
     )
 
 
@@ -531,9 +535,9 @@ def version(request, number):
             .filter(pk=facts.case_pk, case_type__kind=CaseKind.SURGICAL)
             .exists()
         )
-        # A send-out amendment follows the held authorization when the grant is rechecked below.
+        # A content reader's amendment access follows the held authorization below.
         may_amend = False
-        if referral_link is None or not holder:
+        if not holder:
             may_amend = _may_amend_version(reader, facts, referral_link, holder=holder)
         section = _section(reader)
     content = None
@@ -557,8 +561,7 @@ def version(request, number):
             except Damaged:
                 logger.error("Report version content does not match its checksum.")
                 damaged = True
-            if referral_link:
-                may_amend = _may_amend_version(current, facts, referral_link, holder=holder)
+            may_amend = _may_amend_version(current, facts, referral_link, holder=holder)
     if not holder:
         facts = facts.restricted()
     target = ReportVersion(pk=facts.pk)

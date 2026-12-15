@@ -4,8 +4,8 @@ This guide describes what the application does today: signing in, the dashboard,
 laboratory, client organizations and their ordering clinicians, the client portal, announcements,
 account administration and the public demonstration. Staff accession cases with their specimen
 parts, follow up on requisition problems, work cases through histology, track custody and send-outs,
-record gynecologic history and slides, and record non-gynecologic cytology preparations and
-screening. Pathologists draft diagnoses and sign out eligible cases. Staff also flag significant
+record gynecologic history and slides, and screen and release gynecologic cases. They also
+record non-gynecologic cytology preparations and screening. Pathologists draft diagnoses and sign out eligible cases. Staff also flag significant
 findings and record completed communications.
 The [planned work](#planned-work) section covers subsequent steps. The Help drawer on each
 staff and portal page lists its fields, actions, permissions and messages. A demonstration
@@ -22,13 +22,13 @@ more roles. Client portal accounts belong to one organization and hold no role.
 
 | Role | Group name | What it does today |
 | --- | --- | --- |
-| Administrator | `admin` | Sets up the laboratory (profile, security settings, announcements, scheduled jobs) and can do routine work across roles. Signing reports requires direct Pathologist membership and the sign-out capability |
-| Laboratory supervisor | `supervisor` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians, patients and the identifier schemes, accessions cases, grosses parts with their blocks, cuts, stains and checks slides, sends a case ready for review back to histology, sets label layouts, and assigns cases to pathologists. Maintains deficiency reasons and amendment categories, handles requisition follow-up and reviews monthly quality indicators |
+| Administrator | `admin` | Sets up the laboratory (profile, security settings, announcements, scheduled jobs) and can do routine work across roles. Pathologist sign-out requires direct membership and the sign-out capability |
+| Laboratory supervisor | `supervisor` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians, patients and the identifier schemes, accessions cases, grosses parts with their blocks, cuts, stains and checks slides, sends a case ready for review back to histology, sets label layouts, and assigns cases to pathologists. Maintains deficiency reasons, amendment categories, gynecologic choices and personal release authority, handles requisition follow-up and reviews monthly quality indicators |
 | Accessioning and client services | `client_services` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians and patients, accessions cases with their parts, and records deficiencies, decisions, client contacts and oral requests. Selects copy recipients, records print and fax delivery and records who was told about a report error |
 | Pathologist | `pathologist` | Grosses parts with their blocks, takes cases, works from a worklist, drafts diagnoses and sends a case ready for review back to histology. With Can sign out cases, signs out assigned cases and signs addenda and amendments on accessible signed cases. Reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Pathologists' assistant | `pathologists_assistant` | Grosses parts with their blocks, assigns cases to pathologists and sends a case ready for review back to histology; reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Histotechnologist | `histotechnologist` | Cuts slides from blocks and makes preparations from parts, records staining, stain runs and controls, checks or rejects slides and cuts replacements; reads client organizations, clinicians, patients, cases and the laboratory profile |
-| Cytotechnologist | `cytotechnologist` | Finds cases in Screening. Records part details, direct slides, cell blocks and screening for non-gynecologic cytology. Records direct slides for gynecologic cytology. Reads client organizations, clinicians, patients, cases and the laboratory profile |
+| Cytotechnologist | `cytotechnologist` | Finds cases in Screening. Records part details, direct slides, cell blocks and screening for non-gynecologic cytology. Records direct slides and screening for gynecologic cytology and signs eligible cases with personal release authority. Reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Billing | `billing` | Reads client organizations, clinicians, patients, cases and the laboratory profile |
 
 Pathologists, pathologists' assistants and supervisors gross; histotechnologists and supervisors
@@ -47,7 +47,9 @@ age. **Can use emergency access** lets a person without it open one case's patie
 a limited time ([Emergency access](#emergency-access-to-a-cases-patient-information)).
 **Can review access records** lets staff open [Access review](#review-access-and-sign-findings).
 **Can sign out cases** lets a pathologist issue the first report for their assigned case, or sign
-an addendum or amendment on a signed case they can access. Staff and
+an addendum or amendment on a signed case they can access. **Can supervise cytology** also
+applies when a direct Pathologist confirms another person's gynecologic screening or amends its
+printed findings. See [screening and release](#record-and-release-gynecologic-screening). Staff and
 Superuser status open only the admin console, which is deployment-owner work, and give no role.
 
 ## Signing in and accounts
@@ -90,9 +92,13 @@ the dashboard was calculated. Dashboards show counts and times without patient d
 | Pathologists' assistant | Unassigned cases ready for review; Cases to gross | Specimens in fixative too long, once an administrator sets the longest time in fixative before grossing on the laboratory profile; parts without a recorded time placed in fixative are not counted |
 | Histotechnologist | Blocks to cut; Cases with slides to stain; Cases with slides to check; Further work to cut and stain | Cases with slides to cut again; Cases sent back to histology; Slides to stain again after a control |
 | Laboratory supervisor | Work in progress by stage, including delayed cases when a limit is set. Unassigned cases ready for review | Cases sent back to histology, requisition holds and Significant findings without a call |
-| Cytotechnologist | [Non-gynecologic cases to screen](#find-cases-that-need-screening) | |
+| Cytotechnologist | [Non-gynecologic cases to screen](#find-cases-that-need-screening) and [Gynecologic cases to screen](#find-gynecologic-screening-work) | |
 | Accessioning and client services | Cases without a requisition file; Cases without an ordering clinician; Clinicians without an urgent-findings contact; Active organizations without an active contact; Open deficiencies; Report versions not delivered | Amended reports without a client notice; Oral requests past the laboratory's limit, once an administrator sets it |
 | Administrator | Emergency access uses awaiting review | Scheduled jobs needing attention; Email notices needing attention; Accounts without a required second factor; Laboratory certificates to renew |
+
+On **Pathologist**, eligible readers see **Gynecologic cases to confirm** under **Cytology
+supervision**. [Find gynecologic screening work](#find-gynecologic-screening-work) describes
+what the screening and confirmation figures count.
 
 Under **Work in progress by stage**, select a stage to open all cases at that stage. Once
 the laboratory sets a case delay limit, select a count in **Delayed cases** to see the cases
@@ -1199,14 +1205,101 @@ material, history and reports.
 The case is **In histology** while a remaining part has an active slide, including after
 checking. If there are no more active slides and the case remains open, it returns to
 **Accessioned**. Assignment remains available. This route skips routine grossing and blocks.
-**Ready for review**, send-back, diagnosis, report preview and issue are unavailable.
-[Gynecologic screening and release](roadmap.md#gynecologic-screening-and-release) is planned.
-The **Screening** queue covers non-gynecologic cases.
+The case uses its own [screening and release](#record-and-release-gynecologic-screening)
+actions after the slides are checked.
 
 Authorized staff can read the gynecologic history, including on a closed case. Reads leave
 access records. Access review retains the patient context at the read or change, including
 after a patient move or merge. Keep patient names and identifiers out of the narrative fields
 and correction reasons. The text stays in staff case history and the audit record.
+
+## Record and release gynecologic screening
+
+Use **Gynecologic screening** from a case on the gynecologic workflow. Cases that already used
+this workflow at upgrade can be screened here. Older cases accessioned before the gynecologic
+workflow keep their original material, history and route to signing.
+
+### Set up choices and release authority
+
+In **Reference data** > **Gynecologic choices**, laboratory supervisors and administrators
+maintain **Adequacy** and **Interpretation**. Enter the laboratory's own codes and printable
+wording. Mark **Negative** only for categories the laboratory classifies as negative and
+**Allow cytotechnologist release** only for eligible negative categories. Both lists start empty.
+Each edit needs a reason and keeps the previous revision. Retired choices remain in history.
+
+From the same page, open **Cytotechnologist release authority**. Select an active staff member
+who directly holds the Cytotechnologist role and record a grant with a reason. A withdrawal also
+needs a reason and remains available after the person loses that role. Personal authority
+starts empty. To set up confirmation, give the explicit **Can sign out cases** and
+**Can supervise cytology** capabilities to the appropriate direct Pathologists. The laboratory
+decides who is qualified and which route its policies permit.
+
+### Find gynecologic screening work
+
+| Where to start | What opens |
+| --- | --- |
+| **Cytotechnologist** > **Work** > **Gynecologic cases to screen** | **Screening** > **Gynecologic** lists each open case on this workflow without current screening, including cases with blockers. The oldest wait starts at receipt. Cytotechnologists and administrators can use the queue. |
+| **Pathologist** > **Cytology supervision** > **Gynecologic cases to confirm** | **Screening** > **Awaiting confirmation** lists each open case with current screening that requires confirmation. It includes cases needing assignment or reassignment. The oldest wait starts at the current screening time. The direct Pathologist role and both signing and supervision capabilities are required. |
+| **Screening** > **My pending releases** | A direct Cytotechnologist's own current screenings eligible for unsigned direct release. This queue is available from Screening. |
+
+The two dashboard figures each count cases once. Their priority counts open the matching queue
+filtered ahead of the laboratory's default priority. Queues show case numbers, priorities and
+times. **Non-gynecologic** remains the default for staff who can screen. Staff whose only queue
+is **Awaiting confirmation** open it directly.
+
+### Record or correct screening
+
+1. Open the case from **Screening** and check **Current parts and slides**. Every remaining
+   part needs a source, recorded preparation and matching direct slide. All active slides must
+   be checked, with replacements complete, material returned and holds resolved. Rejected
+   parts keep their recorded disposition. Private requisition answers remain optional.
+2. Select **Record screening**. Choose one active **Interpretation** for the whole case and
+   one **Adequacy** for each remaining part. Saving records the checked slides, chosen
+   revisions, screener and time.
+3. On a current entry, the author can **Correct screening** or **Void screening** with a reason.
+   Another screener uses **Record new screening** with a reason. **Screening history** retains
+   the earlier entries and who recorded them. A patient move or merge, a history correction,
+   a relevant part or slide change, or an intervening hold can make the current entry stale.
+   When coverage is lost, resolve the blockers and record new screening. If a choice was
+   retired, reworded or reclassified, select a current choice before release.
+
+### Review and sign the gynecologic report
+
+The current screening shows whether it awaits release by the screener or confirmation by
+another pathologist. Saving screening leaves the case open. The case remains at its
+material-based stage until signing or other casework changes the stage.
+
+| Signing action | Who can sign |
+| --- | --- |
+| **Sign and release** | The author of the current screening, with direct Cytotechnologist membership and current personal release authority. The interpretation must still qualify as explicitly negative and releasable. Pathologist assignment and **Can sign out cases** are unnecessary on this route. |
+| **Confirm and sign** | A different, assigned direct Pathologist with **Can sign out cases** and **Can supervise cytology**. Use **Take this case** for unassigned work or take over an assigned case with a reason before reviewing. |
+
+Changes to the category's release setting or the screener's eligibility can send the case for
+confirmation. If a call log will print and the screener cannot read it, the case also goes for
+confirmation. A later permission expansion alone cannot turn a restricted interpretation
+recorded at screening into a direct release.
+
+Open **Review gynecologic report**. Check the report, printed call log if present and
+copy recipients. The preview masks the patient's name and identifier value, and shows age
+at collection as a range when recorded. Enter your password and, if your account has an
+authenticator, an authenticator or recovery code. Sign using the action offered. If the
+reviewed facts change, reopen the preview before signing. Holds, outstanding work and
+incomplete material or report details can prevent issue.
+
+Signing issues the original and closes the case. The report keeps the interpretation, part
+adequacy, preparations and reviewed slides, and prints the screener and original signer
+with their dates and times. Staff need **Can view patient information** to read the issued
+content or download its PDF. Eligible client accounts can download it under the order or
+current Portal copy's organization and site scope. Report-ready notices identify the case by
+number. Private requisition answers and screening reasons stay in staff history. Keep patient
+names and identifiers out of reasons and narrative fields. Case reads leave access records,
+and access review retains the patient context at the time of each action.
+
+To change an issued interpretation or adequacy, use **Gynecologic findings** in an
+[amendment](#amend-a-signed-report). The direct Pathologist needs both signing and supervision
+capabilities. Choose the applicable laboratory revisions and give a reason. The signed
+amendment attributes the correction and keeps the original screening and issue attribution.
+Earlier signed versions and their PDFs remain as issued.
 
 ## Record and review non-gynecologic cytology
 
@@ -1976,7 +2069,9 @@ a draft was open, choose a current category, save and review again.
    **Worklist** > **Amendments**. **My amendments not signed** on the Pathologist dashboard
    opens the same work. A draft with a saved identification correction, a saved send-out
    selection or a required send-out review appears only while you have **Can view patient
-   information**. If the grant returns, the draft can reappear.
+   information**. A draft with a saved gynecologic findings correction requires **Can supervise
+   cytology**. If the needed grant returns, the draft can reappear. Ordinary amendments
+   use the permissions for the fields they change.
 3. Enter replacements for the printed diagnosis or comment by part group, site by part, or
    collection date, collection time or clinical history. Use the appropriate **Clear** box to
    remove optional wording. To correct a printed name or identifier, select **Edit patient
@@ -1989,6 +2084,8 @@ a draft was open, choose a current category, save and review again.
    The printed conversations must differ from the version under **Replaces**. A placement
    change alone is insufficient. The **Cytology adequacy** section is available on
    [non-gynecologic cytology reports with recorded preparation review](#review-and-issue-the-cytology-report).
+   For [gynecologic screening reports](#review-and-sign-the-gynecologic-report), choose
+   replacement wording under **Gynecologic findings**.
 4. Select **Review amendment**. Check the version it replaces, the shared source, the new number,
    category, reason, changed fields, signer and recipients. Every amendment uses the
    current [call log setting and conversations](#choose-whether-the-call-log-prints).
@@ -2538,7 +2635,22 @@ and a liquid-based part waiting for its first slide.
    offered demonstration stain revision. The slide appears as `A-1` and the case enters
    **In histology**. Open **Staining and checking** to review the recorded slide.
 
+### Try gynecologic screening and release in the demonstration
+
+Use a fresh, sealed synthetic demonstration. These cases start unsigned. The choices and
+grants in the examples apply only to the demonstration.
+
+| Submitter reference | Account and starting point |
+| --- | --- |
+| `DEMO-REQ-006` | As `demo_cytotechnologist`, open **Gynecologic cases to screen**. This case is waiting for its first slide and has no screening. See [the intake exercise](#try-gynecologic-intake-in-the-demonstration). |
+| `DEMO-REQ-021` | As `demo_pathologist`, open **Gynecologic cases to confirm** and select **Take this case**. On the case review page, follow **Gynecologic screening**, then select **Review gynecologic report**. Check the masked report and use **Confirm and sign**. |
+| `DEMO-REQ-022` | As `demo_cytotechnologist`, open **Screening** > **My pending releases**. Open the case with screening recorded by that account, select **Review gynecologic report** and use **Sign and release**. |
+
+After signing either example, open the issued version to see the named screener and signer
+and download the synthetic PDF. A demonstration upgraded in place keeps its prior choices
+and grants. Start with a fresh isolated demonstration for this exercise.
+
 ## Planned work
 
-The [product scope](product.md) describes planned journeys, including gynecologic screening.
-The [roadmap](roadmap.md) lists the order of the remaining work.
+The [product scope](product.md) describes planned journeys, including cytology workload
+records and rescreening. The [roadmap](roadmap.md) lists the order of the remaining work.

@@ -508,6 +508,39 @@ the prior slide guard. Restart the earlier application after the schema reversal
 After the new route is in use, keep all four migrations applied and roll forward.
 See [Recover production](#recover-production).
 
+## Upgrade for gynecologic screening and release
+
+1. Pause web traffic, scheduled jobs, importers and any demonstration reset. Allow active
+   writes to finish, stop older application instances and [back up PostgreSQL](#take-a-backup).
+2. With PostgreSQL at **READ COMMITTED**, inspect `python manage.py migrate --plan`, then run
+   `python manage.py migrate --noinput` from the new release. Apply the complete plan before
+   starting any updated readers or writers. The release depends on the existing
+   [gynecologic intake migrations](#upgrade-for-gynecologic-cytology).
+3. Resume on the updated release. Cases on the gynecologic workflow can be screened when they
+   meet the current checks. Older cases outside that workflow keep their original route and
+   signed versions. The upgrade requires no backfill, new package or new runtime setting.
+4. Review the laboratory's setup before staff begin screening. A normal installation starts
+   with empty adequacy and interpretation lists, no personal release authority and no new
+   account or group grants. A laboratory supervisor or administrator records the choices and
+   names authorized screeners. The laboratory assigns the new supervision capability explicitly
+   to eligible pathologists. Rehearse both routes with
+   [a fresh isolated demonstration](workflows.md#try-gynecologic-screening-and-release-in-the-demonstration).
+
+| Migration | Dependencies and change | Reversal |
+| --- | --- | --- |
+| `accounts.0007_supervise_cytology` | Adds the capability after `accounts.0006_review_access_records`. | Removes the permission and any account or group grants for it. |
+| `catalog.0007_gynecology_settings` | Adds revisioned lists and personal release decisions after `catalog.0006_marker_catalog` and the user model. | Refused if gynecologic choices, revisions, authority or their audit history exist. |
+| `cytology.0006_primary` | Adds checked-slide screening after both new settings migrations, `cytology.0005_gynecology_history`, `histology.0009_gynecology_slides` and the patient merge and case correction migrations. | Refused if screening, its linked slide history or screening audit or access records exist. |
+| `reports.0020_gynecology_release` | Adds signed release after the new capability, settings and screening migrations and `reports.0019_gynecology_gates`. | Refused if release links or versions with gynecologic content exist. |
+| `reports.0021_gynecology_amendments` | Adds signed findings corrections after `reports.0020_gynecology_release`. | Refused if a gynecologic finding correction has been saved on an amendment revision. |
+
+Keep all five migrations applied and roll forward once the laboratory uses the feature.
+For an unused installation, inspect the full dependent plan before considering reversal.
+For example, `python manage.py migrate reports 0019 --plan` shows the report rollback.
+Check the plans for screening, settings and accounts separately in dependency order. Pause
+all traffic and jobs, keep PostgreSQL at **READ COMMITTED**, and restart earlier application
+code only after any authorized schema reversal completes. See [Recover production](#recover-production).
+
 ## Security settings
 
 Setup > Security settings shows administrators the values this deployment runs with, among them
@@ -806,7 +839,11 @@ Can view patient information. Never put a real
 patient record or a real pathology report on a demonstration. The demo starts with no signed
 reports. A fresh `DEMO-REQ-018` has [one screened preparation and one awaiting screening](workflows.md#try-non-gynecologic-cytology-in-the-demonstration).
 A fresh `DEMO-REQ-006` has [gynecologic history and a liquid-based part awaiting its first slide](workflows.md#try-gynecologic-intake-in-the-demonstration).
-The example appears with a fresh seed or the next demonstration reset.
+A fresh sealed seed also adds [gynecologic screening examples](workflows.md#try-gynecologic-screening-and-release-in-the-demonstration)
+at `DEMO-REQ-021` for pathologist confirmation and `DEMO-REQ-022` for release by the original
+screener. The examples include demonstration-only choices and grants. Upgrading or rerunning
+the seed preserves existing accounts, choices and release decisions. The examples are available
+in a fresh demonstration or after an eligible demonstration reset.
 The first seed also adds example case and part holds, administrative follow-up, oral requests
 and two manual copy destinations for the ready-to-sign case. The sealed demo also
 seeds example amendment categories. Use the [demo workflow](workflows.md#the-public-demonstration)

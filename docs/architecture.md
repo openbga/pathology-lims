@@ -45,7 +45,7 @@ hold protected health information under the [safeguards](safeguards.md).
 | `cases` | Staff accession, numbered cases and parts, requisition attachments, case status and scope for later case work |
 | `requisitions` | Laboratory deficiency reasons, case and part holds, attributed contacts and decisions, specimen disposition, oral requests and written authorization, and staff follow-up queues |
 | `histology` | Grossing records of parts, blocks numbered within their part, gross photographs, slides cut from blocks or made from parts with their stain's catalog revision, slides stained, checked, rejected and cut again, cases sent back to histology, the grossing, microtomy and staining queues and the case stages At grossing, In histology and Ready for review |
-| `cytology` | Accession-time routing for new cytology cases, gynecologic requisition history and preparation by part, and non-gynecologic part details, preparation rosters and attributed screening |
+| `cytology` | Accession-time routing for new cytology cases, gynecologic requisition history, preparation by part and primary screening, and non-gynecologic part details, preparation rosters and attributed screening |
 | `further_work` | Orders tied to source material and frozen stain revisions, attributed output history before and after sign-out, the Further work case stage, and the scoped queues for waiting orders and completed orders awaiting an addendum |
 | `stain_runs` | Reviewed stain runs against frozen stain revisions, expected slides and scan attempts, counted slides, control results and the repeat queue shared with the histotechnologist dashboard |
 | `labels` | Label layouts by type with saved revisions, and an issuance history by item. Renders stock-sized PDFs for open cases with QR or Code 128. |
@@ -516,10 +516,15 @@ their recording patient for access review. The case's patient details follow the
 rules.
 
 Histology uses the part's recorded preparation for new direct slides and replacements. The
-database guards material creation and ordinary diagnosis, send-back and report issue on this
-route. The staging rule uses active direct slides on remaining parts. See
-[gynecologic intake](workflows.md#record-gynecologic-history-and-slides) and
-[the upgrade](operations.md#upgrade-for-gynecologic-cytology).
+database guards material creation and keeps ordinary diagnosis, send-back and report issue
+closed on this route. The staging rule still uses active direct slides on remaining parts.
+Screening captures the reviewed part and slide revisions, the requisition history entry,
+laboratory choice revisions, the recording patient and the attributed screening history.
+The case, screening and release views use the same coverage rules as the queues. The service
+and database recheck release eligibility against current choices, grants, material, assignment
+and the reviewed state. See [gynecologic intake](workflows.md#record-gynecologic-history-and-slides),
+[screening and release](workflows.md#record-and-release-gynecologic-screening) and
+[the upgrade](operations.md#upgrade-for-gynecologic-screening-and-release).
 
 ### Further work
 
@@ -1005,12 +1010,20 @@ replacements. Each earlier version stays immutable.
 
 ### Signed cytology review
 
-For the accession-time cytology route, the original issue freezes the preparation identifiers,
+For the accession-time non-gynecologic cytology route, the original issue freezes the preparation identifiers,
 block slide identifiers, adequacy by part and the original signing attribution in an optional
 `cytology` section of `pl.report/1`. The issue transaction and PostgreSQL verify the current
 preparation review. Report reads and later issues use the verified shared signed section.
 An amendment can replace printed adequacy by part, recording its issue number, signer and time.
 Earlier versions and the original review attribution stay as issued.
+
+For the gynecologic route, a dedicated release record ties the original report to exactly
+one current primary screening. The signed `gynecology` section of `pl.report/1` freezes
+the selected interpretation and adequacy revisions, the part and slide roster, the screener
+and review time, the release route and original signer. The interpretation also supplies
+the diagnosis used by previous-case views. Later versions carry forward the verified shared
+findings. A correction to those findings records its chosen revisions and new signature
+attribution while retaining the original screening and release.
 
 ### Signed send-out summaries
 
