@@ -50,10 +50,9 @@ def test_screening_dashboard_links_and_status(page, sign_in_as, view):
     definitions = page.get_by_role("button", name="Queue definitions", exact=True)
     definitions.press("Enter")
     sheet = page.get_by_role("dialog", name="Queue definitions")
-    expect(sheet.get_by_text("Each case counts once.", exact=False)).to_be_visible()
-    ahead = sheet.get_by_role("link", name=re.compile(r"\d+ ahead of")).and_(
-        page.locator(f"a[href='{queue}?ahead=yes']")
-    )
+    definition = sheet.locator("dl > div").filter(has=page.get_by_text(LABEL, exact=True))
+    expect(definition.get_by_text("Each case counts once.", exact=False)).to_be_visible()
+    ahead = definition.get_by_role("link", name=re.compile(r"\d+ ahead of"))
     before_ahead = int(ahead.inner_text().split()[0].replace(",", ""))
     assert before_ahead >= 1
     await_url = re.compile(r"/cytology/screening/\?ahead=yes$")
