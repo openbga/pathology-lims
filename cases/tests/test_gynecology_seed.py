@@ -21,7 +21,15 @@ from catalog.models import GynecologyAuthority, GynecologyChoice
 from core import demo
 from core.models import Announcement, AuditEvent, Lab, SignOff
 from cytology.gynecology import history_for_case, record_history
-from cytology.models import GynecologyHistory, GynecologyScreen, GynecologyWorkflow, Screening
+from cytology.models import (
+    GynecologyHistory,
+    GynecologyScreen,
+    GynecologyWorkflow,
+    Screening,
+    WorkloadDay,
+    WorkloadLimit,
+    WorkloadPolicy,
+)
 from cytology.primary import review
 from cytology.queues import screening_cases
 from histology.models import Slide
@@ -272,9 +280,11 @@ def test_upgrading_a_sealed_intake_demo_does_not_add_grants_or_change_routes(mon
         with monkeypatch.context() as previous:
             previous.setattr("core.management.commands.seed_demo.SUPERVISE_CYTOLOGY_ROLES", ())
             previous.setattr("cytology.seed.seed_setup", lambda ctx: None)
+            previous.setattr("cytology.screening.hold_workload", lambda user_id: None)
             case = seed_example()
         assert demo.is_sealed(Lab.objects.get())
         history = GynecologyHistory.objects.values().get(case=case)
+        screening = Screening.objects.values().get()
         grants = sorted(
             User.user_permissions.through.objects.values_list("user_id", "permission_id")
         )
@@ -294,5 +304,7 @@ def test_upgrading_a_sealed_intake_demo_does_not_add_grants_or_change_routes(mon
     )
     assert Case.objects.count() == 20 and GynecologyWorkflow.objects.get().pk == case.pk
     assert GynecologyHistory.objects.values().get() == history
+    assert Screening.objects.values().get() == screening
     assert not GynecologyChoice.objects.exists() and not GynecologyAuthority.objects.exists()
     assert not GynecologyScreen.objects.exists()
+    assert not any(model.objects.exists() for model in (WorkloadPolicy, WorkloadLimit, WorkloadDay))

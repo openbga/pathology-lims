@@ -1,5 +1,6 @@
 """`reset_demo`: a public demonstration returns to the seed's state, and nothing else is erased."""
 
+from decimal import Decimal
 from unittest.mock import patch
 
 import pytest
@@ -8,12 +9,14 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 
 from accounts.models import User
+from cases.days import laboratory_date
 from cases.seed import DEMO_NONGYN_CASE, demo_cases
 from clients.models import Client, ClientContact
 from core.announcements import announcements_for, save_announcement, withdraw_announcement
 from core.models import Announcement, AuditEvent, Lab
-from cytology.models import PartRecord, Screening
+from cytology.models import PartRecord, Screening, WorkloadDay, WorkloadLimit, WorkloadPolicy
 from cytology.screening import preparations, record_screening
+from cytology.workload import declare_day
 
 pytestmark = pytest.mark.django_db
 
@@ -38,6 +41,11 @@ def state():
         "audit": sorted(AuditEvent.objects.values_list("action", flat=True)),
         "announcements": list(Announcement.objects.values_list("title", "withdrawn_at")),
         "cytology": (PartRecord.objects.count(), Screening.objects.count()),
+        "workload": (
+            list(WorkloadPolicy.objects.values_list("maximum", "review_months")),
+            list(WorkloadLimit.objects.values_list("user__username", "limit")),
+            list(WorkloadDay.objects.values_list("user__username", "hours", "note")),
+        ),
     }
 
 
@@ -68,9 +76,18 @@ def test_reset_returns_a_used_demo_to_the_seed_state(demo):
         actor=screener, case_id=case.pk, block_id=pending.block_id, evidence=pending.evidence
     )
     assert Screening.objects.count() == 2
+    declare_day(
+        actor=screener,
+        day=WorkloadDay.objects.get().day,
+        hours=Decimal("4.00"),
+        expected_revision=1,
+        reason="Synthetic visitor correction.",
+    )
 
     reset()
     assert state() == seeded
+    restored_hours = WorkloadDay.objects.get()
+    assert restored_hours.day == laboratory_date(restored_hours.recorded_at)
     case = demo_cases((DEMO_NONGYN_CASE,))[DEMO_NONGYN_CASE]
     screener = User.objects.get(username="demo_cytotechnologist")
     assert [row.code for row in preparations(screener, case.pk) if row.pending] == ["A1"]
