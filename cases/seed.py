@@ -47,7 +47,7 @@ class DemoCase:
 DEMO_NONGYN_CASE = "DEMO-REQ-018"
 DEMO_NONGYN_SOURCE = "Pleural fluid, left"
 
-# Twenty synthetic cases covering the five active client organizations, five active case types,
+# The original twenty cases cover the five active client organizations, five active case types,
 # four priorities, eight procedures, five fixatives and four arrival methods. The first three keep
 # the exact shapes expected by the grossing, microtomy and browser journeys; the remaining cases
 # exercise every filter and workflow queue.
@@ -303,6 +303,32 @@ DEMO_CASES = (
 )
 
 
+# Only the first seed of an empty laboratory adds screening work. Keep the original
+# numbering, including DEMO-REQ-006 awaiting its first slide.
+DEMO_CONFIRMATION = "DEMO-REQ-021"
+DEMO_RELEASE = "DEMO-REQ-022"
+DEMO_SCREENING_CASES = {
+    DEMO_CONFIRMATION: DemoCase(
+        patient_index=10,
+        account="EXWHC",
+        case_type="GYN",
+        priority="RUSH",
+        hours_ago=7,
+        parts=(DemoPart("Demonstration source A", "CURET", "LBC"),),
+        gynecology={"preparations": ("smear",)},
+    ),
+    DEMO_RELEASE: DemoCase(
+        patient_index=14,
+        account="EXWHC",
+        case_type="GYN",
+        priority="ROUTINE",
+        hours_ago=5,
+        parts=(DemoPart("Demonstration source B", "CURET", "LBC"),),
+        gynecology={"preparations": ("liquid_based",)},
+    ),
+}
+
+
 # A demonstration case's own identity, which no visitor can change: its submission id, derived from
 # its example's key (DEMO-REQ-005) and fixed by the database once the case is accessioned (cases
 # migration 0002). A key is not the case's submitter's reference, which a visitor may correct.
@@ -342,6 +368,7 @@ def seeded_by_an_earlier_release():
     from .models import Case
 
     every = [demo_submission(demo_key(index)) for index in range(1, len(DEMO_CASES) + 1)]
+    every.extend(demo_submission(key) for key in DEMO_SCREENING_CASES)
     cases = Case.objects.filter(is_demonstration=True)
     return cases.exists() and not cases.filter(submission_id__in=every).exists()
 
@@ -366,8 +393,10 @@ def seed_records(ctx):
     if not organizations or not patients:
         return
     affiliations = {}
-    for index, spec in enumerate(DEMO_CASES, start=1):
-        key = demo_key(index)
+    examples = {demo_key(index): spec for index, spec in enumerate(DEMO_CASES, start=1)}
+    if "gynecology" in ctx.created:
+        examples.update(DEMO_SCREENING_CASES)
+    for index, (key, spec) in enumerate(examples.items(), start=1):
         if spec.patient_index >= len(patients):
             continue
         client = organizations.get(spec.account)
