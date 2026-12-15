@@ -41,8 +41,10 @@ CREATE FUNCTION intraoperative_work(subject bigint) RETURNS jsonb LANGUAGE sql S
             LEFT JOIN requisitions_decision d ON d.deficiency_id = i.id WHERE i.case_id = subject),
         'handoffs', (SELECT count(*) + count(resolved_at) FROM histology_sendback WHERE case_id = subject),
         'gross', (SELECT sum(revision) FROM histology_grossing WHERE part_id IN (SELECT id FROM parts)),
-        'blocks', (SELECT sum(revision) FROM histology_block WHERE part_id IN (SELECT id FROM parts)),
-        'slides', (SELECT sum(revision) FROM histology_slide WHERE part_id IN (SELECT id FROM parts)),
+        'blocks', (SELECT jsonb_build_array(count(*), sum(revision), count(withdrawn_at))
+                   FROM histology_block WHERE part_id IN (SELECT id FROM parts)),
+        'slides', (SELECT jsonb_build_array(count(*), sum(revision), count(stained_at), count(checked_at), count(rejected_at))
+                   FROM histology_slide WHERE part_id IN (SELECT id FROM parts)),
         'orders', (SELECT count(DISTINCT o.id) + count(v.id)
             FROM further_work_order o LEFT JOIN further_work_event v ON v.order_id = o.id
             WHERE o.case_id = subject AND o.target_id IS NULL),
@@ -220,7 +222,10 @@ DECLARE
     evidence jsonb;
 BEGIN
     PERFORM cases_require_read_committed();
-    SELECT * INTO STRICT item FROM intraoperative_entry WHERE id = NEW.entry_id;
+    SELECT * INTO item FROM intraoperative_entry WHERE id = NEW.entry_id;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Use a recorded consultation.' USING ERRCODE = 'check_violation';
+    END IF;
     IF TG_TABLE_NAME = 'intraoperative_receipt' THEN
         resolving := NEW.voided;
         IF NOT resolving THEN participant := NEW.received_by_id; END IF;
@@ -403,6 +408,14 @@ BEGIN
             SELECT block_id, slide_id FROM intraoperative_material WHERE result_id = previous.id
             EXCEPT SELECT block_id, slide_id FROM intraoperative_material WHERE result_id = NEW.id
         );
+        IF NOT same AND EXISTS (
+            SELECT FROM intraoperative_entry e JOIN requisitions_rejectedpart j ON j.part_id = e.part_id
+            JOIN requisitions_decision d ON d.id = j.decision_id
+            WHERE e.id = NEW.entry_id AND d.decided_at <= NEW.recorded_at
+        ) THEN
+            RAISE EXCEPTION 'Keep the reported material on a rejected part.'
+                USING ERRCODE = 'check_violation', CONSTRAINT = TG_NAME;
+        END IF;
         IF same AND (previous.preliminary, previous.call_id, previous.deferred, previous.receipt_id)
             IS NOT DISTINCT FROM (NEW.preliminary, NEW.call_id, NEW.deferred, NEW.receipt_id) THEN
             RAISE EXCEPTION 'Change a reported fact before correcting this result.'
