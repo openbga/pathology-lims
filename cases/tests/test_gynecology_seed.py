@@ -26,12 +26,18 @@ from cases.seed import (
     demo_cases,
 )
 from cases.tests.conftest import PASSWORD
-from catalog.gynecology import authority_for, decide_authority, update_choice
-from catalog.models import GynecologyAuthority, GynecologyChoice
+from catalog import services as catalog_services
+from catalog.gynecology import authority_for, create_choice, decide_authority, update_choice
+from catalog.models import CaseKind, GynecologyAuthority, GynecologyChoice, GynecologyChoiceRevision
 from core import demo
 from core.models import Announcement, AuditEvent, Lab, SignOff
+from cytology.correlation import record_review
+from cytology.correlation_selectors import correlation_rows
+from cytology.correlation_selectors import review as correlation_review
 from cytology.gynecology import history_for_case, record_history
 from cytology.models import (
+    CorrelationKind,
+    CorrelationReview,
     GynecologyHistory,
     GynecologyScreen,
     GynecologyWorkflow,
@@ -49,11 +55,17 @@ from cytology.models import (
 from cytology.primary import review
 from cytology.queues import screening_cases
 from cytology.rescreen import rescreen_state, set_rescreen_policy
+from cytology.tests.rescreen_helpers import decide
 from histology.models import Slide
+from histology.seed import CONTROL_REPEAT_CASE, finish_demo_slides
 from jobs.models import Notice
-from reports.models import GynecologyRelease, Report, ReportVersion
+from reports.models import AmendmentCategory, GynecologyRelease, Report, ReportFile, ReportVersion
 from reports.selectors import preview_gynecology
+from reports.tests.addenda import synthetic_pdf as synthetic_pdf
+from reports.tests.conftest import sign
 from reports.tests.gynecology_helpers import issue
+from reports.tests.test_review_round1_storage import archive, migrate, restore_release
+from signout.diagnosis import save_diagnosis
 from signout.models import Assignment
 from signout.services import take_case
 
@@ -205,12 +217,19 @@ def check_queues():
     decision = GynecologyAuthority.objects.get()
     assert decision.user == screener and decision.created_by == keeper and decision.granted
     assert set(
-        GynecologyChoice.objects.values_list("kind", "wording", "is_negative", "allow_release")
+        GynecologyChoice.objects.values_list(
+            "kind", "wording", "is_negative", "allow_release", "requires_correlation"
+        )
     ) == {
-        ("adequacy", "Demo adequacy A", False, False),
-        ("interpretation", "Demo category I", False, False),
-        ("interpretation", "Demo category II", True, True),
+        ("adequacy", "Demo adequacy A", False, False, False),
+        ("interpretation", "Demo category I", False, False, True),
+        ("interpretation", "Demo category II", True, True, False),
     }
+    assert list(
+        GynecologyChoiceRevision.objects.filter(requires_correlation=True).values_list(
+            "code", "sequence"
+        )
+    ) == [("DEMO-I", 1)]
     cases = demo_cases((EXAMPLE, *SCREENED))
     assert list(screening_cases(screener, "gynecology")) == [cases[EXAMPLE].pk]
     assert not review(screener, cases[EXAMPLE].pk).history
@@ -227,6 +246,8 @@ def check_queues():
         assert reading.current.number == 1 and reading.current.parts[0].slides[0].checked
     assert not SignOff.objects.exists() and not Report.objects.exists()
     assert not GynecologyRelease.objects.exists() and not Notice.objects.exists()
+    assert not CorrelationReview.objects.exists()
+    assert not correlation_rows(reviewer, "all").exists()
 
 
 def check_rescreens():
@@ -330,6 +351,76 @@ def test_issuing_both_demonstration_originals_preserves_their_rescreen_links_on_
     assert list(versions.values()) == frozen
 
 
+def _issue_changed_example(pathologist, case):
+    decision = decide(pathologist, case)
+    take_case(actor=pathologist, case_id=case.pk, seen=None)
+    issued = issue(pathologist, case, password=PASSWORD)
+    release = GynecologyRelease.objects.get(case_id=case.pk)
+    assert release.route == "confirmation" and release.decision_id == decision.pk
+    assert release.effective_interpretation.code == "DEMO-I"
+    return issued
+
+
+def test_issued_demo_correlation_adds_the_prior_and_later_surgical_candidate(synthetic_pdf):
+    seed_example()
+    cases = demo_cases((DEMO_RELEASE, DEMO_RESCREEN_CHANGED, CONTROL_REPEAT_CASE))
+    prior_case = cases[DEMO_RELEASE]
+    trigger_case = cases[DEMO_RESCREEN_CHANGED]
+    surgery = cases[CONTROL_REPEAT_CASE]
+    assert prior_case.patient_id == trigger_case.patient_id == surgery.patient_id
+    assert surgery.case_type.kind == CaseKind.SURGICAL
+    assert surgery.client_id != trigger_case.client_id
+    assert not ReportVersion.objects.exists()
+
+    screener = User.objects.get(username="demo_cytotechnologist")
+    pathologist = User.objects.get(username="demo_pathologist")
+    prior = issue(screener, prior_case, password=PASSWORD)
+    assert not correlation_rows(pathologist, "all").exists()
+    trigger = _issue_changed_example(pathologist, trigger_case)
+    assert list(correlation_rows(pathologist, "all").values_list("trigger_id", flat=True)) == [
+        trigger.pk
+    ]
+    rows = correlation_rows(pathologist)
+    assert list(rows.values_list("trigger_id", "peer_id", "kind", "is_demonstration")) == [
+        (trigger.pk, prior.pk, CorrelationKind.LOOKBACK, True)
+    ]
+
+    histotech = User.objects.get(username="demo_histotechnologist")
+    slides = Slide.objects.filter(part__case=surgery).select_related("stain_revision")
+    finish_demo_slides(histotech, surgery.pk, slides)
+    take_case(actor=pathologist, case_id=surgery.pk, seen=None)
+    save_diagnosis(
+        actor=pathologist,
+        case_id=surgery.pk,
+        parts=list(surgery.parts.values_list("pk", flat=True)),
+        text="Synthetic surgical finding for the demonstration.",
+    )
+    histology = sign(pathologist, surgery, password=PASSWORD)
+    assert histology.signed_at > trigger.signed_at
+    assert set(rows.values_list("trigger_id", "peer_id", "kind", "is_demonstration")) == {
+        (trigger.pk, prior.pk, CorrelationKind.LOOKBACK, True),
+        (trigger.pk, histology.pk, CorrelationKind.HISTOLOGY, True),
+    }
+
+    reading = correlation_review(pathologist, trigger.pk, prior.pk)
+    category = AmendmentCategory.objects.get(code="DEMO-DIAGNOSIS", is_active=True)
+    recorded = record_review(
+        actor=pathologist,
+        trigger_id=trigger.pk,
+        peer_id=prior.pk,
+        evidence=reading.evidence,
+        outcome="minor",
+        cause="Synthetic review note for the demonstration.",
+        affects_care=True,
+        category_id=category.pk,
+        category_revision=category.revision,
+        amendment_reason="Synthetic correction for the demonstration.",
+    )
+    assert recorded.draft.target_id == prior.pk
+    assert list(rows.values_list("peer_id", flat=True)) == [histology.pk]
+    assert ReportVersion.objects.count() == 3
+
+
 def test_rerun_preserves_withdrawals_and_catalog_changes_until_reset():
     seed_example()
     screener = User.objects.get(username="demo_cytotechnologist")
@@ -381,6 +472,60 @@ def test_rerun_preserves_withdrawals_and_catalog_changes_until_reset():
     check_queues()
     check_rescreens()
     assert Announcement.objects.exists()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_upgrading_a_sealed_rescreen_demo_preserves_grants_choices_and_signed_history(
+    monkeypatch, synthetic_pdf
+):
+    snapshot = catalog_services.snapshot
+
+    def legacy_snapshot(obj):
+        values = snapshot(obj)
+        if isinstance(obj, GynecologyChoice):
+            values.pop("requires_correlation")
+        return values
+
+    def legacy_choice(*, requires_correlation=False, **fields):
+        return create_choice(**fields)
+
+    with monkeypatch.context() as previous:
+        previous.setattr("cytology.seed.create_choice", legacy_choice)
+        previous.setattr(catalog_services, "snapshot", legacy_snapshot)
+        seed_example()
+    cases = demo_cases((DEMO_RELEASE, DEMO_RESCREEN_CHANGED))
+    screener = User.objects.get(username="demo_cytotechnologist")
+    pathologist = User.objects.get(username="demo_pathologist")
+    issue(screener, cases[DEMO_RELEASE], password=PASSWORD)
+    _issue_changed_example(pathologist, cases[DEMO_RESCREEN_CHANGED])
+
+    with restore_release():
+        # The old catalog writer's snapshots are compatible with the new database defaults.
+        # Reverse the additive migrations to exercise the upgrade with that history in place.
+        migrate(("catalog", "0007_gynecology_settings"))
+        assert CorrelationReview._meta.db_table not in connection.introspection.table_names()
+        assert demo.is_sealed(Lab.objects.get())
+        grants = archive(User.user_permissions.through, User.groups.through)
+        history = archive(
+            AuditEvent,
+            GynecologyAuthority,
+            GynecologyHistory,
+            GynecologyScreen,
+            GynecologyRelease,
+            ReportFile,
+            ReportVersion,
+            *RESCREEN_MODELS,
+        )
+
+    command("seed_demo")
+    assert archive(*grants) == grants
+    assert archive(*history) == history
+    assert Case.objects.count() == 24
+    assert GynecologyChoice.objects.count() == GynecologyChoiceRevision.objects.count() == 3
+    assert not GynecologyChoice.objects.filter(requires_correlation=True).exists()
+    assert not GynecologyChoiceRevision.objects.filter(requires_correlation=True).exists()
+    assert not correlation_rows(pathologist, "all").exists()
+    assert not CorrelationReview.objects.exists()
 
 
 @pytest.mark.django_db(transaction=True)
