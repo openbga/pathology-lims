@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% load tz ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}
+  {% page_meta %}
+    <li>{% if not reading.current %}{% status tone="neutral" label="Earlier comparison" %}{% elif reading.head %}{% status tone="success" label="Review recorded" %}{% else %}{% status tone="progress" label="Review open" %}{% endif %}</li>
+    {% if reading.head %}<li>{{ reading.head.outcome.label }}</li>{% endif %}
+    {% if reading.trigger.is_demonstration or reading.peer.is_demonstration %}<li>Demonstration</li>{% endif %}
+  {% endpage_meta %}
+{% endblock %}
+{% block page_actions %}
+  {% if reading.current %}<a class="btn btn-primary" href="{{ action_url }}">{{ action_label }}</a>{% endif %}
+{% endblock %}
+{% block content %}
+  <div data-vr-forget-content data-vr-forget-text="Reopen the review to read its cases and history.">
+    {% timezone laboratory_zone %}
+      {% if not reading.current %}
+        {% notice tone="neutral" label="Read only" %}This pair is no longer current. See the recorded decisions in Review history.{% endnotice %}
+      {% endif %}
+      {% record_layout %}
+        {% fill lead %}
+          {% panel title="Case that opened review" %}
+            {% include "cytology/_correlation_side.html" with side=reading.trigger may_read_reports=may_read_reports only %}
+          {% endpanel %}
+        {% endfill %}
+        {% if histology %}
+          {% panel title="Histology case" %}
+            {% include "cytology/_correlation_side.html" with side=reading.peer may_read_reports=may_read_reports only %}
+          {% endpanel %}
+        {% else %}
+          {% panel title="Prior case" %}
+            {% include "cytology/_correlation_side.html" with side=reading.peer may_read_reports=may_read_reports show_received=True only %}
+          {% endpanel %}
+        {% endif %}
+        {% if drafts %}
+          {% panel title="Amendment drafts" %}
+            {% for source in drafts %}
+              <p><a href="{% url 'reports:amend' source.number %}">Continue amendment for {{ source.number }}</a></p>
+            {% endfor %}
+          {% endpanel %}
+        {% endif %}
+        {% history_panel events=reading.history newest_first=True title="Review history" empty_title="No review recorded" %}
+          {% for entry in reading.history reversed %}
+            {% with number=entry.number|stringformat:"s" %}
+              {% history_item title="Review "|add:number|add:" · "|add:entry.outcome.label at=entry.recorded_at detail="Recorded by "|add:entry.recorder extra="cytology/_correlation_history.html" %}
+            {% endwith %}
+          {% endfor %}
+        {% endhistory_panel %}
+      {% endrecord_layout %}
+    {% endtimezone %}
+  </div>
+{% endblock %}

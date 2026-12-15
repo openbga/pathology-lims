@@ -1,0 +1,1 @@
+{% if may_read_reports %}<a href="{% url 'reports:version' version.number %}">{{ version.number }}</a>{% else %}{{ version.number }}{% endif %}

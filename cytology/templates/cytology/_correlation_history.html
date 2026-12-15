@@ -1,0 +1,21 @@
+{% load ui %}
+<dl class="vr-facts">
+  {% fact label="Opening case reviewed version" %}{% include "cytology/_correlation_version.html" with version=entry.trigger_source may_read_reports=may_read_reports only %}{% endfact %}
+  {% fact label="Comparison case reviewed version" %}{% include "cytology/_correlation_version.html" with version=entry.peer_source may_read_reports=may_read_reports only %}{% endfact %}
+  {% if entry.cause %}{% fact label="Cause or reason" wide=True %}{{ entry.cause|linebreaksbr }}{% endfact %}{% endif %}
+  {% if entry.affects_care is not None %}{% fact label="Affects current care" value=entry.affects_care|yesno:"Yes,No" %}{% endif %}
+  {% if entry.reason %}{% fact label="Correction reason" wide=True %}{{ entry.reason|linebreaksbr }}{% endfact %}{% endif %}
+  {% if entry.target %}
+    {% fact label="Amendment target" %}{% include "cytology/_correlation_version.html" with version=entry.target may_read_reports=may_read_reports only %}{% endfact %}
+    {% if entry.issued %}
+      {% fact label="Amended report issued" %}{% include "cytology/_correlation_version.html" with version=entry.issued may_read_reports=may_read_reports only %}{% endfact %}
+    {% elif entry.replacement %}
+      {% fact label="Report replaced separately" %}{% include "cytology/_correlation_version.html" with version=entry.replacement may_read_reports=may_read_reports only %}{% endfact %}
+    {% else %}
+      {% fact label="Amendment status" value="Draft recorded" %}
+    {% endif %}
+  {% endif %}
+</dl>
+{% if entry.affects_care %}
+  <p>Follow the laboratory's process to notify the physician and record the communication.</p>
+{% endif %}

@@ -1,6 +1,13 @@
 from django.urls import path
 
-from . import gynecology_views, primary_views, rescreen_views, views, workload_views
+from . import (
+    correlation_views,
+    gynecology_views,
+    primary_views,
+    rescreen_views,
+    views,
+    workload_views,
+)
 from .queues import screening_queue
 from .rescreen_list_views import rescreening_queue
 
@@ -18,6 +25,22 @@ urlpatterns = [
         "rescreening/<int:pk>/<slug:action>/",
         rescreen_views.rescreen_action,
         name="rescreen-action",
+    ),
+    path("correlation/", correlation_views.correlation_queue, name="correlation"),
+    path(
+        "correlation/<int:trigger_id>/",
+        correlation_views.correlation_trigger,
+        name="correlation-trigger",
+    ),
+    path(
+        "correlation/<int:trigger_id>/<int:peer_id>/",
+        correlation_views.correlation_review,
+        name="correlation-review",
+    ),
+    path(
+        "correlation/<int:trigger_id>/<int:peer_id>/record/",
+        correlation_views.correlation_action,
+        name="correlation-action",
     ),
     path("workload/", workload_views.workload, name="workload"),
     path("workload/declare/", workload_views.workload_declaration, name="workload-declaration"),

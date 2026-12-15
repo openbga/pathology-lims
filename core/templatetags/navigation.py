@@ -264,6 +264,17 @@ STAFF_NAV = (
         ("cytology:rescreen", "cytology:rescreen-action"),
     ),
     NavItem(
+        "correlation",
+        "Correlations and look-back reviews",
+        "cytology:correlation",
+        "search",
+        (
+            "cytology:correlation-trigger",
+            "cytology:correlation-review",
+            "cytology:correlation-action",
+        ),
+    ),
+    NavItem(
         "my-workload",
         "My workload",
         "cytology:workload",
@@ -511,6 +522,7 @@ STAFF_SECTIONS = (
             "staining",
             "screening",
             "rescreening",
+            "correlation",
             "my-workload",
             "workload-limits",
             "stain-runs",
@@ -566,6 +578,7 @@ STAFF_MENU_ROLES = {
     # Screeners open the default queue. Eligible Pathologists can open confirmation.
     "screening": ("cytotechnologist",),
     "rescreening": (),
+    "correlation": ROLES,
     "my-workload": ("cytotechnologist",),
     "workload-limits": ROLES,
     "workload-policy": ("admin",),
@@ -599,6 +612,7 @@ STAFF_MENU_ROLES = {
 CAPABILITY_ITEMS = {
     "access-review": REVIEW_ACCESS_CAPABILITY,
     "workload-limits": SUPERVISE_CYTOLOGY_CAPABILITY,
+    "correlation": SUPERVISE_CYTOLOGY_CAPABILITY,
 }
 
 
