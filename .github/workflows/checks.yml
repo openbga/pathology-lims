@@ -13,13 +13,13 @@ jobs:
     # The unit test files are split by name order into jobs (tools/ci/unit_test_files.py lists
     # the files `pytest` collects), each with its own database and the static checks. Raise the
     # number of jobs when one takes longer than about half its limit.
-    name: application (${{ matrix.shard }} of 4)
+    name: application (${{ matrix.shard }} of ${{ strategy.job-total }})
     timeout-minutes: 60
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     services:
       postgres:
         image: postgres:17
@@ -58,21 +58,23 @@ jobs:
         # share is refused: pytest given no files would run the whole suite.
         run: |
           uv run python tools/ci/unit_test_files.py > "$RUNNER_TEMP/unit-test-files"
-          mapfile -t files < <(awk -v s=${{ matrix.shard }} 'NR % 4 == s % 4' "$RUNNER_TEMP/unit-test-files")
-          test ${#files[@]} -gt 0
+          mapfile -t files < <(
+            awk -v s=${{ matrix.shard }} -v n=${{ strategy.job-total }} 'NR % n == s % n' "$RUNNER_TEMP/unit-test-files"
+          )
+          test -f "${files[0]}"
           uv run pytest "${files[@]}"
 
   browser:
     # The journeys run at several views each, split by file into jobs. Each job has its own
     # database, so the split changes nothing about isolation: one worker and one disposable test
     # database per job. Raise the number of jobs when one takes longer than about half its limit.
-    name: browser (${{ matrix.shard }} of 3)
+    name: browser (${{ matrix.shard }} of ${{ strategy.job-total }})
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5]
     services:
       postgres:
         image: postgres:17
@@ -104,7 +106,10 @@ jobs:
         run: uv run --group e2e python manage.py collectstatic --noinput
       - name: Isolated browser journeys (one worker, disposable test database)
         run: |
-          mapfile -t files < <(printf '%s\n' e2e/test_*.py | awk -v s=${{ matrix.shard }} 'NR % 3 == s % 3')
+          mapfile -t files < <(
+            printf '%s\n' e2e/test_*.py | awk -v s=${{ matrix.shard }} -v n=${{ strategy.job-total }} 'NR % n == s % n'
+          )
+          test -f "${files[0]}"
           uv run --group e2e pytest -c e2e/pytest.ini "${files[@]}"
 
   container-smoke:
