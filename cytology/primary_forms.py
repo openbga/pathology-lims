@@ -24,7 +24,10 @@ class PrimaryForm(StyledForm, forms.Form):
     higher_risk = forms.BooleanField(
         label="Mark higher risk",
         required=False,
-        help_text="A higher-risk mark requires a negative screening on this case.",
+        help_text=(
+            "A mark requires a negative primary screening on this case and holds release "
+            "for independent rescreening."
+        ),
     )
 
     def __init__(

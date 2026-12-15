@@ -25,6 +25,7 @@ from signout.models import Assignment
 from signout.services import assign_case
 
 from .primary_helpers import choices, grant, ready_case, revise, screen
+from .rescreen_helpers import complete_review, configure
 from .test_gynecology_history import gynecology_case as gynecology_case
 
 pytestmark = pytest.mark.django_db
@@ -163,6 +164,7 @@ def test_forms_recover_then_record_correct_and_void(client, ready, screener, sup
     assert opened.context["form"]["interpretation"].value() is None
     assert input_from(opened) == {
         "evidence": input_from(opened)["evidence"],
+        "higher_risk": "",
         **{key: "" for key in select(ready, interpretation, adequacy)},
     }
     assert b"data-vr-kept-fields" not in opened.content
@@ -267,6 +269,7 @@ def test_confirmation_and_direct_release_links_require_live_eligibility(
 ):
     offered = choices(supervisor)
     screen(screener, ready, *offered)
+    complete_review(make_user, ready)
     sign_url = reverse("reports:gynecology-sign", args=[ready.pk]).encode()
     take = reverse("signout:take", args=[ready.pk]).encode()
     confirmation_status = b"Awaiting confirmation by a pathologist other than the screener"
@@ -381,6 +384,7 @@ def test_queue_filters_and_figures_share_scope_count_age_and_links(
 
     offered = choices(supervisor)
     first = screen(screener, ready, *offered)
+    complete_review(make_user, ready)
     assert client.get(queue("direct")).context["page_obj"].paginator.count == 0
     client.force_login(eligible)
     assert client.get(queue()).url == queue("confirmation")
@@ -449,9 +453,12 @@ def test_confirmation_and_direct_query_budgets_stay_constant(
     accession_args,
     histotechnologist,
     he,
+    make_user,
 ):
     offered = choices(supervisor)
+    configure(make_user("full-selection-admin", "admin"), percent=100)
     screen(screener, ready, *offered)
+    complete_review(make_user, ready)
 
     def read(user, urls, expected):
         client.force_login(user)
@@ -486,6 +493,7 @@ def test_confirmation_and_direct_query_budgets_stay_constant(
     for _ in range(39):
         case = ready_case(accessioner, accession_args, screener, histotechnologist, he, parts=1)
         screen(screener, case, *offered)
+        complete_review(make_user, case)
     assert read(eligible, confirmation, 40) == confirmation_one
     grant(supervisor, screener)
     assert read(screener, direct, 40) == direct_one

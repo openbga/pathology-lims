@@ -48,7 +48,11 @@ class RescreenActionForm(ReasonForm):
         if action == "draw" or (action == "rescreen" and not review.results):
             del self.fields["reason"]
         if action in {"rescreen", "correct", "decide"}:
-            prior = review.state.result_effective_id if action == "correct" else None
+            prior = None
+            if action == "correct":
+                prior = review.state.result_effective_id
+            elif action == "decide" and review.decision:
+                prior = review.decision.interpretation_id
             self.fields["interpretation"] = forms.TypedChoiceField(
                 label="Interpretation",
                 choices=[("", "Choose an interpretation"), *choices],

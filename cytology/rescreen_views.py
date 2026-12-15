@@ -100,6 +100,7 @@ def _actions(pk, reading):
         (_action_title(action, reading), reverse(ACTION, args=[pk, action]), action)
         for action, (_, _, evidence) in ACTIONS.items()
         if getattr(reading, evidence)
+        and (action != "decide" or not reading.decision or len(_choices(action, reading)) > 1)
     ]
 
 
@@ -177,7 +178,12 @@ def _choices(action, reading):
 def _action_form(action, reading, data=None):
     raw = getattr(reading, ACTIONS[action][2])
     choices = _choices(action, reading) if raw else ()
-    if not raw or (action in {"rescreen", "correct", "decide"} and not choices):
+    needs_choice = action in {"rescreen", "correct", "decide"}
+    if (
+        not raw
+        or (needs_choice and not choices)
+        or (action == "decide" and reading.decision and len(choices) == 1)
+    ):
         return None, ""
     token = salted_hmac(
         "cytology.rescreen.form", repr((raw, choices)), algorithm="sha256"
@@ -261,6 +267,8 @@ def _read_action(request, pk, action, data=None):
 
 
 def _unavailable(action, reading):
+    if action == "decide" and reading.decision and reading.decision_evidence:
+        return "The decision already accepts the interpretation that both entries share."
     if getattr(reading, ACTIONS[action][2]):
         return NO_CHOICES
     return BLOCKED

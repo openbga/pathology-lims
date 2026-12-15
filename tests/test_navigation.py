@@ -21,7 +21,7 @@ from django.urls.resolvers import URLResolver
 from django.views.defaults import bad_request
 
 from accounts.models import User
-from accounts.roles import SUPERVISE_CYTOLOGY_CAPABILITY
+from accounts.roles import RESCREEN_CYTOLOGY_CAPABILITY, SUPERVISE_CYTOLOGY_CAPABILITY
 from clients.models import Client
 from core.templatetags.navigation import (
     ACCOUNT_ROUTES,
@@ -264,6 +264,9 @@ def test_cytology_case_pages_mark_cases():
         assert ROUTE_ITEMS[f"cytology:{route}"] == "cases"
         assert SHARED_ROUTES[f"cytology:{route}"] == {"screening"}
     assert ROUTE_ITEMS["cytology:screening"] == "screening"
+    for route in ("rescreen", "rescreen-action"):
+        assert ROUTE_ITEMS[f"cytology:{route}"] == "rescreening"
+        assert SHARED_ROUTES[f"cytology:{route}"] == {"cases"}
     assert ROUTE_ITEMS["reports:gynecology-sign"] == "cases"
 
 
@@ -316,7 +319,7 @@ ROLE_MENUS = {
     "pathologist": COMMON_MENU | {"grossing", "worklist", "unassigned", "text-snippets"},
     "client_services": CLIENT_SERVICES_MENU,
     "billing": COMMON_MENU,
-    "admin": STAFF_KEYS - {"accounts-roles", "access-review", "workload-limits"},
+    "admin": STAFF_KEYS - {"accounts-roles", "access-review", "workload-limits", "rescreening"},
 }
 
 
@@ -414,6 +417,28 @@ def test_the_patient_capability_changes_no_menu_item(client, staff, group_grant)
     assert sidebar_links(client.get(reverse("dashboard"))) == menu_urls(ROLE_MENUS["supervisor"])
 
 
+@pytest.mark.parametrize("group_grant", [False, True])
+def test_rescreen_grant_adds_rescreening_and_own_workload_only(client, staff, group_grant):
+    user = staff("rescreen-menu", "billing")
+    permission = Permission.objects.get(
+        content_type__app_label="accounts", codename=RESCREEN_CYTOLOGY_CAPABILITY
+    )
+    grants = user.groups.get().permissions if group_grant else user.user_permissions
+    client.force_login(user)
+    grants.add(permission)
+    assert sidebar_links(client.get(reverse("dashboard"))) == menu_urls(
+        ROLE_MENUS["billing"] | {"rescreening", "my-workload"}
+    )
+    assert client.get(reverse("cytology:rescreening")).status_code == 200
+    assert client.get(reverse("cytology:workload")).status_code == 200
+    assert client.get(reverse("cytology:screening")).status_code == 403
+    assert client.get(reverse("cytology:rescreen-policy")).status_code == 403
+    grants.remove(permission)
+    assert sidebar_links(client.get(reverse("dashboard"))) == menu_urls(ROLE_MENUS["billing"])
+    assert client.get(reverse("cytology:rescreening")).status_code == 403
+    assert client.get(reverse("cytology:workload")).status_code == 403
+
+
 def test_hidden_readable_page_does_not_restore_its_menu_or_grant_actions(client, staff):
     client.force_login(staff("technologist-related", "histotechnologist"))
     response = client.get(reverse("record-retention"))
@@ -473,7 +498,7 @@ def test_pages_without_arguments_mark_their_declared_item(
             account = signing_pathologist
         elif key == "access-review":
             account = access_reviewer
-        elif key == "workload-limits":
+        elif key in {"workload-limits", "rescreening"}:
             account = cytology_supervisor
         client.force_login(account)
         response = client.get(url)
@@ -490,6 +515,7 @@ def test_item_labels_equal_their_page_titles(
     readers = {
         "access-review": access_reviewer,
         "workload-limits": cytology_supervisor,
+        "rescreening": cytology_supervisor,
     }
     problems = []
     for item in STAFF_NAV + PORTAL_NAV:
