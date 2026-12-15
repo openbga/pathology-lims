@@ -666,7 +666,7 @@ def _signing_choices(actor, case_id, target_id, expected_revision):
             draft__target_id=target_id,
             draft__target__report__case_id=case_id,
             draft__target__report__case_id__in=readable_cases(current),
-            draft__target__report__gynecology_release__isnull=False,
+            draft__target__report__case__gynecology_workflow__isnull=False,
             revision=expected_revision,
         )
         .only("has_identity", "referral_source_id")

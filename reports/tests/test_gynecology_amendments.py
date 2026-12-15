@@ -11,6 +11,7 @@ from django.utils import timezone
 
 from accounts.models import CapabilityEnd, KeptDraft
 from accounts.roles import PATIENT_CAPABILITY, SIGN_OUT_CAPABILITY, SUPERVISE_CYTOLOGY_CAPABILITY
+from cases.models import MAX_PARTS, designator_for
 from clients.tests.test_portal_cases import pdf
 from clients.tests.test_portal_cases import portal as portal
 from clients.tests.test_portal_cases import reader as reader
@@ -19,8 +20,9 @@ from core.signoffs import intact, name_of
 from cytology.models import GynecologyScreen, GynecologyScreenSlide
 from cytology.tests.conftest import screener as screener
 from cytology.tests.primary_helpers import choices, grant, ready_case, revise, screen
+from histology.tests.helpers import accession_case
 from jobs.models import Notice
-from reports import amendments, content, gynecology, services
+from reports import amendment_fields, amendments, content, gynecology, services
 from reports.amendment_fields import BAD_SELECTION, FINDING_CHANGED
 from reports.models import (
     AmendmentDraft,
@@ -34,7 +36,7 @@ from reports.tests import test_amendment_staff as page
 from reports.tests.addenda import addendum
 from reports.tests.addenda import synthetic_pdf as synthetic_pdf
 from reports.tests.amendments import amendment, saved
-from reports.tests.conftest import signed_in
+from reports.tests.conftest import part_ids, sign, signed_in
 from reports.tests.gynecology_helpers import issue, supervise
 from reports.tests.test_addendum_database import raw_addendum
 from reports.tests.test_addendum_database import raw_document as added
@@ -43,9 +45,12 @@ from reports.tests.test_amendment_document import poppler
 from reports.tests.test_amendment_release import opening, review
 from reports.tests.test_cytology_database import changed
 from reports.tests.test_database import at_commit, guard, insert_file, run
+from reports.tests.test_gynecology_gates import local_type as local_type
 from reports.tests.test_review_round1_handoffs import WAIT, backend_pid, submit, wait_for_block
 from reports.tests.test_review_round1_storage import applied, archive, migrate, restore_release
-from signout.services import assign_case
+from signout.diagnosis import save_diagnosis
+from signout.services import assign_case, take_case
+from signout.tests.conftest import gross_all
 
 pytestmark = pytest.mark.django_db
 INTERPRETATION = "gynecology:interpretation"
@@ -76,6 +81,38 @@ def replacements(supervisor):
 def both(replacements):
     interpretation, adequacy = replacements
     return {INTERPRETATION: str(interpretation.pk), SECOND: str(adequacy.pk)}
+
+
+@pytest.mark.parametrize("size", [1, 40, MAX_PARTS - 1])
+def test_each_choice_list_is_read_once_and_only_retained_parts_have_controls(
+    size, supervisor, replacements, django_assert_max_num_queries
+):
+    interpretation, adequacy = choices(supervisor)
+    letters = [designator_for(index) for index in range(1, size + 1)]
+    section = {
+        "interpretation": gynecology.choice(interpretation),
+        "parts": [
+            {"designator": letter, "adequacy": gynecology.choice(adequacy)} for letter in letters
+        ],
+    }
+    source = {
+        "case": {},
+        "patient": {"identifier": None},
+        "gynecology": section,
+        "diagnoses": gynecology.diagnoses(section),
+        "parts": [
+            *({"designator": letter} for letter in letters),
+            {"designator": "ZZ", "rejected": True},
+        ],
+    }
+    with django_assert_max_num_queries(2):
+        fields = amendment_fields.fields(source, identity=False, supervise=True)
+    selected = {f"gynecology:adequacy:{letter}": str(replacements[1].pk) for letter in letters}
+    assert [field.key for field in fields if field.finding] == [INTERPRETATION, *selected]
+    with django_assert_max_num_queries(2):
+        corrected, proposed, labels = amendment_fields.correction(source, selected)
+    assert proposed == selected and labels == [f"Adequacy ({letter})" for letter in letters]
+    assert corrected["parts"][-1] == source["parts"][-1]
 
 
 @pytest.mark.parametrize("route", ["direct", "confirmation"])
@@ -159,6 +196,9 @@ def test_replacements_keep_the_screen_and_r1_review_on_every_issue_and_portal_pd
     assert version_pdf(viewer_signer, first.number) == original_pdf
     assert portal.get(pdf(first)).content == original_pdf[1]
     assert all(intact(v.signoff) for v in ReportVersion.objects.select_related("signoff"))
+    for version in (third, fourth):
+        notice = Notice.objects.get(recipient=reader, object_id=version.pk)
+        assert notice.reference == case.number and notice.data == {}
     events = AuditEvent.objects.filter(object_type__startswith="reports.").values()
     for private in (WHY, interpretation.wording, adequacy.wording):
         assert private not in str((list(events), list(Notice.objects.values())))
@@ -486,6 +526,31 @@ def test_signing_waits_for_a_catalog_change_then_refuses_the_old_selection(
         ReportVersion.objects.count() == ReportFile.objects.count() == SignOff.objects.count() == 1
     )
     assert not AuditEvent.objects.filter(action=services.AMENDMENT_ACTION).exists()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_an_earlier_case_of_the_same_type_keeps_its_ordinary_amendment_through_upgrade(
+    accessioner, accession_args, local_type, assistant, signer, lab, viewer_signer, synthetic_pdf
+):
+    args = accession_args(case_type=local_type)
+    with restore_release():
+        migrate(("cytology", "0003_screening"))
+        legacy = accession_case(actor=accessioner, **args)
+        migrate(("reports", "0019_gynecology_gates"), ("histology", "0009_gynecology_slides"))
+        assert ("reports", "0020_gynecology_release") not in applied()
+        gross_all(assistant, legacy)
+        take_case(actor=signer, case_id=legacy.pk, seen=None)
+        save_diagnosis(actor=signer, case_id=legacy.pk, parts=part_ids(legacy), text="Example.")
+        first = sign(signer, legacy)
+        second = amendment(signer, legacy, first, values=[("diagnosis:A", "Revised example.")])
+        records = archive(ReportVersion, ReportFile, AmendmentRevision, SignOff)
+        migrate(("reports", MIGRATION))
+        assert archive(*records) == records
+    third = amendment(signer, legacy, second, values=[("comment:A", "Updated comment.")])
+    body = version_content(viewer_signer, third.number)
+    assert "gynecology" not in body
+    assert body["diagnoses"][0]["diagnosis"] == "Revised example."
+    assert body["diagnoses"][0]["comment"] == "Updated comment."
 
 
 @pytest.mark.django_db(transaction=True)
