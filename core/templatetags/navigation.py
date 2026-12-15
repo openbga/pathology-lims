@@ -446,6 +446,10 @@ STAFF_NAV = (
             "catalog:gynecology-authority-detail",
             "catalog:gynecology-authority-grant",
             "catalog:gynecology-authority-withdraw",
+            "catalog:report-template-list",
+            "catalog:report-template-detail",
+            "catalog:report-template-history",
+            "catalog:report-template-version",
         ),
     ),
     NavItem(
@@ -747,6 +751,7 @@ SECTION_TABS = {
             Tab("Marker result choices", "catalog:marker-choice-list"),
             Tab("Marker panels", "catalog:marker-panel-list"),
             Tab("Gynecologic choices", "catalog:gynecology-choice-list"),
+            Tab("Report templates", "catalog:report-template-list"),
         ),
     ),
     "stain-runs": TabSet(

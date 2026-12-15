@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Version history · {{ template_record.name }} · OpenBGA Pathology LIMS{% endblock %}
+{% block breadcrumbs %}{% breadcrumbs section="Reference data" tab="Report templates" tab_url=list_url record=template_record.name record_url=detail_url current=page_title %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% if template_record.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Retired" tone="neutral" plain=True %}{% endif %}</li>
+  <li>Code <span class="vr-id">{{ template_record.code }}</span></li>
+{% endpage_meta %}{% endblock %}
+{% block content %}
+{% panel title="Saved versions" heading_id="report-template-versions-heading" table=True %}
+  <div class="vr-table-wrap">
+    <table class="table table-hover vr-table" aria-labelledby="report-template-versions-heading">
+      <thead><tr><th scope="col">Version</th><th scope="col">Status</th><th scope="col">Saved</th><th scope="col">Saved by</th><th scope="col">Reason</th></tr></thead>
+      <tbody>
+        {% for revision in versions %}
+        <tr>
+          <th scope="row">
+            <a class="vr-row-link" href="{% url 'catalog:report-template-version' template_record.pk revision.sequence %}{% if list_state %}?list={{ list_state|urlencode:"" }}{% endif %}">Version {{ revision.sequence }}</a>
+            <span class="vr-sub vr-break-anywhere">{{ revision.name }}</span>
+          </th>
+          <td>{% if revision.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Retired" tone="neutral" plain=True %}{% endif %}</td>
+          <td><time datetime="{{ revision.created_at|date:'c' }}">{{ revision.created_at|date:"Y-m-d H:i T" }}</time></td>
+          <td class="vr-wrap vr-break-anywhere">{{ revision.created_by.get_full_name|default:revision.created_by.get_username }}</td>
+          <td class="vr-wrap vr-break-anywhere">{{ revision.reason|default:"—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% pagination page_obj=versions noun=versions.paginator.count|pluralize:"version,versions" fixed_size=True %}
+{% endpanel %}
+{% endblock %}
+{% block record_foot %}{% record_foot identifier=template_record.code %}{% endblock %}

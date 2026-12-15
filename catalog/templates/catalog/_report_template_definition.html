@@ -1,0 +1,26 @@
+{% comment %}Annotated preview of a validated Definition. Include with definition=... only.{% endcomment %}
+{% load report_template_preview ui %}
+{% template_preview definition as preview %}
+{% page_toc items=preview.toc %}
+{% panel title="Definition preview" flush=True %}
+  {% for anchor, title, items in preview.sections %}
+    {% panel_section rule=forloop.counter0 %}
+      <h3 class="h5 vr-break-anywhere" id="{{ anchor }}">{{ title }}</h3>
+      <ol class="d-grid gap-3 vr-break-anywhere">
+        {% for item, kind, trigger in items %}
+          <li>
+            <strong>{{ item.question }}</strong>
+            <div class="vr-muted">{{ kind }} · {% if item.required %}Required{% else %}Optional{% endif %}</div>
+            {% if item.unit %}<div>Unit <strong>{{ item.unit }}</strong></div>{% endif %}
+            {% if trigger %}<div>Shown only if the answer to “{{ trigger.question }}” (section {{ trigger.section }}, question {{ trigger.position }}) {% if trigger.multiple %}includes{% else %}is{% endif %} “{{ trigger.option }}”.</div>{% endif %}
+            {% if item.options %}
+              <ul>
+                {% for option in item.options %}<li>{{ option.label }}</li>{% endfor %}
+              </ul>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ol>
+    {% endpanel_section %}
+  {% endfor %}
+{% endpanel %}
