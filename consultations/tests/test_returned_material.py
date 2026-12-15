@@ -31,7 +31,7 @@ from reports.tests.conftest import fresh_limits as fresh_limits
 from reports.tests.conftest import lab as lab
 from reports.tests.conftest import sign
 from reports.tests.conftest import signer as signer
-from reports.tests.test_consultation_release import diagnose
+from reports.tests.consultations import diagnose
 from requisitions.tests.helpers import gross
 from signout.services import take_case
 from stain_runs.tests import helpers as runs
@@ -174,7 +174,13 @@ def issued(arrive, supervisor, signer, lab, punch, synthetic_pdf):
 def request_slide(issued, signer):
     case, slide, version = issued
     return placement(
-        case, slide, signer, source=f"slide:{slide.pk}", kind=Kind.UNSTAINED, target_id=version.pk
+        case,
+        slide,
+        signer,
+        source=f"slide:{slide.pk}",
+        kind=Kind.UNSTAINED,
+        revision_id=None,
+        target_id=version.pk,
     )
 
 
