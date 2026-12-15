@@ -16,7 +16,8 @@
     ]},
     {"title": "Check the amendment linked to a decision", "steps": [
       "Under [[Review history]], check [[Amendment target]] and the status for that decision.",
-      "If your draft appears under [[Amendment drafts]], follow its link to continue editing. If [[Amended report issued]] appears, use that version to read the signed correction."
+      "If your draft appears under [[Amendment drafts]], follow its link to continue editing. If [[Amended report issued]] appears, use that version to read the signed correction.",
+      "If you see [[Amendment unavailable]], ask an administrator to check your access."
     ]}
   ],
   "good_to_know": [
@@ -37,6 +38,7 @@
     ]},
     {"title": "Review state and history", "items": [
       {"label": "Review open and Record review", "description": "The pair is current and awaits its first decision. Record review opens the decision form."},
+      {"label": "Review unavailable", "description": "If you cannot open a comparison, select Return to open reviews to check current work. A new signed finding can replace a comparison before its first decision."},
       {"label": "Review recorded and Correct review", "description": "A decision has been saved and its latest outcome appears in the header. For a current pair, Correct review opens the form for a new, changed decision with a reason."},
       {"label": "Earlier comparison and Read only", "description": "This pair has left current work. The recorded decisions remain available, and the review actions are hidden."},
       {"label": "Review history and No review recorded", "description": "Shows the numbered entries oldest first, with the latest entry at the end. Each entry shows its outcome, recorder and time. With no saved decision the history is empty. A correction adds another entry and retains the previous ones."},
@@ -44,7 +46,8 @@
       {"label": "Cause or reason, Affects current care and Correction reason", "description": "The protected history shows a cause of discrepancy, an explanation of unrelated histology or an optional agreement note where entered. It shows the separately recorded care-impact decision for discrepancies and, on corrections, why the entry was changed."},
       {"label": "Amendment target and Amendment status", "description": "The exact report chosen for amendment when the reviewer recorded a discrepancy affecting current care. Draft recorded means the review has a linked draft and the target has no issued replacement at present."},
       {"label": "Amended report issued and Report replaced separately", "description": "Amended report issued identifies the correction signed from this review's linked draft. Report replaced separately identifies a competing signed replacement. The latter can be opened for review under the signed report's access rules."},
-      {"label": "Amendment drafts", "description": "Continue amendment for the listed version opens your own current draft linked from review history. It requires amendment authority. You can also find eligible unsigned drafts under Amendments on your worklist. A correction to review history leaves drafts and issued reports in place."}
+      {"label": "Amendment drafts", "description": "Continue amendment for the listed version opens your own current draft linked from review history. It requires amendment authority and current access to the draft. You can also find eligible unsigned drafts under Amendments on your worklist. A correction to review history leaves drafts and issued reports in place."},
+      {"label": "Amendment unavailable", "description": "Your linked draft remains saved. The link is hidden when you cannot use the amendment editor for that report. Some corrections and send-out reviews also require Can view patient information. Ask an administrator to check your access and reopen the review."}
     ]}
   ],
   "sources": [
@@ -59,6 +62,7 @@
     "templates/includes/history_panel.html",
     "reports/selectors.py",
     "reports/amendment_queues.py",
+    "reports/referrals.py",
     "cytology/tests/test_correlation_pages.py",
     "e2e/test_correlation_pages.py"
   ]

@@ -10,6 +10,7 @@
           {% sort_header label="Review type" asc="kind" desc="-kind" col="kind" %}
         {% else %}
           {% sort_header label="Status" asc="state" desc="-state" first="desc" col="state" %}
+          <th scope="col" data-vr-col="version" data-vr-col-locked>Finding version</th>
         {% endif %}
         {% sort_header label="Priority" asc="priority" desc="-priority" col="priority" priority="low" %}
         {% sort_header label="Finding signed" asc="signed" desc="-signed" col="signed" %}
@@ -22,7 +23,7 @@
             {% if queue == "open" %}
               <a class="vr-row-link" href="{% url 'cytology:correlation-review' row.trigger_id row.peer_id %}" aria-label="{{ row.trigger_number }} with {{ row.peer_number }}">{{ row.trigger_number }}</a>
             {% else %}
-              <a class="vr-row-link" href="{% url 'cytology:correlation-trigger' row.trigger_id %}">{{ row.trigger_number }}</a>
+              <a class="vr-row-link" href="{% url 'cytology:correlation-trigger' row.trigger_id %}"{% if not row.current %} aria-label="{{ row.trigger_number }}, finding version {{ row.trigger_version }}"{% endif %}>{{ row.trigger_number }}</a>
             {% endif %}
             {% if row.trigger_demonstration %} (demonstration){% endif %}
           </th>
@@ -31,6 +32,7 @@
             <td>{% include "cytology/_correlation_kind.html" with kind=row.kind only %}</td>
           {% else %}
             <td>{% if row.current %}{% status tone="progress" label="Current finding" %}{% else %}{% status tone="neutral" label="Earlier finding" %}{% endif %}</td>
+            <td class="vr-id">{{ row.trigger_version }}</td>
           {% endif %}
           <td>{{ row.priority_name }}</td>
           <td class="vr-nowrap"><time datetime="{{ row.signed_at|date:'c' }}">{{ row.signed_at|date:"Y-m-d H:i" }}</time></td>

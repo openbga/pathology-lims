@@ -17,6 +17,12 @@
       {% if not reading.current %}
         {% notice tone="neutral" label="Read only" %}This pair is no longer current. See the recorded decisions in Review history.{% endnotice %}
       {% endif %}
+      {% if blocked_reports %}
+        {% notice tone="warning" label="Amendment unavailable" %}
+          Your current access does not allow you to continue the amendment for {{ blocked_reports|join:", " }}.
+          Ask an administrator to check your access.
+        {% endnotice %}
+      {% endif %}
       {% record_layout %}
         {% fill lead %}
           {% panel title="Case that opened review" %}

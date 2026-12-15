@@ -33,11 +33,23 @@ from cytology.tests.conftest import screener as screener
 from cytology.tests.correlation_helpers import correlation_cases as correlation_cases
 from histology.tests.conftest import he as he
 from reports.tests.addenda import synthetic_pdf as synthetic_pdf
+from reports.tests.amendments import amendment
 from reports.tests.conftest import fresh_limits as fresh_limits
 from reports.tests.conftest import lab as lab
 from reports.tests.conftest import signer as signer
 
 pytestmark = pytest.mark.django_db(transaction=True)
+
+
+def check_help(page, scope, label):
+    button = scope.get_by_role("button", name="Help", exact=True)
+    button.press("Enter")
+    help_panel = page.get_by_role("dialog", name="Page documentation")
+    help_panel.get_by_role("searchbox", name="Find a field or action").fill(label)
+    expect(help_panel.get_by_text(label, exact=True).first).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(help_panel).to_be_hidden()
+    expect(button).to_be_focused()
 
 
 def test_compare_case_and_correct_review(page, live_server, view, correlation_cases, signer):
@@ -68,10 +80,14 @@ def test_compare_case_and_correct_review(page, live_server, view, correlation_ca
         else:
             expect(page.get_by_role("columnheader", name="Finding signed")).to_be_visible()
 
+    expect(row.get_by_text(flagged.number, exact=True)).to_be_visible()
+    check_help(page, page, "Finding version")
     page.get_by_role("link", name=trigger_number, exact=True).press("Enter")
+    check_help(page, page, "Earlier comparisons")
     expect(page.get_by_role("link", name=prior_number, exact=True)).to_be_visible()
     page.get_by_role("link", name=pair_number, exact=True).press("Enter")
     expect(page).to_have_url(re.compile(re.escape(target) + "$"))
+    check_help(page, page, "Amendment unavailable")
     if view.phone:
         for size in PHONES:
             page.set_viewport_size(size)
@@ -83,6 +99,8 @@ def test_compare_case_and_correct_review(page, live_server, view, correlation_ca
     result = field(dialog, "Outcome")
     expect(result).to_be_focused()
     expect(native_select(result)).to_have_value("")
+    expect(dialog.get_by_text("No active categories", exact=True)).to_be_visible()
+    check_help(page, dialog, "No active categories")
     page.keyboard.press("Escape")
     expect(dialog).to_be_hidden()
     expect(opener).to_be_focused()
@@ -140,3 +158,50 @@ def test_compare_case_and_correct_review(page, live_server, view, correlation_ca
 
     assert not problems, problems
     assert not page.console_errors
+
+
+def test_replaced_finding_returns_to_current_work(
+    page, live_server, view, correlation_cases, signer
+):
+    flagged = correlation_cases.flagged()
+    surgery = correlation_cases.surgery()
+    sign_in(page, signer.username, PASSWORD)
+    pair = reverse("cytology:correlation-review", args=[flagged.pk, surgery.pk])
+    page.goto(pair)
+    page.get_by_role("link", name="Record review", exact=True).press("Enter")
+    dialog = page.get_by_role("dialog", name="Record review")
+    pick(field(dialog, "Outcome"), "agreement")
+    private = "Unsaved synthetic comparison note."
+    field(dialog, "Cause or reason").fill(private)
+    with page.context.browser.new_context(
+        base_url=live_server.url,
+        color_scheme=view.theme,
+        java_script_enabled=False,
+        storage_state=page.context.storage_state(),
+        viewport=view.viewport,
+    ) as context:
+        native = context.new_page()
+        native.goto(pair)
+        native.get_by_role("link", name="Record review", exact=True).press("Enter")
+        field(native, "Outcome").select_option("agreement")
+        field(native, "Cause or reason").fill(private)
+        updated = amendment(
+            signer, surgery.report.case, surgery, values=[("comment:A", "Updated example.")]
+        )
+        current = reverse("cytology:correlation-review", args=[flagged.pk, updated.pk])
+        dialog.get_by_role("button", name="Record review", exact=True).press("Enter")
+        expect(page).to_have_url(CORRELATION_LISTS[0])
+        expect(page.get_by_text("This review is unavailable.", exact=False)).to_be_visible()
+        expect(dialog).to_be_hidden()
+        assert private not in page.content()
+        assert private not in page.evaluate("() => JSON.stringify([localStorage, sessionStorage])")
+
+        native.get_by_role("button", name="Record review", exact=True).press("Enter")
+        back = native.get_by_role("link", name="Return to open reviews")
+        expect(back).to_be_visible()
+        assert private not in native.content()
+        back.press("Enter")
+        for browser_page in (page, native):
+            expect(browser_page).to_have_url(CORRELATION_LISTS[0])
+            expect(browser_page.locator(f'a[href="{current}"]')).to_be_visible()
+            expect(browser_page.locator(f'a[href="{pair}"]')).to_have_count(0)

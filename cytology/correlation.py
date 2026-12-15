@@ -90,6 +90,8 @@ def _opening(target, category_id, category_revision, reason, reuse_draft):
         if category_id is not None or category_revision is not None or reason or reuse_draft:
             raise ValidationError("Leave the amendment fields blank for this outcome.")
         return None
+    if target.side.amendment_blocked:
+        raise PermissionDenied
     draft = target.draft
     if draft:
         if not reuse_draft:

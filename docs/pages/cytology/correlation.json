@@ -10,7 +10,7 @@
       "In [[Open]], check [[Review type]] and [[Comparison case]], then select the link under [[Case number]] to open that pair."
     ]},
     {"title": "Find a finding or completed review", "steps": [
-      "Select [[All]]. Find the opening case and check whether its finding is current or earlier.",
+      "Select [[All]]. Check [[Status]] and [[Finding version]] to distinguish findings for the same case.",
       "Select the case number. On the case's correlation page, open the comparison you need."
     ]},
     {"title": "Narrow the queue", "steps": [
@@ -39,11 +39,12 @@
       {"label": "Comparison case", "description": "In Open, the second case in this pair. Demonstration comparison cases are marked beside the number."},
       {"label": "Review type", "description": "In Open, Histology for a signed local surgical candidate or Five-year review for a qualifying prior negative gynecologic case."},
       {"label": "Status", "description": "In All, Current finding identifies the qualifying interpretation now in effect. Earlier finding leads to recorded work from an earlier interpretation."},
+      {"label": "Finding version", "description": "In All, the report number of the signed interpretation that opened these reviews. Use it to tell earlier findings apart even when the case number and signing minute are the same."},
       {"label": "Finding signed", "description": "When the report version that opened review was signed, in laboratory time. The initial sort is oldest first, including when the comparison case became available later."},
       {"label": "Priority", "description": "The priority of the case that opened review. Select a specific priority to narrow the list, or Any priority to include all."},
       {"label": "Priority order", "description": "Any priority order includes all priorities. Ahead of the default priority limits the list to priorities ordered ahead of the laboratory's default. The ahead link in the dashboard's Queue definitions shows the Open queue with this filter."},
       {"label": "Filter and sort, Apply and Clear all", "description": "Open the filter controls on a phone. Apply combines filters. Clear all resets filters on the same tab. When filters are invalid, correct them before applying. If no reviews or cases match, select Clear filters to widen the list."},
-      {"label": "Sort by, Rows per page and Columns", "description": "Choose a sort on a phone or select a column heading. Choose 25, 50 or 100 rows per page, select Show and use the page links. Columns changes which columns appear and their order. The case number stays visible. Reset columns restores the default arrangement."}
+      {"label": "Sort by, Rows per page and Columns", "description": "Choose a sort on a phone or select a column heading. Choose 25, 50 or 100 rows per page, select Show and use the page links. Columns changes which columns appear and their order. The case number and, in All, the finding version stay visible. Reset columns restores the default arrangement."}
     ]}
   ],
   "sources": [
@@ -65,6 +66,7 @@
     "templates/includes/list_results.html",
     "templates/includes/pagination.html",
     "cytology/tests/test_correlation_pages.py",
+    "e2e/test_correlation_pages.py",
     "cytology/tests/test_correlation_queues.py"
   ]
 }

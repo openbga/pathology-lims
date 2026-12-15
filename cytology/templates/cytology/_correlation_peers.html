@@ -4,7 +4,10 @@
     <div class="vr-table-wrap"><table class="table table-hover vr-table" aria-label="{{ title }}">
       <thead><tr>
         <th scope="col">Comparison case</th>
-        {% if show_kind %}<th scope="col">Review type</th>{% endif %}
+        {% if show_kind %}
+          <th scope="col">Finding version</th>
+          <th scope="col">Review type</th>
+        {% endif %}
         {% if show_received %}<th scope="col">Case received</th>{% endif %}
         <th scope="col">Finding signed</th>
         <th scope="col">Status</th>
@@ -12,8 +15,11 @@
       <tbody>
         {% for row in rows %}
           <tr>
-            <th scope="row" class="vr-id"><a class="vr-row-link" href="{% url 'cytology:correlation-review' row.trigger_id row.peer_id %}">{{ row.peer_number }}</a>{% if row.peer_demonstration %} (demonstration){% endif %}</th>
-            {% if show_kind %}<td>{% include "cytology/_correlation_kind.html" with kind=row.kind only %}</td>{% endif %}
+            <th scope="row" class="vr-id"><a class="vr-row-link" href="{% url 'cytology:correlation-review' row.trigger_id row.peer_id %}"{% if show_kind %} aria-label="{{ row.peer_number }}, finding version {{ row.peer_version }}"{% endif %}>{{ row.peer_number }}</a>{% if row.peer_demonstration %} (demonstration){% endif %}</th>
+            {% if show_kind %}
+              <td class="vr-id">{{ row.peer_version }}</td>
+              <td>{% include "cytology/_correlation_kind.html" with kind=row.kind only %}</td>
+            {% endif %}
             {% if show_received %}<td class="vr-nowrap"><time datetime="{{ row.peer_received_at|date:'c' }}">{{ row.peer_received_at|date:"Y-m-d H:i" }}</time></td>{% endif %}
             <td class="vr-nowrap"><time datetime="{{ row.peer_signed_at|date:'c' }}">{{ row.peer_signed_at|date:"Y-m-d H:i" }}</time></td>
             <td>{% if row.review_id %}{% status tone="success" label="Review recorded" %}{% else %}{% status tone="progress" label="Review open" %}{% endif %}</td>

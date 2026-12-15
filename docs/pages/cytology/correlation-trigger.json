@@ -12,7 +12,7 @@
     ]},
     {"title": "Return to a recorded decision", "steps": [
       "For a current pair, select a comparison marked [[Review recorded]].",
-      "For a pair that has left current work, look under [[Earlier comparisons]].",
+      "For a pair that has left current work, check [[Finding version]] under [[Earlier comparisons]].",
       "Open the comparison and read [[Review history]]."
     ]}
   ],
@@ -37,6 +37,7 @@
       {"label": "Case received and Finding signed", "description": "Case received shows the prior case's receipt as fixed at original issue, including any earlier receipt correction. Finding signed shows the comparison finding's own signature time. An older receipt stays outside the window even when issued recently. Each comparison covers a case and its parts together."},
       {"label": "Comparison case and Status", "description": "Select a comparison case number to open the pair. Review open means that current pair awaits its first decision. Review recorded means at least one decision was saved. The recorded decision can include a draft still awaiting signature."},
       {"label": "Earlier comparisons and Review type", "description": "Recorded reviews remain available when a new qualifying finding opens new work or the pair is no longer current. Review type identifies Histology or Five-year review. Open an earlier comparison to read its history. Pending pairs that cease to qualify leave current work."},
+      {"label": "Finding version", "description": "Under Earlier comparisons, this is the report number of the comparison finding. It distinguishes reviews of the same comparison case even when two findings were signed in the same minute."},
       {"label": "No local histology available, No prior cases available for five-year review and No earlier comparisons recorded", "description": "Each message describes its own section. With no current candidate of a kind, there is no decision to record for that kind. A later issue or patient merge can add candidates."}
     ]},
     {"title": "Which cases are included", "paragraphs": [
@@ -58,6 +59,7 @@
     "patients/merging.py",
     "reports/selectors.py",
     "cytology/tests/test_correlation_pages.py",
+    "e2e/test_correlation_pages.py",
     "cytology/tests/test_correlation_queues.py"
   ]
 }

@@ -14,9 +14,10 @@ from accounts.models import User
 from cases.models import Case, CaseCorrection, CorrectionKind
 from cases.selectors import readable_cases
 from core.concurrency import one_reading
+from core.patient_information import may_view
 from custody.material import valid_id
 from patients.merging import linked_patient_ids
-from reports import amendments
+from reports import amendments, referrals
 from reports.models import AmendmentRevision, ReportVersion, VersionKind
 
 from .models import CorrelationKind, CorrelationOutcome, CorrelationReview, CorrelationRow
@@ -42,6 +43,7 @@ class Side:
     latest: Version
     draft_id: int | None = None
     draft_revision: int | None = None
+    amendment_blocked: bool = False
 
 
 @dataclass(frozen=True, repr=False)
@@ -217,7 +219,14 @@ def _sides(user, origins, *, drafts=False):
             "pk", "number", "signed_at"
         )
     }
-    owned = _drafts(user, [c.source_id for c in cases]) if drafts else {}
+    source_ids = {c.source_id for c in cases}
+    owned = _drafts(user, source_ids) if drafts else {}
+    blocked = set()
+    if drafts and not may_view(user):
+        # As on the Amendments worklist, check the latest saved revision and the
+        # target's current referral status without reading proposed values.
+        blocked = referrals.requiring_review(ReportVersion.objects.filter(pk__in=source_ids))
+        blocked.update(pk for pk, draft in owned.items() if draft.restricted)
     for case_id, origin in origins.items():
         c = by_case[case_id]
         draft = owned.get(c.source_id)
@@ -232,6 +241,7 @@ def _sides(user, origins, *, drafts=False):
             issued[c.latest_id],
             draft.pk if draft else None,
             draft.revision if draft else None,
+            c.source_id in blocked,
         )
         yield _State(side, c.revision, c.case_type_id, c.case_type__kind, c.move_id, draft)
 

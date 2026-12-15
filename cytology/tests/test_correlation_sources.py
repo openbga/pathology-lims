@@ -6,11 +6,17 @@ from django.db.models import Count, Min
 from cases.tests.test_correction_services import other_patient as other_patient
 from cases.tests.test_patient_merges import duplicate as duplicate
 from cytology.correlation_selectors import correlation_rows, review, trigger
+from histology.tests.conftest import assistant as assistant
 from histology.tests.conftest import he as he
+from referrals.tests.test_dispatch import outside as outside
 from reports.tests.addenda import synthetic_pdf as synthetic_pdf
 from reports.tests.conftest import fresh_limits as fresh_limits
 from reports.tests.conftest import lab as lab
 from reports.tests.conftest import signer as signer
+from reports.tests.conftest import slide_case as slide_case
+from reports.tests.conftest import viewer_signer as viewer_signer
+from reports.tests.test_referral_release import linked as linked
+from reports.tests.test_referral_release import sent as sent
 
 from .correlation_helpers import correlation_cases as correlation_cases
 
@@ -168,6 +174,58 @@ def test_histology_only_reopens_on_a_new_signed_diagnosis_or_comment(signer, cor
     retired = review(signer, left.pk, right.pk)
     assert not retired.current and not retired.evidence and retired.head.pk == decision.pk
     assert [r.current for r in trigger(signer, left.pk).peers] == [True, False]
+
+
+@pytest.mark.parametrize("has_draft", [False, True])
+def test_send_out_review_blocks_only_its_own_shared_version(
+    signer, viewer_signer, correlation_cases, linked, sent, supervisor, has_draft
+):
+    from django.contrib.auth.models import Permission
+    from django.core.exceptions import PermissionDenied, ValidationError
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    from accounts.roles import PATIENT_CAPABILITY
+    from cytology.correlation import record_review
+    from referrals import sources
+    from referrals.tests.test_sources import SECOND, intake
+    from reports.tests.amendments import saved
+    from reports.tests.test_referral_release import correct, issue
+
+    from .test_correlation import significant
+
+    case, first, source = linked
+    addition = issue(viewer_signer, case, first, source)
+    amended = correct(viewer_signer, case, addition)
+    flagged = correlation_cases.flagged()
+    if has_draft:
+        saved(signer, case, amended)
+    initial = review(signer, flagged.pk, first.pk)
+    assert initial.peer.source.pk == amended.pk and not initial.peer.amendment_blocked
+    submission = significant(signer, (flagged, first), target_id=amended.pk)
+    if has_draft:
+        submission.update(
+            reuse_draft=True, category_id=None, category_revision=None, amendment_reason=""
+        )
+    sources.upload(**intake(supervisor, sent, SECOND))
+
+    with CaptureQueriesContext(connection) as queries:
+        blocked = review(signer, flagged.pk, first.pk)
+    for query in queries:
+        assert not any(
+            column in query["sql"]
+            for column in ('"content"', '"amendment_values"', '"pdf"', '"report_number"')
+        )
+    assert blocked.peer.amendment_blocked and not blocked.trigger.amendment_blocked
+    assert blocked.peer.draft_id == initial.peer.draft_id
+    assert blocked.evidence != initial.evidence
+    with pytest.raises(ValidationError, match="changed"):
+        record_review(**submission)
+    with pytest.raises(PermissionDenied):
+        record_review(**(submission | {"evidence": blocked.evidence}))
+    signer.user_permissions.add(Permission.objects.get(codename=PATIENT_CAPABILITY))
+    restored = review(signer, flagged.pk, first.pk)
+    assert not restored.peer.amendment_blocked and restored.head is None
 
 
 def test_signed_change_away_and_back_retains_history_and_starts_fresh_work(

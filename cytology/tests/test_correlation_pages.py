@@ -72,6 +72,11 @@ def reads(response):
     )
 
 
+def main_content(response):
+    """Exclude the embedded Help reference, which describes every possible state."""
+    return response.content.split(b"<main ", 1)[1].split(b"</main>", 1)[0]
+
+
 def read_of(target, patient, kind=AccessKind.RECORD):
     return kind, target._meta.label_lower, str(target.pk), patient.pk
 
@@ -122,6 +127,47 @@ def test_all_includes_trigger_without_comparison_cases(client, correlation_cases
     detail = client.get(trigger_page(flagged))
     assert b"No local histology available" in detail.content
     assert b"No prior cases available for five-year review" in detail.content
+
+
+def test_earlier_findings_for_the_same_case_have_distinct_versions_and_link_names(
+    client, correlation_cases, signer
+):
+    from .test_correlation_queues import agree
+
+    flagged = correlation_cases.flagged()
+    surgery = correlation_cases.surgery()
+    agree(signer, flagged, surgery)
+    changed = amendment(
+        signer, surgery.report.case, surgery, values=[("comment:A", "Changed example.")]
+    )
+    agree(signer, flagged, changed)
+
+    def change_finding(version, choice):
+        return amendment(
+            signer,
+            flagged.report.case,
+            version,
+            values=[("gynecology:interpretation", str(choice.pk))],
+        )
+
+    retired = change_finding(flagged, correlation_cases.negative_choice)
+    later = change_finding(retired, correlation_cases.flagged_choice)
+    agree(signer, later, changed)
+    change_finding(later, correlation_cases.negative_choice)
+    client.force_login(signer)
+    all_cases = client.get(queue("all"))
+    assert reads(all_cases) == []
+    earlier = client.get(trigger_page(flagged))
+    for response, case, versions in (
+        (all_cases, flagged.report.case, (flagged, later)),
+        (earlier, surgery.report.case, (surgery, changed)),
+    ):
+        page = main_content(response)
+        assert b">Finding version</th>" in page
+        for version in versions:
+            assert f'aria-label="{case.number}, finding version {version.number}"'.encode() in page
+            assert f">{version.number}</td>".encode() in page
+        assert b"Private synthetic comparison note." not in page
 
 
 def test_grants_scope_and_refusals_leave_no_read(
@@ -311,6 +357,166 @@ def test_new_issue_invalidates_the_same_pair_evidence(client, correlation_cases,
     assert read_of(later, patient) in reads(current)
 
 
+@pytest.mark.parametrize("change", ["histology", "opening"])
+def test_unavailable_first_review_returns_to_open_without_showing_either_case(
+    client, correlation_cases, signer, change
+):
+    flagged = correlation_cases.flagged()
+    surgery = correlation_cases.surgery()
+    client.force_login(signer)
+    url = action(flagged, surgery)
+    posted = input_from(client.get(url)) | {"outcome": "agreement", "cause": CAUSE}
+    if change == "histology":
+        replacement = amendment(
+            signer, surgery.report.case, surgery, values=[("comment:A", "Updated example.")]
+        )
+    else:
+        replacement = amendment(
+            signer,
+            flagged.report.case,
+            flagged,
+            values=[("gynecology:interpretation", str(correlation_cases.negative_choice.pk))],
+        )
+
+    full = client.post(url, posted)
+    missing = client.get(url), client.get(pair_page(flagged, surgery))
+    dialog = client.post(url, posted, HTTP_X_VR_FORM="1")
+    for response in (full, dialog, *missing):
+        assert response.status_code == 404 and reads(response) == []
+        assert "no-store" in response["Cache-Control"]
+        for text in (CAUSE, posted["evidence"], flagged.number, surgery.number, replacement.number):
+            assert text.encode() not in response.content
+    assert f'href="{queue()}">Return to open reviews'.encode() in full.content
+    assert dialog["HX-Redirect"] == queue()
+    current = client.get(queue())
+    assert b"This review is unavailable." in current.content
+    if change == "histology":
+        assert pair_page(flagged, replacement).encode() in current.content
+    else:
+        assert b"No open reviews" in current.content
+    assert not CorrelationReview.objects.exists()
+
+
+def test_no_active_category_explains_setup_without_blocking_other_decisions(
+    client, correlation_cases, signer
+):
+    prior = correlation_cases.negative()
+    flagged = correlation_cases.flagged()
+    client.force_login(signer)
+    url = action(flagged, prior)
+    page = client.get(url)
+    assert b"No active categories" in main_content(page)
+    assert b"Ask a supervisor to set up an amendment category" in main_content(page)
+    assert "category" not in page.context["form"].fields
+    values = input_from(page) | {"outcome": "minor", "cause": CAUSE}
+    refused = client.post(url, values | {"affects_care": "yes"})
+    assert "Ask a supervisor" in refused.context["form"].errors["affects_care"][0]
+    assert CAUSE.encode() in main_content(refused)
+    assert not CorrelationReview.objects.exists() and not AmendmentDraft.objects.exists()
+    recorded = client.post(url, values | {"affects_care": "no"})
+    assert recorded.url == pair_page(flagged, prior)
+    assert CorrelationReview.objects.get().affects_care is False
+
+
+def test_restricted_prior_draft_survives_lost_and_restored_access(
+    client, correlation_cases, signer, patient
+):
+    prior = correlation_cases.negative()
+    flagged = correlation_cases.flagged()
+    grant = Permission.objects.get(codename=PATIENT_CAPABILITY, content_type__app_label="accounts")
+    signer.user_permissions.add(grant)
+    private = "Zzsyntheticcorrection"
+    existing = saved(signer, prior.report.case, prior, values=[("family_name", private)])
+    client.force_login(signer)
+    url = action(flagged, prior)
+    pair = pair_page(flagged, prior)
+    editor = reverse("reports:amend", args=[prior.number])
+    before = client.get(url)
+    assert "reuse_draft" in before.context["form"].fields
+    assert read_of(existing.draft, patient) in reads(before)
+    impact = {"outcome": "minor", "affects_care": "yes", "cause": CAUSE}
+    resume = impact | {"reuse_draft": "on"}
+
+    signer.user_permissions.remove(grant)
+    stale = client.post(url, input_from(before) | resume)
+    assert stale.status_code == 409 and reads(stale) == []
+    assert CAUSE.encode() not in stale.content and private.encode() not in stale.content
+    blocked = client.get(url)
+    assert b"Amendment unavailable" in main_content(blocked)
+    assert private.encode() not in blocked.content and editor.encode() not in blocked.content
+    assert read_of(existing.draft, patient) not in reads(blocked)
+    assert not {"target_id", "reuse_draft", "category", "amendment_reason"}.intersection(
+        blocked.context["form"].fields
+    )
+    posted = input_from(blocked)
+    assert posted["evidence"] != input_from(before)["evidence"]
+    refused = client.post(url, posted | impact)
+    assert "Ask a reviewer" in refused.context["form"].errors["affects_care"][0]
+    assert client.post(url, posted | resume).status_code == 409
+    assert not CorrelationReview.objects.exists() and AmendmentDraft.objects.count() == 1
+    assert client.post(url, posted | {"outcome": "agreement"}).url == pair
+
+    signer.user_permissions.add(grant)
+    restored = client.get(url)
+    assert private.encode() not in restored.content
+    sent = client.post(url, input_from(restored) | resume | {"reason": REASON})
+    assert sent.url == editor
+    correction = CorrelationReview.objects.get(number=2)
+    assert correction.reuse_draft and correction.amendment_revision_id == existing.pk
+    assert existing.draft.revisions.count() == 2 and AmendmentDraft.objects.count() == 1
+    assert private.encode() in client.get(editor).content
+
+    signer.user_permissions.remove(grant)
+    unavailable = client.get(pair)
+    assert b"Draft recorded" in main_content(unavailable)
+    assert b"Amendment unavailable" in main_content(unavailable)
+    assert (
+        editor.encode() not in unavailable.content and private.encode() not in unavailable.content
+    )
+    assert read_of(existing.draft, patient) not in reads(unavailable)
+    signer.user_permissions.add(grant)
+    available = client.get(pair)
+    assert editor.encode() in available.content
+    assert read_of(existing.draft, patient) in reads(available)
+
+
+def test_restricted_draft_does_not_block_a_different_affected_report(
+    client, correlation_cases, signer
+):
+    flagged = correlation_cases.flagged()
+    surgery = correlation_cases.surgery()
+    grant = Permission.objects.get(codename=PATIENT_CAPABILITY, content_type__app_label="accounts")
+    signer.user_permissions.add(grant)
+    existing = saved(
+        signer, surgery.report.case, surgery, values=[("family_name", "Zzprivateexample")]
+    )
+    signer.user_permissions.remove(grant)
+    client.force_login(signer)
+    url = action(flagged, surgery)
+    page = client.get(url)
+    form = page.context["form"]
+    assert list(form.fields["target_id"].choices) == [
+        ("", "Choose the affected report"),
+        (flagged.pk, flagged.number),
+    ]
+    assert "reuse_draft" not in form.fields
+    category = category_for_test()
+    values = input_from(page) | {
+        "outcome": "major",
+        "affects_care": "yes",
+        "cause": CAUSE,
+        "category": selected_category(category.pk, category.revision),
+        "amendment_reason": PUBLIC_REASON,
+    }
+    invalid = client.post(url, values | {"target_id": surgery.pk})
+    assert invalid.context["form"].errors["target_id"]
+    assert not CorrelationReview.objects.exists() and AmendmentDraft.objects.count() == 1
+    saved_review = client.post(url, values | {"target_id": flagged.pk})
+    assert saved_review.url == reverse("reports:amend", args=[flagged.number])
+    assert CorrelationReview.objects.get().draft.target_id == flagged.pk
+    assert existing.draft.revisions.count() == 2 and AmendmentDraft.objects.count() == 2
+
+
 def test_prior_review_hands_off_only_to_its_own_amendment_draft(
     client, correlation_cases, signer, supervisor, patient
 ):
@@ -370,7 +576,8 @@ def test_prior_review_hands_off_only_to_its_own_amendment_draft(
     assert CAUSE.encode() not in editor.content
     issued = amendment(signer, prior.report.case, prior, reason=PUBLIC_REASON)
     reviewed = client.get(pair)
-    assert b"Amended report issued" in reviewed.content
+    assert b"Amended report issued" in main_content(reviewed)
+    assert reviewed.context["reading"].head.issued.pk == issued.pk
     assert issued.number.encode() in reviewed.content
     assert sent.url.encode() not in reviewed.content
     assert not any(read[1] == "reports.amendmentdraft" for read in reads(reviewed))
@@ -405,9 +612,11 @@ def test_histology_requires_an_affected_report_and_confirmation_to_resume(
     colleague = grant_sign_out(make_user("correlation-amendment-colleague", "pathologist"))
     replacement = amendment(colleague, surgery.report.case, surgery)
     comparison = client.get(pair_page(flagged, surgery))
-    assert b"Report replaced separately" in comparison.content
+    assert b"Report replaced separately" in main_content(comparison)
     assert replacement.number.encode() in comparison.content
-    assert b"Amended report issued" not in comparison.content
+    assert b"Amended report issued" not in main_content(comparison)
+    assert comparison.context["reading"].head.issued is None
+    assert comparison.context["reading"].head.replacement.pk == replacement.pk
     assert result.url.encode() not in comparison.content
 
 

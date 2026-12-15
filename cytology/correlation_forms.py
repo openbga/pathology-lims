@@ -14,6 +14,7 @@ NEEDS_AMENDMENT_AUTHORITY = (
     "A pathologist with Can supervise cytology and Can sign out cases must record a discrepancy "
     "affecting current care and open the amendment."
 )
+NEEDS_CATEGORY = "Ask a supervisor to set up an amendment category before opening a new draft."
 NO_IDENTIFIERS = "Leave out the patient's name and identifiers."
 DISCREPANCIES = {CorrelationOutcome.MINOR, CorrelationOutcome.MAJOR}
 
@@ -92,22 +93,30 @@ class CorrelationActionForm(StyledForm, forms.Form):
         else:
             del self.fields["reason"]
 
-        self.targets = {}
-        if reading.can_amend:
-            sides = (reading.trigger, reading.peer) if histology else (reading.peer,)
-            self.targets = {side.source.pk: side for side in sides}
-            self.fields["category"].choices = [
-                ("", "Choose a category"),
-                *[
-                    (selected_category(pk, revision), f"{name} ({code})")
-                    for pk, revision, name, code in categories
-                ],
+        sides = (reading.trigger, reading.peer) if histology else (reading.peer,)
+        self.blocked_reports = [side.source.number for side in sides if side.amendment_blocked]
+        self.targets = {
+            side.source.pk: side
+            for side in sides
+            if reading.can_amend and not side.amendment_blocked
+        }
+        can_open = any(not side.draft_id for side in self.targets.values())
+        options = (
+            [
+                (selected_category(pk, revision), f"{name} ({code})")
+                for pk, revision, name, code in categories
             ]
+            if can_open
+            else []
+        )
+        self.category_notice = NEEDS_CATEGORY if can_open and not options else ""
+        if options:
+            self.fields["category"].choices = [("", "Choose a category"), *options]
         else:
             for field_name in ("category", "amendment_reason"):
                 del self.fields[field_name]
 
-        if reading.can_amend and histology:
+        if self.targets and histology:
             self.fields["target_id"].choices = [
                 ("", "Choose the affected report"),
                 *((side.source.pk, side.source.number) for side in self.targets.values()),
@@ -145,6 +154,12 @@ class CorrelationActionForm(StyledForm, forms.Form):
         if not self.reading.can_amend:
             self.add_error("affects_care", NEEDS_AMENDMENT_AUTHORITY)
             return
+        if not self.targets:
+            self.add_error(
+                "affects_care",
+                "Ask a reviewer who can amend the affected report to record this decision.",
+            )
+            return
         if "target_id" not in self.fields:
             cleaned["target_id"] = self.reading.peer.source.pk
         side = self.targets.get(cleaned.get("target_id"))
@@ -160,6 +175,9 @@ class CorrelationActionForm(StyledForm, forms.Form):
                 if cleaned.get(name):
                     self.add_error(name, "Clear this field to resume your existing draft.")
         else:
+            if self.category_notice:
+                self.add_error("affects_care", self.category_notice)
+                return
             if cleaned.get("reuse_draft"):
                 self.add_error(
                     "reuse_draft", "Clear this choice to open a new draft for this report."

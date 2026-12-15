@@ -41,6 +41,7 @@ TITLE = "Correlations and look-back reviews"
 QUEUES = {"open": "Open", "all": "All"}
 STALE = "This review or its report evidence changed. Return to the review and reopen the action."
 UNAVAILABLE = "This pair is no longer current. Earlier decisions are available in its history."
+MISSING = "This review is unavailable. Check Open for current reviews."
 COLUMNS = {
     "number": "trigger_number",
     "priority": ("priority__position", "signed_at"),
@@ -75,6 +76,7 @@ def correlation_queue(request):
             "trigger_id",
             "trigger_case_id",
             "trigger_number",
+            "trigger_version",
             "trigger_demonstration",
             "signed_at",
             "current",
@@ -187,10 +189,25 @@ def correlation_trigger(request, trigger_id):
 
 def _read_pair(request, trigger_id, peer_id):
     reader = reading_account(request)
-    reading = review(reader, trigger_id, peer_id)
-    if reading is None:
-        raise Http404("No such correlation review.")
-    return reader, reading
+    return reader, review(reader, trigger_id, peer_id)
+
+
+def _missing_review(request, reader):
+    """Give the same way back for every missing pair without confirming it ever existed."""
+    queue_url = _queue_url("open")
+    if request.headers.get("X-VR-Form") == "1":
+        messages.warning(request, MISSING)
+        return HttpResponse(status=404, headers={"HX-Redirect": queue_url})
+    return render(
+        request,
+        "cytology/correlation_action.html",
+        {
+            **_context(request, reader, "Review unavailable", []),
+            "blocked": MISSING,
+            "queue_url": queue_url,
+        },
+        status=404,
+    )
 
 
 def _pair_context(request, reader, reading, *, action=False):
@@ -237,23 +254,33 @@ def _note_history(request, reading):
 def correlation_review(request, trigger_id, peer_id):
     with one_reading():
         reader, reading = _read_pair(request, trigger_id, peer_id)
+        if reading is None:
+            return _missing_review(request, reader)
         active_targets = {
             entry.draft_id
             for entry in reading.history
             if entry.draft_id and not (entry.issued or entry.replacement)
         }
         drafts = []
+        blocked_reports = []
         for side in (reading.trigger, reading.peer):
             _note_case(request, side)
             _note_versions(request, side.patient_id, side.origin, side.source, side.latest)
             if side.draft_id in active_targets:
+                if side.amendment_blocked:
+                    blocked_reports.append(side.source.number)
+                    continue
                 _note_draft(request, side, side.draft_id)
                 drafts.append(side.source)
         _note_history(request, reading)
         return render(
             request,
             "cytology/correlation_review.html",
-            {**_pair_context(request, reader, reading), "drafts": drafts},
+            {
+                **_pair_context(request, reader, reading),
+                "drafts": drafts,
+                "blocked_reports": blocked_reports,
+            },
         )
 
 
@@ -343,6 +370,8 @@ def _handle_action(request, trigger_id, peer_id):
     data = request.POST if request.method == "POST" else None
     with one_reading():
         reader, reading = _read_pair(request, trigger_id, peer_id)
+        if reading is None:
+            return _missing_review(request, reader)
         form = _action_form(reading, data)
         if data is None:
             return _render_action(
@@ -362,6 +391,8 @@ def _handle_action(request, trigger_id, peer_id):
 
     with one_reading():
         reader, reading = _read_pair(request, trigger_id, peer_id)
+        if reading is None:
+            return _missing_review(request, reader)
         if (
             not matches
             or not _matches(data, reading.evidence)
@@ -380,8 +411,7 @@ def _handle_action(request, trigger_id, peer_id):
 def correlation_action(request, trigger_id, peer_id):
     try:
         return _handle_action(request, trigger_id, peer_id)
-    except (PermissionDenied, Http404) as error:
+    except PermissionDenied:
         if request.headers.get("X-VR-Form") == "1":
-            status = 403 if isinstance(error, PermissionDenied) else 404
-            return HttpResponse(status=status, headers={"HX-Redirect": request.path})
+            return HttpResponse(status=403, headers={"HX-Redirect": request.path})
         raise
