@@ -39,8 +39,8 @@ def choice(revision):
 
 @one_reading()
 @sensitive_variables()
-def project(case_id, *, screen_id, route):
-    """The selected revisions and exact checked roster of an authorized, covered screen."""
+def project(case_id, *, screen_id, route, interpretation_id):
+    """The reviewed final interpretation and the original screener's checked roster."""
     from catalog.models import GynecologyChoiceRevision
     from cytology.models import GynecologyScreen
 
@@ -61,7 +61,7 @@ def project(case_id, *, screen_id, route):
         raise ValueError
     revisions = GynecologyChoiceRevision.objects.only(
         "choice_id", "sequence", "code", "wording", "is_negative", "allow_release"
-    ).in_bulk({screen.interpretation_id, *screen.adequacies.values()})
+    ).in_bulk({interpretation_id, *screen.adequacies.values()})
     slides = screen.slides.order_by("part__sequence", "number").values_list(
         "part_id",
         "part_revision",
@@ -72,13 +72,13 @@ def project(case_id, *, screen_id, route):
         named=True,
     )
     try:
-        return _section(screen, route, revisions, slides)
+        return _section(screen, route, revisions, slides, interpretation_id)
     except KeyError:
         raise ValueError from None
 
 
 @sensitive_variables()
-def _section(screen, route, revisions, slides):
+def _section(screen, route, revisions, slides, interpretation_id):
     from .content import local_instant
 
     parts = []
@@ -113,7 +113,7 @@ def _section(screen, route, revisions, slides):
         "screener": {"id": screen.recorded_by_id, "name": screen.recorder},
         "screened_at": local_instant(screen.recorded_at),
         "route": route,
-        "interpretation": choice(revisions[screen.interpretation_id]),
+        "interpretation": choice(revisions[interpretation_id]),
         "parts": parts,
     }
 

@@ -81,7 +81,7 @@ class Report(models.Model):
 
 
 class GynecologyRelease(models.Model):
-    """The primary screening and effective release decision behind an original report."""
+    """The exact screening, any independent review and the final choice behind an original."""
 
     # The key is Report.case_id. A named deferred FK in 0020 lets the link
     # precede the report in the same savepoint without changing Report itself.
@@ -96,6 +96,20 @@ class GynecologyRelease(models.Model):
     )
     screen = models.OneToOneField(
         "cytology.GynecologyScreen", on_delete=models.PROTECT, related_name="+", editable=False
+    )
+    result = models.OneToOneField(
+        "cytology.RescreenResult",
+        on_delete=models.PROTECT,
+        related_name="+",
+        null=True,
+        editable=False,
+    )
+    decision = models.OneToOneField(
+        "cytology.RescreenDecision",
+        on_delete=models.PROTECT,
+        related_name="+",
+        null=True,
+        editable=False,
     )
     route = models.CharField(max_length=12, editable=False)
     effective_interpretation = models.ForeignKey(

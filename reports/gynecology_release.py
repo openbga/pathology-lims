@@ -22,9 +22,10 @@ from catalog.models import GynecologyChoiceRevision
 from core.concurrency import one_reading
 from core.models import Lab
 from core.signoffs import name_of
-from cytology.models import GynecologyScreen
+from cytology.models import GynecologyScreen, RescreenDecision, RescreenResult
 from cytology.permissions import require_reviewer
 from cytology.primary import PrimaryState, primary_state
+from cytology.rescreen import RescreenState, rescreen_state
 from further_work.status import outstanding
 from histology.checking import handoffs
 from histology.models import Slide
@@ -46,11 +47,17 @@ NOT_AUTHORIZED = "You cannot sign this screening. Check its current release rout
 
 
 @dataclass(frozen=True, repr=False)
+class ReleaseState:
+    primary: PrimaryState
+    rescreen: RescreenState
+
+
+@dataclass(frozen=True, repr=False)
 class Reading:
     user: User
     case: Case
     assignment: Assignment | None
-    state: PrimaryState
+    state: ReleaseState
 
 
 @dataclass(frozen=True, repr=False)
@@ -68,18 +75,24 @@ def authorize(user, case_id, assignment):
     """Check the exact route on a scoped case. SQL requires both the selected and
     effective flags and checks access to printable calls before choosing direct.
     """
-    state = primary_state(case_id)
-    if state is None:
+    primary = primary_state(case_id)
+    if primary is None:
         raise Case.DoesNotExist
-    if not state.covered:
+    state = rescreen_state(case_id)
+    if (
+        not primary.covered
+        or state is None
+        or state.primary_id != primary.head_id
+        or state.stage != "clear"
+    ):
         raise ValidationError(NEEDS_SCREEN, code="changed")
     roles = own_roles(user)
     if state.route == "direct":
-        allowed = user.pk == state.recorded_by_id and "cytotechnologist" in roles
+        allowed = user.pk == primary.recorded_by_id and "cytotechnologist" in roles
     else:
         allowed = (
             state.route == "confirmation"
-            and user.pk != state.recorded_by_id
+            and user.pk != primary.recorded_by_id
             and assignment is not None
             and assignment.pathologist_id == user.pk
             and is_pathologist(roles)
@@ -88,7 +101,7 @@ def authorize(user, case_id, assignment):
         )
     if not allowed:
         raise PermissionDenied(NOT_AUTHORIZED)
-    return state
+    return ReleaseState(primary, state)
 
 
 @one_reading()
@@ -110,18 +123,31 @@ def hold_decision(state):
     """Actors are held in gate order. Hold the author even without a grant,
     then all choice parents by ID before the patient and case.
     """
-    authority = authority_for(state.recorded_by_id, lock=True)
-    screen = GynecologyScreen.objects.only("interpretation_id", "adequacies").get(pk=state.head_id)
-    heads = hold_choices((screen.interpretation_id, *screen.adequacies.values()), compatible=True)
-    decision_id = authority.pk if authority else None
-    effective_id = heads[screen.interpretation_id].pk
-    if decision_id != state.authority_id or effective_id != state.effective_interpretation_id:
+    primary, review = state.primary, state.rescreen
+    authority = authority_for(primary.recorded_by_id, lock=True)
+    screen = GynecologyScreen.objects.only("interpretation_id", "adequacies").get(
+        pk=primary.head_id
+    )
+    selections = {screen.interpretation_id, *screen.adequacies.values()}
+    if review.result_interpretation_id is not None:
+        selections.add(review.result_interpretation_id)
+    heads = hold_choices(selections, compatible=True)
+    if (
+        (authority.pk if authority else None) != primary.authority_id
+        or heads[screen.interpretation_id].pk != primary.effective_interpretation_id
+        or (
+            review.result_interpretation_id is not None
+            and heads[review.result_interpretation_id].pk != review.result_effective_id
+        )
+    ):
         raise ValidationError(NEEDS_SCREEN, code="changed")
 
 
-def hold_material(case_id, screen_id):
+def hold_material(case_id, state):
     share_lock(Slide, Slide.objects.filter(part__case_id=case_id).values_list("pk", flat=True))
-    share_lock(GynecologyScreen, [screen_id])
+    share_lock(GynecologyScreen, [state.primary.head_id])
+    share_lock(RescreenResult, [state.rescreen.result_id])
+    share_lock(RescreenDecision, [state.rescreen.decision_id])
 
 
 def recorded_at(screen_id):
@@ -134,10 +160,12 @@ def release_link(case_id, state):
     """Only save this inside the report write, immediately before Report."""
     return GynecologyRelease(
         case_id=case_id,
-        screen_id=state.head_id,
-        route=state.route,
-        effective_interpretation_id=state.effective_interpretation_id,
-        authority_id=state.authority_id,
+        screen_id=state.primary.head_id,
+        result_id=state.rescreen.result_id,
+        decision_id=state.rescreen.decision_id,
+        route=state.rescreen.route,
+        effective_interpretation_id=state.rescreen.effective_interpretation_id,
+        authority_id=state.primary.authority_id,
     )
 
 
@@ -149,20 +177,24 @@ def _evidence(state, section):
         .order_by("pk")
         .values_list("pk", Func(F("pk"), function="catalog_gynecology_effective"))
     )
-    # The body already binds every original selection, slide, name and time.
+    # The signed body contains only the final interpretation. Bind the rest
+    # of the private selection and review history in the keyed digest.
+    primary = state.primary
     return {
-        "screen": state.head_id,
-        "route": state.route,
-        "authority": state.authority_id,
-        "interpretation": state.effective_interpretation_id,
+        "rescreen": {
+            key: document.iso_instant(value) if isinstance(value, datetime) else value
+            for key, value in state.rescreen._asdict().items()
+        },
+        "authority": primary.authority_id,
+        "interpretation": primary.effective_interpretation_id,
         "adequacies": list(heads),
-        "history": state.history_id,
-        "moves": state.move_sequence,
-        "merges": state.merge_sequence,
-        "holds": state.hold_sequence,
-        "material": state.material_sequence,
-        "dispatches": state.dispatch_sequence,
-        "returns": state.return_sequence,
+        "history": primary.history_id,
+        "moves": primary.move_sequence,
+        "merges": primary.merge_sequence,
+        "holds": primary.hold_sequence,
+        "material": primary.material_sequence,
+        "dispatches": primary.dispatch_sequence,
+        "returns": primary.return_sequence,
     }
 
 
@@ -202,7 +234,12 @@ def review(user, case, assignment, state, *, history, work, factors=None):
     if laboratory is None:
         return Review(None, None, destinations, tuple(problems), factors.app)
     try:
-        section = gynecology.project(case.pk, screen_id=state.head_id, route=state.route)
+        section = gynecology.project(
+            case.pk,
+            screen_id=state.primary.head_id,
+            route=state.rescreen.route,
+            interpretation_id=state.rescreen.interpretation_id,
+        )
     except ValueError:
         raise ValidationError(NEEDS_SCREEN, code="changed") from None
     calls = _calls(user, case.pk)

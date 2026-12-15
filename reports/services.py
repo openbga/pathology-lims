@@ -784,22 +784,23 @@ def sign_out(*, actor, case_id, password, otp=None, seen):
 
 @sensitive_variables()
 def _sign_gynecology(actor, case_id, seen, verified, expected):
-    with _held_account(actor, verified, author_id=expected.recorded_by_id) as current:
+    with _held_account(actor, verified, author_id=expected.primary.recorded_by_id) as current:
         gynecology_release.hold_decision(expected)
         held = document.hold_sources(case_id)
         if held is None:
             raise Case.DoesNotExist
         case, _parts = lock_case_parts(actor=current, case_id=case_id)
-        gynecology_release.hold_material(case.pk, expected.head_id)
+        gynecology_release.hold_material(case.pk, expected)
         work = histology_work(case.pk, lock=True)
         assignment, _covered = _hold_tree(case)
         report = Report.objects.select_for_update().filter(case_id=case.pk).first()
         if report is not None or not held.same_case_rows(document.sources_of(case.pk)):
             raise ValidationError(CHANGED, code="changed")
         state = gynecology_release.authorize(current, case.pk, assignment)
-        if state.head_id != expected.head_id:
-            # A replacement may have a different author and different choice
-            # parents. Never expand the lock set after holding the case.
+        if state != expected:
+            # A new review can change the choice parents. A late mark on
+            # another case can also select this one under the same case lock.
+            # Never expand the lock set after taking that lock.
             raise ValidationError(CHANGED, code="changed")
         review = gynecology_release.review(
             current,
@@ -821,7 +822,7 @@ def _sign_gynecology(actor, case_id, seen, verified, expected):
             review.destinations,
             call_recorded_at=review.call_recorded_at,
             marker_recorded_at=review.marker_recorded_at,
-            cytology_recorded_at=gynecology_release.recorded_at(state.head_id),
+            cytology_recorded_at=gynecology_release.recorded_at(state.primary.head_id),
             gynecology_link=gynecology_release.release_link(case.pk, state),
         )
 
