@@ -1,18 +1,43 @@
 """Inputs for consultation receipts, preliminary results and correlations."""
 
+from dataclasses import replace
+
 from django import forms
 from django.core.paginator import Paginator
+from django.db.models import Q
 
 from core.forms import StaffChoiceField
-from core.lookups import LOOKUPS, RemoteSelect, role_holders, staff_label
+from core.ids import whole_number
+from core.lookups import LOOKUPS, RemoteSelect, register, role_holders, staff_label
 from reports import observation_time
 from reports.call_forms import OMIT_IDENTIFIERS, call_time
 from reports.call_models import CallMethod
-from reports.delivery_forms import ReviewedForm
+from reports.delivery_forms import CheckboxInput, ReviewedForm
 
+from . import services
 from .models import PRELIMINARY_LIMIT, REASON_LIMIT, Kind, Outcome
 
 RECEIVER_LOOKUP = LOOKUPS["role-holders"]
+
+
+def _replacements(request):
+    # Tom Select updates a preloaded option when a search returns the same id.
+    # Leave the recorded name alone, even if the account now has a different name.
+    roster = RECEIVER_LOOKUP.queryset(request)
+    recorded = whole_number(request.POST.get("recorded"))
+    if not recorded or recorded > 2**63 - 1:
+        return roster.none()
+    return roster.exclude(pk=recorded)
+
+
+REPLACEMENT_LOOKUP = register(
+    replace(
+        RECEIVER_LOOKUP,
+        name="consultation-replacements",
+        queryset=_replacements,
+        post_search=True,
+    )
+)
 
 
 def _choice(prompt, values):
@@ -36,7 +61,7 @@ class ReasonForm(ReviewedForm):
 
 
 class ReceiverSelect(RemoteSelect):
-    """Give the native list one roster page alongside the current selection."""
+    """Keep the recorded option available even when paging with another selection."""
 
     receivers = ()
 
@@ -44,6 +69,10 @@ class ReceiverSelect(RemoteSelect):
         groups = super().optgroups(name, value, attrs)
         options = groups[0][1]
         shown = {str(option["value"]) for option in options}
+        recorded = self.choices.field.recorded
+        if recorded and str(recorded[0]) not in shown:
+            options.append(self.create_option(name, *recorded, False, len(options)))
+            shown.add(str(recorded[0]))
         for receiver in self.receivers:
             if str(receiver.pk) not in shown:
                 options.append(
@@ -55,7 +84,21 @@ class ReceiverSelect(RemoteSelect):
 
 
 class ReceiverField(StaffChoiceField):
+    recorded = None
+
+    def keep_recorded(self, receipt):
+        pk = receipt["received_by_id"]
+        self.recorded = (pk, f"{receipt['received_by_name']} (recorded receiver)")
+        self.widget.lookup = REPLACEMENT_LOOKUP.name
+        self.widget.lookup_body = {"recorded": str(pk)}
+        self.queryset = self.queryset.model.objects.filter(
+            Q(pk=pk) | Q(pk__in=self.queryset.values("pk"))
+        ).only("username", "first_name", "last_name")
+        self.help_text = "Keep the recorded receiver or choose another active staff member."
+
     def label_from_instance(self, user):
+        if self.recorded and user.pk == self.recorded[0]:
+            return self.recorded[1]
         return staff_label(user)
 
 
@@ -99,6 +142,9 @@ class ReceiptForm(ReasonForm):
         observation_time.clock_choice(self, "received_at")
         receiver_field = self.fields["received_by_id"]
         roster = receiver_field.queryset.only("username", "first_name", "last_name")
+        if self.prior:
+            receiver_field.keep_recorded(self.prior)
+            roster = roster.exclude(pk=self.prior["received_by_id"])
         pages = Paginator(roster.order_by(*RECEIVER_LOOKUP.ordering), RECEIVER_LOOKUP.page_size)
         page = self.data.get("receiver_page", self.data.get("receiver_choice_page", 1))
         self.receiver_page = pages.get_page(page)
@@ -161,7 +207,22 @@ class ResultForm(ReasonForm):
         help_text="Select at least one eligible slide from each selected block. "
         "If the result was deferred, you can leave Blocks and Slides blank.",
     )
-    field_order = ("preliminary", "deferred", "call_id", "block_ids", "slide_ids", "reason")
+    remove_unavailable = forms.BooleanField(
+        label="Remove these unavailable links from the corrected result",
+        widget=CheckboxInput,
+        error_messages={
+            "required": "Confirm removal of the listed links or cancel this correction."
+        },
+    )
+    field_order = (
+        "preliminary",
+        "deferred",
+        "call_id",
+        "block_ids",
+        "slide_ids",
+        "remove_unavailable",
+        "reason",
+    )
 
     def __init__(self, *args, review, **kwargs):
         super().__init__(*args, review=review, **kwargs)
@@ -190,6 +251,24 @@ class ResultForm(ReasonForm):
                 )
         else:
             del self.fields["slide_ids"]
+        unavailable = services.unavailable_material(review)
+        self.material_blocked = review.entry["rejected"] and bool(unavailable)
+        if review.entry["rejected"] or not unavailable:
+            del self.fields["remove_unavailable"]
+        else:
+            self.removals = tuple(unavailable)
+            links = ", ".join(
+                f"{'Block' if item['block_id'] else 'Slide'} {item['identifier']}"
+                for item in unavailable.values()
+            )
+            self.fields["remove_unavailable"].help_text = (
+                f"{links}. To keep these links, select Cancel. "
+                "For a send-out, reopen the form after the material returns."
+            )
+
+    def clean_remove_unavailable(self):
+        # Only an explicit check on this reading can supply the exact removal list.
+        return self.removals
 
     def _materials(self, kind, options, prior):
         key = f"{kind}_id"

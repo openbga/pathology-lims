@@ -26,6 +26,7 @@
   ],
   "good_to_know": [
     "The form starts with the current receiving facts. Change at least one of them to save.",
+    "When correcting the type or time, you can keep the recorded receiver even if they have changed their name or left the laboratory.",
     "The corrected time must be within the case receipt and first recording times, and at or before any still-current recorded report.",
     "After saving, the assigned Pathologist confirms any existing result against the corrected receipt and selects the communication again.",
     "The original receipt and correction reason remain available in history to authorized staff."
@@ -73,7 +74,7 @@
         },
         {
           "label": "Received by",
-          "description": "Select the active laboratory staff member who actually received the specimen. The picker searches staff names, account names and email addresses. With JavaScript off, use the Received by list and Receivers pages. Each page shows up to 20 options plus any current selection from another page. First page, Previous page, Next page and Last page redraw the form, preserve its answers and focus Received by."
+          "description": "Required. The recorded receiver keeps the name saved on this receipt, even if their account is inactive or no longer has a staff role. To change the receiver, choose an active laboratory staff member. Search by name, account name or email address. With JavaScript off, use Receivers pages to browse up to 20 active staff per page. The recorded receiver and your selection stay available across pages. First page, Previous page, Next page and Last page preserve your answers and focus Received by."
         },
         {
           "label": "Reason",
@@ -118,6 +119,7 @@
     "intraoperative/templates/intraoperative/_receipt.html",
     "intraoperative/tests/test_pages.py",
     "e2e/test_intraoperative.py",
+    "e2e/test_intraoperative_corrections.py",
     "core/lookups.py",
     "templates/includes/pagination.html",
     "reports/observation_time.py"
