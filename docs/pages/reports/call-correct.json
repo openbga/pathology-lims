@@ -149,9 +149,27 @@
           "description": "The case, assignment, latest issue, call log, or relevant directory entries changed. Cancel and reopen the action. Nothing was saved."
         }
       ]
+    },
+    {
+      "title": "Intraoperative consultations",
+      "items": [
+        {
+          "label": "Correct communication",
+          "description": "A consultation result keeps its link to the exact earlier conversation revision. On an open case, the assigned Pathologist uses Correct preliminary result in Intraoperative consultations and selects the current exchange, then records a fresh correlation. The original facts remain available in history."
+        },
+        {
+          "label": "Signed consultation",
+          "description": "The signed report stays as issued. When needed, use Amend report to choose an eligible replacement Communication and enter an explicit Correlation for each affected consultation."
+        }
+      ]
     }
   ],
   "sources": [
+    "intraoperative/selectors.py",
+    "intraoperative/views.py",
+    "intraoperative/templates/intraoperative/history.html",
+    "intraoperative/reporting.py",
+    "reports/intraoperative_fields.py",
     "reports/urls.py",
     "reports/call_views.py",
     "reports/call_selectors.py",

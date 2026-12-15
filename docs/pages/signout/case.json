@@ -11,7 +11,7 @@
       "title": "Sign out a case",
       "steps": [
         "For an outside consultation, review [[Outside diagnosis for staff review]] and open the local numbers under [[Received items]] as needed.",
-        "As the case's pathologist, with the case ready, select [[Sign out]] to open the sign page.",
+        "As the assigned Pathologist, check each active entry in [[Intraoperative consultations]] when shown. With the case ready, select [[Sign out]].",
         "Read the report there, enter your password and select [[Sign out]]. If the page says [[Not ready to sign out]], it names what is missing."
       ]
     },
@@ -438,9 +438,40 @@
           "description": "Accounts that hold the Pathologist role themselves."
         }
       ]
+    },
+    {
+      "title": "Intraoperative consultations",
+      "items": [
+        {
+          "label": "Intraoperative consultations",
+          "description": "In Specimen parts, open the numbered receipt, preliminary result and correlation history if it exists. Use Record preliminary result or Correct preliminary result for the recorded exchange, and Record correlation or Review correlation again to record the comparison. Draft and call details depend on separate permissions."
+        },
+        {
+          "label": "Record consultation receipt",
+          "description": "In Specimen parts, starts a numbered receipt on an eligible local surgical case, for the assigned Pathologist or staff with accession authority. A part may have several numbered entries."
+        },
+        {
+          "label": "Frozen",
+          "description": "An owning block shows Frozen while linked to a current Frozen section preliminary result in the current case context. The label leaves the block and slide identifiers intact and can disappear after receipt correction, a void or a change of case context. Authorized staff can review earlier links in consultation history."
+        },
+        {
+          "label": "Draft history",
+          "description": "Correlation cites the specific draft revision and the parts it covered. Changing or removing a covering draft can require a new review of every affected consultation, including earlier groups of parts. Older draft and comparison records keep their recorded versions."
+        },
+        {
+          "label": "Not ready to sign out",
+          "description": "Each active receipt needs a current result with an eligible communication and a current correlation by the signing Pathologist. An authorized void resolves a mistaken or obsolete receipt. A receipt, result or call change, an updated covering diagnosis, or changes to case, part, assignment, hold, handoff or material can require a new comparison. Open Intraoperative consultations and review the current evidence before signing."
+        }
+      ]
     }
   ],
   "sources": [
+    "intraoperative/selectors.py",
+    "intraoperative/views.py",
+    "intraoperative/templates/intraoperative/history.html",
+    "intraoperative/templates/intraoperative/_case_actions.html",
+    "intraoperative/templates/intraoperative/_frozen.html",
+    "intraoperative/reporting.py",
     "cytology/primary_views.py",
     "reports/gynecology_release.py",
     "further_work/presentation.py",

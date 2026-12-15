@@ -47,6 +47,7 @@ hold protected health information under the [safeguards](safeguards.md).
 | `histology` | Grossing records of parts, blocks numbered within their part, gross photographs, slides cut from blocks or made from parts with their stain's catalog revision, slides stained, checked, rejected and cut again, cases sent back to histology, the grossing, microtomy and staining queues and the case stages At grossing, In histology and Ready for review |
 | `cytology` | Accession-time routing for new cytology cases, gynecologic requisition history, preparation by part, primary screening and independent rescreening, correlation and look-back after issue, non-gynecologic part details and preparation rosters, and screening workload across both routes |
 | `consultations` | Accession-time route for new consultations, versioned outside source and item receipt wording, initial recorded custody, and returns of original physical receipts to the referring organization |
+| `intraoperative` | Numbered local surgical consultation receipts, preliminary results linked to the case call log and eligible material, attributed correlations and monthly quality cohorts |
 | `further_work` | Orders tied to source material and frozen stain revisions, attributed output history before and after sign-out, the Further work case stage, and the scoped queues for waiting orders and completed orders awaiting an addendum |
 | `stain_runs` | Reviewed stain runs against frozen stain revisions, expected slides and scan attempts, counted slides, control results and the repeat queue shared with the histotechnologist dashboard |
 | `labels` | Label layouts by type with saved revisions, and an issuance history by item. Renders stock-sized PDFs for open cases with QR or Code 128. |
@@ -530,6 +531,17 @@ outbound referral dispatches have their own custody and eligibility records. See
 [the workflow](workflows.md#record-a-consultation-on-outside-material) and
 [cutover instructions](operations.md#upgrade-for-outside-consultations).
 
+### Intraoperative consultations
+
+Each entry has a stable number within the case and belongs to one specimen part. Receipt, result and correlation revisions preserve
+their author, time and reason. A result identifies the exact communication and local material.
+The case's patient and ordering boundary stay with each revision. The service and PostgreSQL
+guards recheck changes under the case and related locks and require the audit event in the same
+transaction. The case type keeps its surgical kind after use. A review binds the current
+assignment, receipt, result, communication, material and covering diagnosis or rejection.
+Reversing a change does not restore an earlier review. See
+[the workflow](workflows.md#record-intraoperative-consultations).
+
 ### Non-gynecologic cytology
 
 Accession fixes the route on the case in the same transaction. Existing cases keep their original
@@ -693,6 +705,12 @@ issues on a case leave its receipt count unchanged. The communication measure co
 using the state of each entry just before the same period cutoff. It measures time to first
 recording for the communication that still counts, using the retained first recording time
 through corrections. The application stores no monthly totals.
+
+Intraoperative timing and correlation both select effective receipts by the month of actual
+receipt in laboratory time. They share the calculation instant across all cohorts and use the
+latest original or amended signed facts when available at that instant. Before first issue,
+timing uses an effective result and communication. Counts and lists share the selection and
+the exact elapsed-time comparison. A changed target invalidates earlier timing links.
 
 Grossing and diagnosis editors read eligible snippet choices with the same snapshot as the case.
 Insertion copies the chosen wording locally in the browser. Saved narratives store the resulting
@@ -1162,6 +1180,19 @@ existing issued versions retain their data and issued PDFs retain their checksum
 Order and explicit copy routes apply their ordinary organization and site checks to the same
 signed PDF. Custody returns and manual report deliveries are separately recorded facts. See
 [the consultation report workflow](workflows.md#complete-local-work-and-issue-the-consultation-report).
+
+### Signed intraoperative sections
+
+The optional `intraoperative` section of `pl.report/1` freezes each covered consultation in
+`pl.intraoperative/1`. Preview and first issue bind the same revision evidence. The signing
+transaction and the PostgreSQL release trigger require current reviews by the signer and
+verify the projected facts. The section prints independently of the Call log setting. The
+report's amendment rules protect the original receipt, material and review attribution and
+require renewed correlation when the preliminary facts, linked communication or covering
+diagnosis changes. Each consultation correction stores the correcting version, signer and
+local signing instant with its offset. Later issues copy the latest shared facts. Earlier
+content, PDFs and checksums are preserved. See
+[the release workflow](workflows.md#sign-and-correct-the-issued-consultation).
 
 ### Printed call logs
 

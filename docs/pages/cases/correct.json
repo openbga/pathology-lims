@@ -51,7 +51,20 @@
     ]},
     {"title": "Outside consultation details", "items": [
       {"label": "Outside source", "description": "Use the outside source link to correct the referring site, pathologist or outside case number. The receipt time and receiver stay fixed at intake. The current consultation form shows those values as read-only."}
-    ]}
+    ]},
+    {
+      "title": "Intraoperative consultations",
+      "items": [
+        {
+          "label": "Earlier case context",
+          "description": "An ordering-site change leaves existing consultation receipts under their earlier context, even if the order later returns to that site. Review Intraoperative consultations on the case. An authorized staff member can void the earlier entry with a reason on the open case and record a receipt in the current context if needed."
+        },
+        {
+          "label": "Receipt and correlation",
+          "description": "A correction to case receipt can affect whether the recorded consultation receipt is still usable. Updating case facts can require another correlation. Review the numbered consultation in Intraoperative consultations."
+        }
+      ]
+    }
   ],
-  "sources": ["cases/urls.py", "cases/views.py", "cases/forms.py", "cases/corrections.py", "cases/permissions.py", "cases/templates/cases/case_correct.html", "consultations/services.py", "consultations/selectors.py"]
+  "sources": ["intraoperative/selectors.py", "intraoperative/views.py", "intraoperative/templates/intraoperative/history.html", "intraoperative/services.py", "intraoperative/migrations/0002_guards.py", "cases/urls.py", "cases/views.py", "cases/forms.py", "cases/corrections.py", "cases/permissions.py", "cases/templates/cases/case_correct.html", "consultations/services.py", "consultations/selectors.py"]
 }

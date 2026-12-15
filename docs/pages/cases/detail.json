@@ -283,9 +283,39 @@
           "description": "Open the return inventory and history. This remains available after signing or cancellation."
         }
       ]
+    },
+    {
+      "title": "Intraoperative consultations",
+      "items": [
+        {
+          "label": "Specimen parts",
+          "description": "On eligible local surgical cases, Intraoperative consultations opens the numbered history once an entry exists. It keeps receipt, preliminary result and comparison records, with results and conversation details subject to separate access."
+        },
+        {
+          "label": "Record consultation receipt",
+          "description": "Laboratory supervisors, Accessioning and client services staff, Administrators and the assigned Pathologist can open this form on an available part of an open case. Record the actual receipt and receiver. The system also records the recorder and entry time."
+        },
+        {
+          "label": "Frozen",
+          "description": "In Processing and embedding a cassette can carry Frozen. An owning block shows Frozen while linked to a current Frozen section preliminary result in the current case context. The label leaves the block and slide identifiers intact and can disappear after receipt correction, a void or a change of case context. Authorized staff can review earlier links in consultation history."
+        },
+        {
+          "label": "Earlier case context",
+          "description": "Moving a case to another patient or changing its ordering context leaves earlier receipts in the case history. An authorized staff member can void an earlier-context entry with a reason on an open case. Enter the new receipt in the current context if needed."
+        },
+        {
+          "label": "Report versions",
+          "description": "Signed and cancelled consultation history is read-only. The signed report carries the reviewed consultation facts at issue. Open the applicable version to read its summary and any signed corrections."
+        }
+      ]
     }
   ],
   "sources": [
+    "intraoperative/selectors.py",
+    "intraoperative/views.py",
+    "intraoperative/templates/intraoperative/history.html",
+    "intraoperative/templates/intraoperative/_case_actions.html",
+    "intraoperative/templates/intraoperative/_frozen.html",
     "core/templatetags/navigation.py",
     "cytology/correlation_views.py",
     "cytology/rescreen_views.py",

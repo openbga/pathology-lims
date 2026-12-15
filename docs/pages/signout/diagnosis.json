@@ -145,9 +145,30 @@
           "description": "Keep patient names, identifiers and case details out of reusable text."
         }
       ]
+    },
+    {
+      "title": "Intraoperative consultations",
+      "items": [
+        {
+          "label": "Parts",
+          "description": "A consultation comparison records the exact covering diagnosis revision and its complete group of parts. Changing Diagnosis, Microscopic description, Comment or the part grouping can make every affected comparison stale. The older diagnosis and group remain in Draft history and the prior comparison remains in the consultation’s revisions."
+        },
+        {
+          "label": "Save the diagnosis",
+          "description": "Once the case has a receipt, even one later voided, draft editing binds the case and consultation history you opened. If the case changed, review the refreshed facts and any retained wording before saving. If the patient context changed, reopen from the case and enter the wording in the current context."
+        },
+        {
+          "label": "Review correlation again",
+          "description": "After a draft change, go back to case review and open Intraoperative consultations. The assigned Pathologist with Can sign out cases checks the current preliminary result, exact receipt and covering draft before saving a fresh comparison."
+        }
+      ]
     }
   ],
   "sources": [
+    "intraoperative/selectors.py",
+    "intraoperative/views.py",
+    "intraoperative/templates/intraoperative/history.html",
+    "intraoperative/reporting.py",
     "further_work/presentation.py",
     "further_work/templates/further_work/_case_orders.html",
     "further_work/templates/further_work/_order_table.html",

@@ -1,0 +1,159 @@
+{
+  "id": "intraoperative-result",
+  "routes": [
+    "intraoperative:result"
+  ],
+  "title": "Record preliminary result",
+  "purpose": "Record or correct the preliminary wording, explicit deferral, selected material and exact communication.",
+  "summary": "The assigned Pathologist records or corrects the preliminary result for a numbered consultation. Link the separate communication so the result carries the actual reporting time.",
+  "tasks": [
+    {
+      "title": "Record the result",
+      "steps": [
+        "Enter [[Preliminary diagnosis]] and answer [[Was the preliminary diagnosis deferred?]].",
+        "Choose the recorded exchange in [[Communication]].",
+        "Select any required material, then select [[Record preliminary result]]."
+      ]
+    },
+    {
+      "title": "Find the recorded exchange",
+      "steps": [
+        "If [[No eligible communication]] appears, use [[Record communication]] or [[Call log]].",
+        "After recording or correcting the exchange, reopen this action and select it in [[Communication]]."
+      ]
+    },
+    {
+      "title": "Confirm or correct the result",
+      "steps": [
+        "Review [[Recorded preliminary result]] and the current receipt.",
+        "Update the details or select the current [[Communication]] again after a receipt correction.",
+        "Enter a [[Reason]] and select [[Correct preliminary result]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The communication records the actual time, speaker, clinician and read-back. The history separately shows who entered the result and when.",
+    "Choose [[Yes]] for an explicit deferral. You still enter preliminary wording and link an eligible exchange.",
+    "For a result without deferral, Frozen section needs each reported block with an eligible slide from it. Touch preparation needs an eligible direct slide.",
+    "An eligible conversation belongs to this case and its current ordering context and occurred at or after the consultation receipt.",
+    "A corrected or voided exchange requires you to confirm the result with a current exchange before reviewing correlation."
+  ],
+  "sections": [
+    {
+      "title": "Consultation context",
+      "items": [
+        {
+          "label": "Case",
+          "description": "The local surgical case number, with Demonstration record on synthetic training cases when applicable."
+        },
+        {
+          "label": "Case received",
+          "description": "The actual case receipt in laboratory time, with recorded seconds and UTC offset. It bounds the consultation receipt."
+        },
+        {
+          "label": "Consultation",
+          "description": "The fixed consultation number and part letter on an existing record."
+        },
+        {
+          "label": "Consultation type, Received at and Received by",
+          "description": "The current type, actual receipt time and recorded receiving staff member."
+        },
+        {
+          "label": "Receipt record and Reason",
+          "description": "The receipt revision and who entered it, with the entry time and the saved correction reason when shown."
+        }
+      ]
+    },
+    {
+      "title": "Recorded evidence",
+      "items": [
+        {
+          "label": "Recorded preliminary result",
+          "description": "When correcting, review the earlier preliminary wording, deferred answer, actual reporting time, speaker, elapsed receipt-to-report time, selected material and status, and the exact result and receipt revisions. Authorized readers also see communication number, method, clinician, read-back and message."
+        },
+        {
+          "label": "Receipt corrected",
+          "description": "The prior result refers to a different receipt revision. Confirm its facts against the current receipt and expressly select its communication again."
+        },
+        {
+          "label": "No eligible communication",
+          "description": "Saving is unavailable until there is an eligible exchange. The Call log records and corrects the exchange separately. Return from Call log and reopen the result action to get current selections."
+        }
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Preliminary diagnosis",
+          "description": "Required wording, up to 4,000 characters. Keep names, dates of birth and direct identifiers out. The report-facing section carries the saved wording, including line breaks."
+        },
+        {
+          "label": "Was the preliminary diagnosis deferred?",
+          "description": "Required Yes or No answer. Yes allows a result without selected material. Both choices require wording and a valid communication."
+        },
+        {
+          "label": "Communication",
+          "description": "Required. Choose the exact exchange by number, actual laboratory time and offset, speaker, recipient, method and read-back. It must be current and recorded for a clinician serving the case in the current patient and ordering context, at or after this receipt. A newly selected exchange must name an eligible Pathologist as speaker and have an eligible clinician affiliation. A retained link keeps its recorded attribution."
+        },
+        {
+          "label": "Record communication and Call log",
+          "description": "Available to a Pathologist or staff with accession authority. Record communication starts a separate log entry. Call log shows the existing exchanges and their revisions."
+        },
+        {
+          "label": "Blocks",
+          "description": "Shown for Frozen section. Select the reported blocks. Each selected block must have at least one selected eligible slide, and every selected slide belongs to one of those blocks."
+        },
+        {
+          "label": "Slides",
+          "description": "For Frozen section select eligible slides from the selected blocks. For Touch preparation choose at least one eligible direct slide when deferral is No. When deferral is Yes the material controls can be empty. Gross only has no material controls."
+        },
+        {
+          "label": "Material availability",
+          "description": "Use eligible material from this part. An item out on a send-out must return before it can be used here. A correction can keep prior links to withdrawn blocks or rejected slides where the current type and availability allow it. These choices show their status. Keep previously reported material fixed on a rejected part."
+        },
+        {
+          "label": "Reason",
+          "description": "Required when correcting, up to 2,000 characters. The history keeps the reason as entered. Leave patient identifiers out."
+        },
+        {
+          "label": "Record preliminary result and Correct preliminary result",
+          "description": "Available to the assigned Pathologist on an eligible open receipt. A correction must change a saved fact or confirm the result against a corrected receipt. Saving appends a revision. A first result is unavailable on a rejected part. A corrected result requires a fresh correlation."
+        }
+      ]
+    },
+    {
+      "title": "Navigation and validation",
+      "items": [
+        {
+          "label": "Cancel",
+          "description": "On the full page, returns to Intraoperative consultations. In a dialog, Cancel or Escape closes the dialog and returns focus to the opening control when it is still available. Press Enter to activate the focused button or link."
+        },
+        {
+          "label": "Review again",
+          "description": "Someone changed the case or its related records while the form was open. Read the current facts shown with your submitted entries. Cancel and reopen the action to submit against the current evidence. If the action lost eligibility, the page returns to history with a warning."
+        },
+        {
+          "label": "Validation messages",
+          "description": "When the page marks an answer in error, keep the other entries and fix the answer identified. A valid save returns to history at the saved consultation."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "intraoperative/urls.py",
+    "intraoperative/views.py",
+    "intraoperative/permissions.py",
+    "intraoperative/selectors.py",
+    "intraoperative/forms.py",
+    "intraoperative/services.py",
+    "intraoperative/templates/intraoperative/action.html",
+    "intraoperative/templates/intraoperative/_receipt.html",
+    "intraoperative/tests/test_pages.py",
+    "e2e/test_intraoperative.py",
+    "intraoperative/models.py",
+    "intraoperative/templates/intraoperative/_result.html",
+    "reports/call_models.py",
+    "reports/call_selectors.py"
+  ]
+}

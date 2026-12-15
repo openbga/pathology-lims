@@ -416,6 +416,24 @@ keeps earlier cases on their original route.
 - **Patient information:** Outside item wording follows protected reveal controls. The referring case number is the order reference and is printed on the signed report. Its diagnosis transcription stays in staff history.
 - **Separate workflows:** [Send-outs](#send-out-tests-to-another-laboratory) track material sent out for testing. [Second opinions within the laboratory](#second-review-before-sign-out) are planned.
 
+### Intraoperative consultations
+
+Staff can [record and review consultations](workflows.md#record-intraoperative-consultations)
+on local surgical cases as frozen section, touch preparation or gross only. Each numbered
+receipt keeps the receiving staff and actual time. The assigned pathologist links the
+preliminary wording to the exact eligible clinician communication and records the applicable
+local blocks and slides. The block sequence shows the Frozen marker.
+
+The assigned signer compares each consultation with the covering diagnosis or recorded rejection.
+Sign-out freezes the consultation and comparison in the final report. Corrections after issue
+use an amendment. [Quality indicators](#quality-indicators-for-supervisors) shows the signed
+outcomes by receipt month and reporting time when the laboratory sets its target.
+
+- **Depends on:** [Significant findings and the call log](#significant-findings-and-the-call-log) (built).
+- **Patient information:** The person receiving the call is a clinician (rule 3). Preliminary diagnosis and correction reasons are narrative (rule 4). Communication details use separate call-log access.
+- **Leaves out:** Operating-room screens and [turnaround targets and overdue cases](#turnaround-targets-and-overdue-cases).
+- **Related:** [Upgrade for intraoperative consultations](operations.md#upgrade-for-intraoperative-consultations).
+
 ## Why this order
 
 The laboratory can issue a signed surgical pathology report, and the referring practice can
@@ -429,45 +447,6 @@ See the [product scope](product.md) for the boundaries of the first version and 
 Reviewed 2026-12-08.
 
 ## Next
-
-### Intraoperative consultations
-
-Record a consultation on a part during surgery, including its type (frozen section, touch
-preparation or gross only), receipt time, frozen blocks and slides, and preliminary diagnosis.
-Flag frozen blocks in the part's sequence. Record who reported the diagnosis, to whom, when and
-whether it was read back. Include the consultation in the final report.
-
-Before sign-out, the signing pathologist records its correlation with the final diagnosis as
-agreement, deferred, minor discrepancy or major discrepancy. Add Minutes for an intraoperative
-report, unset by default, and the [Quality indicators for
-supervisors](#quality-indicators-for-supervisors) figure.
-
-- **Basis:** read the cited text again before building: accreditation checklist requirements on
-  intraoperative consultation were read only in secondary copies. 42 CFR §493.1291(g) for urgent
-  communication (United States).
-- **Depends on:** [Significant findings and the call log](#significant-findings-and-the-call-log) (built).
-- **Patient information:** as for surgical cases; the surgeon called is a clinician (rule 3).
-- **Leaves out:** operating-room screens; turnaround targets (Turnaround targets and overdue cases).
-
-## Later
-
-The project plans to add these workflows before completing the first version with
-[charge capture and export](#charge-lines-and-their-export).
-
-- Pathologists could use [structured report templates](#structured-report-templates) the laboratory creates.
-- The archive would track [storage locations](#storage-locations-and-filing) and [loans](#loans-and-retrievals).
-
-After the first version, [second review](#second-review-before-sign-out) comes first because
-the pathologist's worklist, draft history and sign-out are already in place. Referring practices
-could then [submit an order](#surgical-pathology-orders-in-the-client-portal) before specimens
-arrive. Staff could [trace a reagent lot to slides](#reagent-and-antibody-lots-on-stain-runs)
-and [match paper receipts to cases after an outage](#paper-receipts-after-an-outage).
-
-Further plans include exchange with other systems, [remote review
-records](#remote-review-records), [multiple languages](#multiple-languages) and
-[clinical pathology](#clinical-sections-and-tests-with-result-components).
-[HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
-[registry messages](#registry-pathology-messages) each need a testing partner.
 
 ### Structured report templates
 
@@ -485,6 +464,26 @@ the version used on the case. Ship only invented examples marked as demonstratio
 - **Patient information:** none.
 - **Leaves out:** importing licensed protocol files (Exploring, [open decision](#open-decisions) 4);
   scripted logic between items beyond "shown when answer is".
+
+## Later
+
+The project plans to add these workflows before completing the first version with
+[charge capture and export](#charge-lines-and-their-export).
+
+- Pathologists could record [structured findings](#structured-findings-on-cases-and-reports) using the laboratory's templates.
+- The archive would track [storage locations](#storage-locations-and-filing) and [loans](#loans-and-retrievals).
+
+After the first version, [second review](#second-review-before-sign-out) comes first because
+the pathologist's worklist, draft history and sign-out are already in place. Referring practices
+could then [submit an order](#surgical-pathology-orders-in-the-client-portal) before specimens
+arrive. Staff could [trace a reagent lot to slides](#reagent-and-antibody-lots-on-stain-runs)
+and [match paper receipts to cases after an outage](#paper-receipts-after-an-outage).
+
+Further plans include exchange with other systems, [remote review
+records](#remote-review-records), [multiple languages](#multiple-languages) and
+[clinical pathology](#clinical-sections-and-tests-with-result-components).
+[HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
+[registry messages](#registry-pathology-messages) each need a testing partner.
 
 ### Structured findings on cases and reports
 
@@ -1070,7 +1069,7 @@ See [Sources](#sources) for the editions and dates consulted.
 | Turnaround within target | Cases whose first version was signed within the target for their case type and priority, as a share of cases signed in the month that have a target; cases without a target counted apart | Working days on the laboratory's calendar, from receipt or collection as the laboratory sets each target; month of signing | [Turnaround targets and overdue cases](#turnaround-targets-and-overdue-cases) |
 | Amended reports | Amended versions signed in the month for every 1,000 cases whose first version was signed in the month, by category | Month of signing. Several amendments can count for one case, including a case first signed in an earlier month. | Built |
 | Significant findings communicated | Unretracted flags raised in the month, with and without a current linked communication at the cutoff, and the median hours to the first recording that still counts | From flag to first recording. Use the start of the next laboratory month or the calculation time for the current month. | Built. See [Significant findings and the call log](#significant-findings-and-the-call-log). |
-| Intraoperative consultations | Consultations reported within the laboratory's minutes, as a share of consultations in the month; and the correlation outcomes with the final diagnosis (agree, deferred, minor or major discrepancy) | Minutes from received to reported; month of receipt | [Intraoperative consultations](#intraoperative-consultations) |
+| Intraoperative consultations | Reports within the laboratory's optional target as a share of all consultations, including pending. Shows signed agreement, deferred, minor and major outcomes, with pending shown separately. | Exact elapsed time from receipt to reporting. Uses laboratory month of receipt and the same calculation instant for every month. | Built. See [Intraoperative consultations](#intraoperative-consultations). |
 
 ## How work is taken from this list
 

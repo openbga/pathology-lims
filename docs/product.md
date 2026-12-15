@@ -329,6 +329,21 @@ and its custody evidence, correct its date or carrier, or void a mistaken entry 
 reason. The case retains the records of both the original shipment entry and its changes.
 See [Record a consultation on outside material](workflows.md#record-a-consultation-on-outside-material).
 
+### Intraoperative consultations
+
+Accessioning staff and the assigned pathologist can record frozen section, touch preparation
+and gross only receipts on open local surgical cases. Several consultations can share a part.
+The assigned direct Pathologist records preliminary wording, the exact clinician communication
+and applicable local material. Staff who can read diagnosis drafts can read the preliminary
+wording. Call-log details follow their own access checks. The assigned pathologist with
+**Can sign out cases** records a comparison with the covering diagnosis or recorded rejection
+before issue.
+
+The report includes the signed consultation, material, preliminary wording, times and
+correlation independent of the laboratory's printed Call log setting. Amendments correct
+issued consultation content and keep prior issues as signed. See
+[Record intraoperative consultations](workflows.md#record-intraoperative-consultations).
+
 ### Non-gynecologic cytology
 
 New cases of this kind use [Cytology](workflows.md#record-and-review-non-gynecologic-cytology).
@@ -509,9 +524,12 @@ application.
 Laboratory supervisors and administrators can [review monthly quality indicators](workflows.md#review-monthly-quality-indicators)
 and open the records behind each count. These cover requisition deficiencies by reason,
 slide rejections, amended versions per 1,000 first reports by category, significant-finding flags
-and the time to their first recorded communication, and, when the
-laboratory sets a delay limit, first sign-outs and open cases past the limit. The supervisor dashboard also shows delayed cases by stage. The laboratory
-chooses its own objectives and interprets the figures.
+and the time to their first recorded communication, and intraoperative correlation outcomes by
+receipt month. When the laboratory sets an intraoperative reporting target, a separate figure
+shows the share reported within it, including pending consultations in the denominator. The
+optional case delay limit applies to late first sign-outs and open cases. The supervisor
+dashboard also shows delayed cases by stage. The laboratory chooses its objectives and
+interprets the figures.
 
 ## Identifiers and labels
 
@@ -697,7 +715,7 @@ requirement below is built by exactly one roadmap item.
 | 38 | Cytology-histology correlation and the five-year look-back | [Review queues, recorded decisions and amendment handoff](workflows.md#correlate-gynecologic-findings-and-review-prior-cases) are [built](roadmap.md#correlation-with-histology-and-the-five-year-look-back). |
 | 39 | Annual cytology statistics | [Annual comparison and CSV](workflows.md#review-annual-cytology-statistics) are [built](roadmap.md#annual-cytology-statistics). |
 | 40 | Consultation cases on outside material | [Accession, local work, report and return](workflows.md#record-a-consultation-on-outside-material) are [built](roadmap.md#consultation-cases-on-outside-material). |
-| 41 | Intraoperative consultations with the call record and correlation | [Intraoperative consultations](roadmap.md#intraoperative-consultations) |
+| 41 | Intraoperative consultations with the call record and correlation | [Receipt, preliminary result and signed correlation](workflows.md#record-intraoperative-consultations) are [built](roadmap.md#intraoperative-consultations). |
 | 42 | Structured report templates the laboratory builds | [Structured report templates](roadmap.md#structured-report-templates) |
 | 43 | Structured findings on cases and in reports, with required items checked | [Structured findings on cases and reports](roadmap.md#structured-findings-on-cases-and-reports) |
 | 44 | Template files exported and imported | [Template files: export and import](roadmap.md#template-files-export-and-import) |

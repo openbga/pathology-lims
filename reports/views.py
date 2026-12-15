@@ -83,6 +83,7 @@ from core.signoffs import name_of
 from cytology.permissions import require_reviewer
 from further_work import selectors as work
 from histology.status import READY_FOR_REVIEW
+from intraoperative import reporting as operative
 from patients.permissions import reading_may_see
 from signout.permissions import LIST_ROLES, can_read_drafts
 from signout.selectors import consultation_review, cytology_review
@@ -214,6 +215,7 @@ def _sign_context(request, pk):
         preview = preview_content(reader, pk)
     except Case.DoesNotExist as exc:
         raise Http404("No such case.") from exc
+    has_intraoperative_history = bool(facts.intraoperative_count)
     return None, {
         "page_title": f"Sign out {facts.number}",
         "crumbs": [_section(reader), (facts.number, _case_url(pk)), ("Sign out", None)],
@@ -222,11 +224,14 @@ def _sign_context(request, pk):
         "preview": preview,
         "can_manage_copies": can_accession(reader),
         "call_log_url": _call_log_url(reader, pk),
-        "has_intraoperative_history": bool(facts.intraoperative_count),
+        "has_intraoperative_history": has_intraoperative_history,
+        "intraoperative_pending": operative.PENDING in preview.blockers,
         "holding": HELD in preview.blockers,
         "cytology_review": cytology_review(reader, facts),
         "consultation_review": consultation_review(request, reader, facts),
-        "reviewed_material": facts.cytology_workflow or facts.consultation_workflow,
+        "reviewed_material": (
+            facts.cytology_workflow or facts.consultation_workflow or has_intraoperative_history
+        ),
         "doc": presentation(preview.content, cytology_workflow=facts.cytology_workflow)
         if preview.content is not None
         else None,
@@ -276,7 +281,7 @@ CHANGED_BACK = (
 ATTEMPT_CODES = {"limit", "factors", "not_rendered", "unprintable", "refused", "clock"}
 
 
-def _changes(posted, preview, *, cytology_workflow):
+def _changes(posted, preview, *, cytology_workflow, has_intraoperative_history):
     """What differs between the claim the refused post carried and this reading's preview, in
     words: [] when nothing, [OUT_OF_DATE] when the post carried no claim this page issued for this
     reader and case."""
@@ -289,6 +294,11 @@ def _changes(posted, preview, *, cytology_workflow):
     messages = CYTOLOGY_CHANGES if cytology_workflow else CHANGES
     if preview.content and "consultation" in preview.content:
         messages = CONSULTATION_CHANGES
+    if has_intraoperative_history:
+        messages = {
+            **messages,
+            "sources": f"{messages['sources']} Review the history in Intraoperative consultations.",
+        }
     named = [messages[name] for name in found if name != "content"]
     if not named and "content" in found:
         named.append(CHANGES["content"])
@@ -327,7 +337,12 @@ def _sign_refusal(context, refusal, posted, *, cytology_workflow):
     """Use the fresh review's claim and blockers, plus errors specific to this attempt."""
     form, said = _redrawn_form(context, refusal)
     preview = context["preview"]
-    changes = _changes(posted, preview, cytology_workflow=cytology_workflow)
+    changes = _changes(
+        posted,
+        preview,
+        cytology_workflow=cytology_workflow,
+        has_intraoperative_history=context.get("has_intraoperative_history", False),
+    )
     stale = changes == [OUT_OF_DATE]
     if changes:
         said.insert(0, OUT_OF_DATE if stale else CHANGED)

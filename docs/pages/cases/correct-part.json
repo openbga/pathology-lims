@@ -44,7 +44,20 @@
     {"title": "Outside receipt groups", "items": [
       {"label": "Part details", "description": "The part can be a physical tissue container or a group of slides and blocks. Site, laterality, procedure and fixative may be left blank. Pieces and removal and fixation times are only offered for tissue."},
       {"label": "Received wording", "description": "Open the item's own received record from Outside consultation to correct the outside wording. The item's identity and whether it represents a physical container remain fixed."}
-    ]}
+    ]},
+    {
+      "title": "Intraoperative consultations",
+      "items": [
+        {
+          "label": "Part letter",
+          "description": "Correcting part details keeps each consultation on its original part letter and number. For a consultation recorded against the wrong part, an authorized staff member voids the original entry with a reason and records a new receipt for the correct part."
+        },
+        {
+          "label": "Correlation needs review",
+          "description": "The assigned Pathologist with Can sign out cases checks the current part and draft in Intraoperative consultations if the correction makes earlier evidence stale."
+        }
+      ]
+    }
   ],
-  "sources": ["cases/urls.py", "cases/views.py", "cases/forms.py", "cases/corrections.py", "cases/permissions.py", "cases/templates/cases/part_correct.html", "cytology/templates/cytology/_gynecology_case_panel.html", "histology/templates/histology/_gynecology_part_slides.html", "consultations/intake.py", "consultations/services.py"]
+  "sources": ["intraoperative/selectors.py", "intraoperative/views.py", "intraoperative/templates/intraoperative/history.html", "intraoperative/services.py", "intraoperative/migrations/0002_guards.py", "cases/urls.py", "cases/views.py", "cases/forms.py", "cases/corrections.py", "cases/permissions.py", "cases/templates/cases/part_correct.html", "cytology/templates/cytology/_gynecology_case_panel.html", "histology/templates/histology/_gynecology_part_slides.html", "consultations/intake.py", "consultations/services.py"]
 }

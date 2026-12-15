@@ -4,9 +4,11 @@ from datetime import timedelta
 
 import pytest
 from django.urls import reverse
-from helpers import field, native_select, pick, sign_in
+from helpers import check_direct_form_dialog, field, native_select, pick, sign_in
 from playwright.sync_api import expect
+from test_diagnosis import thumb
 from test_report_addenda import check_layout
+from test_sign_out import sign_button
 
 from cases.days import laboratory_zone
 from cases.tests.conftest import PASSWORD
@@ -28,7 +30,7 @@ from histology.microtomy import prepare_from_part
 from histology.tests.conftest import assistant as assistant
 from histology.tests.conftest import he as he
 from intraoperative.models import Correlation, Entry, Kind
-from intraoperative.tests.factories import conversation
+from intraoperative.tests.factories import conversation, correlation, receipt, result
 from reports.tests.conftest import fresh_limits as fresh_limits
 from reports.tests.conftest import lab as lab
 from reports.tests.conftest import signer as signer
@@ -60,6 +62,77 @@ def _submit(dialog, title):
 def _entry(page, case, number):
     entry = Entry.objects.get(case=case, number=number)
     return page.locator(f"#consultation-{entry.pk}"), entry
+
+
+def test_ready_consultation_sign_out_action(page, view, slide_case, signer):
+    case, _ = slide_case
+    arrived = receipt(signer, case)
+    correlation(signer, result(signer, arrived))
+    sign_in(page, signer.username, PASSWORD)
+    page.goto(reverse("reports:sign", args=[case.pk]))
+
+    main = page.get_by_role("main")
+    history = main.get_by_role("region", name="Intraoperative consultations", exact=True)
+    expect(history).to_contain_text("Agreement")
+    expect(field(main, "Your password")).to_be_visible()
+    submit = sign_button(page)
+    expect(submit).to_be_enabled()
+    expect(submit).to_have_attribute("type", "submit")
+    check_layout(page, view, "Intraoperative sign-out", primary=submit)
+    expect(main.locator(".btn-primary")).to_have_count(1)
+
+    if view.phone:
+        for width in (360, 430):
+            page.set_viewport_size({"width": width, "height": view.viewport["height"]})
+            page.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)")
+            assert page.evaluate("window.scrollY") > 0
+            expect(submit).to_have_css("position", "fixed")
+            thumb(submit, page.viewport_size, "Sign out")
+            expect(submit).to_be_in_viewport()
+            submit.click(trial=True)
+    else:
+        expect(submit).to_have_css("position", "static")
+        submit.scroll_into_view_if_needed()
+        expect(submit).to_be_in_viewport()
+
+    assert page.console_errors == []
+
+
+def test_direct_consultation_dialogs(page, view, slide_case, signer, settings):
+    settings.TIME_ZONE = "UTC"
+    case, _ = slide_case
+    instant = (case.received_at + timedelta(minutes=1)).replace(second=30, microsecond=0)
+    pending = receipt(signer, case, received_at=instant)
+    reported = receipt(signer, case, received_at=instant + timedelta(seconds=1))
+    call = conversation(signer, case, occurred_at=instant + timedelta(seconds=2))
+    result(signer, reported, call_id=call.pk)
+    sign_in(page, signer.username, PASSWORD)
+
+    history = reverse("intraoperative:history", args=[case.pk])
+    actions = (
+        ("receive", "Record consultation receipt", None),
+        ("correct", "Correct consultation receipt", pending.entry_id),
+        ("result", "Record preliminary result", pending.entry_id),
+        ("void", "Void consultation", pending.entry_id),
+        ("correlate", "Record correlation", reported.entry_id),
+    )
+    for action, title, entry_id in actions:
+        args = [case.pk] if entry_id is None else [case.pk, entry_id]
+        destination = history if entry_id is None else f"{history}#consultation-{entry_id}"
+        check_direct_form_dialog(
+            page,
+            reverse(f"intraoperative:{action}", args=args),
+            title=title,
+            destination=destination,
+            primary=title,
+        )
+
+    assert Entry.objects.filter(case=case).count() == 2
+    assert pending.entry.receipts.count() == reported.entry.receipts.count() == 1
+    assert not pending.entry.results.exists()
+    assert reported.entry.results.count() == 1
+    assert not Correlation.objects.filter(entry__case=case).exists()
+    assert page.console_errors == []
 
 
 def test_consultation_pages(page, view, slide_case, signer, histotechnologist, he):

@@ -128,9 +128,20 @@
         {"label": "Refused signature", "description": "Follow the error on the page. If the report, text, marker result, signer, recipients, call log or print placement changed, review the addendum again. A result recorded and then withdrawn or a log or placement change later undone still counts. If a character cannot print, the error names the field. If the selected report cannot be verified, tell your administrator."},
         {"label": "Who can sign", "description": "An active account with the Pathologist role and Can sign out cases. You sign as yourself, including when the case was signed out by a colleague."}
       ]
+    },
+    {
+      "title": "Intraoperative consultations",
+      "items": [
+        {
+          "label": "Shared consultation facts",
+          "description": "The addendum carries existing shared consultation facts from the latest original or amended issue. It preserves the reported times, outcome and attribution from that source. Use Amend report to correct a signed consultation."
+        }
+      ]
     }
   ],
   "sources": [
+    "intraoperative/reporting.py",
+    "reports/tests/test_intraoperative_amendments.py",
     "reports/gynecology.py",
     "reports/tests/test_gynecology_document.py",
     "reports/urls.py",

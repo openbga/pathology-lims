@@ -10,7 +10,8 @@
       "steps": [
         "Check [[Replaces]] for the exact version and [[Source report]] for the findings you will correct.",
         "Choose a [[Category]] and explain the correction in [[Reason]]. Leave out patient names and identifiers.",
-        "Select [[Open amendment]]. If you already have a draft for this version, [[Edit draft]] opens directly."
+        "Select [[Open amendment]]. If you already have a draft for this version, [[Edit draft]] opens directly.",
+        "For signed consultations, match the number and part. Enter the replacements and choose the outcome, for example under [[Correlation (consultation 1, part A)]]."
       ]
     },
     {
@@ -157,9 +158,52 @@
         {"label": "Amendment stopped", "description": "A change to the draft, signer, report, recipients, call log or print placement needs a fresh review. A log or placement change still counts if someone undid it. A refused password or code clears both fields. If the clock is earlier than your last save or the latest call log entry, try again later. If a report cannot be verified or printed, tell your administrator."},
         {"label": "Reload amendment", "description": "Returns to your saved draft if the version remains available and you still have permission."}
       ]
+    },
+    {
+      "title": "Correct a signed consultation",
+      "items": [
+        {
+          "label": "Consultation 1",
+          "description": "The saved draft offers these numbered groups when the shared report includes signed intraoperative consultations. Only the active Pathologist with Can sign out cases, within the case scope, can edit and sign their own draft for an unreplaced issue. Each numbered group uses the original number and part. Leave any field blank to keep its issued value."
+        },
+        {
+          "label": "Preliminary diagnosis (consultation 1, part A)",
+          "description": "Enter the full replacement wording, up to 4,000 characters, with identifying details omitted."
+        },
+        {
+          "label": "Preliminary deferral (consultation 1, part A)",
+          "description": "Choose Yes or No to replace the explicit deferral answer. This control is absent when a non-gross consultation was recorded without material."
+        },
+        {
+          "label": "Communication (consultation 1, part A)",
+          "description": "Choose a current, eligible exchange from the same case at or after receipt. The choice lists the number, public speaker and recorded time with UTC offset. Open Call log for authorized details or to record a missing exchange. Correct printed call log changes the separate printed conversation section."
+        },
+        {
+          "label": "Correlation (consultation 1, part A)",
+          "description": "Choose Agreement, Deferred, Minor discrepancy or Major discrepancy. Without a covering diagnosis, Deferred is the available outcome."
+        },
+        {
+          "label": "Save changes",
+          "description": "A change to preliminary wording, deferral, communication or the covering diagnosis or comment requires an explicit correlation for each affected entry, even when its outcome repeats. This includes entries for every part of an affected diagnosis group. A renewed correlation needs an eligible current exchange. If the existing exchange was corrected or voided, select an eligible replacement."
+        },
+        {
+          "label": "Consultation choices changed",
+          "description": "A saved choice is no longer available. Choose an available replacement or Leave unchanged, then save and review again. Renewing the comparison can still require a replacement conversation."
+        },
+        {
+          "label": "Review amendment and Sign amendment",
+          "description": "Review the changed fields by consultation number and part. The signed replacement credits the correcting version, signer’s public name or Laboratory staff member, and the signature’s saved laboratory time and offset. It keeps the earlier reviewer and review time."
+        },
+        {
+          "label": "Fixed details",
+          "description": "An amendment keeps the original receipt time, type, part, material, disposition and original review attribution. The earlier signed version, its PDF and the original case consultation history are preserved."
+        }
+      ]
     }
   ],
   "sources": [
+    "reports/intraoperative_fields.py",
+    "reports/tests/test_intraoperative_amendment_pages.py",
     "cytology/correlation_views.py",
     "cytology/tests/test_correlation_pages.py",
     "reports/tests/test_gynecology_amendments.py",

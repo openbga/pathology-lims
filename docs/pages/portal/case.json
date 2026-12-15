@@ -91,9 +91,22 @@
         "Every page and download checks access again. A case outside your access appears missing. If a link stops working, ask the laboratory to check your access.",
         "Opening this page records the case and each version listed. Downloading the file records the particular version you chose."
       ]
+    },
+    {
+      "title": "Intraoperative consultations in the PDF",
+      "items": [
+        {
+          "label": "Download PDF",
+          "description": "When this version includes Intraoperative consultations, open the PDF to see the numbered consultation and part, type, local material identifiers, preliminary wording, deferral, actual receipt and reporting times, and recorded comparison. A later signed correction has its own report version and attribution. The older PDF remains as issued."
+        }
+      ]
     }
   ],
   "sources": [
+    "reports/templates/reports/report.html",
+    "reports/templates/reports/_intraoperative.html",
+    "reports/render.py",
+    "reports/tests/test_intraoperative_documents.py",
     "reports/templates/reports/_gynecology.html",
     "reports/gynecology_release.py",
     "clients/portal_urls.py", "clients/portal.py", "clients/portal_case_views.py", "clients/portal_cases.py",
