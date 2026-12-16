@@ -31,8 +31,8 @@ def test_every_application_test_directory_is_a_testpath():
         "ini_options"
     ]["testpaths"]
     directories = {
-        path.parent.relative_to(ROOT).as_posix()
-        for path in ROOT.glob("*/tests/test_*.py")
+        "/".join(path.relative_to(ROOT).parts[:2])
+        for path in ROOT.glob("*/tests/**/test_*.py")
         if not path.relative_to(ROOT).parts[0].startswith(".")
     }
     assert directories - set(testpaths) == set()
