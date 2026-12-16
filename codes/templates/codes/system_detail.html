@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+One code system: its facts, its loads (newest first) and its history (oldest first). Context
+(codes.views.system_detail, drawn from one reading): object (CodeSystem, annotated with
+active_concepts and retired_concepts), loads (ConceptLoad, with loaded_by), can_keep_codes,
+retired_notice, history (entries: title, at, actor, reason, changes), list_url.
+{% endcomment %}
+{% block title %}{{ object.name }} · Code systems · OpenBGA Pathology LIMS{% endblock %}
+{% block breadcrumbs %}{% breadcrumbs section="Code systems" section_url=list_url current=object.name %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% if object.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Retired" tone="neutral" plain=True %}{% endif %}</li>
+  <li>Version {{ object.version|default:"none loaded" }}</li>
+  <li>{{ object.active_concepts }} active concept{{ object.active_concepts|pluralize }}</li>
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'codes:concept-list' object.pk %}">Concepts</a>{% if can_keep_codes %}<a class="btn btn-outline-secondary" href="{% url 'codes:system-edit' object.pk %}">Edit code system</a>{% if object.is_active %}<a class="btn btn-primary" href="{% url 'codes:concept-load' object.pk %}">{% icon name="file-earmark-arrow-up" %}Load concepts</a>{% endif %}{% endif %}{% endblock %}
+{% block content %}
+{% if not object.is_active %}
+{% notice tone="neutral" label="Retired" %}{{ retired_notice }}{% endnotice %}
+{% endif %}
+{% record_layout %}
+  {% fill lead %}
+  {% panel title="Code system" heading_id="record-heading" class="h-100" %}
+    <dl class="vr-facts">
+      {% fact label="Name" value=object.name %}
+      {% fact label="Canonical address" class="vr-id vr-id-wrap" value=object.address wide=True %}
+      {% fact label="Version loaded" value=object.version|default:"None loaded yet" %}
+      {% fact label="Active concepts" value=object.active_concepts %}
+      {% fact label="Retired concepts" value=object.retired_concepts %}
+      {% fact label="Licence note" value=object.licence_note wide=True %}
+    </dl>
+  {% endpanel %}
+  {% endfill %}
+
+{% panel title="Loads" heading_id="loads-heading" count=loads|length table=True %}
+  {% if loads %}
+  <div class="vr-table-wrap">
+    <table class="table vr-table" aria-labelledby="loads-heading">
+      <thead>
+        <tr><th scope="col">Load</th><th scope="col">Version</th><th scope="col">Loaded</th><th scope="col">File</th><th scope="col">Concepts in file</th><th scope="col">Changes</th><th scope="col">Note</th></tr>
+      </thead>
+      <tbody>
+        {% for load in loads %}
+        <tr>
+          <th scope="row">Load {{ load.sequence }}{% if forloop.first %} {% status label="Latest" tone="info" plain=True %}{% endif %}</th>
+          <td>{{ load.version }}</td>
+          <td><time datetime="{{ load.loaded_at|date:'c' }}">{{ load.loaded_at|date:"Y-m-d H:i T" }}</time><br><span class="vr-muted">by {{ load.loaded_by.get_full_name|default:load.loaded_by.username }}</span></td>
+          <td class="vr-wrap vr-break-anywhere">{{ load.file_name|default:"—" }}<br><span class="vr-muted">SHA-256 <span class="vr-id vr-id-wrap">{{ load.file_sha256 }}</span></span></td>
+          <td>{{ load.rows }}</td>
+          <td>{% if load.added %}{{ load.added }} added<br>{% endif %}{% if load.changed %}{{ load.changed }} changed<br>{% endif %}{% if load.restored %}{{ load.restored }} restored<br>{% endif %}{% if load.retired %}{{ load.retired }} retired{% endif %}{% if not load.added and not load.changed and not load.restored and not load.retired %}No concept changed{% endif %}</td>
+          <td class="vr-wrap">{{ load.reason|default:"—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  {% empty_state kind="empty" title="No concepts loaded" body="Load the code system's concepts from a CSV file whose first row names the columns code and display." %}
+  {% endif %}
+{% endpanel %}
+{% history_panel events=history empty_title="No recorded changes" empty_body="Changes to this code system and its loads are listed here with their reasons." %}
+  {% for entry in history %}{% history_item title=entry.title at=entry.at actor=entry.actor reason=entry.reason changes=entry.changes by=None detail=None extra=None %}{% endfor %}
+{% endhistory_panel %}
+{% endrecord_layout %}
+{% endblock %}
+{% block record_foot %}{% record_foot identifier=object.name %}{% endblock %}

@@ -1,0 +1,83 @@
+{
+  "id": "codes-system-form",
+  "routes": [
+    "codes:system-create",
+    "codes:system-edit"
+  ],
+  "title": "Code system form",
+  "purpose": "Add a code system, or correct its name, canonical address or licence note, or retire it. Editing needs a reason.",
+  "summary": "Record a code system the laboratory loads under its own licence, or correct or retire one. Editing needs a reason, and a code system is retired rather than deleted.",
+  "tasks": [
+    {
+      "title": "Add a code system",
+      "steps": [
+        "Enter the [[Name]], the [[Canonical address]] and the [[Licence note]].",
+        "Select [[Create code system]]. Its page opens; load its concepts from there."
+      ]
+    },
+    {
+      "title": "Correct a code system",
+      "steps": [
+        "Change the details and write the [[Reason for change]].",
+        "Select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Retire a code system",
+      "steps": [
+        "Clear [[Active]], write the [[Reason for change]] and select [[Save changes]].",
+        "Its concepts and loads are kept; no concepts can be loaded until it is active again."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only Laboratory supervisors and Administrators can open this form.",
+    "Record the licence you hold for these codes. For the laboratory's own codes, say that no licence is needed.",
+    "No two code systems share a canonical address, and no two active ones share a name.",
+    "If someone else changed the code system after you opened the form, saving is refused and your typing stays."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Name",
+          "description": "Required, up to 120 characters. No other active code system may have the same name, ignoring letter case."
+        },
+        {
+          "label": "Canonical address",
+          "description": "Required, up to 255 characters, without spaces: a scheme such as https: or urn: followed by the rest, as the publisher writes it. Another code system cannot use it, retired ones included."
+        },
+        {
+          "label": "Licence note",
+          "description": "Required, up to 2,000 characters. Under which licence or agreement the laboratory loads and uses the codes, and who holds it. Do not name a patient here."
+        },
+        {
+          "label": "Active",
+          "description": "Edit only. Clear to retire the code system; tick to make it active again."
+        },
+        {
+          "label": "Reason for change",
+          "description": "Edit only, required. Kept with the change in the code system's history."
+        }
+      ]
+    },
+    {
+      "title": "Saving",
+      "paragraphs": [
+        "Create code system adds it and opens its page. Save changes records the change with its reason and returns to the page. A save that changes nothing is refused. Cancel returns without saving. The version is not on this form: each load gives it."
+      ]
+    }
+  ],
+  "sources": [
+    "codes/urls.py",
+    "codes/views.py",
+    "codes/models.py",
+    "codes/forms.py",
+    "codes/services.py",
+    "codes/permissions.py",
+    "templates/core/record_form.html",
+    "templates/includes/grouped_fields.html",
+    "core/forms.py"
+  ]
+}

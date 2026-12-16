@@ -1,0 +1,159 @@
+{
+  "id": "codes-system-detail",
+  "routes": [
+    "codes:system-detail"
+  ],
+  "title": "Code system",
+  "purpose": "See one code system: its canonical address, licence note, version loaded, concept counts, every load and the history of its changes.",
+  "summary": "One code system the laboratory loads under its own licence: what it is, which version is loaded, how many concepts are active or retired, and each load with who made it.",
+  "tasks": [
+    {
+      "title": "Load a new version of its concepts",
+      "steps": [
+        "Select [[Load concepts]].",
+        "Give the [[Version]], choose the CSV file and select [[Load concepts]]. The Loads panel shows the new load first."
+      ]
+    },
+    {
+      "title": "Look up its concepts",
+      "steps": [
+        "Select [[Concepts]] to open the list of its codes and display texts, active and retired."
+      ]
+    },
+    {
+      "title": "Correct or retire it",
+      "steps": [
+        "Select [[Edit code system]], make the change and write the [[Reason for change]].",
+        "To retire it, clear [[Active]], then select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "See who changed it and why",
+      "steps": [
+        "Read the [[History]] panel: additions, corrections and loads, each with who, when and the reason or note."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every staff role can read this page. Only Laboratory supervisors and Administrators edit it and load concepts.",
+    "Each load is the whole version: active concepts the file leaves out are retired and kept, and retired ones that come back are restored.",
+    "Loads never change and are never deleted. Each keeps the file's name and SHA-256, its counts, who loaded it and when.",
+    "A retired code system keeps its concepts and loads. Make it active again before loading concepts."
+  ],
+  "sections": [
+    {
+      "title": "Header",
+      "items": [
+        {
+          "label": "Active / Retired",
+          "description": "Whether concepts can be loaded into the code system. A retired code system also shows a notice."
+        },
+        {
+          "label": "Version",
+          "description": "The version of the latest load, or none loaded."
+        },
+        {
+          "label": "Active concepts",
+          "description": "How many concepts are active now."
+        },
+        {
+          "label": "Concepts",
+          "description": "Opens the list of the code system's concepts. Shown to every staff role."
+        },
+        {
+          "label": "Edit code system",
+          "description": "Opens the edit form. Shown only to Laboratory supervisors and Administrators."
+        },
+        {
+          "label": "Load concepts",
+          "description": "Opens the form to load concepts from a CSV file. Shown only to Laboratory supervisors and Administrators, and only while the code system is active."
+        },
+        {
+          "label": "Code systems",
+          "description": "The breadcrumb returns to the list, with the search, filter, sort and page you came from."
+        }
+      ]
+    },
+    {
+      "title": "Code system",
+      "items": [
+        {
+          "label": "Name",
+          "description": "The name staff see."
+        },
+        {
+          "label": "Canonical address",
+          "description": "The address its publisher gives it, such as https://example.org/codes or urn:oid:1.2.3. No two code systems share one."
+        },
+        {
+          "label": "Version loaded",
+          "description": "The version given with the latest load. Empty until the first load."
+        },
+        {
+          "label": "Active concepts",
+          "description": "Concepts present in the latest load."
+        },
+        {
+          "label": "Retired concepts",
+          "description": "Concepts an earlier load added that a later load left out. They are kept."
+        },
+        {
+          "label": "Licence note",
+          "description": "Under which licence or agreement the laboratory loads and uses these codes, and who holds it."
+        }
+      ]
+    },
+    {
+      "title": "Loads",
+      "paragraphs": [
+        "Newest first; the newest is marked Latest. With no loads the panel says so."
+      ],
+      "items": [
+        {
+          "label": "Load",
+          "description": "The load's number, counted from 1 for each code system."
+        },
+        {
+          "label": "Version",
+          "description": "The version given for the file."
+        },
+        {
+          "label": "Loaded",
+          "description": "When the load was made, in the laboratory's time zone, and who made it."
+        },
+        {
+          "label": "File",
+          "description": "The file's name as uploaded and its full SHA-256 checksum, to compare with the laboratory's copy of the file."
+        },
+        {
+          "label": "Concepts in file",
+          "description": "How many concepts the file gave."
+        },
+        {
+          "label": "Changes",
+          "description": "How many concepts the load added, changed (a different display text), restored and retired. Only counts above zero are listed; a load that changed only the version says No concept changed."
+        },
+        {
+          "label": "Note",
+          "description": "The optional note given with the load."
+        }
+      ]
+    },
+    {
+      "title": "History",
+      "paragraphs": [
+        "Oldest first. Each entry shows what happened, when, who did it and the reason or note. A correction lists each changed value before and after; a load lists the version before and after when it changed."
+      ]
+    }
+  ],
+  "sources": [
+    "codes/urls.py",
+    "codes/views.py",
+    "codes/models.py",
+    "codes/forms.py",
+    "codes/services.py",
+    "codes/permissions.py",
+    "codes/templates/codes/system_detail.html",
+    "core/audit.py"
+  ]
+}

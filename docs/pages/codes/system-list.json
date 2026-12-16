@@ -1,0 +1,135 @@
+{
+  "id": "codes-system-list",
+  "routes": [
+    "codes:system-list"
+  ],
+  "title": "Code systems",
+  "purpose": "Keep the code systems the laboratory loads under its own licence: find one, add one, and open one to load its concepts.",
+  "summary": "The code systems the laboratory has recorded, such as its own site codes, with the version loaded and how many concepts are active. The product ships none.",
+  "tasks": [
+    {
+      "title": "Find a code system",
+      "steps": [
+        "Type part of the name, canonical address or version in [[Search]] and select [[Apply]].",
+        "Select the code system's name to open its page."
+      ]
+    },
+    {
+      "title": "Add a code system",
+      "steps": [
+        "Select [[New code system]], fill in the form and select [[Create code system]].",
+        "On its page, select [[Load concepts]] to load its concepts from a CSV file."
+      ]
+    },
+    {
+      "title": "Look at retired code systems",
+      "steps": [
+        "Set [[Status]] to Retired and select [[Apply]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every staff role can read code systems. Only Laboratory supervisors and Administrators add, change and load them.",
+    "The product ships no code system or concept. The laboratory loads its own under its own licence and records that licence.",
+    "A retired code system stays in this list with its concepts and loads. Nothing is deleted."
+  ],
+  "sections": [
+    {
+      "title": "Where it is",
+      "paragraphs": [
+        "Code systems is in the Setup group of the side menu, shown to every staff role."
+      ]
+    },
+    {
+      "title": "Search and actions",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Matches the name, canonical address or version loaded, anywhere in the text and ignoring case."
+        },
+        {
+          "label": "Status",
+          "description": "All statuses and All show active and retired code systems; Active keeps only active ones; Retired keeps only retired ones."
+        },
+        {
+          "label": "Apply",
+          "description": "Applies the search and filter and returns to page 1."
+        },
+        {
+          "label": "Clear all",
+          "description": "Appears while a search or filter is active and restores the unfiltered list."
+        },
+        {
+          "label": "New code system",
+          "description": "Opens the form to add a code system. Shown only to Laboratory supervisors and Administrators; the server refuses other roles. The empty state offers the same action to those roles."
+        },
+        {
+          "label": "Name link",
+          "description": "Opens the code system's page. Its breadcrumb returns to the same search, filter, sort and page."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "items": [
+        {
+          "label": "Code system",
+          "description": "The name staff see; it opens the code system's page. Sortable and always shown. The default sort is by name."
+        },
+        {
+          "label": "Canonical address",
+          "description": "The address its publisher gives it, such as a web address or a urn:oid identifier. Sortable."
+        },
+        {
+          "label": "Version loaded",
+          "description": "The version of the latest load, or a dash before the first load. Sortable."
+        },
+        {
+          "label": "Active concepts",
+          "description": "How many of its concepts are active now. Retired concepts are not counted. Sortable."
+        },
+        {
+          "label": "Status",
+          "description": "Active, or Retired for a code system no concepts can be loaded into. Sortable."
+        }
+      ]
+    },
+    {
+      "title": "Table controls",
+      "paragraphs": [
+        "An invalid filter shows no rows and the message These filters cannot be applied, never the full list."
+      ],
+      "items": [
+        {
+          "label": "Column headings",
+          "description": "Linked headings sort all matching code systems, not only this page."
+        },
+        {
+          "label": "Columns",
+          "description": "Show, hide or reorder columns. The first column stays visible. The layout is saved for your account."
+        },
+        {
+          "label": "Rows per page",
+          "description": "25 by default; choose 25, 50 or 100. Changing the size returns to page 1."
+        },
+        {
+          "label": "Pagination",
+          "description": "First, Previous, Next and Last keep the search, filter and sort."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "codes/urls.py",
+    "codes/views.py",
+    "codes/models.py",
+    "codes/forms.py",
+    "codes/services.py",
+    "codes/permissions.py",
+    "codes/templates/codes/system_list.html",
+    "core/templatetags/navigation.py",
+    "core/lists.py",
+    "templates/includes/grid_toolbar.html",
+    "templates/includes/list_results.html"
+  ]
+}

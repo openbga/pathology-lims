@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+The concepts of one code system, active and retired. Context (core.lists.list_response): page_obj
+(Concept, with load), filter_form (codes.forms.StatusFilter), q, sort, per_page, active_filters and
+the toolbar context; system (CodeSystem).
+{% endcomment %}
+{% block title %}Concepts · {{ system.name }} · Code systems · OpenBGA Pathology LIMS{% endblock %}
+{% block content %}
+<p class="vr-muted"><a href="{% url 'codes:system-detail' system.pk %}">{{ system.name }}</a>, version loaded: {{ system.version|default:"none yet" }}. A retired concept was left out of a later load; it is kept.</p>
+{% panel title="Concepts" table=True hidden_title=True %}
+  {% grid_toolbar label="Filter concepts" grid="codes.concepts" invalid=filter_form.errors chips=active_filters sort=sort %}
+  {% list_results items=page_obj noun="concepts" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter above. No concepts are hidden by an invalid filter." no_results_title="No concepts match these filters" empty_title="No concepts loaded" empty_body="A supervisor loads this code system's concepts from a CSV file on the code system's page." %}
+  <div class="vr-table-wrap">
+    <table class="table table-hover vr-table" data-vr-grid="codes.concepts" data-vr-grid-version="1" aria-labelledby="concepts-heading">
+      <thead>
+        <tr>
+          {% sort_header label="Code" asc="code" desc="-code" col="code" locked=True %}
+          {% sort_header label="Display" asc="display" desc="-display" col="display" %}
+          {% sort_header label="Last changed in" asc="load" desc="-load" col="load" %}
+          {% sort_header label="Status" asc="is_active" desc="-is_active" col="is_active" %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in page_obj %}
+        <tr>
+          <th scope="row" class="vr-id">{{ row.code }}</th>
+          <td class="vr-wrap">{{ row.display }}</td>
+          <td>Load {{ row.load.sequence }}, version {{ row.load.version }}</td>
+          <td>{% if row.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Retired" tone="neutral" plain=True %}{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

@@ -4,7 +4,7 @@
 
 Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
-## December 2026 (2026-12-08 to 2026-12-15)
+## December 2026 (2026-12-08 to 2026-12-16)
 
 ### High impact
 
@@ -179,6 +179,22 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
   </details>
 
 ### Medium impact
+
+- **Added:** Record code systems and load their concepts from a CSV file (2026-12-16, Code systems)
+
+  Laboratory supervisors can record each code system the laboratory uses under its own licence, with
+  its canonical address and a licence note, and load its concepts from a CSV file under a version.
+  A faulty file is refused with its lines listed. Concepts a later version leaves out are retired and
+  kept, and every load records who made it, the file's checksum and what changed. Every staff role
+  can look up the concepts. No code system is shipped with the product.
+
+  <details><summary>Technical notes</summary>
+
+  Adds the `codes` app and its migrations `codes.0001_code_systems` and `codes.0002_database_rules`
+  (triggers that keep code systems and concepts from deletion and keep loads and concept changes
+  append-only). No new setting, dependency or role.
+
+  </details>
 
 - **Changed:** Use the release branch for installations (2026-12-15)
 
