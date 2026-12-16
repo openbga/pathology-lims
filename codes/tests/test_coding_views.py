@@ -51,8 +51,11 @@ def test_a_reader_who_does_not_read_drafts_sees_site_codes_only(
     assert response.status_code == 200
     assert "Invented site one" in body and "X-1" in body
     assert "Invented site three" not in body and "Compound melanocytic nevus" not in body
-    assert reverse("coding:site-add", args=[drafted.pk, first.pk]) not in body
-    assert "/coding/cases/" not in body.replace(page(drafted.pk), "")  # no add or remove link
+    for part in parts_of(drafted):
+        assert reverse("coding:site-add", args=[drafted.pk, part.pk]) not in body
+    site_value = CodedValue.objects.get(part__isnull=False)
+    assert reverse("coding:remove", args=[drafted.pk, site_value.pk]) not in body
+    assert reverse("coding:diagnosis-add", args=[drafted.pk, draft.pk]) not in body
     assert AccessRecord.objects.filter(account=histotechnologist).exists()
 
 
