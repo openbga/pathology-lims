@@ -95,7 +95,7 @@ uv run python manage.py changelog --check  # fails when an entry is invalid or C
 ```
 
 Commit the entry and the regenerated `CHANGELOG.md` together. CI runs the check in the
-`application` job, and the `changelog` workflow fails a pull request that changes application
+`quick` job, and the `changelog` workflow fails a pull request that changes application
 source without adding a file under `changelog.d/`, unless it carries the `no-changelog` label.
 `tests/test_changelog.py` covers parsing, ordering and the page.
 

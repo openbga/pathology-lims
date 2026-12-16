@@ -68,12 +68,18 @@ uv run python manage.py check
 uv run python manage.py makemigrations --check --dry-run
 uv run python manage.py changelog --check
 uv run python manage.py collectstatic --noinput
-uv run pytest
+uv run pytest tests/test_dockerignore.py  # Add affected test files to this command.
 ```
 
 Use PostgreSQL for authorization, concurrency and history tests. Collect static assets before
-template and browser tests. Iterate with a single test file or name, and run the whole suite
-before you hand work over.
+template and browser tests. Run the affected tests and browser journeys locally. Record the
+tested revision, commands and results on the PR. Review can proceed while CI runs. Reuse
+passing results when inputs are unchanged. Keep work in draft until ready for broader testing.
+
+Before merging, check the latest ready revision. Require `quick` and all selected jobs, including
+`full-result` when full verification was selected. Coordinate one full run for the integrated
+release candidate across projects. Do not dispatch full suites for routine feature branches.
+Follow [Contributing](CONTRIBUTING.md#github-checks) before release.
 
 ## Delivery
 
