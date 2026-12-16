@@ -92,5 +92,12 @@ def test_c1_controls_and_line_separators_are_refused(char):
 
 def test_faulty_lines_are_named_before_the_row_limit(monkeypatch):
     monkeypatch.setattr(loading, "MAX_ROWS", 2)
-    found = messages("code,display\nA,x\nB,y\n,z\n")
-    assert "Line 4: no code." in found
+    found = messages("code,display\n,z\nA,x\nB,y\n")
+    assert "Line 2: no code." in found
+
+
+def test_reading_stops_once_the_row_limit_is_passed(monkeypatch):
+    monkeypatch.setattr(loading, "MAX_ROWS", 2)
+    # The faulty line after the limit is never read, so only the limit is named.
+    found = messages("code,display\nA,x\nB,y\nC,z\n,late\n")
+    assert found == ["The file has more than 2 concepts. Split it into smaller files."]

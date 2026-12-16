@@ -80,6 +80,8 @@ def read_concepts(uploaded):
             if not any(cell.strip() for cell in row):
                 continue
             rows += 1
+            if rows > MAX_ROWS:
+                break  # refused below; the rest of the file is not read
             code = row[at_code].strip() if at_code < len(row) else ""
             display = row[at_display].strip() if at_display < len(row) else ""
             problem = None
