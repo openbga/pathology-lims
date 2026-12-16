@@ -222,6 +222,19 @@ STAFF_NAV = (
         + ("catalog:stain-revision",),
     ),
     NavItem(
+        "code-systems",
+        "Code systems",
+        "codes:system-list",
+        "tag",
+        (
+            "codes:system-create",
+            "codes:system-detail",
+            "codes:system-edit",
+            "codes:concept-load",
+            "codes:concept-list",
+        ),
+    ),
+    NavItem(
         "identifier-schemes",
         "Identifier schemes",
         "clinicians:scheme-list",
@@ -263,6 +276,7 @@ STAFF_SECTIONS = (
             "security-settings",
             "emergency-access",
             "reference-data",
+            "code-systems",
             "identifier-schemes",
             "record-retention",
             "scheduled-jobs",
@@ -291,6 +305,7 @@ STAFF_MENU_ROLES = {
     "security-settings": ("admin",),  # core.security_settings.SECURITY_ROLES
     "emergency-access": ("admin",),  # emergency.services.REVIEW_ROLES review the uses
     "reference-data": ROLES,  # every staff role reads the lists; catalog.permissions keeps them
+    "code-systems": ROLES,  # every staff role reads them; codes.permissions keeps them
     # Every staff role reads the list; the supervisor keeps it, and client services use it most.
     "identifier-schemes": ("supervisor", "client_services"),
     "record-retention": ("admin",),

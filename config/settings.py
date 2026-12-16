@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     "attachments",
     "jobs",
     "catalog",
+    "codes",
     "patients",
     "cases",
     "histology",

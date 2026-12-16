@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+The laboratory's code systems. Context (core.lists.list_response): page_obj (CodeSystem, annotated
+with active_concepts), filter_form (codes.forms.StatusFilter), q, sort, per_page, active_filters and
+the toolbar context; can_keep_codes, and create_url (for those who may add one, else None).
+{% endcomment %}
+{% block title %}Code systems · OpenBGA Pathology LIMS{% endblock %}
+{% block page_actions %}{% if can_keep_codes %}<a class="btn btn-primary" href="{{ create_url }}">{% icon name="plus-lg" %}New code system</a>{% endif %}{% endblock %}
+{% block content %}
+<p class="vr-muted">The code systems the laboratory loads under its own licence, such as its site codes. The product ships none: a supervisor records each one and loads its concepts from a CSV file.</p>
+{% panel title="Code systems" table=True hidden_title=True %}
+  {% grid_toolbar label="Filter code systems" grid="codes.systems" invalid=filter_form.errors chips=active_filters sort=sort %}
+  {% list_results items=page_obj noun="code systems" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter above. No code systems are hidden by an invalid filter." no_results_title="No code systems match these filters" empty_title="No code systems yet" empty_body="Add a code system the laboratory holds a licence for, or its own codes, then load its concepts from a CSV file." action_url=create_url action_label="New code system" %}
+  <div class="vr-table-wrap">
+    <table class="table table-hover vr-table" data-vr-grid="codes.systems" data-vr-grid-version="1" aria-labelledby="code-systems-heading">
+      <thead>
+        <tr>
+          {% sort_header label="Code system" asc="name" desc="-name" col="name" locked=True %}
+          {% sort_header label="Canonical address" asc="address" desc="-address" col="address" %}
+          {% sort_header label="Version loaded" asc="version" desc="-version" col="version" %}
+          {% sort_header label="Active concepts" asc="concepts" desc="-concepts" col="concepts" %}
+          {% sort_header label="Status" asc="is_active" desc="-is_active" col="is_active" %}
+        </tr>
+      </thead>
+      {% chosen_query_string as list_query %}<tbody>
+        {% for row in page_obj %}
+        <tr>
+          <th scope="row"><a class="vr-row-link" href="{% url 'codes:system-detail' row.pk %}{% if list_query %}?list={{ list_query|urlencode:"" }}{% endif %}">{{ row.name }}</a></th>
+          <td class="vr-id vr-id-wrap">{{ row.address }}</td>
+          <td>{{ row.version|default:"—" }}</td>
+          <td>{{ row.active_concepts }}</td>
+          <td>{% if row.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Retired" tone="neutral" plain=True %}{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

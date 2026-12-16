@@ -465,7 +465,7 @@ requirement below is built by exactly one roadmap item.
 | 42 | Structured report templates the laboratory builds | [Structured report templates](roadmap.md#structured-report-templates) |
 | 43 | Structured findings on cases and in reports, with required items checked | [Structured findings on cases and reports](roadmap.md#structured-findings-on-cases-and-reports) |
 | 44 | Template files exported and imported | [Template files: export and import](roadmap.md#template-files-export-and-import) |
-| 45 | Code systems the laboratory loads and coded diagnoses and sites | [Code systems the laboratory loads](roadmap.md#code-systems-the-laboratory-loads) |
+| 45 | Code systems the laboratory loads, with versioned loads of their concepts | Built: [Code systems](workflows.md#code-systems) |
 | 46 | Retention rules by item type and retain-until dates | [Retention rules and retain-until dates](roadmap.md#retention-rules-and-retain-until-dates) |
 | 47 | Storage locations and filing of blocks and slides | [Storage locations and filing](roadmap.md#storage-locations-and-filing) |
 | 48 | Loans and retrievals | [Loans and retrievals](roadmap.md#loans-and-retrievals) |
@@ -478,6 +478,7 @@ requirement below is built by exactly one roadmap item.
 | 55 | Accessioning's view of open cases missing a requisition file or clinician, and contacts to complete | Accessioning and client services dashboard (built) |
 | 56 | The administrator's view of jobs, notices, second factors and certificates | Administrator's dashboard (built) |
 | 57 | The pathologist's view of their cases ready for review and unassigned cases | Pathologist's dashboard (built) |
+| 58 | Part sites and diagnoses coded with the laboratory's code systems, and uncoded diagnoses listed | [Coded part sites and diagnoses](roadmap.md#coded-part-sites-and-diagnoses) |
 | 58 | New reports and cases in progress on the client portal home | [Client portal home with its cases and reports](roadmap.md#client-portal-home-with-its-cases-and-reports) |
 | 59 | Monthly quality indicators with their numerators and denominators | [Quality indicators for supervisors](roadmap.md#quality-indicators-for-supervisors) |
 | 60 | The cytotechnologist's view of cases to screen, workload and rescreens | [Cytotechnologist's dashboard](roadmap.md#cytotechnologists-dashboard) |

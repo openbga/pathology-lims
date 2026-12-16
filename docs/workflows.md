@@ -165,6 +165,30 @@ STAT, Rush and Routine in that order with Routine as the default priority, and F
 It adds only codes that are missing and never changes a record that exists, so running it again
 keeps the laboratory's edits. It loads no stains: the laboratory enters the stains it performs.
 
+## Code systems
+
+**Code systems** (under Setup, read by every staff role) holds the code systems the laboratory
+loads under its own licence, such as its own site codes. The product ships none, and no concept of
+a published terminology.
+
+1. A Laboratory supervisor or an Administrator selects **New code system** and records its name,
+   its canonical address (as the publisher writes it, such as `https://example.org/codes` or
+   `urn:oid:1.2.3`) and a licence note saying under which licence the laboratory uses it.
+2. On the code system's page, **Load concepts** takes the version the file holds and a CSV file in
+   UTF-8 whose first row names the columns `code` and `display`; other columns are ignored.
+3. The file is read whole. A faulty file is refused with its faulty lines listed, and nothing is
+   loaded. An accepted file is the complete list of its version: a new code is added, a code with
+   a different display text is changed, a retired code is restored, and an active code the file
+   leaves out is retired and kept.
+4. The **Loads** panel lists each load with its version, who made it and when, the file's name and
+   SHA-256, and what it added, changed, restored and retired. **Concepts** lists the codes, active
+   and retired, with the load that last changed each.
+
+Loads and the change they made to each concept never change and are never deleted; a code system
+is retired by clearing **Active**, and keeps its concepts and loads. Coding part sites and
+diagnoses with these concepts is [planned](roadmap.md#coded-part-sites-and-diagnoses). The
+demonstration has one invented code system, Demonstration site codes, loaded twice.
+
 ## Client organizations and portal access
 
 Laboratory supervisors, Accessioning and client services staff and Administrators create and change these records;
