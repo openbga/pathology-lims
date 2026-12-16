@@ -72,8 +72,11 @@ uv run python manage.py check
 uv run python manage.py makemigrations --check --dry-run
 uv run python manage.py changelog --check
 uv run python manage.py collectstatic --noinput
-uv run pytest
+uv run pytest tests/test_dockerignore.py  # Include the affected test files as well.
 ```
+
+Run the tests for affected applications and shared behaviour locally. Record the tested commit,
+commands and results on the pull request. Run `uv run pytest` for the complete application suite.
 
 PostgreSQL must allow the configured user to create a separate test database. To run concurrent
 test sessions, set `TEST_DATABASE_NAME` to a unique disposable database name beginning with
@@ -82,7 +85,7 @@ test sessions, set `TEST_DATABASE_NAME` to a unique disposable database name beg
 Tests that render a PDF skip where WeasyPrint's system libraries are missing
 ([Local development](README.md#local-development)), and tests that read a finished PDF skip where
 Poppler's programs (`pdftotext`, `pdffonts`, `pdftoppm`) are missing: `brew install poppler` on
-macOS, `apt-get install poppler-utils` on Debian. CI installs both and sets
+macOS, `apt-get install poppler-utils` on Debian. The full CI suite installs both and sets
 `REQUIRE_WEASYPRINT=1`, so that either missing fails instead. Set it too when you change PDF
 output. With Homebrew on macOS, run
 `DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib REQUIRE_WEASYPRINT=1 .venv/bin/python -m pytest`.
@@ -100,9 +103,27 @@ uv run --group e2e python manage.py collectstatic --noinput
 uv run --group e2e pytest -c e2e/pytest.ini e2e
 ```
 
-On Linux, add `--with-deps` to the browser installation command. CI runs the application checks,
-browser journeys and a container test for a fresh database migration, sign-in, static assets
-and health endpoints.
+When iterating, replace the final `e2e` argument with the affected journey files.
+On Linux, add `--with-deps` to the browser installation command.
+
+### GitHub checks
+
+For CI-only edits, the quick job checks workflow YAML and the diff without installing
+the application or running its tests. Release candidates still receive full verification.
+
+Each pull request gets a `quick` job with Ruff, Django checks, release note validation, a site
+build and focused tests. Keep unfinished work in draft. Marking a draft ready rechecks the
+merge result. [Test selection](tools/ci/pr_checks.py) sends changes to shared logic, migrations,
+permissions, dependencies and unknown paths through full verification when ready. Check all
+selected jobs at the current revision before merging. A push to `main` repeats only the container
+smoke test in this workflow.
+
+The **checks** workflow runs the full PostgreSQL suite, Chromium journeys and container
+smoke test every Thursday at 02:30 UTC. Before publishing a release, coordinate a manual run
+on the integrated candidate. Enter the full reviewed commit SHA. The run fails if the selected
+ref has moved. Confirm that `full-result` succeeded and record the run link. A changed candidate needs
+fresh evidence.
+A failed integration run blocks promotion until the failure is resolved.
 
 ### Security checks
 

@@ -3,21 +3,114 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
+  schedule:
+    - cron: "30 2 * * 4"
+  workflow_dispatch:
+    inputs:
+      candidate:
+        description: Full reviewed commit SHA for this release
+        required: true
+        type: string
+
 permissions:
   contents: read
+
 concurrency:
-  group: checks-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # One manual candidate at a time, even if dispatched from different refs.
+  group: checks-${{ github.event.pull_request.number || github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  quick:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    outputs:
+      full: ${{ steps.scope.outputs.full }}
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: pathology_lims
+          POSTGRES_PASSWORD: pathology_lims
+          POSTGRES_DB: pathology_lims
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U pathology_lims" --health-interval 5s --health-retries 10
+    env:
+      DEBUG: "true"
+      DATABASE_URL: postgresql://pathology_lims:pathology_lims@127.0.0.1:5432/pathology_lims
+    steps:
+      - name: Check the reviewed release candidate
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          CANDIDATE: ${{ inputs.candidate }}
+        run: test "$CANDIDATE" = "$GITHUB_SHA"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Identify workflow-only PRs
+        id: workflow
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          # Only CI files and their supporting docs may take this path.
+          if git diff --quiet --no-renames HEAD^1 HEAD -- . \
+            ':(exclude).github/workflows/**' ':(exclude).github/PULL_REQUEST_TEMPLATE.md' \
+            ':(exclude).agents/skills/**' ':(exclude)AGENTS.md' ':(exclude)CONTRIBUTING.md' \
+            ':(exclude)docs/operations.md' ':(exclude)tools/ci/pr_checks.py' \
+            ':(exclude)tests/test_ci_scope.py' ':(exclude)tests/test_release_workflow.py'; then
+            git diff --check HEAD^1 HEAD
+            ruby -ryaml -e 'ARGV.each { |file| YAML.parse_file(file) }' .github/workflows/*.yml
+            echo "only=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.workflow.outputs.only != 'true'
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.7"
+      - if: steps.workflow.outputs.only != 'true'
+        run: uv sync --locked
+      - if: steps.workflow.outputs.only != 'true'
+        run: uv run ruff check . && uv run ruff format --check .
+      - if: steps.workflow.outputs.only != 'true'
+        run: uv run python manage.py check
+      - if: steps.workflow.outputs.only != 'true'
+        run: uv run python manage.py makemigrations --check --dry-run
+      - if: steps.workflow.outputs.only != 'true'
+        run: uv run python manage.py changelog --check
+      - if: steps.workflow.outputs.only != 'true'
+        run: uv run python manage.py collectstatic --noinput
+      - if: steps.workflow.outputs.only != 'true'
+        run: python3 tools/website/build.py
+      - name: Run focused tests and select full verification
+        id: scope
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          DRAFT: ${{ github.event.pull_request.draft }}
+          WORKFLOW_ONLY: ${{ steps.workflow.outputs.only }}
+        run: |
+          if [[ "$WORKFLOW_ONLY" == true ]]; then
+            echo "full=false" >> "$GITHUB_OUTPUT"
+          else
+            uv run python tools/ci/pr_checks.py
+          fi
+      - name: Require an explicit selection
+        env:
+          FULL: ${{ steps.scope.outputs.full }}
+        run: test "$FULL" = true || test "$FULL" = false
+
   application:
+    needs: quick
+    if: needs.quick.outputs.full == 'true'
     # The unit test files are split by name order into jobs (tools/ci/unit_test_files.py lists
-    # the files `pytest` collects), each with its own database and the static checks. Raise the
-    # number of jobs when one takes longer than about half its limit.
+    # the files `pytest` collects), each with its own database.
     name: application (${{ matrix.shard }} of 4)
-    timeout-minutes: 60
+    timeout-minutes: 120
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
+      max-parallel: 3
       matrix:
         shard: [1, 2, 3, 4]
     services:
@@ -45,11 +138,6 @@ jobs:
       - name: Install PDF runtime libraries
         run: sudo apt-get update && sudo apt-get install -y libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-dejavu-core poppler-utils
       - run: uv sync --frozen
-      - run: uv run ruff check . && uv run ruff format --check .
-      - run: uv run python manage.py check
-      - run: uv run python manage.py makemigrations --check --dry-run
-      - name: CHANGELOG.md matches changelog.d/
-        run: uv run python manage.py changelog --check
       - run: uv run python manage.py migrate --noinput
       - name: Collect static assets for template-serving tests
         run: uv run python manage.py collectstatic --noinput
@@ -63,14 +151,17 @@ jobs:
           uv run pytest "${files[@]}"
 
   browser:
+    needs: quick
+    if: needs.quick.outputs.full == 'true'
     # The journeys run at several views each, split by file into jobs. Each job has its own
     # database, so the split changes nothing about isolation: one worker and one disposable test
-    # database per job. Raise the number of jobs when one takes longer than about half its limit.
+    # database per job.
     name: browser (${{ matrix.shard }} of 3)
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
       fail-fast: false
+      max-parallel: 3
       matrix:
         shard: [1, 2, 3]
     services:
@@ -105,9 +196,14 @@ jobs:
       - name: Isolated browser journeys (one worker, disposable test database)
         run: |
           mapfile -t files < <(printf '%s\n' e2e/test_*.py | awk -v s=${{ matrix.shard }} 'NR % 3 == s % 3')
+          test ${#files[@]} -gt 0
           uv run --group e2e pytest -c e2e/pytest.ini "${files[@]}"
 
   container-smoke:
+    needs: quick
+    if: >-
+      !cancelled() && (github.event_name == 'push'
+      || (needs.quick.result == 'success' && needs.quick.outputs.full == 'true'))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
@@ -182,3 +278,17 @@ jobs:
           docker logs pathology-lims-smoke || true
           docker rm -f pathology-lims-smoke pathology-lims-proof || true
           rm -f "$RUNNER_TEMP/pathology-lims-smoke.env"
+
+  # Only full runs queue this final status. Reject failed or unexpectedly skipped jobs.
+  full-result:
+    needs: [quick, application, browser, container-smoke]
+    if: always() && needs.quick.outputs.full == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require every selected job
+        env:
+          SUCCESS: >-
+            ${{ needs.quick.result == 'success' && needs.application.result == 'success'
+                && needs.browser.result == 'success' && needs.container-smoke.result == 'success' }}
+        run: test "$SUCCESS" = true
