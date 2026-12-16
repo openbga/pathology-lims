@@ -5,6 +5,7 @@ Synthetic data only."""
 from html import escape
 
 import pytest
+from django.core.exceptions import ValidationError
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
@@ -50,7 +51,8 @@ def test_a_reader_who_does_not_read_drafts_sees_site_codes_only(
     assert response.status_code == 200
     assert "Invented site one" in body and "X-1" in body
     assert "Invented site three" not in body and "Compound melanocytic nevus" not in body
-    assert "Code the site" not in body and "Remove" not in body
+    assert reverse("coding:site-add", args=[drafted.pk, first.pk]) not in body
+    assert "/coding/cases/" not in body.replace(page(drafted.pk), "")  # no add or remove link
     assert AccessRecord.objects.filter(account=histotechnologist).exists()
 
 
@@ -67,7 +69,9 @@ def test_another_pathologist_reads_but_does_not_code_the_diagnosis(
 ):
     client.force_login(pathologist)
     body = client.get(page(drafted.pk)).content.decode()
-    assert "Compound melanocytic nevus" in body and "Code the diagnosis" not in body
+    assert "Compound melanocytic nevus" in body
+    url = reverse("coding:diagnosis-add", args=[drafted.pk, drafts_of(drafted)[0].pk])
+    assert url not in body
     assert "Only the case's pathologist codes its diagnosis." in body
     url = reverse("coding:diagnosis-add", args=[drafted.pk, drafts_of(drafted)[0].pk])
     assert client.get(url).status_code == 403
@@ -247,3 +251,72 @@ def test_the_concept_lookup_offers_active_concepts_only(
         is_active=False,
     )
     assert client.get(url, {"q": "invented"}).json()["results"] == []
+
+
+def test_a_refused_stale_form_is_drawn_again_at_the_revision_shown(
+    client, drafted, signer, codes_loaded
+):
+    from signout.diagnosis import save_diagnosis
+
+    draft = drafts_of(drafted)[0]
+    url = reverse("coding:diagnosis-add", args=[drafted.pk, draft.pk])
+    client.force_login(signer)
+    save_diagnosis(
+        actor=signer,
+        case_id=drafted.pk,
+        diagnosis_id=draft.pk,
+        expected_revision=1,
+        parts=[parts_of(drafted)[0].pk],
+        text="Compound melanocytic nevus, excised.",
+    )
+    chosen = str(concept(codes_loaded, "X-1").pk)
+    stale = client.post(url, {"concept": chosen, "expected_revision": "1"})
+    assert stale.status_code == 200
+    assert stale.context["form"]["expected_revision"].value() == "2"
+    # Add code again from the redrawn form, without opening the page afresh.
+    again = client.post(url, {"concept": chosen, "expected_revision": "2"})
+    assert again.status_code == 302
+    assert CodedValue.objects.get().diagnosis_revision == 2
+
+
+def test_a_removed_drafts_codes_code_nothing(client, drafted, signer, codes_loaded):
+    from signout.diagnosis import remove_diagnosis
+
+    draft = drafts_of(drafted)[0]
+    value = coding.add_diagnosis_code(
+        actor=signer,
+        case_id=drafted.pk,
+        diagnosis_id=draft.pk,
+        expected_revision=1,
+        concept_id=concept(codes_loaded, "X-1").pk,
+    )
+    remove_diagnosis(actor=signer, case_id=drafted.pk, diagnosis_id=draft.pk, expected_revision=1)
+    client.force_login(signer)
+    assert client.get(reverse("coding:remove", args=[drafted.pk, value.pk])).status_code == 404
+    with pytest.raises(ValidationError) as refused:
+        coding.remove_code(actor=signer, case_id=drafted.pk, value_id=value.pk, reason="Gone")
+    assert coding.DRAFT_REMOVED in refused.value.messages
+    body = client.get(page(drafted.pk)).content.decode()
+    assert "X-1 added to the diagnosis (revision 1)" in body  # kept in its history
+
+
+def test_a_signed_out_cases_forms_return_to_its_coding_page(
+    client, drafted, signer, accessioner, codes_loaded, renderer
+):
+    from codes.tests.coding_fixtures import sign
+
+    value = coding.add_site_code(
+        actor=accessioner,
+        case_id=drafted.pk,
+        part_id=parts_of(drafted)[0].pk,
+        concept_id=concept(codes_loaded, "X-1").pk,
+    )
+    sign(signer, drafted)
+    client.force_login(accessioner)
+    for url in (
+        reverse("coding:site-add", args=[drafted.pk, parts_of(drafted)[1].pk]),
+        reverse("coding:remove", args=[drafted.pk, value.pk]),
+    ):
+        response = client.get(url, follow=True)
+        assert response.redirect_chain == [(page(drafted.pk), 302)]
+        assert escape(coding.CLOSED) in response.content.decode()

@@ -31,7 +31,7 @@
   ],
   "good_to_know": [
     "A code keeps its code system, version and display text as they were when chosen. A later load of the code system does not change it.",
-    "Only the case's pathologist codes its diagnosis. A code chosen for a diagnosis names the draft revision it was chosen for.",
+    "Only the case's pathologist codes its diagnosis. A code names the draft revision it was chosen for; a removed draft's codes are kept in history only.",
     "Pathologists, pathologists' assistants and supervisors see the diagnoses and their codes. Other staff see the site codes only.",
     "Once the case is signed out, its codes no longer change. A cancelled case has no Coding page."
   ],

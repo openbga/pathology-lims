@@ -192,7 +192,9 @@ class CodedValue(models.Model):
 
     A coded value is removed with a reason, never deleted or changed otherwise: the removal (who,
     when, why) is written once on the row (migration 0004). A target holds a concept once at a
-    time. Changes go through codes.coding, which audits them.
+    time. A code is in force while it is not removed and, for a diagnosis, while its draft is in
+    force: a removed draft keeps its codes as they were, coding nothing (codes.selectors.IN_FORCE).
+    Changes go through codes.coding, which audits them.
     """
 
     case = models.ForeignKey(

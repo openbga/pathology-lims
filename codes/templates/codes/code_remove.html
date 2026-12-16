@@ -12,7 +12,7 @@ cancel_url.
     {% fact label="Code" value=value.code %}{% fact label="Display" value=value.display %}{% fact label="Code system" %}{{ value.system_name }}, version {{ value.version }}{% endfact %}
     {% fact label="Added" %}By {{ value.added_by }} at <time datetime="{{ value.added_at|date:'c' }}">{{ value.added_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
   </dl>
-  {% form_page form=form cancel_url=cancel_url submit_label="Remove "|add:value.code destructive=True no_required_note=True %}
+  {% form_page form=form cancel_url=cancel_url submit_label="Remove "|add:value.code destructive=True %}
     <fieldset class="vr-form-section">{% field field=form.reason %}<p class="mb-0">The code is kept in the case's code history with the reason.</p></fieldset>
   {% endform_page %}
 {% endpanel %}

@@ -260,7 +260,7 @@ def test_a_code_is_removed_with_a_reason_and_kept(
 
 
 def test_a_diagnosis_code_is_removed_by_the_cases_pathologist_only(
-    drafted, signer, pathologist, codes_loaded
+    drafted, signer, pathologist, codes_loaded, another_case
 ):
     value = code_draft(signer, drafted, drafts_of(drafted)[0], codes_loaded)
     with pytest.raises(ValidationError) as refused:
@@ -268,6 +268,9 @@ def test_a_diagnosis_code_is_removed_by_the_cases_pathologist_only(
     assert refused.value.code == "not_yours"
     with pytest.raises(ValidationError) as refused:
         coding.remove_code(actor=signer, case_id=10**9, value_id=value.pk, reason="Wrong case")
+    assert coding.NO_VALUE in refused.value.messages
+    with pytest.raises(ValidationError) as refused:
+        coding.remove_code(actor=signer, case_id=another_case.pk, value_id=value.pk, reason="No")
     assert coding.NO_VALUE in refused.value.messages
     coding.remove_code(actor=signer, case_id=drafted.pk, value_id=value.pk, reason="Too broad")
     assert CodedValue.objects.get(pk=value.pk).removed_by == signer

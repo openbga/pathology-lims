@@ -14,7 +14,7 @@ cancel_url.
     {% else %}{% fact label="Parts" value=target.parts %}{% fact label="Diagnosis" %}{{ target.text|linebreaksbr }}{% endfact %}{% fact label="Draft" %}Revision {{ target.revision }}, saved by {{ target.updated_by }}{% endfact %}{% endif %}
   </dl>
 {% endpanel %}
-{% form_page form=form cancel_url=cancel_url submit_label="Add code" no_required_note=True %}
+{% form_page form=form cancel_url=cancel_url submit_label="Add code" %}
   <fieldset class="vr-form-section">{% if form.expected_revision %}{{ form.expected_revision }}{% endif %}{% field field=form.concept %}<p class="vr-muted mb-0">The text above stays the record. The code keeps its code system, version and display text as they are now.</p></fieldset>
 {% endform_page %}
 {% endblock %}

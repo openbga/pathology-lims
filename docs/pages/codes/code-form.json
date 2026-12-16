@@ -61,7 +61,7 @@
     {
       "title": "Who and when",
       "paragraphs": [
-        "Those who accession cases, supervisors, administrators and pathologists code a part's site. Only the case's pathologist, holding the Pathologist role, codes its diagnosis. Both need the case open: a signed-out case is refused, and a cancelled one answers as missing."
+        "Those who accession cases, supervisors, administrators and pathologists code a part's site. Only the case's pathologist, holding the Pathologist role, codes its diagnosis. Both need the case open: on a signed-out case the form returns to the Coding page saying its codes no longer change, and a cancelled case answers as missing."
       ]
     }
   ],

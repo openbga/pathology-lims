@@ -8,13 +8,17 @@ reads the part.
 
 from dataclasses import dataclass
 
-from django.db.models import Exists, OuterRef
+from django.db.models import Exists, OuterRef, Q
 
 from cases.selectors import open_cases, part_rows
 from signout.models import Assignment, Diagnosis, DiagnosisPart
 from signout.selectors import case_drafts, require_draft_reader
 
 from .models import CodedValue
+
+# A code in force: not removed, and, for a diagnosis's code, its draft still in force. A removed
+# draft keeps the codes it had, in its history, but they code nothing any more.
+IN_FORCE = Q(removed_at=None) & (Q(diagnosis__isnull=True) | Q(diagnosis__removed_at__isnull=True))
 
 
 def _name(first, last, username):
@@ -155,7 +159,7 @@ def coded_value(user, case_id, value_id, read_drafts):
     """A code in force of case `case_id` the reader may see, as a CodeRow, or None."""
     values = CodedValue.objects.filter(
         case_id__in=open_cases(user), case_id=case_id, pk=value_id, removed_at=None
-    )
+    ).filter(IN_FORCE)
     if not read_drafts:
         values = values.filter(part__isnull=False)
     rows = _rows(values)

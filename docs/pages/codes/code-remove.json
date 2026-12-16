@@ -49,7 +49,7 @@
         },
         {
           "label": "Remove",
-          "description": "Removes the code and returns to the Coding page. Refused if someone removed it meanwhile, or the case was signed out or cancelled."
+          "description": "Removes the code and returns to the Coding page. A code removed meanwhile, or one whose diagnosis draft was removed, answers as missing. On a signed-out case the page returns to the Coding page, saying its codes no longer change."
         },
         {
           "label": "Cancel",

@@ -243,7 +243,11 @@ def remove_code(*, actor, case_id, value_id, reason):
     those who code sites; a diagnosis's code by the case's pathologist."""
     case_id, value_id = _pk(case_id, "case"), _pk(value_id, "value")
     reason = _reason(reason)
-    kind = CodedValue.objects.filter(pk=value_id, case_id=case_id).values("part_id").first()
+    kind = (
+        CodedValue.objects.filter(pk=value_id, case_id=case_id)
+        .values("part_id", "diagnosis_id")
+        .first()
+    )
     if kind is None:
         raise ValidationError(NO_VALUE)
     site = kind["part_id"] is not None
@@ -251,6 +255,10 @@ def remove_code(*, actor, case_id, value_id, reason):
     case = _lock_case(current, case_id)
     if not site:
         _check_case_pathologist(current, case.pk)
+        # A removed draft's codes code nothing any more (codes.models.CodedValue): kept as they
+        # were. Every change of a draft takes the case row first: read under its lock.
+        if Diagnosis.objects.filter(pk=kind["diagnosis_id"], removed_at__isnull=False).exists():
+            raise ValidationError(DRAFT_REMOVED)
     value = (
         CodedValue.objects.select_for_update(of=("self",))
         .select_related("part")

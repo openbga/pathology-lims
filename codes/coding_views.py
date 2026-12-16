@@ -126,6 +126,12 @@ def case_coding_page(request, pk):
     return render(request, "codes/case_coding.html", context)
 
 
+def _closed(request, pk):
+    """A form of a signed-out case: back to its Coding page, saying why."""
+    messages.error(request, coding.CLOSED)
+    return redirect(_page_url(pk))
+
+
 def _form_page(request, pk, *, title, build, submit, target_name):
     """Choose a concept for a part's site or a diagnosis draft: `build(reader, roles, facts,
     rights)` returns (target, form) for the reading, or raises; `submit(reader, target, data)`
@@ -134,6 +140,8 @@ def _form_page(request, pk, *, title, build, submit, target_name):
     with one_reading():
         reader, roles, facts = _reading(request, pk)
         rights = _rights(reader, roles, facts)
+        if not rights["open_case"]:
+            return _closed(request, pk)
         target, form = build(reader, facts, rights, request.POST if posted else None)
         context = {
             "page_title": title(target),
@@ -149,6 +157,14 @@ def _form_page(request, pk, *, title, build, submit, target_name):
         try:
             value = submit(reader, target, form.cleaned_data)
         except ValidationError as exc:
+            if getattr(exc, "code", None) == "moved" and "expected_revision" in form.fields:
+                # The page shows the draft as it now stands: the next Add code claims that
+                # revision (signout.diagnosis_views redraws a stale editor the same way).
+                data = request.POST.copy()
+                data["expected_revision"] = str(target.revision)
+                form = type(form)(data)
+                form.is_valid()
+                context["form"] = form
             _errors(form, exc)
         except DatabaseError as exc:
             _contention(form, exc)
@@ -221,6 +237,8 @@ def code_remove(request, pk, value_pk):
     with one_reading():
         reader, roles, facts = _reading(request, pk)
         rights = _rights(reader, roles, facts)
+        if not rights["open_case"]:
+            return _closed(request, pk)
         value = coded_value(reader, pk, value_pk, rights["read_drafts"])
         if value is None:
             raise Http404("No such code.")
