@@ -171,7 +171,12 @@ def _form_page(request, pk, *, title, build, submit, target_name, reread=None):
                 data["expected_revision"] = str(fresh.revision)
                 form = type(form)(data)
                 form.is_valid()
-                context.update(target=fresh, form=form)
+                context.update(
+                    target=fresh,
+                    form=form,
+                    page_title=title(fresh),
+                    crumbs=_crumbs(facts, title(fresh)),
+                )
             _errors(form, exc)
         except DatabaseError as exc:
             _contention(form, exc)

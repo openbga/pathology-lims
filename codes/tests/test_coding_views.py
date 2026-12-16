@@ -383,6 +383,10 @@ def test_a_draft_saved_after_the_page_read_it_is_drawn_again_as_it_now_stands(
     assert stale.status_code == 200
     assert stale.context["form"]["expected_revision"].value() == "2"
     assert stale.context["target"].revision == 2
+    assert (
+        stale.context["page_title"]
+        == f"Code the diagnosis of {stale.context['target'].parts_phrase}"
+    )
     assert b"Compound melanocytic nevus, excised." in stale.content
     monkeypatch.setattr(coding, "add_diagnosis_code", real)
     again = client.post(url, {"concept": chosen, "expected_revision": "2"})
@@ -422,3 +426,5 @@ def test_a_draft_removed_after_the_page_read_it_returns_to_the_coding_page(
     )
     assert response.status_code == 302 and response.url == page(drafted.pk)
     assert not CodedValue.objects.exists()
+    shown = [str(message) for message in client.get(page(drafted.pk)).context["messages"]]
+    assert coding.DRAFT_REMOVED in shown
