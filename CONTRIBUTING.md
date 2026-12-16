@@ -9,8 +9,8 @@ report vulnerabilities through the [security policy](SECURITY.md).
 ## Before you start
 
 Search existing issues and pull requests. Discuss new workflows, schema changes and dependencies
-in an issue before starting implementation. Branch from `main` and open your pull request
-against `main`. The [product scope](docs/product.md) and [architecture](docs/architecture.md)
+in an issue before starting implementation. Branch from `develop` and open your pull request
+against `develop`. The [product scope](docs/product.md) and [architecture](docs/architecture.md)
 describe the intended scope and the design constraints; the [roadmap](docs/roadmap.md) lists the
 planned work.
 
@@ -36,8 +36,7 @@ planned work.
   desktop in both light and dark themes. Update the operator help in `docs/pages/` for changes
   to a page, field, action, permission or workflow.
 - For a change visible to users, deployers or integrators, add a release note and regenerate
-  `CHANGELOG.md`. For internal-only changes, explain this in the pull request so a maintainer
-  can apply the `no-changelog` label if needed.
+  `CHANGELOG.md`. Explain internal-only changes in the pull request.
 
 ### Release notes
 
@@ -62,8 +61,9 @@ include the generated file with your entry.
 
 ## Verify your change
 
-Follow [Local development](README.md#local-development). With `DEBUG=true` and the local
-`DATABASE_URL` exported, run:
+For workflow-only changes, run `actionlint` and the affected workflow tests locally.
+For application changes, follow [Local development](README.md#local-development).
+With `DEBUG=true` and your local `DATABASE_URL` exported, select the relevant checks below.
 
 ```sh
 uv run ruff check .
@@ -72,11 +72,13 @@ uv run python manage.py check
 uv run python manage.py makemigrations --check --dry-run
 uv run python manage.py changelog --check
 uv run python manage.py collectstatic --noinput
-uv run pytest tests/test_dockerignore.py  # Include the affected test files as well.
+uv run pytest tests/test_dockerignore.py  # Example for a Docker context change.
 ```
 
-Run the tests for affected applications and shared behaviour locally. Record the tested commit,
-commands and results on the pull request. Run `uv run pytest` for the complete application suite.
+Run the affected tests and browser journeys locally. Include a regression test for each
+behaviour change. Broaden coverage for shared contracts, permissions and migrations.
+Record the tested commit, commands and results on the PR. Use `uv run pytest` when a
+change needs the complete application suite.
 
 PostgreSQL must allow the configured user to create a separate test database. To run concurrent
 test sessions, set `TEST_DATABASE_NAME` to a unique disposable database name beginning with
@@ -108,28 +110,19 @@ On Linux, add `--with-deps` to the browser installation command.
 
 ### GitHub checks
 
-For CI-only edits, the quick job checks workflow YAML and the diff without installing
-the application or running its tests. Release candidates still receive full verification.
+On `develop`, GitHub runs security checks only. Review the diff, local results and
+[security checks](SECURITY.md#what-is-checked) for the current revision before merging.
 
-Each pull request gets a `quick` job with Ruff, Django checks, release note validation, a site
-build and focused tests. Keep unfinished work in draft. Marking a draft ready rechecks the
-merge result. [Test selection](tools/ci/pr_checks.py) sends changes to shared logic, migrations,
-permissions, dependencies and unknown paths through full verification when ready. Check all
-selected jobs at the current revision before merging. A push to `main` repeats only the container
-smoke test in this workflow.
-
-The **checks** workflow runs the full PostgreSQL suite, Chromium journeys and container
-smoke test every Thursday at 02:30 UTC. Before publishing a release, coordinate a manual run
-on the integrated candidate. Enter the full reviewed commit SHA. The run fails if the selected
-ref has moved. Confirm that `full-result` succeeded and record the run link. A changed candidate needs
-fresh evidence.
-A failed integration run blocks promotion until the failure is resolved.
+Open a release PR from `develop` to `main`. Once the PR is ready, GitHub checks the
+merge result, including the PostgreSQL suite, browser journeys and a container smoke
+test. Confirm `full-result` succeeded for the current candidate before release. If a
+separate release check is needed, run [the workflow](.github/workflows/checks.yml)
+manually and enter the full reviewed commit SHA. It fails if the ref has moved.
 
 ### Security checks
 
-Every pull request also runs the security checks listed in the
-[security policy](SECURITY.md#what-is-checked): static analysis, a dependency audit, a secret scan
-and a container image scan. To run the last three before pushing, install
+The [security policy](SECURITY.md#what-is-checked) lists when each scan runs.
+To check dependencies, secrets and the container image locally, install
 [gitleaks](https://github.com/gitleaks/gitleaks), [Grype](https://github.com/anchore/grype) and
 [Syft](https://github.com/anchore/syft). The commands write their output under `build/`, which Git
 ignores. The dependency audit lists a copy of the files Git would commit, so that local state such
