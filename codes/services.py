@@ -8,6 +8,8 @@ after the other and each reads the concepts the other left. Nothing here locks a
 app.
 """
 
+import re
+
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, connection, transaction
 from django.utils import timezone
@@ -16,7 +18,18 @@ from accounts.acting import hold_actor
 from core.audit import record_event, snapshot
 from core.preferences import WRITABLE_ISOLATION
 
-from .models import VERSION_MAX, ChangeKind, CodeSystem, Concept, ConceptChange, ConceptLoad
+from .loading import ReadFile, has_control
+from .models import (
+    CODE_MAX,
+    DISPLAY_MAX,
+    NOTE_MAX,
+    VERSION_MAX,
+    ChangeKind,
+    CodeSystem,
+    Concept,
+    ConceptChange,
+    ConceptLoad,
+)
 from .permissions import require_code_keeper
 
 FIELDS = ("name", "address", "licence_note", "is_active")
@@ -180,6 +193,39 @@ def _version(value):
     return version
 
 
+def _check_read(read):
+    """`read` as codes.loading.read_concepts gives it: a caller that built one itself is refused
+    with a validation error, never a database error."""
+    if not isinstance(read, ReadFile) or not isinstance(read.concepts, dict) or not read.concepts:
+        raise ValidationError({"file": "Choose a concept file."})
+    if not isinstance(read.name, str) or not re.fullmatch(r"[0-9a-f]{64}", str(read.sha256)):
+        raise ValidationError({"file": "The file's name or checksum is not readable."})
+    for code, display in read.concepts.items():
+        for value, limit in ((code, CODE_MAX), (display, DISPLAY_MAX)):
+            if not isinstance(value, str) or not value or len(value) > limit or has_control(value):
+                raise ValidationError({"file": f"The concept {str(code)[:CODE_MAX]} is not valid."})
+
+
+# Rows of one UPDATE ... FROM (VALUES ...) when a load changes, restores or retires concepts.
+UPDATE_BATCH = 1000
+
+
+def _update_concepts(concepts, load):
+    """Write the display text and status of `concepts` and name `load` as their last change: one
+    joined UPDATE per batch, whose cost grows with the rows, unlike bulk_update's CASE."""
+    table = Concept._meta.db_table
+    for start in range(0, len(concepts), UPDATE_BATCH):
+        batch = concepts[start : start + UPDATE_BATCH]
+        rows = ", ".join(["(%s::bigint, %s::varchar, %s::boolean)"] * len(batch))
+        params = [value for c in batch for value in (c.pk, c.display, c.is_active)]
+        with connection.cursor() as cursor:
+            cursor.execute(
+                f"UPDATE {table} AS c SET display = v.display, is_active = v.is_active, "
+                f"load_id = %s FROM (VALUES {rows}) AS v(id, display, is_active) WHERE c.id = v.id",
+                [load.pk, *params],
+            )
+
+
 @transaction.atomic
 def load_concepts(*, actor, system_id, expected_revision, version, read, reason=""):
     """Load `read` (a codes.loading.ReadFile: the complete list of `version`) into the code
@@ -189,6 +235,9 @@ def load_concepts(*, actor, system_id, expected_revision, version, read, reason=
     require_code_keeper(actor)
     version = _version(version)
     reason = _optional_reason(reason)
+    if len(reason) > NOTE_MAX:
+        raise ValidationError({"reason": f"Keep the note to {NOTE_MAX} characters."})
+    _check_read(read)
     actor = _held_keeper(actor)
     system = _locked(system_id, expected_revision)
     if not system.is_active:
@@ -257,7 +306,7 @@ def load_concepts(*, actor, system_id, expected_revision, version, read, reason=
                     display_after=concept.display,
                 )
             )
-    Concept.objects.bulk_update(updated, ["display", "is_active", "load"], batch_size=2000)
+    _update_concepts(updated, load)
     ConceptChange.objects.bulk_create(records, batch_size=2000)
     before = snapshot(system)
     system.version = version

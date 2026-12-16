@@ -81,3 +81,16 @@ def test_size_and_row_limits(monkeypatch):
     monkeypatch.setattr(loading, "MAX_BYTES", 10 * 1024 * 1024)
     monkeypatch.setattr(loading, "MAX_ROWS", 2)
     assert "more than 2 concepts" in messages("code,display\nA,x\nB,y\nC,z\n")[0]
+
+
+@pytest.mark.parametrize("char", ["\x85", "\u2028", "\u2029", "\x7f"])
+def test_c1_controls_and_line_separators_are_refused(char):
+    assert "Line 2: a control character in the display text." in messages(
+        f"code,display\nA,Invented{char}text\n"
+    )
+
+
+def test_faulty_lines_are_named_before_the_row_limit(monkeypatch):
+    monkeypatch.setattr(loading, "MAX_ROWS", 2)
+    found = messages("code,display\nA,x\nB,y\n,z\n")
+    assert "Line 4: no code." in found

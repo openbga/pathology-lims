@@ -123,7 +123,7 @@
         },
         {
           "label": "File",
-          "description": "The file's name as uploaded and the start of its SHA-256 checksum. The full checksum is kept in the history record."
+          "description": "The file's name as uploaded and its full SHA-256 checksum, to compare with the laboratory's copy of the file."
         },
         {
           "label": "Concepts in file",
@@ -142,7 +142,7 @@
     {
       "title": "History",
       "paragraphs": [
-        "Oldest first. Each entry shows what happened, when, who did it and the reason or note. A correction lists each changed value before and after; a load lists the version before and after."
+        "Oldest first. Each entry shows what happened, when, who did it and the reason or note. A correction lists each changed value before and after; a load lists the version before and after when it changed."
       ]
     }
   ],

@@ -478,10 +478,10 @@ requirement below is built by exactly one roadmap item.
 | 55 | Accessioning's view of open cases missing a requisition file or clinician, and contacts to complete | Accessioning and client services dashboard (built) |
 | 56 | The administrator's view of jobs, notices, second factors and certificates | Administrator's dashboard (built) |
 | 57 | The pathologist's view of their cases ready for review and unassigned cases | Pathologist's dashboard (built) |
-| 58 | Part sites and diagnoses coded with the laboratory's code systems, and uncoded diagnoses listed | [Coded part sites and diagnoses](roadmap.md#coded-part-sites-and-diagnoses) |
 | 58 | New reports and cases in progress on the client portal home | [Client portal home with its cases and reports](roadmap.md#client-portal-home-with-its-cases-and-reports) |
 | 59 | Monthly quality indicators with their numerators and denominators | [Quality indicators for supervisors](roadmap.md#quality-indicators-for-supervisors) |
 | 60 | The cytotechnologist's view of cases to screen, workload and rescreens | [Cytotechnologist's dashboard](roadmap.md#cytotechnologists-dashboard) |
+| 61 | Part sites and diagnoses coded with the laboratory's code systems, and uncoded diagnoses listed | [Coded part sites and diagnoses](roadmap.md#coded-part-sites-and-diagnoses) |
 
 Already in place for the first version: accounts with roles, capabilities and second factors,
 client organizations, sites, contacts and portal access, the patient-information safeguards of the

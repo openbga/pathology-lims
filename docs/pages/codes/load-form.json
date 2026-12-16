@@ -39,7 +39,7 @@
         },
         {
           "label": "Concept file",
-          "description": "Required. A CSV file in UTF-8 of at most 10 MB and 100,000 concepts. The first row names the columns code and display. Each row needs a code of up to 100 characters and a display text of up to 500, with no control characters, and no code may appear twice. Spaces around values are removed; blank rows are skipped."
+          "description": "Required. A CSV file in UTF-8 of at most 10 MB and 100,000 concepts. The first row names the columns code and display. Each row needs a code of up to 100 characters and a display text of up to 500, with no control characters or line separators, and no code may appear twice. Spaces around values are removed; blank rows are skipped."
         },
         {
           "label": "Note",

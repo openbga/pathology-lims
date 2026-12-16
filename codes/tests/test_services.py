@@ -285,3 +285,56 @@ def test_the_database_keeps_code_systems_concepts_loads_and_changes(loaded, sql)
             cursor.execute(sql)
     assert CodeSystem.objects.filter(pk=loaded.pk).exists()
     assert Concept.objects.filter(system=loaded).count() == 3
+
+
+@pytest.mark.parametrize(
+    "concepts",
+    [{}, {"A": ""}, {"": "x"}, {"A": "x" * 501}, {"A": 5}, {"A\x00": "x"}],
+)
+def test_a_load_built_by_a_caller_is_checked(keeper, system, concepts):
+    from codes.loading import ReadFile
+
+    bad = ReadFile(name="x.csv", sha256="0" * 64, concepts=concepts)
+    with pytest.raises(ValidationError):
+        load_concepts(actor=keeper, system_id=system.pk, expected_revision=1, version="1", read=bad)
+    with pytest.raises(ValidationError):
+        load_concepts(
+            actor=keeper,
+            system_id=system.pk,
+            expected_revision=1,
+            version="1",
+            read=ReadFile(name="x.csv", sha256="nothex", concepts={"A": "x"}),
+        )
+    with pytest.raises(ValidationError):
+        load_concepts(
+            actor=keeper,
+            system_id=system.pk,
+            expected_revision=1,
+            version="1",
+            read=read("code,display\nA,x\n"),
+            reason="n" * 2001,
+        )
+    assert not ConceptLoad.objects.exists()
+
+
+def test_changing_many_concepts_keeps_a_bounded_number_of_queries(
+    keeper, system, django_assert_max_num_queries
+):
+    first = "code,display\n" + "".join(f"C{i},Invented {i}\n" for i in range(3000))
+    load(keeper, system, first, "1")
+    second = "code,display\n" + "".join(f"C{i},Renamed {i}\n" for i in range(1, 3001))
+    parsed = read(second)
+    system.refresh_from_db()
+    with django_assert_max_num_queries(40):
+        result = load_concepts(
+            actor=keeper,
+            system_id=system.pk,
+            expected_revision=system.revision,
+            version="2",
+            read=parsed,
+        )
+    assert (result.added, result.changed, result.retired) == (1, 2999, 1)
+    renamed = Concept.objects.get(system=system, code="C5")
+    assert renamed.display == "Renamed 5" and renamed.load == result and renamed.is_active
+    gone = Concept.objects.get(system=system, code="C0")
+    assert not gone.is_active and gone.load == result and gone.display == "Invented 0"

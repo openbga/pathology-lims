@@ -673,7 +673,7 @@ Accessioning staff and pathologists can code part sites and diagnoses with activ
 which remains the record. Each coded value keeps the system, code, version and displayed text as
 they were when chosen, so a later load does not change it. List uncoded diagnoses.
 
-- **Depends on:** Code systems the laboratory loads (built); Diagnosis by part (built).
+- **Depends on:** Code systems (built); Diagnosis by part (built).
 - **Patient information:** none: a coded value names a concept, never the patient.
 - **Leaves out:** shipped content ([open decision](#open-decisions) 5); maps between systems;
   procedure code lists for charges (Charge lines and their export).

@@ -198,3 +198,38 @@ def test_an_invalid_filter_shows_no_rows(client, keeper, loaded):
     client.force_login(keeper)
     response = client.get(reverse("codes:concept-list", args=[loaded.pk]), {"active": "maybe"})
     assert "X-1" not in response.content.decode()
+
+
+def test_concept_list_keeps_its_query_budget_beyond_one_page(client, keeper, system):
+    from codes.services import load_concepts
+
+    from .conftest import read
+
+    text = "code,display\n" + "".join(f"P{i:03},Invented {i}\n" for i in range(60))
+    load_concepts(
+        actor=keeper, system_id=system.pk, expected_revision=1, version="1", read=read(text)
+    )
+    client.force_login(keeper)
+    client.get(reverse("codes:concept-list", args=[system.pk]))
+    with CaptureQueriesContext(connection) as queries:
+        response = client.get(reverse("codes:concept-list", args=[system.pk]), {"per_page": 100})
+    assert response.content.decode().count('<th scope="row"') == 60
+    assert len(queries) < 30
+
+
+def test_history_shows_the_version_only_when_a_load_changes_it(client, keeper, loaded):
+    from codes.services import load_concepts
+
+    from .conftest import read
+
+    load_concepts(
+        actor=keeper,
+        system_id=loaded.pk,
+        expected_revision=loaded.revision,
+        version="v1",
+        read=read("code,display\nX-1,Only one\n"),
+    )
+    client.force_login(keeper)
+    history = client.get(reverse("codes:system-detail", args=[loaded.pk])).context["history"]
+    assert history[-1]["title"] == "Concepts loaded (load 2)" and history[-1]["changes"] == []
+    assert history[-2]["changes"] == [("Version loaded", "—", "v1")]

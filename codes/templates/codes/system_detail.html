@@ -45,7 +45,7 @@ retired_notice, history (entries: title, at, actor, reason, changes), list_url.
           <th scope="row">Load {{ load.sequence }}{% if forloop.first %} {% status label="Latest" tone="info" plain=True %}{% endif %}</th>
           <td>{{ load.version }}</td>
           <td><time datetime="{{ load.loaded_at|date:'c' }}">{{ load.loaded_at|date:"Y-m-d H:i T" }}</time><br><span class="vr-muted">by {{ load.loaded_by.get_full_name|default:load.loaded_by.username }}</span></td>
-          <td class="vr-wrap vr-break-anywhere">{{ load.file_name|default:"—" }}<br><span class="vr-muted">SHA-256 <span class="vr-id">{{ load.file_sha256|slice:":12" }}…</span></span></td>
+          <td class="vr-wrap vr-break-anywhere">{{ load.file_name|default:"—" }}<br><span class="vr-muted">SHA-256 <span class="vr-id vr-id-wrap">{{ load.file_sha256 }}</span></span></td>
           <td>{{ load.rows }}</td>
           <td>{% if load.added %}{{ load.added }} added<br>{% endif %}{% if load.changed %}{{ load.changed }} changed<br>{% endif %}{% if load.restored %}{{ load.restored }} restored<br>{% endif %}{% if load.retired %}{{ load.retired }} retired{% endif %}{% if not load.added and not load.changed and not load.restored and not load.retired %}No concept changed{% endif %}</td>
           <td class="vr-wrap">{{ load.reason|default:"—" }}</td>

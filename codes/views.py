@@ -87,7 +87,10 @@ def _history(system):
             title = "Code system added"
         elif event.action == "codesystem.loaded":
             title = f"Concepts loaded (load {after.get('load')})"
-            changes = [("Version loaded", _shown("", before.get("version")), after.get("version"))]
+            if before.get("version") != after.get("version"):
+                changes = [
+                    ("Version loaded", _shown("", before.get("version")), after.get("version"))
+                ]
         else:
             title = "Code system changed"
             changes = [
