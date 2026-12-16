@@ -323,3 +323,102 @@ def test_a_signed_out_cases_forms_return_to_its_coding_page(
         response = client.get(url, follow=True)
         assert response.redirect_chain == [(page(drafted.pk), 302)]
         assert escape(coding.CLOSED) in response.content.decode()
+
+
+def test_the_code_forms_and_the_remove_page_leave_an_access_record(
+    client, drafted, signer, accessioner, codes_loaded
+):
+    from core.models import AccessKind
+
+    part, draft = parts_of(drafted)[0], drafts_of(drafted)[0]
+    value = coding.add_site_code(
+        actor=accessioner,
+        case_id=drafted.pk,
+        part_id=part.pk,
+        concept_id=concept(codes_loaded, "X-1").pk,
+    )
+    client.force_login(signer)
+    for url in (
+        reverse("coding:site-add", args=[drafted.pk, part.pk]),
+        reverse("coding:diagnosis-add", args=[drafted.pk, draft.pk]),
+        reverse("coding:remove", args=[drafted.pk, value.pk]),
+    ):
+        noted = AccessRecord.objects.filter(
+            account=signer,
+            kind=AccessKind.RECORD,
+            object_type="cases.case",
+            object_id=str(drafted.pk),
+        )
+        before = noted.count()
+        assert client.get(url).status_code == 200
+        assert noted.count() == before + 1, url
+
+
+def test_a_draft_saved_after_the_page_read_it_is_drawn_again_as_it_now_stands(
+    client, drafted, signer, codes_loaded, monkeypatch
+):
+    """The draft moves between the page's reading and the change: the form shows the revision
+    the refusal found, not the one the page read first."""
+    from signout.diagnosis import save_diagnosis
+
+    draft, part = drafts_of(drafted)[0], parts_of(drafted)[0]
+    url = reverse("coding:diagnosis-add", args=[drafted.pk, draft.pk])
+    real = coding.add_diagnosis_code
+
+    def saved_meanwhile(**kwargs):
+        save_diagnosis(
+            actor=signer,
+            case_id=drafted.pk,
+            diagnosis_id=draft.pk,
+            expected_revision=1,
+            parts=[part.pk],
+            text="Compound melanocytic nevus, excised.",
+        )
+        return real(**kwargs)
+
+    monkeypatch.setattr(coding, "add_diagnosis_code", saved_meanwhile)
+    client.force_login(signer)
+    chosen = str(concept(codes_loaded, "X-1").pk)
+    stale = client.post(url, {"concept": chosen, "expected_revision": "1"})
+    assert stale.status_code == 200
+    assert stale.context["form"]["expected_revision"].value() == "2"
+    assert stale.context["target"].revision == 2
+    assert b"Compound melanocytic nevus, excised." in stale.content
+    monkeypatch.setattr(coding, "add_diagnosis_code", real)
+    again = client.post(url, {"concept": chosen, "expected_revision": "2"})
+    assert again.status_code == 302
+    assert CodedValue.objects.get().diagnosis_revision == 2
+
+
+def test_a_draft_removed_after_the_page_read_it_returns_to_the_coding_page(
+    client, drafted, signer, codes_loaded, monkeypatch
+):
+    from signout.diagnosis import remove_diagnosis, save_diagnosis
+
+    draft, part = drafts_of(drafted)[0], parts_of(drafted)[0]
+    real = coding.add_diagnosis_code
+
+    def moved_then_removed(**kwargs):
+        save_diagnosis(
+            actor=signer,
+            case_id=drafted.pk,
+            diagnosis_id=draft.pk,
+            expected_revision=1,
+            parts=[part.pk],
+            text="Compound melanocytic nevus, excised.",
+        )
+        try:
+            return real(**kwargs)
+        finally:
+            remove_diagnosis(
+                actor=signer, case_id=drafted.pk, diagnosis_id=draft.pk, expected_revision=2
+            )
+
+    monkeypatch.setattr(coding, "add_diagnosis_code", moved_then_removed)
+    client.force_login(signer)
+    response = client.post(
+        reverse("coding:diagnosis-add", args=[drafted.pk, draft.pk]),
+        {"concept": str(concept(codes_loaded, "X-1").pk), "expected_revision": "1"},
+    )
+    assert response.status_code == 302 and response.url == page(drafted.pk)
+    assert not CodedValue.objects.exists()

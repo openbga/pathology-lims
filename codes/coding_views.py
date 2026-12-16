@@ -132,10 +132,11 @@ def _closed(request, pk):
     return redirect(_page_url(pk))
 
 
-def _form_page(request, pk, *, title, build, submit, target_name):
+def _form_page(request, pk, *, title, build, submit, target_name, reread=None):
     """Choose a concept for a part's site or a diagnosis draft: `build(reader, roles, facts,
     rights)` returns (target, form) for the reading, or raises; `submit(reader, target, data)`
-    makes the change."""
+    makes the change; `reread(reader, target)` reads a diagnosis draft again after a refusal
+    because it moved. The page shows the case's record: each drawing is an access record."""
     posted = request.method == "POST"
     with one_reading():
         reader, roles, facts = _reading(request, pk)
@@ -158,19 +159,26 @@ def _form_page(request, pk, *, title, build, submit, target_name):
             value = submit(reader, target, form.cleaned_data)
         except ValidationError as exc:
             if getattr(exc, "code", None) == "moved" and "expected_revision" in form.fields:
-                # The page shows the draft as it now stands: the next Add code claims that
-                # revision (signout.diagnosis_views redraws a stale editor the same way).
+                # Read the draft again: the page shows it as it now stands and the next Add code
+                # claims that revision (signout.diagnosis_views redraws a stale editor the same
+                # way). A draft removed meanwhile leaves nothing to code.
+                with one_reading():
+                    fresh = reread(reader, target)
+                if fresh is None:
+                    messages.error(request, coding.DRAFT_REMOVED)
+                    return redirect(_page_url(pk))
                 data = request.POST.copy()
-                data["expected_revision"] = str(target.revision)
+                data["expected_revision"] = str(fresh.revision)
                 form = type(form)(data)
                 form.is_valid()
-                context["form"] = form
+                context.update(target=fresh, form=form)
             _errors(form, exc)
         except DatabaseError as exc:
             _contention(form, exc)
         else:
             messages.success(request, f"{value.code} {value.display} added.")
             return redirect(_page_url(pk))
+    access.note(request, AccessKind.RECORD, target=Case(pk=pk))
     return render(request, "codes/code_form.html", context)
 
 
@@ -227,6 +235,7 @@ def diagnosis_code_add(request, pk, draft_pk):
         build=build,
         submit=submit,
         target_name="diagnosis",
+        reread=lambda reader, draft: coded_target(reader, pk, diagnosis_id=draft.pk),
     )
 
 
@@ -271,6 +280,7 @@ def code_remove(request, pk, value_pk):
         else:
             messages.success(request, f"{value.code} removed. The removal is kept with its reason.")
             return redirect(_page_url(pk))
+    access.note(request, AccessKind.RECORD, target=Case(pk=pk))  # the page shows the record
     return render(request, "codes/code_remove.html", context)
 
 

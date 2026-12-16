@@ -105,8 +105,9 @@ def _require_pathologist(user):
         raise PermissionDenied(NOT_PATHOLOGIST)
 
 
-def _lock_case(current, case_id, part_ids=None):
-    """The case locked (and the part named), or the refusal said as the coding pages say it."""
+def _lock_case(current, case_id, part_ids):
+    """The case locked (and the parts named, none for an empty list), or the refusal said as the
+    coding pages say it."""
     try:
         case, _parts = lock_case_parts(actor=current, case_id=case_id, part_ids=part_ids)
     except ValidationError as exc:
@@ -213,7 +214,7 @@ def add_diagnosis_code(*, actor, case_id, diagnosis_id, expected_revision, conce
     concept_id = _pk(concept_id, "concept")
     expected_revision = _pk(expected_revision, "expected_revision")
     current = _held(actor, _require_pathologist)
-    case = _lock_case(current, case_id)
+    case = _lock_case(current, case_id, [])  # the case row only: no part is changed
     _check_case_pathologist(current, case.pk)
     # Every change of a draft takes the case row first (signout.diagnosis): read under its lock.
     draft = Diagnosis.objects.filter(case_id=case.pk, pk=diagnosis_id).first()
@@ -252,7 +253,7 @@ def remove_code(*, actor, case_id, value_id, reason):
         raise ValidationError(NO_VALUE)
     site = kind["part_id"] is not None
     current = _held(actor, require_site_coder if site else _require_pathologist)
-    case = _lock_case(current, case_id)
+    case = _lock_case(current, case_id, [])  # the case row only: no part is changed
     if not site:
         _check_case_pathologist(current, case.pk)
         # A removed draft's codes code nothing any more (codes.models.CodedValue): kept as they
