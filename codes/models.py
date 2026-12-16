@@ -16,7 +16,7 @@ audits it.
 from django.conf import settings
 from django.core.validators import MaxLengthValidator, RegexValidator
 from django.db import models
-from django.db.models import Q
+from django.db.models import F, Q
 from django.db.models.functions import Lower
 from django.utils import timezone
 
@@ -177,3 +177,87 @@ class ConceptChange(models.Model):
 
     def __str__(self):
         return f"{self.get_kind_display()} in load {self.load_id}"
+
+
+# --- Coded part sites and diagnoses -------------------------------------------------------------
+
+REASON_MAX = 1000
+
+
+class CodedValue(models.Model):
+    """A concept chosen for a specimen part's site or for a diagnosis draft, beside the text staff
+    wrote, which stays the record. It keeps the code system's name and canonical address, the
+    version loaded, the code and the display text as they were when it was chosen, so a later
+    load does not change it. A coded diagnosis keeps the draft revision it was chosen against.
+
+    A coded value is removed with a reason, never deleted or changed otherwise: the removal (who,
+    when, why) is written once on the row (migration 0004). A target holds a concept once at a
+    time. Changes go through codes.coding, which audits them.
+    """
+
+    case = models.ForeignKey(
+        "cases.Case", on_delete=models.PROTECT, related_name="+", editable=False
+    )
+    part = models.ForeignKey(
+        "cases.Part", on_delete=models.PROTECT, null=True, related_name="+", editable=False
+    )
+    diagnosis = models.ForeignKey(
+        "signout.Diagnosis", on_delete=models.PROTECT, null=True, related_name="+", editable=False
+    )
+    diagnosis_revision = models.PositiveIntegerField(null=True, editable=False)
+    concept = models.ForeignKey(Concept, on_delete=models.PROTECT, related_name="+")
+    system_name = models.CharField(max_length=NAME_MAX)
+    system_address = models.CharField(max_length=ADDRESS_MAX)
+    version = models.CharField(max_length=VERSION_MAX)
+    code = models.CharField(max_length=CODE_MAX)
+    display = models.CharField(max_length=DISPLAY_MAX)
+    added_at = models.DateTimeField(default=timezone.now)
+    added_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    removed_at = models.DateTimeField(null=True, blank=True)
+    removed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, related_name="+"
+    )
+    removal_reason = models.TextField(blank=True, max_length=REASON_MAX)
+
+    class Meta:
+        ordering = ["case", "pk"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(part__isnull=False, diagnosis__isnull=True, diagnosis_revision=None)
+                | Q(part__isnull=True, diagnosis__isnull=False, diagnosis_revision__gte=1),
+                name="codedvalue_one_target",
+                violation_error_message="A coded value names a part or a diagnosis draft.",
+            ),
+            models.CheckConstraint(
+                condition=Q(removed_at__isnull=True, removed_by__isnull=True, removal_reason="")
+                | Q(
+                    removed_at__isnull=False,
+                    removed_by__isnull=False,
+                    removal_reason__regex=r"\S",
+                    removed_at__gte=F("added_at"),
+                ),
+                name="codedvalue_removed_whole",
+                violation_error_message="A removal names who removed the code, when and why.",
+            ),
+            models.CheckConstraint(
+                condition=~Q(code="") & ~Q(version=""), name="codedvalue_code_present"
+            ),
+            models.UniqueConstraint(
+                fields=["part", "concept"],
+                condition=Q(removed_at__isnull=True, part__isnull=False),
+                name="codedvalue_part_once",
+                violation_error_message="This part's site already has this code.",
+            ),
+            models.UniqueConstraint(
+                fields=["diagnosis", "concept"],
+                condition=Q(removed_at__isnull=True, diagnosis__isnull=False),
+                name="codedvalue_diagnosis_once",
+                violation_error_message="This diagnosis already has this code.",
+            ),
+        ]
+        indexes = [models.Index(fields=["case", "removed_at"], name="codedvalue_case")]
+
+    def __str__(self):
+        return f"{self.code} {self.display}"

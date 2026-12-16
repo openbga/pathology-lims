@@ -1,0 +1,77 @@
+{
+  "id": "codes-code-form",
+  "routes": [
+    "coding:site-add",
+    "coding:diagnosis-add"
+  ],
+  "title": "Code a part's site or a diagnosis",
+  "purpose": "Choose a concept from a loaded code system for a part's site or a diagnosis draft.",
+  "summary": "Choose one active concept to add beside the part's site or the diagnosis. The text above the form stays the record.",
+  "tasks": [
+    {
+      "title": "Add a code",
+      "steps": [
+        "In [[Concept]], type part of the code, its display text or the code system's name.",
+        "Choose the concept and select [[Add code]]."
+      ]
+    },
+    {
+      "title": "Leave without coding",
+      "steps": [
+        "Select [[Cancel]] to return to the case's Coding page."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only active concepts of active code systems are offered. A supervisor loads concepts on the Code systems pages.",
+    "A part's site or a diagnosis holds each concept once at a time. Choose another concept, or remove the code first.",
+    "If the diagnosis was saved again after this form opened, nothing is saved. Read it again and choose the code again."
+  ],
+  "sections": [
+    {
+      "title": "What is coded",
+      "items": [
+        {
+          "label": "Part, Site, Laterality",
+          "description": "For a site: the part's identifier and the site and laterality staff recorded."
+        },
+        {
+          "label": "Parts, Diagnosis, Draft",
+          "description": "For a diagnosis: the parts the draft covers, its text and the revision the code will name."
+        }
+      ]
+    },
+    {
+      "title": "Form",
+      "items": [
+        {
+          "label": "Concept",
+          "description": "Required. Loads matching concepts as you type, each shown as its code, display text and code system. Every word typed must match the code, display text or code system's name."
+        },
+        {
+          "label": "Add code",
+          "description": "Adds the code, keeping its code system's name and canonical address, the version loaded, the code and the display text as they are now, then returns to the Coding page."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the case's Coding page without saving."
+        }
+      ]
+    },
+    {
+      "title": "Who and when",
+      "paragraphs": [
+        "Those who accession cases, supervisors, administrators and pathologists code a part's site. Only the case's pathologist, holding the Pathologist role, codes its diagnosis. Both need the case open: a signed-out case is refused, and a cancelled one answers as missing."
+      ]
+    }
+  ],
+  "sources": [
+    "codes/coding_urls.py",
+    "codes/coding_views.py",
+    "codes/coding.py",
+    "codes/forms.py",
+    "codes/lookups.py",
+    "codes/selectors.py",
+    "codes/templates/codes/code_form.html"
+  ]
+}

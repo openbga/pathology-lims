@@ -16,11 +16,11 @@ from typing import Any
 SEED_APPS = (
     "clients",
     "catalog",
-    "codes",
     "patients",
     "cases",
     "histology",
     "signout",
+    "codes",  # codes a part site of a case the signout seed takes (codes.seed)
     "emergency",
 )
 PHASES = ("seed_setup", "seed_records")

@@ -99,6 +99,10 @@ STAFF_NAV = (
             "cases:correct-part",
             "cases:cancel",
             "cases:move",
+            "coding:case",
+            "coding:site-add",
+            "coding:diagnosis-add",
+            "coding:remove",
         ),
     ),
     NavItem(
@@ -162,6 +166,7 @@ STAFF_NAV = (
         ),
     ),
     NavItem("unassigned", "Unassigned cases", "signout:unassigned", "inbox", ("signout:take-now",)),
+    NavItem("uncoded", "Uncoded diagnoses", "coding:uncoded", "tag"),
     NavItem(
         "patients",
         "Patients",
@@ -266,7 +271,16 @@ STAFF_SECTIONS = (
     (
         "records",
         "Records",
-        ("cases", "grossing", "microtomy", "staining", "worklist", "unassigned", "patients"),
+        (
+            "cases",
+            "grossing",
+            "microtomy",
+            "staining",
+            "worklist",
+            "unassigned",
+            "uncoded",
+            "patients",
+        ),
     ),
     (
         "setup",
@@ -300,6 +314,8 @@ STAFF_MENU_ROLES = {
     # signout.permissions.LIST_ROLES: those who assign cases and those who take them.
     "worklist": ("supervisor", "pathologists_assistant", "pathologist"),
     "unassigned": ("supervisor", "pathologists_assistant", "pathologist"),
+    # signout.permissions.DRAFT_READERS read diagnosis drafts and the codes chosen for them.
+    "uncoded": ("supervisor", "pathologists_assistant", "pathologist"),
     "patients": ROLES,  # every staff role reads patients; KEEPER_ROLES (patients.permissions) keep
     "lab-profile": ROLES,  # every staff role reads it; the admin role changes it
     "security-settings": ("admin",),  # core.security_settings.SECURITY_ROLES
