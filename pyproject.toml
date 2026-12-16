@@ -40,6 +40,7 @@ testpaths = [
     "accounts/tests",
     "clients/tests",
     "catalog/tests",
+    "codes/tests",
     "attachments/tests",
     "jobs/tests",
     "patients/tests",
