@@ -1,6 +1,6 @@
 ---
 name: project-code-review
-description: The pre-PR quality gate for OpenBGA Pathology LIMS. It reviews the current diff against AGENTS.md (server-side authorization including roles, capabilities, client ownership and lookups, changes committed with their audit events, stale-edit checks, exact values, immutable history), the frontend rules and ui-standards, migrations, tests and page help, fixes what it finds in place, runs the CI checks plus the affected pytest and browser journeys, checks UI changes at phone and desktop widths and captures before/after screenshots, and ends with a summary table. Use it whenever you finish a change and before you commit, push or open a pull request, and whenever someone asks to review, check or verify the work on a branch.
+description: Review an OpenBGA Pathology LIMS change before a pull request. Check authorization, audit history and affected workflows, then verify the diff locally.
 ---
 
 # Pre-PR review and gate
@@ -12,8 +12,9 @@ unless the change makes it wrong.
 ## 0. Scope the diff
 
 ```sh
-git fetch origin main -q
-git diff --name-only origin/main...HEAD   # committed on this branch
+base=develop   # Use main when reviewing a release PR.
+git fetch origin "$base" -q
+git diff --name-only "origin/$base...HEAD"
 git status --short                            # plus uncommitted and untracked work
 ```
 
@@ -87,9 +88,11 @@ Code that reimplements one of them is a finding. Fix violations in place:
   regenerated `CHANGELOG.md`: run the `changelog` skill. Nothing observable: the pull request
   says so.
 
-## 5. Run the gate
+## 5. Verify locally
 
-From the repository root, with your own test database so parallel runs don't collide:
+Choose checks for the diff. For workflow-only changes run `actionlint` and the relevant
+workflow tests. For documentation, check the changed links and rendered output.
+For application changes, use an isolated local test database and the relevant commands below.
 
 ```sh
 export DEBUG=true   # and your local DATABASE_URL (see README)
@@ -103,10 +106,10 @@ TEST_DATABASE_NAME=test_pathology_lims_<you> uv run pytest <affected paths> -q
 
 Affected paths are the changed apps' `tests/`, the `tests/test_*.py` that cover what you changed
 (`test_ui_standards`, `test_css_tokens`, `test_include_isolation`, `test_controls`, `test_icons`,
-`test_navigation` and `test_page_docs` for any template change), and the full `uv run pytest`
-when shared code (`core/`, `templates/includes/`, `static/css/app.css`, settings) or a
-migration changed. Fix and rerun until green. Run each failing test once more by itself before
-calling it flaky.
+`test_navigation` and `test_page_docs` for any template change), and tests for affected callers
+of shared code and migrations. Use the full `uv run pytest` for broad changes or uncertain
+impact. Rerun affected checks after a fix and reuse passing results for unchanged inputs.
+Run each failing test once more by itself before calling it flaky.
 
 When templates, `static/js` or `static/css` changed, run the browser journeys that open those
 pages, plus the layout checks for any UI diff. Use an isolated port and database (CONTRIBUTING,
@@ -134,7 +137,7 @@ relevant pairs to the PR description. Never commit the screenshots.
 
 ## 7. Summary
 
-End with this table, then a short list of anything that needs a human:
+Report the tested revision, commands, results and remaining risks. Include only relevant rows.
 
 ```markdown
 ## Review summary

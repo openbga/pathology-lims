@@ -56,36 +56,19 @@ Python 3.14 through uv, Django 5.2 and PostgreSQL 17. Export `DEBUG=true` and a 
 | Load the synthetic demo | `uv run python manage.py seed_demo` (with a private `DEMO_PASSWORD`) |
 | Release notes | `uv run python manage.py changelog`, and `changelog --check` |
 
-## Checks
-
-Run these before a pull request. CONTRIBUTING.md has the full list, the browser journeys and the
-security scans.
-
-```sh
-uv run ruff check .
-uv run ruff format --check .
-uv run python manage.py check
-uv run python manage.py makemigrations --check --dry-run
-uv run python manage.py changelog --check
-uv run python manage.py collectstatic --noinput
-uv run pytest tests/test_dockerignore.py  # Add affected test files to this command.
-```
-
-Use PostgreSQL for authorization, concurrency and history tests. Collect static assets before
-template and browser tests. Run the affected tests and browser journeys locally. Record the
-tested revision, commands and results on the PR. Review can proceed while CI runs. Reuse
-passing results when inputs are unchanged. Keep work in draft until ready for broader testing.
-
-Before merging, check the latest ready revision. Require `quick` and all selected jobs, including
-`full-result` when full verification was selected. Coordinate one full run for the integrated
-release candidate across projects. Do not dispatch full suites for routine feature branches.
-Follow [Contributing](CONTRIBUTING.md#github-checks) before release.
-
 ## Delivery
 
-`main` is the only long-lived branch and Render deploys it. Branch from `main`, keep a change
-focused and open a pull request against `main`. There is no `develop` or release branch. A change
-that users, deployers or integrators can observe adds a `changelog.d/` entry.
+1. Start from the latest `develop`. Keep the change focused and add regression coverage
+   for changed behaviour. Follow [Contributing](CONTRIBUTING.md#verify-your-change).
+2. Run the affected checks locally. Use PostgreSQL for authorization, concurrency and
+   history tests. Collect static assets before template and browser tests. Exercise the
+   changed journey. Include affected callers for shared code or data migrations.
+3. Open a PR into `develop` with the tested revision, commands and results. Review the
+   diff and verify security checks on the current revision before merging. Reuse passing
+   results for unchanged inputs. Never dispatch full suites for routine changes.
+
+Reserve `main` for releases from `develop`. Follow the
+[release checks](CONTRIBUTING.md#github-checks) for the candidate.
 
 ## Extending the frame
 

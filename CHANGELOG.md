@@ -4,7 +4,7 @@
 
 Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
-## December 2026 (2026-12-08 to 2026-12-12)
+## December 2026 (2026-12-08 to 2026-12-15)
 
 ### High impact
 
@@ -179,6 +179,17 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
   </details>
 
 ### Medium impact
+
+- **Changed:** Use the release branch for installations (2026-12-15)
+
+  New clones open on the development branch. Use main for released versions.
+
+  <details><summary>Technical notes</summary>
+
+  The Docker trial instructions and both deployment templates select main explicitly.
+  If your installer clones the repository without specifying a branch, add --branch main.
+
+  </details>
 
 - **Changed:** The application can render PDF documents (2026-12-10)
 

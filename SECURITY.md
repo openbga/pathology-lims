@@ -24,10 +24,15 @@ updates promptly.
 
 ## What is checked
 
-Every pull request goes through the checks below, and they run again each week on `main`, so a
-vulnerability published later for something already in use is reported. The secret scan also runs
-on every push of a branch or a tag. The workflows are [`security.yml`](.github/workflows/security.yml),
-[`secrets.yml`](.github/workflows/secrets.yml) and [`codeql.yml`](.github/workflows/codeql.yml).
+GitHub secret scanning and push protection are enabled. All four scans below run
+weekly against `main` and can also be started manually.
+
+| Event | Checks |
+| --- | --- |
+| Branch or tag push, or pull request from a fork | [Secret scan](.github/workflows/secrets.yml). Same-repository pull requests use their push result. |
+| Pull request into `develop` or `main` that changes dependency, workflow, scanner or container inputs | [Dependency audit](.github/workflows/security.yml). A pull request into `main` also scans the image for these changes. |
+| Pull request into `main` or push to `main` | [Static analysis](.github/workflows/codeql.yml) |
+| Published release | Dependency audit, image scan and software bill of materials |
 
 | Check | What it covers | What fails it |
 | --- | --- | --- |
@@ -44,7 +49,7 @@ run against a known finding: package versions with published vulnerabilities, or
 token. If the listing is incomplete, or the known finding is not reported, the check fails instead
 of passing.
 
-Each run also builds a software bill of materials (SBOM) of the container image, in SPDX 2.3 and
+Each image scan builds a software bill of materials (SBOM) of the container image, in SPDX 2.3 and
 CycloneDX 1.6 JSON, and keeps it with the run for 90 days as the `sbom` artifact once it has passed
 the comparison above. When a release is published on GitHub, that SBOM is attached to the release
 as `pathology-lims-<tag>.spdx.json` and `pathology-lims-<tag>.cdx.json`.
@@ -79,7 +84,7 @@ version and its checksum.
   `.inc`, whatever their language, and the GitHub token rules pass over one third-party README.
 - GitHub starts no workflow for a push whose commit message asks it to skip them (`[skip ci]` and
   its variants), nor for a push of more than three tags at once. Such commits are scanned for
-  secrets when a pull request, a later push or the weekly run reaches them; a secret pushed that
+  secrets when a later scan reaches them; a secret pushed that
   way and removed before then is not reported.
 - The SBOM describes the image built by the check. An image built elsewhere or later can contain
   newer operating-system packages, because the base image tag is updated for security fixes.
