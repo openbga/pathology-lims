@@ -50,22 +50,51 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 2
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Identify workflow-only PRs
+        id: workflow
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          # Only CI files and their supporting docs may take this path.
+          if git diff --quiet --no-renames HEAD^1 HEAD -- . \
+            ':(exclude).github/workflows/**' ':(exclude).github/PULL_REQUEST_TEMPLATE.md' \
+            ':(exclude).agents/skills/**' ':(exclude)AGENTS.md' ':(exclude)CONTRIBUTING.md' \
+            ':(exclude)docs/operations.md' ':(exclude)tools/ci/pr_checks.py' \
+            ':(exclude)tests/test_ci_scope.py' ':(exclude)tests/test_release_workflow.py'; then
+            git diff --check HEAD^1 HEAD
+            ruby -ryaml -e 'ARGV.each { |file| YAML.parse_file(file) }' .github/workflows/*.yml
+            echo "only=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.workflow.outputs.only != 'true'
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.7"
-      - run: uv sync --locked
-      - run: uv run ruff check . && uv run ruff format --check .
-      - run: uv run python manage.py check
-      - run: uv run python manage.py makemigrations --check --dry-run
-      - run: uv run python manage.py changelog --check
-      - run: uv run python manage.py collectstatic --noinput
-      - run: python3 tools/website/build.py
+      - if: steps.workflow.outputs.only != 'true'
+        run: uv sync --locked
+      - if: steps.workflow.outputs.only != 'true'
+        run: uv run ruff check . && uv run ruff format --check .
+      - if: steps.workflow.outputs.only != 'true'
+        run: uv run python manage.py check
+      - if: steps.workflow.outputs.only != 'true'
+        run: uv run python manage.py makemigrations --check --dry-run
+      - if: steps.workflow.outputs.only != 'true'
+        run: uv run python manage.py changelog --check
+      - if: steps.workflow.outputs.only != 'true'
+        run: uv run python manage.py collectstatic --noinput
+      - if: steps.workflow.outputs.only != 'true'
+        run: python3 tools/website/build.py
       - name: Run focused tests and select full verification
         id: scope
         env:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           DRAFT: ${{ github.event.pull_request.draft }}
-        run: uv run python tools/ci/pr_checks.py
+          WORKFLOW_ONLY: ${{ steps.workflow.outputs.only }}
+        run: |
+          if [[ "$WORKFLOW_ONLY" == true ]]; then
+            echo "full=false" >> "$GITHUB_OUTPUT"
+          else
+            uv run python tools/ci/pr_checks.py
+          fi
       - name: Require an explicit selection
         env:
           FULL: ${{ steps.scope.outputs.full }}

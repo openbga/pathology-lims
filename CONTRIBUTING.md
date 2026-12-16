@@ -108,6 +108,9 @@ On Linux, add `--with-deps` to the browser installation command.
 
 ### GitHub checks
 
+For CI-only edits, the quick job checks workflow YAML and the diff without installing
+the application or running its tests. Release candidates still receive full verification.
+
 Each pull request gets a `quick` job with Ruff, Django checks, release note validation, a site
 build and focused tests. Keep unfinished work in draft. Marking a draft ready rechecks the
 merge result. [Test selection](tools/ci/pr_checks.py) sends changes to shared logic, migrations,
