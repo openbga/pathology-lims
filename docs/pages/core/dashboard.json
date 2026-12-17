@@ -51,7 +51,7 @@
     "Each staff role has its own page. You can open only the pages of roles you hold, and an administrator can open every role's page. The page shows only records you may open.",
     "A figure and the list it opens show the same count.",
     "Review figures use receipt time. The further-work figures use when the oldest open order was placed.",
-    "The dashboard flags delayed cases, long times in fixative and late written authorizations only when the laboratory sets each limit. A renewal needs a certificate with a date.",
+    "Delayed cases, long times in fixative, late written authorizations and the Overdue and Due today counts appear only once the laboratory sets each up. A renewal needs a dated certificate.",
     "The page shows counts, case numbers and times only, never patient details. Client portal accounts do not see this page."
   ],
   "sections": [
@@ -87,7 +87,8 @@
         "Ages are written as under 1 hour, then hours while under a day, then calendar days in the laboratory's time zone.",
         "When every figure in a section is zero, the section says No work is waiting right now (Work) or Nothing is at risk right now (At risk). Performance has no such message.",
         "If a section cannot be worked out, it shows Not calculated with a message that the other sections are shown and you can reload to try again. The other sections are not affected.",
-        "A role with no figures sees Work with a message that the page counts no work for the role yet. Announcements and the lists in the menu are still available."
+        "A role with no figures sees Work with a message that the page counts no work for the role yet. Announcements and the lists in the menu are still available.",
+        "Due dates count the laboratory's working days (Turnaround targets): a case is due on its target's last working day after the day of receipt or collection. Overdue means the due date has passed; Due today means it is today's laboratory date. Until the working days are set and a target is active, no figure shows Overdue or Due today."
       ]
     },
     {
@@ -95,7 +96,7 @@
       "items": [
         {
           "label": "Work in progress by stage",
-          "description": "Laboratory supervisors. A table of open cases, meaning every status before sign-out, with a row for each open status. Columns: Stage (the status, which opens the case list with that status), Cases, Ahead of the default priority (shown only when a default priority is set) and Oldest received (how long ago the oldest case in that status was received, or a dash). A status with no cases stays in the table at zero. The Ahead number is a link that opens the case list for that status with Priority order set to Ahead of the default priority. The count is the cases in the table's rows; the list a row opens shows the same count for that status. Further work counts each unsigned case with open orders once, with the wait from receipt."
+          "description": "Laboratory supervisors. A table of open cases, meaning every status before sign-out, with a row for each open status. Columns: Stage (the status, which opens the case list with that status), Cases, Ahead of the default priority (shown only when a default priority is set) and Oldest received (how long ago the oldest case in that status was received, or a dash). A status with no cases stays in the table at zero. The Ahead number is a link that opens the case list for that status with Priority order set to Ahead of the default priority. The count is the cases in the table's rows; the list a row opens shows the same count for that status. Further work counts each unsigned case with open orders once, with the wait from receipt. Once the laboratory has set its working days and at least one turnaround target is active, a further column, Overdue / Due today, counts for each status the cases past their due date and those due today; each of the two counts opens the Cases list with that status and that Due filter."
         },
         {
           "label": "Delayed cases",
@@ -103,11 +104,11 @@
         },
         {
           "label": "My cases ready for review",
-          "description": "Pathologists. Counts cases assigned to you with the status Ready for review. The oldest is by when the case was received, because no time a case became ready is stored. Shows how many are ahead of the default priority. Opens your Worklist with Stage set to Ready for review."
+          "description": "Pathologists. Counts cases assigned to you with the status Ready for review. The oldest is by when the case was received, because no time a case became ready is stored. Shows how many are ahead of the default priority. Opens your Worklist with Stage set to Ready for review. Once the laboratory has set its working days and at least one turnaround target is active, a line under the figure counts how many of these cases are overdue and how many are due today; each opens the worklist with that Due filter."
         },
         {
           "label": "My cases in histology",
-          "description": "Pathologists. Counts cases assigned to you that are not ready for review yet (Accessioned, At grossing or In histology). The oldest is by when the case was received. Shows how many are ahead of the default priority. Opens your Worklist with Stage set to Still in histology."
+          "description": "Pathologists. Counts cases assigned to you that are not ready for review yet (Accessioned, At grossing or In histology). The oldest is by when the case was received. Shows how many are ahead of the default priority. Opens your Worklist with Stage set to Still in histology. Once the laboratory has set its working days and at least one turnaround target is active, a line under the figure counts how many of these cases are overdue and how many are due today; each opens the worklist with that Due filter."
         },
         {
           "label": "My cases waiting for further work",
@@ -254,7 +255,7 @@
         },
         {
           "label": "Work in progress by stage",
-          "description": "The definition explains which cases are delayed. When the laboratory has set a case delay limit, compare it with the number of calendar days from receipt to today in the laboratory's time zone. A case exactly at the limit is still within it."
+          "description": "The definition explains which cases are delayed. When the laboratory has set a case delay limit, compare it with the number of calendar days from receipt to today in the laboratory's time zone. A case exactly at the limit is still within it. Once the laboratory has set its working days and at least one turnaround target is active, a further column, Overdue / Due today, counts for each status the cases past their due date and those due today; each of the two counts opens the Cases list with that status and that Due filter."
         }
       ]
     },
@@ -340,6 +341,7 @@
     "reports/delivery_queue.py",
     "reports/delivery_selectors.py",
     "further_work/dashboard.py",
-    "further_work/queues.py"
+    "further_work/queues.py",
+    "cases/turnaround.py"
   ]
 }

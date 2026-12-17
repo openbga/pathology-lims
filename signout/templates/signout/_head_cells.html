@@ -3,6 +3,7 @@ The column headers of signout/_row_cells.html, in its order. Included without `o
 headers read the page's `sort` and request (their links keep the chosen filters). Reads: viewer.
 {% endcomment %}{% load ui %}{% sort_header label="Status" asc="status" desc="-status" col="status" %}
 {% sort_header label="Priority" asc="priority" desc="-priority" col="priority" %}
+<th scope="col" data-vr-col="due" data-vr-col-label="Due">Due</th>
 {% sort_header label="Received" asc="received" desc="-received" col="received" %}
 <th scope="col" data-vr-col="days" data-vr-col-label="Days since receipt">Days since receipt</th>
 <th scope="col" data-vr-col="patient" data-vr-col-label="Patient">Patient</th>

@@ -22,10 +22,11 @@
       ]
     },
     {
-      "title": "Find cases by stage",
+      "title": "Find cases by stage or due date",
       "steps": [
         "Set [[Stage]] to Ready for review or Further work and select [[Apply]].",
-        "Select the [[Further work]] tab to see your own waiting cases, including eligible orders after sign-out."
+        "Select the [[Further work]] tab to see your own waiting cases, including eligible orders after sign-out.",
+        "To see what is overdue, open [[More filters]], set [[Due]] to Overdue or Due today, and select [[Apply]]."
       ]
     },
     {
@@ -104,6 +105,10 @@
         {
           "label": "Priority order",
           "description": "Under More filters. Any priority order (the default) or Ahead of the default priority, which keeps only cases whose priority is listed before the laboratory's default priority. The dashboard's ahead counts open this list with it set, and it combines with the other filters."
+        },
+        {
+          "label": "Due",
+          "description": "Under More filters. Overdue keeps the cases whose due date has passed; Due today keeps those due on today's laboratory date (only a working day can be a due date). A case is due on the target's last working day after its start day (the laboratory date of receipt, or the collection date, as its turnaround target says); the start day does not count, and only the laboratory's working days that are not holidays do. A case whose case type and priority have no active target has no due date. Any due date (the default) removes the filter. The Pathologist's dashboard opens the worklist this way."
         }
       ]
     },
@@ -142,6 +147,10 @@
         {
           "label": "Priority",
           "description": "The current case priority. The default sort puts Ready for review first, then Further work, then Still in histology. Each group is sorted by priority and then oldest receipt."
+        },
+        {
+          "label": "Due",
+          "description": "The case's due date with Overdue and the days since it, Due today, or Due in and the days left (calendar days); a dash when its case type and priority have no active turnaround target, or the laboratory has not set its working days. Worked out from the targets and holidays as they stand now. Not sortable."
         },
         {
           "label": "Received",
@@ -214,6 +223,8 @@
     "reports/amendments.py",
     "core/templatetags/navigation.py",
     "further_work/queue_views.py",
-    "further_work/status.py"
+    "further_work/status.py",
+    "cases/turnaround.py",
+    "cases/templates/cases/_due_cell.html"
   ]
 }

@@ -13,7 +13,12 @@ catalog.services moves the mark and refuses to clear or retire it.
 """
 
 from django.conf import settings
-from django.core.validators import MaxLengthValidator, MaxValueValidator, RegexValidator
+from django.core.validators import (
+    MaxLengthValidator,
+    MaxValueValidator,
+    MinValueValidator,
+    RegexValidator,
+)
 from django.db import models
 from django.db.models import Q
 from django.db.models.functions import Lower
@@ -533,3 +538,125 @@ class MarkerPanelMember(models.Model):
             ),
             models.CheckConstraint(condition=Q(position__gte=1), name="markerpanel_position"),
         ]
+
+
+# --- Turnaround: the laboratory's working days and its targets ----------------------------------
+
+WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+HOLIDAYS_MAX = 400
+TARGET_DAYS_MAX = 90
+
+
+class WorkingCalendar(models.Model):
+    """The laboratory's working days: which days of the week it works, and its holidays. One row,
+    or none until a supervisor first saves it (no working week ships: weekends differ by country).
+    Turnaround targets count working days on it (cases.turnaround). Holidays are a list of
+    {"date": "YYYY-MM-DD", "name": ...} in date order, one per date. Changed through
+    catalog.turnaround, which audits each change with its reason; never deleted (migration
+    0007)."""
+
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    monday = models.BooleanField("Monday", default=False)
+    tuesday = models.BooleanField("Tuesday", default=False)
+    wednesday = models.BooleanField("Wednesday", default=False)
+    thursday = models.BooleanField("Thursday", default=False)
+    friday = models.BooleanField("Friday", default=False)
+    saturday = models.BooleanField("Saturday", default=False)
+    sunday = models.BooleanField("Sunday", default=False)
+    holidays = models.JSONField(default=list, blank=True)
+    revision = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(id=1), name="workingcalendar_one_row"),
+            models.CheckConstraint(
+                condition=Q(monday=True)
+                | Q(tuesday=True)
+                | Q(wednesday=True)
+                | Q(thursday=True)
+                | Q(friday=True)
+                | Q(saturday=True)
+                | Q(sunday=True),
+                name="workingcalendar_a_working_day",
+                violation_error_message="Choose at least one working day of the week.",
+            ),
+        ]
+
+    def __str__(self):
+        return "Working days"
+
+    @property
+    def name(self):
+        return str(self)
+
+    def weekdays(self):
+        """The working days of the week as date.weekday() numbers (Monday 0)."""
+        return frozenset(i for i, day in enumerate(WEEKDAYS) if getattr(self, day))
+
+    def weekdays_names(self):
+        """The working days of the week by name (WEEKDAYS), Monday first."""
+        return [day for day in WEEKDAYS if getattr(self, day)]
+
+
+class StartsFrom(models.TextChoices):
+    """The day a turnaround target counts its working days from."""
+
+    RECEIVED = "received", "Receipt"
+    COLLECTED = "collected", "Collection"
+
+
+class TurnaroundTarget(models.Model):
+    """How many working days the laboratory allows a case of one case type and priority, counted
+    from the day of receipt or of collection: the case is due on the last of those working days
+    (cases.turnaround). One active target for each case type and priority; the case type and
+    priority never change once saved, and a target is retired, never deleted (migration 0007).
+    No target ships: the laboratory sets its own."""
+
+    case_type = models.ForeignKey(
+        CaseType, on_delete=models.PROTECT, related_name="+", verbose_name="case type"
+    )
+    priority = models.ForeignKey(Priority, on_delete=models.PROTECT, related_name="+")
+    working_days = models.PositiveSmallIntegerField(
+        "Working days",
+        validators=[MinValueValidator(1), MaxValueValidator(TARGET_DAYS_MAX)],
+        help_text=f"From 1 to {TARGET_DAYS_MAX}. The case is due on this working day after the "
+        "start day; the start day itself does not count.",
+    )
+    starts_from = models.CharField(
+        "Counted from",
+        max_length=10,
+        choices=StartsFrom.choices,
+        default=StartsFrom.RECEIVED,
+        help_text="The day of receipt or the collection date on the requisition.",
+    )
+    is_active = models.BooleanField("Active", default=True)
+    revision = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        ordering = ["case_type__name", "priority__position", "pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["case_type", "priority"],
+                condition=Q(is_active=True),
+                name="turnaroundtarget_one_active",
+                violation_error_message="Another active target already covers this case type "
+                "and priority. Change that target instead.",
+            ),
+            models.CheckConstraint(
+                condition=Q(working_days__gte=1) & Q(working_days__lte=TARGET_DAYS_MAX),
+                name="turnaroundtarget_working_days",
+                violation_error_message=f"Give from 1 to {TARGET_DAYS_MAX} working days.",
+            ),
+            models.CheckConstraint(
+                condition=Q(starts_from__in=StartsFrom.values),
+                name="turnaroundtarget_starts_from",
+                violation_error_message="Choose receipt or collection.",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.case_type.name}, {self.priority.name}"
+
+    @property
+    def name(self):
+        return str(self)

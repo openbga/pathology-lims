@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import turnaround_views, views
 
 app_name = "catalog"
 urlpatterns = []
@@ -37,5 +37,15 @@ urlpatterns += [
     ),
     path(
         "marker-panels/<int:pk>/history/", views.marker_panel_history, name="marker-panel-history"
+    ),
+    path("turnaround/", turnaround_views.turnaround, name="turnaround"),
+    path("turnaround/working-days/", turnaround_views.working_days_edit, name="working-days-edit"),
+    path(
+        "turnaround/targets/new/", turnaround_views.target_create, name="turnaround-target-create"
+    ),
+    path(
+        "turnaround/targets/<int:pk>/edit/",
+        turnaround_views.target_edit,
+        name="turnaround-target-edit",
     ),
 ]

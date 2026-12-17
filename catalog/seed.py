@@ -10,6 +10,12 @@ own edits refuse, or that the seed's account may no longer add (its role taken a
 deactivated), is left out and counted. Nothing is changed once it exists: the extra records are
 added only when their code is free, a record is retired only by the seed that added it, and a
 seeded record takes a list's mark (H&E as the default stain) only while no record has it.
+
+Turnaround: a Monday-to-Friday working week with two holidays and working-day targets for the
+case types and priorities the demonstration's cases use, all demonstration values (the software
+ships none), so the case lists, the worklist and the dashboards show due dates, Overdue and Due
+today. Set only while the laboratory has no working calendar, and a target only while no target
+covers its case type and priority.
 """
 
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -29,6 +35,8 @@ from .models import (
     Procedure,
     Stain,
     StainKind,
+    TurnaroundTarget,
+    WorkingCalendar,
 )
 from .selectors import current_revision
 from .services import (
@@ -46,6 +54,7 @@ from .services import (
     update_stain,
 )
 from .starter import load_starter
+from .turnaround import create_target, save_calendar
 
 # The staff account the seed acts as: the role that keeps the reference lists.
 SEED_ACTOR = "demo_supervisor"
@@ -207,6 +216,71 @@ def seed_setup(ctx):
     if left_out:
         _say(ctx, f"Reference lists: left out {left_out} records the laboratory's lists refuse.")
     ctx.created["catalog"] = added
+    _seed_turnaround(ctx, actor)
+
+
+# Demonstration values: the working week, holidays and targets of the synthetic laboratory.
+TURNAROUND_REASON = "Demonstration values, invented for the synthetic laboratory"
+DEMO_WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday")
+# (month, day, name), each in the seed's year and the next.
+DEMO_HOLIDAYS = ((1, 1, "New Year's Day"), (12, 31, "Laboratory closure (demonstration)"))
+# (case type code, priority code, working days, counted from)
+DEMO_TARGETS = (
+    ("SURG", "ROUTINE", 2, "received"),
+    ("SURG", "RUSH", 1, "received"),
+    ("SURG", "STAT", 1, "received"),
+    ("SURG", "ASAP", 1, "received"),
+    ("DERM", "ROUTINE", 2, "received"),
+    ("DERM", "STAT", 1, "received"),
+    ("NONGYN", "ROUTINE", 2, "received"),
+    ("NONGYN", "STAT", 1, "received"),
+    ("GYN", "ROUTINE", 5, "collected"),
+    ("CONSULT", "ROUTINE", 5, "received"),
+    ("CONSULT", "RUSH", 3, "received"),
+)
+
+
+def _seed_turnaround(ctx, actor):
+    """The demonstration's working days and targets, left out where the laboratory has its own."""
+    from django.utils import timezone
+
+    left_out = 0
+    if not WorkingCalendar.objects.exists():
+        year = timezone.localdate().year
+        try:
+            save_calendar(
+                actor=actor,
+                expected_revision=0,
+                reason=TURNAROUND_REASON,
+                weekdays=list(DEMO_WEEKDAYS),
+                holidays=[
+                    (f"{each}-{month:02d}-{day:02d}", name)
+                    for each in (year, year + 1)
+                    for month, day, name in DEMO_HOLIDAYS
+                ],
+            )
+        except ValidationError, PermissionDenied:
+            left_out += 1
+    for type_code, priority_code, days, starts_from in DEMO_TARGETS:
+        case_type = CaseType.objects.filter(code=type_code, is_active=True).first()
+        priority = Priority.objects.filter(code=priority_code, is_active=True).first()
+        if case_type is None or priority is None:
+            continue
+        if TurnaroundTarget.objects.filter(case_type=case_type, priority=priority).exists():
+            continue
+        try:
+            create_target(
+                actor=actor,
+                case_type=case_type,
+                priority=priority,
+                working_days=days,
+                starts_from=starts_from,
+                reason=TURNAROUND_REASON,
+            )
+        except ValidationError, PermissionDenied:
+            left_out += 1
+    if left_out:
+        _say(ctx, f"Turnaround: left out {left_out} settings the laboratory's own refuse.")
 
 
 def seed_records(ctx):

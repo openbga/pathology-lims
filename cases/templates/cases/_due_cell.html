@@ -1,0 +1,5 @@
+{% comment %}
+A list row's due date (cases.turnaround.with_due): the date and whether it is overdue, due today or
+due later, or a dash for a closed case or one without an active turnaround target. Parameters:
+due (a cases.turnaround.Due or None).
+{% endcomment %}{% load ui %}<td class="vr-nowrap">{% if due %}<time datetime="{{ due.on|date:'Y-m-d' }}">{{ due.on|date:"Y-m-d" }}</time> {% status label=due.label tone=due.tone plain=True %}{% else %}—{% endif %}</td>

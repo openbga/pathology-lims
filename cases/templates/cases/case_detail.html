@@ -43,6 +43,7 @@
       {% fact label="Received" %}<time datetime="{{ case.received_at|date:'c' }}">{{ case.received_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
       {% fact label="Received by" value=case.received_by %}{% fact label="Arrived by" value=case.received_via %}
       {% fact label="Accessioned by" value=case.created_by %}{% fact label="Accessioned" value=case.created_at %}
+      {% if due %}{% fact label="Due" %}<time datetime="{{ due.on|date:'Y-m-d' }}">{{ due.on|date:"Y-m-d" }}</time> {% status label=due.label tone=due.tone plain=True %}<br><small class="vr-muted">Turnaround target: {{ due.target.text }}</small>{% endfact %}{% endif %}
     </dl>
   {% endpanel %}{% endfill %}
   {% panel title="Clinical information" %}

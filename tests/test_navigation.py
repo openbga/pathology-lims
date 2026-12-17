@@ -275,6 +275,7 @@ COMMON_MENU = {
     "lab-profile",
     "reference-data",
     "referral-laboratories",
+    "turnaround",
     "code-systems",
 }
 # The roles that keep clinicians also see the identifier schemes they choose from.

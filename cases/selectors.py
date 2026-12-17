@@ -100,6 +100,10 @@ ROW_COLUMNS = {
     "client_pk": F("client_id"),
     "priority_name": F("priority__name"),
     "received": F("received_at"),
+    # What the case's due date is worked out from (cases.turnaround).
+    "due_type_id": F("case_type_id"),
+    "due_priority_id": F("priority_id"),
+    "due_collected_on": F("collected_on"),
     "reference": F("submitter_reference"),
 }
 
@@ -124,13 +128,17 @@ def list_rows(user):
 
 
 def present_rows(rows):
+    """A page of Cases list rows as the template shows them: the age range, the status word and
+    an open case's due date (cases.turnaround)."""
+    from .turnaround import with_due
+
     presented = []
     for row in rows:
         shown = {key: value for key, value in row.items() if key not in AGE_COLUMNS}
         shown["age"] = age_range(row["age_range_upper_years"], row["age_estimated"])
         shown["status_label"] = label_of(row["status"])
         presented.append(shown)
-    return presented
+    return with_due(presented)
 
 
 @dataclass(frozen=True)
@@ -169,6 +177,9 @@ class CaseFacts:
     created_by: str
     revision: int
     cancelled_at: object = None
+    # What its due date is worked out from (cases.turnaround).
+    case_type_pk: int | None = None
+    priority_pk: int | None = None
 
 
 def _person(first, last, username):
@@ -219,6 +230,8 @@ def case_facts(user, case_id, records=False):
             "created_by__username",
             "revision",
             "cancelled_at",
+            "case_type_id",
+            "priority_id",
             uses_cytology=coverage.workflow(),
         )
         .first()
@@ -273,6 +286,8 @@ def case_facts(user, case_id, records=False):
         ),
         revision=row["revision"],
         cancelled_at=row["cancelled_at"],
+        case_type_pk=row["case_type_id"],
+        priority_pk=row["priority_id"],
     )
 
 

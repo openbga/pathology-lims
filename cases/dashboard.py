@@ -5,7 +5,9 @@ without an ordering clinician (docs/roadmap.md, "Laboratory supervisor's dashboa
 
 Each counts the open cases (cases.selectors.open_cases) through the case list's own filters
 (cases.views.LIST_FILTERS) with the parameters of the link it opens, so a figure and the list it
-opens count the same cases. Counts, case numbers and times only: no patient.
+opens count the same cases. Work in progress by stage adds an Overdue / Due today column
+(cases.turnaround) once the laboratory has set its working week and a target. Counts, case numbers
+and times only: no patient.
 """
 
 from django.db.models import Count, F, Min, Q
@@ -13,9 +15,10 @@ from django.urls import reverse
 
 from accounts.roles import require_role
 from catalog.selectors import ahead_of_default
-from core.dashboards import STAGES, WORK, Figure, figure_url, register
+from core.dashboards import DUE_STATES, STAGES, WORK, Figure, figure_url, register
 
 from .days import day_start, delay_cutoff, laboratory_date
+from .turnaround import figure_due
 
 OPEN_CASES = {"status": "open"}
 WITHOUT_FILES = {**OPEN_CASES, "files": "none"}
@@ -80,6 +83,11 @@ def _by_stage(reading):
         "oldest": Min("received_at"),
         "demonstration": Count("pk", filter=Q(is_demonstration=True)),
     }
+    # Overdue and due today, once the laboratory has set its working week and a target.
+    due = {state: figure_due(reading, state) for state, _ in DUE_STATES}
+    due = due if all(condition is not None for condition in due.values()) else {}
+    for state, condition in due.items():
+        totals[state] = Count("pk", filter=condition)
     if days:
         before = delay_cutoff(laboratory_date(reading.now), days)
         late = _late(before)
@@ -104,6 +112,16 @@ def _by_stage(reading):
             "demonstration": counts.get("demonstration", 0),
             "url": figure_url(figure, {"status": stage.code}),
             "ahead_url": figure_url(figure, {"status": stage.code, "ahead": "yes"}),
+            "due": [
+                {
+                    "state": state,
+                    "label": label,
+                    "count": counts.get(state, 0),
+                    "url": figure_url(figure, {"status": stage.code, "due": state}),
+                }
+                for state, label in DUE_STATES
+                if state in due
+            ],
         }
         if days:
             params = {"received_before": before.isoformat(), "days": days}
@@ -115,7 +133,7 @@ def _by_stage(reading):
                 delayed_url=reverse("cases-delayed", args=[stage.code], query=params),
             )
         table.append(row)
-    return {"count": sum(row["count"] for row in table), "rows": table}
+    return {"count": sum(row["count"] for row in table), "rows": table, "due_columns": bool(due)}
 
 
 FIGURES = {
@@ -131,7 +149,9 @@ FIGURES = {
         "many are ahead of the default priority, and the oldest by when the case was received. "
         "Each status opens the case list with that status. Delayed cases are the subset "
         "received more calendar days ago than the case delay limit, including cases on hold. "
-        "The column appears only when an administrator sets that limit.",
+        "The column appears only when an administrator sets that limit. Once the laboratory has "
+        "set its working week and a turnaround target, it also counts the cases past their due "
+        "date and those due today, each opening the case list with that status and due state.",
         setting=_case_delay,
         rows=None,
         values=_by_stage,
