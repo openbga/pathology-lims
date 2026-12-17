@@ -27,6 +27,8 @@ from django.db import IntegrityError, connection, transaction
 from django.utils import timezone
 
 from accounts.acting import hold_actor
+from accounts.roles import SIGN_OUT_CAPABILITY, has_capability
+from cases.models import Case
 from cases.services import CANCELLED, closed_stage, lock_case_parts
 from cases.status import CANCELLED as CANCELLED_STAGE
 from core.audit import record_event
@@ -57,6 +59,8 @@ NO_CONCEPT = "Choose an active concept of an active code system."
 SITE_TWICE = "This part's site already has this code."
 DIAGNOSIS_TWICE = "This diagnosis already has this code."
 NO_VALUE = "This code is not one of this case's codes."
+PART_REJECTED = "This part was rejected: it takes no new work, and its site is not coded."
+NEEDS_SIGN_OUT = "Coding a diagnosis of this cytology case requires Can sign out cases."
 ALREADY_REMOVED = "This code was removed already. Nothing was changed."
 REASON_REQUIRED = "A reason is required."
 REASON_TOO_LONG = f"Keep the reason to {REASON_MAX} characters."
@@ -128,6 +132,11 @@ def _check_case_pathologist(current, case_id):
     acting pathologist's."""
     if not is_pathologist(hold_group_names(current.pk, mode="key share")):
         raise PermissionDenied(NOT_PATHOLOGIST)
+    # A case on the cytology route is diagnosed only with Can sign out cases
+    # (signout.permissions.may_diagnose): coding its diagnosis asks the same.
+    if Case.objects.filter(pk=case_id, cytology_workflow__isnull=False).exists():
+        if not has_capability(current, SIGN_OUT_CAPABILITY):
+            raise PermissionDenied(NEEDS_SIGN_OUT)
     assignment = (
         Assignment.objects.filter(case_id=case_id, replaced_by__isnull=True)
         .select_related("pathologist")
@@ -197,10 +206,15 @@ def add_site_code(*, actor, case_id, part_id, concept_id):
     concept_id = _pk(concept_id, "concept")
     current = _held(actor, require_site_coder)
     case = _lock_case(current, case_id, [part_id])
+    from cases.models import Part
+
+    # A rejected part is excluded from new work (requisitions.RejectedPart); its rejection is
+    # recorded under the case lock.
+    if Part.objects.filter(pk=part_id, rejection__isnull=False).exists():
+        raise ValidationError({"part": PART_REJECTED})
     concept = _concept(concept_id)
     if CodedValue.objects.filter(part_id=part_id, concept=concept, removed_at=None).exists():
         raise ValidationError({"concept": SITE_TWICE})
-    from cases.models import Part
 
     letter = Part.objects.filter(pk=part_id).values_list("designator", flat=True).first()
     return _create(current, case.pk, concept, SITE_TWICE, f"part {letter}", part_id=part_id)

@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 from django.db.models import Exists, OuterRef, Q
 
+from cases.models import Part
 from cases.selectors import open_cases, part_rows
 from signout.models import Assignment, Diagnosis, DiagnosisPart
 from signout.selectors import case_drafts, require_draft_reader
@@ -97,11 +98,22 @@ def _rows(queryset):
     return rows
 
 
+def _rejected(parts):
+    """The ids of `parts` (PartRow) that were rejected (requisitions.RejectedPart): excluded from
+    new work, so their site takes no new code."""
+    return set(
+        Part.objects.filter(
+            pk__in=[part.pk for part in parts], rejection__isnull=False
+        ).values_list("pk", flat=True)
+    )
+
+
 def case_coding(user, case_id, read_drafts):
     """Case `case_id`'s parts and, for those who read drafts (`read_drafts`), its drafts in force,
     each with its codes in force; and the history of the codes the reader may see, oldest
     first."""
     parts = part_rows(user, case_id)
+    rejected = _rejected(parts)
     drafts = case_drafts(user, case_id) if read_drafts else None
     values = CodedValue.objects.filter(case_id=case_id)
     if not read_drafts:
@@ -131,7 +143,11 @@ def case_coding(user, case_id, read_drafts):
     history.sort(key=lambda entry: entry["at"])
     return {
         "parts": [
-            {"part": part, "codes": [row for row in in_force if row.part_pk == part.pk]}
+            {
+                "part": part,
+                "rejected": part.pk in rejected,
+                "codes": [row for row in in_force if row.part_pk == part.pk],
+            }
             for part in parts
         ],
         "drafts": None
@@ -151,7 +167,8 @@ def coded_target(user, case_id, *, part_id=None, diagnosis_id=None):
     """The part (a PartRow) or the draft in force (a DraftRow, for draft readers) of case
     `case_id` that a code would be chosen for, or None."""
     if part_id is not None:
-        return next((part for part in part_rows(user, case_id) if part.pk == part_id), None)
+        part = next((part for part in part_rows(user, case_id) if part.pk == part_id), None)
+        return None if part is None or _rejected([part]) else part
     return next((draft for draft in case_drafts(user, case_id) if draft.pk == diagnosis_id), None)
 
 
@@ -196,7 +213,9 @@ def present_uncoded(rows):
     letters = {}
     for link in (
         DiagnosisPart.objects.filter(
-            diagnosis_id__in=[row["pk"] for row in rows], released_at__isnull=True
+            diagnosis_id__in=[row["pk"] for row in rows],
+            released_at__isnull=True,
+            part__rejection__isnull=True,  # as signout.selectors shows a draft's parts
         )
         .order_by("part__sequence")
         .values("diagnosis_id", "part__designator")

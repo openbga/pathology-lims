@@ -340,8 +340,7 @@ The text staff wrote stays the record; a code sits beside it.
 
 Each code keeps the code system's name and canonical address, the version loaded, the code and the
 display text as they were when it was chosen, so a later load does not change it. Other staff see
-the site codes only. Codes change while the case is open; once it is signed out they stay as they
-were. **Uncoded diagnoses** (under Records, for those who read drafts) lists the drafts of open
+the site codes only. Codes change while the case is open; once it is signed out they stay as they were, describing the diagnosis as first signed: an amended report does not change them. A rejected part's site takes no new code. **Uncoded diagnoses** (under Records, for those who read drafts) lists the drafts of open
 cases with no code yet. In the demonstration, the site of DEMO-REQ-003 is coded and its diagnosis
 is on that list.
 

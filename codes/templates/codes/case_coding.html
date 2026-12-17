@@ -11,14 +11,14 @@ can_code_sites, can_code_diagnoses.
 {% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'cases:detail' case.pk %}">Case</a>{% if read_drafts %}<a class="btn btn-outline-secondary" href="{% url 'signout:case' case.pk %}">Pathologist</a>{% endif %}{% endblock %}
 {% block content %}
 <p class="vr-muted">Codes from the code systems the laboratory has loaded, beside the text staff wrote, which stays the record. Each code keeps its code system, version and display text as they were when it was chosen.</p>
-{% if not open_case %}{% notice tone="neutral" label="Signed out" %}This case is signed out: its codes no longer change.{% endnotice %}{% endif %}
+{% if not open_case %}{% notice tone="neutral" label="Signed out" %}This case is signed out: its codes no longer change. They describe the diagnosis as it was first signed; an amended report does not change them.{% endnotice %}{% endif %}
 {% panel title="Part sites" %}
   {% for row in parts %}
   {% panel_section rule=forloop.counter0 %}
     <h3>{{ row.part.label }}</h3>
     <dl class="vr-facts">{% fact label="Site" value=row.part.site_text %}{% if row.part.laterality %}{% fact label="Laterality" value=row.part.laterality %}{% endif %}</dl>
     {% with what="part "|add:row.part.designator|add:" site" %}{% include "codes/_codes.html" with codes=row.codes case_pk=case.pk can_remove=can_code_sites empty="No code yet." what=what only %}{% endwith %}
-    {% if can_code_sites %}<p class="mb-0"><a class="btn btn-sm btn-outline-secondary" href="{% url 'coding:site-add' case.pk row.part.pk %}">Code the site<span class="visually-hidden"> of part {{ row.part.designator }}</span></a></p>{% endif %}
+    {% if row.rejected %}<p class="vr-muted mb-0">This part was rejected: its site takes no new code.</p>{% elif can_code_sites %}<p class="mb-0"><a class="btn btn-sm btn-outline-secondary" href="{% url 'coding:site-add' case.pk row.part.pk %}">Code the site<span class="visually-hidden"> of part {{ row.part.designator }}</span></a></p>{% endif %}
   {% endpanel_section %}
   {% endfor %}
 {% endpanel %}

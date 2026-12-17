@@ -33,7 +33,7 @@
     "A code keeps its code system, version and display text as they were when chosen. A later load of the code system does not change it.",
     "Only the case's pathologist codes its diagnosis. A code names the draft revision it was chosen for; a removed draft's codes are kept in history only.",
     "Pathologists, pathologists' assistants and supervisors see the diagnoses and their codes. Other staff see the site codes only.",
-    "Once the case is signed out, its codes no longer change. A cancelled case has no Coding page."
+    "Once the case is signed out, its codes stay as first signed; an amendment does not change them. A rejected part takes no new code, and a cancelled case has no Coding page."
   ],
   "sections": [
     {
@@ -53,7 +53,7 @@
         },
         {
           "label": "Signed out",
-          "description": "Shown once the case is signed out: its codes no longer change, and no Code or Remove button appears."
+          "description": "Shown once the case is signed out: its codes no longer change and describe the diagnosis as first signed; an amended report does not change them. No Code or Remove button appears."
         }
       ]
     },
@@ -70,7 +70,7 @@
         },
         {
           "label": "Code the site",
-          "description": "Opens the form that adds a code to the part's site. Shown to accessioning and client services staff, supervisors, administrators and pathologists while the case is open."
+          "description": "Opens the form that adds a code to the part's site. Shown to accessioning and client services staff, supervisors, administrators and pathologists while the case is open. Not offered for a rejected part, which says it takes no new code."
         },
         {
           "label": "Remove",

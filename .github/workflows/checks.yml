@@ -156,7 +156,6 @@ jobs:
             printf '%s\n' e2e/test_*.py | awk -v s=${{ matrix.shard }} -v n=${{ strategy.job-total }} 'NR % n == s % n'
           )
           test -f "${files[0]}"
-          test ${#files[@]} -gt 0
           uv run --group e2e pytest -c e2e/pytest.ini "${files[@]}"
 
   container-smoke:

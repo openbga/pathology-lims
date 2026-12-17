@@ -284,10 +284,6 @@ setting that starts off. Each call is checked as the person stands at that momen
 the page that shows the same record. Nothing is accessioned, grossed, diagnosed, signed out or
 released through an assistant, and assistant access adds no figure of its own.
 
-[Dashboards](#dashboards) follow each workflow. For example, the laboratory can count rejected
-slides today. Counting cases held for incomplete requisitions depends on
-[recording the hold](#requisition-deficiencies-and-acceptance).
-
 See the [product scope](product.md) for the boundaries of the first version and the
 [workflow guide](workflows.md) for steps staff and clients can try now. The project reviews
 [dependencies and open decisions](#how-work-is-taken-from-this-list) before starting each item.
