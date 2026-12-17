@@ -140,7 +140,7 @@ class TargetEditForm(GroupedForm, StyledForm, forms.Form):
     is_active = forms.BooleanField(
         label="Active",
         required=False,
-        help_text="Clear to retire the target: its cases then have no due date. It can be made "
+        help_text="Clear to retire the target: it then gives no due dates. It can be made "
         "active again while no other target covers the same case type and priority.",
     )
     reason = forms.CharField(

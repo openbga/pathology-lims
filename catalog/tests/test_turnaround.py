@@ -74,7 +74,10 @@ def test_a_change_needs_a_reason_the_current_revision_and_a_difference(keeper):
         holidays=[],
     )
     assert saved.revision == 2 and saved.saturday and saved.holidays == []
-    event = AuditEvent.objects.filter(object_type="catalog.workingcalendar").latest("pk")
+    # Audit event ids are random (uuid4): the change is the event that has a before.
+    event = (
+        AuditEvent.objects.filter(object_type="catalog.workingcalendar").exclude(before={}).get()
+    )
     assert event.reason == "Saturday mornings now worked"
     assert event.before["saturday"] is False and event.after["saturday"] is True
 

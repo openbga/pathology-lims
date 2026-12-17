@@ -272,7 +272,7 @@ def target_edit(request, pk):
             "submit_label": "Save changes",
             "form": form,
             "object": target,
-            "inactive_notice": "This target is retired: its cases have no due date.",
+            "inactive_notice": "This target is retired and gives no due dates.",
             "crumbs": _crumbs(target.name),
             "cancel_url": back,
         },

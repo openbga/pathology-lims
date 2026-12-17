@@ -24,7 +24,7 @@
     {
       "title": "Retire a target",
       "steps": [
-        "Clear [[Active]], write the [[Reason for change]] and select [[Save changes]]. Its cases then have no due date."
+        "Clear [[Active]], write the [[Reason for change]] and select [[Save changes]]. It then gives no due dates."
       ]
     }
   ],
@@ -59,7 +59,7 @@
         },
         {
           "label": "Active",
-          "description": "Edit only. Clear it to retire the target: it stays in the list and its history, and its cases have no due date. It can be ticked again only while no other active target covers the same case type and priority, and while its case type and priority are active."
+          "description": "Edit only. Clear it to retire the target: it stays in the list and its history and gives no due dates, so its cases have none until another target covers their case type and priority. It can be ticked again only while no other active target covers the same case type and priority, and while its case type and priority are active."
         },
         {
           "label": "Reason for change",
