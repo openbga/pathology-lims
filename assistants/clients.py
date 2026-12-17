@@ -208,6 +208,11 @@ def _registration(client_id, policy):
     return _resolved(client_id, registration.name, registration.redirect_uris, registration.pk)
 
 
+def registered(client_id, policy) -> bool:
+    """Whether a person registered this client by hand, so resolving it needs no network I/O."""
+    return _registration(client_id, policy) is not None
+
+
 def resolve(client_id, policy) -> Resolved:
     return _registration(client_id, policy) or _metadata(client_id, policy)
 

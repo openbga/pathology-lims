@@ -160,8 +160,12 @@ def _authorize(request):
         state = params.get("state", "")
         if len(state) > 2048 or any(not " " <= ch <= "~" for ch in state):
             return _refuse(request)
+    client_id = params.get("client_id", "")
     try:
-        client = clients.resolve(params.get("client_id", ""), policy)
+        # Fetch an assistant's metadata document only for a person who may connect.
+        if not base.eligible(request.user, policy) and not clients.registered(client_id, policy):
+            return _refuse(request, error="access_denied")
+        client = clients.resolve(client_id, policy)
     except ValidationError:
         return _refuse(request)
     if not clients.redirect_allowed(client, params.get("redirect_uri", "")):

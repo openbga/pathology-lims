@@ -1,5 +1,6 @@
 """Only synthetic browser-to-application approvals. Never follow an assistant redirect."""
 
+from unittest.mock import Mock
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
@@ -240,3 +241,21 @@ def test_an_account_without_a_listed_role_is_refused(client, person):
     Policy.objects.update(roles=["billing"])
     assert "code" in answer(decide(client, start(client)))
     assert Connection.objects.get().tools == ["whoami"]
+
+
+def test_no_metadata_document_is_fetched_for_an_account_that_may_not_connect(
+    client, person, monkeypatch
+):
+    from assistants import clients
+
+    Policy.objects.update(metadata_hosts=["reader.example"])
+    fetch = Mock(side_effect=AssertionError("fetched"))
+    monkeypatch.setattr(clients, "_metadata", fetch)
+    client.force_login(account("biller", "billing"))
+    response = start(client, client_id="https://reader.example/client.json")
+    assert response.status_code == 400 and "Location" not in response
+    fetch.assert_not_called()
+    refusal = Activity.objects.get(action=Activity.Action.REFUSAL)
+    assert refusal.outcome == Activity.Outcome.DENIED
+    # A client registered by hand needs no fetch, so its return address still learns the refusal.
+    assert answer(start(client)) == {"error": ["access_denied"]}

@@ -14,7 +14,7 @@
   ],
   "good_to_know": [
     "Switching access off ends every connection at once.",
-    "A person must hold a selected role directly. The Administrator role alone does not let an administrator connect.",
+    "A person must hold a selected role directly; the Administrator role alone does not stand in for another role.",
     "If someone else saved the settings while the form was open, nothing is saved and what you typed is kept.",
     "Saving without a change records nothing."
   ],

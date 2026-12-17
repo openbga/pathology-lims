@@ -14,7 +14,8 @@
   "good_to_know": [
     "Ending a connection is recorded in the assistant activity; your name and reason show on its row here.",
     "A person can connect again only by approving a new connection.",
-    "A row can show Due while the account can no longer use it, for example after a role was removed: every call checks the account as it stands."
+    "A row can show Due while the account can no longer use it, for example after a role was removed: every call checks the account as it stands.",
+    "After the account is deactivated or given a new password, its connection stays Due until the assistant next tries to use it, and then shows as ended."
   ],
   "sections": [
     {"title": "Columns and actions", "items": [
