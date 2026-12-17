@@ -266,19 +266,30 @@ def test_no_metadata_document_is_fetched_for_an_account_that_may_not_connect(
     assert answer(start(client)) == {"error": ["access_denied"]}
 
 
-@pytest.mark.parametrize("change", ["older tab", "tampered", "repeated field"])
-def test_a_post_not_from_the_current_page_does_not_spend_it(client, person, change):
+@pytest.mark.parametrize(
+    "change", ["older tab", "tampered", "repeated field", "query string", "expired"]
+)
+def test_a_post_not_from_the_current_page_does_not_spend_it(client, person, change, monkeypatch):
+    from assistants import consent
+
     older = start(client)
     newer = start(client)
     approval = older.context["form"]["approval"].value()
+    current = {"approval": newer.context["form"]["approval"].value(), "decision": "approve"}
+    url = reverse("assistants:authorize")
     if change == "older tab":
         stale = decide(client, older)
     elif change == "tampered":
         stale = decide(client, newer, approval=approval[:-2] + "xx")
+    elif change == "repeated field":
+        stale = client.post(url, current | {"decision": ["approve"] * 2}, secure=True)
+    elif change == "query string":
+        stale = client.post(url + "?state=other", current, secure=True)
     else:
-        url = reverse("assistants:authorize")
-        body = {"approval": newer.context["form"]["approval"].value(), "decision": ["approve"] * 2}
-        stale = client.post(url, body, secure=True)
+        # The current page's own signature, read as older than the page's life.
+        with monkeypatch.context() as patch:
+            patch.setattr(consent, "REVIEW_SECONDS", -1)
+            stale = decide(client, newer)
     assert stale.status_code == 400 and "Location" not in stale
     assert not Connection.objects.exists()
     # The person can still approve from the page they opened last.

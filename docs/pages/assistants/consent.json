@@ -14,7 +14,7 @@
   "good_to_know": [
     "Return to this computer means a program on your own computer receives the decision. Continue only if you just started it there.",
     "The assistant acts as you and as nobody else, and reads only your name, your roles and the laboratory's name.",
-    "The page lasts ten minutes. If it expired or the settings changed, start again from the assistant.",
+    "The page lasts ten minutes, and only the page you opened last in this browser works. After a decision, or if the page expired or the settings changed, start again from the assistant.",
     "End a connection any time under Assistant connections in your account menu."
   ],
   "sections": [
