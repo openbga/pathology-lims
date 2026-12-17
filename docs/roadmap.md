@@ -44,6 +44,7 @@ slides, assignments, drafts or attached files.
 | Stain and procedure catalog | Keep routine and special stains, immunohistochemistry, in situ hybridization and other procedures. Record whether each needs a control slide and add a staff note. Choose one default stain for new blocks. Changes to name, kind, required control and note create permanent numbered revisions with checksums. Slides and orders keep the revision they used. Retire entries while retaining them. |
 | [Code systems](workflows.md#code-systems) | Supervisors record each code system the laboratory loads under its own licence: its name, canonical address and licence note. They load its concepts from the laboratory's CSV file under a version. Each load keeps who made it, when, the file's name and SHA-256 and what it added, changed, retired or restored. A concept a later load leaves out is retired and kept. Every staff role can look up the concepts. The product ships no code system. |
 | [Coded part sites and diagnoses](workflows.md#code-part-sites-and-diagnoses) | Accessioning staff, supervisors and pathologists code a part's site, and the case's pathologist codes each diagnosis draft, with active concepts of the loaded code systems. The text stays the record. Each code keeps the code system, version, code and display text as chosen, and a diagnosis code names the draft revision. Removing a code takes a reason and keeps it. Codes stop changing at sign-out. Uncoded diagnoses lists the drafts of open cases with no code. |
+| [Turnaround targets and due dates](workflows.md#turnaround-targets-and-due-dates) | Supervisors set the laboratory's working days and holidays, and a target in working days for each case type and priority, counted from receipt or collection. Open cases show their due date on the case page and in the case list, worklist and unassigned list, with a Due filter for overdue cases and those due today. The Pathologist's and Laboratory supervisor's dashboards count them. No working week or target ships. |
 | Laboratory profile | An administrator keeps the laboratory's name, address, contacts, logo, certificates, director, security and privacy contacts, and retention statement. |
 | Accounts and sign-in | Administrators create staff and portal accounts. Require an authenticator with recovery codes if needed. The system enforces password and failed sign-in limits, warns before session limits, and lists sessions and sign-in history. Administrators can mark a password as compromised and deactivate an account, keeping a record of its access at deactivation. |
 | Roles and capabilities | The server checks eight staff roles: Administrator, Laboratory supervisor, Accessioning and client services, Pathologist, Pathologists' assistant, Histotechnologist, Cytotechnologist and Billing. Grant the explicit Can view patient information capability to a person or group. A grant can have an end date. |
@@ -217,15 +218,15 @@ dashboard](#dashboards).
 - **Depends on:** Requisition deficiencies and acceptance; Laboratory supervisor's dashboard (built).
 - **Patient information:** none: counts, and case numbers on the lists they open.
 - **Leaves out:** shipped objectives or benchmarks; per-person figures, except turnaround by
-  pathologist in Turnaround targets and overdue cases; cytology program statistics (Annual cytology
-  statistics); export.
+  pathologist in Turnaround report by case type, pathologist and month; cytology program
+  statistics (Annual cytology statistics); export.
 
 | Indicator | What it counts | Clock and period | Added by |
 | --- | --- | --- | --- |
 | Delayed cases | Cases whose first report version was signed more than the laboratory's delayed-case days after receipt, as a share of cases whose first version was signed in the month; and open cases past those days at the month's end | Calendar days in the laboratory's time zone from received to first version signed; month of signing | This item |
 | Requisition deficiencies | Deficiencies raised in the month for every 100 cases received in the month, by reason | Month of raising and of receipt | This item |
 | Slides rejected | As on the Laboratory supervisor's dashboard, by month | Month of checking or rejection | This item |
-| Turnaround within target | Cases whose first version was signed within the target for their case type and priority, as a share of cases signed in the month that have a target; cases without a target counted apart | Working days on the laboratory's calendar, from receipt or collection as the laboratory sets each target; month of signing | [Turnaround targets and overdue cases](#turnaround-targets-and-overdue-cases) |
+| Turnaround within target | Cases whose first version was signed within the target for their case type and priority, as a share of cases signed in the month that have a target; cases without a target counted apart | Working days on the laboratory's calendar, from receipt or collection as the laboratory sets each target; month of signing | [Turnaround report by case type, pathologist and month](#turnaround-report-by-case-type-pathologist-and-month) |
 | Amended reports | Amended versions signed in the month for every 1,000 cases whose first version was signed in the month, by reason kind | Month of signing | [Amended reports](#amended-reports) |
 | Significant findings communicated | Flags raised in the month with a call recorded, the median hours from flag to call, and flags with no call at the month's end | Hours from flag to the call's recorded time; month of flagging | [Significant findings and the call log](#significant-findings-and-the-call-log) |
 | Intraoperative consultations | Consultations reported within the laboratory's minutes, as a share of consultations in the month; and the correlation outcomes with the final diagnosis (agree, deferred, minor or major discrepancy) | Minutes from received to reported; month of receipt | [Intraoperative consultations](#intraoperative-consultations) |
@@ -779,7 +780,7 @@ supervisors](#quality-indicators-for-supervisors) figure.
   communication (United States).
 - **Depends on:** Significant findings and the call log.
 - **Patient information:** as for surgical cases; the surgeon called is a clinician (rule 3).
-- **Leaves out:** operating-room screens; turnaround targets (Turnaround targets and overdue cases).
+- **Leaves out:** operating-room screens; turnaround targets (Turnaround targets and due dates, built).
 
 ### Structured report templates
 
@@ -872,21 +873,24 @@ who carried it out and when. Mark items disposed of and retain their records.
 - **Patient information:** none.
 - **Leaves out:** disposal of electronic records.
 
-### Turnaround targets and overdue cases
+### Turnaround report by case type, pathologist and month
 
-Set turnaround targets in working days by case type and priority. The laboratory sets its working
-days and holidays and chooses receipt or collection as the start. Show due dates on cases and
-Overdue and Due today on the affected dashboard figures and worklists as their tables specify. Add
-turnaround within target to [Quality indicators for
-supervisors](#quality-indicators-for-supervisors). Report turnaround by case type, pathologist and
-month, with time in accessioning, grossing, histology and review.
+Report turnaround by case type, pathologist and month, in the laboratory's working days, with time
+in accessioning, grossing, histology and review. Add turnaround within target to [Quality
+indicators for supervisors](#quality-indicators-for-supervisors) and Turnaround within target to
+the Laboratory supervisor's [dashboard](#dashboards) Performance section.
 
 - **Basis:** 42 CFR §493.1291(h) (deciding whether to notify when results are delayed; United
   States).
-- **Depends on:** Pathologist assignment and worklist (built).
+- **Depends on:** Turnaround targets and due dates (built); a recorded time a case became ready for
+  review, which the product does not store yet, so time in histology and in review can be told
+  apart ([dashboard](#dashboards) rule 6).
 - **Port from:** OpenBGA Environmental LIMS `receipt/scheduling.py`.
 - **Patient information:** none: counts and case numbers.
 - **Leaves out:** notices to clients about delays; shipped targets.
+- **Acceptance:** with a target of 2 working days from receipt for routine surgical cases, a case
+  received on a Friday and first signed on the Tuesday after counts as within target for that
+  month, one signed on the Wednesday as outside it, and each figure opens the cases it counts.
 
 ### Bill-to and coverage details on a case
 
@@ -1272,8 +1276,9 @@ and names the work that adds it. As workflows go live, add their figures to the 
 6. Calculate figures from recorded events such as receipt, grossing, creation, cutting,
    staining, checking, rejection, return to histology, assignment and sign-out. A figure that
    needs a timestamp the system does not record waits for the workflow that records it.
-7. Use dates in the laboratory's time zone (`cases.days`). Show hours and calendar days until
-   Turnaround targets and overdue cases adds working days and holidays. The laboratory sets
+7. Use dates in the laboratory's time zone (`cases.days`). Show waiting times in hours and
+   calendar days; count due dates in the laboratory's working days and holidays
+   (`cases.turnaround`). The laboratory sets
    thresholds such as time in fixative and days before a delay. There are no defaults. Hide a
    figure until its threshold is configured, and mark demo values.
 8. For performance figures, state the numerator, denominator, clock, calendar and period.
@@ -1305,7 +1310,6 @@ Later items add these figures to the dashboard pages that are built:
 | My cases waiting for further work | Pathologist: Work | My cases with an open further-work order; the oldest by ordered time | Worklist, further work | [Further work ordered from the microscope](#further-work-ordered-from-the-microscope) |
 | My amendments not signed | Pathologist: Work | Amendments I opened and have not signed; the oldest by opened time | Worklist, amendments | [Amended reports](#amended-reports) |
 | My significant findings without a call | Pathologist: At risk | My cases flagged with a significant finding and no call recorded; the oldest by flag time | The call log's list, mine | [Significant findings and the call log](#significant-findings-and-the-call-log) |
-| Overdue and due today | Pathologist: Columns of my work figures | My cases past their due date, and due today | Worklist, with that due state | [Turnaround targets and overdue cases](#turnaround-targets-and-overdue-cases) |
 | Cytology supervision | Pathologist: Work, for holders of Can supervise cytology | As on the [Cytotechnologist's dashboard](#cytotechnologists-dashboard) | As there | [Gynecologic screening and release](#gynecologic-screening-and-release) and the items after it |
 | Further work to cut and stain | Histotechnologist: Work | Open further-work orders by kind (levels and recuts, special stains, immunohistochemistry and in situ hybridization); the oldest by its ordered time | The further-work queue, by kind | [Further work ordered from the microscope](#further-work-ordered-from-the-microscope) |
 | Slides to stain again after a control | Histotechnologist: At risk | Patient slides on a stain run whose control was not acceptable or missing and that are not yet on a new run; the oldest by the run's end | Stain runs, Control not acceptable | [Stain runs with control slides](#stain-runs-with-control-slides) |
@@ -1313,8 +1317,7 @@ Later items add these figures to the dashboard pages that are built:
 | Requisition holds | Laboratory supervisor: At risk | Cases with an open deficiency that holds the case or a part; the oldest by when the deficiency was raised | Deficiencies, open and holding | [Requisition deficiencies and acceptance](#requisition-deficiencies-and-acceptance) |
 | Delayed cases | Laboratory supervisor: Work in progress by stage, a column | Open cases received more than the laboratory's delayed-case days ago, by stage | Cases, with that status, received before that day | [Quality indicators for supervisors](#quality-indicators-for-supervisors) |
 | Significant findings without a call | Laboratory supervisor: At risk | Cases flagged with a significant finding and no call recorded; the oldest by flag time | The call log's list of flagged cases | [Significant findings and the call log](#significant-findings-and-the-call-log) |
-| Overdue and due today | Laboratory supervisor: Work in progress by stage, columns | Cases past their due date, and due today, by stage | Cases, with that status and due state | [Turnaround targets and overdue cases](#turnaround-targets-and-overdue-cases) |
-| Turnaround within target | Laboratory supervisor: Performance | The last complete month and the one before, as on [Quality indicators for supervisors](#quality-indicators-for-supervisors) | Quality indicators | [Turnaround targets and overdue cases](#turnaround-targets-and-overdue-cases) |
+| Turnaround within target | Laboratory supervisor: Performance | The last complete month and the one before, as on [Quality indicators for supervisors](#quality-indicators-for-supervisors) | Quality indicators | [Turnaround report by case type, pathologist and month](#turnaround-report-by-case-type-pathologist-and-month) |
 | Open deficiencies | Accessioning and client services: Work | Deficiencies not resolved, how many hold a case or part; the oldest by when raised | Deficiencies, open | [Requisition deficiencies and acceptance](#requisition-deficiencies-and-acceptance) |
 | Oral requests past the laboratory's limit | Accessioning and client services: At risk | Cases from an oral request without the written authorization attached, older than the laboratory's limit; the oldest by received time | The item's list of oral requests | [Requisition deficiencies and acceptance](#requisition-deficiencies-and-acceptance) |
 | Report versions not delivered | Accessioning and client services: Work | Signed versions with a print or fax recipient and no delivery record; the oldest by signed time | Versions not yet delivered by hand | [Copy-to clinicians and report delivery records](#copy-to-clinicians-and-report-delivery-records) |

@@ -75,6 +75,10 @@
           "description": "When the laboratory received the specimens, how they arrived, who took receipt and who accessioned them."
         },
         {
+          "label": "Due",
+          "description": "Shown in Receipt on an open case whose case type and priority have an active turnaround target, once the laboratory has set its working days: the due date, Overdue and the days since it, Due today, or Due in and the days left, with the target (for example 2 working days from receipt). A case is due on the target's last working day after its start day (the laboratory date of receipt, or the collection date, as its turnaround target says); the start day does not count, and only the laboratory's working days that are not holidays do. A case whose case type and priority have no active target has no due date. Worked out on each visit from the targets and holidays as they stand now, never stored. A signed-out or cancelled case shows no due date."
+        },
+        {
           "label": "Clinical information",
           "description": "Clinical history, clinical diagnosis and diagnosis codes transcribed from the requisition."
         },
@@ -177,6 +181,7 @@
     "reports/apps.py",
     "reports/selectors.py",
     "reports/templates/reports/_versions.html",
-    "codes/apps.py"
+    "codes/apps.py",
+    "cases/turnaround.py"
   ]
 }

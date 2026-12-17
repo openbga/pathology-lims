@@ -3,6 +3,7 @@ assign, reassign and take a case, and the diagnosis draft."""
 
 from django import forms
 
+from cases.turnaround import STATES as DUE_STATES
 from catalog.models import CaseType, Priority
 from core.forms import REASON_HELP, SearchFilter, StyledForm
 
@@ -29,6 +30,10 @@ class ListFilter(SearchFilter):
         required=False,
         choices=[("", "Any priority order"), ("yes", "Ahead of the default priority")],
         label="Priority order",
+    )
+    # As on the case list: cases past their due date, or due today (cases.turnaround).
+    due = forms.ChoiceField(
+        required=False, choices=[("", "Any due date"), *DUE_STATES], label="Due"
     )
 
     def __init__(self, *args, **kwargs):

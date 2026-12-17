@@ -93,13 +93,17 @@ def _refine(queryset, cleaned):
         from catalog.selectors import ahead_of_default
 
         queryset = queryset.filter(ahead_of_default("priority"))
+    if cleaned.get("due"):
+        from cases.turnaround import narrow
+
+        queryset = narrow(queryset, cleaned["due"])
     return queryset
 
 
 # How both lists filter their rows, for list_response and for a figure that counts a list through
 # core.lists.filtered_rows(base, params, form_class=..., **LIST_FILTERS), base being
 # worklist_rows(user, pathologist_id) or unassigned_rows(user) (or their *_cases selectors) and
-# params the list's query string (group, q, case_type, priority).
+# params the list's query string (group, q, case_type, priority, ahead, due).
 LIST_FILTERS = {
     "search_fields": (),  # in _refine: the case number
     "filter_fields": {"case_type": "case_type", "priority": "priority"},
@@ -171,7 +175,7 @@ def worklist(request):
             title="Worklist",
             placeholder="Case number",
             inline=("pathologist", "group") if assigner else ("group",),
-            more=("case_type", "priority", "ahead"),
+            more=("case_type", "priority", "ahead", "due"),
             extra={
                 **context,
                 "whose": pathologist_label(whose) if whose else "",
@@ -204,7 +208,7 @@ def unassigned(request):
             title="Unassigned cases",
             placeholder="Case number",
             inline=("group",),
-            more=("case_type", "priority", "ahead"),
+            more=("case_type", "priority", "ahead", "due"),
             extra=context,
             present=present_rows,
         )

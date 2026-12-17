@@ -1,0 +1,100 @@
+{
+  "id": "catalog-turnaround",
+  "routes": [
+    "catalog:turnaround"
+  ],
+  "title": "Turnaround targets",
+  "purpose": "See and set the laboratory's working days, holidays and turnaround targets, from which every open case's due date is worked out.",
+  "summary": "The working days, holidays and turnaround targets that give each open case its due date. Every staff role can read them; supervisors and administrators set them.",
+  "tasks": [
+    {
+      "title": "Set up due dates",
+      "steps": [
+        "Select [[Set working days]], tick the days the laboratory works, list its holidays and select [[Save working days]].",
+        "Select [[New target]] for each case type and priority that needs a due date."
+      ]
+    },
+    {
+      "title": "Change a target",
+      "steps": [
+        "Select the target's case type in [[Targets]].",
+        "Change the working days or the start, write the reason and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Add a holiday",
+      "steps": [
+        "Select [[Edit working days]], add a line with the date and the name under [[Holidays]], write the reason and select [[Save working days]]."
+      ]
+    },
+    {
+      "title": "See who changed what",
+      "steps": [
+        "Read [[History]]: each change to the working days and the targets, with who made it, when and why."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "No working week or target ships with the software. Until the working days are set and a target is active, cases have no due date.",
+    "Due dates are worked out from what is here now: changing a target or a holiday moves the due date of every open case it covers.",
+    "The start day does not count: 1 working day from receipt means the next working day.",
+    "A retired target keeps its history and gives no due dates; add another for its case type and priority to give them again."
+  ],
+  "sections": [
+    {
+      "title": "How a due date is worked out",
+      "paragraphs": [
+        "A case is due on the target's last working day after its start day: with 2 working days from receipt, a case received on a Friday is due on the Tuesday after, if Monday and Tuesday are working days. The start day itself does not count.",
+        "A working day is a day of the week ticked in Working days that is not one of the listed holidays. Dates are the laboratory's, in its time zone.",
+        "A case takes the active target of its own case type and priority. A case with no such target has no due date, and neither does any case while the working days are not set. A correction of the case's type or priority, receipt or collection date moves its due date.",
+        "On the laboratory's day, an open case is Overdue once its due date has passed and Due today on its due date. Signed-out and cancelled cases are never overdue. The case page, the case list, the worklist and the unassigned list show the due date; the dashboards count Overdue and Due today."
+      ]
+    },
+    {
+      "title": "Page",
+      "items": [
+        {
+          "label": "Set working days or Edit working days",
+          "description": "Supervisors and administrators only; hidden from other staff roles, and the server refuses them too. Opens the working days form."
+        },
+        {
+          "label": "New target",
+          "description": "Supervisors and administrators only. Opens the form that adds a target."
+        },
+        {
+          "label": "No due dates yet",
+          "description": "Shown until the working days are set and at least one target is active."
+        },
+        {
+          "label": "Demonstration values",
+          "description": "Shown on the public demonstration only: its working days, holidays and targets were invented for the synthetic laboratory."
+        },
+        {
+          "label": "Working days",
+          "description": "The days of the week the laboratory works and how many holidays are listed. Working days not set until the first save."
+        },
+        {
+          "label": "Holidays",
+          "description": "Each listed holiday's date and name, in date order. A holiday is never a working day, whatever day of the week it falls on."
+        },
+        {
+          "label": "Targets",
+          "description": "Each target's case type, priority, working days, start (Receipt: the laboratory date the case was received; Collection: the collection date on the requisition) and status, active targets first. Supervisors and administrators open a target to change it."
+        },
+        {
+          "label": "History",
+          "description": "Every saved change to the working days (days of the week, holidays added, renamed or removed) and to the targets (added, working days, start, retired or made active), oldest first, with who made it, when and the reason."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "catalog/turnaround_views.py",
+    "catalog/templates/catalog/turnaround.html",
+    "catalog/models.py",
+    "catalog/turnaround.py",
+    "cases/turnaround.py",
+    "catalog/permissions.py",
+    "catalog/urls.py"
+  ]
+}

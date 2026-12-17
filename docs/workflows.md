@@ -85,6 +85,12 @@ patient details: counts and times only.
 | Accessioning and client services | Cases without a requisition file; Cases without an ordering clinician; Clinicians without an urgent-findings contact; Active organizations without an active contact | |
 | Administrator | Emergency access uses awaiting review | Scheduled jobs needing attention; Email notices needing attention; Accounts without a required second factor; Laboratory certificates to renew |
 
+Once the laboratory has set its [working days and a turnaround target](#turnaround-targets-and-due-dates),
+the Pathologist's My cases ready for review and My cases in histology each show how many are
+overdue and how many are due today, opening the worklist with that **Due** filter, and the
+supervisor's Work in progress by stage has an **Overdue / Due today** column whose two counts
+open the case list with that status and due state.
+
 The supervisor's page also has **Performance**: the share of slides rejected in the last 28
 laboratory days among the slides checked or rejected in those days, beside the 28 days before,
 leaving out unstained slides. Each period opens **Rejected slides**, a list under **Staining and
@@ -164,6 +170,33 @@ it with **Edit** on its page, giving a reason that the record's history keeps wi
 STAT, Rush and Routine in that order with Routine as the default priority, and Female, Male, Other and Unknown with the codes F, M, O and U).
 It adds only codes that are missing and never changes a record that exists, so running it again
 keeps the laboratory's edits. It loads no stains: the laboratory enters the stains it performs.
+
+## Turnaround targets and due dates
+
+**Turnaround targets** (under Setup, read by every staff role) gives open cases their due dates.
+No working week, holiday or target ships with the product: until the laboratory sets them, no case
+has a due date.
+
+1. A Laboratory supervisor or an Administrator selects **Set working days**, ticks the days of the
+   week the laboratory works and lists its holidays, one per line as `2027-01-01 New Year's Day`.
+2. **New target** sets, for one case type and priority, how many working days the laboratory
+   allows (1 to 90), counted from **Receipt** (the laboratory date the case was received) or
+   **Collection** (the collection date on the requisition). One active target covers each case
+   type and priority; a target's case type and priority never change, and it is retired rather
+   than deleted.
+3. A case is due on the target's last working day after its start day; the start day does not
+   count. With 2 working days from receipt and a Monday-to-Friday week, a case received on a
+   Friday is due on the Tuesday after. A holiday is never a working day.
+
+The case page shows an open case's due date and its target. The case list, the worklist and the
+unassigned list show a **Due** column and a **Due** filter: **Overdue** once the due date has
+passed, **Due today** on it. Signed-out and cancelled cases are never overdue. Due dates are worked
+out on each visit from the targets and holidays as they stand, so a change moves the due date of
+every open case it covers. Every change to the working days and the targets is kept in the page's
+history with who made it, when and why. A report of turnaround by case type, pathologist and month
+is [planned](roadmap.md#turnaround-report-by-case-type-pathologist-and-month). The demonstration
+has a Monday-to-Friday week, two holidays and targets for its case types, marked as demonstration
+values.
 
 ## Code systems
 

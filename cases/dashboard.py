@@ -5,12 +5,16 @@ without an ordering clinician (docs/roadmap.md, "Laboratory supervisor's dashboa
 
 Each counts the open cases (cases.selectors.open_cases) through the case list's own filters
 (cases.views.LIST_FILTERS) with the parameters of the link it opens, so a figure and the list it
-opens count the same cases. Counts, case numbers and times only: no patient.
+opens count the same cases. Work in progress by stage adds an Overdue / Due today column
+(cases.turnaround) once the laboratory has set its working week and a target. Counts, case numbers
+and times only: no patient.
 """
 
 from django.db.models import Count, F, Min, Q
 
-from core.dashboards import STAGES, WORK, Figure, figure_url, register
+from core.dashboards import DUE_STATES, STAGES, WORK, Figure, figure_url, register
+
+from .turnaround import figure_due
 
 OPEN_CASES = {"status": "open"}
 WITHOUT_FILES = {**OPEN_CASES, "files": "none"}
@@ -41,12 +45,16 @@ def _by_stage(reading):
 
     stages = open_stages()
     rows = _cases(OPEN_CASES)(reading).annotate(stage=status_expression())
+    due = {state: figure_due(reading, state) for state, _ in DUE_STATES}
+    due = due if all(condition is not None for condition in due.values()) else {}
     totals = {}
     for index, stage in enumerate(stages):
         at = Q(stage=stage.code)
         totals[f"count_{index}"] = Count("pk", filter=at)
         totals[f"ahead_{index}"] = Count("pk", filter=at & ahead_of_default("priority"))
         totals[f"oldest_{index}"] = Min(F("received_at"), filter=at)
+        for state, condition in due.items():
+            totals[f"{state}_{index}"] = Count("pk", filter=at & condition)
     values = rows.aggregate(**totals)
     figure = FIGURES["work_by_stage"]
     table = [
@@ -58,10 +66,20 @@ def _by_stage(reading):
             "oldest": values[f"oldest_{index}"],
             "url": figure_url(figure, {"status": stage.code}),
             "ahead_url": figure_url(figure, {"status": stage.code, "ahead": "yes"}),
+            "due": [
+                {
+                    "state": state,
+                    "label": label,
+                    "count": values[f"{state}_{index}"],
+                    "url": figure_url(figure, {"status": stage.code, "due": state}),
+                }
+                for state, label in DUE_STATES
+                if state in due
+            ],
         }
         for index, stage in enumerate(stages)
     ]
-    return {"count": sum(row["count"] for row in table), "rows": table}
+    return {"count": sum(row["count"] for row in table), "rows": table, "due_columns": bool(due)}
 
 
 FIGURES = {
@@ -75,7 +93,9 @@ FIGURES = {
         unit="case",
         definition="Open cases (every status before sign-out) by their status: the cases, how "
         "many are ahead of the default priority, and the oldest by when the case was received. "
-        "Each status opens the case list with that status.",
+        "Each status opens the case list with that status. Once the laboratory has set its "
+        "working week and a turnaround target, it also counts the cases past their due date and "
+        "those due today, each opening the case list with that status and due state.",
         rows=None,
         values=_by_stage,
         kind=STAGES,

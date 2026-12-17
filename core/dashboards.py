@@ -33,7 +33,9 @@ record content. Nothing is stored: the page is worked out on each request (answe
 every signed-in page) and shows when it was worked out.
 
 Times. Ages are in hours under a day and then in calendar days of the laboratory's time zone
-(cases.days), until "Turnaround targets and overdue cases" adds working days.
+(cases.days). Due dates count the laboratory's working days (cases.turnaround): a figure with
+`due` shows, beside its count, how many of its rows are overdue and how many are due today, each
+opening its list with that Due filter, once the laboratory has set its working week and a target.
 """
 
 import logging
@@ -99,7 +101,8 @@ class Figure:
     kind: str = COUNT  # COUNT, STAGES or RATE
     # values(reading) -> the figure's numbers, for a figure that is not one aggregate of `rows`
     # (a stage table, a rate, or a count a page other than a list shows): a dict with "count"
-    # and, by kind, "rows" (STAGES: label, count, ahead, oldest, url) or "denominator",
+    # and, by kind, "rows" (STAGES: label, count, ahead, oldest, url, due) and "due_columns",
+    # or "denominator",
     # "previous", "previous_denominator", "period" and "previous_period" (RATE). One query.
     values: Any = None
     oldest: Any = None  # oldest() -> an expression on rows: the time the oldest has waited from
@@ -112,6 +115,14 @@ class Figure:
     # sets it ("24 hours", marked as a demonstration value in the demonstration), or None
     setting: Any = None
     tone: str = "info"
+    # due(reading, state) -> a Q on rows: those that are `state` (one of DUE_STATES) on the
+    # reading's day, the condition the list's Due filter applies; None while no due date can be
+    # worked out (cases.turnaround.figure_due). Counted in the figure's one aggregate query.
+    due: Any = None
+
+
+# The due states a figure with `due` counts, as the lists' Due filter names them.
+DUE_STATES = (("overdue", "overdue"), ("today", "due today"))
 
 
 @dataclass
@@ -123,6 +134,7 @@ class Reading:
     now: Any  # the moment the page is worked out
     lab: Any = None  # the laboratory row (core.models.Lab), None before setup
     default_priority: str = ""  # the default priority's name, "" when none is marked
+    memo: dict = field(default_factory=dict)  # what figures read once per page (the calendar)
 
 
 _FIGURES = {}
@@ -195,7 +207,27 @@ def measure(figure, reading):
         totals["oldest"] = Min(figure.oldest())
     if figure.demonstration:
         totals["demonstration"] = Count("pk", filter=Q(**{figure.demonstration: True}))
+    if figure.due is not None:
+        for state, _ in DUE_STATES:
+            condition = figure.due(reading, state)
+            if condition is not None:
+                totals[f"due_{state}"] = Count("pk", filter=condition)
     return figure.rows(reading).aggregate(**totals)
+
+
+def _due(figure, values):
+    """A figure's due counts as the page shows them, or None when it counts none."""
+    if figure.due is None or "due_overdue" not in values:
+        return None
+    return [
+        {
+            "state": state,
+            "label": label,
+            "count": values[f"due_{state}"],
+            "url": figure_url(figure, {**figure.params, "due": state}),
+        }
+        for state, label in DUE_STATES
+    ]
 
 
 def waited(moment, now):
@@ -252,6 +284,8 @@ def _shown_figure(figure, reading):
     extra = {}
     if figure.kind == STAGES:
         extra["rows"] = _stage_rows(values["rows"], reading)
+        # The Overdue / Due today column, each row's "due" (state, label, count, url).
+        extra["due_columns"] = bool(values.get("due_columns"))
     elif figure.kind == RATE:
         extra["rate"] = {
             "count": count,
@@ -288,6 +322,7 @@ def _shown_figure(figure, reading):
         "setting": figure.setting(reading) if figure.setting else "",
         "tone": figure.tone,
         "status": TONES[figure.tone],
+        "due": _due(figure, values),
     }
 
 

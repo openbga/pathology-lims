@@ -9,11 +9,14 @@ chooses its owner; a reader who does not (an administrator, a former pathologist
 Each figure counts the rows of the list it opens through that list's own filters
 (signout.views.LIST_FILTERS, with the filter form the list uses for the reader), so a figure and
 its list count the same cases. Waiting time is from receipt: the product stores no ready time.
-Counts, case numbers and times only: no patient.
+Beside each of My cases: how many are overdue and how many are due today (cases.turnaround),
+each opening the worklist with that Due filter, once the laboratory has set its working week and a
+target. Counts, case numbers and times only: no patient.
 """
 
 from django.db.models import F
 
+from cases.turnaround import figure_due
 from core.dashboards import WORK, Figure, register
 
 READY_PARAMS = {"group": "ready"}
@@ -73,6 +76,7 @@ def register_figures():
             oldest_word="received",
             ahead="priority",
             demonstration="is_demonstration",
+            due=figure_due,
         )
     )
     register(
@@ -93,6 +97,7 @@ def register_figures():
             oldest_word="received",
             ahead="priority",
             demonstration="is_demonstration",
+            due=figure_due,
         )
     )
     register(
