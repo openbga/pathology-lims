@@ -25,6 +25,7 @@ SEED_APPS = (
     "processing",
     "labels",
     "signout",
+    "codes",  # codes a part site of a case the signout seed takes (codes.seed)
     "emergency",
     "access_review",
     "requisitions",

@@ -67,6 +67,8 @@ authorization for an existing oral request can continue after sign-out.
 | Reference data | Supervisors maintain case types and number prefixes, procedures, fixatives, ordered priorities with a default, and patient sex values including unknown. Keep codes fixed and retire entries while retaining them. The audit records each change and its reason. `setup_lab` loads a small starter list for each. |
 | Stain and procedure catalog | Keep routine and special stains, immunohistochemistry, in situ hybridization and other procedures. Record whether each needs a control slide and add a staff note. Choose one default stain for new blocks. Changes to name, kind, required control and note create permanent numbered revisions with checksums. Slides and orders keep the revision they used. Retire entries while retaining them. |
 | [Marker reference data](workflows.md#set-up-marker-reference-data) | Supervisors and administrators can enter internal clone, supplier and protocol notes on IHC and ISH stains, define result choices and save ordered panels. Staff can read the lists and their revision history. Active panels need review when a member's revision or availability changes. |
+| [Code systems](workflows.md#code-systems) | Supervisors record each code system the laboratory loads under its own licence: its name, canonical address and licence note. They load its concepts from the laboratory's CSV file under a version. Each load keeps who made it, when, the file's name and SHA-256 and what it added, changed, retired or restored. A concept a later load leaves out is retired and kept. Every staff role can look up the concepts. The product ships no code system. |
+| [Coded part sites and diagnoses](workflows.md#code-part-sites-and-diagnoses) | Accessioning staff, supervisors and pathologists code a part's site, and the case's pathologist codes each diagnosis draft, with active concepts of the loaded code systems. The text stays the record. Each code keeps the code system, version, code and display text as chosen, and a diagnosis code names the draft revision. Removing a code takes a reason and keeps it. Codes stop changing at sign-out. Uncoded diagnoses lists the drafts of open cases with no code. |
 | Laboratory profile | An administrator keeps the laboratory's name, address, contacts, logo, certificates, director, security and privacy contacts, and retention statement. |
 | Accounts and sign-in | Administrators create staff and portal accounts. Require an authenticator with recovery codes if needed. The system enforces password and failed sign-in limits, warns before session limits, and lists sessions and sign-in history. Administrators can mark a password as compromised and deactivate an account, keeping a record of its access at deactivation. |
 | Roles and capabilities | The server checks eight staff roles: Administrator, Laboratory supervisor, Accessioning and client services, Pathologist, Pathologists' assistant, Histotechnologist, Cytotechnologist and Billing. Grant the explicit Can view patient information capability to a person or group. A grant can have an end date. |
@@ -465,19 +467,6 @@ import all items or none. Record where the imported template came from.
 - **Patient information:** none.
 - **Leaves out:** files in a protocol publisher's format.
 
-### Code systems the laboratory loads
-
-Let supervisors record a code system's name, canonical address, version, licence note and who
-loaded it. Load concepts from the laboratory's CSV and keep retired rows. Accessioning staff and
-pathologists can code part sites and diagnoses alongside the original text, which remains the
-record. Each coded value keeps the system, code, version and displayed text. List uncoded
-diagnoses.
-
-- **Depends on:** Diagnosis by part (built).
-- **Patient information:** none.
-- **Leaves out:** shipped content ([open decision](#open-decisions) 5); maps between systems;
-  procedure code lists for charges (Charge lines and their export).
-
 ### Retention rules and retain-until dates
 
 Let supervisors set retention rules for reports, requisitions, histopathology and cytology slides,
@@ -721,7 +710,7 @@ cases again.
 - **Basis:** NAACCR, Laboratory Electronic Pathology Reporting Guidelines, version 5.1 (January
   2024, revised March 2024; HL7 v2.5.1; requirements vary by state and province; United States and
   Canada). Registry duties are state law; the product ships no list or deadline.
-- **Depends on:** Outbound message outbox and resend; Code systems the laboratory loads.
+- **Depends on:** Outbound message outbox and resend; Coded part sites and diagnoses (built).
 - **Patient information:** the queue shows case numbers (rule 1).
 - **Leaves out:** a shipped list; sending messages (next items).
 

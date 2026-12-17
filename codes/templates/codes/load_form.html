@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Load a code system's concepts from a CSV file (codes.forms.ConceptLoadForm). Context: page_title,
+submit_label, form, object (CodeSystem), retired_notice, crumbs, cancel_url.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% if not object.is_active %}
+{% notice tone="warning" label="Retired" blocking=True %}{{ retired_notice }}{% endnotice %}
+{% endif %}
+<p class="vr-muted">{{ object.name }}, version loaded: {{ object.version|default:"none yet" }}. The file is the whole version: a concept already loaded that it leaves out is retired and kept, and one that comes back is restored.</p>
+{% form_page form=form multipart=True cancel_url=cancel_url submit_label=submit_label %}
+  {% include "includes/grouped_fields.html" %}
+{% endform_page %}
+{% endblock %}

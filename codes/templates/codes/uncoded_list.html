@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Diagnosis drafts of open cases with no code in force (codes.selectors.uncoded_diagnoses), for those
+who read drafts. Context (core.lists.list_response): page_obj (codes.selectors.UncodedRow),
+filter_form (codes.forms.UncodedFilter), q, sort, per_page, active_filters and the toolbar context.
+{% endcomment %}
+{% block title %}Uncoded diagnoses · OpenBGA Pathology LIMS{% endblock %}
+{% block content %}
+<p class="vr-muted">Diagnosis drafts of open cases that have no code yet. The case's pathologist codes a diagnosis on the case's Coding page; once the case is signed out, its codes no longer change.</p>
+{% panel title="Uncoded diagnoses" table=True hidden_title=True %}
+  {% grid_toolbar label="Filter uncoded diagnoses" grid="codes.uncoded" invalid=filter_form.errors chips=active_filters sort=sort %}
+  {% list_results items=page_obj noun="diagnoses" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter above. No diagnoses are hidden by an invalid filter." no_results_title="No uncoded diagnoses match this search" empty_title="Every diagnosis is coded" empty_body="Each diagnosis drafted on an open case has at least one code." %}
+  <div class="vr-table-wrap">
+    <table class="table table-hover vr-table" data-vr-grid="codes.uncoded" data-vr-grid-version="1" aria-labelledby="uncoded-diagnoses-heading">
+      <thead>
+        <tr>
+          {% sort_header label="Case" asc="number" desc="-number" col="number" locked=True %}
+          <th scope="col" data-vr-col="parts">Parts</th>
+          <th scope="col" data-vr-col="pathologist">Pathologist</th>
+          {% sort_header label="Draft saved" asc="updated" desc="-updated" col="updated" %}
+          {% sort_header label="Received" asc="received" desc="-received" col="received" %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in page_obj %}
+        <tr>
+          <th scope="row" class="vr-id"><a class="vr-row-link" href="{% url 'coding:case' row.case_pk %}">{{ row.number }}</a></th>
+          <td>{{ row.parts }}</td>
+          <td>{{ row.pathologist|default:"Not assigned" }}</td>
+          <td>Revision {{ row.revision }}, <time datetime="{{ row.updated_at|date:'c' }}">{{ row.updated_at|date:"Y-m-d H:i" }}</time></td>
+          <td><time datetime="{{ row.received_at|date:'c' }}">{{ row.received_at|date:"Y-m-d H:i" }}</time></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

@@ -300,6 +300,51 @@ A fresh [synthetic demonstration](#the-public-demonstration) has result choices 
 `DEMO-B` and panel `DEMO-PAIR`, with an IHC stain followed by an ISH stain. A regular laboratory
 starts with empty marker lists. [Upgrade for marker reference data](operations.md#upgrade-for-marker-reference-data)
 
+## Code systems
+
+**Code systems** (under Setup, read by every staff role) holds the code systems the laboratory
+loads under its own licence, such as its own site codes. The product ships none, and no concept of
+a published terminology.
+
+1. A Laboratory supervisor or an Administrator selects **New code system** and records its name,
+   its canonical address (as the publisher writes it, such as `https://example.org/codes` or
+   `urn:oid:1.2.3`) and a licence note saying under which licence the laboratory uses it.
+2. On the code system's page, **Load concepts** takes the version the file holds and a CSV file in
+   UTF-8 whose first row names the columns `code` and `display`; other columns are ignored.
+3. The file is read whole. A faulty file is refused with its faulty lines listed, and nothing is
+   loaded. An accepted file is the complete list of its version: a new code is added, a code with
+   a different display text is changed, a retired code is restored, and an active code the file
+   leaves out is retired and kept.
+4. The **Loads** panel lists each load with its version, who made it and when, the file's name and
+   SHA-256, and what it added, changed, restored and retired. **Concepts** lists the codes, active
+   and retired, with the load that last changed each.
+
+Loads and the change they made to each concept never change and are never deleted; a code system
+is retired by clearing **Active**, and keeps its concepts and loads. Staff then
+[code part sites and diagnoses](#code-part-sites-and-diagnoses) with these concepts. The
+demonstration has one invented code system, Demonstration site codes, loaded twice.
+
+## Code part sites and diagnoses
+
+A case's **Coding** page (from the case's page) shows each part's site and, for pathologists,
+pathologists' assistants and supervisors, each diagnosis draft, with the codes chosen for them.
+The text staff wrote stays the record; a code sits beside it.
+
+1. Accessioning and client services staff, supervisors, administrators and pathologists select
+   **Code the site** under a part and choose an active concept of an active code system by its
+   code, display text or code system's name.
+2. The case's pathologist selects **Code the diagnosis** under a draft. The code names the draft
+   revision it was chosen for; a draft saved again after the form opened refuses it.
+3. **Remove** takes a reason. The code stays in **Code history** with who added and removed it,
+   when and why.
+
+Each code keeps the code system's name and canonical address, the version loaded, the code and the
+display text as they were when it was chosen, so a later load does not change it. Other staff see
+the site codes only. Codes change while the case is open; once it is signed out they stay as they
+were. **Uncoded diagnoses** (under Records, for those who read drafts) lists the drafts of open
+cases with no code yet. In the demonstration, the site of DEMO-REQ-003 is coded and its diagnosis
+is on that list.
+
 ## Client organizations and portal access
 
 Laboratory supervisors, Accessioning and client services staff and Administrators create and change these records;

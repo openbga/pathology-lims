@@ -1,6 +1,6 @@
 # OpenBGA Pathology LIMS: free, open-source laboratory information management for pathology laboratories
 
-[![Checks](https://github.com/openbga/pathology-lims/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/openbga/pathology-lims/actions/workflows/checks.yml)
+[![Checks](https://github.com/openbga/pathology-lims/actions/workflows/checks.yml/badge.svg?event=pull_request)](https://github.com/openbga/pathology-lims/actions/workflows/checks.yml)
 
 OpenBGA Pathology LIMS is a free, open-source laboratory information management system for
 anatomic pathology laboratories. It is being built for small and medium laboratories: independent
@@ -89,7 +89,7 @@ With Docker Compose installed, run these commands in Bash or Zsh. The applicatio
 PostgreSQL listen on your machine's loopback interface. This configuration is for evaluation.
 
 ```sh
-git clone https://github.com/openbga/pathology-lims.git
+git clone --branch main https://github.com/openbga/pathology-lims.git
 cd pathology-lims
 docker compose --profile app up --build --wait
 # Type a password of at least 15 characters, not a common or predictable one, and press Enter.
@@ -130,7 +130,7 @@ runs, and asking for a PDF fails with a message saying so. With Homebrew on macO
 directly so that it finds the libraries (`uv run` drops the variable):
 `DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib .venv/bin/python manage.py runserver 127.0.0.1:8000`.
 
-From a clone of the repository:
+For development, work from the `develop` branch of your clone:
 
 ```sh
 uv sync --frozen

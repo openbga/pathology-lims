@@ -15,6 +15,7 @@
 !catalog/**/*.py
 !cases/**/*.py
 !clients/**/*.py
+!codes/**/*.py
 !config/**/*.py
 !core/**/*.py
 !core/demo_assets/*.png

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Choose a concept for a part's site or a diagnosis draft (codes.coding_views). Context: crumbs, case
+(CaseFacts), target (a PartRow, or a DraftRow for a diagnosis), target_name ("site" or
+"diagnosis"), form (codes.forms.CodeForm, or DiagnosisCodeForm with the draft's revision),
+cancel_url.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% panel title="What is coded" class="vr-narrow" %}
+  <dl class="vr-facts">
+    {% if target_name == "site" %}{% fact label="Part" value=target.label %}{% fact label="Site" value=target.site_text %}{% fact label="Laterality" value=target.laterality %}
+    {% else %}{% fact label="Parts" value=target.parts %}{% fact label="Diagnosis" %}{{ target.text|linebreaksbr }}{% endfact %}{% fact label="Draft" %}Revision {{ target.revision }}, saved by {{ target.updated_by }}{% endfact %}{% endif %}
+  </dl>
+{% endpanel %}
+{% form_page form=form cancel_url=cancel_url submit_label="Add code" %}
+  <fieldset class="vr-form-section">{% if form.expected_revision %}{{ form.expected_revision }}{% endif %}{% field field=form.concept %}<p class="vr-muted mb-0">The text above stays the record. The code keeps its code system, version and display text as they are now.</p></fieldset>
+{% endform_page %}
+{% endblock %}

@@ -1,0 +1,101 @@
+{
+  "id": "codes-uncoded-list",
+  "routes": [
+    "coding:uncoded"
+  ],
+  "title": "Uncoded diagnoses",
+  "purpose": "Find the diagnosis drafts of open cases that have no code yet.",
+  "summary": "Diagnosis drafts of open cases with no code in force, oldest receipt first, so they can be coded before sign-out.",
+  "tasks": [
+    {
+      "title": "Code a diagnosis from the list",
+      "steps": [
+        "Select the case number to open the case's Coding page.",
+        "As the case's pathologist, select [[Code the diagnosis]]."
+      ]
+    },
+    {
+      "title": "Find a case",
+      "steps": [
+        "Type part of the case number in [[Search]] and select [[Apply]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Pathologists, pathologists' assistants and supervisors read this list. It shows no diagnosis text.",
+    "A diagnosis whose only code was removed is uncoded again and comes back to the list.",
+    "Signed-out and cancelled cases leave the list: their codes no longer change."
+  ],
+  "sections": [
+    {
+      "title": "Search",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Matches part of the case number, ignoring case."
+        },
+        {
+          "label": "Apply",
+          "description": "Applies the search and returns to page 1."
+        },
+        {
+          "label": "Clear all",
+          "description": "Appears while a search is active and restores the whole list."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "items": [
+        {
+          "label": "Case",
+          "description": "The case number, which opens the case's Coding page. Sortable and always shown."
+        },
+        {
+          "label": "Parts",
+          "description": "The parts the draft covers."
+        },
+        {
+          "label": "Pathologist",
+          "description": "The case's pathologist, or Not assigned."
+        },
+        {
+          "label": "Draft saved",
+          "description": "The draft's revision and when it was last saved. Sortable."
+        },
+        {
+          "label": "Received",
+          "description": "When the case was received. Sortable; the default sort is the oldest receipt first."
+        }
+      ]
+    },
+    {
+      "title": "Table controls",
+      "paragraphs": [
+        "When every draft is coded, the list says so. An invalid search shows no rows, never the full list."
+      ],
+      "items": [
+        {
+          "label": "Columns",
+          "description": "Show, hide or reorder columns. The first column stays visible. The layout is saved for your account."
+        },
+        {
+          "label": "Rows per page",
+          "description": "25 by default; choose 25, 50 or 100."
+        },
+        {
+          "label": "Pagination",
+          "description": "First, Previous, Next and Last keep the search and sort."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "codes/coding_urls.py",
+    "codes/coding_views.py",
+    "codes/selectors.py",
+    "codes/forms.py",
+    "codes/templates/codes/uncoded_list.html",
+    "core/lists.py"
+  ]
+}

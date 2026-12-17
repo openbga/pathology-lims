@@ -159,6 +159,10 @@ STAFF_NAV = (
             "referrals:source-review",
             "referrals:source-withdraw",
             "referrals:source-reveal",
+            "coding:case",
+            "coding:site-add",
+            "coding:diagnosis-add",
+            "coding:remove",
         ),
     ),
     NavItem(
@@ -284,6 +288,7 @@ STAFF_NAV = (
         ),
     ),
     NavItem("unassigned", "Unassigned cases", "signout:unassigned", "inbox", ("signout:take-now",)),
+    NavItem("uncoded", "Uncoded diagnoses", "coding:uncoded", "tag"),
     NavItem(
         "patients",
         "Patients",
@@ -404,6 +409,19 @@ STAFF_NAV = (
         ("snippets:create", "snippets:detail", "snippets:edit", "snippets:retire"),
     ),
     NavItem(
+        "code-systems",
+        "Code systems",
+        "codes:system-list",
+        "tag",
+        (
+            "codes:system-create",
+            "codes:system-detail",
+            "codes:system-edit",
+            "codes:concept-load",
+            "codes:concept-list",
+        ),
+    ),
+    NavItem(
         "identifier-schemes",
         "Identifier schemes",
         "clinicians:scheme-list",
@@ -473,6 +491,7 @@ STAFF_SECTIONS = (
             "stain-runs",
             "worklist",
             "unassigned",
+            "uncoded",
             "patients",
         ),
     ),
@@ -488,6 +507,7 @@ STAFF_SECTIONS = (
             "deficiency-reasons",
             "amendment-categories",
             "text-snippets",
+            "code-systems",
             "identifier-schemes",
             "label-layouts",
             "locations",
@@ -524,6 +544,8 @@ STAFF_MENU_ROLES = {
     # signout.permissions.LIST_ROLES: those who assign cases and those who take them.
     "worklist": ("supervisor", "pathologists_assistant", "pathologist"),
     "unassigned": ("supervisor", "pathologists_assistant", "pathologist"),
+    # signout.permissions.DRAFT_READERS read diagnosis drafts and the codes chosen for them.
+    "uncoded": ("supervisor", "pathologists_assistant", "pathologist"),
     "patients": ROLES,  # every staff role reads patients; KEEPER_ROLES (patients.permissions) keep
     "lab-profile": ROLES,  # every staff role reads it; the admin role changes it
     "security-settings": ("admin",),  # core.security_settings.SECURITY_ROLES
@@ -531,6 +553,7 @@ STAFF_MENU_ROLES = {
     "access-review": ROLES,
     "text-snippets": ("pathologist", "supervisor"),
     "reference-data": ROLES,  # every staff role reads the lists; catalog.permissions keeps them
+    "code-systems": ROLES,  # every staff role reads them; codes.permissions keeps them
     # Every staff role reads the list; the supervisor keeps it, and client services use it most.
     "identifier-schemes": ("supervisor", "client_services"),
     "deficiency-reasons": ("supervisor", "client_services"),

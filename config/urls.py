@@ -187,4 +187,6 @@ urlpatterns = [
     path("attachments/", include("attachments.urls")),
     path("reference-data/", include("catalog.urls")),
     path("text-snippets/", include("snippets.urls")),
+    path("code-systems/", include("codes.urls")),
+    path("coding/", include("codes.coding_urls")),
 ]

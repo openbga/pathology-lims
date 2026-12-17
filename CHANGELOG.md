@@ -4,7 +4,7 @@
 
 Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
-## December 2026 (2026-12-08 to 2026-12-15)
+## December 2026 (2026-12-08 to 2026-12-16)
 
 ### High impact
 
@@ -567,6 +567,54 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
   </details>
 
 ### Medium impact
+
+- **Added:** Code part sites and diagnoses with the laboratory's code systems (2026-12-16, Code systems)
+
+  A case's new Coding page shows each part's site and diagnosis with the codes chosen for them from
+  the code systems the laboratory has loaded. The text staff wrote stays the record. Accessioning
+  staff, supervisors and pathologists code a part's site, and the case's pathologist codes each
+  diagnosis draft. Each code keeps the code system, version, code and display text as they were when
+  chosen, so a later load does not change it. Removing a code needs a reason, and the code stays in
+  the case's code history. Codes stop changing once the case is signed out. Uncoded diagnoses lists
+  the drafts of open cases that have no code yet.
+
+  <details><summary>Technical notes</summary>
+
+  Adds `codes.CodedValue` with migrations `codes.0003_coded_values` and
+  `codes.0004_coded_value_rules` (triggers that keep coded values from deletion and from any change
+  but one removal, and check that a value names a part or draft of its own case and its concept's
+  code). The pages are mounted at `/coding/`. The demonstration seed now runs the code systems after
+  the sign-out seed and codes one example case's site. No new setting, dependency, role or
+  capability.
+
+  </details>
+
+- **Added:** Record code systems and load their concepts from a CSV file (2026-12-16, Code systems)
+
+  Laboratory supervisors can record each code system the laboratory uses under its own licence, with
+  its canonical address and a licence note, and load its concepts from a CSV file under a version.
+  A faulty file is refused with its lines listed. Concepts a later version leaves out are retired and
+  kept, and every load records who made it, the file's checksum and what changed. Every staff role
+  can look up the concepts. No code system is shipped with the product.
+
+  <details><summary>Technical notes</summary>
+
+  Adds the `codes` app and its migrations `codes.0001_code_systems` and `codes.0002_database_rules`
+  (triggers that keep code systems and concepts from deletion and keep loads and concept changes
+  append-only). No new setting, dependency or role.
+
+  </details>
+
+- **Changed:** Use the release branch for installations (2026-12-15)
+
+  New clones open on the development branch. Use main for released versions.
+
+  <details><summary>Technical notes</summary>
+
+  The Docker trial instructions and both deployment templates select main explicitly.
+  If your installer clones the repository without specifying a branch, add --branch main.
+
+  </details>
 
 - **Changed:** Check report copies after a patient merge (2026-12-12, Patients)
 

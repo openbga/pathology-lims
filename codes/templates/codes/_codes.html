@@ -1,0 +1,13 @@
+{% load ui %}
+{% comment %}
+The codes in force of one part's site or one diagnosis draft. Context: codes (codes.selectors.
+CodeRow), case_pk, can_remove, empty (the sentence when there is none), revision (a draft's
+revision now, for a diagnosis's codes), what (the target, for screen readers).
+{% endcomment %}
+{% if codes %}<ul class="list-unstyled vr-codes">
+  {% for code in codes %}<li class="mb-2">
+    <span class="vr-id">{{ code.code }}</span> {{ code.display }}
+    <span class="vr-muted d-block">{{ code.system_name }}, version {{ code.version }} · added by {{ code.added_by }} at <time datetime="{{ code.added_at|date:'c' }}">{{ code.added_at|date:"Y-m-d H:i" }}</time>{% if code.diagnosis_revision %} · chosen for revision {{ code.diagnosis_revision }}{% if revision and revision != code.diagnosis_revision %}; the draft has changed since{% endif %}{% endif %}</span>
+    {% if can_remove %}<a class="btn btn-sm btn-outline-danger mt-1" href="{% url 'coding:remove' case_pk code.pk %}">Remove<span class="visually-hidden"> {{ code.code }} from {{ what }}</span></a>{% endif %}
+  </li>{% endfor %}
+</ul>{% else %}<p class="vr-muted">{{ empty }}</p>{% endif %}

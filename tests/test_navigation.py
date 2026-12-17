@@ -275,6 +275,7 @@ COMMON_MENU = {
     "lab-profile",
     "reference-data",
     "referral-laboratories",
+    "code-systems",
 }
 # The roles that keep clinicians also see the identifier schemes they choose from.
 CLINICIAN_KEEPER_MENU = COMMON_MENU | {"identifier-schemes", "deficiency-reasons", "deficiencies"}
@@ -290,6 +291,7 @@ ROLE_MENUS = {
         "stain-runs",
         "worklist",
         "unassigned",
+        "uncoded",
         "label-layouts",
         "quality",
         "locations",
@@ -297,7 +299,7 @@ ROLE_MENUS = {
     },
     "histotechnologist": COMMON_MENU | {"processing", "microtomy", "staining", "stain-runs"},
     "cytotechnologist": COMMON_MENU | {"screening"},
-    "pathologist": COMMON_MENU | {"grossing", "worklist", "unassigned", "text-snippets"},
+    "pathologist": COMMON_MENU | {"grossing", "worklist", "unassigned", "uncoded", "text-snippets"},
     "client_services": CLIENT_SERVICES_MENU,
     "billing": COMMON_MENU,
     "admin": STAFF_KEYS - {"accounts-roles", "access-review"},
