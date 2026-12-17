@@ -87,10 +87,19 @@ def _return(request, client, params, **answer):
 
 
 def _refuse(
-    request, client=None, *, params=None, error="invalid_request", recorded=False, account=False
+    request,
+    client=None,
+    *,
+    params=None,
+    error="invalid_request",
+    recorded=False,
+    account=False,
+    spend=True,
 ):
-    # A refused decision spends its page, whatever the cause.
-    if request.method == "POST":
+    # A refused decision from the current approval page spends that page, whatever the cause.
+    # spend=False: the POST did not prove it came from the current page (a stale tab, an expired
+    # or forged page), so it must not spend the page the person may still be looking at.
+    if request.method == "POST" and spend:
         request.session.pop(REVIEW, None)
     denied = error == "access_denied"
     if not recorded:
@@ -147,14 +156,14 @@ def _authorize(request):
     submitted = request.method == "POST"
     if submitted:
         if request.GET or any(len(items) != 1 for _, items in request.POST.lists()):
-            return _refuse(request)
+            return _refuse(request, spend=False)
         approval = request.POST.get("approval", "")
         try:
             params, drawn, nonce = signing.loads(approval, salt=salt, max_age=REVIEW_SECONDS)
             if request.session.get(REVIEW) != nonce:
-                return _refuse(request)
+                return _refuse(request, spend=False)
         except signing.BadSignature:
-            return _refuse(request)
+            return _refuse(request, spend=False)
     else:
         # A repeated client, destination or state leaves no unambiguous return address.
         if any(len(request.GET.getlist(key)) > 1 for key in ("client_id", "redirect_uri", "state")):

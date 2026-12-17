@@ -266,6 +266,16 @@ def test_no_metadata_document_is_fetched_for_an_account_that_may_not_connect(
     assert answer(start(client)) == {"error": ["access_denied"]}
 
 
+def test_a_stale_tab_does_not_spend_the_newest_approval_page(client, person):
+    older = start(client)
+    newer = start(client)
+    stale = decide(client, older)
+    assert stale.status_code == 400 and "Location" not in stale
+    assert not Connection.objects.exists()
+    # The person can still approve from the page they opened last.
+    assert "code" in answer(decide(client, newer))
+
+
 def test_a_role_removed_while_the_page_is_open_ends_that_page_without_a_fetch(
     client, person, monkeypatch
 ):
