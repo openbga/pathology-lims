@@ -124,9 +124,10 @@ def test_holdings_of_a_portal_account_say_what_it_sees():
     access.sites.add(site)
     held = deactivation.holdings(portal.pk)
     assert held["kind"] == "Client portal" and held["organization"] == "Dar Water Utility"
-    assert held["portal"] == "Sites North plant, and what it sent itself"
+    assert held["portal"] == "Sites North plant"
     assert held["roles"] == [] and held["capabilities"] == []
     access.sites.clear()
+    assert deactivation.holdings(portal.pk)["portal"] == "No cases or reports"
     access.whole_organization = True
     access.save()
     assert deactivation.holdings(portal.pk)["portal"] == "Its whole organization"

@@ -17,7 +17,9 @@
     {
       "title": "Draft a diagnosis and preview the report",
       "steps": [
+        "For a case on the non-gynecologic cytology workflow, check each preparation under [[Cytology screening]]. Look for pending checks and screening.",
         "As the case's pathologist, select [[Add a diagnosis]] and choose the parts it covers. Select [[Change]] beside a draft to revise it, or [[Remove]] and confirm to remove it.",
+        "For a checked IHC or ISH slide, use [[Record marker result]] or [[Correct marker result]] under [[Marker results]].",
         "Select [[Preview the report]] to see the drafts laid out as a report. It is not signed or sent."
       ]
     },
@@ -37,24 +39,31 @@
     {
       "title": "Open a signed report",
       "steps": [
-        "Under [[Report versions]], select the version's number to read its facts, and its report and PDF if you may view patient information."
+        "Under [[Report versions]], select a version number. With Can view patient information, you can read the report and download its PDF.",
+        "Check [[Latest shared findings]] and follow [[Replaced by]]. Read versions marked [[Added findings still apply]] or [[Withdrawal explanation]].",
+        "On an unreplaced version, a pathologist with Can sign out cases can select [[Add addendum]] for new findings or [[Amend report]] for a correction.",
+        "If the case is assigned to you, use [[Previous-case link history]] to read recorded reasons or open an earlier case."
       ]
     }
   ],
   "good_to_know": [
-    "Only the case's pathologist drafts and signs, holding the Pathologist role and Can sign out cases, with the password entered again. A pathologist who will not sign has the case reassigned.",
+    "The assigned pathologist needs Can sign out cases to sign. On the non-gynecologic cytology workflow, the same permission is required to add, change or remove a diagnosis.",
     "Only pathologists, pathologists' assistants and supervisors read draft text. Other roles see that a draft is being prepared.",
     "Once signed out, the case is closed: its diagnosis and assignment no longer change and Preview the report is gone. The report version never changes.",
     "The page shows the patient's number. Holders of Can view patient information reveal the name with [[Reveal]]; each reveal is recorded. Do not put names or identifiers in drafts or reasons.",
-    "Everyone who opens the case sees each version's number, signer and time. Only holders of Can view patient information read the report and its checksums."
+    "Everyone who opens the case sees each version's facts and links. Staff with Can view patient information can open the report and read its checksums."
   ],
   "sections": [
     {
       "title": "Actions",
       "items": [
         {
+          "label": "Call log",
+          "description": "Opens the case's significant findings and communications for Pathologists, Accessioning and client services staff, Laboratory supervisors and Administrators. It stays available after sign-out and may appear under More."
+        },
+        {
           "label": "Sign out",
-          "description": "Shown to the case's pathologist (holding the Pathologist role) when the sign-out's rules are met now: the case is Ready for review, every part has a diagnosis and the case is assigned to you. Opens the sign page, where you read the report and enter your password. It is the main action, ahead of Add a diagnosis."
+          "description": "Shown to the case's pathologist (holding the Pathologist role) when the sign-out's rules are met now: the case is Ready for review, every part has a diagnosis and the case is assigned to you. Opens the sign page, where you read the report and enter your password. It is the main action, ahead of Add a diagnosis. All requisition holds must be resolved. Only remaining parts require a diagnosis."
         },
         {
           "label": "Take this case",
@@ -78,7 +87,7 @@
         },
         {
           "label": "Slides",
-          "description": "Opens the case's Slides page. Hidden while the case is only Accessioned."
+          "description": "Opens the case's Slides page. On the non-gynecologic cytology workflow this is available from accession. Other cases need to have passed the Accessioned stage."
         },
         {
           "label": "Missing buttons",
@@ -94,7 +103,7 @@
         },
         {
           "label": "Add a diagnosis",
-          "description": "Shown to the case's pathologist while some part has no diagnosis. Opens the diagnosis draft form in the form dialog."
+          "description": "Opens the diagnosis editor while a remaining part has no diagnosis. The assigned pathologist can draft before the case is ready. A case on the non-gynecologic cytology workflow also requires Can sign out cases."
         },
         {
           "label": "Preview the report",
@@ -106,11 +115,11 @@
         },
         {
           "label": "Remove",
-          "description": "Beside each draft, for the case's pathologist; its name says which draft (Remove the diagnosis of parts A, B). It asks for confirmation first, then removes the draft at the revision shown and frees its parts; if it was saved again meanwhile, it is refused and you reopen the page. The removed draft stays in Draft history."
+          "description": "Confirm the named draft to free its parts. The removed revision stays in Draft history. If the draft changed, reopen the page. On the cytology workflow, a change to the case, material, screening or assignment requires fresh review. If confirmation opens on a separate page, review Cytology screening there before confirming."
         },
         {
           "label": "More",
-          "description": "The header shows at most three secondary actions, the main action last. For someone who both assigns and holds the Pathologist role, a fourth (Slides) goes in More."
+          "description": "The header shows at most three secondary actions, the main action last. Other actions, including Call log when there are more than three, appear in More."
         }
       ]
     },
@@ -163,6 +172,10 @@
       "title": "Pathologist",
       "items": [
         {
+          "label": "Requisition hold",
+          "description": "An open hold on any part or the whole case blocks sign-out even if the case is Ready for review. The notice links to the case's requisition deficiencies."
+        },
+        {
           "label": "Assigned to",
           "description": "The current pathologist, with (you) when it is you. Without one the panel says No pathologist is assigned yet, and adds that the case is on the unassigned list while the case is open."
         },
@@ -184,7 +197,36 @@
         },
         {
           "label": "Signed out",
-          "description": "Shown once the case is signed out: who signed it, when (as the report recorded it, in the laboratory's time and offset then, as its PDF prints it), and the report's number as a link to its page. Its diagnosis and assignment are no longer changed here."
+          "description": "Shown once the case is signed out. Names the original signer, signing time and report, with a link to that version. The signing time is the laboratory's time and offset then, as printed in its PDF."
+        }
+      ]
+    },
+    {
+      "title": "Cytology screening",
+      "items": [
+        {
+          "label": "Who sees screening",
+          "description": "Cytotechnologists and staff who can read drafts see this panel on the non-gynecologic cytology workflow. Screeners need a separate role to read drafts. Older cases that follow the original workflow have no screening panel."
+        },
+        {
+          "label": "Source, Adequacy and Checked slides",
+          "description": "Each remaining part shows its source and recorded adequacy. Each preparation has its own code and type. A direct slide uses a code such as A-1. A cell block uses a code such as A1 and lists its checked slides with their revisions. Every remaining part needs an active preparation."
+        },
+        {
+          "label": "Screened",
+          "description": "Recorded by, Recorded at and Screening notes come from the current screening of that preparation. The notes are internal. They never populate a draft or appear on the report. Open the case again to read them after leaving this page."
+        },
+        {
+          "label": "Screening pending, Screening voided and Screening out of date",
+          "description": "The panel counts preparations without current screening. Check each one for missing part details, incomplete slide checks, a replacement due or material away. Changed part details or material can require fresh screening. A void leaves screening pending. Earlier notes stay in Cytology history."
+        },
+        {
+          "label": "Excluded preparations",
+          "description": "Rejected slides, withdrawn blocks and preparations from rejected parts are kept separately. A rejected slide can still need a replacement. Replaced by gives the new code once recorded."
+        },
+        {
+          "label": "Sent back to histology",
+          "description": "An open send-back keeps the case from reaching Ready for review. Once histology marks the case ready again, any pending screening still needs to be completed."
         }
       ]
     },
@@ -197,7 +239,7 @@
         },
         {
           "label": "No diagnosis yet",
-          "description": "Lists parts no draft covers. With no drafts the panel says so."
+          "description": "Lists parts no draft covers. With no drafts the panel says so. Rejected parts are excluded from the list of missing diagnoses."
         },
         {
           "label": "Without the right to read drafts",
@@ -205,7 +247,32 @@
         },
         {
           "label": "Who drafts",
-          "description": "Only the case's pathologist, and only while the case is open. Others never see Add a diagnosis, Change or Remove."
+          "description": "Only the current assignee with the Pathologist role can add, change or remove a draft on an open case. A case on the non-gynecologic cytology workflow also requires Can sign out cases. Taking the case or assigning it to a pathologist leaves permissions unchanged."
+        }
+      ]
+    },
+    {
+      "title": "Marker results",
+      "items": [
+        {
+          "label": "Part and Output",
+          "description": "Each checked IHC or ISH slide appears under its part, separate from the grouping of diagnosis drafts. The panel shows the pinned marker name, code, revision and kind, and says when the case has no checked marker outputs."
+        },
+        {
+          "label": "Current result",
+          "description": "The list selection and text, where entered, and any intensity or proportion values and units. Signs, zeros and decimal places appear as recorded. Recorded by and Recorded at attribute the current result."
+        },
+        {
+          "label": "Record marker result and Correct marker result",
+          "description": "Opens the editor for the named output. Only the assigned pathologist can edit an eligible checked output while the case is open for review, including during Further work. Sign-out closes the ordinary editor."
+        },
+        {
+          "label": "No result recorded, Excluded and Result withdrawn",
+          "description": "A checked output can be awaiting a result. When the output is excluded, the reason appears beside its status. A withdrawal or exclusion leaves earlier values only in Marker history."
+        },
+        {
+          "label": "Marker history",
+          "description": "Expand the history for that output to read earlier revisions, with the recorder and time and any correction or withdrawal reason. Only roles that read diagnosis drafts see this panel and its history. If you return using your browser history, reopen the case review to read marker results again."
         }
       ]
     },
@@ -214,15 +281,43 @@
       "items": [
         {
           "label": "Report versions",
-          "description": "A table, shown once the case has a version: Version (the number, linking to the version's page), Kind, Signed by and Signed. The same table is on the case's own page. It holds no content and no checksum."
+          "description": "Lists Version with a link, Kind, Supplements with a link for an addendum, Signed by and Signed. Latest marks the highest version number. Supplemented marks a version with one or more addenda. Replaced marks an earlier issue that has a signed replacement."
+        },
+        {
+          "label": "Replaces and Replaced by",
+          "description": "Shown after a correction. Replaces opens the exact earlier version that an amended report corrected. Replaced by opens its direct replacement. Earlier versions remain available under the same permissions."
+        },
+        {
+          "label": "Latest shared findings",
+          "description": "Links to the latest amendment, which supplies the current shared findings. Earlier shared findings marks a version issued before that amendment. The findings can stay the same when only the printed call log changes."
+        },
+        {
+          "label": "Added findings still apply",
+          "description": "After a correction, this marks an addendum or an amended report that still supplies additional findings. Read those findings even if this version also shows Earlier shared findings."
+        },
+        {
+          "label": "Withdrawal explanation",
+          "description": "This version carries the signed explanation that an original send-out report was withdrawn. Later replacements can carry that explanation. A signed restoration puts the new local summary in force."
+        },
+        {
+          "label": "Original case record",
+          "description": "After an amendment the case details, diagnosis drafts and specimen parts here still describe the original case. Open the corrected report to read changes to printed details."
         },
         {
           "label": "Who sees what",
           "description": "Every staff role that may open the case sees the table. Only staff with Can view patient information read the report and download its PDF from the version's page; each download is recorded."
         },
         {
-          "label": "Never changed",
-          "description": "A signed version is kept as signed. Addenda and amendments, which would add later versions, are planned."
+          "label": "Latest report version",
+          "description": "After another issue is signed, the notice gives the latest version's kind, number, signer and time. The original sign-out notice still names the original signer."
+        },
+        {
+          "label": "Add addendum",
+          "description": "On an unreplaced version select Add addendum. An active pathologist with Can sign out cases can add information while the case stays closed."
+        },
+        {
+          "label": "Amend report",
+          "description": "Open the exact unreplaced issue to correct. A pathologist with Can sign out cases can select Amend report on its page to open or resume a draft. Correcting printed patient identification also needs Can view patient information."
         },
         {
           "label": "No Preview once signed",
@@ -231,15 +326,40 @@
       ]
     },
     {
+      "title": "Previous-case link history",
+      "items": [
+        {
+          "label": "Previous-case link history",
+          "description": "Shows recorded links and withdrawals for the case's assigned pathologist with Can view patient information. The history stays available after sign-out. Links follow local patient merges and disappear here if a case is cancelled or moved to another patient."
+        },
+        {
+          "label": "Confirm to read link history",
+          "description": "Shown when the laboratory asks for confirmation before displaying the history. This read leaves an access record."
+        },
+        {
+          "label": "Linked and Withdrawn",
+          "description": "The most recent action for the earlier case. Expand it to read the changes with the account, date and private reason for each one. Select the earlier case number to open its full case review under the usual permissions."
+        }
+      ]
+    },
+    {
       "title": "Specimen parts",
       "items": [
         {
+          "label": "Further work",
+          "description": "The order number opens its record with the source, output and history. Order further work is shown to the assigned pathologist on an eligible surgical case or to an authorized addendum signer on a signed surgical case. An open order holds sign-out. Signed-case completions awaiting a report appear under Awaiting addendum."
+        },
+        {
+          "label": "Kind of work",
+          "description": "In Further work and Awaiting addendum, an order from a marker panel shows the panel name, code and revision under the kind of work. It also shows the order’s position in the panel and the first order number as the batch reference. Open each order by its own number."
+        },
+        {
           "label": "Part",
-          "description": "Each part with Site, Laterality (the side, where the requisition gives one) and Procedure."
+          "description": "Each part with Site, Laterality (the side, where the requisition gives one) and Procedure. Part rejected marks the parts kept as history and links to the case's requisition deficiencies."
         },
         {
           "label": "Gross description",
-          "description": "As grossed, or Not grossed yet. Submitted shows how the part was submitted once grossed."
+          "description": "Submitted shows how the part was submitted once grossed. An empty gross description is omitted for rejected parts and on the non-gynecologic cytology workflow, where grossing is optional. Other parts show when grossing is still pending."
         },
         {
           "label": "Blocks",
@@ -248,6 +368,14 @@
         {
           "label": "Slides",
           "description": "Each slide code with its stain or kind and its step, or None."
+        },
+        {
+          "label": "Checking blocked",
+          "description": "An open run or a missing or unacceptable required control prevents checking a slide. The slide shows the latest run that counted it and was not abandoned. No recorded control result means the slide needs a control and has no such run."
+        },
+        {
+          "label": "Other runs",
+          "description": "Expand this to see earlier runs and reasons for abandonment. Each entry shows the run number, stainer, who started or ended it and when, the control status and any control slide reference and reaction results. These details are read-only."
         }
       ]
     },
@@ -292,14 +420,32 @@
     }
   ],
   "sources": [
+    "further_work/presentation.py",
+    "further_work/templates/further_work/_case_orders.html",
     "signout/urls.py",
     "signout/views.py",
     "signout/selectors.py",
     "signout/permissions.py",
     "signout/models.py",
     "signout/templates/signout/case.html",
+    "signout/templates/signout/_cytology_review.html",
+    "cytology/permissions.py",
+    "cytology/parts.py",
+    "cytology/screening.py",
+    "cytology/templates/cytology/_screening_status.html",
+    "cytology/templates/cytology/_roster.html",
+    "histology/status.py",
+    "signout/tests/test_cytology_diagnosis.py",
     "signout/templates/signout/_part_work.html",
+    "signout/templates/signout/_recorded_case_links.html",
+    "signout/case_relations.py",
+    "signout/relation_views.py",
+    "histology/selectors.py",
+    "histology/templates/histology/_slide_control.html",
+    "histology/templates/histology/_control_visit.html",
+    "stain_runs/eligibility.py",
     "signout/templates/signout/_draft_revision.html",
+    "signout/templates/signout/diagnosis_remove.html",
     "signout/diagnosis.py",
     "signout/diagnosis_views.py",
     "signout/forms.py",
@@ -307,6 +453,17 @@
     "reports/urls.py",
     "reports/templates/reports/_versions.html",
     "reports/rules.py",
-    "reports/stage.py"
+    "reports/addendum_views.py",
+    "reports/amendment_views.py",
+    "reports/tests/test_amendment_staff.py",
+    "reports/tests/test_call_log_document.py",
+    "reports/stage.py",
+    "reports/call_selectors.py",
+    "reports/call_views.py",
+    "further_work/templates/further_work/_order_table.html",
+    "signout/marker_selectors.py",
+    "signout/templates/signout/_marker_results.html",
+    "signout/templates/signout/_marker_history.html",
+    "signout/tests/test_marker_pages.py"
   ]
 }

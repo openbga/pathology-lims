@@ -1,0 +1,123 @@
+{
+  "id": "requisitions-oral-requests",
+  "routes": [
+    "requisitions:oral-requests"
+  ],
+  "title": "Oral requests",
+  "purpose": "Find oral requests awaiting written authorization.",
+  "summary": "Follow up on oral requests still awaiting written authorization, including signed cases. Age counts calendar days from receipt at the laboratory.",
+  "tasks": [
+    {
+      "title": "Follow up on late authorizations",
+      "steps": [
+        "On a phone, open [[Filter and sort]].",
+        "If a limit is set, choose [[Past the limit]] under [[Time since receipt]] and select [[Apply]].",
+        "Select the case number, then choose [[Record solicitation]] or [[Attach written authorization]] under [[Oral request]]."
+      ]
+    },
+    {
+      "title": "Find a case",
+      "steps": [
+        "On a phone, open [[Filter and sort]].",
+        "Enter all or part of the case number in [[Search]] and select [[Apply]].",
+        "Select the case number in the results to open the case."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The case leaves this list when staff attach written authorization. Withdrawing the last active authorization returns the case to the list.",
+    "You can open [[Oral requests]] under [[Deficiencies]] even when the laboratory has no time limit. A solicitation alone keeps the request pending.",
+    "Cancelled cases leave this list. You can still review their history on the case.",
+    "Accessioning and client services staff, laboratory supervisors and administrators can open this list."
+  ],
+  "sections": [
+    {
+      "title": "Reading the list",
+      "items": [
+        {
+          "label": "Case number",
+          "description": "Opens Oral request on the case. A demonstration record is marked beside the number."
+        },
+        {
+          "label": "Status",
+          "description": "Pending means the request still needs written authorization. Past limit marks a pending request whose age exceeds the laboratory's target. When the limit is unset, every request here shows Pending."
+        },
+        {
+          "label": "Received",
+          "description": "The date and time the laboratory received the case, in laboratory time."
+        },
+        {
+          "label": "Age (days)",
+          "description": "The difference between today's date and the receipt date in the laboratory's time zone. Receipt day is day zero. A request exactly at the limit is still within it."
+        },
+        {
+          "label": "Oral request time",
+          "description": "When the request was made, shown in laboratory time. Age continues to count from case receipt."
+        },
+        {
+          "label": "Priority",
+          "description": "The case priority. Sorting uses the order the laboratory set for its priorities."
+        },
+        {
+          "label": "No pending oral requests",
+          "description": "There are no records waiting here. Use Open deficiencies, Requisition holds or Oral requests to switch lists."
+        }
+      ]
+    },
+    {
+      "title": "Finding and arranging records",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Enter up to 200 characters of a case number. Leave blank for all case numbers."
+        },
+        {
+          "label": "Time since receipt",
+          "description": "All pending requests includes every age. Past the limit opens the same set as the dashboard figure. Administrators set the number of days under Time limits on Laboratory profile. Clearing it hides this filter. If an old link still asks for late requests, clear the filter to see all pending requests."
+        },
+        {
+          "label": "Priority order",
+          "description": "Any priority order includes every priority. Ahead of the default priority keeps only cases with a priority before the laboratory's default."
+        },
+        {
+          "label": "Filter and sort",
+          "description": "On a phone, open this panel to search, filter or use Sort by. On a larger screen the filters sit above the results."
+        },
+        {
+          "label": "Apply",
+          "description": "Apply the search and filters together. Remove one active filter or choose Clear all to start again. If no records match, check the spelling or select Clear filters. An invalid filter hides the results until you correct or clear it."
+        },
+        {
+          "label": "Sort by",
+          "description": "Initially sorted by Received, earliest first. Sorting by receipt also orders the ages. Status and Age (days) have no sort control. Choose a sortable heading to change the order, then select it again to reverse it. The list remembers your sort and page size."
+        },
+        {
+          "label": "Rows per page",
+          "description": "Choose 25, 50 or 100 and select Show. Use the page links to move through the results. The count covers all matching rows."
+        },
+        {
+          "label": "Columns",
+          "description": "Choose which columns to show and their order. Case number stays visible. Reset columns restores the original arrangement."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "requisitions/urls.py",
+    "requisitions/queue_views.py",
+    "requisitions/queues.py",
+    "requisitions/selectors.py",
+    "requisitions/status.py",
+    "cases/permissions.py",
+    "cases/days.py",
+    "requisitions/templates/requisitions/oral_requests.html",
+    "core/templatetags/navigation.py",
+    "core/forms.py",
+    "core/lists.py",
+    "core/grids.py",
+    "core/preferences.py",
+    "templates/includes/grid_toolbar.html",
+    "templates/includes/list_results.html",
+    "templates/includes/pagination.html"
+  ]
+}

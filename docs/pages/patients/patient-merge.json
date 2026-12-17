@@ -1,0 +1,61 @@
+{
+  "id": "patients-patient-merge",
+  "routes": ["patients:merge"],
+  "title": "Merge patient records",
+  "purpose": "Check two patient records and permanently merge the duplicate into an active record.",
+  "summary": "Keep one patient number for new work and link the duplicate to it permanently. You need the Laboratory supervisor role and Can view patient information.",
+  "tasks": [
+    {"title": "Check the pair and merge the duplicate", "steps": [
+      "Check the numbers under [[Record kept]] and [[Record merged]]. Use [[Reveal]] to check a name or date of birth.",
+      "Review [[Cases that move]], any [[Closed cases linked]] and the counts under [[Identifiers]].",
+      "Explain how you verified the match in [[Reason]]. Leave out names, dates of birth, contact details and identifiers.",
+      "Select [[I checked that both records are the same person]] and then [[Merge records]]."]},
+    {"title": "Check other patients who share an identifier", "steps": [
+      "If [[Other patients with a matching identifier]] appears, open each patient number and check the record.",
+      "Only if those records belong to other people, select [[I checked that the other patients listed are different people from this patient]].",
+      "If any may be the same person, select [[Cancel]] and review the records before proceeding."]},
+    {"title": "Choose the records by patient number", "steps": [
+      "Enter the patient number to use for new work in [[Record to keep]].",
+      "Enter the duplicate's number in [[Record to merge into it]].",
+      "Select [[Continue]] to compare the two records."]},
+    {"title": "Find a signed or cancelled case after a merge", "steps": [
+      "On the patient record you kept, find [[Cases after merging]].",
+      "Open the case number. The case still names its original patient."]}
+  ],
+  "good_to_know": [
+    "A merge is permanent. The record you keep retains its own details. The duplicate keeps its history and stays inactive.",
+    "Open cases that move lose their copy selections. Signed and cancelled cases keep their original patient number. Signed reports keep their destinations.",
+    "A matching active identifier already on the record you keep stays active there. The duplicate copy becomes inactive.",
+    "Emergency access ends for the duplicate's cases, including closed cases linked to the record you keep.",
+    "If a record changes or the comparison expires, review the current records and confirm again."
+  ],
+  "sections": [
+    {"title": "Choosing two records", "items": [
+      {"label": "Access", "description": "Laboratory supervisors need an explicit grant of Can view patient information. Administrators who do supervisor work also need the grant. The laboratory may require confirmation before the first reveal. Opening the comparison records a visit to both patients."},
+      {"label": "Record to keep", "description": "Required patient number, up to 24 characters, for example PT-000123. Starting from an active patient fills in that number. The patient must be active."},
+      {"label": "Record to merge into it", "description": "Required patient number of a different patient, up to 24 characters. An inactive duplicate is eligible."},
+      {"label": "Continue", "description": "Checks both numbers and opens the comparison. Correct any unknown or repeated patient number to continue. You can choose a pair even if it was absent from Possible duplicates."},
+      {"label": "Cancel", "description": "Leave without merging. The comparison returns to the patient to keep. The chooser returns to the starting patient or to Merged records."}
+    ]},
+    {"title": "Comparing the records", "items": [
+      {"label": "Record kept", "description": "Keeps its own patient number, details, cases and history. It becomes the patient for the duplicate's open cases and receives identifiers."},
+      {"label": "Record merged", "description": "Keeps its number and history and links to the record kept. It cannot be reactivated, edited or used for new cases."},
+      {"label": "Patient number, Sex, Age, Status", "description": "The number opens the patient's page. Compare the recorded sex, age range and active or inactive status. Demonstration identifies an invented patient."},
+      {"label": "Name, Date of birth", "description": "Reveal shows one value at a time and records each read. Revealing a date of birth also shows today's clinical age when available."},
+      {"label": "Keep the other record", "description": "The link at the top names the other patient number. Select it to switch the two records before you enter the reason."},
+      {"label": "Cases that move", "description": "The duplicate's open cases by number. Each case gets a correction with the supervisor and reason and takes the kept patient's collection facts. Emergency access ends. The move withdraws all copy selections, including Portal copies. Check the patient and order before choosing recipients again. Both records must be of the same kind, laboratory or demonstration."},
+      {"label": "Closed cases linked", "description": "Signed and cancelled cases stay on their original records, even through later merges. Their numbers remain accessible from the current patient. Signed reports keep their patient details, copy destinations and delivery history. Pending deliveries remain due. Later addenda use the original patient details."},
+      {"label": "Identifiers", "description": "The counts show how many identifiers move and how many are deactivated. All move with their existing status except active copies already held under the same scheme, issuer and value. Those copies stay inactive on the duplicate."}
+    ]},
+    {"title": "Confirming a merge", "items": [
+      {"label": "Other patients with a matching identifier", "description": "The notice lists other active patients who hold an active identifier that would move. The same scheme and whole value count, even if the issuer differs. Only patient numbers appear, and each is recorded as found. A redundant copy being deactivated does not require this check."},
+      {"label": "I checked that the other patients listed are different people from this patient", "description": "Required only for the patients in the notice. This check is separate from confirming that the two records to merge belong to one person. If a holder or identifier changes, check the current records again."},
+      {"label": "Reason", "description": "Required, up to 2,000 characters. Staff see your explanation in both histories, the merge list and each case move. Keep patient details out of it."},
+      {"label": "I checked that both records are the same person", "description": "Required for the displayed comparison. Check it again after correcting an error."},
+      {"label": "Merge records", "description": "Saves the whole merge and opens the record kept. Both patient histories record the merge. A later move of an open case requires a separate correction and reason."},
+      {"label": "Cannot be merged", "description": "There is no save action if either patient has already been merged, the record to keep is inactive, or only one is a demonstration record. Follow the link to the current patient, switch the records or reactivate the patient to keep as appropriate."},
+      {"label": "Changes and expiry", "description": "The comparison belongs to you and this pair in this order for one hour. Changes to either patient, their identifiers or the duplicate's cases can stop the save. Review the updated comparison and check the reason before confirming again."}
+    ]}
+  ],
+  "sources": ["patients/urls.py", "patients/views.py", "patients/forms.py", "patients/merging.py", "patients/services.py", "patients/selectors.py", "accounts/roles.py", "cases/corrections.py", "cases/selectors.py", "patients/templates/patients/patient_merge.html", "patients/templates/patients/patient_merge_choose.html", "patients/templates/patients/patient_detail.html", "cases/tests/test_patient_merge_history.py", "cases/tests/test_patient_merge_pages.py", "reports/delivery.py", "reports/tests/test_delivery_merges.py"]
+}

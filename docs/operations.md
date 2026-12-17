@@ -6,8 +6,9 @@ cover recovery, access controls and the optional public demonstration.
 ## What is protected
 
 PostgreSQL holds the application state, including accounts and MFA credentials, client
-records, attachment bytes, laboratory logos, audit events and access records, and the patients'
-identifying details and identifiers, and so do its dumps and backups.
+records, attachment bytes, laboratory logos, audit events, access records, access review visits
+and signed findings, case communication history, and patients' identifying details and
+identifiers. Dumps and backups include the same information.
 The application encrypts none of it. Back up the entire database. The container filesystem is
 disposable.
 
@@ -22,13 +23,49 @@ The database enforces restrictions on updating and deleting history. A database 
 superuser can change the schema or disable triggers. Restrict database administration and
 keep separately protected backups.
 
+## Upgrade for patient merges
+
+Take a database backup before upgrading. Apply migrations before the new application serves
+requests. The Render Blueprint does this in its pre-deploy command. In a deployment that runs
+migrations separately, use `python manage.py migrate --noinput`.
+
+The patient, case and emergency access migrations protect the permanent merge records, their case
+corrections and the end reason for emergency access on a linked closed case. PostgreSQL refuses
+to reverse a migration if doing so would discard one of those records. Use the
+[recovery procedure](#recover-production) if a restore is needed.
+
+## Upgrade for access review
+
+Back up PostgreSQL and apply migrations before serving the new application, as for patient
+merges. The new **Can review access records** permission is left unassigned on an existing
+installation. Grant it in the admin console to the staff who review records across the laboratory.
+Grant **Can view patient information** separately to reviewers who need to reveal a patient's name.
+
+The upgrade adds nullable patient links to the access record and emergency use tables.
+New reads of cases, identifiers and related records capture the patient linked to the
+record at the time it was read when that link could change. New emergency uses keep the case's patient at their start. Existing rows
+remain as recorded. The review page uses case and identifier history for links it can establish.
+Where an older read cannot be attributed reliably after a move, it remains in person and
+record searches with an unknown patient and is omitted from patient reports.
+
+The upgrade also adds append-only tables for review visits and signed findings. PostgreSQL
+refuses to reverse the migrations if that would discard visits, findings or newly recorded
+patient links. Use the [recovery procedure](#recover-production) if a restore is needed.
+
 ## Decisions the operator must make
 
 Set recovery time and recovery point objectives, backup retention, an encrypted off-provider
 destination and a restore-test schedule. Check that the provider's plan meets those
 objectives. Give each person a separate account so that audit events identify the people
-involved. Write the laboratory's record retention statement (Setup > Record retention): the
-application never deletes records by itself, and the statement schedules nothing.
+involved. Review the starter deficiency reasons and decide whether the laboratory will use
+an oral authorization limit. See the [requisition follow-up workflow](workflows.md#record-requisition-deficiencies-and-oral-requests).
+Decide separately whether to set a case delay limit in calendar days from receipt.
+The [monthly figures](workflows.md#review-monthly-quality-indicators) use the laboratory's
+time zone. The delay figures apply the current limit to every month. Set up your own
+[amendment categories](workflows.md#set-amendment-categories-for-your-laboratory) and decide
+who records contact with the ordering client about an amended report.
+Write the laboratory's record retention statement (Setup > Record retention). The application
+never deletes records by itself, and the statement schedules nothing.
 
 ## Take a backup
 
@@ -97,6 +134,348 @@ verify it and reconcile records created since the backup with the laboratory. Sw
 application to the verified database. Keep the old copy for the laboratory's recovery and
 retention requirements.
 
+## Upgrade for requisition follow-up
+
+Plan a cutover for the web application and any workers, importers or demo reset job that write
+to the same database. Stop older writers before running `python manage.py migrate --noinput`.
+Older application code lacks the bench checks for requisition holds and rejected parts. A previous
+release also lacks specimen disposition in its report builder and the new end-to-end sign-out
+checks. Resume writers on the updated release after the schema is current.
+
+Run `python manage.py setup_lab --admin-username owner`, using the username of an existing
+administrator, to load missing starter deficiency reasons and attribute them to that account.
+The command preserves existing entries. A supervisor or administrator can review the wording
+under **Setup** in **Deficiency reasons**. The optional **Oral authorization limit** under
+**Laboratory profile** starts unset. An administrator sets it in calendar days from receipt if
+the laboratory wants an overdue figure.
+
+The upgrade preserves signed reports and existing audit and access history. New case and
+patient-linked attachment access records can include the patient key as it stood when read.
+Older records receive no inferred patient links. Reverse migrations refuse to drop protected
+history once relevant records exist. Use the [recovery procedure](#recover-production) if a
+release must be rolled back.
+
+## Upgrade for monthly quality indicators
+
+Run `python manage.py migrate --noinput`. This adds the optional case delay limit and an
+index on case receipt time. Allow time for the index build on a large case table.
+The limit starts unset. Under **Laboratory profile**, an administrator can set or clear
+**Days before a case counts as delayed** with a reason. The profile keeps a history of changes.
+Once the limit or its history exists, the database refuses to remove the setting by reversing
+the migration. Clearing the limit keeps the history.
+
+## Upgrade for significant findings and the call log
+
+1. Back up PostgreSQL. Stop older writers to the database, including application instances,
+   workers and any scheduled demo reset, before running `python manage.py migrate --noinput`.
+2. Resume on the updated release. Verify **Call log on reports** in **Laboratory profile**.
+   New and upgraded laboratories start at **Do not print**. Keep it there until all report
+   signing instances run the updated code.
+3. If the laboratory elects to print, an administrator sets **After diagnoses** or
+   **Before signature** with a reason. In a synthetic test installation, verify the placement
+   on the signing review and the issued PDF. Restoring **Do not print** only affects future
+   issues. Every PDF already issued keeps its original content.
+
+| Migration | What it adds | When reversal is refused |
+| --- | --- | --- |
+| `core.0014_lab_call_log_placement` | Report placement setting and its revision history | After a placement change is recorded, including when staff restore Do not print |
+| `reports.0012_call_history` | Append-only flags, completed communications and their corrections, voids and retractions | After a call log entry or its audit event exists |
+| `reports.0013_report_call_log` | Frozen call sections on individual issues and the printed-call-log amendment choice | After any report issue has printed a call log or an amendment draft has saved a printed call log correction |
+
+After any of those records exist, keep the affected migrations applied and roll forward.
+Preserve issued reports and their history. See [the call log workflow](workflows.md#record-significant-findings-and-communications)
+for the roles and review steps.
+
+## Upgrade for further work
+
+1. [Back up PostgreSQL](#take-a-backup). Pause requests and jobs, let active writes finish
+   and stop all older writers, including application instances, importers and the demo reset.
+2. Run `python manage.py migrate --noinput` with PostgreSQL's **READ COMMITTED** isolation.
+   The migrations add order history and the link from a signed addendum to its completion.
+   Existing slides and signed reports need no backfill.
+3. Resume on the updated release. Rehearse the
+   [synthetic further-work journey](workflows.md#try-further-work-in-the-demonstration) in an
+   isolated demonstration database. Review the laboratory's active stain catalog, its control
+   settings and who holds **Can sign out cases**.
+
+| Migration | What it adds | When reversal is refused |
+| --- | --- | --- |
+| `further_work.0001_initial` | Orders and their events | If orders, events or their audit or access records exist |
+| `further_work.0002_history` | History and first sign-out guards | If any orders or events exist |
+| `reports.0014_further_completion` | The protected link from an addendum to a completed order | If an issued addendum has a linked completion |
+
+Keep the affected migrations applied after use and roll forward. For recovery from a failed
+release, follow [Recover production](#recover-production).
+
+## Set up label printing
+
+Deploy with the updated dependency lockfile and run migrations before serving requests. Labels
+use the existing WeasyPrint renderer and its Pango and HarfBuzz system libraries. The Docker image
+includes those libraries. For installations outside the image, follow the
+[local development instructions](../README.md#local-development) for PDF dependencies. The
+`labels.0001_initial` migration preserves recorded layout revisions and print history across
+upgrades and refuses reversal once either exists.
+
+Production layouts stay unset until a supervisor or administrator configures the laboratory's
+stock. The demonstration seeds marked trial layouts with names omitted. Open a synthetic label
+PDF and check the print at actual size (100%) with the laboratory's printer, stock and print
+dialog. QR can fit where Code 128 needs wider stock. For devices that require their own printer
+commands, the roadmap is [exploring direct printing](roadmap.md#exploring).
+[Print specimen labels](workflows.md#print-specimen-labels)
+
+## Set up station scanning
+
+Apply `stations.0001_initial` before serving requests and collect static assets to include the
+local QR and Code 128 reader. The migration creates append-only scan and inventory history.
+Reversal is refused once it has scan, inventory or related audit records.
+
+Use HTTPS for phone cameras. Preserve the application's page-specific Permissions-Policy
+through the proxy. On supported browsers, the authorized lookup and station pages offer
+**Use camera** when there is a scan form. Camera access requires browser permission. Keyboard
+entry and scanners that type into the field work without camera access.
+
+Test both label formats used by the laboratory on its actual phones and printed stock.
+Check small labels, glare and rotation, and try manual entry after denying camera access.
+[Scan labels at the bench](workflows.md#scan-labels-at-the-bench)
+
+## Set up material custody
+
+Run migrations before serving the updated application. `stations.0002_scanned_item_history`
+adds the scan history index and `custody.0001_initial` adds the location catalog, its revisions
+and append-only custody events. Earlier scans remain readable with **Location not recorded at
+this scan**. The custody migration refuses reversal once any locations, custody history
+or related audit records exist.
+
+A supervisor or administrator adds the laboratory's own locations in **Setup > Locations**.
+Station verification works with the location left blank. Recording a placement, move or
+handover needs an active destination. Have staff reopen any station page left open from an
+earlier release before confirming a location.
+[Track material custody](workflows.md#track-material-custody)
+
+## Upgrade for the referral laboratory register
+
+[Back up PostgreSQL](#take-a-backup), pause requests and jobs and let active writes finish.
+Run `python manage.py migrate --noinput` at PostgreSQL's **READ COMMITTED** isolation level
+before serving the updated application. The `referrals.0001_initial` migration creates the register and its
+revision history, linked to `custody.0001_initial` locations. Existing locations and their
+custody history need no backfill.
+
+Supervisors or administrators can then [register outside laboratory sites](workflows.md#set-up-referral-laboratories).
+A fresh or reset demonstration has a synthetic registration and a spare outside location.
+Ordinary laboratory setup starts with an empty register.
+
+With writers stopped, preview a reversal for an unused register with
+`python manage.py migrate referrals zero --plan`. PostgreSQL refuses reversal if a registration,
+revision or related audit event exists, including history of retired entries. After use,
+keep the migration applied and roll forward. Follow any additional guards for dependent
+migrations listed in the plan. See [Recover production](#recover-production).
+
+## Upgrade for send-outs and returns
+
+1. [Back up PostgreSQL](#take-a-backup). Pause requests and scheduled jobs, drain active writes
+   and stop all instances and workers using the older release. Keep them stopped during the
+   upgrade.
+2. Run `python manage.py migrate --noinput` at PostgreSQL's **READ COMMITTED** isolation level.
+   Apply `referrals.0002_dispatch` and `referrals.0003_internal_work` together before serving
+   requests on the updated release. The first adds dispatches, return attempts and the checks
+   linking them to custody and audit history. The second adds checks on internal work and
+   case or item changes that would strand a return. Existing register, custody and signed report
+   records need no backfill.
+3. Check the active referral laboratory and its reviewed outside location revision. Make sure
+   an active internal location is available for returns. In an isolated synthetic installation,
+   verify a dispatch, a partial return and the resulting custody and case counts. Check that an
+   out item is unavailable for affected internal work and that earlier history remains readable.
+   See [Track send-outs and returns](workflows.md#track-send-outs-and-returns).
+
+With writers stopped, `python manage.py migrate referrals 0001_initial --plan` previews the
+reversal of both send-out migrations while keeping the register. Both refuse reversal if any
+dispatch, roster, revision or return attempt exists, or if a dispatch revision or return attempt
+has an audit record. Voided or cancelled dispatches still count. After use, keep the migrations
+applied and roll forward. See [Recover production](#recover-production) if the release needs
+recovery.
+
+## Upgrade for original send-out reports
+
+1. [Back up PostgreSQL](#take-a-backup), pause requests and scheduled jobs, let active writes
+   finish and stop instances and workers running the older release.
+2. Run `python manage.py migrate --noinput` at PostgreSQL's **READ COMMITTED** isolation
+   level before serving the updated release. `referrals.0004_sources` follows
+   `referrals.0003_internal_work` and depends on `attachments.0002_database_rules`. It adds
+   receipt, review and withdrawal history and checks linking each receipt to its protected
+   PDF and audit evidence. Earlier dispatches, files and signed reports need no backfill.
+   Start intake from the numbered send-out for an eligible existing or new request.
+3. Check the active performing sites and reviewed locations in the
+   [referral laboratory register](workflows.md#set-up-referral-laboratories). Check the
+   staff roles and explicit **Can view patient information** grants. In an isolated synthetic
+   installation, verify receipt, number reveal and PDF download with the laboratory's
+   confirmation setting. Check the two access records and the effect of withdrawal.
+   See [Receive original send-out reports](workflows.md#receive-original-send-out-reports).
+
+With writers stopped, `python manage.py migrate referrals 0003_internal_work --plan`
+previews reversal. PostgreSQL refuses reversal if an original receipt, protected attachment
+or related receipt, review or withdrawal audit record exists. A withdrawn original still
+counts. After use, keep the migration applied and roll forward. See
+[Recover production](#recover-production).
+
+## Upgrade for signed send-out summaries
+
+1. [Back up PostgreSQL](#take-a-backup). Pause requests and scheduled jobs, drain active writes
+   and stop all older instances and workers that can write reports. Keep the older writers
+   stopped during the upgrade.
+2. Run `python manage.py migrate --noinput` at PostgreSQL's **READ COMMITTED** isolation level
+   before allowing staff to issue send-out summaries. `reports.0017_referral_summaries` depends
+   on `referrals.0004_sources` and `reports.0016_join_marker_results_and_named_collection_times`.
+   Existing signed originals, addenda, amendments and PDFs need no backfill. Earlier report
+   branches retain their signed content and links.
+3. In an isolated synthetic installation, check that the Pathologist has **Can sign out cases**
+   and **Can view patient information** and can open the case. Follow the
+   [demonstration journey](workflows.md#try-a-signed-send-out-summary-in-the-demonstration).
+   Check the issued test, every performing laboratory name and address, and the attribution in
+   both the signed report and PDF. Record a replacement or a withdrawal and sign the new wording
+   on the current summary. Check that earlier PDFs remain readable and that a portal account
+   sees only its authorized signed versions.
+
+With writers stopped, `python manage.py migrate reports 0016_join_marker_results_and_named_collection_times --plan`
+previews reversal. The tested reversal keeps earlier signed reports and their PDFs with no
+signed send-out summary or saved send-out correction. PostgreSQL refuses reversal once either
+exists, including a historical summary after replacement or withdrawal. After use, keep the
+migration applied and roll forward. See [Recover production](#recover-production).
+
+## Set up processing runs
+
+Apply the `stations.0003_processing` and `processing.0001_initial` migrations before serving
+requests. They add the Processing station and its append-only run and embedding records.
+Earlier scans remain readable. The processing migration refuses reversal after processing
+or embedding history exists.
+
+Histotechnologists, laboratory supervisors and administrators can open **Processing runs**.
+They enter the laboratory's processor and program names at run start. The workflow records
+the roster, scans and embedding confirmations. Processor setup and operation stay with the
+laboratory. An active internal location is needed only if staff choose to verify where they
+handled a cassette. Camera scanning uses the same HTTPS and browser requirements as
+[station scanning](#set-up-station-scanning).
+[Record processing runs and embedding](workflows.md#record-processing-runs-and-embedding)
+
+## Set up stain runs
+
+`stain_runs.0001_initial` is additive. It creates the append-only run, roster, scan and
+control records. Before applying `stain_runs.0002_checking_gate`, stop or drain all application
+processes and other writers that can still record slide checks with older code. If the
+deployment runs all pending migrations together, drain these writers before that step.
+Apply both migrations before serving the updated application. Keep PostgreSQL transaction
+isolation at `READ COMMITTED` for stain-run operations.
+
+The upgrade retains recorded checks, their history and signed reports. It does no historical
+backfill. An unchecked slide with an older staining entry still needs an acceptable result
+from a newly recorded run if its stain revision requires a control. The migrations refuse
+reversal once stain-run history exists.
+
+In **Setup > Reference data > Stains**, the laboratory sets the control requirement.
+Each slide uses the stain revision recorded when it was made.
+The laboratory chooses its stainer names, control references and assessment procedures.
+Camera scanning uses the same requirements as [station scanning](#set-up-station-scanning).
+[Record stain runs and controls](workflows.md#record-stain-runs-and-controls)
+
+## Upgrade for marker reference data
+
+1. [Back up PostgreSQL](#take-a-backup) and pause requests and jobs. Let active writes finish
+   and stop all older writers, including any catalog importers and the demonstration reset job,
+   before running migrations.
+2. Run `python manage.py migrate --noinput` to apply `catalog.0006_marker_catalog` before
+   serving the updated application. The migration adds optional stain fields and creates the
+   marker result choice and panel histories. Earlier stain revisions and their checksums,
+   recorded slides and orders, and signed reports stay as recorded.
+3. Upgrade all stain revision readers before entering any of the new stain details, including
+   any integrations that read revision data. Readers must handle both
+   `pl.stain-revision/1` and `pl.stain-revision/2`. A new revision uses format 2 when at least
+   one marker detail is filled in. Clearing all three details writes a new revision in format 1.
+
+Reversal restores the earlier catalog rules at PostgreSQL's `READ COMMITTED` isolation level.
+It is available only before marker details, format 2 revisions, marker choices, panels or their
+audit history exist. Clearing details or retiring entries preserves that history. After use,
+keep the migration applied and roll forward. For recovery, see [Recover production](#recover-production).
+
+Laboratory supervisors and administrators can then enter the laboratory's own choices and panels
+under **Setup > Reference data**. A new or freshly reset sealed demonstration has synthetic
+examples. The laboratory setup command leaves both marker lists empty.
+See [Set up marker reference data](workflows.md#set-up-marker-reference-data).
+
+### Enable marker panel ordering
+
+Follow the pause and backup steps above. Apply `further_work.0003_panel_orders` and its
+prerequisites, including `catalog.0006_marker_catalog`, before accepting panel orders.
+Existing individual orders need no backfill. Use PostgreSQL's **READ COMMITTED** isolation.
+Once a panel order or its audit history exists, keep the migration applied and roll forward.
+
+Review available panels and their member revisions before resuming ordering. In an isolated
+fresh demonstration, [place a synthetic panel](workflows.md#try-a-marker-panel-in-the-demonstration)
+and confirm that it creates one order for each member.
+
+### Enable marker results on reports and addenda
+
+1. [Back up PostgreSQL](#take-a-backup). Pause requests and jobs, let active writes finish,
+   and stop older application instances, importers and the demo reset. Use PostgreSQL's
+   **READ COMMITTED** isolation.
+2. Run `python manage.py migrate --noinput` before enabling result entry. The report
+   migrations must reach `reports.0016_join_marker_results_and_named_collection_times`.
+   It joins `reports.0015_marker_results` and
+   `reports.0015_join_further_work_and_named_collection_times` without changing records.
+   The marker branch adds per-output revisions in `signout.0007_marker_results` and
+   report guards in `reports.0015_marker_results`. The other branch brings in
+   `reports.0012_named_collection_time`, which updates the named time zone check
+   for collection corrections. Existing slides and issued PDFs need no backfill.
+   Update readers of `pl.report/1` to accept the optional marker sections.
+3. Resume on the updated release. Check the laboratory's [marker setup](workflows.md#set-up-marker-reference-data)
+   and who holds **Can sign out cases**. In an isolated fresh demo, [try marker entry](workflows.md#try-marker-results-in-the-demonstration),
+   check exact values in the signed PDF, and verify that a later correction leaves the earlier
+   version as issued.
+
+| Migration | When reversal is refused |
+| --- | --- |
+| `reports.0015_marker_results` | When marker result revisions or their audit events, signed marker sections or saved marker corrections exist |
+| `signout.0007_marker_results` | When marker results or their audit or access records exist, or an issued report has a marker section |
+
+With writers stopped, preview a marker-only reversal using
+`python manage.py migrate signout 0006_previous_case_relation --plan`. The plan reverses
+`reports.0016_join_marker_results_and_named_collection_times` before
+`reports.0015_marker_results` and `signout.0007_marker_results`, keeping the named
+collection time branch. Follow any additional guards for dependent migrations listed in the
+plan. Once marker history exists, keep the migrations applied and roll forward. See
+[Recover production](#recover-production).
+
+## Upgrade for non-gynecologic cytology
+
+1. Pause requests, scheduled jobs, importers and the demo reset. Let active writes finish
+   and stop older application instances. [Back up PostgreSQL](#take-a-backup).
+2. Use PostgreSQL's **READ COMMITTED** isolation and run `python manage.py migrate --noinput`
+   with the updated release before restarting writers. Apply the whole migration plan.
+   `cytology.0001_initial` installs accession-time routing. `cytology.0002_part_records`
+   and `histology.0008_cytology_preparations` depend on it and both precede
+   `cytology.0003_screening`. The release guards in `reports.0018_cytology_review`
+   follow screening, `reports.0017_referral_summaries` and
+   `stain_runs.0004_material_guards`. Update readers of `pl.report/1` to accept the
+   optional `cytology` section before writers resume.
+3. Resume on the updated release. New accessions with any non-gynecologic cytology case type
+   enter **Cytology**. Previously accessioned cases keep the existing Grossing and Slides
+   workflow. Existing cases, slides and issued PDFs require no backfill. To route future
+   accessions differently after a case type has been used, create a new type for those cases
+   using its own case number prefix. Check the laboratory's assignments and
+   **Can sign out cases** grants. In an isolated fresh demonstration, try
+   [screening, sign-out and adequacy correction](workflows.md#try-non-gynecologic-cytology-in-the-demonstration).
+
+| Migration | When reversal is refused |
+| --- | --- |
+| `cytology.0001_initial` | A case uses the Cytology workflow, even before preparation work |
+| `cytology.0002_part_records` | Part records or their audit or access history exist |
+| `histology.0008_cytology_preparations` | A case on the workflow has a block or slide |
+| `cytology.0003_screening` | Screening records, linked slide history or screening audit or access history exist |
+| `reports.0018_cytology_review` | A signed version has a cytology review or an amendment revision has an adequacy correction |
+
+Before the first new accession on this workflow, preview reversal with writers stopped using
+`python manage.py migrate cytology zero --plan`. Review every dependent migration in the plan.
+Once a new accession enters Cytology, keep the migrations applied and roll forward.
+See [Recover production](#recover-production).
+
 ## Security settings
 
 Setup > Security settings shows administrators the values this deployment runs with, among them
@@ -150,12 +529,26 @@ The table `core_accessrecord` holds one row for each sensitive read that feature
 (a record opened, its change history, who opened it, a file downloaded, patient information
 revealed, or a patient found by an identifier), the record's model label and id, the request ID and
 the time, never what was shown. Each reveal of a patient's detail or identifier, each patient shown
-by a search by name and each patient found by an identifier writes one. A trigger refuses to change or
+by a search by name and each patient found by an identifier writes one. The possible duplicates
+list and merge comparison also record access for each patient shown. A trigger refuses to change or
 delete a row. Records are kept with no retention period and no setting to remove them. Every file
-download (`attachments:download`) writes one; this release has no page that lists the rows. If a
-record cannot be written (the database refuses the insert), the page is not sent and the request
-fails with a server error, logged by `pathology_lims.request` with its request ID. Change events
-(`core_auditevent.request_ref`) keep the same request ID.
+download (`attachments:download`) writes one. Staff with **Can review access records** can
+find these rows in the [Access review workspace](workflows.md#review-access-and-sign-findings).
+The workspace also keeps a record of review visits. If the database refuses to write an access
+record, the page is not sent and the request
+fails with a server error, logged by `pathology_lims.request` with its request ID. A portal case
+page records the case and each signed version shown. Patient names shown and PDF downloads also
+leave records in the client capacity. Amendment draft and report reads follow the signed case's
+patient link in Access review, including after a merge. Change events (`core_auditevent.request_ref`) keep the same
+request ID.
+
+Send-out changes and linked custody events retain the patient context at the time of the
+action. The activity view uses that recorded context after a patient move. Return mismatches
+record the expected item, outcome, staff member and time. The submitted mismatch text is
+discarded. See [Track send-outs and returns](workflows.md#record-each-return).
+An original report's number reveal and PDF download each record staff access for the patient
+on the receipt. Receipt, review and withdrawal audit events, including the file changes,
+are attributed to the patient on the case when that action was recorded.
 
 This release sends no Django error report: `config/logging.py` replaces Django's handlers,
 including the one that mails `ADMINS`, and with `DEBUG` off the error page shows nothing of the
@@ -189,7 +582,8 @@ session shows the proxy's address.
 ## Browser security headers
 
 The default Content Security Policy restricts resources to the application's origin.
-The Permissions Policy disables camera, microphone, geolocation, payment and USB access.
+The Permissions Policy allows same-origin camera access only on authorized pages with a scan
+form. It disables microphone, geolocation, payment and USB access on all pages.
 `CONTENT_SECURITY_POLICY` replaces the entire policy. Review any replacement before deployment.
 
 ## Request size
@@ -208,24 +602,104 @@ Enable `SECURE_HSTS_INCLUDE_SUBDOMAINS` only if all subdomains support HTTPS.
 
 Production mail is disabled until configured, and the configuration is provider-neutral: set
 the SMTP values in [.env.example](../.env.example) and verify delivery with a test account.
-Store credentials in the host's secret settings. Set `PUBLIC_URL` to the external HTTPS origin
-so sign-in links reach the correct deployment. "Email me a sign-in code" and password reset by
-email are offered only once a real `EMAIL_BACKEND` is set.
+Store credentials in the host's secret settings. Set `PUBLIC_URL` to the laboratory's public
+HTTPS origin, for example `https://portal.example.com`. Leave credentials, a path, a query and
+a fragment out of the origin. If unset, notice links use the Render external URL or an allowed
+host. Report-ready delivery fails with `InvalidPortalOrigin` when it cannot use a public HTTPS
+origin. Correct the setting in the web service and scheduler before the next retry.
+"Email me a sign-in code" and password reset by email are offered only once a real
+`EMAIL_BACKEND` is set.
 
-Reports and patient details never travel by email, and a notice about a case names its number
-only. Notices today are the security notices about a person's sign-in factors (an authenticator added
-or removed, new recovery codes, a password marked as compromised). Each names the laboratory, the
-username, what changed and when, never a code or secret. Each is recorded with the change and sent
-after the change commits. An SMTP failure leaves the change in place: the notice waits and the
-scheduled jobs retry it. The `pathology_lims.notifications` logger records each failed attempt
-with the notice id, the recipient's account id and the error's class, never an address or the
-server's message. Administrators see failed notices and those waiting to be retried on the
-Scheduled jobs page. With `EMAIL_BACKEND` set to the dummy backend, notices are recorded as not
-sent and are never sent later, even after mail is configured. `EMAIL_TIMEOUT` (10 seconds by
-default) bounds how long a send waits for the mail server. The attempt right after a change stops
-at the first notice the server does not take, and once one timeout has been spent, so a slow
-server delays a save by about one timeout, and the rest wait for the scheduled jobs. A run of
-`send_notices` stops after three failed sends in a row and leaves the rest for the next run.
+Security notices give the laboratory name, username, sign-in factor change and time. They
+carry no code or secret. A [report-ready notice](workflows.md#report-ready-notices) gives the
+laboratory name, case number and portal link. Reports and patient details stay in the application. Eligible recipients are
+recorded when a report version is signed. A notice for an amendment says the report was amended.
+On each attempt, the mailer checks the queued recipient's current address,
+eligibility in their original organization and the mailbox opt-out. A recipient who no longer
+qualifies is marked as not sent. Signing and portal release are complete before delivery.
+Administrators can see notices waiting to retry or failed under **Scheduled jobs**. Report-ready
+entries there omit the case and recipient details. The `pathology_lims.notifications` log
+records the notice ID and error class. For account notices it also records the recipient's
+account ID. Email addresses and mail server messages stay out of the log.
+
+With the dummy email backend, for demonstration cases or in the sealed demo, eligible
+report-ready notices are recorded as not sent and are never sent later. Other notices also
+stay unsent when the dummy backend is in use. `EMAIL_TIMEOUT` (10 seconds by default) bounds
+each wait for the mail server. The attempt after a change stops after its first failed send or
+once it has spent one timeout. The rest wait for scheduled jobs. A run of `send_notices` stops
+after three failed sends in a row and leaves the rest for the next run. If a process stops
+after the mail server accepted a message but before success was saved, a retry can send it again.
+
+### Upgrade for report-ready notices
+
+To start notices at a known cutover, pause sign-out and stop the previous scheduled jobs process.
+Apply the database migrations before starting the updated web and scheduled jobs processes.
+Resume sign-out with both processes on the new release. A sign-out on an older web process
+issues the report without queuing these notices. An older scheduler cannot deliver the new notice
+type and can use up retry attempts if it picks one up. Use the same database, public origin, mail
+settings and signing key for both updated processes.
+
+Existing reports, signatures and access records stay as recorded. In-scope historical reports
+are available in the portal, and the New reports count uses their original signing time. No
+notice is queued retroactively for a report signed before cutover. Existing accounts begin with
+notices on. Once report notices, saved preferences or their history exist, the migrations that
+would remove them refuse to reverse.
+
+Before rotating `SECRET_KEY` on a standard installation, let pending report-ready notices finish.
+A keyed marker lets a retry recognize a mailbox that already received the same version. A
+deployment that supplies custom Django settings can keep the previous key in
+`SECRET_KEY_FALLBACKS` until any such notices finish. The standard environment configuration
+does not expose that setting.
+
+### Upgrade for copy recipients and report delivery
+
+Pause sign-out and stop all older application processes and notice workers before applying
+`jobs.0003`, including any scheduled jobs process that sends notices. Older processes lack the
+queued notice's original organization check. Run `python manage.py migrate`, then start the
+updated application and workers before resuming sign-out.
+
+Existing signed PDFs and their ordering access stay as issued. Queued notices from before
+this upgrade use only the ordering organization. The release queues no retroactive notices
+and adds no copy destinations to earlier versions. The reports migrations must remain applied
+once a copy has been selected. The jobs migration must remain applied once any notice records
+its original organization.
+
+### Upgrade for signed addenda
+
+Pause report signing and stop the previous application processes and notice workers, including
+scheduled jobs that can send notices. Run `python manage.py migrate` to apply
+`core.0011_addendum_signed` and `reports.0008_report_addenda`. Start the updated application and
+workers before resuming signing. Keep all processes on the new release before the first addendum
+so readers and notice workers recognize the new version and signature meanings.
+
+Existing signed content, PDFs and deliveries stay as issued. The upgrade queues no notices
+retroactively. Once an addendum is signed, the migrations that add the version and signature
+meanings must remain applied.
+
+### Upgrade for amended reports
+
+Take a database backup. Pause report signing and stop all older application processes and
+notice workers, including scheduled jobs that send notices. Run
+`python manage.py migrate --noinput` to apply `core.0013_amendment_signed` and reports migrations
+`0009_amendments` through `0011_amendment_contacts`. Start the updated application and
+notice workers before resuming signing. All readers and workers need the new report kind and
+signature meaning before the first amendment issues.
+
+Earlier signed reports, PDFs and delivery records remain available as issued. Existing releases
+get no retrospective notices or client contact entries. A supervisor or administrator enters the
+laboratory's categories under **Setup** > **Amendment categories** before the first amendment.
+Keep these migrations applied once the laboratory has amendment categories, drafts, releases or
+contact history. If you need to restore, use the [recovery procedure](#recover-production).
+
+### Upgrade for previous-case links
+
+Take a database backup and run `python manage.py migrate --noinput` before starting the
+updated application. The `signout.0006_previous_case_relation` migration adds an empty
+table and database guards for append-only link and withdrawal history. Existing cases,
+patient links and signed reports keep their recorded values. Reversing the migration
+requires the absence of link records and their audit and access entries. Once the feature
+has recorded history, keep the migration applied and use the [recovery
+procedure](#recover-production) if a restore is needed.
 
 ## Scheduled jobs
 
@@ -247,8 +721,8 @@ hours but stays in the database until a run removes it. Feature work adds its pe
 
 On Render, a cron job with the web service's image works: schedule `*/5 * * * *`, command
 `python manage.py run_scheduled_jobs`, and the web service's `DATABASE_URL`, `SECRET_KEY`,
-`TIME_ZONE` and mail settings. It is a separate paid service that `render.yaml` does not create.
-Deploy it from the same release as the web service.
+`TIME_ZONE`, `PUBLIC_URL` and mail settings. It is a separate paid service that `render.yaml`
+does not create. Deploy it from the same release as the web service.
 
 ## Logs
 
@@ -283,20 +757,42 @@ grype sbom:build/pathology-lims.cdx.json --config .grype.yaml
 
 The project's checks cover its source and image, not your host, configuration or network.
 
+## Text snippet migrations
+
+Apply `snippets.0001_initial` and `snippets.0002_editorial_history` with the normal deployment
+migration command. The first creates the snippet and revision tables. The second adds the
+PostgreSQL rules that protect identities and editorial history. Both refuse reversal when a
+snippet, snippet revision or snippet audit event exists, including after retirement. Keep the
+migrations applied once the laboratory has used snippets.
+
 ## Public demonstration
 
 Use a dedicated deployment with synthetic data: the seed creates "Example Pathology Laboratory",
 client organizations, staff accounts, two portal accounts, the reference lists, clinicians and
 invented patients marked as demonstration records; every staff account but `demo_billing` holds
 Can view patient information. Never put a real
-patient record or a real pathology report on a demonstration. To display shared sign-in credentials,
+patient record or a real pathology report on a demonstration. The demo starts with no signed
+reports. A fresh `DEMO-REQ-018` has [one screened preparation and one awaiting screening](workflows.md#try-non-gynecologic-cytology-in-the-demonstration).
+The first seed also adds example case and part holds, administrative follow-up, oral requests
+and two manual copy destinations for the ready-to-sign case. The sealed demo also
+seeds example amendment categories. Use the [demo workflow](workflows.md#the-public-demonstration)
+to sign and amend the existing sample case. The demonstration marks two example limits, one
+day for oral authorization and 20 days for case delays. One case in histology starts past the case delay
+limit. The demo records any eligible report-ready notices as unsent. To display shared sign-in credentials,
 run `seed_demo --announce-accounts` with a public `DEMO_PASSWORD` and a different,
 private `DEMO_ADMIN_PASSWORD`. The seed checks that announced accounts have the expected
 permissions, organization and site access. It publishes credentials only when it can verify
 that the demonstration was initialized from an empty database. Run again, the seed continues
 only the example cases it recognizes by their own identity, whatever visitors corrected since; on
 a demonstration whose cases an earlier release seeded, it adds no case and no work until the next
-reset.
+reset. The demo adds three sample locations and places the first part of its newly seeded
+DEMO-REQ-001 at the demo grossing bench. Rerunning the seed preserves visitor changes to
+existing locations and custody. On a fresh seed, **Processing runs** shows the ended run for
+Demo processor A and the open run for Demo processor B. Rerunning the seed preserves the
+processing and embedding records.
+
+The seed adds invented text snippets only to a sealed demonstration database. A regular
+laboratory adds its own wording under **Setup**, **Text snippets**.
 
 For a scheduled reset, set `ALLOW_DEMO_RESET=true` **only on the demonstration reset job**.
 The reset (`reset_demo --noinput --announce-accounts`) erases application records, including

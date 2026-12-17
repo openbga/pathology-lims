@@ -1,0 +1,53 @@
+{
+  "id": "reports-amendment-worklist",
+  "routes": ["reports:amendment_worklist"],
+  "title": "Worklist",
+  "purpose": "Find an amendment you opened and return to the exact version you chose to correct.",
+  "summary": "Pathologists with Can sign out cases can resume their own unsigned amendments. The list starts with the amendment you opened first.",
+  "tasks": [
+    {"title": "Resume an amendment", "steps": [
+      "Check [[Version to replace]] and [[Opened]]. Select the report version number.",
+      "On [[Amend report]], check the report you are replacing and the source of the shared findings before continuing."
+    ]},
+    {"title": "Find a particular draft", "steps": [
+      "On a phone, open [[Filter and sort]].",
+      "Enter part of the case or version number in [[Search]]. To limit the list to higher priorities, use [[Priority order]].",
+      "Select [[Apply]]."
+    ]},
+    {"title": "Return to open cases", "steps": [
+      "Select [[Assigned cases]] for the ordinary worklist."
+    ]}
+  ],
+  "good_to_know": [
+    "You can open an amendment on a colleague's signed report. Its draft appears on your own list even if the original case was assigned to someone else.",
+    "A draft that changes patient identification or selects an original, or whose report needs send-out review, appears here only while you hold Can view patient information.",
+    "When someone signs a replacement for the version you chose, the draft leaves this list. Check the new report before deciding whether another correction is needed.",
+    "An addendum supplies additional information. It does not replace the version it supplements."
+  ],
+  "sections": [
+    {"title": "Your amendments", "items": [
+      {"label": "Assigned cases and Amendments", "description": "Assigned cases shows open cases. Amendments shows your own drafts you can resume on signed versions. Restoring Can view patient information returns drafts that need that permission while the selected version remains unreplaced."},
+      {"label": "Further work and Awaiting addendum", "description": "Further work shows the cases waiting on ordered work. Awaiting addendum shows completed signed-case orders that are ready to report."},
+      {"label": "Version to replace", "description": "The link opens your draft on the exact signed report version, including an addendum or earlier amendment. Demonstration cases have a mark beside the number."},
+      {"label": "Status", "description": "Not signed means the draft is waiting for a signature. Opening or saving a draft does not release a new report."},
+      {"label": "Opened", "description": "When you first opened this draft in laboratory time. My amendments not signed uses the same time to show how long the oldest draft has waited."},
+      {"label": "Priority", "description": "The priority of the case, in the order set by the laboratory."},
+      {"label": "No amendments awaiting your signature", "description": "You have no open drafts you can resume with your current permissions. Losing access can hide a saved draft until your access returns. To begin, open the signed version and select Amend report if offered."}
+    ]},
+    {"title": "Find and arrange versions", "items": [
+      {"label": "Search", "description": "Enter up to 200 characters from the report version number. It begins with the case number."},
+      {"label": "Priority order", "description": "Any priority order includes all priorities. Ahead of the default priority shows only cases that come before the laboratory's default."},
+      {"label": "Filter and sort", "description": "On a phone, open this panel to search, filter and sort. Larger screens show these controls above the list."},
+      {"label": "Apply", "description": "Use the search and priority together. Remove individual filters or select Clear all. With no matches, use Clear filters. Correct or clear an invalid filter to see results."},
+      {"label": "Sort by", "description": "The initial order is Opened, oldest first. Select a sortable heading to sort, then again to reverse the order."},
+      {"label": "Rows per page", "description": "Choose 25, 50 or 100 and select Show. Use the page links to move through results. The list remembers your page size and sort."},
+      {"label": "Columns", "description": "Choose which columns to display and in what order. Version to replace stays visible. Reset columns restores the original arrangement."}
+    ]}
+  ],
+  "sources": [
+    "accounts/roles.py", "reports/urls.py", "reports/amendment_queues.py", "reports/amendments.py", "reports/dashboard.py",
+    "reports/templates/reports/amendment_worklist.html", "reports/amendment_views.py",
+    "signout/templates/signout/worklist.html", "core/templatetags/navigation.py", "core/lists.py", "core/grids.py",
+    "templates/includes/grid_toolbar.html", "templates/includes/list_results.html", "templates/includes/pagination.html"
+  ]
+}

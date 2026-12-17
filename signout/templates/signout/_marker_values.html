@@ -1,0 +1,6 @@
+{% comment %}The laboratory's wording and literal quantities. entry: marker_selectors.Entry; render in a facts list.{% endcomment %}
+{% load ui %}
+{% if entry.choice %}{% fact label="Result from list" wide=True %}{{ entry.choice.name }} ({{ entry.choice.code }}, revision {{ entry.choice.revision }}){% endfact %}{% endif %}
+{% if entry.narrative %}{% fact label="Result text" wide=True class="vr-verbatim" %}{{ entry.narrative|linebreaksbr }}{% endfact %}{% endif %}
+{% if entry.intensity %}{% fact label="Intensity" %}{{ entry.intensity }}{% if entry.intensity_unit %} {{ entry.intensity_unit }}{% endif %}{% endfact %}{% endif %}
+{% if entry.proportion %}{% fact label="Proportion" %}{{ entry.proportion }}{% if entry.proportion_unit %} {{ entry.proportion_unit }}{% endif %}{% endfact %}{% endif %}

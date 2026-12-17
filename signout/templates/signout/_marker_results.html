@@ -1,0 +1,40 @@
+{% comment %}
+Ordinary marker records grouped by part, independent of diagnosis groups.
+rows: ordered marker_selectors.Output. preview: entries with current values only;
+case_id: case key for ordinary edit links. A cancelled case supplies historical rows only.
+{% endcomment %}
+{% load ui %}
+{% regroup rows by part as parts %}
+<div data-vr-forget-content data-vr-forget-text="Marker results hidden after leaving the page. Open this page again to review them.">
+{% panel title="Marker results" flush=True %}
+  {% for part in parts %}
+    {% for row in part.list %}
+      {% panel_section rule=forloop.parentloop.counter0|add:forloop.counter0 %}
+        {% if forloop.first %}<h3>Part {{ part.grouper }}</h3>{% endif %}
+        <dl class="vr-facts">
+          {% include "signout/_marker_output.html" with row=row only %}
+          {% if row.current %}
+            {% include "signout/_marker_values.html" with entry=row.current only %}
+            {% fact label="Recorded by" value=row.current.recorder %}
+            {% fact label="Recorded at" %}<time datetime="{{ row.current.recorded_at|date:'c' }}">{{ row.current.recorded_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+          {% elif row.excluded %}
+            {% fact label="Status" wide=True %}{% status label="Excluded" tone="warning" plain=True %} {{ row.excluded }}{% endfact %}
+          {% elif row.history.0.withdrawn %}
+            {% fact label="Status" %}{% status label="Result withdrawn" tone="neutral" plain=True %}{% endfact %}
+          {% else %}
+            {% fact label="Status" value="No result recorded" %}
+          {% endif %}
+        </dl>
+        {% if row.may_edit and not preview %}
+          <p><a class="btn btn-sm btn-outline-secondary" href="{% url 'signout:marker-slide' case_id row.slide_id %}">{% if row.current %}Correct marker result{% else %}Record marker result{% endif %}<span class="visually-hidden"> for {{ row.output }}</span></a></p>
+        {% endif %}
+        {% if row.history and not preview %}
+          {% include "signout/_marker_history.html" with row=row only %}
+        {% endif %}
+      {% endpanel_section %}
+    {% endfor %}
+  {% empty %}
+    {% panel_section %}<p class="mb-0">No checked marker outputs for this case.</p>{% endpanel_section %}
+  {% endfor %}
+{% endpanel %}
+</div>

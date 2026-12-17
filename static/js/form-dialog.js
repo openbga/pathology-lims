@@ -105,6 +105,9 @@
       }
       var field = content.querySelector("[aria-invalid=true], .is-invalid");
       var focused = document.activeElement;
+      if (!field && (tools.contains(focused) || element.contains(focused) && focused.closest("#vr-documentation"))) {
+        return; // Keep keyboard focus on the header or Help while the form finishes loading.
+      }
       if (!field && content.contains(focused) && focused.matches("input, select, textarea, [contenteditable=true]") && !focused.matches(":disabled")) {
         return; // A ready form must not take focus away from an edit already in progress.
       }
@@ -226,7 +229,7 @@
       discardModal().hide();
     }
 
-    function confirmLeave(action) {
+    function confirmLeave(action, returnFocus) {
       if (isBusy() || confirming) {
         return;
       }
@@ -235,7 +238,7 @@
         return;
       }
       pending = action;
-      confirmationFocus = document.activeElement;
+      confirmationFocus = returnFocus || document.activeElement;
       confirming = true;
       pauseFocusTrap(true);
       discard.addEventListener("shown.bs.modal", function () {
@@ -349,6 +352,10 @@
         return;
       }
       currentUrl = page.getAttribute("data-vr-form-url") || currentUrl;
+      // An identity change can replace the editor with a warning that carries none of its input.
+      if (page.querySelector("[data-vr-form-input-cleared]") && !page.querySelector("form")) {
+        dirty = false;
+      }
       retryUrl = null;
       var header = page.querySelector(".vr-page-header");
       if (header) {
@@ -544,7 +551,9 @@
         if (confirming) {
           keepEditing();
         } else {
-          confirmLeave(close);
+          // Bootstrap can focus the modal itself before this Escape handler runs.
+          // Keep editing should return to the control where the key was pressed.
+          confirmLeave(close, event.target);
         }
       }
     });

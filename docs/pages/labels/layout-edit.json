@@ -1,0 +1,27 @@
+{
+  "id": "labels-layout-edit",
+  "routes": ["labels:layout-edit"],
+  "title": "Set or change a label layout",
+  "purpose": "Save label stock, barcode and patient name settings for one type.",
+  "summary": "Set the stock dimensions, barcode and patient name setting for one type of label. Give a reason each time you save.",
+  "tasks": [
+    {"title": "Save the layout", "steps": ["Enter [[Width (mm)]] and [[Height (mm)]].", "Choose a [[Barcode]].", "Choose whether to select [[Print the patient's name]].", "Enter a [[Reason]] and select [[Save layout]]."]},
+    {"title": "Review a change saved by someone else", "steps": ["Select [[Load current settings]] if a new revision is available.", "Check the current values before making another change."]}
+  ],
+  "good_to_know": [
+    "Printing starts with the patient's name omitted.",
+    "Code 128 needs more room than a QR code. If it cannot fit the stock, choose larger stock or try a QR code.",
+    "The bench may refuse an individual label if its full text or barcode cannot fit on the configured stock."
+  ],
+  "sections": [
+    {"title": "Fields and actions", "items": [
+      {"label": "Width (mm), Height (mm)", "description": "Measure the stock in its printing orientation. Enter a positive number using up to two decimal places. Test actual size (100%) in your print dialog."},
+      {"label": "Barcode", "description": "QR code or Code 128. Either code holds only the full item identifier."},
+      {"label": "Print the patient's name", "description": "Gives the PDF the patient's name in readable text. Only staff with Can view patient information can print from this layout. First-reveal confirmation applies when the laboratory requires it."},
+      {"label": "Reason", "description": "Required, up to 1,000 characters. It stays with the revision. Leave out patient information."},
+      {"label": "Save layout", "description": "Saves a new revision if the layout changed and the stock can fit a label of this type. If someone saved a revision after you opened the form, your entries are kept and the save is refused. Load current settings to start from that revision."},
+      {"label": "Cancel", "description": "Return to the label layout without saving."}
+    ]}
+  ],
+  "sources": ["labels/views.py", "labels/forms.py", "labels/services.py", "labels/render.py", "labels/templates/labels/layout_edit.html"]
+}

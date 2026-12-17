@@ -5,7 +5,8 @@ The case's pathologist signs it out: the case's current assignment is the signer
 Pathologist role itself and the capability Can sign out cases. The case's status is exactly Ready
 for review (every slide checked, not sent back to histology): any other status is refused, an
 earlier stage, Signed out, and any stage another app registers, so a cancelled case (Cancelled, a
-closed stage tested before the others, pull request #19) is never signed out. Every part is covered
+closed stage tested before the others, pull request #19) is never signed out.
+No deficiency holds the case or a part. Every remaining part is covered
 by a diagnosis draft in force, and the case has no report version yet. The signer's account has a
 usable password, which signing asks for again. The laboratory's profile
 is recorded with its address: the report names the place where the work was done (roadmap), so a
@@ -13,9 +14,11 @@ missing profile or a blank address refuses a sign-out as the other rules do.
 """
 
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.views.decorators.debug import sensitive_variables
 
 from accounts.roles import CAPABILITIES, SIGN_OUT_CAPABILITY
 from cases.status import label_of
+from further_work.status import FURTHER_WORK
 from histology.status import READY_FOR_REVIEW
 from signout.permissions import is_pathologist
 from signout.selectors import pathologist_label
@@ -31,7 +34,8 @@ NOT_READY = (
     "This case is {status}: only a case that is Ready for review (every slide checked, not sent "
     "back to histology) is signed out."
 )
-NOT_COVERED = "Every part needs a diagnosis before sign-out. Without one: part {parts}."
+HELD = "Resolve all requisition holds on this case and its parts before sign-out."
+NOT_COVERED = "Every part still in review needs a diagnosis. Without one: part {parts}."
 NO_PASSWORD = (
     "Your account has no password, so it cannot sign. Set a password on Change password first."
 )
@@ -62,6 +66,7 @@ def refusals(
     status,
     assignment,
     uncovered,
+    holding,
     signed_number,
     laboratory,
     password=True,
@@ -84,8 +89,16 @@ def refusals(
     if signed_number is not None or status == SIGNED_OUT:
         found.append(ValidationError(ALREADY.format(number=signed_number or ""), code="signed"))
         return found
+    if holding:
+        found.append(ValidationError(HELD, code="held"))
     if status != READY_FOR_REVIEW:
-        found.append(ValidationError(NOT_READY.format(status=label_of(status)), code="not_ready"))
+        why = NOT_READY.format(status=label_of(status))
+        if status == FURTHER_WORK:
+            why = (
+                "Further work is open. Complete or cancel each open order before signing out. "
+                "The case must be Ready for review."
+            )
+        found.append(ValidationError(why, code="not_ready"))
     if assignment is None:
         found.append(ValidationError(NOT_ASSIGNED, code="not_assigned"))
     elif assignment.pathologist_id != signer_pk:
@@ -105,3 +118,20 @@ def message_of(refusal):
     if isinstance(refusal, ValidationError):
         return " ".join(refusal.messages)
     return str(refusal)
+
+
+@sensitive_variables()
+def checked_text(value, name, limit, *, required=True):
+    """Normalize entered report and delivery text before comparing or saving it."""
+    if not isinstance(value, str) or "\x00" in value:
+        raise ValidationError({name: "Enter text."})
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        raise ValidationError({name: "Enter valid text."}) from None
+    value = value.replace("\r\n", "\n").replace("\r", "\n").strip()
+    if required and not value:
+        raise ValidationError({name: "This field is required."})
+    if len(value) > limit:
+        raise ValidationError({name: f"Use at most {limit} characters."})
+    return value

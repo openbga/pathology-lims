@@ -1,0 +1,14 @@
+{% comment %}Authorized marker revision history for one output. row: marker_selectors.Output.{% endcomment %}
+{% load ui %}
+<details class="vr-disclosure">
+  <summary>Marker history<span class="visually-hidden"> for {{ row.output }}</span></summary>
+  {% history_panel events=row.history class="text-break" embedded=True %}
+    {% for entry in row.history reversed %}
+      {% if entry.withdrawn %}
+        {% history_item title="Result withdrawn" at=entry.recorded_at reason=entry.reason detail="By "|add:entry.recorder %}
+      {% else %}
+        {% with number=entry.number|stringformat:"s" %}{% history_item title="Result revision "|add:number at=entry.recorded_at reason=entry.reason detail="By "|add:entry.recorder extra="signout/_marker_history_values.html" %}{% endwith %}
+      {% endif %}
+    {% endfor %}
+  {% endhistory_panel %}
+</details>

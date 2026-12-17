@@ -16,6 +16,14 @@
       ]
     },
     {
+      "title": "Insert a text snippet",
+      "steps": [
+        "Type a slash and the short code in the [[Gross description]]. Put your cursor in or just after it, or select the whole code.",
+        "Press Alt+Enter or select [[Insert snippet]]. Review or edit the wording and use the page's normal Save action.",
+        "If scripting is unavailable, open [[Available snippets]] and copy the wording into the field."
+      ]
+    },
+    {
       "title": "Allow blocks on a part recorded as not submitted",
       "steps": [
         "Change [[Submitted]] to Submitted entirely or Representative sections and give the reason.",
@@ -24,10 +32,11 @@
     }
   ],
   "good_to_know": [
-    "A correction needs a reason. It is kept in the history with the earlier values.",
-    "Who grossed the part and when never change, whoever corrects it.",
+    "The gross description of a rejected part stays in the history and cannot be corrected here.",
+    "Each correction needs a reason. History keeps it with the earlier values and retains who originally grossed the part and when.",
     "You cannot record a part as Not submitted while it has blocks that are not withdrawn. Withdraw them first.",
-    "If someone else changed the record meanwhile, the save is refused. Reopen the form to see their change."
+    "If someone else saved a gross correction meanwhile, reopen the form to see their change.",
+    "If the procedure changes, review the current procedure and any inserted wording before you select [[Save correction]] again."
   ],
   "sections": [
     {
@@ -43,7 +52,7 @@
         },
         {
           "label": "Not grossed yet",
-          "description": "A part with no grossing record is not found here: gross it first."
+          "description": "A part with no grossing record is not found here: gross it first. A rejected part shows Work unavailable."
         }
       ]
     },
@@ -89,6 +98,10 @@
       "title": "Refusals",
       "items": [
         {
+          "label": "Work unavailable",
+          "description": "A rejected part's gross description stays in its history. The form explains the requisition status and links to the case. It has no save action while the work is blocked."
+        },
+        {
           "label": "Nothing was changed",
           "description": "Saving with no difference from the record is refused."
         },
@@ -97,12 +110,41 @@
           "description": "This record was changed by someone else meanwhile. Reopen it to see the change."
         },
         {
+          "label": "Procedure changed",
+          "description": "If someone changes the part's procedure while this form is open, the page shows the current procedure and available snippets. Your entries stay as typed. Review the procedure and any inserted wording before you select Save correction again."
+        },
+        {
           "label": "Has blocks",
           "description": "Part A has blocks. Withdraw them before recording it as not submitted."
         },
         {
           "label": "Save correction",
           "description": "Saves the new values and the reason, and returns to the case. Cancel leaves the record as it was."
+        }
+      ]
+    },
+    {
+      "title": "Text snippets",
+      "items": [
+        {
+          "label": "Insert snippet",
+          "description": "Type a slash followed by the code, such as /CODE. Use letters, digits or hyphens, starting with a letter. Capitalization does not matter. Start the code on its own, after a space or just inside opening punctuation. Insert snippet or Alt+Enter replaces just the code; the surrounding text stays as typed."
+        },
+        {
+          "label": "Available snippets",
+          "description": "Shows the wording for the codes available in Gross description for this part. Your personal snippet takes priority if you are a pathologist. A matching procedure takes priority over shared gross text for any procedure."
+        },
+        {
+          "label": "Unavailable code",
+          "description": "A code that is unavailable or would make the field exceed its character limit stays as typed. If no snippets match the field, the page says so."
+        },
+        {
+          "label": "Changes to wording",
+          "description": "The editor offers the snippets as they were when the page was drawn. Open the editor again to get the latest entries. Insertion changes only the text in the form. Saving records that wording with the rest of the narrative. Later snippet changes never rewrite saved wording."
+        },
+        {
+          "label": "Patient information",
+          "description": "Keep patient names, identifiers and case details out of reusable text."
         }
       ]
     }
@@ -115,6 +157,9 @@
     "histology/models.py",
     "histology/forms.py",
     "histology/templates/histology/correct_form.html",
-    "histology/templates/histology/_part_summary.html"
+    "histology/templates/histology/_part_summary.html",
+    "snippets/selectors.py",
+    "snippets/templates/snippets/_editor_field.html",
+    "static/js/text-snippets.js"
   ]
 }

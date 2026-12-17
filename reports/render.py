@@ -17,15 +17,17 @@ does not print fails it as `Unprintable`, which names the fields, never a value.
 """
 
 import unicodedata
+from datetime import datetime
 
 from django.template.loader import render_to_string
 from django.views.decorators.debug import sensitive_variables
 
 from cases.models import case_label
+from core.models import CallLogPlacement
 from core.pdf import UnprintableText, check_printable, render_document
 from patients.ages import Age
 
-from .content import laboratory_display
+from .content import call_log_html_time, display_call_log, laboratory_display
 from .models import VersionKind
 
 TEMPLATE = "reports/report.html"
@@ -41,10 +43,136 @@ def _parts_heading(letters, by_letter):
     return f"{', '.join(letters)}. {'; '.join(sources)}"
 
 
+def _signature(signature):
+    return {
+        "meaning": signature["meaning"],
+        "signer": signature["signer"]["name"],
+        "recorded_signed_at": signature["signed_at"],
+        "signed_at": laboratory_display(signature["signed_at"]),
+    }
+
+
+def _joined(*values):
+    return " ".join(value for value in values if value)
+
+
+def _revision(entry):
+    return f"{entry['name']} ({entry['code']}, revision {entry['revision']})"
+
+
+def _recorded_time(recorded_at):
+    at = datetime.fromisoformat(recorded_at)
+    return {
+        "recorded_at": recorded_at,
+        "recorded_datetime": call_log_html_time(at),
+        "recorded_display": f"{at:%Y-%m-%d %H:%M:%S.%f} (UTC+00:00)",
+    }
+
+
 @sensitive_variables()
-def presentation(content):
+def display_markers(rows):
+    """The same frozen details for review, the signed document and the printing check.
+
+    The projection records marker times in UTC. Keep the full recorded precision
+    and never convert an old result using the laboratory's current time zone.
+    """
+    shown = []
+    for row in rows:
+        shown.append(
+            {
+                "heading": f"Part {row['part']} · {row['kind'].upper()} · Output {row['output']}",
+                "marker": _revision(row),
+                "choice": _revision(row["choice"]) if row["choice"] else "",
+                "narrative": row["narrative"],
+                "intensity": _joined(row["intensity"], row["intensity_unit"]),
+                "proportion": _joined(row["proportion"], row["proportion_unit"]),
+                "corrected_in": row.get("corrected_in", ""),
+                "recorder": row["recorder"],
+                **_recorded_time(row["recorded_at"]),
+            }
+        )
+    return shown
+
+
+@sensitive_variables()
+def _cytology(section):
+    """Only report-facing values. The initial review and each signed correction
+    keep their own attribution, even on an issue signed by someone else."""
+    parts = []
+    for part in section["parts"]:
+        row = {
+            "designator": part["designator"],
+            "preparations": [
+                {
+                    "code": item["code"],
+                    "kind": item["kind"],
+                    "slides": ", ".join(item["slides"]),
+                }
+                for item in part["preparations"]
+            ],
+            "adequacy": part["adequacy"],
+        }
+        if "corrected_in" in part:
+            row.update(
+                corrected_in=part["corrected_in"],
+                recorder=part["recorder"],
+                **_recorded_time(part["recorded_at"]),
+            )
+        parts.append(row)
+    shown = {"parts": parts}
+    if review := section.get("review"):
+        at = review["signed_at"]
+        shown["review"] = {
+            "version": review["version"],
+            "signer": review["signer"]["name"],
+            "signed_at": at,
+            "signed_datetime": call_log_html_time(datetime.fromisoformat(at)),
+            "signed_display": laboratory_display(at),
+        }
+    return shown
+
+
+@sensitive_variables()
+def _referral(referral):
+    return {
+        "test": referral["test"],
+        "locations": [
+            {"name": place["name"], "address": place["address"]} for place in referral["locations"]
+        ],
+    }
+
+
+@sensitive_variables()
+def _corrected_referral(referral):
+    return {
+        **_referral(referral),
+        "summary": referral["summary"],
+        "withdrawn": referral["withdrawn"],
+        "corrected_in": referral["corrected_in"],
+        "recorder": referral["recorder"],
+        **_recorded_time(referral["recorded_at"]),
+    }
+
+
+@sensitive_variables()
+def _addition(addition, signature, heading):
+    """An addition always carries its own signature, even when kept in an amendment."""
+    return {
+        "heading": heading,
+        "target": addition["target"],
+        "text": addition["text"],
+        "results": addition["results"],
+        "markers": display_markers(addition.get("markers", ())),
+        **({"referral": _referral(addition["referral"])} if "referral" in addition else {}),
+        **_signature(signature),
+    }
+
+
+@sensitive_variables()
+def presentation(content, *, cytology_workflow=False):
     """The template's context: the content's values as the report shows them. A body not yet
-    signed (the sign page's preview) has no signer or signing time."""
+    signed (the sign page's preview) has no signer or signing time. An incomplete
+    cytology preview can lack the section, so the sign page supplies its route."""
     case, patient = content["case"], content["patient"]
     signature = content.get("signature")
     by_letter = {part["designator"]: part for part in content["parts"]}
@@ -61,9 +189,15 @@ def presentation(content):
         {**entry, "heading": _parts_heading(entry["parts"], by_letter)}
         for entry in content["diagnoses"]
     ]
-    return {
+    parts = [
+        {**part, "heading": _parts_heading([part["designator"]], by_letter)}
+        for part in content["parts"]
+    ]
+    cytology_workflow = cytology_workflow or "cytology" in content
+    kind = VersionKind(content["version"]["kind"])
+    shown = {
         "number": content["version"]["number"],
-        "kind": VersionKind(content["version"]["kind"]).label,
+        "kind": kind.label,
         "laboratory": content["laboratory"],
         "demonstration": case["demonstration"] or patient["demonstration"],
         "case_label": case_label(case["number"], case["demonstration"]),
@@ -78,14 +212,67 @@ def presentation(content):
         "received": laboratory_display(case["received_at"]),
         "clinical_history": case["clinical_history"],
         "diagnoses": diagnoses,
+        "markers": display_markers(content.get("markers", ())),
         "microscopic": [entry for entry in diagnoses if entry["microscopic"]],
-        "parts": [
-            {**part, "heading": _parts_heading([part["designator"]], by_letter)}
-            for part in content["parts"]
+        "parts": parts,
+        "cytology_workflow": cytology_workflow,
+        "gross_parts": [
+            part
+            for part in parts
+            if part["gross"] or not (cytology_workflow or part.get("rejected"))
         ],
-        "signer": signature["signer"]["name"] if signature else "",
-        "signed_at": laboratory_display(signature["signed_at"]) if signature else "",
+        "affected_parts": [part for part in parts if part.get("dispositions")],
+        "call_log": display_call_log(content.get("call_log")),
+        **(_signature(signature) if signature else {"signer": "", "signed_at": ""}),
     }
+    if "cytology" in content:
+        shown["cytology"] = _cytology(content["cytology"])
+        for part in shown["cytology"]["parts"]:
+            part["heading"] = _parts_heading([part["designator"]], by_letter)
+    if kind == VersionKind.ADDENDUM:
+        addition = content["addition"]
+        original = addition["original"]
+        amended = original["version"]["kind"] == VersionKind.AMENDMENT
+        title = "Amended report" if amended else "Original report"
+        shown["addition"] = _addition(addition, signature, f"Addendum to {addition['target']}")
+        shown["addition"]["original"] = {
+            "heading": f"{title} {original['version']['number']}",
+            "amended": amended,
+            **_signature(original["signature"]),
+        }
+    elif kind == VersionKind.AMENDMENT:
+        amendment = content["amendment"]
+        category = amendment["category"]
+        shown["amendment"] = {
+            "target": amendment["target"],
+            "source": amendment["source"],
+            "category": f"{category['name']} ({category['code']})",
+            "reason": amendment["reason"],
+            "changes": amendment["changes"],
+            "markers": display_markers(amendment.get("markers", ())),
+        }
+        replacement = amendment.get("referral")
+        if replacement:
+            shown["amendment"]["referral"] = _corrected_referral(replacement)
+        preserved = amendment["preserved"]
+        if preserved:
+            heading = "Historical addendum" if replacement else "Unchanged addendum"
+            shown["addition"] = _addition(
+                preserved, preserved["signature"], f"{heading} {preserved['version']['number']}"
+            )
+    # In the staff document, keep each signature below any sections it covers.
+    placement = (shown["call_log"] or {}).get("placement")
+    before_signature = placement == CallLogPlacement.BEFORE_SIGNATURE
+    if addition := shown.get("addition"):
+        addition["separate_signature"] = bool(addition["markers"]) or (
+            kind == VersionKind.ADDENDUM and before_signature
+        )
+    shown["closing_signature"] = kind != VersionKind.ADDENDUM and (
+        before_signature
+        or bool(shown.get("amendment", {}).get("markers"))
+        or bool(shown.get("amendment", {}).get("referral"))
+    )
+    return shown
 
 
 @sensitive_variables()
@@ -98,12 +285,104 @@ def render_html(content):
 Unprintable = UnprintableText
 
 
-def _joined(*values):
-    return " ".join(value for value in values if value)
-
-
 def _parts_label(letters):
     return f"part {letters[0]}" if len(letters) == 1 else f"parts {', '.join(letters)}"
+
+
+def _signature_fields(label, signature):
+    return [
+        (f"the {label} signature meaning", signature["meaning"]),
+        (f"the {label} signer's name", signature["signer"]["name"]),
+    ]
+
+
+@sensitive_variables()
+def _marker_fields(section):
+    for row in display_markers(section.get("markers", ())):
+        yield "the marker output", row["heading"]
+        yield "the marker name or code", row["marker"]
+        yield "the marker result from the list", row["choice"]
+        yield "the marker result text", row["narrative"]
+        yield "the marker intensity or unit", row["intensity"]
+        yield "the marker proportion or unit", row["proportion"]
+        yield "the correcting report number", row["corrected_in"]
+        yield "the marker recorder's name", row["recorder"]
+        yield "the marker recording time", row["recorded_display"]
+
+
+@sensitive_variables()
+def _cytology_fields(section):
+    shown = _cytology(section)
+    if review := shown.get("review"):
+        yield "the original cytology report number", review["version"]
+        yield "the cytology reviewer's name", review["signer"]
+        yield "the cytology review time", review["signed_display"]
+    for part in shown["parts"]:
+        yield "the cytology part", part["designator"]
+        for item in part["preparations"]:
+            yield "the preparation code", item["code"]
+            yield "the preparation kind", item["kind"]
+            yield "the checked slides", item["slides"]
+        yield f"part {part['designator']}'s adequacy", part["adequacy"]
+        if "corrected_in" in part:
+            yield "the correcting report number", part["corrected_in"]
+            yield "the adequacy corrector's name", part["recorder"]
+            yield "the adequacy correction time", part["recorded_display"]
+
+
+@sensitive_variables()
+def _referral_fields(referral, summary):
+    yield "the send-out test", referral["test"]
+    for place in referral["locations"]:
+        yield "the performing laboratory's name", place["name"]
+        yield "the performing laboratory's address", place["address"]
+    yield "the local send-out summary", summary
+
+
+@sensitive_variables()
+def _corrected_referral_fields(referral):
+    shown = _corrected_referral(referral)
+    return [
+        *_referral_fields(shown, shown["summary"]),
+        ("the correcting report number", shown["corrected_in"]),
+        ("the send-out summary corrector's name", shown["recorder"]),
+        ("the send-out summary correction time", shown["recorded_display"]),
+    ]
+
+
+@sensitive_variables()
+def _addition_fields(number, addition, signature, *, before_signature=()):
+    words = (
+        list(_referral_fields(addition["referral"], addition["text"]))
+        if "referral" in addition
+        else [("the addendum text", addition["text"])]
+    )
+    return [
+        ("the addendum number", number),
+        ("the supplemented report number", addition["target"]),
+        *words,
+        ("the further-work results", addition["results"]),
+        *_marker_fields(addition),
+        *before_signature,
+        *_signature_fields("addendum", signature),
+    ]
+
+
+@sensitive_variables()
+def _call_log_fields(call_log):
+    fields = []
+    for entry in call_log.get("entries", ()):
+        fields.extend(
+            (
+                ("the call log's time", entry["occurred_display"]),
+                ("the call log's method", entry["method_label"]),
+                ("the call log's speaker name", entry["speaker_name"]),
+                ("the call log's recipient name", entry["recipient_name"]),
+                ("the call log's read-back", entry["read_back_label"]),
+                ("the call log's communicated text", entry["message"]),
+            )
+        )
+    return fields
 
 
 @sensitive_variables()
@@ -113,6 +392,9 @@ def printed_fields(content):
     case, patient = content["case"], content["patient"]
     identifier = patient["identifier"] or {}
     signature = content.get("signature") or {}
+    call_log = display_call_log(content.get("call_log")) or {}
+    call_fields = _call_log_fields(call_log)
+    before_signature = call_log.get("placement") == CallLogPlacement.BEFORE_SIGNATURE
     fields = [
         ("the laboratory's name", content["laboratory"]["name"]),
         ("the laboratory's address", " ".join(content["laboratory"]["address"])),
@@ -124,21 +406,75 @@ def printed_fields(content):
         ("the client", _joined(*content["client"].values())),
         ("the ordering clinician", content["clinician"] or ""),
     ]
+    kind = content["version"]["kind"]
+    if kind == VersionKind.ADDENDUM:
+        addition = content["addition"]
+        original = addition["original"]
+        amended = original["version"]["kind"] == VersionKind.AMENDMENT
+        fields += _addition_fields(
+            content["version"]["number"],
+            addition,
+            signature,
+            before_signature=call_fields if before_signature else (),
+        )
+        label = "the amended report number" if amended else "the original report number"
+        fields.append((label, original["version"]["number"]))
+    elif kind == VersionKind.AMENDMENT:
+        amendment = content["amendment"]
+        fields += [
+            ("the amended report number", content["version"]["number"]),
+            ("the replaced report number", amendment["target"]),
+            ("the source report number", amendment["source"]),
+            ("the amendment category", amendment["category"]["name"]),
+            ("the amendment category code", amendment["category"]["code"]),
+            ("the amendment reason", amendment["reason"]),
+            ("the changed fields", " ".join(amendment["changes"])),
+        ]
+        if referral := amendment.get("referral"):
+            fields += _corrected_referral_fields(referral)
+        preserved = amendment["preserved"]
+        if preserved:
+            fields += _addition_fields(
+                preserved["version"]["number"], preserved, preserved["signature"]
+            )
     for entry in content["diagnoses"]:
         parts = _parts_label(entry["parts"])
         fields += [
             (f"the diagnosis of {parts}", entry["diagnosis"]),
             (f"the comment on {parts}", entry["comment"]),
-            (f"the microscopic description of {parts}", entry["microscopic"]),
         ]
+    if call_log.get("placement") == CallLogPlacement.AFTER_DIAGNOSES:
+        fields += call_fields
+    fields += _marker_fields(content)
+    for entry in content["diagnoses"]:
+        parts = _parts_label(entry["parts"])
+        fields.append((f"the microscopic description of {parts}", entry["microscopic"]))
+    if "cytology" in content:
+        fields += _cytology_fields(content["cytology"])
     for part in content["parts"]:
         label = _parts_label([part["designator"]])
         fields += [
             (f"{label}'s source", f"{part['site']} {part['laterality']}"),
             (f"{label}'s gross description", part["gross"]),
         ]
+    for part in content["parts"]:
+        label = _parts_label([part["designator"]])
+        for decision in part.get("dispositions", ()):
+            fields += [
+                (f"{label}'s condition", decision["condition"]),
+                (f"{label}'s decision", decision["outcome"]),
+                (f"{label}'s disposition", decision["disposition"]),
+            ]
     fields.append(("the clinical history", case["clinical_history"]))
-    if signature:
+    if kind == VersionKind.AMENDMENT:
+        fields += _marker_fields(amendment)
+    if before_signature and kind != VersionKind.ADDENDUM:
+        fields += call_fields
+    if kind == VersionKind.ADDENDUM:
+        fields += _signature_fields("amendment" if amended else "original", original["signature"])
+    elif kind == VersionKind.AMENDMENT:
+        fields += _signature_fields("amendment", signature)
+    elif signature:
         fields.append(("the signer's name", signature["signer"]["name"]))
     return [(label, text or "") for label, text in fields]
 

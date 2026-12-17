@@ -1,0 +1,132 @@
+{
+  "id": "further-work-waiting",
+  "routes": [
+    "further_work:waiting"
+  ],
+  "title": "Further work",
+  "purpose": "Open your cases with further work waiting and see the oldest open order for each case.",
+  "summary": "Open your cases with further work waiting and see the oldest open order for each case.",
+  "tasks": [
+    {
+      "title": "Review a case or its oldest open order",
+      "steps": [
+        "Select the case number to open case review, or select the [[Oldest open order]] number to open that order.",
+        "Return to [[Further work]] in Worklist to see what else is waiting."
+      ]
+    },
+    {
+      "title": "Find older orders",
+      "steps": [
+        "Open [[More filters]], set [[Ordered before]] to a laboratory date, then select [[Apply]]."
+      ]
+    },
+    {
+      "title": "Find completed work on signed cases",
+      "steps": [
+        "With Can sign out cases, select [[Awaiting addendum]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Before sign-out, a case follows its current assignment. Reassignment moves the case to the new pathologist’s list.",
+    "After sign-out, a case appears for the pathologist who placed the open order while they hold Can sign out cases.",
+    "Each case appears once, even if several orders are open. Case review lists the other orders."
+  ],
+  "sections": [
+    {
+      "title": "Worklist tabs",
+      "items": [
+        {
+          "label": "Assigned cases",
+          "description": "Opens the ordinary worklist for unsigned cases."
+        },
+        {
+          "label": "Further work",
+          "description": "Opens the pathologist's own cases with open orders."
+        },
+        {
+          "label": "Awaiting addendum",
+          "description": "Opens the shared list of completed work on signed cases. This tab requires Can sign out cases."
+        },
+        {
+          "label": "Amendments",
+          "description": "Opens your unsigned amendments when you have authority to amend cases."
+        }
+      ]
+    },
+    {
+      "title": "Search and filters",
+      "items": [
+        {
+          "label": "Case number",
+          "description": "Searches for part of a case number."
+        },
+        {
+          "label": "Priority",
+          "description": "Under More filters. Limits the list to the selected current case priority. Older cases can still use retired priorities."
+        },
+        {
+          "label": "Priority order",
+          "description": "Under More filters. Ahead of the default priority shows cases whose current priority is listed before the laboratory default. It shows no matches when the laboratory has no default priority."
+        },
+        {
+          "label": "Ordered before",
+          "description": "Under More filters. Includes only orders placed on an earlier laboratory date. An order on the selected date falls outside the filter."
+        },
+        {
+          "label": "Apply and Clear all",
+          "description": "Apply updates the list with your choices. Clear all restores the full list. An invalid filter shows an error with no rows."
+        }
+      ]
+    },
+    {
+      "title": "Rows and order",
+      "items": [
+        {
+          "label": "Case number",
+          "description": "Opens case review, where you can see the orders for the case. Each case appears once."
+        },
+        {
+          "label": "Oldest open order",
+          "description": "Opens the earliest open order you are responsible for on this case. The order determines the time shown for the case."
+        },
+        {
+          "label": "Request",
+          "description": "The kind of work the pathologist requested."
+        },
+        {
+          "label": "When requested",
+          "description": "Before sign-out or After sign-out."
+        },
+        {
+          "label": "Ordered",
+          "description": "The order's recorded time in the laboratory's time zone."
+        },
+        {
+          "label": "Priority",
+          "description": "The case's current priority. The initial sort uses the laboratory's priority order, then order time, oldest first. Choose a column heading to change the sort."
+        },
+        {
+          "label": "Demonstration",
+          "description": "The order belongs to a demonstration case."
+        },
+        {
+          "label": "No cases waiting for further work",
+          "description": "There are no open orders for the unsigned cases assigned to you or the signed cases on which you can still follow work you ordered."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "further_work/queue_urls.py",
+    "further_work/queue_views.py",
+    "further_work/queue_forms.py",
+    "further_work/queues.py",
+    "further_work/status.py",
+    "further_work/templates/further_work/queue_list.html",
+    "further_work/dashboard.py",
+    "signout/permissions.py",
+    "reports/services.py",
+    "core/templatetags/navigation.py"
+  ]
+}

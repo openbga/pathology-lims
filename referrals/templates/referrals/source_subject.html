@@ -1,0 +1,19 @@
+{% load ui %}
+{% panel title=facts_title class="mb-3" %}
+  <dl class="vr-facts">
+    {% fact label="Case" %}<a href="{{ case_url }}" class="vr-id vr-id-wrap">{{ case_number }}</a>{% endfact %}
+    {% fact label="Send-out" value=number class="vr-id vr-id-wrap" %}
+    {% fact label="Test as written" value=test wide=True class="vr-verbatim vr-break-anywhere" %}
+    {% if row %}
+      {% fact label="Original" value=row.sequence %}
+      {% fact label="Received by" value=row.actor %}
+      {% fact label="Recorded at" %}<time datetime="{{ row.recorded_at|date:'c' }}">{{ row.recorded_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+      {% fact label="Performing locations" wide=True %}
+        {% include "referrals/source_locations.html" with locations=row.locations only %}
+      {% endfact %}
+    {% endif %}
+  </dl>
+  {% if reviewing %}
+    <div><a class="btn btn-outline-secondary" href="{% url 'attachments:download' row.attachment_id %}">{% icon name="download" %} Download original PDF</a></div>
+  {% endif %}
+{% endpanel %}

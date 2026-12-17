@@ -47,6 +47,8 @@ from cases.models import Case, Part
 from cases.services import lock_case_parts
 from core.audit import record_event, snapshot
 from core.concurrency import at_read_committed
+from referrals.guards import require_internal
+from requisitions.status import require_material
 
 from .models import Block, Grossing, Submission, block_code
 from .permissions import require_grosser
@@ -88,6 +90,12 @@ NUMBERS_MOVED = (
     "Check the numbers written on your cassettes; your notes are kept below."
 )
 STALE = "This record was changed by someone else meanwhile. Reopen it to see the change."
+PROCEDURE_CHANGED = "The procedure for this part changed while this form was open."
+PROCEDURE_CHANGED_CODE = "procedure_changed"
+REVIEW_PROCEDURE = (
+    "Your entries were kept. Review the current procedure and gross description, including any "
+    "inserted wording, before saving again."
+)
 REASON_REQUIRED = "Give the reason."
 NO_CHANGE = "Nothing was changed."
 HAS_BLOCKS = "Part {part} has blocks. Withdraw them before recording it as not submitted."
@@ -147,27 +155,27 @@ def _submission(value):
     return value
 
 
-def _notes(notes):
+def _notes(notes, *, field="blocks"):
     """The blocks' notes, read once, each stripped and required."""
     if notes is None:
         return []
     if isinstance(notes, (str, bytes)):
-        raise ValidationError({"blocks": NOT_TEXT})
+        raise ValidationError({field: NOT_TEXT})
     try:
         given = list(notes)
     except TypeError as exc:
-        raise ValidationError({"blocks": NOT_TEXT}) from exc
+        raise ValidationError({field: NOT_TEXT}) from exc
     if len(given) > MAX_BLOCKS_AT_ONCE:
-        raise ValidationError({"blocks": TOO_MANY_BLOCKS})
+        raise ValidationError({field: TOO_MANY_BLOCKS})
     cleaned = []
     for note in given:
-        if not isinstance(note, str):
-            raise ValidationError({"blocks": NOT_TEXT})
+        if not isinstance(note, str) or "\0" in note:
+            raise ValidationError({field: NOT_TEXT})
         note = note.strip()
         if not note:
-            raise ValidationError({"blocks": NOTE_REQUIRED})
+            raise ValidationError({field: NOTE_REQUIRED})
         if len(note) > 200:
-            raise ValidationError({"blocks": NOTE_TOO_LONG})
+            raise ValidationError({field: NOTE_TOO_LONG})
         cleaned.append(note)
     return cleaned
 
@@ -198,7 +206,7 @@ def _hold(actor):
     return current, readings
 
 
-def _lock_part(current, case_id, part_id):
+def _lock_part(current, case_id, part_id, *, grossing=False):
     """Lock the case and the one part, refusing a part of another case."""
     try:
         case, parts = lock_case_parts(actor=current, case_id=case_id, part_ids=[part_id])
@@ -211,6 +219,7 @@ def _lock_part(current, case_id, part_id):
         if "case" in errors:  # a case that does not exist or the actor may not read
             raise ValidationError(NO_CASE) from exc
         raise
+    require_material(case.pk, [part_id], grossing=grossing)
     return case, parts[0]
 
 
@@ -218,10 +227,47 @@ def _locked_grossing(part):
     return Grossing.objects.select_for_update().filter(part_id=part.pk).first()
 
 
+def _check_procedure(part, expected_procedure_id):
+    """Check the editor's procedure under the case and part locks."""
+    if expected_procedure_id is None:
+        return
+    expected = _number("expected_procedure_id", expected_procedure_id)
+    current = Part.objects.values_list("procedure_id", flat=True).get(pk=part.pk)
+    if current != expected:
+        raise ValidationError(
+            f"{PROCEDURE_CHANGED} {REVIEW_PROCEDURE}", code=PROCEDURE_CHANGED_CODE
+        )
+
+
 def _next_number(part):
     """The part's next block number, read under the case lock every block addition takes."""
     highest = Block.objects.filter(part_id=part.pk).aggregate(highest=Max("number"))["highest"]
     return (highest or 0) + 1
+
+
+def _check_first(part, first_number):
+    following = _next_number(part)
+    if following != first_number:
+        raise ValidationError(
+            NUMBERS_MOVED.format(
+                part=part.designator,
+                next=block_code(part.designator, following),
+                shown=block_code(part.designator, first_number),
+            ),
+            code="blocks_changed",
+        )
+    return following
+
+
+def _check_submission(part, submission, *, new_blocks=None):
+    """A prior cell block can account for a submission, but never for gross-only work."""
+    if submission != Submission.NONE and new_blocks is not False:
+        return
+    active = Block.objects.filter(part_id=part.pk, withdrawn_at__isnull=True).exists()
+    if submission == Submission.NONE and active:
+        raise ValidationError({"submission": HAS_BLOCKS.format(part=part.designator)})
+    if submission != Submission.NONE and not active:
+        raise ValidationError({"blocks": BLOCKS_REQUIRED})
 
 
 # --- Audit --------------------------------------------------------------------------------------
@@ -287,12 +333,16 @@ def gross_part(
     inking="",
     decalcification="",
     blocks=(),
+    expected_procedure_id=None,
+    first_number=1,
 ):
     """Record the grossing of a part with the blocks submitted from it (`blocks`: what each holds,
-    in order; they are numbered 1, 2, ... within the part). Refused when the part was grossed
-    already. Returns the grossing record and its blocks."""
+    in order, starting at the next number after any cell blocks). Refused when the part was grossed
+    already or the procedure the editor showed has changed. Returns the grossing record and its
+    blocks."""
     case_id = _pk(case_id, Case, "case")
     part_id = _pk(part_id, Part, "part")
+    first_number = _number("first_number", first_number)
     details = {
         "description": _text("description", description, required=True),
         "submission": _submission(submission),
@@ -304,11 +354,10 @@ def gross_part(
     notes = _notes(blocks)
     if details["submission"] == Submission.NONE and notes:
         raise ValidationError({"blocks": NO_BLOCKS_WHEN_NOT_SUBMITTED})
-    if details["submission"] != Submission.NONE and not notes:
-        raise ValidationError({"blocks": BLOCKS_REQUIRED})
     current, readings = _hold(actor)
     with scope(readings):
-        _case, part = _lock_part(current, case_id, part_id)
+        _case, part = _lock_part(current, case_id, part_id, grossing=True)
+        _check_procedure(part, expected_procedure_id)
         existing = _locked_grossing(part)
         if existing is not None:
             raise ValidationError(
@@ -320,6 +369,8 @@ def gross_part(
                     ),
                 )
             )
+        _check_submission(part, details["submission"], new_blocks=bool(notes))
+        first = _check_first(part, first_number)
         now = timezone.now()
         grossing = Grossing.objects.create(
             part_id=part.pk, grossed_at=now, grossed_by=current, **details
@@ -330,8 +381,7 @@ def gross_part(
             obj=grossing,
             after=_audited_grossing(grossing),
         )
-        # A part is grossed without blocks before; the first is 1, which the database checks.
-        made = _create_blocks(current, part, notes, _next_number(part), now)
+        made = _create_blocks(current, part, notes, first, now)
         return grossing, made
 
 
@@ -347,28 +397,22 @@ def add_blocks(*, actor, case_id, part_id, first_number, blocks):
         raise ValidationError({"blocks": BLOCKS_REQUIRED})
     current, readings = _hold(actor)
     with scope(readings):
-        _case, part = _lock_part(current, case_id, part_id)
+        _case, part = _lock_part(current, case_id, part_id, grossing=True)
         grossing = _locked_grossing(part)
         if grossing is None:
             raise ValidationError(NOT_GROSSED.format(part=part.designator))
         if grossing.submission == Submission.NONE:
             raise ValidationError(NOT_SUBMITTED.format(part=part.designator))
-        following = _next_number(part)
-        if following != first_number:
-            raise ValidationError(
-                NUMBERS_MOVED.format(
-                    part=part.designator,
-                    next=block_code(part.designator, following),
-                    shown=block_code(part.designator, first_number),
-                )
-            )
+        following = _check_first(part, first_number)
         return _create_blocks(current, part, notes, following, timezone.now())
 
 
 @transaction.atomic
-def correct_grossing(*, actor, case_id, part_id, expected_revision, reason, **changes):
+def correct_grossing(
+    *, actor, case_id, part_id, expected_revision, reason, expected_procedure_id=None, **changes
+):
     """Correct a part's grossing record (GROSSING_FIELDS) with a reason. Who grossed it and when
-    stay as they were."""
+    stay as they were. Refused when the procedure the editor showed has changed."""
     case_id = _pk(case_id, Case, "case")
     part_id = _pk(part_id, Part, "part")
     expected_revision = _number("expected_revision", expected_revision)
@@ -390,6 +434,7 @@ def correct_grossing(*, actor, case_id, part_id, expected_revision, reason, **ch
     current, readings = _hold(actor)
     with scope(readings):
         _case, part = _lock_part(current, case_id, part_id)
+        _check_procedure(part, expected_procedure_id)
         grossing = _locked_grossing(part)
         if grossing is None:
             raise ValidationError(NOT_GROSSED.format(part=part.designator))
@@ -397,11 +442,7 @@ def correct_grossing(*, actor, case_id, part_id, expected_revision, reason, **ch
             raise ValidationError(STALE)
         if all(getattr(grossing, name) == value for name, value in details.items()):
             raise ValidationError(NO_CHANGE)
-        if (
-            details["submission"] == Submission.NONE
-            and Block.objects.filter(part_id=part.pk, withdrawn_at__isnull=True).exists()
-        ):
-            raise ValidationError({"submission": HAS_BLOCKS.format(part=part.designator)})
+        _check_submission(part, details["submission"])
         before = _audited_grossing(grossing)
         for name, value in details.items():
             setattr(grossing, name, value)
@@ -448,6 +489,8 @@ def withdraw_block(*, actor, case_id, block_id, expected_revision, reason):
         if block.is_withdrawn:
             raise ValidationError(ALREADY_WITHDRAWN.format(block=code))
         if block.pk in blocks_in_use([block.pk]):
+            # A send-out alone can keep an uncut block in use.
+            require_internal(blocks=[block.pk])
             raise ValidationError(BLOCK_IN_USE.format(block=code))
         before = _audited_block(block, part.designator)
         block.withdrawn_at = timezone.now()

@@ -9,7 +9,7 @@ number reaches every page through a running element, not through generated conte
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Report {{ number }}</title>
+<title>{% if amendment %}Amended report{% else %}Report{% endif %} {{ number }}</title>
 <style>
 @page {
   /* The width of A4 and the height of US letter: printed at full size on either paper. */
@@ -74,7 +74,44 @@ table.facts td { padding: 0.6mm 0; vertical-align: top; overflow-wrap: anywhere;
 .entry { break-inside: avoid; margin: 0 0 3mm; }
 .label { font-weight: 600; }
 .text { white-space: pre-line; overflow-wrap: anywhere; }
-/* The signature and the end line are one block: the end line never stands on a page alone. */
+{% if amendment or addition.original.amended %}.text, .identity, h3 { white-space: pre-wrap; }
+/* Keep preserved spaces and tabs from widening the facts columns beyond the page. */
+table.facts { table-layout: fixed; }
+{% endif %}{% if amendment %}.changes { margin: 0 0 2mm; padding-left: 5mm; }
+{% endif %}
+{% if addition %}.addendum-text { white-space: pre-wrap; }
+.addendum-signature { margin-top: 3mm; break-before: avoid; break-inside: avoid; }
+.addendum-heading, .original-heading { font-size: 12pt; }
+.original-heading { margin-top: 8mm; }
+.original-intro { break-after: avoid; }
+{% endif %}{% if call_log %}.report-call-log .vr-panel-body { margin-bottom: 3mm; }
+.report-call-log dl, .report-call-log dd { margin: 0; }
+.report-call-log .vr-facts > div { margin-bottom: 0.6mm; }
+.report-call-log .vr-facts > div:not(:last-child) { break-inside: avoid; }
+.report-call-log dt { display: inline; font-weight: 600; margin-right: 2mm; }
+.report-call-log dd { display: inline; }
+.report-call-log .vr-verbatim { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
+.report-call-log .vr-fact-wide dt { display: block; break-after: avoid; }
+{% endif %}{% if markers or addition.markers or amendment.markers %}.report-markers dl, .report-markers dd { margin: 0; }
+.report-markers .vr-facts > div { margin-bottom: 0.6mm; }
+.report-markers .vr-facts > div:not(.vr-fact-wide) { break-inside: avoid; }
+.report-markers dt { display: inline; font-weight: 600; margin-right: 2mm; }
+.report-markers dd { display: inline; white-space: pre-wrap; overflow-wrap: anywhere; }
+.report-markers .vr-fact-wide dt { display: block; break-after: avoid; }
+.report-markers .vr-fact-wide dd { display: block; }
+{% endif %}{% if cytology %}.report-cytology dl { margin: 0 0 1mm; }
+.report-cytology dt { display: inline; font-weight: 600; margin-right: 2mm; }
+.report-cytology dd { display: inline; margin: 0; }
+.report-cytology .vr-verbatim { white-space: pre-wrap; overflow-wrap: anywhere; }
+.report-cytology .vr-fact-wide dt { display: block; break-after: avoid; }
+.report-cytology .vr-fact-wide dd { display: block; }
+.report-cytology .review, .report-cytology .correction { break-inside: avoid; }
+.report-cytology .correction { break-before: avoid; }
+{% endif %}{% if addition.referral or amendment.referral %}.report-referral { margin: 0 0 2mm; }
+.report-referral > div { margin-bottom: 2mm; }
+.report-referral dt { font-weight: 600; break-after: avoid; }
+.report-referral dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+{% endif %}/* The signature and the end line are one block: the end line never stands on a page alone. */
 .closing { break-inside: avoid; }
 .signature { margin-top: 6mm; }
 .end {
@@ -93,16 +130,16 @@ table.facts td { padding: 0.6mm 0; vertical-align: top; overflow-wrap: anywhere;
 </div>
 <div class="running-footer">{% if demonstration %}Demonstration record: invented data{% endif %}</div>
 
-<h1>Pathology report</h1>
+<h1>{% if amendment %}Amended report{% else %}Pathology report{% if addition %} addendum{% endif %}{% endif %}</h1>
 <p class="address">{{ laboratory.name }}{% for line in laboratory.address %}<br>{{ line }}{% endfor %}</p>
 {% if demonstration %}
 <p class="demonstration">Demonstration record: the patient, case and findings are invented.</p>
 {% endif %}
 
 <table class="facts">
-  <tr><th scope="row">Patient</th><td>{{ patient_label }}</td></tr>
+  <tr><th scope="row">Patient</th><td class="identity">{{ patient_label }}</td></tr>
   <tr><th scope="row">Patient number</th><td>{{ patient.number }}{% if patient.demonstration %} (demonstration){% endif %}</td></tr>
-  <tr><th scope="row">Identifier</th><td>{% if identifier %}{{ identifier }}{% else %}None recorded{% endif %}</td></tr>
+  <tr><th scope="row">Identifier</th><td class="identity">{% if identifier %}{{ identifier }}{% else %}None recorded{% endif %}</td></tr>
   <tr><th scope="row">Sex</th><td>{{ patient.sex }}</td></tr>
   <tr><th scope="row">Age at collection</th><td>{% if age %}{{ age }}{% else %}Not recorded{% endif %}</td></tr>
   <tr><th scope="row">Case</th><td>{{ case_label }}</td></tr>
@@ -113,7 +150,44 @@ table.facts td { padding: 0.6mm 0; vertical-align: top; overflow-wrap: anywhere;
   <tr><th scope="row">Received</th><td>{{ received }}</td></tr>
 </table>
 
-<h2>Diagnosis</h2>
+{% if amendment %}<section aria-labelledby="amendment-heading">
+  <h2 id="amendment-heading">Replaces {{ amendment.target }}</h2>
+  <p><span class="label">Source report</span> {{ amendment.source }}</p>
+  <h3>Category</h3>
+  <p class="text">{{ amendment.category }}</p>
+  <h3>Reason</h3>
+  <p class="text">{{ amendment.reason }}</p>
+  <h3>Changed fields</h3>
+  <ul class="changes">{% for field in amendment.changes %}<li>{{ field }}</li>{% endfor %}</ul>
+</section>
+
+{% endif %}{% if amendment.referral %}<section aria-labelledby="referral-heading">
+  <h2 id="referral-heading">Corrected send-out summary</h2>
+  <dl class="vr-facts report-referral">
+    {% include "reports/_referral_facts.html" with referral=amendment.referral summary=amendment.referral.summary only %}
+  </dl>
+</section>
+
+{% endif %}{% if addition %}<section aria-labelledby="addendum-heading">
+  <h2 class="addendum-heading" id="addendum-heading">{{ addition.heading }}</h2>
+  {% if amendment %}<p>Supplements {{ addition.target }}</p>{% endif %}
+  {% if addition.referral %}
+    <dl class="vr-facts report-referral">
+      {% include "reports/_referral_facts.html" with referral=addition.referral summary=addition.text only %}
+    </dl>
+  {% else %}<h3>Addendum text</h3>
+  <p class="text addendum-text">{{ addition.text }}</p>{% endif %}
+  {% if addition.results %}
+  <h3>Further-work results</h3>
+  <p class="text addendum-text">{{ addition.results }}</p>
+  {% endif %}
+{% if addition.markers %}{% include "reports/_marker_results.html" with title="Addendum marker results" markers=addition.markers only %}{% endif %}{% if addition.original and call_log.placement == "before_signature" %}{% include "reports/_call_log.html" with call_log=call_log only %}{% endif %}  <p class="addendum-signature">{{ addition.meaning }} by <span class="label">{{ addition.signer }}</span> at {{ addition.signed_at }}.</p>
+</section>
+
+{% endif %}{% if addition.original %}<h2 class="original-heading">{{ addition.original.heading }}</h2>
+<p class="original-intro">{% if addition.original.amended %}The findings below come from this amended report.{% else %}The original findings remain current.{% endif %}</p>
+
+{% endif %}<h2>Diagnosis</h2>
 {% for entry in diagnoses %}
 <div class="entry">
   <h3>{{ entry.heading }}</h3>
@@ -122,7 +196,7 @@ table.facts td { padding: 0.6mm 0; vertical-align: top; overflow-wrap: anywhere;
 </div>
 {% endfor %}
 
-{% if microscopic %}
+{% if call_log.placement == "after_diagnoses" %}{% include "reports/_call_log.html" with call_log=call_log only %}{% endif %}{% if markers %}{% include "reports/_marker_results.html" with title="Marker results" markers=markers only %}{% endif %}{% if microscopic %}
 <h2>Microscopic description</h2>
 {% for entry in microscopic %}
 <div class="entry">
@@ -132,22 +206,38 @@ table.facts td { padding: 0.6mm 0; vertical-align: top; overflow-wrap: anywhere;
 {% endfor %}
 {% endif %}
 
-<h2>Gross description</h2>
-{% for part in parts %}
+{% if cytology %}{% include "reports/_cytology.html" with cytology=cytology only %}{% endif %}{% if gross_parts or not cytology_workflow %}<h2>Gross description</h2>
+{% for part in gross_parts %}
 <div class="entry">
   <h3>{{ part.heading }}</h3>
   <p class="text">{% if part.gross %}{{ part.gross }}{% else %}Not recorded{% endif %}</p>
 </div>
 {% endfor %}
 
-<h2>Clinical history</h2>
+{% endif %}{% if affected_parts %}<h2>Specimen condition and disposition</h2>
+{% for part in affected_parts %}
+<h3>{{ part.heading }}</h3>
+{% for entry in part.dispositions %}
+<div class="entry">
+  <p><span class="label">Condition</span><br><span class="text">{{ entry.condition }}</span></p>
+  <p><span class="label">Decision</span><br>{{ entry.outcome }}</p>
+  <p><span class="label">Disposition</span><br><span class="text">{{ entry.disposition }}</span></p>
+</div>
+{% endfor %}
+{% endfor %}
+
+{% endif %}<h2>Clinical history</h2>
 <p class="text">{% if clinical_history %}{{ clinical_history }}{% else %}None given{% endif %}</p>
 
-<div class="closing">
+{% if amendment.markers %}{% include "reports/_marker_results.html" with title="Corrected addendum marker results" markers=amendment.markers only %}{% endif %}{% if call_log.placement == "before_signature" and not addition.original %}{% include "reports/_call_log.html" with call_log=call_log only %}{% endif %}<div class="closing">
 <div class="signature">
-  <h2>Signed out</h2>
+  {% if amendment %}<h2>Amendment signature</h2>
+  <p>{{ meaning }} by <span class="label">{{ signer }}</span> at {{ signed_at }}.</p>
+  {% elif addition %}<h2>{% if addition.original.amended %}Amendment signature{% else %}Original signature{% endif %}</h2>
+  <p>{{ addition.original.meaning }} by <span class="label">{{ addition.original.signer }}</span> at {{ addition.original.signed_at }}.</p>
+  {% else %}<h2>Signed out</h2>
   <p>Signed out by <span class="label">{{ signer }}</span> at {{ signed_at }}.</p>
-</div>
+{% endif %}</div>
 <p class="end">End of report {{ number }}</p>
 </div>
 </body>

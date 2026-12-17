@@ -1,0 +1,38 @@
+{
+  "id": "processing-runs",
+  "routes": ["processing:runs"],
+  "title": "Processing runs",
+  "purpose": "Find open and ended cassette processing runs or start a run.",
+  "summary": "Find an open run to scan cassettes, or open an ended run to see what was counted and what was missing. Histotechnologists, laboratory supervisors and administrators use this list.",
+  "tasks": [
+    {"title": "Find a run", "steps": ["Search by processor, program or the person who started the run, or choose a [[Status]].", "Select [[Apply]], then select the run number."]},
+    {"title": "Plan a run", "steps": ["Select [[New processing run]].", "Enter the processor and program and select the expected cassettes, then review the list."]}
+  ],
+  "good_to_know": [
+    "The same cassette can appear on several runs. Each run counts it only after a matching scan on that run.",
+    "An ended run stays in the list with its original expected roster and counts.",
+    "A run shows Demonstration record when at least one expected cassette is from a demonstration case."
+  ],
+  "sections": [
+    {
+      "title": "Search and actions",
+      "items": [
+        {"label": "Search", "description": "Looks for text in the processor name, program name, and name of the staff member who started the run."},
+        {"label": "Status", "description": "Choose Open or Ended. With All statuses, the list includes both."},
+        {"label": "New processing run", "description": "Opens the form to name the processor and program and select expected cassettes."},
+        {"label": "Table controls", "description": "Newest start first by default. Sort by the linked column headings, choose a page size, or change the table's visible columns. The same filters and sorts are under Filter and sort on a phone."}
+      ]
+    },
+    {
+      "title": "Columns",
+      "items": [
+        {"label": "Run", "description": "The run number opens its workspace or history. Demonstration record marks a run with at least one demonstration cassette."},
+        {"label": "Processor and Program", "description": "Names entered by the person who started the run."},
+        {"label": "Status", "description": "Open while the run can take scans. Ended once reviewed and closed."},
+        {"label": "Started and Started by", "description": "The recorded start time and the staff member who started the run."},
+        {"label": "Expected, Counted and Missing", "description": "The number planned, the number counted at least once and the number still uncounted."}
+      ]
+    }
+  ],
+  "sources": ["processing/urls.py", "processing/views.py", "processing/forms.py", "processing/selectors.py", "processing/permissions.py", "processing/templates/processing/run_list.html"]
+}

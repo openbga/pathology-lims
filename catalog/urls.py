@@ -11,6 +11,10 @@ for prefix, route, name in (
     ("priorities", "priority", "priority"),
     ("sex-values", "sex-value", "sex_value"),
     ("stains", "stain", "stain"),
+    ("marker-choices", "marker-choice", "marker_choice"),
+    ("marker-panels", "marker-panel", "marker_panel"),
+    ("deficiency-reasons", "deficiency-reason", "deficiency_reason"),
+    ("amendment-categories", "amendment-category", "amendment_category"),
 ):
     urlpatterns += [
         path(f"{prefix}/", getattr(views, f"{name}_list"), name=f"{route}-list"),
@@ -26,6 +30,14 @@ urlpatterns.append(
     )
 )
 urlpatterns += [
+    path(
+        "marker-choices/<int:pk>/history/",
+        views.marker_choice_history,
+        name="marker-choice-history",
+    ),
+    path(
+        "marker-panels/<int:pk>/history/", views.marker_panel_history, name="marker-panel-history"
+    ),
     path("turnaround/", turnaround_views.turnaround, name="turnaround"),
     path("turnaround/working-days/", turnaround_views.working_days_edit, name="working-days-edit"),
     path(

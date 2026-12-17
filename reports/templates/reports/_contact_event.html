@@ -1,0 +1,7 @@
+{% comment %}Names describe each participant at recording, independent of later directory changes.{% endcomment %}
+{% if not entry.voided %}
+  <div>{% include "reports/_directory_name.html" with name=entry.sender_name number=entry.sender_id only %} told {% include "reports/_directory_name.html" with name=entry.recipient_name number=entry.recipient_id only %}</div>
+  <div>{{ entry.method_label }} · <time datetime="{{ entry.occurred_at|date:'c' }}">{{ entry.occurred_at|date:"Y-m-d H:i:s T O" }}</time></div>
+{% endif %}
+<div>Entry {{ entry.sequence }}{% if entry.voided %} voids entry {{ entry.prior_sequence }}{% elif entry.prior_sequence %} corrects entry {{ entry.prior_sequence }}{% endif %}{% if entry.replaced_by %} · Superseded by entry {{ entry.replaced_by }}{% endif %}</div>
+<div>Recorded by {{ entry.recorded_by_name }} at <time datetime="{{ entry.recorded_at|date:'c' }}">{{ entry.recorded_at|date:"Y-m-d H:i:s T O" }}</time></div>

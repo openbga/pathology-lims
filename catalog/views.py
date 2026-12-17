@@ -4,12 +4,14 @@ forms that add and change each. Every staff role reads; KEEPER_ROLES change (cat
 checks again, on the account as it holds it). The kinds share these views through a Kind, which
 names each one's model, forms, services, columns and wording."""
 
+from contextlib import nullcontext
 from dataclasses import dataclass, field
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.db import DatabaseError, transaction
+from django.db.models import Exists, OuterRef
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
@@ -18,11 +20,32 @@ from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import menu_reading
 from core.lists import list_response, return_list_params
 from core.models import AuditEvent
+from reports.models import AmendmentCategory
+from requisitions.models import DeficiencyReason
 
 from . import forms, services
-from .models import CaseKind, CaseType, Fixative, Priority, Procedure, SexValue, Stain, StainKind
+from .models import (
+    MARKER_FIELDS,
+    MARKER_KINDS,
+    CaseKind,
+    CaseType,
+    Fixative,
+    MarkerChoice,
+    MarkerPanel,
+    Priority,
+    Procedure,
+    SexValue,
+    Stain,
+    StainKind,
+)
 from .permissions import KEEPER_ROLES, can_keep_catalog, require_catalog_keeper
 from .revisions import frozen
+from .selectors import (
+    current_marker_panel,
+    marker_panel_members,
+    offered_marker_panels,
+    offered_marker_stains,
+)
 
 SECTION = "Reference data"
 CONTENTION = {"40P01", "40001"}  # deadlock_detected, serialization_failure
@@ -49,6 +72,7 @@ class Kind:
     filter_fields: dict = field(default_factory=dict)
     inline: tuple = ("active",)
     empty_body: str = ""
+    section: str = SECTION
     choices: type | None = None  # the TextChoices of the record's `kind`, if it has one
 
     @property
@@ -140,6 +164,46 @@ FIXATIVES = Kind(
     labels={"name": "Name", "is_active": "Active"},
     empty_body="Add what specimens arrive in, such as 10% neutral buffered formalin.",
 )
+DEFICIENCY_REASONS = Kind(
+    model=DeficiencyReason,
+    noun="deficiency reason",
+    title="Deficiency reasons",
+    route="catalog:deficiency-reason",
+    template="catalog/deficiency_reason_list.html",
+    form=forms.DeficiencyReasonForm,
+    edit_form=forms.DeficiencyReasonEditForm,
+    filter=forms.StatusFilter,
+    create=services.create_reason,
+    update=services.update_reason,
+    id_name="reason_id",
+    columns={"name": "name", "code": "code", "is_active": "is_active"},
+    default_sort="name",
+    search_fields=("name", "code"),
+    placeholder="Name or code",
+    labels={"name": "Name", "is_active": "Active"},
+    empty_body="Add the reasons your laboratory records, such as a leaking container.",
+    section="Setup",
+)
+AMENDMENT_CATEGORIES = Kind(
+    model=AmendmentCategory,
+    noun="amendment category",
+    title="Amendment categories",
+    route="catalog:amendment-category",
+    template="catalog/amendment_category_list.html",
+    form=forms.AmendmentCategoryForm,
+    edit_form=forms.AmendmentCategoryEditForm,
+    filter=forms.StatusFilter,
+    create=services.create_amendment_category,
+    update=services.update_amendment_category,
+    id_name="category_id",
+    columns={"name": "name", "code": "code", "is_active": "is_active"},
+    default_sort="name",
+    search_fields=("name", "code"),
+    placeholder="Name or code",
+    labels={"name": "Name", "is_active": "Active"},
+    empty_body="Add the categories pathologists can choose when amending reports.",
+    section="Setup",
+)
 PRIORITIES = Kind(
     model=Priority,
     noun="priority",
@@ -230,6 +294,9 @@ STAINS = Kind(
         "kind": "Kind",
         "needs_control": "Needs a control slide",
         "note": "Note for staff",
+        "clone": "Clone",
+        "supplier": "Supplier",
+        "protocol_note": "Protocol note",
         "is_default": "Default for new blocks",
         "is_active": "Active",
     },
@@ -239,6 +306,44 @@ STAINS = Kind(
     empty_body="Add the stains and procedures the laboratory performs, such as hematoxylin and "
     "eosin, special stains and immunohistochemistry, and mark the routine stain as the default "
     "for new blocks.",
+)
+MARKER_CHOICES = Kind(
+    model=MarkerChoice,
+    noun="marker result choice",
+    title="Marker result choices",
+    route="catalog:marker-choice",
+    template="catalog/marker_list.html",
+    form=forms.MarkerChoiceForm,
+    edit_form=forms.MarkerChoiceEditForm,
+    filter=forms.StatusFilter,
+    create=services.create_marker_choice,
+    update=services.update_marker_choice,
+    id_name="choice_id",
+    columns={"name": "name", "code": "code", "position": "position", "is_active": "is_active"},
+    default_sort="position",
+    search_fields=("name", "code"),
+    placeholder="Name or code",
+    labels={"name": "Name", "position": "Order", "is_active": "Active"},
+    empty_body="Add the wording your laboratory offers when staff record marker results.",
+)
+MARKER_PANELS = Kind(
+    model=MarkerPanel,
+    noun="marker panel",
+    title="Marker panels",
+    route="catalog:marker-panel",
+    template="catalog/marker_list.html",
+    form=forms.MarkerPanelForm,
+    edit_form=forms.MarkerPanelEditForm,
+    filter=forms.StatusFilter,
+    create=services.create_marker_panel,
+    update=services.update_marker_panel,
+    id_name="panel_id",
+    columns={"name": "name", "code": "code", "is_active": "is_active"},
+    default_sort="name",
+    search_fields=("name", "code"),
+    placeholder="Name or code",
+    labels={"name": "Name", "is_active": "Active"},
+    empty_body="Add ordered groups of IHC and ISH stains the laboratory requests together.",
 )
 KINDS = (CASE_TYPES, PROCEDURES, FIXATIVES, PRIORITIES, SEX_VALUES, STAINS)
 
@@ -322,21 +427,29 @@ def _stale(form, kind, pk):
 def _list(request, kind):
     require_staff(request.user)
     keeper = can_keep_catalog(request.user)
+    rows = kind.model.objects.all()
+    if kind is MARKER_PANELS:
+        rows = rows.annotate(ready=Exists(offered_marker_panels().filter(panel_id=OuterRef("pk"))))
     return list_response(
         request,
-        queryset=kind.model.objects.all(),
+        queryset=rows,
         columns=kind.columns,
         default_sort=kind.default_sort,
         form_class=kind.filter,
         search_fields=kind.search_fields,
         filter_fields=kind.filter_fields,
         template=kind.template,
-        title=SECTION,
+        title=SECTION if kind.section == SECTION else kind.title,
         placeholder=kind.placeholder,
         inline=kind.inline,
         extra={
             "kind": kind,
             "can_keep_catalog": keeper,
+            "is_panel": kind is MARKER_PANELS,
+            "grid": {
+                MARKER_PANELS.model: "catalog.marker_panels",
+                MARKER_CHOICES.model: "catalog.marker_choices",
+            }.get(kind.model),
             # The empty list's action, for those who may add a record only.
             "create_url": reverse(f"{kind.route}-create") if keeper else None,
         },
@@ -348,15 +461,33 @@ def _facts(kind, obj):
         (label, shown(kind, name, getattr(obj, name)))
         for name, label in kind.labels.items()
         if name != "is_active"
+        and (kind is not STAINS or name not in MARKER_FIELDS or obj.kind in MARKER_KINDS)
     ]
+
+
+def _panel_comparison(panel, offered=None):
+    members = marker_panel_members(current_marker_panel(panel))
+    if offered is None:
+        offered = offered_marker_stains().filter(
+            stain_id__in=[member.stain.stain_id for member in members]
+        )
+    available = {row.stain_id: frozen(row) for row in offered}
+    return [(member, available.get(member.stain.stain_id)) for member in members]
 
 
 def _related(kind, obj, list_url):
     """What a record page shows beside its facts: a stain's revisions, newest first."""
-    if kind is not STAINS:
-        return {}
-    revisions = list(obj.revisions.select_related("created_by").order_by("-sequence"))
-    return {"related_template": "catalog/_stain_revisions.html", "revisions": revisions}
+    if kind is STAINS:
+        revisions = list(obj.revisions.select_related("created_by").order_by("-sequence"))
+        return {"related_template": "catalog/_stain_revisions.html", "revisions": revisions}
+    if kind is MARKER_PANELS:
+        comparison = _panel_comparison(obj)
+        return {
+            "related_template": "catalog/_panel_members.html",
+            "panel_members": comparison,
+            "needs_review": obj.is_active and any(row.status != "current" for row, _ in comparison),
+        }
+    return {}
 
 
 def _detail(request, kind, pk):
@@ -367,30 +498,52 @@ def _detail(request, kind, pk):
         roles = menu_reading(request, reader)
         obj = get_object_or_404(kind.model, pk=pk)
         list_url = reverse(f"{kind.route}-list", query=return_list_params(request, kind.filter))
+        has_revision_page = kind in (MARKER_CHOICES, MARKER_PANELS)
         context = {
             "page_title": obj.name,
             "kind": kind,
-            "section": SECTION,
+            "section": kind.section,
             "list_url": list_url,
             "object": obj,
             "facts": _facts(kind, obj),
             "can_keep_catalog": bool(roles["user_roles"].intersection(KEEPER_ROLES)),
             "retired_notice": kind.retired,
-            "history": _history(kind, obj),
+            "history_url": reverse(f"{kind.route}-history", args=[pk])
+            if has_revision_page
+            else None,
+            "history": () if has_revision_page else _history(kind, obj),
             **_related(kind, obj, list_url),
             **roles,
         }
     return render(request, "catalog/record_detail.html", context)
 
 
+def _form_data(form, kind):
+    return form.service_data() if kind is MARKER_PANELS else form.cleaned_data
+
+
+def _form_template(kind):
+    if kind is MARKER_PANELS:
+        return "catalog/marker_panel_form.html"
+    if kind is STAINS:
+        return "catalog/stain_form.html"
+    return "catalog/record_form.html"
+
+
 def _create(request, kind):
     require_catalog_keeper(request.user)
     # Bound for every POST, an empty one included, so it says what is missing.
-    form = kind.form(request.POST if request.method == "POST" else None)
+    kwargs = {}
+    if kind is MARKER_PANELS:
+        kwargs = {
+            "actor_id": request.user.pk,
+            "offered": list(offered_marker_stains()) if request.method != "POST" else (),
+        }
+    form = kind.form(request.POST if request.method == "POST" else None, **kwargs)
     list_url = reverse(f"{kind.route}-list")
     if request.method == "POST" and form.is_valid():
         try:
-            obj = kind.create(actor=request.user, **form.cleaned_data)
+            obj = kind.create(actor=request.user, **_form_data(form, kind))
         except ValidationError as exc:
             _errors(form, exc)
         except DatabaseError as exc:
@@ -401,22 +554,34 @@ def _create(request, kind):
     title = f"New {kind.noun}"
     return render(
         request,
-        "catalog/record_form.html",
+        _form_template(kind),
         {
             "page_title": title,
             "submit_label": f"Create {kind.noun}",
             "form": form,
             # What was typed is kept when a session limit signs the person out (accounts.kept).
-            "keep": f"{kind.route.split(':')[1]}-new",
-            "crumbs": [(SECTION, None), (kind.title, list_url), (title, None)],
+            "keep": f"{kind.route.split(':')[1]}-new" if kind in KINDS else None,
+            "crumbs": [(kind.section, None), (kind.title, list_url), (title, None)],
             "cancel_url": list_url,
         },
     )
 
 
 def _edit(request, kind, pk):
-    require_catalog_keeper(request.user)
-    obj = get_object_or_404(kind.model, pk=pk)
+    # The checked panel revision, its saved roster, and offered marker evidence agree.
+    with one_reading() if kind is MARKER_PANELS else nullcontext():
+        actor = reading_account(request) if kind is MARKER_PANELS else request.user
+        require_catalog_keeper(actor)
+        obj = get_object_or_404(kind.model, pk=pk)
+        kwargs, comparison = {}, ()
+        if kind is MARKER_PANELS:
+            offered = list(offered_marker_stains())
+            comparison = _panel_comparison(obj, offered)
+            kwargs = {
+                "actor_id": actor.pk,
+                "offered": offered,
+                "members": [r for r, _ in comparison],
+            }
     # Read before validation, which copies the input onto the instance.
     name, code = obj.name, obj.code
     record_url = reverse(f"{kind.route}-detail", kwargs={"pk": obj.pk})
@@ -424,10 +589,11 @@ def _edit(request, kind, pk):
         request.POST if request.method == "POST" else None,
         instance=obj,
         initial={"expected_revision": obj.revision},
+        **kwargs,
     )
     if request.method == "POST" and form.is_valid():
         try:
-            kind.update(actor=request.user, **{kind.id_name: obj.pk}, **form.cleaned_data)
+            kind.update(actor=request.user, **{kind.id_name: obj.pk}, **_form_data(form, kind))
         except ValidationError as exc:
             _errors(form, exc)
         except DatabaseError as exc:
@@ -439,17 +605,17 @@ def _edit(request, kind, pk):
         _stale(form, kind, obj.pk)
     return render(
         request,
-        "catalog/record_form.html",
+        _form_template(kind),
         {
             "page_title": f"Edit {name}",
             "submit_label": "Save changes",
             "form": form,
             "object": obj,
             "code": code,
-            "noun": kind.noun,
             "inactive_notice": kind.retired,
+            "panel_members": comparison,
             "crumbs": [
-                (SECTION, None),
+                (kind.section, None),
                 (kind.title, reverse(f"{kind.route}-list")),
                 (name, record_url),
                 ("Edit", None),
@@ -479,6 +645,8 @@ def _views(kind):
     def edit_view(request, pk):
         return _edit(request, kind, pk)
 
+    if kind is MARKER_PANELS:
+        edit_view = transaction.non_atomic_requests(edit_view)
     return list_view, detail_view, create_view, edit_view
 
 
@@ -490,6 +658,24 @@ sex_value_list, sex_value_detail, sex_value_create, sex_value_edit = _views(SEX_
 
 
 stain_list, stain_detail, stain_create, stain_edit = _views(STAINS)
+marker_choice_list, marker_choice_detail, marker_choice_create, marker_choice_edit = _views(
+    MARKER_CHOICES
+)
+marker_panel_list, marker_panel_detail, marker_panel_create, marker_panel_edit = _views(
+    MARKER_PANELS
+)
+(
+    deficiency_reason_list,
+    deficiency_reason_detail,
+    deficiency_reason_create,
+    deficiency_reason_edit,
+) = _views(DEFICIENCY_REASONS)
+(
+    amendment_category_list,
+    amendment_category_detail,
+    amendment_category_create,
+    amendment_category_edit,
+) = _views(AMENDMENT_CATEGORIES)
 
 
 @transaction.non_atomic_requests  # one_reading opens its own transaction
@@ -505,6 +691,7 @@ def stain_revision(request, pk, sequence):
         revision = get_object_or_404(
             stain.revisions.select_related("created_by"), sequence=sequence
         )
+        saved_stain = frozen(revision)
         newest = stain.revisions.order_by("-sequence").values_list("sequence", flat=True).first()
         context = {
             "page_title": f"{stain.name}, revision {revision.sequence}",
@@ -513,9 +700,57 @@ def stain_revision(request, pk, sequence):
             "kind": STAINS,
             "stain": stain,
             "revision": revision,
-            "frozen": frozen(revision),
+            "frozen": saved_stain,
+            "has_marker_details": saved_stain.kind in MARKER_KINDS,
             "is_newest": revision.sequence == newest,
             "list_url": reverse("catalog:stain-list"),
             **roles,
         }
     return render(request, "catalog/stain_revision.html", context)
+
+
+def _marker_history(request, kind, pk):
+    with one_reading():
+        reader = reading_account(request)
+        require_staff(reader)
+        roles = menu_reading(request, reader)
+        record = get_object_or_404(kind.model, pk=pk)
+        revisions = record.revisions.select_related("created_by").order_by("sequence")
+        is_panel = kind is MARKER_PANELS
+        if is_panel:
+            revisions = revisions.prefetch_related("members__stain_revision")
+        entries = [
+            (
+                revision,
+                tuple(frozen(member.stain_revision) for member in revision.members.all())
+                if is_panel
+                else (),
+            )
+            for revision in revisions
+        ]
+    return render(
+        request,
+        "catalog/marker_history.html",
+        {
+            "page_title": "Revision history",
+            "record": record,
+            "kind": kind,
+            "history": entries,
+            "is_panel": is_panel,
+            "record_url": reverse(f"{kind.route}-detail", args=[pk]),
+            "list_url": reverse(f"{kind.route}-list"),
+            **roles,
+        },
+    )
+
+
+@transaction.non_atomic_requests
+@login_required
+def marker_choice_history(request, pk):
+    return _marker_history(request, MARKER_CHOICES, pk)
+
+
+@transaction.non_atomic_requests
+@login_required
+def marker_panel_history(request, pk):
+    return _marker_history(request, MARKER_PANELS, pk)

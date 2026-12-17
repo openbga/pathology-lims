@@ -73,6 +73,8 @@ NON_PAGE_ROUTES = {
     # Attachments and signed report versions: binary downloads
     "attachments:download",
     "reports:download",
+    "portal:download",
+    "portal:report-notices",  # POST-only change on portal Home
     # Patients: a reveal is a POST answered with one detail (an HTMX fragment, or a small page
     # without JavaScript) on the patient's page
     "patients:reveal",
@@ -80,6 +82,8 @@ NON_PAGE_ROUTES = {
     "patients:correction-reveal",
     # Emergency access: ending a use is a POST that returns to the case
     "emergency:end",
+    # Access review: POST-only reveal on the patient report.
+    "access_review:reveal",
 }
 
 # Items whose label is not the title (h1) of the page they open, with the title expected. The
@@ -101,8 +105,38 @@ def plain_static_storage(settings):
 
 @pytest.fixture
 def admin_user(staff):
-    """The admin role, so that every destination opens."""
     return staff("nav-admin", "admin")
+
+
+@pytest.fixture
+def patient_supervisor(staff):
+    """Only the patient comparison pages need this explicit grant."""
+    user = staff("nav-supervisor", "supervisor")
+    user.user_permissions.add(
+        Permission.objects.get(
+            content_type__app_label="accounts", codename="view_patient_information"
+        )
+    )
+    return user
+
+
+@pytest.fixture
+def access_reviewer(staff):
+    """Only the access review pages need the explicit grant."""
+    user = staff("nav-reviewer", "supervisor")
+    user.user_permissions.add(
+        Permission.objects.get(content_type__app_label="accounts", codename="review_access_records")
+    )
+    return user
+
+
+@pytest.fixture
+def signing_pathologist(staff):
+    user = staff("nav-signer", "pathologist")
+    user.user_permissions.add(
+        Permission.objects.get(content_type__app_label="accounts", codename="sign_out_cases")
+    )
+    return user
 
 
 @pytest.fixture
@@ -197,6 +231,26 @@ def test_every_route_is_classified_exactly_once():
     assert not problems, "\n".join(problems)
 
 
+def test_staff_addendum_marks_worklist():
+    assert ROUTE_ITEMS["reports:add_addendum"] == "worklist"
+
+
+def test_marker_editors_mark_worklist():
+    assert ROUTE_ITEMS["signout:marker-slide"] == "worklist"
+    assert ROUTE_ITEMS["signout:marker-completion"] == "worklist"
+
+
+def test_staff_amendment_marks_worklist():
+    assert ROUTE_ITEMS["reports:amend"] == "worklist"
+
+
+def test_cytology_case_pages_mark_cases():
+    routes = "case part part-record direct cell-block preparation screening-action".split()
+    for route in routes:
+        assert ROUTE_ITEMS[f"cytology:{route}"] == "cases", route
+    assert ROUTE_ITEMS["cytology:screening"] == "screening"
+
+
 def test_shared_routes_name_declared_routes_and_other_items():
     for route, alternatives in SHARED_ROUTES.items():
         assert route in ROUTE_ITEMS, route
@@ -216,22 +270,40 @@ COMMON_MENU = {
     "clients",
     "clinicians",
     "patients",
+    "scan",
     "cases",
     "lab-profile",
     "reference-data",
+    "referral-laboratories",
     "turnaround",
     "code-systems",
 }
 # The roles that keep clinicians also see the identifier schemes they choose from.
-CLINICIAN_KEEPER_MENU = COMMON_MENU | {"identifier-schemes"}
+CLINICIAN_KEEPER_MENU = COMMON_MENU | {"identifier-schemes", "deficiency-reasons", "deficiencies"}
+CLIENT_SERVICES_MENU = CLINICIAN_KEEPER_MENU | {"report-delivery", "amended-reports"}
 ROLE_MENUS = {
-    "supervisor": CLINICIAN_KEEPER_MENU
-    | {"grossing", "microtomy", "staining", "worklist", "unassigned", "uncoded"},
-    "histotechnologist": COMMON_MENU | {"microtomy", "staining"},
-    "pathologist": COMMON_MENU | {"grossing", "worklist", "unassigned", "uncoded"},
-    "client_services": CLINICIAN_KEEPER_MENU,
+    "supervisor": CLIENT_SERVICES_MENU
+    | {
+        "amendment-categories",
+        "grossing",
+        "processing",
+        "microtomy",
+        "staining",
+        "stain-runs",
+        "worklist",
+        "unassigned",
+        "uncoded",
+        "label-layouts",
+        "quality",
+        "locations",
+        "text-snippets",
+    },
+    "histotechnologist": COMMON_MENU | {"processing", "microtomy", "staining", "stain-runs"},
+    "cytotechnologist": COMMON_MENU | {"screening"},
+    "pathologist": COMMON_MENU | {"grossing", "worklist", "unassigned", "uncoded", "text-snippets"},
+    "client_services": CLIENT_SERVICES_MENU,
     "billing": COMMON_MENU,
-    "admin": STAFF_KEYS - {"accounts-roles"},
+    "admin": STAFF_KEYS - {"accounts-roles", "access-review"},
 }
 
 
@@ -275,7 +347,7 @@ def test_combined_roles_and_revocations_change_the_next_menu(client, staff):
 
 @pytest.mark.parametrize("group_grant", [False, True])
 def test_a_capability_adds_only_its_declared_items(client, staff, group_grant, monkeypatch):
-    """A capability opens only the items CAPABILITY_ITEMS names for it (none in the frame), and a
+    """A capability opens only the items CAPABILITY_ITEMS names for it, and a
     group named like it grants nothing."""
     from django.contrib.contenttypes.models import ContentType
 
@@ -294,6 +366,24 @@ def test_a_capability_adds_only_its_declared_items(client, staff, group_grant, m
     assert sidebar_links(client.get(reverse("dashboard"))) == menu_urls(ROLE_MENUS["supervisor"])
     supervisor.groups.add(Group.objects.create(name="example_capability"))
     assert sidebar_links(client.get(reverse("dashboard"))) == menu_urls(ROLE_MENUS["supervisor"])
+
+
+@pytest.mark.parametrize("group_grant", [False, True])
+def test_review_grant_adds_only_access_review(client, staff, group_grant):
+    user = staff("review-menu", "billing")
+    permission = Permission.objects.get(
+        content_type__app_label="accounts", codename="review_access_records"
+    )
+    grants = user.groups.get().permissions if group_grant else user.user_permissions
+    client.force_login(user)
+    grants.add(permission)
+    assert sidebar_links(client.get(reverse("dashboard"))) == menu_urls(
+        ROLE_MENUS["billing"] | {"access-review"}
+    )
+    assert client.get(reverse("access_review:workspace")).status_code == 200
+    grants.remove(permission)
+    assert sidebar_links(client.get(reverse("dashboard"))) == menu_urls(ROLE_MENUS["billing"])
+    assert client.get(reverse("access_review:workspace")).status_code == 403
 
 
 @pytest.mark.parametrize("group_grant", [False, True])
@@ -344,14 +434,27 @@ def test_staff_menu_respects_account_boundaries(staff, kind):
     assert links == ([reverse("admin:index")] if kind == "owner" else [])
 
 
-def test_pages_without_arguments_mark_their_declared_item(client, admin_user, client_user):
+def test_pages_without_arguments_mark_their_declared_item(
+    client, admin_user, client_user, patient_supervisor, access_reviewer, signing_pathologist
+):
     rendered = 0
     for name, key in ROUTE_ITEMS.items():
         url = no_argument_url(name) if not name.startswith("admin:") else None
         if url is None:
             continue  # needs a record: covered by the declaration test above
         portal = key in PORTAL_KEYS
-        client.force_login(client_user if portal else admin_user)
+        account = client_user if portal else admin_user
+        if name in {"patients:merge", "patients:duplicates"}:
+            account = patient_supervisor
+        elif name in {
+            "reports:amendment_worklist",
+            "further_work:waiting",
+            "further_work:awaiting",
+        }:
+            account = signing_pathologist
+        elif key == "access-review":
+            account = access_reviewer
+        client.force_login(account)
         response = client.get(url)
         assert response.status_code == 200, (name, response.status_code)
         current = portal_current(response) if portal else sidebar_current(response)
@@ -360,12 +463,13 @@ def test_pages_without_arguments_mark_their_declared_item(client, admin_user, cl
     assert rendered >= 8  # every list, overview and create form; fewer means routes went missing
 
 
-def test_item_labels_equal_their_page_titles(client, admin_user, client_user):
+def test_item_labels_equal_their_page_titles(client, admin_user, client_user, access_reviewer):
     problems = []
     for item in STAFF_NAV + PORTAL_NAV:
         if item.url_name.startswith("admin:"):
             continue
-        client.force_login(client_user if item.key in PORTAL_KEYS else admin_user)
+        reader = access_reviewer if item.key == "access-review" else admin_user
+        client.force_login(client_user if item.key in PORTAL_KEYS else reader)
         title = heading(client.get(reverse(item.url_name)))
         expected = TITLE_MISMATCHES.get(item.key, item.label)
         if title != expected:
@@ -410,12 +514,43 @@ def test_error_pages_keep_the_shell_for_signed_in_users(client, admin_user, clie
     assert heading(rejected) == "The request could not be accepted"
 
 
-def test_section_tabs_stay_under_one_item_and_mark_the_open_list(client, admin_user):
-    client.force_login(admin_user)
+def test_section_tabs_stay_under_one_item_and_mark_the_open_list(
+    client, admin_user, access_reviewer, signing_pathologist
+):
     for tab_set in SECTION_TABS.values():
         owners = {ROUTE_ITEMS[tab.url_name] for tab in tab_set.tabs}
         assert len(owners) == 1 and owners <= STAFF_KEYS, tab_set.label
+        readers = {"access-review": access_reviewer, "worklist": signing_pathologist}
+        client.force_login(readers.get(next(iter(owners)), admin_user))
         for tab in tab_set.tabs:
             nav = region(client.get(reverse(tab.url_name)).content, '<nav class="vr-section-tabs"')
             current = re.findall(r'aria-current="page">(.*?)</a>', nav)
             assert current == [tab.label], (tab.url_name, current)
+
+
+@pytest.mark.parametrize("kind", ["marker-choice", "marker-panel"])
+def test_marker_reference_routes_stay_under_reference_data(kind):
+    for action in ("list", "create", "detail", "edit", "history"):
+        assert ROUTE_ITEMS[f"catalog:{kind}-{action}"] == "reference-data"
+
+
+def test_follow_up_tabs_respect_direct_pathologist_membership_and_signing_capability(
+    client, staff, signing_pathologist
+):
+    worklist = reverse("signout:worklist")
+    client.force_login(staff("navigation-pathologist", "pathologist"))
+    body = client.get(worklist).content.decode()
+    assert reverse("further_work:waiting") in body
+    assert reverse("further_work:awaiting") not in body
+    assert reverse("reports:amendment_worklist") not in body
+
+    client.force_login(signing_pathologist)
+    body = client.get(worklist).content.decode()
+    assert reverse("further_work:waiting") in body
+    assert reverse("further_work:awaiting") in body
+    assert reverse("reports:amendment_worklist") in body
+
+    client.force_login(staff("navigation-admin", "admin"))
+    body = client.get(worklist).content.decode()
+    assert reverse("further_work:waiting") not in body
+    assert reverse("further_work:awaiting") not in body

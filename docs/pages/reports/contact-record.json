@@ -1,0 +1,48 @@
+{
+  "id": "reports-contact-record",
+  "routes": ["reports:contact_record"],
+  "title": "Record client contact",
+  "purpose": "Add one actual contact with the ordering client about an error on a signed report.",
+  "summary": "Record the person reached, who told them, how and when. This records a contact that already happened. It sends nothing.",
+  "tasks": [
+    {"title": "Enter a completed contact", "steps": [
+      "Under [[Check the amendment]], match the report number, [[Ordering organization]] and [[Site]].",
+      "Choose the staff member in [[Told by]] and the person reached in [[Client contact]].",
+      "Choose [[Method]] and enter [[Contact time]] in laboratory time.",
+      "Select [[Record client contact]]. Check the new entry under [[Current contacts]]."
+    ]},
+    {"title": "Find a missing contact", "steps": [
+      "Check that you opened the right amendment. Use [[Cancel]] to return to its contacts.",
+      "Open [[Ordering organization]] and check that the person is active and serves this site or the whole organization.",
+      "After updating the directory, open [[Record client contact]] again."
+    ]}
+  ],
+  "good_to_know": [
+    "Accessioning and client services staff, laboratory supervisors and administrators can record a contact.",
+    "Follow your laboratory's policy to check who may receive the information. A copy recipient elsewhere cannot substitute for the ordering client.",
+    "An unanswered call or automatic email notice does not establish that someone was told.",
+    "The history records your name and the recording time separately from the person who told the client and the time of contact."
+  ],
+  "sections": [
+    {"title": "Check the amendment", "items": [
+      {"label": "Amended report and Replaces", "description": "The exact signed amendment and the earlier version it corrected. Demonstration records are marked. If you see Replaced version, this entry will apply only to that earlier amendment."},
+      {"label": "Signed and Original sign-out", "description": "The signing times of this amendment and the original report. A person may have been told about the error before the amendment was signed."},
+      {"label": "Ordering organization and Site", "description": "Whole organization means no site was specified. No active contacts for this order means nobody in the current directory covers the order. Follow the organization link to check the contacts."}
+    ]},
+    {"title": "Record the contact", "items": [
+      {"label": "Told by", "description": "Required. Starts with your own account. Search for another active laboratory staff member if they made the contact."},
+      {"label": "Client contact", "description": "Required. Choose the active person reached at the ordering organization. Only people serving this site or the whole organization are available. Record numbers distinguish people with the same name."},
+      {"label": "Method", "description": "Required. Choose Phone, In person, Email, Fax, Electronic message or Other to describe how the person was told. This records the method only. Do not send reports or patient details by email."},
+      {"label": "Contact time", "description": "Required. Enter the actual laboratory date and time between original sign-out and now. Include seconds if the contact took place in the signing minute. A time skipped when clocks change is refused."},
+      {"label": "Which occurrence?", "description": "If the clock showed this time twice, choose First or Second by the offset from UTC."},
+      {"label": "Record client contact", "description": "Adds one contact, even if there are other current entries. Check any highlighted fields before trying again. If the page is out of date, cancel and check the current history before entering it again."},
+      {"label": "Cancel", "description": "Returns to Amendment contacts without saving. The dialog asks before discarding changes. The application does not keep your entries when the session ends."}
+    ]}
+  ],
+  "sources": [
+    "reports/urls.py", "reports/contact_views.py", "reports/contact_forms.py", "reports/contact_selectors.py",
+    "reports/contacts.py", "reports/observation_time.py", "reports/models.py", "reports/templates/reports/contact_action.html",
+    "reports/templates/reports/_contact_facts.html", "requisitions/selectors.py", "requisitions/models.py",
+    "cases/permissions.py", "cases/forms.py", "core/lookups.py", "core/form_surfaces.py"
+  ]
+}

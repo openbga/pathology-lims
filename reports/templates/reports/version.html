@@ -1,22 +1,84 @@
 {% extends "base.html" %}
 {% load ui %}
+{% block form_surface_attributes %}{{ block.super }}{% if doc %} data-vr-forget-content data-vr-forget-text="Report hidden after leaving the page. Open the version again to read it."{% endif %}{% endblock %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
-{% block page_meta %}{% page_meta %}<li>{% status label="Signed out" tone="success" plain=True %}</li><li>{{ version.kind_label }}</li><li>Case {{ version.case_number }}</li>{% if version.case_is_demonstration %}<li>Demonstration record</li>{% endif %}{% endpage_meta %}{% endblock %}
-{% block page_actions %}{% if reader %}<a class="btn btn-primary" href="{% url 'reports:download' version.number %}">{% icon name="download" %} Download PDF</a>{% endif %}{% endblock %}
+{% block page_meta %}{% page_meta %}<li>{% if version.replaced_by_number %}{% status label="Replaced" tone="warning" plain=True %}{% else %}{% status label="Signed out" tone="success" plain=True %}{% endif %}</li><li>{{ version.kind_label }}</li><li>Case {{ version.case_number }}</li>{% if version.case_is_demonstration %}<li>Demonstration record</li>{% endif %}{% endpage_meta %}{% endblock %}
+{% block page_actions %}{% if can_manage_copies %}<a class="btn btn-outline-secondary" href="{% url 'reports:delivery' version.number %}">Report delivery</a>{% endif %}
+  {% if may_amend %}<a class="btn btn-outline-secondary" href="{% url 'reports:amend' version.number %}">Amend report</a>{% endif %}
+  {% if reader %}
+    {% if may_add %}<a class="btn btn-outline-secondary" href="{% url 'reports:add_addendum' version.number %}">Add addendum</a>{% endif %}
+    <a class="btn btn-primary" href="{% url 'reports:download' version.number %}">{% icon name="download" %} Download PDF</a>
+  {% elif may_add %}<a class="btn btn-primary" href="{% url 'reports:add_addendum' version.number %}">Add addendum</a>{% endif %}
+{% endblock %}
 {% block content %}
+{% if version.replaced_by_number %}{% include "reports/_replaced.html" with version=version only %}
+{% elif version.earlier_findings %}{% notice tone="warning" label="Earlier shared findings" %}{% if referral_link %}This version carries an earlier copy of the shared findings.{% elif version.supplements_number %}The added findings in this addendum remain current. Its copy of the earlier report is historical.{% elif addition %}The added findings from {{ addition }} remain current in this amended report. Its shared findings are historical.{% else %}This version still stands.{% endif %} Read the latest shared findings in <a href="{% url 'reports:version' version.latest_source_number %}">{{ version.latest_source_number }}</a>.{% endnotice %}{% endif %}
+{% if referral_link.review_required %}
+  {% url 'referrals:source-history' version.case_pk referral_link.dispatch_id as history_url %}
+  {% notice tone="warning" label="Send-out review required" %}
+    The original, its withdrawal status or the test wording changed after this summary was signed. Check <a href="{{ history_url }}">Original reports</a>.
+    {% if may_amend %}<a href="{% url 'reports:amend' version.number %}">Amend send-out summary</a>{% endif %}
+  {% endnotice %}
+{% endif %}
 {% record_layout %}
   {% fill lead %}{% panel title="Report version" heading_id="version-heading" %}
+    {% fill actions %}{% if may_order %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'further_work:order' version.case_pk %}?target={{ version.pk }}">Order further work</a>{% endif %}{% endfill %}
     <dl class="vr-facts">
       {% fact label="Version" value=version.number class="vr-nowrap" %}{% fact label="Kind" value=version.kind_label %}
-      {% fact label="Case" %}<a href="{% url 'signout:case' version.case_pk %}">{{ version.case_label }}</a>{% endfact %}
-      {% fact label="Meaning" value="Signed out" %}{% fact label="Signed by" value=version.signer %}
+      {% fact label="Case" %}<a class="btn btn-sm btn-link" href="{% url 'signout:case' version.case_pk %}">{{ version.case_label }}</a>{% endfact %}
+      {% fact label="Meaning" value=version.meaning %}{% fact label="Signed by" value=version.signer %}
       {% fact label="Signed" class="vr-nowrap" %}<time datetime="{{ version.recorded_signed_at }}">{{ version.signed_display }}</time>{% endfact %}
+      {% if version.is_latest %}{% fact label="Version order" value="Latest" %}{% else %}{% fact label="Latest report version" value=version.latest_number %}{% endif %}
+      {% if version.replaces_number %}{% fact label="Replaces" %}<a class="btn btn-sm btn-link" href="{% url 'reports:version' version.replaces_number %}">{{ version.replaces_number }}</a>{% endfact %}{% endif %}
+      {% if can_manage_copies and version.replaces_number %}{% fact label="Client notice" %}<a class="btn btn-sm btn-link" href="{% url 'reports:amendment_contacts' version.number %}">Amendment contacts</a>{% endfact %}{% endif %}
+      {% if version.replaced_by_number %}{% fact label="Replaced by" %}<a class="btn btn-sm btn-link" href="{% url 'reports:version' version.replaced_by_number %}">{{ version.replaced_by_number }}</a>{% endfact %}{% endif %}
+      {% if version.supplements_number %}{% fact label="Supplements" %}<a class="btn btn-sm btn-link" href="{% url 'reports:version' version.supplements_number %}">{{ version.supplements_number }}</a>{% endfact %}{% endif %}
+      {% if version.source_number %}{% fact label="Source report" %}{% if version.source_number == version.replaces_number or version.source_number == version.supplements_number or version.source_number in separate_additions %}{{ version.source_number }}{% else %}<a class="btn btn-sm btn-link" href="{% url 'reports:version' version.source_number %}">{{ version.source_number }}</a>{% endif %}{% endfact %}{% endif %}
+      {% if version.earlier_findings %}{% fact label="Latest shared findings" %}{% if version.latest_source_number == version.replaced_by_number %}{{ version.latest_source_number }}{% else %}<a class="btn btn-sm btn-link" href="{% url 'reports:version' version.latest_source_number %}">{{ version.latest_source_number }}</a>{% endif %}{% endfact %}{% endif %}
+      {% if version.replaces_number and addition %}
+        {% if referral_link %}
+          {% fact label="Original addendum" %}<a href="{% url 'reports:version' addition %}">{{ addition }}</a>{% endfact %}
+        {% else %}
+          {% fact label="Added findings still apply" %}From addendum {{ addition }}{% endfact %}
+        {% endif %}
+      {% endif %}
+      {% if referral_correction %}
+        {% if referral_correction.withdrawn %}{% firstof "Withdrawal explanation" as correction_label %}{% else %}{% firstof "Corrected send-out summary" as correction_label %}{% endif %}
+        {% fact label=correction_label wide=True %}
+          Signed by {{ referral_correction.signer }} in {% if version.number == referral_correction.number %}{{ referral_correction.number }}{% else %}<a href="{% url 'reports:version' referral_correction.number %}">{{ referral_correction.number }}</a>{% endif %}.
+          The original summary is historical.
+        {% endfact %}
+      {% endif %}
+      {% if reported %}{% fact label="Results from order" %}<a class="btn btn-sm btn-link" href="{% url 'further_work:detail' version.case_pk reported.pk %}">{{ reported.number }}</a>{% endfact %}{% endif %}
+      {% if referral_link %}
+        {% url 'referrals:source-history' version.case_pk referral_link.dispatch_id as history_url %}
+        {% fact label="Original report" wide=True %}
+          <a href="{{ history_url }}#original-{{ referral_link.source_id }}">Original {{ referral_link.sequence }}</a> on send-out {{ referral_link.dispatch_number }}
+        {% endfact %}
+      {% endif %}
+      {% if requested %}{% fact label="Further-work orders" wide=True %}
+        <ul class="vr-link-list mb-0">
+          {% for order in requested %}<li><a href="{% url 'further_work:detail' version.case_pk order.pk %}">{{ order.number }}</a></li>{% endfor %}
+        </ul>
+      {% endfact %}{% endif %}
+      {% if separate_additions %}{% fact label="Separate added findings" wide=True %}
+        <p>Read these versions for their latest additions.</p>
+        <ul class="vr-link-list mb-0">
+          {% for number in separate_additions %}<li>{% if number == version.supplements_number %}{{ number }} (see Supplements){% else %}<a href="{% url 'reports:version' number %}">{{ number }}</a>{% endif %}</li>{% endfor %}
+        </ul>
+      {% endfact %}{% endif %}
+      {% if version.addenda_numbers %}{% fact label="Supplemented by" wide=True %}
+        <ul class="vr-link-list mb-0">
+          {% for number in version.addenda_numbers %}<li><a href="{% url 'reports:version' number %}">{{ number }}</a></li>{% endfor %}
+        </ul>
+      {% endfact %}{% endif %}
       {% if version.checksums_shown %}
       {% fact label="Content SHA-256" value=version.content_sha256 class="vr-id vr-id-wrap" wide=True %}
       {% fact label="PDF SHA-256" value=version.pdf_sha256 class="vr-id vr-id-wrap" wide=True %}
       {% fact label="PDF size" value=version.size|filesizeformat %}
       {% else %}{% fact label="Checksums" value="Checksum recorded" %}{% endif %}
     </dl>
+    {% if version.addenda_numbers and not version.earlier_findings and not version.replaced_by_number %}<p>This version remains current for its findings. Check each addendum for any later replacement.</p>{% endif %}
   {% endpanel %}{% endfill %}
   {% if damaged %}{% notice tone="danger" label="Not shown" blocking=True %}This version's content does not match the checksum it was signed with, so it is not shown. Tell your administrator.{% endnotice %}
   {% elif confirm_url %}{% notice tone="info" label="Confirm it is you" %}The laboratory asks you to confirm it is you before patient information is shown. <a href="{{ confirm_url }}">Confirm it is you</a> to read the report as signed.{% endnotice %}

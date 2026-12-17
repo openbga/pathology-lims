@@ -36,11 +36,20 @@ from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import menu_reading
 from core.lists import list_response
 from core.models import AccessKind
+from core.patient_information import handles_patient_information
+from further_work.presentation import review_history
 from histology.selectors import case_blocks, case_slides, part_grossings
 from histology.status import READY_FOR_REVIEW
 from patients.permissions import reading_may_see
+from reports.amendments import can_amend
+from reports.call_selectors import can_log
 from reports.selectors import case_versions, signing_blockers
+from reports.services import can_add_addendum
+from requisitions.selectors import part_statuses
 
+from . import marker_selectors
+from .case_relations import recorded_link_index
+from .diagnosis import removal_confirmations
 from .forms import (
     AssignForm,
     OwnWorklistFilter,
@@ -49,7 +58,19 @@ from .forms import (
     WorklistFilter,
     freeze_choices,
 )
-from .permissions import ASSIGN_ROLES, LIST_ROLES, can_read_drafts, is_pathologist, own_roles
+from .permissions import (
+    ASSIGN_ROLES,
+    LIST_ROLES,
+    can_read_drafts,
+    is_pathologist,
+    may_diagnose,
+    own_roles,
+)
+from .permissions import (
+    can_take as can_order,
+)
+from .previous_cases import check_previous_open
+from .relation_views import recorded_link_panel
 from .selectors import (
     GROUPS,
     HISTOLOGY,
@@ -57,6 +78,7 @@ from .selectors import (
     assignment_history,
     case_drafts,
     current_of,
+    cytology_review,
     draft_coverage,
     draft_history,
     is_open,
@@ -178,6 +200,9 @@ def worklist(request):
             more=("case_type", "priority", "ahead", "due"),
             extra={
                 **context,
+                "can_amend": can_amend(reader),
+                "can_order_further_work": can_order(reader),
+                "can_follow_further_work": can_add_addendum(reader),
                 "whose": pathologist_label(whose) if whose else "",
                 "whose_inactive": whose is not None and not whose.is_active,
                 "own": own,
@@ -254,16 +279,19 @@ def _note(facts):
     return f"Case {case_label(facts.number, facts.is_demonstration)}."
 
 
+@handles_patient_information
 @transaction.non_atomic_requests  # one_reading opens its own transaction
 @login_required
 def case_page(request, pk):
     with one_reading():
         reader, facts, history = _reading(request, pk)
+        check_previous_open(request, reader, pk)
         roles = menu_reading(request, reader)
         current = current_of(history)
         can_take = is_pathologist(own_roles(reader))
         open_case = is_open(reader, pk)
-        work = _work(reader, pk, roles, open_case, current, can_take)
+        work = _work(reader, facts, roles, open_case, current, can_take)
+        signing = _signing(reader, pk, open_case, can_take)
         context = {
             "page_title": facts.number,
             "crumbs": _crumbs(facts, _section(reader)),
@@ -272,6 +300,7 @@ def case_page(request, pk):
             "history": history,
             "current": current,
             "open_case": open_case,
+            "can_read_calls": can_log(reader),
             "viewer": reading_may_see(roles["user_roles"], roles["user_capabilities"]),
             "can_assign": open_case and bool(roles["user_roles"].intersection(ASSIGN_ROLES)),
             "can_take": open_case
@@ -279,11 +308,20 @@ def case_page(request, pk):
             and (current is None or current.pathologist_pk != reader.pk),
             "mine": current is not None and current.pathologist_pk == reader.pk,
             **work,
-            **_signing(reader, pk, open_case, can_take),
+            **signing,
+            **review_history(
+                request, reader, facts, may_order=work["assigned_to_reader"] or signing["may_add"]
+            ),
             **roles,
         }
         context.update(_header(context))
-    access.note(request, AccessKind.RECORD, target=Case(pk=pk))
+        recorded = (
+            recorded_link_index(reader, pk)
+            if can_take and context["mine"] and context["viewer"]
+            else None
+        )
+    context.update(recorded_link_panel(request, reader, recorded))
+    access.note(request, AccessKind.RECORD, target=Case(pk=pk), patient_id=facts.patient_pk)
     return render(request, "signout/case.html", context)
 
 
@@ -326,8 +364,10 @@ def _header(context):
     if context["read_drafts"] and not context.get("signed_version"):
         secondary.append(("Preview the report", reverse("signout:preview", args=[pk])))
     secondary.append(("Case", reverse("cases:detail", args=[pk])))
-    if context["case"].status != "accessioned":
+    if context["case"].cytology_workflow or context["case"].status != "accessioned":
         secondary.append(("Slides", reverse("histology:slides", args=[pk])))
+    if context["can_read_calls"]:
+        secondary.append(("Call log", reverse("reports:call_log", args=[pk])))
     return {
         "header_primary": primary,
         "header_secondary": secondary[:HEADER_SECONDARY],
@@ -335,39 +375,58 @@ def _header(context):
     }
 
 
-def _work(reader, pk, roles, open_case, current, can_take):
+def _work(reader, facts, roles, open_case, current, can_take):
     """What the review page shows beside the drafts, read in the page's reading: each part with
     its gross description, blocks and slides; the drafts with their wording and their history for
     those who read drafts, and for anyone else only which parts the drafts cover (no column of
     their wording is read); whether the reader may draft (the case's pathologist, on an open
     case)."""
+    pk = facts.pk
     parts = part_rows(reader, pk)
+    statuses = part_statuses(reader, pk)
     grossings = part_grossings(reader, pk)
     blocks = case_blocks(reader, pk)
     slides = case_slides(reader, pk)
     readers = can_read_drafts(roles["user_roles"])
     drafts = case_drafts(reader, pk) if readers else draft_coverage(reader, pk)
     covered = {part_pk for draft in drafts for part_pk in draft.part_pks}
+    assigned_to_reader = (
+        open_case and can_take and current is not None and current.pathologist_pk == reader.pk
+    )
+    may_draft = assigned_to_reader and may_diagnose(facts, roles["user_capabilities"])
+    marker_rows = (
+        marker_selectors.review_outputs(
+            facts, roles=roles["user_roles"], may_edit=assigned_to_reader
+        )
+        if slides
+        else ()
+    )
     return {
+        "cytology_review": cytology_review(reader, facts, slides=slides),
         "work_parts": [
             {
                 "part": part,
                 "grossing": grossings.get(part.pk),
                 "blocks": [block for block in blocks if block.part_pk == part.pk],
                 "slides": [slide for slide in slides if slide.part_pk == part.pk],
+                "rejected": statuses[part.pk].rejected,
                 "covered": part.pk in covered,
             }
             for part in parts
         ],
         "read_drafts": readers,
+        "marker_rows": marker_rows,
+        "has_marker_results": any(row.history for row in marker_rows),
         "drafts": drafts if readers else [],
         "draft_count": len(drafts),
         "draft_history": draft_history(reader, pk) if readers else [],
-        "can_draft": open_case
-        and can_take
-        and current is not None
-        and current.pathologist_pk == reader.pk,
-        "uncovered": [part for part in parts if part.pk not in covered],
+        "assigned_to_reader": assigned_to_reader,
+        "can_draft": may_draft,
+        "removals": removal_confirmations(reader, facts, drafts) if may_draft else (),
+        "uncovered": [
+            part for part in parts if part.pk not in covered and not statuses[part.pk].rejected
+        ],
+        "holding": any(status.holding for status in statuses.values()),
     }
 
 
@@ -380,6 +439,8 @@ def _signing(reader, pk, open_case, can_take):
     return {
         "versions": versions,
         "signed_version": versions[0] if versions else None,
+        "latest_version": versions[-1] if len(versions) > 1 else None,
+        "may_add": bool(versions) and can_add_addendum(reader),
         "can_sign": open_case and can_take and not versions and not blockers,
         "sign_blockers": blockers,
     }
@@ -515,7 +576,7 @@ def _assignment_page(
             else:
                 form.add_error(None, MOVED_TEXT.format(state=_state(current)))
     title, submit_label = title_for(facts, current)
-    access.note(request, AccessKind.RECORD, target=Case(pk=pk))
+    access.note(request, AccessKind.RECORD, target=Case(pk=pk), patient_id=facts.patient_pk)
     return render(
         request,
         "signout/assignment_form.html",

@@ -1,0 +1,55 @@
+{% load ui %}
+{% panel title="Expected slides" count=page.expected table=True class="mb-3" %}
+  <div class="vr-table-wrap">
+    <table class="table vr-table" aria-labelledby="expected-slides-heading">
+      <thead><tr>
+        <th scope="col">Slide</th><th scope="col">Scan status</th><th scope="col">Counted runs</th>
+        {% if scanning %}<th scope="col">Select</th>{% endif %}
+      </tr></thead>
+      <tbody>
+        {% for row in page.rows %}
+          <tr id="expected-slide-{{ row.expected_id }}" tabindex="-1">
+            <th scope="row">
+              {% if row.item.cancelled %}
+                {% url 'cases:detail' row.item.case_id as destination %}
+              {% else %}
+                {% url 'histology:staining-case' row.item.case_id as destination %}
+              {% endif %}
+              <a class="vr-row-link vr-id vr-id-wrap" href="{{ destination }}{% if not row.item.cancelled %}#slides-heading{% endif %}">{{ row.item.identifier }}</a>
+              {% if row.item.is_demonstration %}<div class="vr-muted">Demonstration record</div>{% endif %}
+            </th>
+            <td>
+              <div>
+                {% if row.scanned_at %}
+                  {% status label="Counted" tone="success" plain=True %}
+                  <div class="vr-break-anywhere">{{ row.scanned_by }} · <time datetime="{{ row.scanned_at|date:'c' }}">{{ row.scanned_at|date:"Y-m-d H:i T" }}</time></div>
+                  {% if row.repeats %}<div>{{ row.repeats }} repeat scan{{ row.repeats|pluralize }} in this run</div>{% endif %}
+                {% else %}
+                  {% status label="Unscanned" tone="warning" plain=True %}
+                {% endif %}
+                {% if row.status %}<div>{{ row.status }}{% if row.status == "Out on a send-out" %}<span class="vr-sub">Record its return before using it.</span>{% endif %}</div>{% endif %}
+              </div>
+            </td>
+            <td>
+              <div>
+                {% if row.control.blocked %}<p>{{ row.control.reason }}</p>{% endif %}
+                {% include "stain_runs/_visits.html" with control=row.control current_run=page.pk only %}
+              </div>
+            </td>
+            {% if scanning %}
+              <td>
+                {% if row.expected_id == selected.expected_id %}
+                  <span aria-current="true">Selected</span>
+                {% elif row.token %}
+                  <a class="btn btn-sm btn-outline-secondary" href="?slide={{ row.expected_id }}">Select for scan<span class="visually-hidden"> {{ row.item.identifier }}</span></a>
+                {% else %}
+                  <span class="vr-muted">Unavailable</span>
+                {% endif %}
+              </td>
+            {% endif %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endpanel %}

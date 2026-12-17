@@ -5,7 +5,8 @@
 {% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'signout:case' case.pk %}">Back to the case</a>{% endblock %}
 {% block content %}
 {% record_layout %}
-{% notice tone="warning" label="Preview" %}This is how the report would read from the drafts now. It is not a report: nothing here is signed or sent.{% endnotice %}
+{% notice tone="warning" label="Preview" %}This preview shows the draft findings, which are not signed or sent. The pathologist reviews the report and any printed call log at sign-out.{% endnotice %}
+{% if holding %}{% include "histology/_signout_hold.html" with case_pk=case.pk only %}{% endif %}
 {% panel title="Report" %}
   <dl class="vr-facts">
     {% fact label="Laboratory" %}{{ report_lab.name }}{% if report_lab.city %}, {{ report_lab.city }}{% endif %}{% if report_lab.region %}, {{ report_lab.region }}{% endif %}{% endfact %}
@@ -25,7 +26,7 @@
     <h3>{% for row in section.parts %}{{ row.part.designator }}{% if not forloop.last %}, {% endif %}{% endfor %}: {% for row in section.parts %}{{ row.site }}{% if row.part.procedure %} ({{ row.part.procedure }}){% endif %}{% if not forloop.last %}; {% endif %}{% endfor %}</h3>
     <dl class="vr-facts">
       {% if section.draft %}{% fact label="Diagnosis" %}{{ section.draft.text|linebreaksbr }}{% endfact %}{% else %}{% fact label="Diagnosis" %}No diagnosis drafted yet{% endfact %}{% endif %}
-      {% for row in section.parts %}{% fact label=row.gross_label %}{% if row.grossing %}{{ row.grossing.description|linebreaksbr }}{% else %}Not grossed yet{% endif %}{% endfact %}{% endfor %}
+      {% for row in section.parts %}{% if row.grossing or not case.cytology_workflow %}{% fact label=row.gross_label %}{% if row.grossing %}{{ row.grossing.description|linebreaksbr }}{% else %}Not grossed yet{% endif %}{% endfact %}{% endif %}{% endfor %}
       {% if section.draft.microscopic %}{% fact label="Microscopic description" %}{{ section.draft.microscopic|linebreaksbr }}{% endfact %}{% endif %}
       {% if section.draft.comment %}{% fact label="Comment" %}{{ section.draft.comment|linebreaksbr }}{% endfact %}{% endif %}
     </dl>
@@ -33,5 +34,41 @@
   {% endfor %}
   {% if missing %}<p class="mb-0">Sign-out will need a diagnosis for part{{ missing|length|pluralize }} {% for part in missing %}{{ part.designator }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
 {% endpanel %}
+{% if case.cytology_workflow %}
+{% panel title="Cytology" flush=True %}
+  {% for part in cytology.parts %}
+    {% panel_section rule=forloop.counter0 %}
+      <h3>Part {{ part.designator }}</h3>
+      <dl class="vr-facts">
+        {% fact label="Adequacy" value=part.adequacy class="vr-verbatim" wide=True %}
+        {% fact label="Preparations" wide=True %}
+          <ul class="list-unstyled mb-0">
+            {% for row in part.preparations %}
+              <li>{{ row.code }} · {{ row.kind }}{% if row.slides %} · Slides {{ row.slides|join:", " }}{% endif %}</li>
+            {% endfor %}
+          </ul>
+        {% endfact %}
+      </dl>
+    {% endpanel_section %}
+  {% empty %}
+    {% panel_section %}<p>The preparation list and adequacy appear here when all remaining parts have prepared material and current screening. Check the case review for pending work.</p>{% endpanel_section %}
+  {% endfor %}
+{% endpanel %}
+{% endif %}
+{% if marker_rows %}{% include "signout/_marker_results.html" with rows=marker_rows preview=True only %}{% endif %}
+{% if dispositions %}
+{% panel title="Specimen condition and disposition" %}
+  {% for row in dispositions %}{% panel_section rule=forloop.counter0 %}
+    <h3>Part {{ row.part.designator }}{% if row.wording.rejected %} {% status label="Part rejected" tone="neutral" plain=True %}{% endif %}</h3>
+    {% if row.grossing %}<dl class="vr-facts">{% fact label="Gross description" %}{{ row.grossing.description|linebreaksbr }}{% endfact %}</dl>{% endif %}
+    {% for entry in row.wording.dispositions %}<dl class="vr-facts">
+      {% fact label="Decision" value=entry.outcome %}
+      {% fact label="Condition" value=entry.condition %}
+      {% fact label="Disposition" value=entry.disposition %}
+    </dl>{% endfor %}
+  {% endpanel_section %}{% endfor %}
+  <p>{% include "histology/_requisition_link.html" with case_pk=case.pk only %}</p>
+{% endpanel %}
+{% endif %}
 {% endrecord_layout %}
 {% endblock %}

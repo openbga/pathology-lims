@@ -1,0 +1,103 @@
+{
+  "id": "portal-case",
+  "routes": ["portal:case"],
+  "title": "Case details",
+  "purpose": "Check one case and download the signed report version you need.",
+  "summary": "Check the case details and any reasons the case is on hold. Download the signed versions available to you and see which versions were amended.",
+  "tasks": [
+    {
+      "title": "Download a signed report",
+      "steps": [
+        "Check the number at the top and the information under [[Case details]].",
+        "In [[Signed reports]], find the version you need. [[Latest]] marks the newest available version.",
+        "Select [[Download PDF]] beside that version."
+      ]
+    },
+    {
+      "title": "Find which version an addendum supplements",
+      "steps": [
+        "Under [[Addendum to]], select the linked version number.",
+        "Under [[Supplemented by]], select a version number, or select the count and choose a version in [[Supplementing addenda]]."
+      ]
+    },
+    {
+      "title": "Follow a report amendment",
+      "steps": [
+        "In [[Signed reports]], find the version marked [[Replaced]].",
+        "Under [[Replaced by]], select the version number. Follow later replacements the same way.",
+        "Find [[Current shared findings]] to see which available amendment holds the current shared report."
+      ]
+    },
+    {
+      "title": "Check why a case is on hold",
+      "steps": [
+        "If the status is [[On hold]], read the reasons under [[Requisition hold]].",
+        "Use [[Home]] to find contact details and ask the laboratory about the case."
+      ]
+    },
+    {
+      "title": "Find another case",
+      "steps": ["Select [[Cases]] to return to the list and start a new search."]
+    }
+  ],
+  "good_to_know": [
+    "When [[Access]] says [[Portal copy]], you can check the case before sign-out. The order reference stays private.",
+    "Case details uses the current patient record. Each PDF keeps the identifying details signed for that version.",
+    "If you see [[No signed report yet]], check back later. The laboratory makes the report available at sign-out.",
+    "An addendum adds findings. If it has earlier shared context, read its added findings with the version marked [[Current shared findings]].",
+    "The laboratory records opening the case and the versions listed here. Downloading a PDF leaves a separate record."
+  ],
+  "sections": [
+    {
+      "title": "Case details",
+      "items": [
+        {"label": "Case number and status", "description": "The heading is the laboratory's case number. Received means the laboratory has recorded the case. In progress covers later work before sign-out. On hold marks an unresolved requisition hold on the case or at least one specimen part. Signed out means the pathologist has issued the report. Demonstration marks invented records."},
+        {"label": "Requisition hold", "description": "Lists the laboratory's reason labels as recorded when each outstanding hold began. Contact the laboratory about the case. When the laboratory resolves all holds, this notice disappears on your next visit."},
+        {"label": "Patient name", "description": "The patient's current family and given names, or Name not recorded if the laboratory has no name on file. Viewing a name leaves a record of access to that patient."},
+        {"label": "Your reference", "description": "The reference your organization gave on the request, or Not recorded. You see this field only when your account can open the order."},
+        {"label": "Access", "description": "Portal copy appears here when you have access only through a copy. The laboratory has selected your organization to receive the case and its signed report through the portal."},
+        {"label": "Collected", "description": "The specimen collection date on the request."},
+        {"label": "Cases", "description": "Returns to the unfiltered list. Use Cases if your browser cannot restore search results when you go back. To see details hidden after leaving this page, open the case again."}
+      ]
+    },
+    {
+      "title": "Signed reports",
+      "items": [
+        {"label": "Version", "description": "The count includes only signed versions available to you. Each number combines the case number and the report sequence. Latest marks the highest available sequence, listed first. Original marks the first signed report. Addendum marks a version with additional findings. Amended report marks a correction that replaces a specific version. Replaced marks an earlier issue with an available replacement. Each version keeps its own number and file."},
+        {"label": "Addendum to", "description": "The exact version the addendum supplements. The link appears when you can open that version."},
+        {"label": "Supplemented by", "description": "Links directly to the visible addendum to this version. When there are several, select the count to find their links in Supplementing addenda."},
+        {"label": "Supplementing addenda", "description": "Appears when a version has more than one addendum you can open. Each group names the version being supplemented and links to its available addenda."},
+        {"label": "Replaces", "description": "Links from an amended report to the exact version it replaced, when both are available to you."},
+        {"label": "Replaced by", "description": "Links from a version to its immediate replacement, when both are available to you. Follow the links again to find any further replacement."},
+        {"label": "Current shared findings", "description": "Marks the newest amended report you can open. A later addendum can be Latest while the amendment still supplies the shared findings."},
+        {"label": "Earlier shared context", "description": "The version was signed before the available amendment that supplies the current shared findings. Replaced versions keep their original files."},
+        {"label": "Added findings still apply", "description": "Within the available versions, the addendum or its amended replacement still supplies its own added findings. Use these findings with the current shared report."},
+        {"label": "Withdrawal explanation", "description": "This available version carries the signed explanation of a send-out withdrawal. Read the PDF for that wording. Follow an available replacement for any newer correction."},
+        {"label": "Current for its findings", "description": "Appears on earlier versions when the available versions include no amendment. The table describes only the signed versions available to you."},
+        {"label": "Signed by", "description": "The signer as named when that version was signed. A later change to that person's account leaves the signature unchanged."},
+        {"label": "Signed", "description": "When the pathologist signed, with the laboratory's offset from UTC at signing, as printed in the report."},
+        {"label": "Download PDF", "description": "Downloads the stored file for this version under its version number. It contains patient information and identifies the ordering organization, including the ordering site and clinician when recorded. If the file is missing or fails the size or checksum check, you receive no PDF. Contact the laboratory using the details on Home."},
+        {"label": "No signed report yet", "description": "No download is available until the pathologist signs. Reopen the case to see newly issued reports. Drafts, internal notes and laboratory files stay private."}
+      ]
+    },
+    {
+      "title": "Access",
+      "paragraphs": [
+        "This read-only page requires an active portal account with current access to the order or a portal copy for your organization. For listed sites, the ordering site or copy destination must be active and within your access. An order or copy without a site requires whole-organization access. Cancelled cases are excluded.",
+        "Before sign-out, the clinician's link to the copy destination must stay active. If the link ends, the laboratory must select the copy again after restoring the link. At sign-out, the laboratory records each version's portal destinations. A later change to the clinician's links leaves the signed copy with its recorded destination.",
+        "The laboratory can withdraw a portal copy, including after sign-out. You can still open the case through another available copy or the order. Print and fax copies give no portal access.",
+        "Every page and download checks access again. A case outside your access appears missing. If a link stops working, ask the laboratory to check your access.",
+        "Opening this page records the case and each version listed. Downloading the file records the particular version you chose."
+      ]
+    }
+  ],
+  "sources": [
+    "clients/portal_urls.py", "clients/portal.py", "clients/portal_case_views.py", "clients/portal_cases.py",
+    "clients/templates/clients/portal/case.html", "templates/layouts/portal.html", "cases/status.py",
+    "reports/stage.py", "reports/models.py", "reports/selectors.py", "reports/content.py",
+    "attachments/downloads.py", "core/access.py", "requisitions/status.py",
+    "clients/tests/test_portal_cases.py", "clients/tests/test_portal_home.py",
+    "clients/tests/test_portal_addenda.py", "clients/tests/test_portal_amendments.py",
+    "reports/delivery_selectors.py", "reports/copies.py", "clients/tests/test_copy_portal.py"
+  ]
+}

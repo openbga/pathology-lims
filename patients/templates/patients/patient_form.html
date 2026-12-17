@@ -7,7 +7,7 @@ Context: as core/record_form.html (form is patients.forms.PatientForm or Patient
 Correct details adds patient (PatientFacts) and inactive_notice. Its fields hold patient
 information: they render with autocomplete off, and nothing typed is kept at a sign-out (no keep).
 Correct details shows the stored values: opening it is a reveal, recorded, and leaving the page
-clears the form (data-vr-forget-content, static/js/app.js; forget_text).
+clears the form (data-vr-forget-content, static/js/forget-on-leave.js; forget_text).
 {% endcomment %}
 {% block content %}
 {% if patient and not patient.is_active %}

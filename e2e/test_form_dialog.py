@@ -9,6 +9,10 @@ from django.urls import reverse
 from helpers import field, sign_in
 from PIL import Image
 from playwright.sync_api import Locator, Page, expect
+from test_cytology_pages import CYTOLOGY_DIALOGS
+from test_further_work import FURTHER_WORK_DIALOGS
+from test_marker_panel_orders import PANEL_ORDER_DIALOGS
+from test_marker_results import MARKER_RESULT_DIALOGS
 
 from core.form_surfaces import FORM_SURFACES
 
@@ -133,6 +137,14 @@ def test_dirty_dialog_keeps_edits_until_discard_is_explicit(page: Page, sign_in_
     expect(confirm).to_be_hidden()
     expect(field(dialog, "Organization name")).to_have_value(name)
     expect(dialog).to_be_visible()
+
+    editing = field(dialog, "Organization name")
+    editing.press("Escape")
+    expect(keep).to_be_focused()
+    keep.press("Enter")
+    expect(confirm).to_be_hidden()
+    expect(editing).to_be_focused()
+    expect(editing).to_have_value(name)
 
     page.keyboard.press("Escape")
     discard = confirm.get_by_role("button", name="Discard changes", exact=True)
@@ -295,11 +307,79 @@ def test_edit_dialog_from_the_record_page_reopens_on_error_and_saves_with_a_reas
     assert page.console_errors == []
 
 
+def _delivery_paths(admin, open_case):
+    """Open-case copies, a signed delivery and a contact on a signed amendment."""
+    from test_sign_out import PASSWORD, drafted_case, signer
+
+    from clients.models import ClinicianAffiliation
+    from reports.contacts import record_contact
+    from reports.delivery import record_delivery
+    from reports.models import AmendmentCategory, ReportDestination
+    from reports.tests.amendments import amendment
+    from reports.tests.conftest import sign
+    from reports.tests.test_amendment_contacts import recording as contact_details
+    from reports.tests.test_delivery import add, recording
+    from requisitions.selectors import available_contacts
+
+    link = ClinicianAffiliation.objects.get(clinician__family_name="Example-Moreno")
+    recipient = add(admin, open_case, link, "fax")
+    author = signer("e2e_dialog_author")
+    drafted = drafted_case("E2E-DELIVERY-DIALOG", author)
+    add(admin, drafted, link, "print")
+    version = sign(author, drafted, password=PASSWORD)
+    destination = ReportDestination.objects.get(version_id=version.pk)
+    record_delivery(**recording(admin, version, destination))
+    amended = amendment(
+        author,
+        drafted,
+        version,
+        category=AmendmentCategory.objects.get(code="DEMO-CARE-DETAIL"),
+        password=PASSWORD,
+    )
+    person = available_contacts(admin, drafted.pk).first()
+    contact = record_contact(**contact_details(admin, amended, person))
+    return {
+        "reports:contact_record": reverse("reports:contact_record", args=[amended.number]),
+        "reports:contact_correct": reverse(
+            "reports:contact_correct", args=[amended.number, contact.pk]
+        ),
+        "reports:contact_void": reverse("reports:contact_void", args=[amended.number, contact.pk]),
+        "reports:copy_add": reverse("reports:copy_add", args=[open_case.pk]),
+        "reports:copy_withdraw": reverse(
+            "reports:copy_withdraw", args=[open_case.pk, recipient.pk]
+        ),
+        "reports:delivery_record": reverse(
+            "reports:delivery_record", args=[version.number, destination.pk]
+        ),
+        "reports:delivery_void": reverse(
+            "reports:delivery_void", args=[version.number, destination.pk]
+        ),
+    }
+
+
+def _call_paths(admin, case):
+    from reports import calls
+    from reports.call_selectors import available_contacts
+    from reports.tests.test_call_history import raising, recording
+
+    contact = available_contacts(admin, case.pk).first()
+    flag = calls.raise_finding(**raising(admin, case))
+    entry = calls.record_call(**recording(admin, case, contact, flag=flag))
+    return {
+        "reports:finding_raise": reverse("reports:finding_raise", args=[case.pk]),
+        "reports:finding_retract": reverse("reports:finding_retract", args=[case.pk, flag.pk]),
+        "reports:call_record": reverse("reports:call_record", args=[case.pk]),
+        "reports:call_correct": reverse("reports:call_correct", args=[case.pk, entry.pk]),
+        "reports:call_void": reverse("reports:call_void", args=[case.pk, entry.pk]),
+    }
+
+
 def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, sign_in_as, demo):
     from accounts.models import User
     from clients.models import Client, ClientContact
     from core.announcements import save_announcement
     from core.models import Announcement, LabCertificate
+    from reports.models import AmendmentCategory
 
     sign_in_as("admin")
     client = Client.objects.get(name="Example Dermatology Associates")
@@ -314,12 +394,70 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     from django.contrib.auth.models import Group
 
     from cases.models import Case
+    from catalog.selectors import offered_marker_stains
+    from catalog.services import create_marker_choice, create_marker_panel
+    from custody.models import Location
+    from custody.services import create_location
+    from custody.tests.helpers import move
+    from histology.microtomy import Cut, cut_slides
+    from histology.models import Slide
+    from processing.models import Run
+    from referrals.directory import create_laboratory
+    from referrals.dispatch import send
+    from referrals.sources import upload as receive_original
+    from referrals.tests.test_dispatch import sending
+    from referrals.tests.test_sources import intake
     from signout.models import Diagnosis
     from signout.services import assign_case
+    from snippets.models import Snippet, Target
+    from stain_runs.selectors import to_repeat
+    from stain_runs.tests import helpers as stain_run
 
+    snippet = Snippet.objects.get(owner__isnull=True, target=Target.COMMENT, code="DEMO-NOTE")
     admin = User.objects.get(username="demo_admin")
     admin.groups.add(Group.objects.get(name="pathologist"))
+    marker_choice = create_marker_choice(actor=admin, code="DIALOG", name="Example dialog result")
+    marker_panel = create_marker_panel(
+        actor=admin,
+        code="DIALOG",
+        name="Example dialog panel",
+        member_revision_ids=[offered_marker_stains().first().pk],
+    )
     open_case = Case.objects.get(submitter_reference="DEMO-REQ-012", is_demonstration=True)
+    open_part = open_case.parts.get(sequence=1)
+    bench = Location.objects.get(code="DEMO-GROSS")
+    outside = create_location(
+        actor=admin, code="DIALOG-OUT", name="Example dialog outside", kind="external"
+    )
+    laboratory = create_laboratory(
+        actor=admin,
+        code="DIALOG-LAB",
+        name="Example dialog laboratory",
+        address="Example Harbour\nExample Region",
+        location_revision_id=outside.revisions.get().pk,
+    )
+    create_location(
+        actor=admin, code="DIALOG-OPEN", name="Example dialog spare place", kind="external"
+    )
+    # Correcting handling requires a prior placement on this open item.
+    move(admin, open_case, open_part, bench)
+    custody_item = [open_case.pk, "part", open_part.pk]
+    # The demo leaves this processing run open and the cassette from this case unembedded.
+    processing_run = Run.objects.get(processor="Demo processor B")
+    cassette = open_part.blocks.get(number=1)
+    # Ending a stain run requires a counted slide. Leave a separate run uncounted to abandon.
+    repeat = Slide.objects.get(pk=to_repeat(admin).get()["pk"])
+    next_number = repeat.block.slides.latest("number").number + 1
+    (uncounted,) = cut_slides(
+        actor=admin,
+        case_id=repeat.part.case_id,
+        kind="deeper",
+        cuts=[Cut(repeat.block_id, next_number, 1)],
+        stain=repeat.stain_revision.stain_id,
+    )
+    run_to_end = stain_run.start(admin, repeat)
+    stain_run.scan(admin, run_to_end, repeat)
+    run_to_abandon = stain_run.start(admin, uncounted)
     # The demonstration's drafted case, handed to the administrator: the draft editors open for the
     # case's pathologist only.
     drafted = Diagnosis.objects.get(case__submitter_reference="DEMO-REQ-003")
@@ -330,7 +468,36 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         seen=drafted.case.assignments.get(replaced_by__isnull=True).pk,
         reason="Synthetic handover for the dialog check.",
     )
+    from test_send_outs import new_material
+
+    send_case, blocks = new_material("E2E-REFERRAL-DIALOG")
+    send_out = send(**sending(admin, send_case, laboratory.revisions.get(), blocks[0]))
+    dispatch_scope = [send_case.pk, send_out.pk]
+    from emergency.tests.test_case_moves_and_cancellations import move as move_case
+
+    source_case, source_blocks = new_material("E2E-ORIGINAL-DIALOG")
+    original_send_out = send(
+        **sending(admin, source_case, laboratory.revisions.get(), source_blocks[0])
+    )
+    original = receive_original(**intake(admin, original_send_out))
+    from test_referral_originals import target_for_move
+
+    move_case(admin, source_case.pk, target_for_move(admin))
+    original_scope = [source_case.pk, original_send_out.pk, original.pk]
     paths = {
+        **_delivery_paths(admin, open_case),
+        **_call_paths(admin, drafted.case),
+        "catalog:amendment-category-create": reverse("catalog:amendment-category-create"),
+        "catalog:amendment-category-edit": reverse(
+            "catalog:amendment-category-edit",
+            args=[AmendmentCategory.objects.get(code="DEMO-DIAGNOSIS").pk],
+        ),
+        "catalog:marker-choice-create": reverse("catalog:marker-choice-create"),
+        "catalog:marker-choice-edit": reverse(
+            "catalog:marker-choice-edit", args=[marker_choice.pk]
+        ),
+        "catalog:marker-panel-create": reverse("catalog:marker-panel-create"),
+        "catalog:marker-panel-edit": reverse("catalog:marker-panel-edit", args=[marker_panel.pk]),
         "clients:client-create": reverse("clients:client-create"),
         "clients:client-edit": reverse("clients:client-edit", args=[client.pk]),
         "clients:contact-create": reverse("clients:contact-create", args=[client.pk]),
@@ -343,6 +510,11 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         "announcement-create": reverse("announcement-create"),
         "announcement-edit": reverse("announcement-edit", args=[announcement.pk]),
         "lab-profile-edit": reverse("lab-profile-edit"),
+        "lab-fixative-limit-edit": reverse("lab-fixative-limit-edit"),
+        "lab-oral-limit-edit": reverse("lab-oral-limit-edit"),
+        "lab-case-delay-edit": reverse("lab-case-delay-edit"),
+        "lab-call-log-edit": reverse("lab-call-log-edit"),
+        "labels:layout-edit": reverse("labels:layout-edit", args=["container"]),
         "lab-logo-edit": reverse("lab-logo-edit"),
         "lab-certificate-create": reverse("lab-certificate-create"),
         "lab-certificate-edit": reverse("lab-certificate-edit", args=[certificate.pk]),
@@ -363,10 +535,33 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         # another patient is a page of its own, with reveals in it (core.form_surfaces;
         # e2e/test_move_comparison.py).
         "cases:correct": reverse("cases:correct", args=[open_case.pk]),
-        "cases:correct-part": reverse(
-            "cases:correct-part", args=[open_case.pk, open_case.parts.order_by("pk").first().pk]
-        ),
+        "cases:correct-part": reverse("cases:correct-part", args=[open_case.pk, open_part.pk]),
         "cases:cancel": reverse("cases:cancel", args=[open_case.pk]),
+        "custody:handover": reverse("custody:handover", args=custody_item),
+        "custody:correct": reverse("custody:correct", args=custody_item),
+        "custody:location-create": reverse("custody:location-create"),
+        "custody:location-edit": reverse("custody:location-edit", args=[bench.pk]),
+        "referrals:laboratory-create": reverse("referrals:laboratory-create"),
+        "referrals:laboratory-edit": reverse("referrals:laboratory-edit", args=[laboratory.pk]),
+        "referrals:dispatch-create": reverse("referrals:dispatch-create", args=[send_case.pk]),
+        "referrals:dispatch-correct": reverse("referrals:dispatch-correct", args=dispatch_scope),
+        "referrals:dispatch-cancel": reverse("referrals:dispatch-cancel", args=dispatch_scope),
+        "referrals:dispatch-void": reverse("referrals:dispatch-void", args=dispatch_scope),
+        "referrals:dispatch-return": reverse(
+            "referrals:dispatch-return", args=[*dispatch_scope, send_out.lines.get().pk]
+        ),
+        "referrals:source-upload": reverse("referrals:source-upload", args=original_scope[:2]),
+        "referrals:source-review": reverse("referrals:source-review", args=original_scope),
+        "referrals:source-withdraw": reverse("referrals:source-withdraw", args=original_scope),
+        "processing:start": reverse("processing:start"),
+        "processing:end": reverse("processing:end", args=[processing_run.pk]),
+        "processing:embed": reverse("processing:embed", args=[open_case.pk, cassette.pk]),
+        "stain_runs:start": reverse("stain_runs:start"),
+        "stain_runs:end": reverse("stain_runs:end", args=[run_to_end]),
+        "stain_runs:abandon": reverse("stain_runs:abandon", args=[run_to_abandon]),
+        "snippets:create": reverse("snippets:create"),
+        "snippets:edit": reverse("snippets:edit", args=[snippet.pk]),
+        "snippets:retire": reverse("snippets:retire", args=[snippet.pk]),
     }
     # Starting emergency access is for an account that may use it: the demonstration's billing
     # account, on a demonstration case (after the administrator's loop below).
@@ -376,7 +571,10 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         "emergency:start",
         args=[Case.objects.filter(is_demonstration=True).order_by("pk").first().pk],
     )
-    assert set(paths) | {"emergency:start"} == set(FORM_SURFACES), (
+    specialized = (
+        FURTHER_WORK_DIALOGS | PANEL_ORDER_DIALOGS | MARKER_RESULT_DIALOGS | CYTOLOGY_DIALOGS
+    )
+    assert set(paths) | {"emergency:start"} | specialized == set(FORM_SURFACES), (
         "A form route was added or removed: update this test."
     )
     dialog = page.locator("#vr-form-dialog")
@@ -384,9 +582,19 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         page.goto(path)
         expect(dialog, name).to_be_visible()
         expect(dialog.get_by_role("heading", level=1), name).to_have_count(1)
-        dialog.get_by_role("link", name="Cancel", exact=True).click()
+        expect(dialog.locator("#vr-form-content"), name).to_have_attribute("aria-busy", "false")
+        expect(dialog.locator(":focus"), name).to_be_visible()
+        control = dialog.locator(
+            "form.vr-form :is(input, select, textarea, button):enabled:visible"
+        )
+        expect(control.first, name).to_be_visible()
+        cancel = dialog.get_by_role("link", name="Cancel", exact=True)
+        destination = cancel.evaluate("link => link.href")
+        cancel.click()
         expect(dialog, name).to_be_hidden()
         expect(page, name).not_to_have_url(re.compile(re.escape(path) + r"$"))
+        expect(page, name).to_have_url(destination)
+        expect(page.locator("main#main"), name).to_be_visible()
     page.context.clear_cookies()
     sign_in(page, "demo_billing", demo.password)
     page.goto(start)

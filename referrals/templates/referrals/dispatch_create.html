@@ -1,0 +1,33 @@
+{% extends "referrals/dispatch_base.html" %}
+{% load ui %}
+{% block content %}
+  {% if stale %}{% include "referrals/dispatch_stale.html" %}{% endif %}
+  {% if problem %}{% notice tone="danger" label=problem blocking=True %}{% endnotice %}{% endif %}
+  {% if not laboratories %}
+    {% notice tone="warning" label="No referral laboratories available" blocking=True %}
+      {% if manage_laboratories %}Review <a href="{% url 'referrals:laboratory-list' %}">Referral laboratories</a> in Setup.
+      {% else %}Ask a supervisor to review the referral laboratory and its active outside location.{% endif %}
+    {% endnotice %}
+  {% elif not form.available %}
+    {% notice tone="warning" label="No blocks or slides available" blocking=True %}Check the case's material and the reasons below.{% endnotice %}
+  {% endif %}
+  {% if laboratories %}
+    {% panel title="Referral laboratory choices" collapsible=True open=True %}
+      {% for laboratory in laboratories %}
+        {% panel_section rule=forloop.counter0 %}
+          <dl class="vr-facts">{% include "referrals/dispatch_destination.html" with laboratory=laboratory only %}</dl>
+        {% endpanel_section %}
+      {% endfor %}
+      {% if manage_laboratories %}<p><a href="{% url 'referrals:laboratory-list' %}">Referral laboratories</a> in Setup</p>{% endif %}
+    {% endpanel %}
+  {% endif %}
+  {% if form.compact and form.available %}
+    {% include "referrals/dispatch_material_choices.html" with title="Available blocks and slides" items=form.available only %}
+  {% endif %}
+  {% if unavailable %}
+    {% include "referrals/dispatch_material_choices.html" with title="Unavailable blocks and slides" items=unavailable reasons=True only %}
+  {% endif %}
+  {% form_page form=form cancel_url=cancel_url submit_label="Review send-out" no_submit=no_submit %}
+    {% include "includes/grouped_fields.html" %}
+  {% endform_page %}
+{% endblock %}

@@ -76,6 +76,9 @@ class EmergencyUse(models.Model):
     user_username = models.CharField(max_length=150)
     user_roles = models.CharField(max_length=300)
     case = models.ForeignKey("cases.Case", on_delete=models.PROTECT, related_name="emergency_uses")
+    # The case can move. Keep its patient as the start saw it under the case lock. Older uses
+    # have no recorded link.
+    patient_at_start_id = models.BigIntegerField(null=True, blank=True, db_index=True)
     # The reason chosen from the laboratory's list, as the list read when the use started.
     reason = models.CharField(max_length=REASON_MAX)
     # Narrative, in the person's own words: audited as written; its help says to leave out
@@ -123,12 +126,13 @@ class EndCause(models.TextChoices):
     # The case was moved to another patient or cancelled (cases.corrections; services.end_for_case),
     # at the time of that change.
     CASE = "case", "Ended: the case was moved to another patient or cancelled"
+    MERGE = "merge", "Ended because a patient merge linked this closed case"
 
 
 class EmergencyUseEnd(models.Model):
     """A use ended before its time limit: by the person (End emergency access), when its case was
-    moved to another patient or cancelled, or recorded when a review found that the account could
-    no longer use emergency access. From `ended_at` (the
+    moved to another patient or cancelled, when a merge linked a closed case, or when a review
+    found that the account could no longer use emergency access. From `ended_at` (the
     database's clock when the end was decided, after the use's lock) it gives nothing. Written
     once, only within the use (migration 0002)."""
 

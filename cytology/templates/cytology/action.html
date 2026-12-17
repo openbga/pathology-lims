@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% include "cytology/_case_meta.html" %}{% endblock %}
+{% block content %}
+  {% if blocked %}
+    {% notice tone="warning" label="Action unavailable" blocking=True hook="vr-form-input-cleared" %}{{ blocked }}{% endnotice %}
+    {% panel title="Review current work" %}
+      <p><a href="{{ cancel_url }}">Return to {{ target }}</a></p>
+    {% endpanel %}
+  {% else %}
+    {% panel title=target class="mb-3" %}
+      {% include "cytology/_part_facts.html" with part=part include_details=preparation only %}
+      {% if preparation %}
+        <p>{{ preparation.kind_label }}{% if preparation.content_note %} · {{ preparation.content_note }}{% endif %}</p>
+        {% if destructive %}
+          {% with entry=preparation.head %}
+            <h3 class="vr-label">Screening to void</h3>
+            <dl class="vr-facts">
+              {% fact label="Entry" %}{{ entry.number }} · {{ entry.action_label }}{% endfact %}
+              {% fact label="Recorded by" value=entry.recorder %}
+              {% fact label="Recorded at" %}<time datetime="{{ entry.recorded_at|date:'c' }}">{{ entry.recorded_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+              {% fact label="Checked slides at entry" wide=True %}{% include "cytology/_roster.html" with slides=entry.slides only %}{% endfact %}
+              {% fact label="Screening notes" value=entry.notes empty="No screening notes" class="vr-verbatim" wide=True %}
+            </dl>
+          {% endwith %}
+          <p>The void will be recorded as {{ recorder }}. The preparation will be pending and the screening will stay in its history.</p>
+        {% else %}
+          <p>Recorded as {{ recorder }}.</p>
+          <h3 class="vr-label">Checked slides for this screening</h3>
+          {% include "cytology/_roster.html" with slides=preparation.slides only %}
+        {% endif %}
+      {% endif %}
+    {% endpanel %}
+    {% form_page form=form cancel_url=cancel_url submit_label=page_title destructive=destructive %}{% endform_page %}
+  {% endif %}
+{% endblock %}

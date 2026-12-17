@@ -1,0 +1,6 @@
+{% extends "catalog/record_form.html" %}
+{% load static %}
+{% block extra_js %}
+{{ block.super }}
+<script src="{% static 'js/stain-form.js' %}" defer></script>
+{% endblock %}

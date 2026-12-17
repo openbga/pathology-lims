@@ -1,5 +1,7 @@
 """Who works with client organizations and their clinicians. Views and services both check these."""
 
+from django.core.exceptions import PermissionDenied
+
 from accounts.roles import has_role, require_role
 
 # Staff who create and change client organizations and their contacts. Every staff role reads them.
@@ -9,6 +11,11 @@ MANAGE_ROLES = ("supervisor", "client_services")
 CLINICIAN_ROLES = MANAGE_ROLES
 # Staff who keep the laboratory's list of identifier schemes. Every staff role reads it.
 SCHEME_ROLES = ("supervisor",)
+
+
+def require_client(user):
+    if user is None or not user.is_active or user.client_id is None:
+        raise PermissionDenied("The client portal is for client accounts.")
 
 
 def can_manage_clients(user):

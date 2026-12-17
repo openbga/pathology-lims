@@ -12,14 +12,19 @@ them differs (reports.services.CHANGED), so a form signs only what its operator 
 - `history`: the case's draft history so far, as the case sequence of its latest revision
   (signout.models.DiagnosisRevision.case_sequence; 0 for none). Every draft added, changed or
   removed takes the next number, so a change undone is seen too;
+- `issues`: every requisition deficiency raised and every decision, including a hold lifted
+  between preview and signature (requisitions.status.issue_sequence);
 - `handoffs`: each send-back to histology and each ready-again (histology.checking.handoffs);
 - `work`: histology.checking.histology_work, which grows with every change of the case's
-  grossing, blocks, slides (a slide rejected included) and gross photographs;
+  grossing, blocks, slides (a slide rejected included), gross photographs and every cytology
+  part record or screening, including corrections and voids;
 - `sources`: reports.content.sources_claim of the revisions of every row outside the case tree
   that the report prints from (the patient, every one of its identifiers, active or not, and their
-  schemes, the client organization, its site, the clinician and the laboratory's profile). A
-  revision moves on with every change, so a change made and undone is seen though the text reads
-  the same again;
+  schemes, the client organization, its site, the clinician and the laboratory's profile), and of
+  every copy addition and withdrawal, the directory revisions of the current selections and the
+  latest marker result revision, including excluded and withdrawn results, and any dispatch
+  revisions and returns of cytology material. A revision moves on with every change, so a
+  change made and undone is seen though the text reads the same again;
 - `signer`: reports.content.signer_claim of the signer as the report will print them: how many
   history entries of their account can have changed the name, and the name;
 - `content`: reports.content.seen_claim of the report's content, a digest keyed with the
@@ -45,6 +50,7 @@ ASPECTS = (
     "revision",
     "assignment",
     "history",
+    "issues",
     "handoffs",
     "work",
     "sources",
@@ -62,6 +68,7 @@ class Seen:
     revision: int
     assignment: int | None
     history: int
+    issues: int
     handoffs: int
     work: int
     sources: str

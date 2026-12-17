@@ -1,0 +1,132 @@
+{
+  "id": "catalog-marker-panel-form",
+  "routes": [
+    "catalog:marker-panel-create",
+    "catalog:marker-panel-edit"
+  ],
+  "title": "Marker panel form",
+  "purpose": "Add a marker panel, edit the current version or retire it.",
+  "summary": "Ordered groups of IHC and ISH stains for requests. Editing requires a reason for change.",
+  "tasks": [
+    {
+      "title": "Add a marker panel",
+      "steps": [
+        "Enter a [[Name]] and [[Code]].",
+        "Enter the position of each stain under [[Marker order]].",
+        "Select [[Create marker panel]]."
+      ]
+    },
+    {
+      "title": "Save a change or retire the entry",
+      "steps": [
+        "Make the change or clear [[Active]].",
+        "Enter a [[Reason for change]] and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Review a changed marker",
+      "steps": [
+        "Compare the rows in [[Saved markers]] with [[Available revision]].",
+        "Enter an order number for each current marker you want to include.",
+        "Select [[Confirm revised marker order]].",
+        "Enter a [[Reason for change]] and select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The code stays fixed after the first save. Retired entries still hold their code.",
+    "Two active records in this list cannot share a name, ignoring case. Retired names can be reused.",
+    "Leave out patient names and identifiers.",
+    "Changing, retiring or restoring a saved marker can make the whole panel unavailable."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "paragraphs": [
+        "Supervisors and administrators can open or submit the form. New entries start active."
+      ],
+      "items": [
+        {
+          "label": "Name",
+          "description": "Internal panel name. Required, up to 120 characters. Spaces around it are removed. Two active records cannot have the same name, ignoring case."
+        },
+        {
+          "label": "Code",
+          "description": "Required on create, up to 20 characters. Use letters, digits, hyphens and underscores, starting with a letter or a digit. Spaces around it are removed and letters are saved as capitals. It must be unused even by retired entries. The edit form shows the fixed code above the fields."
+        },
+        {
+          "label": "Active",
+          "description": "Edit only. Clear to retire the panel and keep its saved marker order. Select to restore it and review its markers."
+        },
+        {
+          "label": "Reason for change",
+          "description": "Required on edit. The record keeps the reason with who saved the change and when. Leave out patient names and identifying details."
+        }
+      ]
+    },
+    {
+      "title": "Marker order",
+      "items": [
+        {
+          "label": "Saved markers",
+          "description": "On edit, the panel compares each saved marker and kind with the currently available revision. The revision links open those saved stain pages."
+        },
+        {
+          "label": "Marker order",
+          "description": "Each field names an active IHC or ISH stain by name, code, revision and kind. Give each chosen marker a distinct positive whole number. Lower comes first. Use at least one marker and leave the other fields blank. Positions are saved consecutively."
+        },
+        {
+          "label": "Current roster",
+          "description": "Current markers on an existing panel start with their saved positions. Changed, retired or restored markers need explicit review. Enter a position for an available revision you want in the panel."
+        },
+        {
+          "label": "No marker revisions",
+          "description": "Open Stains to check which IHC or ISH stains are active, then reopen the form. An existing panel can be retired with its old roster."
+        },
+        {
+          "label": "Marker list changed",
+          "description": "Saving against a changed or retired revision, or one restored since you opened the form, is refused. Your choices stay on the form. Reopen it and review the current revisions and statuses before saving."
+        },
+        {
+          "label": "Confirm revised marker order",
+          "description": "Appears when you open a panel with at least one changed, retired or restored marker. Review the saved and available revisions, enter the intended order, then select the checkbox to save an active panel. Retiring keeps the saved order and can be done without confirming a new one."
+        }
+      ]
+    },
+    {
+      "title": "Saving",
+      "items": [
+        {
+          "label": "Create marker panel / Save changes",
+          "description": "Opens the record after saving a new revision. A save that changes nothing is refused."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the list on create or to the record on edit. It leaves the record as it was."
+        },
+        {
+          "label": "Changed while editing",
+          "description": "If someone saved the record after you opened it, saving is refused and your input stays on the form. Reopen the editor to compare the current record before saving."
+        },
+        {
+          "label": "Dialog",
+          "description": "The form opens in a dialog when scripts are available and works as a page as well. Close or cancel the form to leave without saving."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "catalog/urls.py",
+    "catalog/views.py",
+    "catalog/models.py",
+    "catalog/forms.py",
+    "catalog/services.py",
+    "catalog/permissions.py",
+    "catalog/selectors.py",
+    "catalog/templates/catalog/marker_panel_form.html",
+    "templates/includes/form_page.html",
+    "templates/includes/grouped_fields.html",
+    "core/form_surfaces.py",
+    "catalog/templates/catalog/_panel_members.html"
+  ]
+}

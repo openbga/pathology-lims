@@ -11,9 +11,9 @@ sign-out holds the rows outside the case tree with `hold_sources`, in the lock o
 (cases.services): the patients' identifier lock in shared mode (every change of which identifiers
 a patient holds takes it exclusively, so none is under way while the sign-out reads them, and
 each waits for it), then FOR SHARE the identifier schemes by id, the patient, its active
-identifiers by id, the client organization, its site, the clinician, then the laboratory. The
-patient's identifiers are read after that lock, never before it. It then locks the case tree and
-builds from the rows it holds.
+identifiers by id, the ordering and copy organizations, sites, clinicians and affiliations by id,
+then the laboratory. It reads the patient's identifiers after taking the identifier lock,
+then locks the case tree and builds from the rows it holds.
 
 What the page showed (`sources_claim`, `signer_claim`). Every source of a printed value outside the
 case tree is named in the sign page's claim by a marker that every change of it moves forward and
@@ -21,14 +21,15 @@ nothing moves back: the patient, every one of its identifiers (active or not) an
 the client organization, its site, the clinician (each its `revision`), the laboratory's profile
 (its row version, PostgreSQL's `xmin`: every write of the row, by any path, makes a later one), and
 the signer's account (how many of its history entries can have changed the printed name: the
-history only grows). A change made
-and undone is a change: the marker moved on, whatever the text reads now.
+history only grows). The claim includes each addition and withdrawal of a copy and the directory
+revisions of every active designation. A change made and undone still moves the marker.
 
 The document (FORMAT). Keys are sorted and the JSON has no spaces (`canonical`), so the same rows
 always give the same text and the same checksum. It holds the version (number, sequence, kind),
 the laboratory, the case (number, collection date and time, receipt, clinical history), the
 patient (number, family and given names, one identifier, sex, clinical age), the client and site,
-the clinician, the parts (letter, site, side, gross description) and the diagnoses (the parts
+the clinician, the parts (letter, site, side, gross description and, when present, specimen
+condition and disposition with the decision) and the diagnoses (the parts
 each covers, the diagnosis, microscopic description and comment), and the demonstration marks of
 the case and the patient. Dates are ISO: a day as YYYY-MM-DD, a time of day as HH:MM:SS, an
 instant (the receipt, the signing) in the laboratory's time zone when the content is built, with
@@ -37,7 +38,16 @@ records the local time its PDF prints and the instant both. `laboratory_display`
 as recorded, with no format of one country: a frozen version reads the same whatever the zone is
 when it is shown again. `signed` adds the signature (the signer and the signing time):
 the body is the document without it, and `seen_claim`, a keyed digest of the body, is the claim
-the sign page carries and the sign-out compares (`seen`).
+the sign page carries and the sign-out compares (`seen`). On the cytology workflow, the body
+also includes the screened preparation roster and adequacy of each active part. The original
+signature records the review of that roster. Each later issue keeps that review and any
+explicitly signed corrections to adequacy.
+
+Later versions name the exact target but take shared fields from the original or the latest
+amendment. An addendum attributes those fields to their source and signs its own addition.
+An amendment keeps any addition on the target with its own attribution. Neither nests a previous
+document or looks up current patient or directory details. Each issue takes a fresh call log
+from the case, if enabled. A previous issue's section is never a source of shared findings.
 
 Patient information. The document holds the patient's identity: it is a medical record, kept as
 the version's content (marked as patient information, reports.apps) and shown only to readers
@@ -48,8 +58,8 @@ its variables out of error reports.
 import hashlib
 import json
 import re
-from dataclasses import dataclass
-from datetime import UTC, date, datetime, time
+from dataclasses import asdict, dataclass
+from datetime import UTC, date, datetime, time, timedelta
 
 from django.db import connection
 from django.db.models.expressions import RawSQL
@@ -59,17 +69,27 @@ from django.views.decorators.debug import sensitive_variables
 from cases.days import laboratory_zone
 from cases.models import Case, Laterality, Part
 from clients.models import Client, ClientSite, Clinician, IdentifierScheme
-from core.models import Lab
+from core.concurrency import one_reading
+from core.models import CallLogPlacement, Lab, SignOffMeaning
 from histology.models import Grossing
 from jobs.locks import share_lock
 from patients.models import Patient, PatientIdentifier
 from patients.services import IDENTIFIERS_LOCK
+from requisitions.models import Decision, Outcome
+from signout import marker_projection
 from signout.models import Diagnosis, DiagnosisPart
 
-from .models import VersionKind, version_number
+from . import call_selectors, copies, cytology
+from .call_models import CallMethod
+from .models import REFERRAL_SUMMARY, VersionKind, version_number
 
 FORMAT = "pl.report/1"
-SIGNED_OUT_LABEL = "Signed out"
+ISSUE_FIELDS = frozenset({"version", "signature", "addition", "amendment", "call_log"})
+SIGNATURE_MEANINGS = {
+    VersionKind.ORIGINAL: SignOffMeaning.SIGNED_OUT,
+    VersionKind.ADDENDUM: SignOffMeaning.ADDENDUM_SIGNED,
+    VersionKind.AMENDMENT: SignOffMeaning.AMENDMENT_SIGNED,
+}
 
 
 @dataclass(frozen=True)
@@ -83,15 +103,11 @@ class Sources:
     # The patient's active identifiers and their schemes, read under the identifier lock.
     identifier_ids: tuple
     scheme_ids: tuple
+    copy_rows: tuple
 
     def same_case_rows(self, other):
-        """Whether `other` names the same patient, client, site and clinician."""
-        return (self.patient_id, self.client_id, self.site_id, self.clinician_id) == (
-            other.patient_id,
-            other.client_id,
-            other.site_id,
-            other.clinician_id,
-        )
+        """Whether the case and all its copies still name the rows that were locked."""
+        return self == other
 
 
 def _case_rows(case_id):
@@ -125,6 +141,7 @@ def sources_of(case_id):
         clinician_id=clinician_id,
         identifier_ids=tuple(pk for pk, _ in held),
         scheme_ids=tuple(sorted({scheme for _, scheme in held})),
+        copy_rows=copies.references(case_id),
     )
 
 
@@ -159,15 +176,30 @@ def hold_sources(case_id):
         clinician_id=clinician_id,
         identifier_ids=tuple(pk for pk, _ in held),
         scheme_ids=tuple(sorted({scheme for _, scheme in held})),
+        copy_rows=copies.references(case_id),
     )
     share_lock(IdentifierScheme, found.scheme_ids)
     share_lock(Patient, [found.patient_id])
     share_lock(PatientIdentifier, found.identifier_ids)
-    share_lock(Client, [found.client_id])
-    share_lock(ClientSite, [found.site_id])
-    share_lock(Clinician, [found.clinician_id])
+    copies.hold_directory((client_id, site_id, clinician_id), found.copy_rows)
     share_lock(Lab, [1])
     return found
+
+
+def hold_copy_sources(case_id, choice):
+    """For an addition or withdrawal: hold the patient and directory ahead of Case.
+    Return the rows to recheck once the case itself has been locked."""
+    row = _case_rows(case_id)
+    if row is None:
+        raise Case.DoesNotExist
+    selections = copies.references(case_id)
+    share_lock(Patient, [row[0]])
+    copies.hold_directory(row[1:], selections, choice)
+    return row, selections
+
+
+def copy_sources(case_id):
+    return _case_rows(case_id), copies.references(case_id)
 
 
 def _revision(model, pk):
@@ -188,7 +220,7 @@ def laboratory_version():
     )
 
 
-def directory_revisions(case_id):
+def directory_revisions(case_id, *, calls=None, markers=None):
     """The revisions of every row outside the case tree that case `case_id`'s report prints from
     (the module docstring), read now: under the sign-out's locks, or in the sign page's reading.
     None for no such case."""
@@ -205,6 +237,8 @@ def directory_revisions(case_id):
         .values_list("pk", "revision", "scheme_id")
     )
     schemes = sorted({scheme for _, _, scheme in identifiers})
+    if markers is None:
+        markers = marker_projection.project(case_id)
     return {
         "patient": _revision(Patient, patient_id),
         "identifiers": [[pk, revision] for pk, revision, _ in identifiers],
@@ -218,6 +252,10 @@ def directory_revisions(case_id):
         "site": _revision(ClientSite, site_id),
         "clinician": _revision(Clinician, clinician_id),
         "laboratory": laboratory_version(),
+        **({"marker_revision": markers.revision} if markers.revision else {}),
+        **({"call_log": calls.evidence} if calls is not None else {}),
+        "copies": copies.revisions(case_id),
+        **cytology.material_history(case_id),
     }
 
 
@@ -280,6 +318,80 @@ def laboratory_display(value):
     return date.fromisoformat(value).isoformat()
 
 
+# --- Each issue's own call log ------------------------------------------------------------------
+
+
+@dataclass(frozen=True, repr=False)
+class CallLog:
+    """The section to sign and, separately, the history markers behind this review."""
+
+    section: dict | None
+    evidence: tuple
+    recorded_at: datetime | None
+
+
+@one_reading()
+@sensitive_variables()
+def call_log_for(case_id, *, readable=True):
+    """Inside an authorized report reading or under the laboratory and case locks.
+
+    An assistant may see diagnosis drafts without access to the case log. Such a
+    preview contains neither the conversations nor evidence a signer could use.
+    Even when printing is off, an eligible signer's review binds the ledger head.
+    """
+    if not readable:
+        return CallLog(None, (), None)
+    placement, revision = Lab.objects.values_list("call_log_placement", "call_log_revision").get(
+        pk=1
+    )
+    if placement == CallLogPlacement.OFF:
+        sequence, recorded = call_selectors._head(case_id)
+        return CallLog(None, (placement, revision, sequence), recorded)
+    calls = call_selectors.printable_calls(case_id)
+    entries = [
+        {**entry, "occurred_at": local_instant(entry["occurred_at"])} for entry in calls.entries
+    ]
+    section = {"placement": placement, "entries": entries} if entries else None
+    return CallLog(section, (placement, revision, calls.sequence), calls.recorded_at)
+
+
+def call_log_html_time(instant):
+    """Give HTML a millisecond timestamp with a whole-minute offset."""
+    if instant.utcoffset() % timedelta(minutes=1):
+        instant = instant.astimezone(UTC)
+    return instant.isoformat(timespec="milliseconds")
+
+
+@sensitive_variables()
+def display_call_log(section):
+    """Give reviewers and document readers the same names, wording and recorded offset."""
+    if not section:
+        return None
+    entries = []
+    for entry in section["entries"]:
+        at = datetime.fromisoformat(entry["occurred_at"])
+        reading = at.replace(tzinfo=None).isoformat(sep=" ")
+        entries.append(
+            {
+                **entry,
+                "occurred_display": f"{reading} (UTC{_offset_text(at.utcoffset())})",
+                "occurred_datetime": call_log_html_time(at),
+                "method_label": CallMethod(entry["method"]).label,
+                "read_back_label": "Yes" if entry["read_back"] else "No",
+            }
+        )
+    return {
+        "placement": section["placement"],
+        "placement_label": CallLogPlacement(section["placement"]).label,
+        "entries": entries,
+    }
+
+
+@sensitive_variables()
+def shared_fields(source):
+    return {key: value for key, value in source.items() if key not in ISSUE_FIELDS}
+
+
 # --- The document -------------------------------------------------------------------------------
 
 
@@ -303,13 +415,24 @@ def seen_claim(document):
     holds the patient's name, identifier and age, and a plain SHA-256 of it lets someone who
     already knows a patient confirm a guess; without the key nobody can."""
     body = {key: value for key, value in document.items() if key != "signature"}
+    if (
+        "signature" in document
+        and "cytology" in body
+        and body["version"]["kind"] == VersionKind.ORIGINAL
+    ):
+        # Original review is part of this signature. A later preview includes
+        # that already signed review in the body its signer confirms.
+        section = body["cytology"].copy()
+        section.pop("review", None)
+        body["cytology"] = section
     return salted_hmac(SEEN_SALT, canonical(body), algorithm="sha256").hexdigest()
 
 
-def sources_claim(revisions):
-    """The claim of the revisions of the rows the report prints from (`directory_revisions`), as a
-    keyed digest the page carries and the sign-out builds again under its locks."""
-    return salted_hmac(f"{SEEN_SALT}.sources", canonical(revisions), algorithm="sha256").hexdigest()
+@sensitive_variables()
+def sources_claim(revisions, destinations):
+    """Bind the exact recipients shown on the page along with their directory revisions."""
+    shown = {**revisions, "destinations": [asdict(row) for row in destinations]}
+    return salted_hmac(f"{SEEN_SALT}.sources", canonical(shown), algorithm="sha256").hexdigest()
 
 
 # The account history entries that can change the name a report prints for its signer: the
@@ -379,7 +502,36 @@ def _patient(case):
     }
 
 
+def part_dispositions(case_id):
+    """The decisions and report wording for an already authorized case, keyed by part letter.
+
+    Entries are optional in pl.report/1. Existing reports and parts without failures keep
+    their exact shape. A case decision names the letters it covered at the time.
+    """
+    by_letter = {}
+    decisions = (
+        Decision.objects.filter(deficiency__case_id=case_id)
+        .exclude(condition="")
+        .order_by("decided_at", "pk")
+        .values("parts", "outcome", "condition", "disposition")
+    )
+    for decision in decisions:
+        for letter in decision["parts"]:
+            part = by_letter.setdefault(letter, {"dispositions": []})
+            part["dispositions"].append(
+                {
+                    "outcome": Outcome(decision["outcome"]).label,
+                    "condition": decision["condition"],
+                    "disposition": decision["disposition"],
+                }
+            )
+            if decision["outcome"] == Outcome.REJECT:
+                part["rejected"] = True
+    return by_letter
+
+
 def _parts_and_diagnoses(case_id):
+    dispositions = part_dispositions(case_id)
     parts = list(
         Part.objects.filter(case_id=case_id)
         .order_by("sequence")
@@ -421,6 +573,7 @@ def _parts_and_diagnoses(case_id):
                 "site": part["site_text"],
                 "laterality": sides.get(part["laterality"], ""),
                 "gross": gross.get(part["pk"], ""),
+                **dispositions.get(part["designator"], {}),
             }
             for part in parts
         ],
@@ -428,8 +581,13 @@ def _parts_and_diagnoses(case_id):
     )
 
 
+def _version(case_number, sequence, kind):
+    return {"number": version_number(case_number, sequence), "sequence": sequence, "kind": kind}
+
+
+@one_reading()
 @sensitive_variables()
-def build(case_id, *, sequence=1, kind=VersionKind.ORIGINAL):
+def build(case_id, *, sequence=1, kind=VersionKind.ORIGINAL, calls=None, markers=None):
     """The body of version `sequence` (`kind`) of case `case_id`'s report, read now: in a
     sign-out, from the rows it holds (hold_sources, then the case tree's locks); in a preview,
     from one reading. None for no such case. Raises Lab.DoesNotExist when the laboratory's
@@ -457,6 +615,10 @@ def build(case_id, *, sequence=1, kind=VersionKind.ORIGINAL):
     if case is None:
         return None
     lab = Lab.objects.get(pk=1)
+    if calls is None:
+        calls = call_log_for(case.pk)
+    if markers is None:
+        markers = marker_projection.project(case.pk)
     client = Client.objects.filter(pk=case.client_id).values_list("name", flat=True).get()
     site = (
         ClientSite.objects.filter(pk=case.site_id).values_list("name", flat=True).first()
@@ -471,13 +633,10 @@ def build(case_id, *, sequence=1, kind=VersionKind.ORIGINAL):
         else None
     )
     parts, diagnoses = _parts_and_diagnoses(case.pk)
+    review = cytology.project(case.pk)
     return {
         "format": FORMAT,
-        "version": {
-            "number": version_number(case.number, sequence),
-            "sequence": sequence,
-            "kind": kind,
-        },
+        "version": _version(case.number, sequence, kind),
         "laboratory": {"name": lab.name, "address": _address(lab)},
         "case": {
             "number": case.number,
@@ -494,21 +653,121 @@ def build(case_id, *, sequence=1, kind=VersionKind.ORIGINAL):
         "clinician": clinician.display_name if clinician is not None else None,
         "parts": parts,
         "diagnoses": diagnoses,
+        **({"cytology": review} if review else {}),
+        **({"markers": markers.markers} if markers.markers else {}),
+        **({"call_log": calls.section} if calls.section else {}),
+    }
+
+
+@sensitive_variables()
+def addendum(
+    target, *, sequence, text, results="", source=None, call_log=None, markers=None, referral=None
+):
+    """Supplement the checked target. Older callers use the context already on that target."""
+    if source is None:
+        source = target
+    if source["version"]["kind"] == VersionKind.ADDENDUM:
+        original = source["addition"]["original"]
+    else:
+        original = {"version": source["version"], "signature": source["signature"]}
+    changes = [REFERRAL_SUMMARY if referral else "Addendum text"]
+    if results:
+        changes.append("Further-work results")
+    if markers:
+        changes.append("Marker results")
+    return {
+        **shared_fields(source),
+        **({"call_log": call_log} if call_log else {}),
+        "version": _version(source["case"]["number"], sequence, VersionKind.ADDENDUM),
+        "addition": {
+            "target": target["version"]["number"],
+            "original": original,
+            "text": text,
+            "results": results,
+            **({"markers": markers} if markers else {}),
+            **({"referral": referral} if referral else {}),
+            "changes": changes,
+        },
+    }
+
+
+@sensitive_variables()
+def amendment(target, *, source, sequence, corrected, category, reason, changes, call_log=None):
+    """Replace the checked target with the validated shared fields corrected from source."""
+    preserved = None
+    if target["version"]["kind"] == VersionKind.ADDENDUM:
+        addition = target["addition"]
+        preserved = {
+            "version": target["version"],
+            "signature": target["signature"],
+            "target": addition["target"],
+            "text": addition["text"],
+            "results": addition["results"],
+            **({"markers": addition["markers"]} if "markers" in addition else {}),
+            **({"referral": addition["referral"]} if "referral" in addition else {}),
+        }
+    elif target["version"]["kind"] == VersionKind.AMENDMENT:
+        preserved = target["amendment"]["preserved"]
+    corrections = corrected.get("amendment", {}).get("markers")
+    referral = corrected.get("amendment", {}).get("referral") or target.get("amendment", {}).get(
+        "referral"
+    )
+    return {
+        **shared_fields(corrected),
+        **({"call_log": call_log} if call_log else {}),
+        "version": _version(corrected["case"]["number"], sequence, VersionKind.AMENDMENT),
+        "amendment": {
+            "target": target["version"]["number"],
+            "source": source["version"]["number"],
+            "category": category,
+            "reason": reason,
+            "changes": changes,
+            "preserved": preserved,
+            **({"markers": corrections} if corrections else {}),
+            **({"referral": referral} if referral else {}),
+        },
     }
 
 
 @sensitive_variables()
 def signed(body, *, signer_id, signer_name, signed_at):
-    """The body with its signature: the signer (id and name as the sign-off records them) and the
-    moment of signing, meaning Signed out."""
-    return {
-        **body,
-        "signature": {
-            "meaning": SIGNED_OUT_LABEL,
-            "signer": {"id": signer_id, "name": signer_name},
-            "signed_at": local_instant(signed_at),
-        },
+    """The body with this version's signature, as its sign-off records it."""
+    kind = body["version"]["kind"]
+    signature = {
+        "meaning": SIGNATURE_MEANINGS[kind].label,
+        "signer": {"id": signer_id, "name": signer_name},
+        "signed_at": local_instant(signed_at),
     }
+    if kind == VersionKind.ORIGINAL and "cytology" in body:
+        review = cytology.review(body["version"]["number"], signature)
+        body = {**body, "cytology": body["cytology"] | {"review": review}}
+    if kind == VersionKind.AMENDMENT:
+        # Each new correction gets its own signer. Unchanged corrections keep theirs.
+        attribution = {
+            "recorder": signer_name,
+            "recorded_at": iso_instant(signed_at),
+            "corrected_in": body["version"]["number"],
+        }
+
+        @sensitive_variables()
+        def attributed(section):
+            if "referral" in section and "recorder" not in section["referral"]:
+                section = {**section, "referral": section["referral"] | attribution}
+            if "markers" not in section:
+                return section
+            return {
+                **section,
+                "markers": [
+                    row if "recorder" in row else row | attribution for row in section["markers"]
+                ],
+            }
+
+        body = {**attributed(body), "amendment": attributed(body["amendment"])}
+        if "cytology" in body:
+            body["cytology"] = cytology.attribute(
+                body["cytology"], body["amendment"]["changes"], attribution
+            )
+    return {**body, "signature": signature}
 
 
 @sensitive_variables()

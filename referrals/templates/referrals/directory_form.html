@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}
+  {% if laboratory %}
+    {% page_meta %}
+      <li>{% include "referrals/directory_status.html" with active=laboratory.is_active only %}</li>
+      <li><span class="vr-id vr-id-wrap">{{ laboratory.code }}</span></li>
+      <li class="vr-break-anywhere">{{ laboratory.name }}</li>
+    {% endpage_meta %}
+  {% endif %}
+{% endblock %}
+{% block content %}
+  {% if stale %}
+    {% notice tone="warning" label="Referral laboratory or location changed" blocking=True %}
+      <a href="{{ request.get_full_path }}">Reload this form</a> to review the current details before entering your changes again.
+    {% endnotice %}
+  {% elif not laboratory %}
+    {% url 'custody:location-list' as locations_url %}
+    {% if location_available %}
+      {% notice tone="info" label="Choose an outside location" %}Select an available location below. To add another, set up an active Outside the laboratory location in <a href="{{ locations_url }}">Locations</a>.{% endnotice %}
+    {% else %}
+      {% notice tone="warning" label="No outside locations available" blocking=True %}
+        Set up an active Outside the laboratory location in <a href="{{ locations_url }}">Locations</a> before adding a referral laboratory. Each location can be linked to one entry.
+      {% endnotice %}
+    {% endif %}
+  {% elif not location_available %}
+    {% notice tone="warning" label="Location unavailable" blocking=True %}
+      {% if laboratory.is_active %}You can only retire this referral laboratory while its location is inactive or internal.
+      {% else %}The location must be active and Outside the laboratory before you can restore or edit this entry.{% endif %}
+    {% endnotice %}
+  {% elif laboratory.needs_review %}
+    {% notice tone="warning" label="Location needs review" %}
+      Check the current location below. Saving records your review of that revision.
+    {% endnotice %}
+  {% endif %}
+  {% if laboratory %}
+    {% panel title="Location" %}
+      {% include "referrals/directory_location_facts.html" %}
+    {% endpanel %}
+  {% endif %}
+  {% form_page form=form cancel_url=cancel_url submit_label=submit_label destructive=retirement_only no_submit=no_submit %}
+    {% include "includes/grouped_fields.html" %}
+  {% endform_page %}
+{% endblock %}

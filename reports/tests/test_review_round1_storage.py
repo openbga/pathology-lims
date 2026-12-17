@@ -23,19 +23,23 @@ from cases import status
 from core import signoffs
 from core.audit import record_event
 from core.models import AccessRecord, AuditEvent, SignOff
+from further_work.models import Order
+from further_work.status import FURTHER_WORK
 from reports import content, services
 from reports.models import Report, ReportFile, ReportVersion
 from reports.render import render_pdf
+from reports.stage import SIGNED_OUT
 from reports.tests.conftest import *  # noqa: F403 - the project's synthetic report fixtures
 from reports.tests.conftest import grant_sign_out, part_ids, sign
 from signout import diagnosis
 from signout.models import Assignment, Diagnosis, DiagnosisPart, DiagnosisRevision
 from signout.services import assign_case
+from signout.tests.test_review_round1_upgrade import historical_case_stages
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
-# The release before this item is every migration of the project's own apps but this item's (NEW),
-# read from the migration graph, so the test needs no Git history.
+# The pre-sign-out schema includes every local migration independent of this release.
+# Reversing the release removes its later dependants too.
 MIGRATIONS = (
     "0001_initial",
     "0002_report_database_rules",
@@ -49,6 +53,12 @@ NEW = {("accounts", "0005_sign_out_cases"), ("core", "0006_signed_out_meaning")}
 
 def archive(*models):
     return {model: list(model.objects.order_by("pk").values()) for model in models}
+
+
+def historical_archive(target, *models):
+    """Capture all columns present at the rollback target for the mid-upgrade check."""
+    apps = MigrationLoader(connection).project_state(nodes=[target]).apps
+    return archive(*(apps.get_model(model._meta.label) for model in models))
 
 
 def sha(data):
@@ -114,27 +124,32 @@ def base_migrations():
         if Path(sys.modules[type(migration).__module__].__file__).resolve().is_relative_to(root)
         and ".venv" not in Path(sys.modules[type(migration).__module__].__file__).parts
     }
-    assert NEW <= local
-    return local - NEW
+    latest = applied()
+    assert NEW <= local <= latest
+    dependants = {key for start in NEW for key in graph.backwards_plan(start)}
+    return latest - dependants, latest
 
 
 def test_upgrade_a_preexisting_assignment_and_draft_history_then_sign_it(
     ready_case, lab, pathologist, supervisor, renderer, fresh_limits
 ):
-    prior = base_migrations()
-    local_apps = {app for app, _ in prior | NEW}
+    prior, latest = base_migrations()
+    current_stages = status.STAGES
     with restore_release():
         migrate(
             ("reports", None),
             ("core", "0005_access_record_emergency_use"),
             ("accounts", "0004_emergency_access_capability"),
         )
-        assert {(app, name) for app, name in applied() if app in local_apps} == prior
+        assert applied() == prior
+        # A reversal can leave a rendered model in the executor's state with newer
+        # columns. Rebuild from the actual graph, excluding replaced migration names.
+        loader = MigrationLoader(connection)
+        historical = loader.project_state(nodes=list(prior & loader.graph.nodes.keys()))
         assert not Permission.objects.filter(codename="sign_out_cases").exists()
         assert Report._meta.db_table not in connection.introspection.table_names()
-        # Signed out was not registered in the base app; all other stages and services exist there.
-        old_stages = [stage for stage in status.STAGES if stage.code != "signed_out"]
-        with patch.object(status, "STAGES", old_stages):
+        assert Order._meta.db_table not in connection.introspection.table_names()
+        with historical_case_stages(FURTHER_WORK, SIGNED_OUT):
             assign_case(actor=supervisor, case_id=ready_case.pk, pathologist=pathologist, seen=None)
             a, b = part_ids(ready_case)
             first = diagnosis.save_diagnosis(
@@ -165,6 +180,16 @@ def test_upgrade_a_preexisting_assignment_and_draft_history_then_sign_it(
                 meaning="reviewed",
                 facts={"case": ready_case.number},
             )
+        # The pre-sign-out table can have fewer columns than today's AccessRecord.
+        # Check every column then in use and keep a real read to verify the upgrade.
+        previous_access = historical.apps.get_model("core", "AccessRecord")
+        read = previous_access.objects.create(
+            account_id=pathologist.pk,
+            capacity="laboratory",
+            kind="record",
+            object_type="cases.case",
+            object_id=str(ready_case.pk),
+        )
         tracked = (
             Assignment,
             Diagnosis,
@@ -172,12 +197,24 @@ def test_upgrade_a_preexisting_assignment_and_draft_history_then_sign_it(
             DiagnosisPart,
             AuditEvent,
             SignOff,
-            AccessRecord,
+            previous_access,
         )
         before = archive(*tracked)
         call_command("migrate", interactive=False, verbosity=0)
-        assert {(app, name) for app, name in applied() if app in local_apps} == prior | NEW
+        assert applied() == latest
+        assert Order._meta.db_table in connection.introspection.table_names()
+        assert status.STAGES is current_stages
+        assert [
+            stage.code for stage in current_stages if stage.code in (FURTHER_WORK, SIGNED_OUT)
+        ] == [
+            FURTHER_WORK,
+            SIGNED_OUT,
+        ]
         assert archive(*tracked) == before
+        current_read = AccessRecord.objects.values().get(pk=read.pk)
+        old_columns = {field.attname for field in previous_access._meta.concrete_fields}
+        for column in current_read.keys() - old_columns:
+            assert current_read[column] is None, column
         assert Permission.objects.get(codename="sign_out_cases").user_set.count() == 0
         assert signoffs.intact(SignOff.objects.get(pk=previous.pk))
         grant_sign_out(pathologist)
@@ -189,10 +226,21 @@ def test_upgrade_a_preexisting_assignment_and_draft_history_then_sign_it(
             (item["parts"], item["diagnosis"]) for item in json.loads(version.content)["diagnoses"]
         ] == [(["A"], "Part A draft."), (["B"], "Part B draft.")]
         signed_rows = archive(Report, ReportVersion, ReportFile, SignOff, DiagnosisRevision)
+        # 0008 can reverse while only the original exists. Read every column of the
+        # version at the point where 0004 refuses to reverse, then check the complete
+        # current schema again after the upgrade restores the nullable link.
+        release = MigrationLoader(connection).project_state(nodes=[("reports", MIGRATIONS[-1])])
+        previous_version = release.apps.get_model("reports", "ReportVersion")
+        historical_rows = archive(Report, previous_version, ReportFile, SignOff, DiagnosisRevision)
         with pytest.raises(DatabaseError, match=r"Refusing to unapply reports\.0004"):
             migrate(("reports", MIGRATIONS[1]))
         assert applied() >= NEW
-        assert archive(Report, ReportVersion, ReportFile, SignOff, DiagnosisRevision) == signed_rows
+        assert (
+            archive(Report, previous_version, ReportFile, SignOff, DiagnosisRevision)
+            == historical_rows
+        )
+    assert applied() == latest
+    assert archive(Report, ReportVersion, ReportFile, SignOff, DiagnosisRevision) == signed_rows
 
 
 @pytest.mark.parametrize(

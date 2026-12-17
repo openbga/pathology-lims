@@ -6,7 +6,7 @@ import pytest
 from django.urls import reverse
 
 from signout.tests.diagnosis_helpers import *  # noqa: F403 - synthetic case and part fixtures
-from signout.tests.diagnosis_helpers import draft, remove
+from signout.tests.diagnosis_helpers import draft, post_diagnosis, remove
 
 
 @pytest.mark.django_db
@@ -19,7 +19,7 @@ def test_removed_and_fully_recovered_parts_offer_only_an_action_the_writer_can_t
     assert client.get(url).status_code == 200
     remove(pathologist, old)
     replacement = draft(pathologist, mine, ids, "Replaced in a second page.")
-    answered = client.post(url, {"revision": 1, "text": "Still typing.", "parts": ids})
+    answered = post_diagnosis(client, url, {"revision": 1, "text": "Still typing.", "parts": ids})
     assert answered.status_code == 200
     assert answered.context["no_submit"] and answered.context["no_choice"]
     assert answered.context["form"]["text"].value() == "Still typing."

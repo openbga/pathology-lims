@@ -32,18 +32,20 @@
       ]
     },
     {
-      "title": "Open the case's histology pages",
+      "title": "Follow the case through the laboratory",
       "steps": [
-        "Select Grossing at the top of the page. Once a part is grossed, Slides and Staining and checking appear beside it.",
-        "To send a case that is ready for review back to histology, open Staining and checking."
+        "For a case on the new cytology workflow, select [[Cytology]]. On other cases, use Grossing, Slides and Staining and checking when offered.",
+        "Use [[Material custody]] for item history, [[Processing and embedding]] for runs that counted a cassette, and [[Send-outs]] to check items still out or start a send-out.",
+        "Choose Pathologist to read the assignment or open the case for review. Accessioning staff and supervisors select [[Copy recipients]] to check or change who should receive a copy.",
+        "Once signed, select a version number in [[Report versions]]. Staff with Can view patient information can read the report and download its PDF."
       ]
     },
     {
-      "title": "Follow the case to its pathologist and report",
+      "title": "Follow up on a deficiency or oral request",
       "steps": [
-        "Select Pathologist at the top of the page to open the case's Pathologist page: who the case is assigned to, by whom and when, and its assignment history.",
-        "Supervisors and pathologists' assistants assign or reassign it there; a pathologist takes it there and, with Can sign out cases, signs it out.",
-        "Once it is signed out, select the version's number under [[Report versions]]. Staff with Can view patient information read the report and download its PDF there."
+        "Under [[Requisition deficiencies]], choose [[Record deficiency]], or record a contact or decision on an open deficiency.",
+        "Under [[Oral request]], record the request if it was missed at receipt. Choose [[Record solicitation]] to log an effort to obtain written authorization.",
+        "Choose [[Attach written authorization]] to add the file to that request."
       ]
     }
   ],
@@ -51,8 +53,8 @@
     "Everyone sees an age range. With Can view patient information, reveal the clinical age as recorded at collection. The reveal leaves an access record for the patient.",
     "Emergency access opens only this case's patient name, age at collection, container labels and requisition files, for a limited time. Each reveal is recorded as emergency access and reviewed.",
     "Corrections keep what they replaced, who, when and why, and show before and after values in History. Cancelling cannot be undone.",
-    "A closed case (cancelled or signed out) keeps its records and takes no file, correction, move or cancellation; a cancelled one has no work pages either. Each visit and scan download is recorded.",
-    "Once a case is signed out, Report versions lists each version's number, signer and time. Reading the report needs Can view patient information; emergency access does not open it."
+    "On a signed case, authorized staff can record send-outs and returns. Administrative follow-up and written authorization for an existing oral request can continue.",
+    "Once a case is signed out, check [[Report versions]] for corrections. Reading the report needs Can view patient information. Emergency access does not open it."
   ],
   "sections": [
     {
@@ -75,6 +77,10 @@
           "description": "When the laboratory received the specimens, how they arrived, who took receipt and who accessioned them."
         },
         {
+          "label": "Send-outs",
+          "description": "Lists each referral request, its test, laboratory, sent date, count of items still out and report request status. Follow the send-out number to check or record individual returns, including after a report request is cancelled. Every staff role can read the record. Pathologists, pathologists' assistants, histotechnologists, laboratory supervisors and administrators can select New send-out on unsigned and signed cases. Cancelled cases retain send-out history."
+        },
+        {
           "label": "Due",
           "description": "Shown in Receipt on an open case whose case type and priority have an active turnaround target, once the laboratory has set its working days: the due date, Overdue and the days since it, Due today, or Due in and the days left, with the target (for example 2 working days from receipt). A case is due on the target's last working day after its start day (the laboratory date of receipt, or the collection date, as its turnaround target says); the start day does not count, and only the laboratory's working days that are not holidays do. A case whose case type and priority have no active target has no due date. Worked out on each visit from the targets and holidays as they stand now, never stored. A signed-out or cancelled case shows no due date."
         },
@@ -83,8 +89,16 @@
           "description": "Clinical history, clinical diagnosis and diagnosis codes transcribed from the requisition."
         },
         {
+          "label": "Material custody",
+          "description": "One row per part, block and slide, including inactive items. The row shows Location, Last staff handler, Last handled and Last handling entry. An outstanding item shows Out on a send-out and its recorded outside location. After its return, the row shows the internal location and the return as its latest handling entry until another handling entry is recorded. Unknown means no current location is known. Retired locations keep their code and show their current name. Select the item identifier for Custody history, including on a closed case."
+        },
+        {
+          "label": "Processing and embedding",
+          "description": "One row per cassette, including inactive cassettes. The cassette identifier opens its row on Slides while the case still has work pages. Only runs that counted it appear, with their state and scan attribution. An open case shows Out on a send-out for an outstanding cassette and keeps any earlier counts and embedding record. A return clears that status. Histotechnologists, laboratory supervisors and administrators can open the run and select Record embedding when the block is otherwise eligible. Closed cases keep the earlier processing and embedding history."
+        },
+        {
           "label": "Specimen parts",
-          "description": "Each part shows its full identifier, specimen site, laterality, procedure, fixative, counts and recorded removal and fixation times."
+          "description": "Each part shows its full identifier, specimen site, laterality, procedure, fixative, counts and recorded removal and fixation times. Opening a part from Scan takes you to that part’s heading."
         },
         {
           "label": "Container label",
@@ -96,17 +110,45 @@
         },
         {
           "label": "History",
-          "description": "Case, part and file events in the order they happened, with their date and actor. A correction or a cancellation is dated when it was made, after any change it waited for, and never shows before the case was accessioned. A correction shows as Case details corrected, Part corrected: part A, Case cancelled or Case moved to another patient, with the reason and each changed field before and after. A moved case shows the patient numbers. An ordering clinician is shown by name as it reads now."
+          "description": "Case, part and file events in the order they happened, with their date and actor. A correction or a cancellation is dated when it was made, after any change it waited for, and never shows before the case was accessioned. A correction shows as Case details corrected, Part corrected: part A, Case cancelled or Case moved to another patient, with the reason and each changed field before and after. A moved case shows the patient numbers. An ordering clinician is shown by name as it reads now. Call-log events and reasons appear only in the separate Call log."
         },
         {
           "label": "Report versions",
-          "description": "Shown once the case is signed out, to every staff role that may open the case: each version's number (linking to its page), kind, signer and signing time. It never holds a checksum or any of the report. The report and its PDF are read on the version's page by staff with Can view patient information, each download recorded. A version never changes."
+          "description": "Shown after sign-out. Each row has a version link, kind, signer and signing time. Latest marks the highest version number. An addendum links to the version it supplements, marked Supplemented. The report and PDF on the version page require Can view patient information."
+        },
+        {
+          "label": "Replaces and Replaced by",
+          "description": "After an amendment, Replaces opens the earlier report that was corrected. Replaced by opens its direct replacement. A version marked Replaced stays available as signed. The original case record does not change."
+        },
+        {
+          "label": "Latest shared findings",
+          "description": "Links to the latest amendment, which supplies the current shared findings. Earlier shared findings marks a version issued before that amendment. The findings can stay the same when only the printed call log changes."
+        },
+        {
+          "label": "Added findings still apply",
+          "description": "After a correction, read each addendum or amended report with this label for the additional findings it carries. They still apply even if the shared findings have changed."
+        },
+        {
+          "label": "Withdrawal explanation",
+          "description": "This version carries the signed explanation that an original send-out report was withdrawn. Later replacements can carry that explanation. Follow Replaced by when a newer version is available."
         }
       ]
     },
     {
       "title": "Actions and states",
       "items": [
+        {
+          "label": "Cytology and Cytology history",
+          "description": "Cytotechnologists, Pathologists, Pathologists’ assistants, Laboratory supervisors and Administrators can open Cytology for a case accessioned on the non-gynecologic cytology workflow. It opens before any material is recorded. A cancelled case offers a read-only Cytology history link to the same readers. Older non-gynecologic cases show a notice and follow the original Grossing and Slides workflow."
+        },
+        {
+          "label": "Call log",
+          "description": "Under More, for Pathologists, Accessioning and client services staff, Laboratory supervisors and Administrators. Opens significant findings and communications for this case, including on signed and cancelled cases."
+        },
+        {
+          "label": "Copy recipients",
+          "description": "Accessioning and client services staff, Laboratory supervisors and Administrators can check copy recipients on any case still in work or signed out. Add or withdraw copies while the case is open. Portal shares the case immediately with eligible accounts. After signing only Portal copies can be withdrawn. Open Report delivery from a version to record a print or fax delivery."
+        },
         {
           "label": "Correct details",
           "description": "Accessioning and client services staff, Laboratory supervisors and Administrators, for a case that is not cancelled. Opens the form for the requisition and receipt details. The client organization is not corrected: cancel the case and accession it again. Hidden from other roles."
@@ -117,11 +159,11 @@
         },
         {
           "label": "Cancel case",
-          "description": "The same roles. The case keeps its number and records, leaves the grossing, microtomy and staining queues and every list of work, and its work pages are no longer offered. It cannot be undone."
+          "description": "The same roles. Account for any outstanding material under Send-outs first. The case keeps its number and records, leaves the grossing, microtomy and staining queues and every list of work, and its work pages are no longer offered. Current copies are withdrawn. It cannot be undone."
         },
         {
           "label": "Move to another patient",
-          "description": "In the More menu, for the supervisor role only (Administrators do a supervisor's work), for a case that is not cancelled. The move is recorded by number in the case's and both patients' histories."
+          "description": "In the More menu, for the supervisor role only (Administrators do a supervisor's work), for a case that is not cancelled. The move is recorded by number in the case's and both patients' histories. Moving a case withdraws current copies. Moving it back does not restore them."
         },
         {
           "label": "Coding",
@@ -129,7 +171,7 @@
         },
         {
           "label": "Cancelled notice",
-          "description": "A cancelled case shows Cancelled in the header and a notice with the date and time. The page stays readable, with its requisition, parts, files, reveals and history. It offers no Add files, Correct, Cancel, Move or work-page links."
+          "description": "A cancelled case shows Cancelled in the header and a notice with the date and time. The page stays readable, with its requisition, parts, files, reveals and history. It offers no Add files, Correct, Cancel, Move or work-page links. Processing and embedding history remains visible for its cassettes. Staff who read diagnosis drafts can expand Marker history for recorded marker results, with the cancellation shown as the exclusion reason."
         },
         {
           "label": "Changed after you opened a form",
@@ -157,10 +199,58 @@
           "description": "This case's patient name, age at collection, container labels and requisition files, for the laboratory's time limit or until you end it. Not the patient's page, other cases or any change. The next reveal is refused once the time limit passes, you end it, the capability is taken away (or its last day passes), or your account loses its laboratory roles or is deactivated, even if this page is still open."
         }
       ]
+    },
+    {
+      "title": "Requisition deficiencies and oral requests",
+      "items": [
+        {
+          "label": "On this page",
+          "description": "Use these links to jump to the case sections. Every staff role can open Requisition deficiencies, even after the last hold ends."
+        },
+        {
+          "label": "On requisition hold",
+          "description": "Every staff role sees the marker on the case and the affected parts. A hold blocks grossing and adding blocks for those parts and prevents case sign-out. Rejected parts retain their letters and history and take no new specimen work."
+        },
+        {
+          "label": "Requisition deficiencies",
+          "description": "Accessioning and client services staff, Laboratory supervisors and Administrators see each issue's frozen reason wording, affected material, type, internal note and attributed contact and decision history. Other staff see only parts on hold or rejected, or No current requisition holds when neither applies."
+        },
+        {
+          "label": "Record deficiency",
+          "description": "Open cases accept new requisition deficiencies. An issue can hold the entire case or one part, or remain open for administrative follow-up without a hold."
+        },
+        {
+          "label": "Record client contact and Record decision",
+          "description": "Open issues accept contacts and one permanent decision. After sign-out, only administrative issues accept contact and closure. Cancelling a case preserves all issue history."
+        },
+        {
+          "label": "Oral request",
+          "description": "The same roles see the actual request time, the recording time and person, the reason if recorded after accession, and each solicitation's outcome and participants. Open cases can record a missed request."
+        },
+        {
+          "label": "Record solicitation",
+          "description": "Records a contact or attempt for this oral request. The authorization stays Pending until an active file is attached."
+        },
+        {
+          "label": "Attach written authorization",
+          "description": "Add the written or electronic authorization separately from requisition scans. An existing request can receive solicitations and files after sign-out."
+        },
+        {
+          "label": "Download authorization 1",
+          "description": "The reference number matches the file history. Downloads require Can view patient information and any required identity confirmation. Each download records access. Emergency access for the case does not open these files."
+        },
+        {
+          "label": "Withdraw",
+          "description": "A supervisor or administrator with Can view patient information can withdraw an authorization with a reason. Check the patient number, selected file and remaining authorizations before confirming. Withdrawal of the last active file restores Pending. Withdrawn files remain listed and only supervisors with that capability can still download them."
+        }
+      ]
     }
   ],
   "sources": [
+    "signout/apps.py",
+    "signout/templates/signout/_cancelled_markers.html",
     "cases/urls.py",
+    "stations/views.py",
     "cases/views.py",
     "cases/forms.py",
     "cases/selectors.py",
@@ -179,8 +269,34 @@
     "cases/actions.py",
     "cases/permissions.py",
     "reports/apps.py",
+    "reports/delivery.py",
+    "reports/delivery_views.py",
     "reports/selectors.py",
     "reports/templates/reports/_versions.html",
+    "reports/tests/test_amendment_staff.py",
+    "reports/tests/test_call_log_document.py",
+    "requisitions/views.py",
+    "requisitions/selectors.py",
+    "requisitions/services.py",
+    "requisitions/tests/test_resolved.py",
+    "requisitions/templates/requisitions/_deficiencies.html",
+    "requisitions/templates/requisitions/_oral.html",
+    "requisitions/templates/requisitions/_contacts.html",
+    "custody/selectors.py",
+    "custody/permissions.py",
+    "custody/templates/custody/_case_panel.html",
+    "custody/templates/custody/_place.html",
+    "processing/pages.py",
+    "processing/selectors.py",
+    "processing/templates/processing/_case_panel.html",
+    "reports/call_selectors.py",
+    "reports/call_views.py",
+    "referrals/dispatch_selectors.py",
+    "referrals/guards.py",
+    "referrals/tests/test_dispatch_seed.py",
+    "referrals/templates/referrals/dispatch_case_panel.html",
+    "cytology/apps.py",
+    "cytology/templates/cytology/_case_panel.html",
     "codes/apps.py",
     "cases/turnaround.py"
   ]

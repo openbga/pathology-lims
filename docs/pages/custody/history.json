@@ -1,0 +1,116 @@
+{
+  "id": "custody-history",
+  "routes": [
+    "custody:history"
+  ],
+  "title": "Custody history",
+  "purpose": "See a material item's location, last handling and recorded custody events.",
+  "summary": "Check where one part, block or slide is recorded and who last handled it. Review its scans, moves, handovers and corrections in order.",
+  "tasks": [
+    {
+      "title": "Find the last handling",
+      "steps": [
+        "Under [[Current custody]], check [[Location]], [[Last staff handler]] and [[Last handled]].",
+        "Read [[Recorded events]] for the scan or handling that set those details."
+      ]
+    },
+    {
+      "title": "Record where the item went",
+      "steps": [
+        "Select [[Record handling]].",
+        "For an error in the last handling entry, select [[Correct handling]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "All staff can read custody history. The client portal does not show it.",
+    "An observation, such as a general Scan or a mismatch, leaves the last handler and location as they were.",
+    "A retired location stays on the item until new handling or a correction changes the location.",
+    "A correction links to the event it corrects and preserves the last handling time. Earlier events remain visible.",
+    "You can record handling during a requisition hold. Rejecting a part stops handling and corrections for that part and all its blocks and slides."
+  ],
+  "sections": [
+    {
+      "title": "Send-out availability",
+      "items": [
+        {
+          "label": "Out on a send-out",
+          "description": "The item stays in custody history while it is out. Record its send-out return before recording other handling. The linked return or void entry cannot be corrected here. A later separate move can be corrected."
+        }
+      ]
+    },
+    {
+      "title": "Current custody",
+      "items": [
+        {
+          "label": "Location",
+          "description": "The current location's code and name. Unknown means no current location is known. You can keep a retired location when correcting the handler. You cannot move an item to it."
+        },
+        {
+          "label": "Last staff handler and Last handled",
+          "description": "The last recorded staff handler and time of handling, shown in laboratory time. A correction can change the staff handler while preserving the handling time."
+        },
+        {
+          "label": "Last handling entry",
+          "description": "The kind of the latest entry that set the current handling details, which can be a correction."
+        }
+      ]
+    },
+    {
+      "title": "Recorded events",
+      "items": [
+        {
+          "label": "Recorded events",
+          "description": "Oldest first. Each event lists what happened and when, the recorder, the time recorded, and the source and destination with their names as recorded. A station event also shows its station and outcome. Location not recorded at this scan identifies a scan from before locations were recorded."
+        },
+        {
+          "label": "Handovers and corrections",
+          "description": "If recorded, shows the relinquishing staff member, the receiving staff member and the staff handler. A correction lists its reason and the event it corrects."
+        },
+        {
+          "label": "No custody events yet",
+          "description": "The item has no recorded scan or handling. The current location is Unknown."
+        }
+      ]
+    },
+    {
+      "title": "Actions and states",
+      "items": [
+        {
+          "label": "Record handling",
+          "description": "Opens the form for an eligible staff member on an open case with active material. At least one active location is required."
+        },
+        {
+          "label": "Correct handling",
+          "description": "Opens the correction form when an eligible staff member can correct an existing handling entry."
+        },
+        {
+          "label": "Part rejected",
+          "description": "The part, its blocks and all its slides, including slides made directly from the part, keep their history and last recorded location. You cannot move them or correct their handling. A requisition hold alone allows handling."
+        },
+        {
+          "label": "Case closed, Withdrawn or Rejected",
+          "description": "Handling and corrections also stop when a case closes, a block is withdrawn or a slide is rejected. You can still review earlier entries."
+        },
+        {
+          "label": "No active locations",
+          "description": "A supervisor can add or reactivate a location. You can still correct the last handling entry or verify an identifier without selecting a location."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "custody/urls.py",
+    "custody/views.py",
+    "custody/selectors.py",
+    "custody/permissions.py",
+    "custody/material.py",
+    "custody/services.py",
+    "requisitions/status.py",
+    "custody/tests/test_requisitions.py",
+    "custody/templates/custody/history.html",
+    "custody/templates/custody/_current.html",
+    "custody/templates/custody/_event_facts.html",
+    "custody/templates/custody/_item_meta.html"
+  ]
+}

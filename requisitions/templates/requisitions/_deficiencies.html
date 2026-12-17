@@ -1,0 +1,50 @@
+{% load ui %}
+{% comment %}Accessioner-only issue history. Context: case, deficiencies, can_raise_deficiency, cancelled.{% endcomment %}
+{% panel title="Requisition deficiencies" id="requisition-deficiencies" flush=True %}
+  {% fill actions %}{% if can_raise_deficiency %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'requisitions:raise' case.pk %}">Record deficiency</a>{% endif %}{% endfill %}
+  {% for issue in deficiencies %}
+    {% panel_section rule=forloop.counter0 %}
+      <h3>{{ issue.reason_name }}</h3>
+      <p>
+        {% if issue.designator %}Part {{ issue.designator }}{% else %}Whole case{% endif %}
+        · {% if issue.decision %}{% if issue.holding %}{% status label=issue.decision.outcome_label tone="neutral" plain=True %}{% else %}{% status label="Follow-up closed" tone="neutral" plain=True %}{% endif %}
+        {% elif cancelled %}{% status label="Open when cancelled" tone="neutral" plain=True %}
+        {% elif issue.holding %}{% status label="On hold" tone="warning" plain=True %}
+        {% else %}{% status label="Administrative follow-up open" tone="info" plain=True %}{% endif %}
+      </p>
+      <dl class="vr-facts">
+        {% fact label="Recorded by" value=issue.raised_by %}
+        {% fact label="Recorded at" %}<time datetime="{{ issue.raised_at|date:'c' }}">{{ issue.raised_at|date:"Y-m-d H:i:s T" }}</time>{% endfact %}
+        {% fact label="Type of deficiency" %}{% if issue.specimen_failure %}Hold for failed specimen criteria{% elif issue.holding %}Hold pending a decision{% else %}Administrative follow-up without a hold{% endif %}{% endfact %}
+        {% fact label="Internal note" value=issue.note %}
+      </dl>
+      {% include "requisitions/_contacts.html" with contacts=issue.contacts only %}
+      {% if issue.decision %}
+        <h4>Decision history</h4>
+        <dl class="vr-facts">
+          {% fact label="Decision note" value=issue.decision.note %}
+          {% fact label="Affected parts" %}{{ issue.decision.parts|join:", " }}{% endfact %}
+          {% fact label="Decided by" value=issue.decision.decided_by %}
+          {% fact label="Decided at" %}<time datetime="{{ issue.decision.decided_at|date:'c' }}">{{ issue.decision.decided_at|date:"Y-m-d H:i:s T" }}</time>{% endfact %}
+          {% if issue.decision.condition %}{% fact label="Condition for the report" value=issue.decision.condition %}{% endif %}
+          {% if issue.decision.disposition %}{% fact label="Disposition for the report" value=issue.decision.disposition %}{% endif %}
+          {% if issue.decision.confirmation_id %}{% fact label="Client confirmation" %}
+            <div data-vr-forget-content data-vr-forget-text="Reopen the case to read the confirmation.">
+            {% for confirmation in issue.contacts %}{% if confirmation.pk == issue.decision.confirmation_id %}
+              {{ confirmation.client_name }} · {{ confirmation.occurred_at|date:"Y-m-d H:i:s T" }}
+            {% endif %}{% endfor %}
+            </div>
+          {% endfact %}{% endif %}
+          {% if issue.decision.reviewed_material %}{% fact label="Material review" value="Confirmed" %}{% endif %}
+        </dl>
+      {% elif issue.can_follow_up %}
+        <div class="d-flex flex-wrap gap-2">
+          <a class="btn btn-sm btn-outline-secondary" href="{% url 'requisitions:contact' case.pk issue.pk %}">Record client contact</a>
+          <a class="btn btn-sm btn-outline-secondary" href="{% url 'requisitions:decide' case.pk issue.pk %}">Record decision</a>
+        </div>
+      {% endif %}
+    {% endpanel_section %}
+  {% empty %}
+    {% panel_section %}<p>No requisition deficiencies recorded.</p>{% endpanel_section %}
+  {% endfor %}
+{% endpanel %}

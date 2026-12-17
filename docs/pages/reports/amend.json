@@ -1,0 +1,192 @@
+{
+  "id": "reports-amend",
+  "routes": ["reports:amend"],
+  "title": "Amend report",
+  "purpose": "Correct printed details and sign a replacement for the selected report version.",
+  "summary": "Correct a signed report, explain the change and check the recipients before you sign. The earlier version stays available. Use Add addendum on the version page for new findings.",
+  "tasks": [
+    {
+      "title": "Start or resume a correction",
+      "steps": [
+        "Check [[Replaces]] for the exact version and [[Source report]] for the findings you will correct.",
+        "Choose a [[Category]] and explain the correction in [[Reason]]. Leave out patient names and identifiers.",
+        "Select [[Open amendment]]. If you already have a draft for this version, [[Edit draft]] opens directly."
+      ]
+    },
+    {
+      "title": "Save changes to the printed report",
+      "steps": [
+        "Enter each replacement in full. For [[Cytology adequacy]], match the part letter. Leave a field blank to keep the signed value.",
+        "For [[Marker results]], match the output in parentheses. For a long list, choose an [[Output group]] and select [[Show outputs]]. Save marker edits before switching groups.",
+        "To remove an optional detail, leave its field blank and select the matching Clear box.",
+        "Select [[Save changes]]. You can return to your draft from [[Amend report]] on the same version."
+      ]
+    },
+    {
+      "title": "Correct a printed name or identifier",
+      "steps": [
+        "Select [[Edit patient identification]] before entering other changes. Confirm it is you if asked, then select it again.",
+        "Enter corrections in [[Patient identification]]. Keep identifying details out of the other fields.",
+        "Select [[Save changes]]. The patient record and case links stay the same."
+      ]
+    },
+    {
+      "title": "Correct a send-out summary",
+      "steps": [
+        "On [[Original reports]], use [[Amend report]] if review is required. You need Can view patient information as well as signing permissions.",
+        "Check the numbered original, [[Test as written]] and [[Performing locations]]. For [[Original withdrawn]], explain the withdrawal in your local wording.",
+        "Enter the replacement [[Send-out summary]] and select [[I reviewed this original and want to use it for the correction.]].",
+        "Select [[Save changes]], then [[Review amendment]]. Check the source and wording together under [[Review send-out correction]]."
+      ]
+    },
+    {
+      "title": "Review and issue the replacement",
+      "steps": [
+        "Select [[Review amendment]] after saving. Check [[Replaces]], [[Source report]], [[Reason]] and the corrections shown.",
+        "Check the ordering organization and [[Copy recipients]]. Select [[Edit draft]] if you need to revise your entries.",
+        "Enter [[Your password]] and, if asked, an [[Authenticator or recovery code]].",
+        "Select [[Sign amendment]] to release the amended report immediately."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "You need the Pathologist role and Can sign out cases. You can correct a colleague's signed report. Only the person who opened a draft can edit or sign it.",
+    "An amendment changes the report only. The case stays signed out. No earlier report, PDF, diagnosis draft or assignment changes.",
+    "A change to [[Collection date]] leaves the age at collection as signed. Check that the age still applies.",
+    "If someone replaces your chosen version, your draft stops there. Follow the replacement link and decide which version needs correction.",
+    "Releasing a report, delivering a copy and recording who was told about the error are separate steps."
+  ],
+  "sections": [
+    {
+      "title": "Report being corrected",
+      "items": [
+        {"label": "Replaces", "description": "The exact signed version selected for correction. The link opens its page. Only this version will be marked Replaced. Use Cancel to choose another."},
+        {"label": "Kind", "description": "Original, Addendum or Amended report. You can replace any of these while it remains unreplaced."},
+        {"label": "Signed by and Signed", "description": "The pathologist who signed that version and the time in the laboratory's recorded offset at signing."},
+        {"label": "Source report", "description": "The original report until the first amendment, then the most recent amended report. It supplies the shared printed details. A separate link appears when it differs from Replaces. Reading the signed content or PDF needs Can view patient information and any required confirmation."},
+        {"label": "Latest report version", "description": "The highest version number, including any later addendum. It can differ from both the version being replaced and the source."},
+        {"label": "Unchanged addendum", "description": "When replacing an addendum or a correction of one, the amended report keeps its text, results, link to the version it supplemented and original signature. Other addenda stay separate."},
+        {"label": "Original addendum and Original report on this version", "description": "On a send-out replacement, the earlier local summary and signature stay in report history. The original link opens the specific source for the version you are replacing. The editor may offer a different original."},
+        {"label": "Replaced", "description": "Another report already replaced this version. No draft for the earlier version can be edited or signed. Follow the link to the replacement. No changes move to it automatically."}
+      ]
+    },
+    {
+      "title": "Send-out summary",
+      "items": [
+        {"label": "Send-out review required", "description": "A change to the original, withdrawal status or recorded test requires a correction on the current version of this summary. Can view patient information is required to open or edit a draft in this state. If your access ends, the page stops the edit and keeps the last saved revision. Return to the signed version for its history."},
+        {"label": "Send-out, Original report, Test as written and Performing locations", "description": "The exact source offered for this correction, with receipt number in sequence, the current test and the full names and addresses in recorded order. The original link opens its receipt history. Download original PDF opens the authorized file in another tab when available."},
+        {"label": "Original withdrawn", "description": "The latest outside report was withdrawn from use. Explain that in your local wording for recipients. The editor does not repeat the recorded private reason or offer a PDF of this withdrawn original."},
+        {"label": "Send-out summary", "description": "Enter the complete replacement local wording, up to 10,000 characters. Keep the performing laboratory's results and interpretation as issued and leave out patient names, identifying details and the outside report number."},
+        {"label": "I reviewed this original and want to use it for the correction.", "description": "Select this after reviewing the exact original or withdrawal and entering the local wording. Save both together. If an original changes, the earlier selection no longer applies. Check the new original before selecting it."},
+        {"label": "Review send-out correction", "description": "Check the saved source and local wording together before signing. The correction applies to this summary's replacement versions. An amendment to other details keeps the attribution of the last signed correction."}
+      ]
+    },
+    {
+      "title": "Open amendment and edit draft",
+      "items": [
+        {"label": "Category", "description": "Required. Choose an active category by name and code. The wording is printed on the amended report. If no category is active, ask a supervisor to set one up."},
+        {"label": "Reason", "description": "Required explanation of the correction, up to 2,000 characters. Clients see it on the amended report. Leave out patient names, identifiers and other identifying details."},
+        {"label": "Open amendment", "description": "Saves your category and reason as revision 1. Nothing is issued. Opening the same version again resumes your draft without overwriting it. Another qualified pathologist can start a separate draft."},
+        {"label": "Draft revision", "description": "Your last saved revision for this version. Each change keeps the earlier revisions, who saved them and when. Other people cannot use your draft."},
+        {"label": "Edit draft", "description": "Enter only replacements. The form shows your own saved entries. To drop a proposed change, erase it and leave Clear unchecked. From the review, Edit draft returns to the last save."},
+        {"label": "Clear", "description": "Shown beside optional fields. Leave the entry blank and select its Clear box to remove the printed value. Entering a replacement and selecting Clear together is refused."},
+        {"label": "Save changes", "description": "Saves all proposed changes together as a new revision. Change a shared detail from the source or correct an addendum marker or the printed call log of the version under Replaces. Unchanged values are omitted. Saving the same revision twice is refused. Review again after a save."},
+        {"label": "Cancel", "description": "Returns to the selected report without saving or signing. Leaving the page clears unsaved entries and the review. Select Amend report again to resume the last saved draft."}
+      ]
+    },
+    {
+      "title": "Details you can correct",
+      "items": [
+        {"label": "Diagnosis and Comment", "description": "Replace the diagnosis or optional comment for the exact group of part letters shown, up to 4,000 characters each. The group stays together. Leave out patient names and identifiers."},
+        {"label": "Site", "description": "Replace the printed site of the named part. Use one line of up to 200 characters. Leave out patient names and identifiers."},
+        {"label": "Cytology adequacy", "description": "Appears when the Source report contains Cytology preparations. Each Adequacy field names one part, such as Adequacy (A). Enter the complete replacement in up to 2,000 characters across one or more lines. Leave out patient names and identifiers. A blank keeps the signed assessment. You cannot clear it. Rejected parts have no adequacy field."},
+        {"label": "Corrected adequacy", "description": "Check each replacement under Changed fields before signing. The amended report shows the version, your name and signing time beside each corrected assessment. Later issues carry it forward. The original review, preparation list and screening records stay unchanged."},
+        {"label": "Collection date", "description": "Use YYYY-MM-DD. Collection cannot be after receipt. A changed date leaves the age at collection as signed, even across a birthday."},
+        {"label": "Collection time", "description": "Optional. Use 24-hour HH:MM. A correction with a time uses the laboratory's time zone when you save it and keeps that zone through signing. Collection cannot be after receipt. Clear the time to omit it."},
+        {"label": "Clinical history", "description": "Optional. Replace or clear the printed history, up to 4,000 characters. Leave out patient names and identifiers."},
+        {"label": "Correct printed call log", "description": "Optional. Select this to correct the printed conversations for the version named under Replaces. Open Call log to record corrections before saving the amendment. To correct a speaker or recipient name, start with the corrected directory entry and record a reason for the change on the same conversation. You can correct the log alone or with other printed fields. The selected category and reason are still required. The printed conversations must differ from those on the replaced version. Moving the section alone is insufficient."},
+        {"label": "Edit patient identification", "description": "Requires Can view patient information. Confirm it is you if the laboratory asks. Saving, viewing, reviewing or signing a draft containing these corrections also needs this permission. Each display is recorded. Emergency access cannot substitute."},
+        {"label": "Family name and Given names", "description": "Enter the corrected printed names on one line each, up to 80 and 120 characters respectively. The report needs a family name or an identifier."},
+        {"label": "Identifier scheme, Identifier issuer and Identifier", "description": "Enter the printed scheme and optional issuer, up to 120 characters each, and the identifier, up to 60 characters. Use one line each. An identifier needs a scheme and a value containing a letter or digit. To remove it, clear all three fields."},
+        {"label": "Fixed details", "description": "Permanent numbers, receipt time, ordering details, part membership, gross and microscopic descriptions, specimen decisions and demonstration marks stay as signed. The printed corrections do not change live records."}
+      ]
+    },
+    {
+      "title": "Marker results",
+      "items": [
+        {"label": "Output group", "description": "If there are more than 10 outputs, the form shows up to 10 at a time in report order. Each numbered group lists its first and last output or a single output. A group with saved edits says “saved changes” or “needs review” if the source changed and an edit no longer fits."},
+        {"label": "Show outputs", "description": "Opens the selected group without saving. Save marker edits before switching groups. A successful switch keeps other entries on the form. If you have to confirm your identity, reenter any unsaved changes when you return. Review amendment shows saved changes from every group."},
+        {"label": "Leave the listed changes in the previous draft revision", "description": "Appears when a new source conflicts with a saved edit in another group. You can correct the edit in that group. To save this group first, check the new source, select the box and choose Save changes. Only the listed edits stay behind in the previous revision. Reenter any you still need before review."},
+        {"label": "Output in parentheses", "description": "Each group of fields refers to one reported output. Shared results come from the Source report. You can also correct a marker from the addendum under Replaces or its previous replacement. A result from a separate addendum needs its own amendment."},
+        {"label": "Marker result", "description": "Choose a replacement by name, code and revision or use Leave unchanged. Select Clear to remove the list result while keeping text. A saved choice stays available for its own output after retirement. A new selection must be current and active. If no active results are available, you can still enter text."},
+        {"label": "Marker text", "description": "Enter up to 4,000 characters. Keep a list result, text or both for this output. Leave patient names and identifiers out of all marker fields."},
+        {"label": "Marker intensity and Marker proportion", "description": "Use up to 12 digits before the decimal point and up to 6 after it. You may include a plus or minus sign. The report keeps the sign, zeros and decimal places. Leave blank for no change."},
+        {"label": "Marker intensity unit and Marker proportion unit", "description": "Optional. Enter up to 40 characters on one line. The corresponding value must be present after the correction. To remove both a value and its unit, select both Clear boxes."},
+        {"label": "Review and signature", "description": "Changed fields shows the proposed values and any removals by output. A shared marker changes in the new report. An addendum marker correction prints separately from the original result and signature. The correction names the amending signer, time and report number."}
+      ]
+    },
+    {
+      "title": "Review amendment",
+      "items": [
+        {"label": "Review amendment", "description": "Available after saving a correction. Shows the saved revision and its destinations. If you edited a field after saving, select Save changes first."},
+        {"label": "Changed fields", "description": "Your proposed corrections. Cleared marks a removal. Compare shared details with the Source report and the printed call log with the version under Replaces."},
+        {"label": "Printed call log", "description": "Appears in Changed fields when the saved correction includes the printed call log. The review shows the replacement conversations below, or says they will be removed from the new issue."},
+        {"label": "Call log on this amendment", "description": "Uses the laboratory's current setting and eligible case conversations for every amendment. When a section is proposed, check the stated placement, After diagnoses or Before signature. Authorized report recipients see the actual communication time and offset, method, professional names, what was communicated and whether it was read back."},
+        {"label": "Call log removed", "description": "Shown when the replaced version printed a call log and this amendment has no section. Recipients who have access to the replaced issue can still read its frozen log."},
+        {"label": "New report version", "description": "The next number after the highest issued version. Its kind will be Amended report."},
+        {"label": "Meaning and Signer", "description": "Amendment signed, with your name as it will appear. You always sign as yourself."},
+        {"label": "Ordering organization and Ordering site", "description": "The destination printed on the signed source, including its site when one was recorded."},
+        {"label": "Copy recipients", "description": "Clinician, Organization, Site and Method come from the original report, excluding withdrawn copies. No additional recipients means only the ordering organization is designated. A Portal copy gives eligible accounts access. Staff deliver and record each Print and Fax copy separately."},
+        {"label": "Status", "description": "Selected, or Directory changed when the original recipient's directory record is no longer current. The recorded destination remains in effect while the copy is active."},
+        {"label": "Your password", "description": "Required every time you sign. Enter it again after a refusal."},
+        {"label": "Authenticator or recovery code", "description": "Required when you have an authenticator app. Use an app code or a recovery code. A recovery code accepted before an issue fails is already used."},
+        {"label": "Sign amendment", "description": "Issues the reviewed correction and its PDF under your signature immediately. It replaces only the selected version and closes every draft for that version. The report opens on its own page."}
+      ]
+    },
+    {
+      "title": "When a correction stops",
+      "items": [
+        {"label": "Source report changed", "description": "A newer amendment now supplies the shared findings, even if it corrected only the printed call log. Your earlier save remains. Check the new source, adjust your entries, select the confirmation box naming that source and save again."},
+        {"label": "Category changed", "description": "A category was renamed or retired. The earlier wording stays on your saved revision. Choose a current category and save again before review."},
+        {"label": "Your unsaved entries", "description": "An older page cannot overwrite a later save or apply changes to another source. Compare any entries shown here and reenter the changes you still want in the current draft. If a marker selection is no longer available, choose a current result."},
+        {"label": "Amendment stopped", "description": "A change to the draft, signer, report, recipients, call log or print placement needs a fresh review. A log or placement change still counts if someone undid it. A refused password or code clears both fields. If the clock is earlier than your last save or the latest call log entry, try again later. If a report cannot be verified or printed, tell your administrator."},
+        {"label": "Reload amendment", "description": "Returns to your saved draft if the version remains available and you still have permission."}
+      ]
+    }
+  ],
+  "sources": [
+    "reports/urls.py",
+    "reports/amendment_views.py",
+    "reports/amendment_forms.py",
+    "reports/amendments.py",
+    "reports/amendment_fields.py",
+    "reports/cytology.py",
+    "reports/templates/reports/_cytology.html",
+    "reports/tests/test_cytology_amend_pages.py",
+    "reports/marker_fields.py",
+    "signout/marker_values.py",
+    "reports/tests/test_marker_issuance.py",
+    "reports/tests/test_marker_documents.py",
+    "reports/tests/test_marker_amendment_size.py",
+    "reports/forms.py",
+    "reports/models.py",
+    "reports/services.py",
+    "reports/selectors.py",
+    "reports/content.py",
+    "reports/copies.py",
+    "reports/templates/reports/amend.html",
+    "reports/templates/reports/_call_log.html",
+    "reports/tests/test_staff_signing_call_log.py",
+    "reports/calls.py",
+    "reports/tests/test_call_history.py",
+    "reports/tests/test_call_log_document.py",
+    "reports/templates/reports/_sign_copies.html",
+    "reports/templates/reports/_replaced.html",
+    "reports/tests/test_amendment_staff.py",
+    "reports/tests/test_amendment_drafts.py",
+    "reports/tests/test_amendment_confirmation.py",
+    "reports/referrals.py",
+    "reports/templates/reports/_referral_review.html",
+    "referrals/source_selectors.py"
+  ]
+}

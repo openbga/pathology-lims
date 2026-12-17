@@ -1,0 +1,6 @@
+{% load ui %}
+{% page_meta %}
+  <li>{% status label=case_status tone="info" plain=True %}</li>
+  <li>{{ case_number }}</li>
+  {% if demonstration %}<li>Demonstration record</li>{% endif %}
+{% endpage_meta %}

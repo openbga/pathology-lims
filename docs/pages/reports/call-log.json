@@ -1,0 +1,176 @@
+{
+  "id": "reports-call-log",
+  "routes": [
+    "reports:call_log"
+  ],
+  "title": "Call log",
+  "purpose": "Review significant findings and phone or in-person communications for this case.",
+  "summary": "Check which significant findings still need a recorded communication and review the case's communication history. Pathologists, accessioning and client services staff, supervisors and administrators can open the log.",
+  "tasks": [
+    {
+      "title": "Check outstanding findings",
+      "steps": [
+        "Look under [[Significant findings]] for [[Outstanding]]. Check the finding number and description.",
+        "Check [[Earlier patient or ordering site]] before acting on a finding."
+      ]
+    },
+    {
+      "title": "Record an exchange",
+      "steps": [
+        "Select [[Record communication]]. Choose the exact finding or Ordinary communication and the person who was told."
+      ]
+    },
+    {
+      "title": "Flag a finding",
+      "steps": [
+        "Select [[Flag significant finding]] and give a short distinguishing description."
+      ]
+    },
+    {
+      "title": "Review or fix an entry",
+      "steps": [
+        "Check [[History]] for the original entry, the person who made it and any later changes.",
+        "Choose [[Correct communication]], [[Void communication]] or [[Retract finding]] as appropriate."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "One effective communication answers its linked finding. An ordinary communication has no linked finding.",
+    "A case move or ordering-site correction separates earlier entries from the current case route. Review earlier outstanding findings explicitly.",
+    "Voiding the last effective communication for a still-active finding makes the finding outstanding again.",
+    "Cancelled cases keep their Call log and leave the outstanding findings list. The log is read-only on cancelled cases.",
+    "Adding a flag or communication sends nothing and leaves sign-out available under its usual rules."
+  ],
+  "sections": [
+    {
+      "title": "Ordering details",
+      "items": [
+        {
+          "label": "Case",
+          "description": "The case number, with the Demonstration record mark for synthetic cases."
+        },
+        {
+          "label": "Client organization",
+          "description": "The organization that placed the order."
+        },
+        {
+          "label": "Ordering site",
+          "description": "The exact site named on this case, or Whole organization when the case has no site."
+        },
+        {
+          "label": "Case received",
+          "description": "The current receipt time in laboratory time, including its offset and fractions of a second."
+        },
+        {
+          "label": "Signed out",
+          "description": "The case has an issued report. The Call log stays available and the signed reports keep their existing contents."
+        },
+        {
+          "label": "Cancelled",
+          "description": "A read-only case. Staff who normally read the log can still review every entry."
+        }
+      ]
+    },
+    {
+      "title": "Significant findings",
+      "items": [
+        {
+          "label": "Finding",
+          "description": "The number is the position of the flag in this case's Call log. Find its description, exact flag time and status here. Retracted findings stay in History."
+        },
+        {
+          "label": "Outstanding",
+          "description": "An active finding with no current linked communication on a case that has not been cancelled."
+        },
+        {
+          "label": "Communication recorded",
+          "description": "At least one current communication is linked to the finding."
+        },
+        {
+          "label": "Earlier patient or ordering site",
+          "description": "The case moved to another patient or its ordering site changed after the entry. A change back still leaves earlier entries on the earlier route. Review earlier outstanding findings here."
+        },
+        {
+          "label": "Flag significant finding",
+          "description": "The assigned pathologist can flag an open case. On a signed case any pathologist who can open it can flag it. Each flag creates its own finding."
+        },
+        {
+          "label": "Retract finding",
+          "description": "Available for an active flag, including one on an earlier patient or site. Uses the same pathologist rules as flagging. A reason is required. Earlier entries remain in History."
+        }
+      ]
+    },
+    {
+      "title": "History and actions",
+      "items": [
+        {
+          "label": "History",
+          "description": "Every flag, retraction, communication, correction and void, newest entry first. Entry numbers show the order of recording even when times tie. An empty history says No call log entries."
+        },
+        {
+          "label": "Entry",
+          "description": "The case's sequence number. Replaces entry and Replaced by entry identify the related revisions by number."
+        },
+        {
+          "label": "Recorded by and Recorded at",
+          "description": "The person who saved the entry and the exact laboratory time the server recorded it, with its offset."
+        },
+        {
+          "label": "About and Flagged at",
+          "description": "The exact finding and flag time for a linked entry, or Ordinary communication if the entry has no link."
+        },
+        {
+          "label": "First recorded at",
+          "description": "When the communication was first saved. Corrections and voids keep this time."
+        },
+        {
+          "label": "Told by, Recipient and Recipient coverage",
+          "description": "The people involved and the recipient's ordering-site or whole-organization coverage at recording. Later directory changes leave saved names intact."
+        },
+        {
+          "label": "Method, Communication time, What was communicated and Read back",
+          "description": "The recorded exchange, its actual time, wording, and whether the recipient read it back."
+        },
+        {
+          "label": "Reason",
+          "description": "The words the recorder entered for a retraction, correction or void."
+        },
+        {
+          "label": "Record communication",
+          "description": "Opens the form to record a phone or in-person exchange with one eligible recipient."
+        },
+        {
+          "label": "Correct communication",
+          "description": "Appends a reasoned correction of a current communication on the current route. To change its finding link, void and record again."
+        },
+        {
+          "label": "Void communication",
+          "description": "Appends a terminal void to a current communication with a reason, even on an earlier route or after a directory entry retires."
+        }
+      ]
+    },
+    {
+      "title": "Access",
+      "items": [
+        {
+          "label": "Staff access",
+          "description": "Pathologists and staff who can accession can open the log. Each read is recorded against the case's patient at the time of that read."
+        },
+        {
+          "label": "Case and review pages",
+          "description": "Use the case number in the breadcrumb to return to the general case. Its History keeps case, part and file events. Call-log entries and reasons appear here. The client portal has no live log."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "reports/urls.py",
+    "reports/call_views.py",
+    "reports/call_selectors.py",
+    "reports/calls.py",
+    "reports/templates/reports/_call_details.html",
+    "reports/templates/reports/_call_time.html",
+    "reports/templates/reports/call_log.html",
+    "reports/templates/reports/_call_event.html"
+  ]
+}

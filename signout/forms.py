@@ -10,7 +10,7 @@ from core.forms import REASON_HELP, SearchFilter, StyledForm
 from .models import COMMENT_MAX, DIAGNOSIS_MAX, MAX_REASON, MICROSCOPIC_MAX
 from .selectors import GROUPS
 
-GROUP_CHOICES = [("", "Ready for review and still in histology"), *GROUPS.items()]
+GROUP_CHOICES = [("", "Any worklist stage"), *GROUPS.items()]
 
 
 class ListFilter(SearchFilter):
@@ -196,12 +196,13 @@ class DiagnosisForm(StyledForm, forms.Form):
     are the case's parts as (id, label) the page offers."""
 
     revision = forms.IntegerField(widget=forms.HiddenInput, min_value=0, max_value=2**31 - 1)
+    patient_context = forms.CharField(widget=forms.HiddenInput, min_length=64, max_length=64)
     parts = forms.TypedMultipleChoiceField(
         coerce=int,
         widget=forms.CheckboxSelectMultiple,
         label="Parts",
-        help_text="The parts this diagnosis covers. A part covered by another diagnosis of the "
-        "case is not offered.",
+        help_text="Choose remaining parts that this diagnosis covers. Parts covered by another "
+        "diagnosis and rejected parts are unavailable.",
     )
     text = NarrativeField(
         label="Diagnosis",
@@ -224,8 +225,12 @@ class DiagnosisForm(StyledForm, forms.Form):
         help_text=f"Optional. {DRAFT_HELP}",
     )
 
-    def __init__(self, *args, part_choices=(), **kwargs):
+    def __init__(self, *args, part_choices=(), cytology=False, **kwargs):
         super().__init__(*args, **kwargs)
+        if cytology:
+            self.fields["review"] = forms.CharField(
+                widget=forms.HiddenInput, min_length=64, max_length=64, strip=False
+            )
         self.fields["parts"].choices = list(part_choices)
         self.fields["parts"].widget.attrs.pop("class", None)
         self.fields["parts"].widget.attrs["class"] = "form-check-input"
@@ -235,4 +240,5 @@ class RemoveConfirmForm(StyledForm, forms.Form):
     """The confirmation page of a draft's removal (where the dialog cannot open): it carries the
     revision the page showed, which signout.diagnosis compares under the case lock."""
 
-    revision = forms.IntegerField(widget=forms.HiddenInput, min_value=1)
+    # A cytology confirmation carries both the revision and the opaque review token.
+    revision = forms.CharField(widget=forms.HiddenInput)

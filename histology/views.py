@@ -18,7 +18,7 @@ answers as not found, and the service refuses it again under its locks.
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import ValidationError
+from django.core.exceptions import NON_FIELD_ERRORS, ValidationError
 from django.db import transaction
 from django.http import Http404
 from django.shortcuts import redirect, render
@@ -31,7 +31,7 @@ from accounts.roles import PATIENT_CAPABILITY, ROLES
 from attachments.services import may_withdraw
 from cases.closing import refuses_closed
 from cases.forms import quiet, quiet_formset
-from cases.models import Case
+from cases.models import Case, Part
 from cases.selectors import case_facts, part_rows, readable_cases
 from cases.status import is_closed
 from core import access
@@ -39,6 +39,11 @@ from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import limit_text, menu_reading
 from core.lists import list_response
 from core.models import AccessKind, AuditEvent, Lab
+from labels.permissions import can_print
+from referrals.guards import RETURN_FIRST
+from requisitions.selectors import part_statuses
+from snippets.models import Target
+from snippets.selectors import editor_snippets
 
 from .forms import (
     AddBlocksForm,
@@ -58,7 +63,16 @@ from .selectors import (
     next_block_number,
     part_grossings,
 )
-from .services import add_blocks, add_photographs, correct_grossing, gross_part, withdraw_block
+from .services import (
+    PROCEDURE_CHANGED,
+    PROCEDURE_CHANGED_CODE,
+    REVIEW_PROCEDURE,
+    add_blocks,
+    add_photographs,
+    correct_grossing,
+    gross_part,
+    withdraw_block,
+)
 
 QUEUE_COLUMNS = {
     # In issue order, as the case list sorts them: a sequence past six digits sorts after 999999.
@@ -188,6 +202,7 @@ def case_grossing(request, pk):
             raise Http404("No such case.")
         roles = menu_reading(request, reader)
         parts = part_rows(reader, pk)
+        statuses = part_statuses(reader, pk)
         grossings = part_grossings(reader, pk)
         blocks = case_blocks(reader, pk)
         rows = []
@@ -195,6 +210,7 @@ def case_grossing(request, pk):
             rows.append(
                 {
                     "part": part,
+                    "status": statuses[part.pk],
                     "grossing": grossings.get(part.pk),
                     "blocks": [block for block in blocks if block.part_pk == part.pk],
                 }
@@ -204,12 +220,16 @@ def case_grossing(request, pk):
             "list_url": reverse("histology:queue"),
             "case": facts,
             "rows": rows,
-            "to_gross": sum(1 for row in rows if row["grossing"] is None),
+            "cytology": facts.cytology_workflow,
+            "to_gross": sum(not row.grossed and not row.rejected for row in statuses.values()),
+            "remaining_parts": sum(not row.rejected for row in statuses.values()),
+            "holding": any(row.holding for row in statuses.values()),
             # A laboratory role and Can view patient information, from the page's one reading.
             "viewer": bool(set(roles["user_roles"]) & set(ROLES))
             and PATIENT_CAPABILITY in roles["user_capabilities"],
             # A closed case takes no work (cases.services): its page offers none.
             "closed": is_closed(facts.status),
+            "can_print_labels": can_print(reader) and not is_closed(facts.status),
             "can_gross": bool(roles["user_roles"].intersection(GROSS_ROLES))
             and not is_closed(facts.status),
             "can_withdraw_files": may_withdraw(reader),
@@ -217,7 +237,7 @@ def case_grossing(request, pk):
             "history": _history(parts, grossings, blocks),
             **roles,
         }
-    access.note(request, AccessKind.RECORD, target=Case(pk=pk))
+    access.note(request, AccessKind.RECORD, target=Case(pk=pk), patient_id=facts.patient_pk)
     return render(request, "histology/case_grossing.html", context)
 
 
@@ -226,7 +246,7 @@ def case_grossing(request, pk):
 
 def _part_context(request, pk, part_pk):
     """For a form page: the case's facts and the part's row, read in one reading, or 404 when the
-    part is not a part of that case. Returns (facts, part, grossing)."""
+    part is not a part of that case."""
     with one_reading():
         reader = reading_account(request)
         require_grosser(reader)
@@ -238,7 +258,67 @@ def _part_context(request, pk, part_pk):
             raise Http404("No such part in this case.")
         grossing = part_grossings(reader, pk).get(part_pk)
         first = next_block_number(reader, pk, part_pk)
-    return facts, part, grossing, first
+        status = part_statuses(reader, pk)[part.pk]
+    return facts, part, grossing, first, status
+
+
+def _material_block(status, *, new_gross_work=False):
+    if status.rejected:
+        return "This part was rejected. It takes no further work."
+    if new_gross_work and status.holding:
+        return "A requisition hold prevents grossing or adding blocks to this part."
+    return ""
+
+
+def _refused_material(request, exc, pk, part_pk, *, new_gross_work=False):
+    if getattr(exc, "code", None) not in ("held", "rejected"):
+        return ""
+    _facts, _part, _grossing, _first, status = _part_context(request, pk, part_pk)
+    return _material_block(status, new_gross_work=new_gross_work)
+
+
+def _gross_editor(request, case_id, part_id, *, include_snippets, new_gross_work=False):
+    """Read the part, its work restrictions and its eligible text together."""
+    with one_reading():
+        facts, part, grossing, first, status = _part_context(request, case_id, part_id)
+        blocked = _material_block(status, new_gross_work=new_gross_work)
+        procedure_id, choices = None, {}
+        if include_snippets and not blocked:
+            procedure_id = (
+                Part.objects.filter(pk=part.pk, case_id=facts.pk)
+                .values_list("procedure_id", flat=True)
+                .get()
+            )
+            choices = editor_snippets(request.user, (Target.GROSS,), procedure_id=procedure_id).get(
+                Target.GROSS, {}
+            )
+    return facts, part, grossing, blocked, procedure_id, choices, first
+
+
+def _refresh_first_number(form, first):
+    """Keep each row's note with its refreshed label, including on Add block."""
+    field = "first_number"
+    shown = form[field].value() or "1"
+    form.data = form.data.copy()
+    form.data[field] = str(first)
+    invalid = form.errors.pop(field, None)
+    if invalid or (shown != str(first) and not form.has_error(NON_FIELD_ERRORS, "blocks_changed")):
+        form.add_error(None, "Check the current block numbers below before saving again.")
+
+
+def _refresh_procedure(form, procedure_id):
+    """Draw a fresh procedure claim while keeping the posted fields and their errors."""
+    field = "expected_procedure_id"
+    shown = form[field].value()
+    if shown == str(procedure_id):
+        return
+    form.data = form.data.copy()
+    form.data[field] = str(procedure_id)
+    invalid = form.errors.pop(field, None)
+    if invalid or not shown:
+        form.add_error(None, f"This form could not confirm the procedure. {REVIEW_PROCEDURE}")
+    elif not form.has_error(NON_FIELD_ERRORS, PROCEDURE_CHANGED_CODE):
+        form.add_error(None, f"{PROCEDURE_CHANGED} {REVIEW_PROCEDURE}")
 
 
 def _crumbs(facts, current):
@@ -249,12 +329,12 @@ def _crumbs(facts, current):
     ]
 
 
-def _render_form(request, template, facts, part, title, context):
+def _render_form(request, template, facts, part, title, context, *, blocked=""):
     if "formset" in context:
         # Each row named by the number its block will take (A1, A2 ...).
         for index, row in enumerate(context["formset"].forms):
             row.code = f"{part.designator}{context['first'] + index}"
-    access.note(request, AccessKind.RECORD, target=Case(pk=facts.pk))
+    access.note(request, AccessKind.RECORD, target=Case(pk=facts.pk), patient_id=facts.patient_pk)
     return render(
         request,
         template,
@@ -264,6 +344,7 @@ def _render_form(request, template, facts, part, title, context):
             "part": part,
             "crumbs": _crumbs(facts, title),
             "cancel_url": _case_url(facts.pk),
+            "blocked": blocked,
             **context,
         },
     )
@@ -273,12 +354,17 @@ def _render_form(request, template, facts, part, title, context):
 @login_required
 @refuses_closed
 def gross(request, pk, part_pk):
-    facts, part, grossing, _first = _part_context(request, pk, part_pk)
-    if grossing is not None and request.method == "GET":
+    facts, part, grossing, blocked, procedure_id, choices, first = _gross_editor(
+        request, pk, part_pk, include_snippets=request.method == "GET", new_gross_work=True
+    )
+    if not blocked and grossing is not None and request.method == "GET":
         messages.info(request, f"Part {part.designator} is grossed already.")
         return redirect(_case_url(pk))
     if request.method == "POST":
-        if "add_block" in request.POST:
+        if blocked:
+            form = quiet(GrossingForm(request.POST))
+            formset = quiet_formset(blocks_formset(request.POST))
+        elif "add_block" in request.POST:
             data = with_added_row(request.POST)
             form = quiet(GrossingForm(data))
             formset = quiet_formset(blocks_formset(data))
@@ -293,6 +379,8 @@ def gross(request, pk, part_pk):
                         actor=request.user,
                         case_id=pk,
                         part_id=part_pk,
+                        expected_procedure_id=form.cleaned_data["expected_procedure_id"],
+                        first_number=form.cleaned_data["first_number"] or 1,
                         blocks=formset.notes(),
                         **form.details(),
                     )
@@ -307,15 +395,30 @@ def gross(request, pk, part_pk):
                     )
                     return redirect(_case_url(pk))
     else:
-        form = GrossingForm()
+        form = GrossingForm(initial={"expected_procedure_id": procedure_id, "first_number": first})
         formset = blocks_formset(rows=1)
+    if request.method == "POST":
+        facts, part, grossing, blocked, procedure_id, choices, first = _gross_editor(
+            request, pk, part_pk, include_snippets=True, new_gross_work=True
+        )
+        if not blocked:
+            _refresh_procedure(form, procedure_id)
+            _refresh_first_number(form, first)
     return _render_form(
         request,
         "histology/gross_form.html",
         facts,
         part,
         f"Gross part {part.designator}",
-        {"form": form, "formset": formset, "first": 1, "submit_label": "Save grossing"},
+        {
+            "form": form,
+            "formset": formset,
+            "first": first,
+            "submit_label": "Save grossing",
+            "gross_snippets": choices,
+            "snippets_editable": not blocked,
+        },
+        blocked=blocked,
     )
 
 
@@ -323,17 +426,21 @@ def gross(request, pk, part_pk):
 @login_required
 @refuses_closed
 def blocks(request, pk, part_pk):
-    facts, part, grossing, first = _part_context(request, pk, part_pk)
-    if grossing is None:
+    facts, part, grossing, first, status = _part_context(request, pk, part_pk)
+    blocked = _material_block(status, new_gross_work=True)
+    if not blocked and grossing is None:
         raise Http404("This part is not grossed yet.")
-    if grossing.submission == Submission.NONE and request.method == "GET":
+    if not blocked and grossing.submission == Submission.NONE and request.method == "GET":
         messages.info(
             request,
             f"Part {part.designator} was recorded as not submitted. Correct its gross description "
             "before adding blocks.",
         )
         return redirect(_case_url(pk))
-    if request.method == "GET":
+    if blocked and request.method == "POST":
+        form = quiet(AddBlocksForm(request.POST))
+        formset = quiet_formset(blocks_formset(request.POST))
+    elif request.method == "GET":
         form = AddBlocksForm(initial={"first_number": first})
         formset = blocks_formset(rows=1)
     else:
@@ -378,6 +485,7 @@ def blocks(request, pk, part_pk):
             _formset_errors(form, formset)
         if refused is not None:
             _errors(form, refused)
+            blocked = _refused_material(request, refused, pk, part_pk, new_gross_work=True)
         elif moved:
             form.add_error(
                 None,
@@ -391,6 +499,7 @@ def blocks(request, pk, part_pk):
         part,
         f"Add blocks to part {part.designator}",
         {"form": form, "formset": formset, "first": first, "submit_label": "Add blocks"},
+        blocked=blocked,
     )
 
 
@@ -398,17 +507,22 @@ def blocks(request, pk, part_pk):
 @login_required
 @refuses_closed
 def correct(request, pk, part_pk):
-    facts, part, grossing, _first = _part_context(request, pk, part_pk)
-    if grossing is None:
+    facts, part, grossing, blocked, procedure_id, choices, _first = _gross_editor(
+        request, pk, part_pk, include_snippets=request.method == "GET"
+    )
+    if grossing is None and not blocked:
         raise Http404("This part is not grossed yet.")
     if request.method == "POST":
         form = CorrectionForm(request.POST)
-        if form.is_valid():
+        if blocked:
+            quiet(form)
+        elif form.is_valid():
             try:
                 correct_grossing(
                     actor=request.user,
                     case_id=pk,
                     part_id=part_pk,
+                    expected_procedure_id=form.cleaned_data["expected_procedure_id"],
                     expected_revision=form.cleaned_data["expected_revision"],
                     reason=form.cleaned_data["reason"],
                     **form.details(),
@@ -418,6 +532,8 @@ def correct(request, pk, part_pk):
             else:
                 messages.success(request, f"Gross description of part {part.designator} corrected.")
                 return redirect(_case_url(pk))
+    elif grossing is None:
+        form = CorrectionForm()
     else:
         form = CorrectionForm(
             initial={
@@ -426,16 +542,30 @@ def correct(request, pk, part_pk):
                 "tissue_kept": "yes" if grossing.tissue_kept else "no",
                 "inking": grossing.inking,
                 "decalcification": grossing.decalcification,
+                "expected_procedure_id": procedure_id,
                 "expected_revision": grossing.revision,
             }
         )
+    if request.method == "POST":
+        facts, part, grossing, blocked, procedure_id, choices, _first = _gross_editor(
+            request, pk, part_pk, include_snippets=True
+        )
+        if not blocked:
+            _refresh_procedure(form, procedure_id)
     return _render_form(
         request,
         "histology/correct_form.html",
         facts,
         part,
         f"Correct the gross description of part {part.designator}",
-        {"form": form, "grossing": grossing, "submit_label": "Save correction"},
+        {
+            "form": form,
+            "grossing": grossing,
+            "submit_label": "Save correction",
+            "gross_snippets": choices,
+            "snippets_editable": not blocked,
+        },
+        blocked=blocked,
     )
 
 
@@ -444,17 +574,21 @@ def correct(request, pk, part_pk):
 @login_required
 @refuses_closed
 def photographs(request, pk, part_pk):
-    facts, part, grossing, _first = _part_context(request, pk, part_pk)
-    if grossing is None:
+    facts, part, grossing, _first, status = _part_context(request, pk, part_pk)
+    blocked = _material_block(status)
+    if grossing is None and not blocked:
         raise Http404("This part is not grossed yet.")
     form = PhotographsForm(request.POST or None, request.FILES or None)
-    if request.method == "POST" and form.is_valid():
+    if blocked and request.method == "POST":
+        quiet(form)
+    elif request.method == "POST" and form.is_valid():
         try:
             added = add_photographs(
                 actor=request.user, case_id=pk, part_id=part_pk, files=form.cleaned_data["files"]
             )
         except ValidationError as exc:
             _errors(form, exc)
+            blocked = _refused_material(request, exc, pk, part_pk)
         else:
             count = len(added)
             messages.success(
@@ -469,6 +603,7 @@ def photographs(request, pk, part_pk):
         part,
         f"Add gross photographs to part {part.designator}",
         {"form": form, "submit_label": "Add photographs"},
+        blocked=blocked,
     )
 
 
@@ -485,12 +620,22 @@ def withdraw(request, pk, block_pk):
         block = next((row for row in case_blocks(reader, pk) if row.pk == block_pk), None)
         if block is None:
             raise Http404("No such block in this case.")
-    if block.withdrawn and request.method == "GET":
+    out = block.out
+    blocked = (
+        "This block is from a rejected part. It takes no further work."
+        if block.part_rejected
+        else RETURN_FIRST
+        if out
+        else ""
+    )
+    if not blocked and block.withdrawn and request.method == "GET":
         messages.info(request, f"Block {block.code} is withdrawn already.")
         return redirect(_case_url(pk))
     if request.method == "POST":
         form = WithdrawForm(request.POST)
-        if form.is_valid():
+        if blocked:
+            quiet(form)
+        elif form.is_valid():
             try:
                 withdraw_block(
                     actor=request.user,
@@ -501,12 +646,18 @@ def withdraw(request, pk, block_pk):
                 )
             except ValidationError as exc:
                 _errors(form, exc)
+                if getattr(exc, "code", None) == "out":
+                    out = True
+                    blocked = RETURN_FIRST
+                else:
+                    blocked = _refused_material(request, exc, pk, block.part_pk)
             else:
                 messages.success(request, f"Block {block.code} withdrawn.")
                 return redirect(_case_url(pk))
     else:
         form = WithdrawForm(initial={"expected_revision": block.revision})
     title = f"Withdraw block {block.code}"
+    access.note(request, AccessKind.RECORD, target=Case(pk=pk), patient_id=facts.patient_pk)
     return render(
         request,
         "histology/withdraw_form.html",
@@ -518,5 +669,7 @@ def withdraw(request, pk, block_pk):
             "crumbs": _crumbs(facts, title),
             "cancel_url": _case_url(pk),
             "submit_label": "Withdraw block",
+            "out": out,
+            "blocked": blocked,
         },
     )

@@ -19,9 +19,19 @@ SEED_APPS = (
     "patients",
     "cases",
     "histology",
+    "cytology",
+    "custody",
+    "referrals",
+    "processing",
+    "labels",
     "signout",
     "codes",  # codes a part site of a case the signout seed takes (codes.seed)
     "emergency",
+    "access_review",
+    "requisitions",
+    "reports",
+    "snippets",
+    "further_work",
 )
 PHASES = ("seed_setup", "seed_records")
 

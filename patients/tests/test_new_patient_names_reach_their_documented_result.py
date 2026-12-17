@@ -174,3 +174,34 @@ def test_form_errors_are_messages_only():
     assert (added.message, added.code, added.params) == ("Example rule", "rule", None)
     error = messages_only({"value": ValidationError("Kept", params={"value": typed})})
     assert error.error_dict["value"][0].params is None
+
+
+@pytest.mark.parametrize("who", ["billing", "portal", "keeper_without_grant", "keeper"])
+def test_possible_duplicates_gives_a_holder_numbers_only_and_refuses_others(
+    request, who, sample, keeper, female, mrn
+):
+    """The possible duplicates list exists for holders of the capability
+    only (rule 5), and hands out PatientFacts and the scheme's name, never a name, date of birth
+    or identifier value."""
+    from patients.models import PatientIdentifier
+
+    twin = record_patient(keeper, female, [])
+    PatientIdentifier.objects.create(
+        patient_id=twin.pk, scheme=mrn, issuer="Example source", value=IDENTIFIER
+    )
+    actor = request.getfixturevalue(who)
+    if who != "keeper":
+        with pytest.raises(PermissionDenied) as refusal:
+            selectors.possible_duplicates(actor)
+        safe(refusal.value, "refusal")
+        return
+    groups = selectors.possible_duplicates(actor)
+    assert groups and {field.name for field in fields(groups[0])} == {
+        "basis",
+        "scheme",
+        "patients",
+    }
+    pair = next(group for group in groups if group.basis == "identifier")
+    assert {row.pk for row in pair.patients} == {sample.pk, twin.pk}
+    assert pair.scheme == mrn.name
+    safe(groups, "possible duplicates")

@@ -1,0 +1,66 @@
+{
+  "id": "access-review-finding",
+  "routes": ["access_review:finding"],
+  "title": "Signed access review",
+  "purpose": "Check the signature, findings and entries preserved in one access review.",
+  "summary": "Staff with Can review access records can read what the reviewer signed. The review preserves the entries as they appeared at the time.",
+  "tasks": [
+    {
+      "title": "Check the scope of a review",
+      "steps": [
+        "Check the [[Reviewer]] and [[Signed]] time.",
+        "Read [[Selection]] and [[Shown]] to see which page the reviewer saw and when.",
+        "Compare the [[Findings]] with the [[Signed entries]]."
+      ]
+    },
+    {
+      "title": "Trace an entry",
+      "steps": [
+        "Open [[References]] for the account number, entry key and request ID.",
+        "For an emergency use, expand the use number to see its status when reviewed."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A review covers only the signed page. It stays the same when someone changes a record or reviews an emergency use later.",
+    "The signature means the person reviewed these entries. An administrator makes a separate decision on each emergency use.",
+    "If verification fails, the page withholds the findings and entries. Contact your administrator."
+  ],
+  "sections": [
+    {
+      "title": "Signed findings",
+      "items": [
+        {"label": "Reviewed", "description": "The signature matches the stored review. Only staff with Can review access records can open it. Each opening leaves an access record. Return to Signed findings to find another review. Reopen the review if Back returns you to a page with hidden entries."},
+        {"label": "Could not verify", "description": "The signature or its link to the review could not be confirmed. The text and entries are withheld. Give the review number to your administrator."},
+        {"label": "Reviewer, Roles at signing and Signed", "description": "The person's name, username and roles at signing, with the date and time of the signature."},
+        {"label": "Selection and Shown", "description": "When the list opened, the filters, laboratory time zone, order, page and page size, and when the reviewer saw that page. Later entries are outside this review."},
+        {"label": "Findings", "description": "The reviewer's permanent text. No one can edit it. A new review is signed separately on Activity."}
+      ]
+    },
+    {
+      "title": "Signed entries",
+      "items": [
+        {"label": "When and Activity", "description": "The recorded time with its offset from UTC, and the read, change or emergency use. Expand a use number to see the end or time limit, read count and administrator review status as they appeared then."},
+        {"label": "Person", "description": "The account and the capacity in which it acted. The account number remains under References even when a username was unavailable."},
+        {"label": "Record and Patient", "description": "The type and key, case number and patient number when known. From case history and From identifier history mark inferred links. Unknown means the link was uncertain. A dash means no patient link was available. A move shows both patient numbers. A previous-case link shows both case numbers and keeps any different patient numbers recorded at the time. Already held on marks an identifier retired because the other record already had it."},
+        {"label": "References", "description": "Expand for the entry key within its kind of activity, the account number and the request ID when recorded. Entries made in the same request share that ID."}
+      ]
+    }
+  ],
+  "sources": [
+    "access_review/urls.py",
+    "static/js/forget-on-leave.js",
+    "e2e/test_access_review.py",
+    "access_review/views.py",
+    "access_review/selectors.py",
+    "access_review/models.py",
+    "access_review/services.py",
+    "access_review/templates/access_review/finding.html",
+    "access_review/templates/access_review/_entries.html",
+    "access_review/templates/access_review/_patient.html",
+    "access_review/templates/access_review/_time.html",
+    "core/signoffs.py",
+    "access_review/tests/test_merges.py",
+    "access_review/tests/test_signing.py"
+  ]
+}

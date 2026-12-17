@@ -1,0 +1,67 @@
+{
+  "id": "further-work-end",
+  "routes": [
+    "further_work:end"
+  ],
+  "title": "End stain run",
+  "purpose": "Close the run for this output after recording the applicable control fields.",
+  "summary": "Close the run for this output after recording the applicable control fields.",
+  "tasks": [
+    {
+      "title": "End stain run",
+      "steps": [
+        "Review [[Open run]], enter the displayed control fields and select [[End stain run]]."
+      ]
+    },
+    {
+      "title": "Return to the order",
+      "steps": [
+        "Select [[Cancel]] to leave this form without saving."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Histotechnologists and supervisors can use this action when the order is eligible.",
+    "The form shows the order and its source, plus the reviewed output and stain revision when they apply.",
+    "If the order changes while the form is open, follow [[Review the order]] and check its current state."
+  ],
+  "sections": [
+    {
+      "title": "Review and record",
+      "items": [
+        {
+          "label": "Control slide reference",
+          "description": "Shown when the frozen revision requires a control. It may be blank when every applicable reaction is Missing. Leave out patient details."
+        },
+        {
+          "label": "Reaction, Positive reaction and Negative reaction",
+          "description": "Choose Acceptable, Unacceptable or Missing for each displayed field. Some runs have one field and others require two, based on the revision and fluorescence declaration."
+        },
+        {
+          "label": "End stain run",
+          "description": "The run needs an exact identifier match before it can end. When a control is required, unacceptable or missing evidence leaves this output waiting for a repeat."
+        },
+        {
+          "label": "Order and Source",
+          "description": "The order's full number and the full identifier of the selected block or slide."
+        },
+        {
+          "label": "The server clock is behind the recorded work. Try again later.",
+          "description": "The action was not saved. Review the order and its current history before you try again later."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the order without recording the action."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "further_work/urls.py",
+    "further_work/views.py",
+    "further_work/actions.py",
+    "further_work/forms.py",
+    "further_work/services.py",
+    "further_work/templates/further_work/action.html"
+  ]
+}

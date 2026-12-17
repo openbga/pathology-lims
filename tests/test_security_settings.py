@@ -381,6 +381,8 @@ def test_the_records_facts_state_what_the_release_keeps(db):
     stated = fact("access-records")
     assert stated.value == "Recorded for each sensitive read"
     assert "never with what was shown" in stated.note
+    assert "Can review access records" in stated.note
+    assert "Can view patient information" in stated.note
     assert fact("kept-out").value == "Email, logs and audit details"
 
 
@@ -490,7 +492,10 @@ def test_patient_fields_count_the_marked_fields(db):
     # A signed report version's content and its PDF hold the patient's identity (reports.apps).
     assert patient_information.fields_of("reports.reportversion") == {"content"}
     assert patient_information.fields_of("reports.reportfile") == {"pdf"}
-    marked = 2 * len(PATIENT_FIELDS) + 10
+    # A proposed correction can contain new identifying values before it is signed.
+    assert patient_information.fields_of("reports.amendmentrevision") == {"amendment_values"}
+    assert patient_information.fields_of("referrals.source") == {"report_number"}
+    marked = 2 * len(PATIENT_FIELDS) + 12
     assert len(pairs) == len(patient_information.marked_pairs()) == marked
     assert fact("patient-fields").value == f"{marked} fields"
     # A field of the same name on another record kind is another field.

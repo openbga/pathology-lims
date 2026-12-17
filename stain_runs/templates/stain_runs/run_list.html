@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load ui navigation %}
+{% block page_actions %}<a class="btn btn-primary" href="{% url 'stain_runs:start' %}">New stain run</a>{% endblock %}
+{% block content %}
+  {% section_tabs "stain-runs" %}
+  {% panel title="Stain runs" table=True hidden_title=True %}
+    {% grid_toolbar label="Filter stain runs" grid="stain_runs.runs" invalid=filter_form.errors chips=active_filters sort=sort %}
+    {% list_results items=page_obj noun="runs" filtered=active_filters invalid=filter_form.errors clear_url=request.path empty_title="No stain runs yet" empty_body="Start a run to set its expected slides." %}
+      <div class="vr-table-wrap">
+        <table class="table table-hover vr-table" data-vr-grid="stain_runs.runs" data-vr-grid-version="1" aria-label="Stain runs">
+          <thead><tr>
+            {% sort_header label="Run" asc="run" desc="-run" col="run" locked=True %}
+            {% sort_header label="Stainer" asc="stainer" desc="-stainer" col="stainer" %}
+            {% sort_header label="Stain" asc="stain" desc="-stain" col="stain" %}
+            <th scope="col" data-vr-col="status" data-vr-col-label="Status" data-vr-col-locked>Status</th>
+            {% sort_header label="Started" asc="started" desc="-started" col="started" %}
+            <th scope="col" data-vr-col="operator" data-vr-col-label="Started by" data-vr-col-priority="low">Started by</th>
+            {% sort_header label="Expected" asc="expected" desc="-expected" col="expected" %}
+            {% sort_header label="Counted" asc="counted" desc="-counted" col="counted" %}
+            {% sort_header label="Unscanned" asc="unscanned" desc="-unscanned" col="unscanned" %}
+          </tr></thead>
+          <tbody>{% for row in page_obj %}
+            <tr>
+              <th scope="row"><a class="vr-row-link" href="{% url 'stain_runs:workspace' row.pk %}">Run {{ row.pk }}</a>{% if row.is_demonstration %}<div class="vr-muted">Demonstration record</div>{% endif %}</th>
+              <td class="vr-break-anywhere">{{ row.stainer }}</td>
+              <td class="vr-break-anywhere"><div><div>{{ row.stain_code }} · {{ row.stain_name }}</div><div class="vr-muted">Revision {{ row.revision }}</div></div></td>
+              <td>{% status label=row.status.label tone=row.status.tone plain=True %}</td>
+              <td><time datetime="{{ row.started_at|date:'c' }}">{{ row.started_at|date:"Y-m-d H:i T" }}</time></td>
+              <td class="vr-break-anywhere">{{ row.operator }}</td>
+              <td>{{ row.expected }}</td>
+              <td>{{ row.counted }}</td>
+              <td>{{ row.missing }}</td>
+            </tr>
+          {% endfor %}</tbody>
+        </table>
+      </div>
+    {% endlist_results %}
+  {% endpanel %}
+{% endblock %}

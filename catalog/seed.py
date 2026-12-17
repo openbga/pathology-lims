@@ -21,11 +21,16 @@ covers its case type and priority.
 from django.core.exceptions import PermissionDenied, ValidationError
 
 from accounts.models import User
+from core import demo
+from core.models import Lab
 
 from .models import (
+    MARKER_KINDS,
     CaseKind,
     CaseType,
     Fixative,
+    MarkerChoice,
+    MarkerPanel,
     Priority,
     Procedure,
     Stain,
@@ -33,10 +38,13 @@ from .models import (
     TurnaroundTarget,
     WorkingCalendar,
 )
+from .selectors import current_revision
 from .services import (
     MARKS,
     create_case_type,
     create_fixative,
+    create_marker_choice,
+    create_marker_panel,
     create_priority,
     create_procedure,
     create_stain,
@@ -276,4 +284,41 @@ def _seed_turnaround(ctx, actor):
 
 
 def seed_records(ctx):
-    """The reference lists are configuration; nothing to add here."""
+    """Add the examples only alongside this sealed run's new directory and marker stains."""
+    if not ctx.created.get("clients") or not demo.is_sealed(Lab.objects.get()):
+        return
+    added = ctx.created.get("catalog", {})
+    markers = {}
+    for (model, _), record in added.items():
+        if model is Stain and record.kind in MARKER_KINDS:
+            markers.setdefault(record.kind, record)
+    if not all(kind in markers for kind in MARKER_KINDS):
+        return
+
+    actor = User.objects.get(username=SEED_ACTOR)
+    left_out = 0
+    for position, letter in enumerate(("A", "B"), start=1):
+        code = f"DEMO-{letter}"
+        try:
+            added[MarkerChoice, code] = create_marker_choice(
+                actor=actor,
+                code=code,
+                name=f"Demonstration result {letter}",
+                position=position,
+                reason=REASON,
+            )
+        except ValidationError, PermissionDenied:
+            left_out += 1
+
+    try:
+        added[MarkerPanel, "DEMO-PAIR"] = create_marker_panel(
+            actor=actor,
+            code="DEMO-PAIR",
+            name="Demonstration marker pair",
+            member_revision_ids=[current_revision(markers[kind]).pk for kind in MARKER_KINDS],
+            reason=REASON,
+        )
+    except ValidationError, PermissionDenied:
+        left_out += 1
+    if left_out:
+        _say(ctx, f"Reference lists: left out {left_out} marker examples the setup refused.")

@@ -1,0 +1,18 @@
+{% extends "referrals/dispatch_base.html" %}
+{% load ui %}
+{% block content %}
+  {% panel title="Review send-out" %}
+    <dl class="vr-facts">
+      {% include "referrals/dispatch_destination.html" with laboratory=laboratory only %}
+      {% fact label="Test as written" value=selection.test wide=True class="vr-verbatim" %}
+      {% fact label="Date sent" %}<time datetime="{{ selection.sent_on|date:'Y-m-d' }}">{{ selection.sent_on|date:"Y-m-d" }}</time>{% endfact %}
+      {% fact label="Carrier" value=selection.carrier class="vr-verbatim" %}
+      {% fact label="Tracking number" value=selection.tracking_number class="vr-verbatim" %}
+    </dl>
+  {% endpanel %}
+  {% include "referrals/dispatch_material_choices.html" with title="Material to send" items=items only %}
+  {% form_page form=form cancel_url=cancel_url submit_label="Record send-out" no_required_note=True %}
+    {{ form.review }}
+    {% fill actions %}<button class="btn btn-outline-secondary" type="submit" name="action" value="edit">Edit details</button>{% endfill %}
+  {% endform_page %}
+{% endblock %}

@@ -448,6 +448,17 @@ def repository_lists():
     return uv_lock, pyproject, vendor
 
 
+def test_camera_reader_and_its_bundled_dependency_are_required_in_both_listings():
+    _, _, vendor = repository_lists()
+    # Use the repository lock for the two shipped packages. The small test listings omit both.
+    expected = {
+        "npm @zxing/library 0.23.0: not in the SBOM",
+        "npm ts-custom-error 3.3.1: not in the SBOM",
+    }
+    assert expected <= set(coverage.check_locked(LOCKED, UV_LOCK, vendor, WORKFLOWS)[0])
+    assert expected <= set(coverage.check_image(IMAGE, CONTENTS, PYPROJECT, vendor)[0])
+
+
 def test_the_command_exits_0_for_a_listing_of_the_repository_locks(tmp_path, capsys):
     uv_lock, _, vendor = repository_lists()
     purls = [

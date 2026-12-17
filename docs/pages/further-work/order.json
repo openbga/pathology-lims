@@ -1,0 +1,57 @@
+{
+  "id": "further-work-order",
+  "routes": ["further_work:order"],
+  "title": "Order further work",
+  "purpose": "Request one further-work output from a block or slide on a surgical case.",
+  "summary": "Request one new output from a block or slide, or choose a marker panel to order several together. After sign-out, choose the report version the work is for.",
+  "tasks": [
+    {"title": "Request an output", "steps": [
+      "On a signed case, choose the [[Report version]].",
+      "Choose the [[Source]] and [[Kind of work]]. Choose a [[Stain revision]] if the output is stained.",
+      "Enter the [[Reason]] and select [[Order further work]]."
+    ]},
+    {"title": "Review a marker panel", "steps": [
+      "Under [[Marker panels]], select the panel by name, code and revision.",
+      "Review the markers on [[Order marker panel]]."
+    ]},
+    {"title": "Replace a cancelled order", "steps": [
+      "Choose the earlier order in [[Replaces order]].",
+      "Review the new request and select [[Order further work]]."
+    ]}
+  ],
+  "good_to_know": [
+    "Before sign-out, only the case's assigned pathologist can order work. After sign-out, a pathologist needs Can sign out cases.",
+    "A direct slide is available for special stains, immunohistochemistry and in situ hybridization.",
+    "An order blocks the original sign-out while it is open. An order placed after sign-out leaves the original report as issued.",
+    "If the case is signed out or the reviewed choices change while you fill in the form, use [[Reload order form]] and review the current choices."
+  ],
+  "sections": [
+    {
+      "title": "Send-out availability",
+      "items": [
+        {
+          "label": "Out on a send-out",
+          "description": "Source choices leave out blocks and slides that are themselves out on a send-out. Record the return before ordering from that source. If a slide’s source block is out, some later work can wait for the block’s return."
+        }
+      ]
+    },
+    {"title": "Fields", "items": [
+      {"label": "Source", "description": "Required. Select an active block or slide on this case by its full identifier. The original source stays on the order. A slide cut from a block uses that block for the new output."},
+      {"label": "Kind of work", "description": "Required. Level, Deeper section and Recut need a block or a slide cut from a block, and a routine stain. Unstained slide also needs a block or a slide cut from a block. Special stain, Immunohistochemistry and In situ hybridization use the corresponding catalog kind."},
+      {"label": "Stain revision", "description": "Select the laboratory's active stain for the requested kind. Choose No stain for Unstained slide. The saved revision stays with the order, including on a repeat or after retirement."},
+      {"label": "Report version", "description": "Required on a signed case. Select an unreplaced version. Opening this form from an eligible report version can select it for you. Review the selection before placing the order. If you leave this field blank, the form asks you to choose a version and keeps your entries."},
+      {"label": "Replaces order", "description": "Optional when a cancelled order in the same case and sign-out mode is available for replacement. It links the new order to the earlier request and its history."},
+      {"label": "Reason", "description": "Required, up to 1000 characters. It stays in the record and audit history as entered. Leave out patient names, identifiers and clinical details."}
+    ]},
+    {"title": "Actions and availability", "items": [
+      {"label": "Marker panels", "description": "Each link opens the review for the named panel revision. The list includes active panels whose members are still available at their reviewed revisions. If no panel is available, you can still request an individual output."},
+      {"label": "Order further work", "description": "Records the requester, source, choices and reason, then opens the order. Before sign-out it requires a Ready for review or Further work case and the current assignment. After sign-out it requires an unreplaced version and current signing authority."},
+      {"label": "Cancel", "description": "Returns to case review without placing an order."},
+      {"label": "No available source", "description": "There is no active source on the case to choose. Return to case review to see the case and its material."},
+      {"label": "No available report version", "description": "Ordering after sign-out requires an unreplaced report version. Return to case review to see the case and its reports."},
+      {"label": "Reload order form", "description": "Starts from the current case and choices when the reviewed state has changed. If the case was signed out since you opened the form, place the order from the new form with a report version selected."},
+      {"label": "The server clock is behind the recorded work. Try again later.", "description": "The order was not saved. Review the current case and choices before you try again later."}
+    ]}
+  ],
+  "sources": ["further_work/urls.py", "further_work/views.py", "further_work/forms.py", "further_work/selectors.py", "further_work/services.py", "further_work/templates/further_work/order.html"]
+}

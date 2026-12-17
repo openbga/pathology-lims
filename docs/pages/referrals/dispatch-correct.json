@@ -1,0 +1,71 @@
+{
+  "id": "referrals-dispatch-correct",
+  "routes": [
+    "referrals:dispatch-correct"
+  ],
+  "title": "Correct send-out details",
+  "purpose": "Record a reasoned correction to the test wording, date sent or transport details.",
+  "summary": "Record a reasoned correction to the test wording, date sent or transport details.",
+  "tasks": [
+    {
+      "title": "Correct a dispatch detail",
+      "steps": [
+        "Review the case, send-out number and current entries.",
+        "Change at least one detail, give a [[Reason]] and select [[Save correction]]."
+      ]
+    },
+    {
+      "title": "Check earlier details",
+      "steps": [
+        "Return to the send-out and open [[Dispatch history]].",
+        "Compare the recorded details, time and reason with the original entry."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Corrections keep each earlier version and its attribution.",
+    "The original roster and destination stay fixed. Review [[Void mistaken send-out]] for a dispatch that was recorded in error.",
+    "If details changed while the form was open, reload the form, compare and enter your correction again.",
+    "Leave patient names and identifiers out of the text and reason."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Test as written",
+          "description": "Exact wording for the requested test."
+        },
+        {
+          "label": "Date sent",
+          "description": "A date from case receipt through today, in the laboratory time zone."
+        },
+        {
+          "label": "Carrier and Tracking number",
+          "description": "The carrier name and exact tracking text, including leading zeroes."
+        },
+        {
+          "label": "Reason",
+          "description": "Explains the correction and stays in Dispatch history."
+        },
+        {
+          "label": "Save correction",
+          "description": "Appends a revision to an open request. Change at least one detail before saving."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the send-out without changing it."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "referrals/urls.py",
+    "referrals/dispatch_views.py",
+    "referrals/dispatch_selectors.py",
+    "referrals/tests/test_dispatch_pages.py",
+    "referrals/dispatch_forms.py",
+    "referrals/dispatch.py",
+    "referrals/templates/referrals/dispatch_change.html"
+  ]
+}

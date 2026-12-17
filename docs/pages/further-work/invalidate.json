@@ -1,0 +1,73 @@
+{
+  "id": "further-work-invalidate",
+  "routes": [
+    "further_work:invalidate"
+  ],
+  "title": "Withdraw completion",
+  "purpose": "Withdraw an unreported completion and make the signed-case order available for a fresh output.",
+  "summary": "Withdraw an unreported completion and make the signed-case order available for a fresh output.",
+  "tasks": [
+    {
+      "title": "Withdraw completion",
+      "steps": [
+        "Review [[Output]], enter the [[Reason]] and select [[Withdraw completion]]."
+      ]
+    },
+    {
+      "title": "Return to the order",
+      "steps": [
+        "Select [[Cancel]] to leave this form without saving."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only the responsible pathologist sees this action when the order is eligible.",
+    "The form shows the order and its source, plus the reviewed output and stain revision when they apply.",
+    "If the order changes while the form is open, follow [[Review the order]] and check its current state."
+  ],
+  "sections": [
+    {
+      "title": "Send-out availability",
+      "items": [
+        {
+          "label": "Out on a send-out",
+          "description": "A completion cannot be withdrawn to reopen work while its source is out. Record the source’s return, then review the order again. The completed history stays available."
+        }
+      ]
+    },
+    {
+      "title": "Review and record",
+      "items": [
+        {
+          "label": "Reason",
+          "description": "Required, up to 1000 characters. It stays with the action and audit. Leave out patient names, identifiers and clinical details."
+        },
+        {
+          "label": "Withdraw completion",
+          "description": "A pathologist with Can sign out cases can act while the completion is unreported. Its earlier steps stay in the order's history."
+        },
+        {
+          "label": "Order and Source",
+          "description": "The order's full number and the full identifier of the selected block or slide."
+        },
+        {
+          "label": "The server clock is behind the recorded work. Try again later.",
+          "description": "The action was not saved. Review the order and its current history before you try again later."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the order without recording the action."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "further_work/selectors.py",
+    "further_work/urls.py",
+    "further_work/views.py",
+    "further_work/actions.py",
+    "further_work/forms.py",
+    "further_work/services.py",
+    "further_work/templates/further_work/action.html"
+  ]
+}

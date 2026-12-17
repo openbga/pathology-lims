@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}<li>{{ case_number }}</li><li>{% if signed %}After sign-out{% else %}Before sign-out{% endif %}</li>{% if is_demonstration %}<li>Demonstration record</li>{% endif %}{% endpage_meta %}{% endblock %}
+{% block content %}
+{% if stale %}
+  {% notice tone="warning" label="Review the case again" blocking=True %}{{ stale }} <a href="{{ refresh_url }}">Reload order form</a>.{% endnotice %}
+{% elif not has_sources %}
+  {% notice tone="warning" label="No available source" blocking=True %}This case has no available block or slide to order from. <a href="{{ cancel_url }}">Review the case</a>.{% endnotice %}
+{% elif signed and not has_targets %}
+  {% notice tone="warning" label="No available report version" blocking=True %}A signed-case order needs a current report version. <a href="{{ cancel_url }}">Review the case</a>.{% endnotice %}
+{% else %}
+  {% panel title="Marker panels" %}
+    {% if panels %}
+      <ul class="list-unstyled vr-link-list">
+        {% for panel in panels %}
+          <li><a class="vr-break-anywhere" href="{% url 'further_work:order-panel' case_id panel.pk %}">{{ panel.name }} ({{ panel.code }}), revision {{ panel.sequence }}</a></li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="vr-muted">No marker panels are available.</p>
+    {% endif %}
+  {% endpanel %}
+  {% form_page form=form cancel_url=cancel_url submit_label="Order further work" %}
+    <fieldset class="vr-form-section">
+      {{ form.token }}
+      {% if signed %}{% field field=form.target_id %}{% endif %}
+      {% field field=form.source %}
+      <p class="vr-muted">Record the return of any source that is out on a send-out before ordering from it. Direct slides are available for special stains, immunohistochemistry and in situ hybridization. The other kinds need a block or a slide cut from a block.</p>
+      {% field field=form.kind %}
+      {% field field=form.revision_id %}
+      {% if has_replacements %}{% field field=form.replaces_id %}{% endif %}
+      {% field field=form.reason %}
+    </fieldset>
+  {% endform_page %}
+{% endif %}
+{% endblock %}

@@ -1,8 +1,7 @@
 """Changes to the laboratory's reference lists: case types, procedures, fixatives, priorities,
-patient sex values, and the stain and procedure catalog with its revisions. Each change holds the
-acting account, checks its role on that reading, locks the record, rechecks its revision and
-records an attributed audit event in the same transaction. A code never changes once saved; a
-record is retired, never deleted (the database refuses both: migrations 0003 and 0005).
+deficiency reasons, amendment categories, patient sex values, stains, marker results and panels.
+Each change holds the acting account, checks its role, locks the record, rechecks its revision and
+records an attributed audit event in the same transaction. Codes are fixed. Records can be retired.
 
 Three lists mark one record: the default priority, the sex value that means unknown and the
 default stain for new blocks. Marking another record moves the mark there (the record that had it
@@ -13,8 +12,9 @@ Lock order inside this module: the acting account (accounts.acting.hold_actor), 
 priorities, sex values and stains, the list's advisory lock (LIST_LOCKS), then the list's rows the
 change writes, FOR UPDATE in ascending id: the record and, when the change moves the mark to it,
 the record that holds the mark (update_stain moving the default locks both stains this way). A
-stain's revision is written last, under the stain's row lock. A change here locks rows of one
-list only, and never a case, a part, a block or a slide.
+stain's revision is written last, under the stain's row lock. A panel edit holds the panel
+first, then all its proposed stains FOR SHARE in ascending id. No catalog change locks a case,
+part, block or slide.
 
 A caller in another app that names reference records (a case its case type and priority, a slide
 or an order its stains) takes no list lock: after its acting account, it holds the reference rows
@@ -33,28 +33,55 @@ from django.db import IntegrityError, connection, transaction
 from accounts.acting import hold_actor
 from core.audit import record_event, snapshot
 from core.preferences import WRITABLE_ISOLATION
+from jobs.locks import share_lock
+from reports.models import AmendmentCategory
+from requisitions.models import DeficiencyReason
 
-from .models import CaseType, Fixative, Priority, Procedure, SexValue, Stain
+from .models import (
+    MARKER_FIELDS,
+    CaseKind,
+    CaseType,
+    Fixative,
+    MarkerChoice,
+    MarkerChoiceRevision,
+    MarkerPanel,
+    MarkerPanelMember,
+    MarkerPanelRevision,
+    Priority,
+    Procedure,
+    SexValue,
+    Stain,
+    StainRevision,
+)
 from .permissions import require_catalog_keeper
-from .revisions import freeze
+from .revisions import checksum, content, freeze
+from .selectors import offered_marker_choices, offered_marker_stains
 from .usage import prefix_in_use
 
 FIELDS = {
+    AmendmentCategory: ("name", "is_active"),
+    DeficiencyReason: ("name", "is_active"),
     CaseType: ("name", "kind", "prefix", "is_active"),
     Procedure: ("name", "is_active"),
     Fixative: ("name", "is_active"),
     Priority: ("name", "position", "is_default", "is_active"),
     SexValue: ("name", "position", "means_unknown", "is_active"),
-    Stain: ("name", "kind", "needs_control", "note", "is_default", "is_active"),
+    Stain: ("name", "kind", "needs_control", "note", *MARKER_FIELDS, "is_default", "is_active"),
+    MarkerChoice: ("name", "position", "is_active"),
+    MarkerPanel: ("name", "is_active"),
 }
 # Text fields saved without the spaces around them.
 STRIPPED = {
+    AmendmentCategory: ("name",),
+    DeficiencyReason: ("name",),
     CaseType: ("name", "prefix"),
     Procedure: ("name",),
     Fixative: ("name",),
     Priority: ("name",),
     SexValue: ("name",),
-    Stain: ("name", "note"),
+    Stain: ("name", "note", *MARKER_FIELDS),
+    MarkerChoice: ("name",),
+    MarkerPanel: ("name",),
 }
 # The field that marks one record of the list, and what is said when it would be lost, when the
 # marked record would be retired, and when a retired record would be marked.
@@ -82,12 +109,16 @@ MARKS = {
 # catalog's own, as clients.services.DIRECTORY_LOCK is the organization directory's).
 LIST_LOCKS = {Priority: (19571, 1), SexValue: (19571, 2), Stain: (19571, 3)}
 NOUNS = {
+    AmendmentCategory: "amendment category",
+    DeficiencyReason: "deficiency reason",
     CaseType: "case type",
     Procedure: "procedure",
     Fixative: "fixative",
     Priority: "priority",
     SexValue: "sex value",
     Stain: "stain",
+    MarkerChoice: "marker result",
+    MarkerPanel: "marker panel",
 }
 CHANGED = {
     model: f"This {noun} changed. Reload and review the current record."
@@ -96,6 +127,10 @@ CHANGED = {
 NO_CHANGE = "Change at least one detail before saving."
 CODE_FIXED = "A code never changes once saved."
 PREFIX_FIXED = "This prefix is on cases already, so it never changes now."
+CYTOLOGY_FIXED = (
+    "Cases already use this type. Create a new case type to switch to or from "
+    "non-gynecologic cytology."
+)
 CHANGED_MEANWHILE = "Another change was saved meanwhile. Review the record and save again."
 
 
@@ -226,7 +261,43 @@ def _check_mark(obj, before):
         raise ValidationError({"is_active": retired} if before.get(field) else {field: inactive})
 
 
-def _create(model, actor, values, reason):
+def _record_change(actor, obj, reason, *, before=None, members=None):
+    after = snapshot(obj)
+    if members is not None:
+        after["members"] = members
+    event = record_event(
+        actor=actor,
+        action=f"{obj._meta.model_name}.{'updated' if before else 'created'}",
+        obj=obj,
+        before=before,
+        after=after,
+        reason=reason,
+    )
+    if isinstance(obj, (MarkerChoice, MarkerPanel)):
+        # Use the audit's database time so history and the immutable selection agree exactly.
+        fields = {
+            "sequence": obj.revision,
+            "code": obj.code,
+            "name": obj.name,
+            "is_active": obj.is_active,
+            "created_by": actor,
+            "created_at": event.occurred_at,
+            "reason": reason,
+            "audit_event": event,
+        }
+        if isinstance(obj, MarkerChoice):
+            MarkerChoiceRevision.objects.create(choice=obj, position=obj.position, **fields)
+        else:
+            revision = MarkerPanelRevision.objects.create(
+                panel=obj, member_count=len(members), **fields
+            )
+            MarkerPanelMember.objects.bulk_create(
+                MarkerPanelMember(panel_revision=revision, position=position, **member)
+                for position, member in enumerate(members, start=1)
+            )
+
+
+def _create(model, actor, values, reason, *, member_revision_ids=None, expected_retirements=None):
     reason = _optional_reason(reason)
     hold_list(model)
     obj = model(**values)
@@ -238,13 +309,10 @@ def _create(model, actor, values, reason):
     if model in MARKS and getattr(obj, MARKS[model][0]):
         _move_mark(actor, obj, reason)
     _save_unique(obj)
-    record_event(
-        actor=actor,
-        action=f"{model._meta.model_name}.created",
-        obj=obj,
-        after=snapshot(obj),
-        reason=reason,
-    )
+    members = None
+    if model is MarkerPanel:
+        members = _panel_roster(member_revision_ids, expected_retirements)
+    _record_change(actor, obj, reason, members=members)
     return obj
 
 
@@ -264,7 +332,7 @@ def _record_id(model, value):
         return value.pk
     if _whole(value) and value > 0:
         return value
-    raise ValidationError(f"Choose a {NOUNS[model]} from the list.")
+    raise ValidationError(f"Choose an entry from the {NOUNS[model]} list.")
 
 
 def _expected_revision(value):
@@ -285,7 +353,18 @@ def _lock_rows(model, pk, data):
     return {row.pk: row for row in rows}
 
 
-def _update(model, actor, pk, expected_revision, data, reason, check=None):
+def _update(
+    model,
+    actor,
+    pk,
+    expected_revision,
+    data,
+    reason,
+    check=None,
+    *,
+    member_revision_ids=None,
+    expected_retirements=None,
+):
     """Lock the record, recheck its revision, apply `data` to the model's FIELDS, refuse a code
     change and a save that changes nothing, then save and audit. `check(obj, before)` decides
     anything that depends on the record as locked."""
@@ -304,7 +383,18 @@ def _update(model, actor, pk, expected_revision, data, reason, check=None):
     _strip(obj)
     obj.full_clean(validate_constraints=False)
     obj.validate_constraints(exclude=_mark_fields(model))
-    if snapshot(obj) == before:
+    after = snapshot(obj)
+    members = None
+    if model is MarkerPanel:
+        before["members"] = _saved_members(obj.pk, obj.revision)
+        members = _panel_roster(
+            member_revision_ids,
+            expected_retirements,
+            previous=before["members"],
+            active=obj.is_active,
+        )
+        after["members"] = members
+    if after == before:
         raise ValidationError(NO_CHANGE)
     _check_mark(obj, before)
     if check is not None:
@@ -312,15 +402,10 @@ def _update(model, actor, pk, expected_revision, data, reason, check=None):
     if model in MARKS and getattr(obj, MARKS[model][0]) and not before[MARKS[model][0]]:
         _move_mark(actor, obj, reason)
     obj.revision += 1
+    if model is Stain and before["is_active"] and not obj.is_active:
+        obj.retirements += 1
     _save_unique(obj)
-    record_event(
-        actor=actor,
-        action=f"{model._meta.model_name}.updated",
-        obj=obj,
-        before=before,
-        after=snapshot(obj),
-        reason=reason,
-    )
+    _record_change(actor, obj, reason, before=before, members=members)
     return obj
 
 
@@ -337,7 +422,7 @@ def _position(value):
     return value
 
 
-TEXT = ("code", "name", "kind", "prefix", "note")
+TEXT = ("code", "name", "kind", "prefix", "note", *MARKER_FIELDS)
 
 
 def _typed(model, data):
@@ -369,16 +454,20 @@ def create_case_type(*, actor, code, name, kind, prefix, reason=""):
 
 @transaction.atomic
 def update_case_type(*, actor, case_type_id, expected_revision, reason, **data):
-    """Change a case type's name, kind, prefix or status. Its code never changes; its prefix
-    never changes once a case uses it (catalog.usage)."""
+    """A used type keeps its prefix and cannot switch to or from non-gynecologic cytology."""
     require_catalog_keeper(actor)  # who asks, before the reason and before anything is locked
     reason = _reason(reason)
     actor = _held_keeper(actor)
     data = _typed(CaseType, data)
 
     def check(case_type, before):
-        if case_type.prefix != before["prefix"] and prefix_in_use(case_type.pk):
-            raise ValidationError({"prefix": PREFIX_FIXED})
+        changes_prefix = case_type.prefix != before["prefix"]
+        nongyn = CaseKind.NONGYN_CYTOLOGY
+        changes_route = (case_type.kind == nongyn) != (before["kind"] == nongyn)
+        if (changes_prefix or changes_route) and prefix_in_use(case_type.pk):
+            if changes_prefix:
+                raise ValidationError({"prefix": PREFIX_FIXED})
+            raise ValidationError({"kind": CYTOLOGY_FIXED})
 
     return _update(CaseType, actor, case_type_id, expected_revision, data, reason, check)
 
@@ -471,7 +560,18 @@ def update_sex_value(*, actor, sex_value_id, expected_revision, reason, **data):
 
 @transaction.atomic
 def create_stain(
-    *, actor, code, name, kind, needs_control=False, note="", is_default=False, reason=""
+    *,
+    actor,
+    code,
+    name,
+    kind,
+    needs_control=False,
+    note="",
+    clone="",
+    supplier="",
+    protocol_note="",
+    is_default=False,
+    reason="",
 ):
     """Add a stain with its first revision. Marked as the default, it takes the mark from the
     stain that had it."""
@@ -484,6 +584,9 @@ def create_stain(
             "kind": kind,
             "needs_control": needs_control,
             "note": note,
+            "clone": clone,
+            "supplier": supplier,
+            "protocol_note": protocol_note,
             "is_default": is_default,
         },
     )
@@ -504,3 +607,227 @@ def update_stain(*, actor, stain_id, expected_revision, reason, **data):
     stain = _update(Stain, actor, stain_id, expected_revision, data, reason)
     freeze(stain, actor=actor, reason=reason)
     return stain
+
+
+@transaction.atomic
+def create_reason(*, actor, code, name, reason=""):
+    """Add client-visible wording for a requisition deficiency."""
+    actor = _held_keeper(actor)
+    values = _typed(DeficiencyReason, {"code": code, "name": name})
+    return _create(DeficiencyReason, actor, values, reason)
+
+
+@transaction.atomic
+def update_reason(*, actor, reason_id, expected_revision, reason, **data):
+    """Rename, retire or restore a deficiency reason. Existing records keep their wording."""
+    require_catalog_keeper(actor)
+    reason = _reason(reason)
+    actor = _held_keeper(actor)
+    data = _typed(DeficiencyReason, data)
+    return _update(DeficiencyReason, actor, reason_id, expected_revision, data, reason)
+
+
+@transaction.atomic
+def create_amendment_category(*, actor, code, name, reason=""):
+    """Add a client-visible category for amended reports."""
+    actor = _held_keeper(actor)
+    values = _typed(AmendmentCategory, {"code": code, "name": name})
+    return _create(AmendmentCategory, actor, values, reason)
+
+
+@transaction.atomic
+def update_amendment_category(*, actor, category_id, expected_revision, reason, **data):
+    """Rename, retire or restore a category. PostgreSQL freezes each saved revision."""
+    require_catalog_keeper(actor)
+    reason = _reason(reason)
+    actor = _held_keeper(actor)
+    data = _typed(AmendmentCategory, data)
+    return _update(AmendmentCategory, actor, category_id, expected_revision, data, reason)
+
+
+@transaction.atomic
+def create_marker_choice(*, actor, code, name, position=0, reason=""):
+    """Add the laboratory's own result wording."""
+    actor = _held_keeper(actor)
+    values = _typed(MarkerChoice, {"code": code, "name": name, "position": position})
+    return _create(MarkerChoice, actor, values, reason)
+
+
+@transaction.atomic
+def update_marker_choice(*, actor, choice_id, expected_revision, reason, **data):
+    """Rename, reorder, retire or restore a choice. Earlier results retain their wording."""
+    require_catalog_keeper(actor)
+    reason = _reason(reason)
+    actor = _held_keeper(actor)
+    data = _typed(MarkerChoice, data)
+    return _update(MarkerChoice, actor, choice_id, expected_revision, data, reason)
+
+
+def _revision_id(value):
+    return _whole(value) and 0 < value < 2**63
+
+
+def _changed_selection():
+    raise ValidationError(
+        "The selection changed. Reload and review the current list.", code="changed"
+    )
+
+
+def hold_marker_choice(choice_revision_id, *, current=None):
+    """Call after holding the authorized account and before the case lock.
+
+    Recheck the result head under the case lock. Only its exact prior selection can be
+    retained after a rename or retirement.
+    """
+    if choice_revision_id is None:
+        return None
+    _writable()
+    if not _revision_id(choice_revision_id):
+        _changed_selection()
+    choice_id = (
+        MarkerChoiceRevision.objects.filter(pk=choice_revision_id)
+        .values_list("choice_id", flat=True)
+        .first()
+    )
+    if not share_lock(MarkerChoice, [choice_id]):
+        _changed_selection()
+    if isinstance(current, MarkerChoiceRevision):
+        current = current.pk
+    revision = (
+        offered_marker_choices(current if _revision_id(current) else None)
+        .filter(pk=choice_revision_id)
+        .first()
+    )
+    if revision is None:
+        _changed_selection()
+    return revision
+
+
+def _hold_markers(ids):
+    """Lock once by stain ID, then read the active revisions in the requested order."""
+    stain_ids = StainRevision.objects.filter(pk__in=ids).values_list("stain_id", flat=True)
+    if len(share_lock(Stain, stain_ids)) != len(ids):
+        return None
+    current = offered_marker_stains().select_related("stain").in_bulk(ids)
+    if len(current) != len(ids):
+        return None
+    for row in current.values():
+        if row.data != content(row.stain) or row.data_sha256 != checksum(row.data):
+            return None
+    return tuple(current[pk] for pk in ids)
+
+
+def _saved_members(panel_id, sequence):
+    return list(
+        MarkerPanelMember.objects.filter(
+            panel_revision__panel_id=panel_id, panel_revision__sequence=sequence
+        ).values("stain_revision_id", "retirements")
+    )
+
+
+def _panel_roster(ids, expected_retirements, *, previous=(), active=True):
+    """Retirement can keep a stale roster. A restored stain takes explicit review."""
+    old = {row["stain_revision_id"]: row["retirements"] for row in previous}
+    if ids is None:
+        ids = list(old)
+    if not isinstance(ids, (list, tuple)) or not ids or not all(_revision_id(pk) for pk in ids):
+        raise ValidationError({"member_revision_ids": "Choose at least one marker from the list."})
+    if len(set(ids)) != len(ids):
+        raise ValidationError({"member_revision_ids": "Choose each marker only once."})
+    if not active and list(ids) == list(old):
+        return previous
+    revisions = _hold_markers(ids)
+    if revisions is None:
+        raise ValidationError(
+            {"member_revision_ids": "Choose the current revision of each active marker."}
+        )
+    counts = [row.retirements for row in revisions]
+    # Direct creation can use the current list. An existing panel never silently accepts
+    # a restoration, even if the stain's frozen content and revision key are unchanged.
+    if expected_retirements is None:
+        expected_retirements = [old.get(row.pk, row.retirements) for row in revisions]
+    if (
+        not isinstance(expected_retirements, (list, tuple))
+        or not all(_whole(count) for count in expected_retirements)
+        or list(expected_retirements) != counts
+    ):
+        raise ValidationError(
+            {"member_revision_ids": "The marker list changed. Reload and review the panel."}
+        )
+    return [{"stain_revision_id": row.pk, "retirements": row.retirements} for row in revisions]
+
+
+@transaction.atomic
+def create_marker_panel(
+    *, actor, code, name, member_revision_ids, expected_retirements=None, reason=""
+):
+    """Forms supply the displayed retirement counts in the same order as the revision IDs."""
+    actor = _held_keeper(actor)
+    values = _typed(MarkerPanel, {"code": code, "name": name})
+    return _create(
+        MarkerPanel,
+        actor,
+        values,
+        reason,
+        member_revision_ids=member_revision_ids,
+        expected_retirements=expected_retirements,
+    )
+
+
+@transaction.atomic
+def update_marker_panel(
+    *,
+    actor,
+    panel_id,
+    expected_revision,
+    reason,
+    member_revision_ids=None,
+    expected_retirements=None,
+    **data,
+):
+    """Save a new ordered membership, rename, retire or restore a panel."""
+    require_catalog_keeper(actor)
+    reason = _reason(reason)
+    actor = _held_keeper(actor)
+    data = _typed(MarkerPanel, data)
+    return _update(
+        MarkerPanel,
+        actor,
+        panel_id,
+        expected_revision,
+        data,
+        reason,
+        member_revision_ids=member_revision_ids,
+        expected_retirements=expected_retirements,
+    )
+
+
+def hold_marker_panel(panel_revision_id):
+    """After account and procedure, before case, hold a panel and all of its stains.
+
+    The ordering service checks its caller's scope and authority. The returned revisions
+    are immutable and in roster order, regardless of the order of the stain locks.
+    """
+    _writable()
+    if not _revision_id(panel_revision_id):
+        _changed_selection()
+    panel_id = (
+        MarkerPanelRevision.objects.filter(pk=panel_revision_id)
+        .values_list("panel_id", flat=True)
+        .first()
+    )
+    if not share_lock(MarkerPanel, [panel_id]):
+        _changed_selection()
+    revision = MarkerPanelRevision.objects.select_related("panel").get(pk=panel_revision_id)
+    if not revision.panel.is_active or revision.panel.revision != revision.sequence:
+        _changed_selection()
+    members = _saved_members(panel_id, revision.sequence)
+    if not members or len(members) != revision.member_count:
+        _changed_selection()
+    stains = _hold_markers([member["stain_revision_id"] for member in members])
+    if stains is None or any(
+        row.stain.retirements != member["retirements"]
+        for row, member in zip(stains, members, strict=True)
+    ):
+        _changed_selection()
+    return revision, stains

@@ -4,38 +4,52 @@
     "portal:home"
   ],
   "title": "Client portal home",
-  "purpose": "See what the laboratory has on file for your organization, the sites and contacts your account may see, and how to reach the laboratory.",
-  "summary": "What the laboratory has on file for your organization: its details, the sites and contacts your account may see, and how to reach the laboratory. Announcements from the laboratory appear at the top.",
+  "purpose": "Find new reports, recent addenda and amendments, cases in progress and cases on hold. Choose report notices and check contact details.",
+  "summary": "Check for new signed reports, recent addenda and amendments, cases in progress and cases on hold. Find your organization’s sites and contacts and the laboratory’s contact details.",
   "tasks": [
     {
-      "title": "Check your organization's details",
+      "title": "Find new reports",
       "steps": [
-        "Read the [[Your organization]] panel for the name, email, phone and mailing address the laboratory has on file."
+        "Select [[New reports]] in [[Work]].",
+        "From [[Not opened by me]], open a case or download its signed PDF."
       ]
     },
     {
-      "title": "Find who the laboratory deals with at your organization",
+      "title": "Check open cases",
       "steps": [
-        "Read the [[Contacts on file]] panel for names, roles, emails and phone numbers."
+        "Select [[Cases in progress]] in [[Work]] to see all your open cases.",
+        "Select [[Cases held for a requisition problem]] in [[At risk]] to see which cases need attention.",
+        "On [[Cases]], select the case number to see its details."
       ]
     },
     {
-      "title": "Contact the laboratory",
+      "title": "Change report notices",
       "steps": [
-        "Read the [[Your laboratory]] panel and use its phone number, email or address."
+        "In [[Report notices]], check whether notices are on or off for your account.",
+        "Select [[Turn off notices]] to stop report emails or [[Turn on notices]] to receive them again."
       ]
     },
     {
-      "title": "Correct a detail or a contact",
+      "title": "Check your organization's details and contacts",
       "steps": [
-        "Contact the laboratory using the details in [[Your laboratory]]. It makes the change."
+        "Read the [[Your organization]] panel for the name, email, phone and mailing address the laboratory has on file.",
+        "Read the [[Contacts on file]] panel for names, roles, emails and phone numbers.",
+        "To contact the laboratory, use the phone number, email or address in [[Your laboratory]]."
+      ]
+    },
+    {
+      "title": "Find recent addenda and amended reports",
+      "steps": [
+        "Select [[Addenda and amended reports]] in [[Work]].",
+        "From [[Addendum or amended]], open the case to follow a supplement or a replacement, or download the signed PDF."
       ]
     }
   ],
   "good_to_know": [
-    "You see only your own organization. Nothing about other organizations is shown.",
-    "You cannot change the organization details, sites or contacts here. The laboratory keeps them.",
-    "Your account's access decides what you see: the whole organization or listed sites. With no access set, or after its last day, you see no sites and only contacts for the whole organization.",
+    "Report notices start on. The email says a report or addendum is ready or a report was amended. It gives the case number and a portal link.",
+    "The counts include orders and portal copies you can open. Several copies of the same report version count once.",
+    "With access to the whole organization or active listed sites, you see Work and At risk. If your grant ends, the organization, organization-wide contacts and laboratory details remain available.",
+    "New reports counts what you have yet to open. Another person's opens leave your count unchanged. The demonstration starts with no signed reports. A demo pathologist can sign one.",
     "Announcements from the laboratory appear at the top and cannot be dismissed. Staff-only notes about your organization and its sites are never shown here."
   ],
   "sections": [
@@ -61,11 +75,84 @@
       ]
     },
     {
+      "title": "Work",
+      "paragraphs": [
+        "Work appears above the directory with current whole-organization access or access to at least one active site. Each count opens Cases with the matching Queue filter. Work includes only the cases and reports you may open.",
+        "Work and At risk include your organization's orders and portal copies. Site access uses the ordering site for an order and the destination site for a copy. An order or copy without a site requires whole-organization access. Withdrawing a copy leaves any other access to the case in place."
+      ],
+      "items": [
+        {
+          "label": "New reports",
+          "description": "Signed versions you have yet to open, counted one per version from today and the previous 29 days in the laboratory's time zone, through the time shown in Calculated. Includes unopened addenda and amended reports. Opens Not opened by me. Opening a case counts as opening the versions shown on that page. Downloading a PDF opens only that version. Browsing the list leaves your version count unchanged."
+        },
+        {
+          "label": "Addenda and amended reports",
+          "description": "Counts available addenda and amended reports signed today and in the previous 29 days in the laboratory's time zone, through the time shown in Calculated. Opens Addendum or amended. Each version counts once. This includes versions you have already opened."
+        },
+        {
+          "label": "Queue definitions",
+          "description": "Opens a sheet that explains the Work and At risk counts, the report time window and how each wait is measured. The definitions are available even if a count could not be loaded. Select Close Queue definitions or press Escape to return."
+        },
+        {
+          "label": "Cases in progress",
+          "description": "Cases received by the laboratory that are still open, including cases marked Received or On hold. Opens In progress. Signed out and cancelled cases are excluded."
+        },
+        {
+          "label": "Oldest signed, Oldest received",
+          "description": "How long the oldest report has been signed or the oldest case has waited since receipt. The age is shown in hours under a day and in laboratory calendar days after that. On a day when clocks go back, the age stays in hours through that laboratory date."
+        },
+        {
+          "label": "Ahead of the default priority",
+          "description": "How many rows have a case priority ahead of the laboratory's default. When there are any, the line names the laboratory's default priority."
+        },
+        {
+          "label": "Demonstration records",
+          "description": "How many of the rows come from demonstration cases. The linked list marks each demonstration case too."
+        },
+        {
+          "label": "Calculated",
+          "description": "When the page counted the figures, in the laboratory's time zone. Reload the page for a fresh count."
+        },
+        {
+          "label": "None waiting",
+          "description": "A queue with no matching records shows zero. When all Work queues are empty, Work also says No work is waiting right now."
+        },
+        {
+          "label": "Not calculated",
+          "description": "A count could not be loaded. Any available count and the directory stay visible. Reload the page to try again."
+        }
+      ]
+    },
+    {
+      "title": "At risk",
+      "paragraphs": [
+        "At risk appears between Work and the directory while you have whole-organization access or access to at least one active site. The laboratory's contact details are in Your laboratory."
+      ],
+      "items": [
+        {
+          "label": "Cases held for a requisition problem",
+          "description": "Counts each case once when it has any open requisition hold on the case or any of its specimen parts. Opens Cases with On hold selected so you can read the laboratory's reason labels. The same case can also appear in Cases in progress. A nonblocking administrative issue does not add a case to this figure."
+        },
+        {
+          "label": "Oldest raised",
+          "description": "How long the oldest requisition hold still open has waited since the laboratory raised it. The age uses the laboratory's clock. The number of cases ahead of the default priority and the number of demonstration cases also appear when any match."
+        },
+        {
+          "label": "None waiting",
+          "description": "No case your account can open has an active requisition hold. The zero count still opens the On hold queue."
+        },
+        {
+          "label": "Not calculated",
+          "description": "Reload the page to calculate the hold count again. Work and the directory remain available."
+        }
+      ]
+    },
+    {
       "title": "Your organization",
       "items": [
         {
           "label": "Organization",
-          "description": "Your organization's name as the laboratory has it."
+          "description": "Your organization's name as the laboratory has it. Ask the laboratory to change organization details, sites or contacts."
         },
         {
           "label": "General email",
@@ -118,6 +205,23 @@
       ]
     },
     {
+      "title": "Report notices",
+      "paragraphs": [
+        "Your account starts with notices on. When the laboratory signs a report, addendum or amendment for a case you can open, it can email you the laboratory's name, the case number and a portal link. An amendment notice says a report was amended. Sign in to read the report. Opening the email leaves New reports unchanged.",
+        "The laboratory checks access and the current email address again before sending. The laboratory queues one notice per address for each version. If an active portal account at the ordering organization or any portal copy destination turns off notices for a shared address, the laboratory sends none to that address. A contact at a different address can still receive notices."
+      ],
+      "items": [
+        {
+          "label": "Turn off notices / Turn on notices",
+          "description": "Change your own account’s choice immediately. You can choose even without current case access. This leaves access and security mail unchanged. The laboratory records each change. If the setting changed since you opened Home, check the current setting and try again."
+        },
+        {
+          "label": "Email turned off",
+          "description": "The laboratory still saves your choice. With email off and in the demonstration, notices are recorded as unsent and never sent later."
+        }
+      ]
+    },
+    {
       "title": "Your laboratory",
       "items": [
         {
@@ -143,10 +247,25 @@
   "sources": [
     "clients/portal_urls.py",
     "clients/portal.py",
+    "clients/report_preferences.py",
+    "jobs/report_notices.py",
+    "jobs/outbox.py",
+    "templates/includes/post_button.html",
     "clients/models.py",
     "core/lab_profile.py",
     "core/announcements.py",
     "clients/templates/clients/portal/home.html",
-    "templates/layouts/portal.html"
+    "templates/layouts/portal.html",
+    "clients/portal_work.py",
+    "clients/portal_cases.py",
+    "reports/delivery_selectors.py",
+    "clients/tests/test_copy_portal.py",
+    "clients/tests/test_portal_addenda.py",
+    "jobs/tests/test_report_addendum_notices.py",
+    "clients/tests/test_portal_amendments.py",
+    "core/dashboards.py",
+    "templates/core/_dashboard_queue.html",
+    "templates/core/_dashboard_definitions.html",
+    "templates/core/_dashboard_definitions_button.html"
   ]
 }

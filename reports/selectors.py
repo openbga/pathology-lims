@@ -1,9 +1,8 @@
 """Reads of report versions, and the sign page's preview.
 
-Who reads a version (decided for this item). A version's frozen content and its PDF hold the
-patient's identity, so:
+A version's frozen content and its PDF hold the patient's identity.
 
-- only staff with a laboratory role who also hold Can view patient information
+- in the staff workspace, only staff with a laboratory role and Can view patient information
   (core.patient_information.may_view) open a version's content (`version_content`) and download
   its PDF (`version_pdf`). Each is a read of patient information: the page or download calls it
   inside its transaction, on the account as held there (accounts.acting.holding), after the
@@ -17,8 +16,10 @@ patient's identity, so:
   already knows a patient confirm a guess, so for everyone else the facts carry None in their
   place (VersionFacts.restricted). The audit event of a sign-out carries neither
   (reports.services);
-- a client portal account reads nothing here yet (Reports in the client portal is a later item):
-  every read starts from cases.selectors.readable_cases, which refuses it.
+- a client portal account can download a signed PDF only through portal_pdf. Its scope combines
+  the ordering organization and unwithdrawn Portal destinations for that exact version,
+  each subject to the account's current organization and site grant. The staff selectors
+  above still start from cases.selectors.readable_cases, which refuses portal accounts.
 
 Emergency access (decided for this item). A use of emergency access on a case (the emergency app,
 emergency.access.locked_grant and page_grant) gives its holder what Can view patient information
@@ -50,11 +51,12 @@ about them.
 
 import hashlib
 import json
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 
+from django.contrib.postgres.expressions import ArraySubquery
 from django.core.exceptions import PermissionDenied
-from django.db.models import Max
+from django.db.models import Max, OuterRef, Q, Subquery
 from django.db.models.expressions import RawSQL
 from django.views.decorators.debug import sensitive_variables
 
@@ -67,10 +69,16 @@ from core.concurrency import one_reading
 from core.models import Lab
 from core.patient_information import may_view
 from core.signoffs import name_of
+from further_work.links import issued_orders
+from further_work.models import Order, order_number
+from further_work.selectors import Reference
 from histology.checking import handoffs, histology_work
+from requisitions.status import holds, issue_sequence
+from signout import marker_projection
 from signout.models import Assignment, DiagnosisPart, DiagnosisRevision
 from signout.permissions import can_read_drafts, own_roles
 
+from . import call_selectors, copies
 from . import content as document
 from . import seen as claims
 from .models import ReportFile, ReportVersion, VersionKind, version_number
@@ -107,10 +115,32 @@ class VersionFacts:
     # The signing time as the frozen content recorded it, in the laboratory's offset when it was
     # signed (reports.content.local_instant): what the version's pages show, never re-localized.
     recorded_signed_at: str
+    supplements_number: str | None = None
+    # These describe the surrounding versions and can change without changing this version.
+    addenda_numbers: tuple[str, ...] = field(default=(), compare=False)
+    is_latest: bool = field(default=True, compare=False)
+    replaces_number: str | None = None
+    replaced_by_number: str | None = field(default=None, compare=False)
+    source_number: str | None = None
+    latest_number: str | None = field(default=None, compare=False)
+    latest_source_number: str | None = field(default=None, compare=False)
+    # The full case history identifies an addendum even through repeated amendments.
+    addition_number: str | None = field(default=None, compare=False)
+    addition_withdrawn: bool = field(default=False, compare=False)
+
+    @property
+    def earlier_findings(self):
+        """The report whose findings this issue carries has since been corrected."""
+        shared = self.source_number if self.kind == VersionKind.ADDENDUM else self.number
+        return shared != self.latest_source_number
 
     @property
     def kind_label(self):
         return VersionKind(self.kind).label
+
+    @property
+    def meaning(self):
+        return document.SIGNATURE_MEANINGS[self.kind].label
 
     @property
     def signed_display(self):
@@ -153,6 +183,13 @@ _COLUMNS = (
     "file__pdf_sha256",
     "file__size",
     "recorded_signed_at",
+    "supplements__number",
+    "addenda_numbers",
+    "replaces__number",
+    "replaced_by__number",
+    "source_number",
+    "latest_number",
+    "latest_source_number",
 )
 # The content's own signing time, read in SQL: the one value of the content every reader of the
 # facts sees, since it holds nothing of the patient.
@@ -161,13 +198,48 @@ RECORDED_SIGNED_AT = RawSQL(
 )
 
 
-def _rows(queryset):
-    return queryset.annotate(recorded_signed_at=RECORDED_SIGNED_AT).values_list(*_COLUMNS)
+def with_signed_summary_flags(queryset):
+    """Relational facts of this issue's own correction, independent of the live original."""
+    return queryset.annotate(
+        summary_corrected=Q(amendment_revision__referral_source_id__isnull=False),
+        summary_withdrawn=Q(amendment_revision__referral_withdrawal_id__isnull=False),
+    )
+
+
+def _rows(queryset, *fields):
+    siblings = ReportVersion.objects.filter(report_id=OuterRef("report_id"))
+    # An addendum copies the shared findings in force when it was signed. An amendment
+    # corrects those findings. Both name the exact version the pathologist chose separately.
+    newest = siblings.order_by("-sequence")
+    shared = newest.filter(kind__in=[VersionKind.ORIGINAL, VersionKind.AMENDMENT])
+    return queryset.annotate(
+        recorded_signed_at=RECORDED_SIGNED_AT,
+        addenda_numbers=ArraySubquery(
+            siblings.filter(supplements_id=OuterRef("pk")).order_by("sequence").values("number")
+        ),
+        source_number=Subquery(
+            shared.filter(sequence__lt=OuterRef("sequence")).values("number")[:1]
+        ),
+        latest_number=Subquery(newest.values("number")[:1]),
+        latest_source_number=Subquery(shared.values("number")[:1]),
+    ).values_list(*_COLUMNS, *fields)
 
 
 def _facts(row, shown):
     """VersionFacts of a row, with the checksums when `shown` (the reader may read the content)."""
-    facts = VersionFacts(*row)
+    pk, number, *version, addenda, replaces, replaced_by, source, latest, current = row
+    facts = VersionFacts(
+        pk,
+        number,
+        *version,
+        addenda_numbers=tuple(addenda),
+        is_latest=latest == number,
+        replaces_number=replaces,
+        replaced_by_number=replaced_by,
+        source_number=source,
+        latest_number=latest,
+        latest_source_number=current,
+    )
     return facts if shown else facts.restricted()
 
 
@@ -196,9 +268,81 @@ def case_versions(user, case_id):
     """The versions of case `case_id` (one `user` may open), first first: VersionFacts. Raises
     Case.DoesNotExist for an id that names no case, PermissionDenied for an account that is not
     laboratory staff."""
-    rows = _versions(user).filter(report__case_id=_case_id(case_id)).order_by("sequence")
+    rows = with_signed_summary_flags(
+        _versions(user).filter(report__case_id=_case_id(case_id)).order_by("sequence")
+    )
     shown = may_read_content(user)
-    return [_facts(row, shown) for row in _rows(rows)]
+    versions = {}
+    for *row, corrected, withdrawn in _rows(rows, "summary_corrected", "summary_withdrawn"):
+        issue = _facts(row, shown)
+        # An amendment keeps the addition from the issue it replaces. Its source
+        # supplies only shared findings and may carry a different addition.
+        if issue.replaces_number:
+            earlier = versions[issue.replaces_number]
+            issue = replace(
+                issue,
+                addition_number=earlier.addition_number,
+                addition_withdrawn=withdrawn if corrected else earlier.addition_withdrawn,
+            )
+        elif issue.kind == VersionKind.ADDENDUM:
+            issue = replace(issue, addition_number=issue.number)
+        versions[issue.number] = issue
+    return list(versions.values())
+
+
+def version_additions(user, target):
+    """The addendum kept with this issue and any separate current additions to consult.
+
+    Use only issue links visible to staff. Earlier signed text stays behind its own gate.
+    """
+    if target.replaced_by_number or target.kind == VersionKind.ORIGINAL:
+        return None, ()
+    if target.kind == VersionKind.ADDENDUM and (
+        target.earlier_findings
+        or target.latest_source_number == version_number(target.case_number, 1)
+    ):
+        return target.number, ()
+    versions = case_versions(user, target.case_pk)
+    kept = next(issue.addition_number for issue in versions if issue.pk == target.pk)
+    if target.earlier_findings:
+        return kept, ()
+    separate = tuple(
+        issue.number
+        for issue in versions
+        if issue.addition_number
+        and not issue.replaced_by_number
+        and issue.pk != target.pk
+        and issue.supplements_number != target.number
+    )
+    return kept, separate
+
+
+def version_summary_correction(user, target):
+    """Safe attribution for the last send-out correction on this exact replacement chain."""
+    versions = {
+        row.pk: row
+        for row in _versions(user)
+        .filter(report__case_id=target.case_pk, sequence__lte=target.sequence)
+        .values_list(
+            "pk",
+            "replaces_id",
+            "number",
+            "signoff__signer_name",
+            "amendment_revision__referral_source_id",
+            "amendment_revision__referral_withdrawal_id",
+            named=True,
+        )
+    }
+    row = versions.get(target.pk)
+    while row is not None:
+        if row.amendment_revision__referral_source_id:
+            return {
+                "number": row.number,
+                "signer": row.signoff__signer_name,
+                "withdrawn": row.amendment_revision__referral_withdrawal_id is not None,
+            }
+        row = versions.get(row.replaces_id)
+    return None
 
 
 def version_facts(user, number):
@@ -211,6 +355,41 @@ def version_facts(user, number):
     if row is None:
         raise ReportVersion.DoesNotExist
     return _facts(row, may_read_content(user))
+
+
+def version_orders(user, target):
+    """Only links for this issue and its predecessors, never another addition's orders.
+
+    A replacement carries the original request or reported results forward.
+    Avoid loading reasons, step history, action tokens or signed content here.
+    """
+    chain = {target.pk}
+    if target.replaces_number:
+        previous = dict(
+            _versions(user)
+            .filter(report__case_id=target.case_pk, replaces__isnull=False)
+            .values_list("pk", "replaces_id")
+        )
+        key = target.pk
+        while key in previous:
+            key = previous[key]
+            chain.add(key)
+    issued = issued_orders(user, target.case_pk)
+    reported_id = next((issued[key] for key in chain if key in issued), None)
+    selected = (
+        Order.objects.filter(case_id=target.case_pk, case_id__in=readable_cases(user))
+        .filter(Q(target_id__in=chain) | Q(pk=reported_id))
+        .order_by("-sequence")
+        .values_list("pk", "sequence")
+    )
+    requested, reported = [], None
+    for pk, sequence in selected:
+        ref = Reference(pk, order_number(target.case_number, sequence))
+        if pk == reported_id:
+            reported = ref
+        else:
+            requested.append(ref)
+    return requested, reported
 
 
 def may_read_content(user):
@@ -257,19 +436,37 @@ def version_pdf(user, number):
     module docstring), checked against the stored checksum and size. Raises ObjectDoesNotExist,
     PermissionDenied or Damaged."""
     facts = readable_version(user, number)
-    data = ReportFile.objects.with_pdf().filter(pk=facts.pk).values_list("pdf", flat=True).first()
+    return facts, _checked_pdf(facts.pk, facts.number, facts.size, facts.pdf_sha256)
+
+
+@sensitive_variables()
+def portal_pdf(user, number):
+    """The signed version's key and checked bytes in the portal's current reading.
+    Missing and outside the account's scope both raise ReportVersion.DoesNotExist."""
+    from clients.portal_cases import portal_versions
+
+    pk, size, checksum = (
+        portal_versions(user).values_list("pk", "file__size", "file__pdf_sha256").get(number=number)
+    )
+    return pk, _checked_pdf(pk, number, size, checksum)
+
+
+@sensitive_variables()
+def _checked_pdf(pk, number, size, checksum):
+    """Read the stored PDF only after staff or portal authorization of this version."""
+    data = ReportFile.objects.with_pdf().filter(pk=pk).values_list("pdf", flat=True).first()
     if data is None:
-        raise Damaged(f"Report version {facts.number} has no PDF.")
+        raise Damaged(f"Report version {number} has no PDF.")
     data = bytes(data)
-    if len(data) != facts.size or hashlib.sha256(data).hexdigest() != facts.pdf_sha256:
-        raise Damaged(f"Report version {facts.number}'s PDF does not match its checksum.")
-    return facts, data
+    if len(data) != size or hashlib.sha256(data).hexdigest() != checksum:
+        raise Damaged(f"Report version {number}'s PDF does not match its checksum.")
+    return data
 
 
 # --- The sign page's preview --------------------------------------------------------------------
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, repr=False)
 class Preview:
     """What a sign-out of a case would sign now, for the sign page."""
 
@@ -287,6 +484,8 @@ class Preview:
     blockers: tuple
     # Whether signing asks this reader for an authenticator code as well as the password.
     asks_code: bool
+    # Shared with sign-out, but not printed in the signed report.
+    destinations: tuple[copies.Selection, ...]
 
 
 def draft_history(case_id):
@@ -321,7 +520,7 @@ def _reading(user, case_id):
     )
     uncovered = [
         letter
-        for pk, letter in Part.objects.filter(case_id=case_id)
+        for pk, letter in Part.objects.filter(case_id=case_id, rejection__isnull=True)
         .order_by("sequence")
         .values_list("pk", "designator")
         if pk not in covered
@@ -335,7 +534,7 @@ def _reading(user, case_id):
     return case, assignment, uncovered, signed_number
 
 
-def _blockers(user, case, assignment, uncovered, signed_number):
+def _blockers(user, case, assignment, uncovered, signed_number, destinations):
     """The refusals a sign-out of `case` by `user` would make now, in words."""
     problems = refusals(
         signer_pk=user.pk,
@@ -344,11 +543,15 @@ def _blockers(user, case, assignment, uncovered, signed_number):
         status=case["status"],
         assignment=assignment,
         uncovered=uncovered,
+        holding=holds(case["pk"]).exists(),
         signed_number=signed_number,
         laboratory=laboratory_address(),
         password=confirmation.read(user).password,
     )
-    return [message_of(problem) for problem in problems]
+    messages = [message_of(problem) for problem in problems]
+    if any(not row.valid for row in destinations):
+        messages.append(copies.INVALID_COPY)
+    return messages
 
 
 def signing_blockers(user, case_id):
@@ -356,7 +559,7 @@ def signing_blockers(user, case_id):
     they may. The rules of a sign-out (reports.rules) without building the content, for a page that
     offers Sign out or says why not; call it inside the page's reading. Raises Case.DoesNotExist
     for a case the reader may not open."""
-    return tuple(_blockers(user, *_reading(user, case_id)))
+    return tuple(_blockers(user, *_reading(user, case_id), copies.for_signing(case_id)))
 
 
 @sensitive_variables()
@@ -375,9 +578,12 @@ def preview_content(user, case_id, *, reveal=False):
             raise PermissionDenied(NO_DRAFTS)
         if reveal and not may_view(user):
             raise PermissionDenied(NOT_A_READER)
-        problems = _blockers(user, case, assignment, uncovered, signed_number)
+        destinations = copies.for_signing(case_id)
+        problems = _blockers(user, case, assignment, uncovered, signed_number, destinations)
         try:
-            body = document.build(case["pk"])
+            calls = document.call_log_for(case["pk"], readable=call_selectors.can_log(user))
+            markers = marker_projection.project(case["pk"])
+            body = document.build(case["pk"], calls=calls, markers=markers)
         except Lab.DoesNotExist:
             body = None  # the blockers say so (rules.NO_LABORATORY)
         asks_code = confirmation.read(user).app
@@ -389,9 +595,13 @@ def preview_content(user, case_id, *, reveal=False):
                 revision=case["revision"],
                 assignment=assignment.pk if assignment is not None else None,
                 history=draft_history(case["pk"]),
+                issues=issue_sequence(case["pk"]),
                 handoffs=handoffs(case["pk"]),
                 work=histology_work(case["pk"]),
-                sources=document.sources_claim(document.directory_revisions(case["pk"])),
+                sources=document.sources_claim(
+                    document.directory_revisions(case["pk"], calls=calls, markers=markers),
+                    destinations,
+                ),
                 signer=document.signer_claim(user.pk, name_of(user)),
                 content=document.seen_claim(body),
             )
@@ -404,6 +614,7 @@ def preview_content(user, case_id, *, reveal=False):
             revealed=False,
             blockers=blockers,
             asks_code=asks_code,
+            destinations=destinations,
         )
     return Preview(
         number=body["version"]["number"],
@@ -412,4 +623,5 @@ def preview_content(user, case_id, *, reveal=False):
         revealed=reveal,
         blockers=blockers,
         asks_code=asks_code,
+        destinations=destinations,
     )

@@ -1,37 +1,66 @@
 """The client portal: the pages a client portal account sees.
 
-Every query starts from the signed-in account's own client organization (`user.client_id`); a
-record of another organization is indistinguishable from a missing one (404). Staff accounts are
-refused (403). Feature apps add portal pages with `client_required` and the same scoping.
+Every query starts from the signed-in account's own organization (`user.client_id`). A case
+can belong to its scope through an order or an explicit portal copy. A record outside that
+scope is indistinguishable from a missing one (404). Staff accounts are refused (403).
 """
 
 from functools import wraps
 
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.db.models import Q
-from django.shortcuts import render
+from django.shortcuts import redirect, render
+from django.utils import timezone
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_POST, require_safe
 
+from core.concurrency import one_reading, reading_account, record_token
+from core.dashboards import laboratory_time
 from core.lab_profile import logo_facts
 from core.models import Lab
 
 from .models import ClientContact, ClientSite, PortalAccess
+from .permissions import require_client
+from .report_preferences import change_preference, preference_for
 
 
 def client_required(view):
     @login_required
     @wraps(view)
     def wrapper(request, *args, **kwargs):
-        if request.user.client_id is None or not request.user.is_active:
-            raise PermissionDenied("The client portal is for client accounts.")
+        require_client(request.user)
         return view(request, *args, **kwargs)
 
     return wrapper
 
 
+def client_read(view):
+    """Reload and authorize the account, select and render in one database snapshot."""
+
+    @transaction.non_atomic_requests
+    @client_required
+    @wraps(view)
+    def read(request, *args, **kwargs):
+        with one_reading():
+            require_client(reading_account(request))
+            return view(request, *args, **kwargs)
+
+    return read
+
+
 def client_scope(queryset, user, field="client_id"):
     """`queryset` narrowed to the account's own organization; never broadened."""
     return queryset.filter(**{field: user.client_id})
+
+
+def grants_in_force(client_id):
+    """The same organization and grant clock for a portal read and its reverse lookup."""
+    from accounts.grant_ends import in_force
+
+    return PortalAccess.objects.filter(client_id=client_id).filter(in_force())
 
 
 def current_access(user):
@@ -42,16 +71,15 @@ def current_access(user):
     access that has ended (its end, PortalAccess.ends_at, has passed by the database's clock at the
     start of the transaction: accounts.grant_ends), or holds an access that grants nothing
     (neither the whole organization nor any site, as after a reset). Every portal read that
-    depends on scope (portal_sites, portal_contacts, and the portal pages feature work adds) uses
-    this, so "no grant" means the same everywhere: only what the account sent itself, no site,
-    and only the contacts who serve the whole organization.
+    depends on scope uses this. Without a grant an account sees no sites, cases or reports.
+    Its organization details and active contacts serving the whole organization stay visible.
     """
-    from accounts.grant_ends import in_force
-
     if not user.is_authenticated or user.client_id is None or not user.is_active:
         return None
     access = (
-        PortalAccess.objects.filter(user=user, client_id=user.client_id).filter(in_force()).first()
+        grants_in_force(user.client_id)
+        .filter(user=user, user__client_id=user.client_id, user__is_active=True)
+        .first()
     )
     if access is None or not access.applies_to(user):
         return None
@@ -60,16 +88,21 @@ def current_access(user):
     return access
 
 
+def access_and_sites(user):
+    """Resolve the grant once for both the organization and its active sites."""
+    access = current_access(user)
+    if access is None:
+        return None, ClientSite.objects.none()
+    sites = client_scope(ClientSite.objects.filter(is_active=True), user)
+    if not access.whole_organization:
+        sites = sites.filter(pk__in=access.sites.values("pk"))
+    return access, sites
+
+
 def portal_sites(user):
     """Active sites of the account's organization that it may see: all of them with a
     whole-organization grant, the listed ones with a site grant, none without a grant."""
-    sites = client_scope(ClientSite.objects.filter(is_active=True), user)
-    access = current_access(user)
-    if access is None:
-        return sites.none()
-    if access.whole_organization:
-        return sites
-    return sites.filter(pk__in=access.sites.values("pk"))
+    return access_and_sites(user)[1]
 
 
 def portal_contacts(user):
@@ -86,18 +119,53 @@ def portal_contacts(user):
     return contacts.filter(serves).distinct()
 
 
-@client_required
+@never_cache
+@client_read
+@require_safe
 def home(request):
-    client = request.user.client
+    from jobs.report_notices import mail_enabled
+
+    from .portal_work import work_for
+
+    user = request.user
+    client = user.client
+    grant, sites = access_and_sites(user)
+    sites = list(sites.order_by("name", "pk"))
+    now = timezone.now()
+    work = work_for(user, now) if grant and (grant.whole_organization or sites) else None
+    laboratory = Lab.objects.filter(pk=1).first()
+    preference = preference_for(user)
     return render(
         request,
         "clients/portal/home.html",
         {
             "page_title": client.name,
             "client": client,
-            "sites": portal_sites(request.user).order_by("name", "pk"),
-            "access": current_access(request.user),
-            "contacts": portal_contacts(request.user).order_by("name", "pk"),
-            "logo": logo_facts(Lab.objects.filter(pk=1).first()),
+            "sites": sites,
+            "access": grant,
+            "contacts": portal_contacts(user).order_by("name", "pk"),
+            "work": work,
+            "calculated_at": now,
+            "calculated_text": laboratory_time(now),
+            "logo": logo_facts(laboratory),
+            "report_notices": preference.enabled,
+            "report_notice_state": record_token(preference),
+            "report_mail_enabled": mail_enabled(laboratory),
         },
     )
+
+
+@never_cache
+@client_required
+@require_POST
+def report_notices(request):
+    try:
+        enabled = change_preference(actor=request.user, expected=request.POST.get("original_state"))
+    except ValidationError:
+        messages.error(
+            request, "Report notices were not changed. Check the current setting and try again."
+        )
+    else:
+        state = "on" if enabled else "off"
+        messages.success(request, f"Report notices are now {state} for your account.")
+    return redirect("portal:home")

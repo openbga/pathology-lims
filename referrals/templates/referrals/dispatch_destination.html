@@ -1,0 +1,5 @@
+{% load ui %}
+{% fact label="Referral laboratory" value=laboratory.name class="vr-break-anywhere" %}
+{% fact label="Laboratory code" value=laboratory.code class="vr-id" %}
+{% fact label="Address" wide=True class="vr-verbatim" %}{{ laboratory.address }}{% endfact %}
+{% fact label="Outside location" wide=True %}{{ laboratory.location_revision }} · revision {{ laboratory.location_revision.revision }}{% endfact %}

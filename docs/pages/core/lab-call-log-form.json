@@ -1,0 +1,54 @@
+{
+  "id": "core-lab-call-log-form",
+  "routes": ["lab-call-log-edit"],
+  "title": "Edit call log on reports",
+  "purpose": "Choose where the call log can appear on future report issues.",
+  "summary": "Administrators can choose whether the call log prints on future report issues and where it appears.",
+  "tasks": [
+    {
+      "title": "Choose where the call log prints",
+      "steps": [
+        "In [[Call log on reports]], choose [[After diagnoses]] or [[Before signature]].",
+        "Enter the [[Reason]] and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Stop printing the call log",
+      "steps": [
+        "Choose [[Do not print]].",
+        "Enter the [[Reason]] and select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "When printing is enabled, all authorized recipients can see professional names, the time and method, what was communicated, and whether it was read back.",
+    "The choice applies to future report issues. Earlier signed copies keep the information they carried when issued.",
+    "If the profile changes while you edit, reopen the form to check the current choice before saving again."
+  ],
+  "sections": [
+    {
+      "title": "Placement",
+      "items": [
+        {"label": "Call log on reports", "description": "Required. Choose Do not print, After diagnoses or Before signature. Do not print is the default. A printed section appears when there is a conversation to print."},
+        {"label": "Reason", "description": "Required for every change, up to 2,000 characters. Leave out patient information. Staff can read the reason in Laboratory profile history."}
+      ]
+    },
+    {
+      "title": "Saving",
+      "items": [
+        {"label": "Save changes", "description": "Records the former and new placements, who saved, when and why, then returns to Laboratory profile. An unchanged selection or a profile change since the form opened prevents saving. Your entries stay on the form."},
+        {"label": "Cancel", "description": "Returns to Laboratory profile. Closing a dialog with unsaved changes offers Keep editing or Discard changes."},
+        {"label": "No laboratory configured", "description": "The form is unavailable until a laboratory has a profile. Only administrators may open the form."}
+      ]
+    }
+  ],
+  "sources": [
+    "config/urls.py",
+    "core/lab_profile_views.py",
+    "core/lab_profile_forms.py",
+    "core/lab_profile.py",
+    "core/models.py",
+    "core/concurrency.py",
+    "templates/core/lab_profile_form.html"
+  ]
+}

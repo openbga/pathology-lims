@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% if current %}{% status label="Client told" tone="success" plain=True %}{% else %}{% status label="Client not told" tone="warning" plain=True %}{% endif %}</li>
+  <li>{{ version.number }}</li>{% if version.demonstration %}<li>Demonstration record</li>{% endif %}
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}
+  {% if has_recipients %}<a class="btn btn-primary" href="{% url 'reports:contact_record' version.number %}">Record client contact</a>
+  {% else %}<button type="button" class="btn btn-outline-secondary" disabled aria-describedby="contacts-unavailable">Record client contact</button>{% endif %}
+{% endblock %}
+{% block content %}
+{% record_layout %}
+  {% fill lead %}{% panel title="Signed amendment" %}
+    {% include "reports/_contact_facts.html" with version=version links=True has_recipients=has_recipients only %}
+    <p>Record each person told about the error. Email notices, downloads and <a href="{% url 'reports:delivery' version.number %}">Report delivery</a> do not establish who was told.</p>
+  {% endpanel %}{% endfill %}
+  {% panel title="Current contacts" table=True count=current|length %}
+    {% list_results items=current empty_title="No current contacts recorded" empty_body="This version stays on the Client not told list until staff record a contact." %}
+      <div class="vr-table-wrap"><table class="table table-hover vr-table" aria-label="Current contacts">
+        <thead><tr>
+          <th scope="col">Client contact</th><th scope="col">Told by</th>
+          <th scope="col">Contact time</th><th scope="col">Method</th><th scope="col">Void</th>
+        </tr></thead>
+        <tbody>{% for entry in current %}<tr>
+          <th scope="row" id="recipient-{{ entry.pk }}">
+            {% if has_recipients %}
+              <a class="vr-row-link vr-break-anywhere" aria-label="Correct client contact {{ entry.recipient_name }} (record {{ entry.recipient_id }})" aria-describedby="contact-time-{{ entry.pk }}" href="{% url 'reports:contact_correct' version.number entry.pk %}">{{ entry.recipient_name }} (record {{ entry.recipient_id }})</a>
+            {% else %}
+              {% include "reports/_directory_name.html" with name=entry.recipient_name number=entry.recipient_id only %}
+            {% endif %}
+          </th>
+          <td>{{ entry.sender_name }}</td>
+          <td id="contact-time-{{ entry.pk }}"><time datetime="{{ entry.occurred_at|date:'c' }}">{{ entry.occurred_at|date:"Y-m-d H:i:s T O" }}</time></td>
+          <td>{{ entry.method_label }}</td>
+          <td><a class="btn btn-sm btn-outline-danger" aria-describedby="recipient-{{ entry.pk }} contact-time-{{ entry.pk }}" href="{% url 'reports:contact_void' version.number entry.pk %}">Void client contact</a></td>
+        </tr>{% endfor %}</tbody>
+      </table></div>
+    {% endlist_results %}
+    {% fill footer %}{% if current and has_recipients %}Select a client contact to correct that entry.{% endif %}{% endfill %}
+  {% endpanel %}
+  {% history_panel events=history empty_title="No contacts recorded" %}
+    {% for entry in history %}
+      {% if entry.voided %}{% history_item title="Client contact voided" at=entry.recorded_at reason=entry.reason extra="reports/_contact_event.html" %}
+      {% elif entry.prior_sequence %}{% history_item title="Client contact corrected" at=entry.recorded_at reason=entry.reason extra="reports/_contact_event.html" %}
+      {% else %}{% history_item title="Client contact recorded" at=entry.recorded_at extra="reports/_contact_event.html" %}{% endif %}
+    {% endfor %}
+  {% endhistory_panel %}
+{% endrecord_layout %}
+{% endblock %}

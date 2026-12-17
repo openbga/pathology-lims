@@ -1,0 +1,63 @@
+{
+  "id": "further-work-stain",
+  "routes": [
+    "further_work:stain"
+  ],
+  "title": "Record staining",
+  "purpose": "Record staining against this signed-case order's output.",
+  "summary": "Record staining against this signed-case order's output.",
+  "tasks": [
+    {
+      "title": "Record staining",
+      "steps": [
+        "Check [[Output]] and [[Stain revision]], then select [[Record staining]]."
+      ]
+    },
+    {
+      "title": "Return to the order",
+      "steps": [
+        "Select [[Cancel]] to leave this form without saving."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Histotechnologists and supervisors can use this action when the order is eligible.",
+    "The form shows the order and its source, plus the reviewed output and stain revision when they apply.",
+    "If the order changes while the form is open, follow [[Review the order]] and check its current state."
+  ],
+  "sections": [
+    {
+      "title": "Review and record",
+      "items": [
+        {
+          "label": "Output",
+          "description": "The exact signed-case output identifier being recorded."
+        },
+        {
+          "label": "Stain revision",
+          "description": "The catalog revision saved on the order. Required run and control evidence still applies before completion."
+        },
+        {
+          "label": "Order and Source",
+          "description": "The order's full number and the full identifier of the selected block or slide."
+        },
+        {
+          "label": "The server clock is behind the recorded work. Try again later.",
+          "description": "The action was not saved. Review the order and its current history before you try again later."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the order without recording the action."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "further_work/urls.py",
+    "further_work/views.py",
+    "further_work/actions.py",
+    "further_work/forms.py",
+    "further_work/services.py",
+    "further_work/templates/further_work/action.html"
+  ]
+}

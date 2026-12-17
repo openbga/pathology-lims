@@ -1,0 +1,22 @@
+{% load ui %}
+<dl class="vr-facts">
+  {% fact label="Entry" %}{{ entry.sequence }}{% if entry.prior_sequence %} · Replaces entry {{ entry.prior_sequence }}{% endif %}{% if entry.replaced_by %} · Replaced by entry {{ entry.replaced_by }}{% endif %}{% endfact %}
+  {% fact label="Recorded by" %}<span class="text-break">{{ entry.recorded_by_name }}</span>{% endfact %}
+  {% fact label="Recorded at" %}{% include "reports/_call_time.html" with clock=entry.times.recorded_at only %}{% endfact %}
+  {% if entry.earlier_scope %}{% fact label="Scope" %}Earlier patient or ordering site{% endfact %}{% endif %}
+  {% if entry.kind == "raised" %}{% fact label="Finding description" wide=True %}<span class="text-break">{{ entry.description|linebreaksbr }}</span>{% endfact %}{% endif %}
+  {% if entry.kind == "recorded" or entry.kind == "corrected" or entry.kind == "voided" %}
+    {% fact label="About" %}{% if entry.finding_sequence %}Finding {{ entry.finding_sequence }}{% else %}Ordinary communication{% endif %}{% endfact %}
+    {% if entry.finding_time %}{% fact label="Flagged at" %}{% include "reports/_call_time.html" with clock=entry.times.finding_time only %}{% endfact %}{% endif %}
+    {% fact label="First recorded at" %}{% include "reports/_call_time.html" with clock=entry.times.first_recorded_at only %}{% endfact %}
+  {% endif %}
+  {% if entry.occurred_at %}
+    {% fact label="Told by" %}<span class="text-break">{{ entry.speaker_name }}</span>{% endfact %}
+    {% fact label="Recipient" %}<span class="text-break">{{ entry.recipient_name }}</span>{% if entry.clinician_id %} · Clinician{% else %} · Client contact{% endif %}{% endfact %}
+    {% fact label="Recipient coverage" %}{% if entry.recipient_site_id %}Ordering site{% else %}Whole organization{% endif %}{% endfact %}
+    {% fact label="Method" value=entry.method_label %}{% fact label="Communication time" %}{% include "reports/_call_time.html" with clock=entry.times.occurred_at only %}{% endfact %}
+    {% fact label="Read back" %}{{ entry.read_back|yesno:"Yes,No" }}{% endfact %}
+    {% fact label="What was communicated" wide=True %}<span class="text-break">{{ entry.message|linebreaksbr }}</span>{% endfact %}
+  {% endif %}
+  {% if entry.reason %}{% fact label="Reason" wide=True %}<span class="text-break">{{ entry.reason|linebreaksbr }}</span>{% endfact %}{% endif %}
+</dl>

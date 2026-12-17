@@ -6,11 +6,14 @@ import re
 import pytest
 from django.urls import reverse
 
+from catalog.services import create_stain
 from core.models import AccessKind, AccessRecord
+from histology.microtomy import prepare_from_part
 from signout.models import Diagnosis, DiagnosisRevision
 from signout.tests.conftest import *  # noqa: F403
 from signout.tests.diagnosis_helpers import *  # noqa: F403
-from signout.tests.diagnosis_helpers import FAMILY_NAME, change, draft
+from signout.tests.diagnosis_helpers import FAMILY_NAME, change, draft, post_diagnosis
+from stain_runs.tests.helpers import close, scan, start
 
 pytestmark = pytest.mark.django_db
 
@@ -78,6 +81,53 @@ def hidden_revision(body):
 
 
 # --- The review page ----------------------------------------------------------------------------
+
+
+def test_review_and_diagnosis_show_current_and_prior_controls_without_run_actions(
+    client, mine, ids, pathologist, supervisor, made, users
+):
+    stain = create_stain(
+        actor=supervisor, code="ZZ1", name="Example stain", kind="special", needs_control=True
+    )
+    slide, _ = prepare_from_part(
+        actor=supervisor,
+        case_id=mine.pk,
+        part_id=ids[0],
+        first=1,
+        count=2,
+        kind="touch",
+        stain=stain.pk,
+    )
+    first = start(supervisor, slide)
+    scan(supervisor, first, slide)
+    close(supervisor, first, "missing")
+    second = start(supervisor, slide)
+    scan(supervisor, second, slide)
+    close(supervisor, second, "unacceptable")
+    client.force_login(pathologist)
+    for address in (case_url(mine), new_url(mine), edit_url(mine, made)):
+        response = client.get(address)
+        assert response.status_code == 200 and "no-store" in response["Cache-Control"]
+        body = html(response)
+        assert "Checking blocked. The control was not acceptable." in body
+        assert "Control slide reference · ZZ-001" in body and "Reaction · Unacceptable" in body
+        assert "Other runs" in body and "Reaction · Missing" in body
+        assert "No recorded control result" in body
+        assert "/stain-runs/" not in body and "Start new run" not in body
+        assert (
+            AccessRecord.objects.filter(
+                request_ref=response.wsgi_request.request_id,
+                kind=AccessKind.RECORD,
+                account=pathologist,
+                object_id=str(mine.pk),
+            ).count()
+            == 1
+        )
+    client.force_login(users["billing"])
+    review = html(client.get(case_url(mine)))
+    assert "Reaction · Unacceptable" in review and SECRET not in review
+    assert "/stain-runs/" not in review
+    assert client.get(new_url(mine)).status_code == 302
 
 
 @pytest.mark.parametrize("role", [*READERS, "admin"])
@@ -191,7 +241,7 @@ def test_others_are_sent_back_on_get_and_refused_on_post(client, users, mine, ma
         assert "Only the case's pathologist" in " ".join(
             messages_of(client.get(response["Location"]))
         )
-        assert client.post(url, form(ids, revision=1)).status_code == 403, url
+        assert post_diagnosis(client, url, form(ids, revision=1)).status_code == 403, url
     assert Diagnosis.objects.get().revision == 1 and Diagnosis.objects.count() == 1
 
 
@@ -199,7 +249,7 @@ def test_a_portal_account_cannot_reach_the_draft_pages(client, portal, mine, mad
     client.force_login(portal)
     for url in (new_url(mine), edit_url(mine, made), preview_url(mine)):
         assert client.get(url).status_code in (302, 403, 404)
-        assert client.post(url, form(ids)).status_code in (302, 403, 404, 405)
+        assert post_diagnosis(client, url, form(ids)).status_code in (302, 403, 404, 405)
     assert client.post(remove_url(mine, made), {"revision": 1}).status_code in (302, 403, 404)
     assert Diagnosis.objects.get().removed_at is None
 
@@ -224,7 +274,7 @@ def test_the_new_page_opens_for_the_pathologist(client, pathologist, mine, ids):
 
 def test_adding_a_diagnosis(client, pathologist, mine, ids):
     client.force_login(pathologist)
-    response = client.post(new_url(mine), form(ids, text="Zznew text", comment="Zzc"))
+    response = post_diagnosis(client, new_url(mine), form(ids, text="Zznew text", comment="Zzc"))
     assert response["Location"] == case_url(mine)
     saved = Diagnosis.objects.get()
     assert saved.text == "Zznew text" and saved.comment == "Zzc" and saved.revision == 1
@@ -239,7 +289,9 @@ def test_the_new_page_does_not_offer_covered_parts(client, pathologist, mine, ma
 
 def test_a_refused_new_diagnosis_keeps_the_typing(client, pathologist, mine, ids):
     client.force_login(pathologist)
-    response = client.post(new_url(mine), form([], text="Zzkept typing", comment="Zzkept comment"))
+    response = post_diagnosis(
+        client, new_url(mine), form([], text="Zzkept typing", comment="Zzkept comment")
+    )
     assert response.status_code == 200
     body = html(response)
     assert "Zzkept typing" in body and "Zzkept comment" in body
@@ -249,7 +301,7 @@ def test_a_refused_new_diagnosis_keeps_the_typing(client, pathologist, mine, ids
 def test_a_part_covered_meanwhile_is_refused_and_the_typing_kept(client, pathologist, mine, ids):
     client.force_login(pathologist)
     draft(pathologist, mine, [ids[0]], "Zzother")
-    response = client.post(new_url(mine), form(ids[:1], text="Zzlate typing"))
+    response = post_diagnosis(client, new_url(mine), form(ids[:1], text="Zzlate typing"))
     assert response.status_code == 200 and "Zzlate typing" in html(response)
     assert Diagnosis.objects.count() == 1
 
@@ -264,7 +316,9 @@ def test_the_edit_page_shows_the_saved_draft(client, pathologist, mine, made):
 
 def test_changing_a_diagnosis(client, pathologist, mine, made, ids):
     client.force_login(pathologist)
-    response = client.post(edit_url(mine, made), form(ids[:1], revision=1, text="Zzchanged"))
+    response = post_diagnosis(
+        client, edit_url(mine, made), form(ids[:1], revision=1, text="Zzchanged")
+    )
     assert response["Location"] == case_url(mine)
     saved = Diagnosis.objects.get()
     assert saved.text == "Zzchanged" and saved.revision == 2
@@ -273,7 +327,8 @@ def test_changing_a_diagnosis(client, pathologist, mine, made, ids):
 
 def test_a_change_of_nothing_is_refused_on_the_page(client, pathologist, mine, made, ids):
     client.force_login(pathologist)
-    response = client.post(
+    response = post_diagnosis(
+        client,
         edit_url(mine, made),
         form(ids[:1], revision=1, text=SECRET, microscopic="Zzmicro text", comment="Zzcmt"),
     )
@@ -287,7 +342,9 @@ def test_a_stale_edit_saves_nothing_keeps_the_typing_and_shows_the_saved_text(
     client.force_login(pathologist)
     assert hidden_revision(html(client.get(edit_url(mine, made)))) == "1"
     change(pathologist, made, ids[:1], "Zzsaved in another tab")  # the other "tab"
-    response = client.post(edit_url(mine, made), form(ids[:1], revision=1, text="Zztyped here"))
+    response = post_diagnosis(
+        client, edit_url(mine, made), form(ids[:1], revision=1, text="Zztyped here")
+    )
     assert response.status_code == 200
     body = html(response)
     assert "Zztyped here" in body and "Zzsaved in another tab" in body
@@ -297,7 +354,9 @@ def test_a_stale_edit_saves_nothing_keeps_the_typing_and_shows_the_saved_text(
     assert saved.text == "Zzsaved in another tab" and saved.revision == 2
     assert DiagnosisRevision.objects.count() == 2
     # Saving again from the redrawn form works.
-    again = client.post(edit_url(mine, made), form(ids[:1], revision=2, text="Zztyped here"))
+    again = post_diagnosis(
+        client, edit_url(mine, made), form(ids[:1], revision=2, text="Zztyped here")
+    )
     assert again.status_code == 302 and Diagnosis.objects.get().text == "Zztyped here"
 
 
@@ -311,7 +370,9 @@ def test_an_edit_of_a_draft_removed_meanwhile_keeps_the_typing(
     response = client.get(edit_url(mine, made))
     assert response.status_code == 302 and response["Location"] == case_url(mine)
     assert "was removed" in " ".join(messages_of(client.get(response["Location"])))
-    response = client.post(edit_url(mine, made), form(ids[:1], revision=1, text="Zzgone"))
+    response = post_diagnosis(
+        client, edit_url(mine, made), form(ids[:1], revision=1, text="Zzgone")
+    )
     assert response.status_code == 200
     body = html(response)
     # The typing is kept and offered as a new draft of the parts that are free; the removed draft
@@ -329,12 +390,16 @@ def test_a_malformed_revision_is_never_a_server_error(
     client, pathologist, mine, made, ids, revision
 ):
     client.force_login(pathologist)
-    response = client.post(edit_url(mine, made), form(ids[:1], revision=revision, text="Zzkept"))
+    response = post_diagnosis(
+        client, edit_url(mine, made), form(ids[:1], revision=revision, text="Zzkept")
+    )
     assert response.status_code == 200 and "Zzkept" in html(response)
     assert hidden_revision(html(response)) == "1"
     assert Diagnosis.objects.get().revision == 1
     # A new draft has no revision to claim: an unreadable one never fails the page.
-    response = client.post(new_url(mine), form(ids[1:], revision=revision, text="Zzkept two"))
+    response = post_diagnosis(
+        client, new_url(mine), form(ids[1:], revision=revision, text="Zzkept two")
+    )
     assert response.status_code in (200, 302)
 
 
@@ -350,14 +415,14 @@ def test_a_malformed_revision_is_never_a_server_error(
 )
 def test_malformed_parts_are_never_a_server_error(client, pathologist, mine, made, data):
     client.force_login(pathologist)
-    assert client.post(new_url(mine), data).status_code == 200
-    assert client.post(edit_url(mine, made), data).status_code == 200
+    assert post_diagnosis(client, new_url(mine), data).status_code == 200
+    assert post_diagnosis(client, edit_url(mine, made), data).status_code == 200
     assert Diagnosis.objects.get().revision == 1
 
 
 def test_a_text_over_the_limit_is_refused_on_the_page(client, pathologist, mine, ids):
     client.force_login(pathologist)
-    response = client.post(new_url(mine), form(ids, text="y" * 4001))
+    response = post_diagnosis(client, new_url(mine), form(ids, text="y" * 4001))
     assert response.status_code == 200 and not Diagnosis.objects.exists()
 
 
@@ -365,7 +430,7 @@ def test_the_form_pages_are_not_stored_and_note_the_access(client, pathologist, 
     client.force_login(pathologist)
     for url in (new_url(mine), edit_url(mine, made)):
         assert "no-store" in client.get(url)["Cache-Control"], url
-    assert "no-store" in client.post(new_url(mine), form([]))["Cache-Control"]
+    assert "no-store" in post_diagnosis(client, new_url(mine), form([]))["Cache-Control"]
     assert AccessRecord.objects.filter(
         kind=AccessKind.RECORD, object_type="cases.case", object_id=str(mine.pk)
     ).exists()
@@ -388,7 +453,7 @@ def test_a_pathologist_reassigned_meanwhile_is_refused(
     )
     # Refused, with what was typed kept for the pathologist the case was assigned to, and nothing
     # to save.
-    response = client.post(new_url(mine), form(ids, text="Zztyped before the handover"))
+    response = post_diagnosis(client, new_url(mine), form(ids, text="Zztyped before the handover"))
     assert response.status_code == 200
     body = html(response)
     assert "Zztyped before the handover" in body

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block content %}
+{% panel title="Label layouts" hidden_title=True table=True %}
+  <div class="vr-table-wrap">
+    <table class="table vr-table" aria-label="Current label layouts">
+      <thead><tr><th scope="col">Label type</th><th scope="col">Stock</th><th scope="col">Barcode</th><th scope="col">Patient name</th><th scope="col">Revision</th></tr></thead>
+      <tbody>
+        {% for layout in layouts %}
+        <tr>
+          <th scope="row"><a class="vr-row-link" href="{% url 'labels:layout-detail' layout.kind %}">{{ layout.get_kind_display }}</a></th>
+          <td>{{ layout.stock }}{% if layout.is_demonstration %}<span class="vr-sub">Demonstration layout</span>{% endif %}</td>
+          <td>{% if layout.pk %}{{ layout.get_barcode_display }}{% else %}—{% endif %}</td>
+          <td>{% if layout.pk %}{{ layout.include_name|yesno:"Printed,Omitted" }}{% else %}—{% endif %}</td>
+          <td>{{ layout.revision|default:"—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endpanel %}
+{% endblock %}

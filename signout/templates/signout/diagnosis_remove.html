@@ -4,11 +4,12 @@
 Remove a diagnosis draft, confirmed on its own page: where the case page's confirmation dialog
 cannot open (no JavaScript), its Remove link leads here. Context: crumbs, case (CaseFacts), draft
 (DraftRow: its parts), form (RemoveConfirmForm: the revision this page shows), action (the POST
-address), cancel_url.
+address), cancel_url and the same cytology_review as on the case page.
 The revision travels with the confirmation: a save in between refuses it (signout.diagnosis).
 {% endcomment %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block content %}
+{% if cytology_review %}<div class="vr-narrow">{% include "signout/_cytology_review.html" with cytology_review=cytology_review only %}</div>{% endif %}
 {% panel title="Remove the diagnosis of "|add:draft.parts_phrase|add:"?" class="vr-narrow" %}
   {% form_page form=form action=action cancel_url=cancel_url submit_label="Remove the diagnosis of "|add:draft.parts_phrase destructive=True no_required_note=True %}
     <fieldset class="vr-form-section">{{ form.revision }}<p class="mb-0">Its parts become free for another diagnosis. The draft is not changed again, and the removal stays in Draft history.</p></fieldset>

@@ -1,14 +1,10 @@
 """The laboratory profile: the identity staff and clients see, its logo, its certificates and the
 people it names as its security contact and its privacy contact.
 
-The admin role changes the profile. Every change locks the laboratory row first and is audited
-in the same transaction with the values before and after. A change to a contact or to the longest
-time in fixative before grossing also needs a reason, kept with its audit event.
-
-The longest time in fixative before grossing (Lab.fixative_limit_hours) is a threshold the
-laboratory decides; it starts empty and the software ships no default. fixative_limit() reads it
-for the pages that use it. Its change holds the acting account first (accounts.acting), then the
-laboratory row.
+The admin role changes the profile. Each change locks the laboratory row and is audited in the
+same transaction with the values before and after. Contacts, time limits and call log placement
+need a reason. Time limits start unset and call log printing starts off. Time limit and placement
+changes hold the acting account before the laboratory row.
 
 Certificates are listed as the laboratory recorded them, with their state on today's date.
 Nothing is checked against a certificate and nothing here is a certification or accreditation
@@ -32,9 +28,12 @@ from accounts.roles import has_role, require_role
 from .audit import record_event, snapshot
 from .concurrency import at_read_committed, check_original_state
 from .models import (
+    CASE_DELAY_MAX_DAYS,
     FIXATIVE_LIMIT_MAX_HOURS,
     MAX_LOGO_BYTES,
+    ORAL_LIMIT_MAX_DAYS,
     AuditEvent,
+    CallLogPlacement,
     Lab,
     LabCertificate,
     LabContact,
@@ -59,6 +58,11 @@ LOGO_FORMATS = {"PNG": "image/png", "JPEG": "image/jpeg"}
 LOGO_MODES = frozenset({"1", "L", "LA", "P", "RGB", "RGBA"})
 MIN_LOGO_SIDE = 32
 MAX_LOGO_SIDE = 2000
+FIXATIVE_LIMIT_ACTION = "lab.fixative_limit_changed"
+ORAL_LIMIT_ACTION = "lab.oral_authorization_limit_changed"
+CASE_DELAY_ACTION = "lab.case_delay_changed"
+CALL_LOG_ACTION = "lab.call_log_placement_changed"
+CALL_LOG_REASON_MAX = 2000
 PROFILE_ACTIONS = (
     "lab.profile_changed",
     "lab.logo_changed",
@@ -67,9 +71,13 @@ PROFILE_ACTIONS = (
     "lab.certificate_changed",
     "lab.certificate_removed",
     "lab.contact_changed",
-    "lab.fixative_limit_changed",
+    FIXATIVE_LIMIT_ACTION,
+    ORAL_LIMIT_ACTION,
+    CASE_DELAY_ACTION,
+    CALL_LOG_ACTION,
 )
-FIXATIVE_LIMIT_ACTION = "lab.fixative_limit_changed"
+CASE_DELAY_RANGE = f"Choose from 1 to {CASE_DELAY_MAX_DAYS} days, or leave it empty."
+ORAL_LIMIT_RANGE = f"Choose from 1 to {ORAL_LIMIT_MAX_DAYS} days, or leave it empty."
 FIXATIVE_LIMIT_RANGE = f"Choose from 1 to {FIXATIVE_LIMIT_MAX_HOURS} hours, or leave it empty."
 NO_CHANGE = "Change at least one detail before saving."
 CONTACT_FIELDS = ("name", "title", "email", "phone")
@@ -83,6 +91,13 @@ CERTIFICATE_STATES = {
 
 def can_manage(user):
     return has_role(user, *PROFILE_ROLES)
+
+
+def _held_manager(actor):
+    current = hold_actor(actor)
+    if current is None or not can_manage(current):
+        raise PermissionDenied("Your role does not permit this action.")
+    return current
 
 
 def _lock_lab():
@@ -121,50 +136,116 @@ def fixative_limit():
     return Lab.objects.filter(pk=1).values_list("fixative_limit_hours", flat=True).first()
 
 
-def _fixative_hours(hours):
-    """`hours` as given at the service boundary: None (not set) or a real whole number in range."""
-    if hours is None:
-        return None
-    if isinstance(hours, bool) or not isinstance(hours, int):
-        raise ValidationError({"fixative_limit_hours": FIXATIVE_LIMIT_RANGE})
-    if not 1 <= hours <= FIXATIVE_LIMIT_MAX_HOURS:
-        raise ValidationError({"fixative_limit_hours": FIXATIVE_LIMIT_RANGE})
-    return hours
+def save_fixative_limit(*, actor, hours, expected_state=None, reason):
+    """Set or clear the longest time in fixative before grossing."""
+    return _save_limit(
+        actor=actor,
+        field="fixative_limit_hours",
+        value=hours,
+        maximum=FIXATIVE_LIMIT_MAX_HOURS,
+        error=FIXATIVE_LIMIT_RANGE,
+        expected_state=expected_state,
+        reason=reason,
+        action=FIXATIVE_LIMIT_ACTION,
+    )
+
+
+def save_oral_authorization_limit(*, actor, days, expected_state=None, reason):
+    """Set or clear the laboratory's work target for written authorization after receipt."""
+    return _save_limit(
+        actor=actor,
+        field="oral_authorization_limit_days",
+        value=days,
+        maximum=ORAL_LIMIT_MAX_DAYS,
+        error=ORAL_LIMIT_RANGE,
+        expected_state=expected_state,
+        reason=reason,
+        action=ORAL_LIMIT_ACTION,
+    )
+
+
+def save_case_delay(*, actor, days, expected_state=None, reason):
+    """Set or clear the calendar days the laboratory allows before counting a case as delayed."""
+    return _save_limit(
+        actor=actor,
+        field="case_delay_days",
+        value=days,
+        maximum=CASE_DELAY_MAX_DAYS,
+        error=CASE_DELAY_RANGE,
+        expected_state=expected_state,
+        reason=reason,
+        action=CASE_DELAY_ACTION,
+    )
 
 
 @transaction.atomic
-def save_fixative_limit(*, actor, hours, expected_state=None, reason):
-    """Set or clear the longest time in fixative before grossing, with a reason. Returns the lab.
+def save_call_log_placement(*, actor, placement, reason, expected_state=None):
+    """Change where future reports print the call log. Older issues retain their snapshots."""
+    require_role(actor, *PROFILE_ROLES)
+    if not at_read_committed():
+        raise ValidationError("This change can be saved only at READ COMMITTED.")
+    if not isinstance(placement, str) or placement not in CallLogPlacement.values:
+        raise ValidationError({"call_log_placement": "Choose where to print the call log."})
+    if not isinstance(reason, str) or not reason.strip():
+        raise ValidationError({"reason": "A reason is required."})
+    reason = reason.strip()
+    if len(reason) > CALL_LOG_REASON_MAX or "\x00" in reason:
+        raise ValidationError(
+            {"reason": f"Enter valid text of up to {CALL_LOG_REASON_MAX} characters."}
+        )
 
-    `hours` is a whole number from 1 to 720, or None to clear it. A save that changes nothing is
-    refused, and so is one based on a laboratory record that changed after the form was opened.
-    """
+    current = _held_manager(actor)
+    lab = _lock_lab()
+    check_original_state(lab, expected_state)
+    if lab.call_log_placement == placement:
+        raise ValidationError(NO_CHANGE)
+    fields = ("call_log_placement", "call_log_revision")
+    before = {field: getattr(lab, field) for field in fields}
+    lab.call_log_placement = placement
+    lab.call_log_revision += 1
+    lab.save(update_fields=fields)
+    record_event(
+        actor=current,
+        action=CALL_LOG_ACTION,
+        obj=lab,
+        before=before,
+        after={field: getattr(lab, field) for field in fields},
+        reason=reason,
+    )
+    return lab
+
+
+@transaction.atomic
+def _save_limit(*, actor, field, value, maximum, error, expected_state, reason, action):
+    """Time limits accept whole numbers or None. Check the account and original lab
+    under lock and record the change and its reason together."""
     require_role(actor, *PROFILE_ROLES)
     if not at_read_committed():
         # Decided from rows read under lock: sound only at READ COMMITTED (sibling rule 4).
         raise ValidationError("This change can be saved only at READ COMMITTED.")
-    hours = _fixative_hours(hours)
+    if value is not None and (
+        isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= maximum
+    ):
+        raise ValidationError({field: error})
     reason = (reason or "").strip()
     if not reason:
         raise ValidationError({"reason": "A reason is required."})
     # Who may change it is decided from the account as held for this change (accounts.acting),
     # taken before the laboratory row.
-    current = hold_actor(actor)
-    if current is None or not can_manage(current):
-        raise PermissionDenied("Your role does not permit this action.")
+    current = _held_manager(actor)
     lab = _lock_lab()
     check_original_state(lab, expected_state)
-    old = lab.fixative_limit_hours
-    if old == hours:
+    old = getattr(lab, field)
+    if old == value:
         raise ValidationError(NO_CHANGE)
-    lab.fixative_limit_hours = hours
-    lab.save(update_fields=["fixative_limit_hours"])
+    setattr(lab, field, value)
+    lab.save(update_fields=[field])
     record_event(
         actor=current,
-        action=FIXATIVE_LIMIT_ACTION,
+        action=action,
         obj=lab,
-        before={"fixative_limit_hours": old},
-        after={"fixative_limit_hours": hours},
+        before={field: old},
+        after={field: value},
         reason=reason,
     )
     return lab
@@ -377,8 +458,8 @@ def certificates_with_state(on):
 
 
 def history(limit=20):
-    """The newest profile changes, newest first: identity, logo, certificates, contacts and the
-    longest time in fixative."""
+    """The newest profile changes, newest first: identity, logo, certificates, contacts and time
+    limits."""
     return (
         AuditEvent.objects.filter(action__in=PROFILE_ACTIONS)
         .select_related("actor")

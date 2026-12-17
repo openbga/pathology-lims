@@ -1,0 +1,49 @@
+{
+  "id": "catalog-amendment-category-detail",
+  "routes": ["catalog:amendment-category-detail"],
+  "title": "Amendment category",
+  "purpose": "Check the wording, permanent code, status and history of an amendment category.",
+  "summary": "Check the wording pathologists see when they choose this category and who has changed it.",
+  "tasks": [
+    {
+      "title": "Check the current category",
+      "steps": [
+        "Read [[Name]], [[Code]] and the status shown at the top of the page.",
+        "Read [[History]] to see when the wording or status changed and why."
+      ]
+    },
+    {
+      "title": "Update the category",
+      "steps": [
+        "Select [[Edit amendment category]] to change the wording or status."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Laboratory supervisors and Administrators can edit categories. Other staff can read the record and history.",
+    "A retired category remains in setup and stops appearing as a choice on amendments.",
+    "A change to a category leaves the wording in every signed report as issued."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {"label": "Amendment categories", "description": "Returns to the list with the search and filters you used to reach this record, when available."},
+        {"label": "Code", "description": "The laboratory's unique code for this category. It stays fixed."},
+        {"label": "Name", "description": "The current category wording. Clients see the wording saved with a signed amendment."},
+        {"label": "Active or Retired", "description": "An active category is available when recording an amendment. A retired category remains available on this page. Drafts whose category changed or was retired need a current choice and a new review."},
+        {"label": "Edit amendment category", "description": "Opens an edit form for Laboratory supervisors and Administrators."},
+        {"label": "History", "description": "Lists creation and edits in order, with who recorded them and when. Edits show their reason and the values before and after the change. The page says when there are no recorded changes."}
+      ]
+    }
+  ],
+  "sources": [
+    "catalog/urls.py",
+    "catalog/views.py",
+    "catalog/permissions.py",
+    "catalog/services.py",
+    "catalog/tests/test_amendment_categories.py",
+    "catalog/templates/catalog/record_detail.html",
+    "reports/models.py"
+  ]
+}

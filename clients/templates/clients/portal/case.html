@@ -1,0 +1,127 @@
+{% extends "layouts/portal.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% status label=case.status tone=case.tone %}</li>
+  {% if case.is_demonstration %}<li>Demonstration record</li>{% endif %}
+{% endpage_meta %}{% endblock %}
+{% block content %}
+<div data-vr-forget-content data-vr-forget-text="Details hidden after leaving this page. Open the case again to see them.">
+{% if case.hold_reasons %}
+  {% notice tone="hold" label="Requisition hold" blocking=True %}
+    <ul>
+      {% for reason in case.hold_reasons %}<li class="text-break">{{ reason }}</li>{% endfor %}
+    </ul>
+    <p>Contact the laboratory.</p>
+  {% endnotice %}
+{% endif %}
+{% record_layout %}
+  {% fill lead %}
+    {% panel title="Case details" %}
+      <dl class="vr-facts">
+        {% fact label="Patient name" wide=True %}{{ case.patient_name|default:"Name not recorded" }}{% if case.patient_is_demonstration %} <span class="vr-muted">Demonstration</span>{% endif %}{% endfact %}
+        {% if case.copy_only %}
+          {% fact label="Access" value="Portal copy" %}
+        {% else %}
+          {% fact label="Your reference" value=case.reference empty="Not recorded" %}
+        {% endif %}
+        {% fact label="Collected" %}<time datetime="{{ case.collected_on|date:'Y-m-d' }}">{{ case.collected_on|date:"Y-m-d" }}</time>{% endfact %}
+      </dl>
+    {% endpanel %}
+  {% endfill %}
+  {% panel title="Signed reports" count=versions|length table=True %}
+    {% list_results items=versions empty_title="No signed report yet" empty_body="The report will appear here when the pathologist signs it." %}
+      <div class="vr-table-wrap">
+        <table class="table vr-table" aria-label="Signed reports" aria-describedby="signed-reports-scope">
+          <caption id="signed-reports-scope">The latest issue, current findings and replacement links reflect the signed versions available to your account.</caption>
+          <thead>
+            <tr>
+              <th scope="col">Version</th>
+              <th scope="col">Addendum to</th>
+              {% if has_addenda_links %}<th scope="col">Supplemented by</th>{% endif %}
+              {% if has_replacement_links %}<th scope="col">Replaces</th><th scope="col">Replaced by</th>{% endif %}
+              <th scope="col">Signed by</th>
+              <th scope="col">Signed</th>
+              <th scope="col">Report</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for version in versions %}
+            <tr id="report-{{ version.number }}" tabindex="-1">
+              <th scope="row">
+                {{ version.number }}
+                {% if version.latest %}{% status label="Latest" tone="success" %}{% endif %}
+                {% if version.replacement_number %}{% status label="Replaced" tone="neutral" %}{% endif %}
+                <div class="vr-sub">
+                  {{ version.kind_label }}
+                  {% if version.shared_current %} · Current shared findings{% endif %}
+                  {% if not version.replacement_number %}
+                    {% if has_amendments %}
+                      {% if version.has_withdrawal_explanation %} · Withdrawal explanation{% elif version.has_added_findings %} · Added findings still apply{% endif %}
+                      {% if version.shared_earlier %} · Earlier shared context{% endif %}
+                    {% elif not version.latest %}
+                      · Current for its findings
+                    {% endif %}
+                  {% endif %}
+                </div>
+              </th>
+              <td>
+                {% if version.target_number %}
+                  <a href="#report-{{ version.target_number }}">{{ version.target_number }}</a>
+                {% else %}
+                  <span class="vr-muted">—</span>
+                {% endif %}
+              </td>
+              {% if has_addenda_links %}
+              <td>
+                {% if version.addenda|length > 1 %}
+                  <a href="#addenda-for-{{ version.number }}">{{ version.addenda|length }} addenda</a>
+                {% elif version.addenda %}
+                  <a href="#report-{{ version.addenda.0 }}">{{ version.addenda.0 }}</a>
+                {% else %}
+                  <span class="vr-muted">—</span>
+                {% endif %}
+              </td>
+              {% endif %}
+              {% if has_replacement_links %}
+              <td>
+                {% if version.replaces_number %}
+                  <a href="#report-{{ version.replaces_number }}">{{ version.replaces_number }}</a>
+                {% else %}
+                  <span class="vr-muted">—</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if version.replacement_number %}
+                  <a href="#report-{{ version.replacement_number }}">{{ version.replacement_number }}</a>
+                {% else %}
+                  <span class="vr-muted">—</span>
+                {% endif %}
+              </td>
+              {% endif %}
+              <td class="text-break">{{ version.signer }}</td>
+              <td><time datetime="{{ version.recorded_signed_at }}">{{ version.signed_display }}</time></td>
+              <td><a class="btn btn-sm btn-outline-secondary" href="{% url 'portal:download' version.number %}">{% icon name="download" %}Download PDF<span class="visually-hidden"> {{ version.number }}</span></a></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endlist_results %}
+  {% endpanel %}
+  {% if addenda_groups %}
+  {% panel title="Supplementing addenda" %}
+    {% for version in addenda_groups %}
+    <div id="addenda-for-{{ version.number }}" tabindex="-1" role="group" aria-labelledby="addenda-heading-{{ version.number }}">
+      <h3 id="addenda-heading-{{ version.number }}">{{ version.number }}</h3>
+      <ul class="vr-link-list">
+        {% for number in version.addenda %}<li><a href="#report-{{ number }}">{{ number }}</a></li>{% endfor %}
+      </ul>
+    </div>
+    {% endfor %}
+  {% endpanel %}
+  {% endif %}
+{% endrecord_layout %}
+</div>
+{% endblock %}
+{% block record_foot %}{% record_foot identifier=case.number %}{% endblock %}

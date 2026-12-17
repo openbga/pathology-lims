@@ -22,6 +22,7 @@ most MAX_PREFERENCES; adding one counts and inserts holding a lock of that perso
 import json
 import logging
 import re
+from dataclasses import replace
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
@@ -35,11 +36,12 @@ from core import access
 from core.changelog import valid_marker
 from core.concurrency import WRITABLE_ISOLATION as WRITABLE_ISOLATION
 from core.concurrency import at_read_committed
-from core.grids import PAGE_SIZES
+from core.grids import PAGE_SIZES, shown
 from core.ids import whole_number
 from core.models import UserPreference
 
 MAX_PREFERENCES = 300  # per user: grids and pages are a bounded set
+LIMIT_REACHED = "Too many saved preferences."  # recognized by static/js/preferences.js
 MAX_BODY = 8_000  # bytes of one request
 GRID_KEY = re.compile(r"^grid:[a-z0-9_.-]{1,80}:v\d{1,3}$")
 logger = logging.getLogger(__name__)
@@ -49,6 +51,10 @@ SORT = re.compile(r"^-?[a-z0-9_]{1,40}$")
 WHATS_NEW_KEY = "whats_new.seen"  # written only by the What's new page, never by /preferences/
 DASHBOARD_KEY = "dashboard.role"  # written only by the dashboard, never by /preferences/
 CLIENT_KEYS = re.compile(r"^(grid:|nav\.)")  # what the page hands to its scripts
+
+
+class PreferenceLimitReached(ValueError):
+    """Adding a preference would exceed the account's limit."""
 
 
 def _columns(value):
@@ -190,7 +196,7 @@ def _add(user_id, key, value):
     if counted["total"] >= MAX_PREFERENCES:
         if counted["this"]:
             return False
-        raise ValueError("Too many saved preferences.")
+        raise PreferenceLimitReached(LIMIT_REACHED)
     try:
         with transaction.atomic():
             UserPreference.objects.create(user_id=user_id, key=key, value=value)
@@ -313,15 +319,17 @@ def save_if_absent(request, key, value):
 def preference(request):
     """POST {"key": …, "value": …} (value null removes it): the signed-in user's own setting."""
     if len(request.body) > MAX_BODY:
-        return HttpResponseBadRequest("Too large.")
+        return HttpResponseBadRequest("Too large.", content_type="text/plain")
     try:
         data = json.loads(request.body)
         key, value = data["key"], data["value"]
         if not isinstance(key, str) or not (GRID_KEY.match(key) or key == "nav.collapsed"):
             raise ValueError("Unknown preference.")
         save(request, key, value)
-    except (ValueError, KeyError, TypeError) as error:
-        return HttpResponseBadRequest(str(error))
+    except PreferenceLimitReached:
+        return HttpResponseBadRequest(LIMIT_REACHED, content_type="text/plain")
+    except ValueError, KeyError, TypeError:
+        return HttpResponseBadRequest("Could not save preference.", content_type="text/plain")
     return HttpResponse(status=204)
 
 
@@ -365,6 +373,25 @@ def apply_saved_grid(request):
     waited while another tab saved them. Nothing is saved."""
     request._vr_preferences = None  # the reading for_request keeps for the request
     _add_saved(request, for_request(request).get(f"page:{request.resolver_match.view_name}", {}))
+
+
+def shown_private_grid(request, grid):
+    """A validated list whose filters are posted. Hand the middleware only presentation
+    choices, never the query. A page button carrying the previous sort and size must not
+    overwrite either choice made since in a different tab."""
+    if request.method == "POST":
+        key = f"page:{request.resolver_match.view_name}"
+        given = {}
+        if request.POST.get("sort") == grid.sort:
+            given["sort"] = grid.sort
+        if (
+            request.POST.get("resize") == "1"
+            and whole_number(request.POST.get("per_page")) == grid.per_page
+        ):
+            given["per_page"] = grid.per_page
+        if given and clean(key, given) == given:
+            request._vr_grid_given = (request.user.pk, key, given)
+    shown(request, replace(grid, query=""))
 
 
 class GridPreferenceMiddleware:

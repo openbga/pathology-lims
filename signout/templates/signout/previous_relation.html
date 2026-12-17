@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block form_surface_attributes %}{{ block.super }} data-vr-forget-content data-vr-forget-text="Link history hidden after leaving the page. Reopen the link to see it."{% endblock %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% record_layout aside_label="Previous-case activity" %}
+  {% fill lead %}
+    {% if form_errors %}{% notice tone="warning" label="Link unchanged" %}{% for error in form_errors %}<p>{{ error }}</p>{% endfor %}{% endnotice %}{% endif %}
+    {% form_page form=form cancel_url=cancel_url submit_label=submit_label %}
+      <fieldset class="vr-form-section">
+        <dl class="vr-facts">
+          {% fact label="Current case" value=case_label %}
+          {% fact label="Previous case" value=prior_label %}
+        </dl>
+        {{ form.seen }}{{ form.action }}
+        {% field field=form.reason %}
+      </fieldset>
+    {% endform_page %}
+  {% endfill %}
+  {% fill aside %}
+    {% panel title="Link history" %}
+      {% if confirm_link_history %}<p><a class="btn btn-outline-secondary" href="{{ confirm_link_history }}" target="_blank" rel="noopener">Confirm to read link history<span class="visually-hidden"> (opens in a new tab)</span></a></p>{% endif %}
+      {% for item in history %}
+        {% panel_section rule=forloop.counter0 %}
+          <h3>{{ item.label }}</h3>
+          <p>{{ item.by }} · <time datetime="{{ item.at|date:'c' }}">{{ item.at|date:"Y-m-d H:i T" }}</time></p>
+          <p class="text-break">{{ item.reason|linebreaksbr }}</p>
+        {% endpanel_section %}
+      {% empty %}{% if not confirm_link_history %}<p>No link recorded for these cases.</p>{% endif %}{% endfor %}
+    {% endpanel %}
+  {% endfill %}
+{% endrecord_layout %}
+{% endblock %}

@@ -5,7 +5,7 @@
   ],
   "title": "Grossing",
   "purpose": "See which accessioned cases still have specimen parts to gross, in the order to work them.",
-  "summary": "The cases with at least one specimen part not yet grossed, most urgent first. Open a case to gross its parts. Every staff role can read this list.",
+  "summary": "Open cases with at least one specimen part still to gross, most urgent first. Select a case number to gross its parts. Every staff role can read this list.",
   "tasks": [
     {
       "title": "Pick the next case to gross",
@@ -36,7 +36,7 @@
     }
   ],
   "good_to_know": [
-    "A case leaves this list when every part is grossed. A case with a part not yet grossed stays, even if its other parts are done.",
+    "Cases on the non-gynecologic cytology workflow skip this queue because grossing is optional. You can still open Grossing from the case.",
     "The list shows no patient information. The case's grossing page shows the patient number, and the name only through Reveal.",
     "Pathologists, pathologists' assistants and laboratory supervisors can gross. Other staff roles can read the queue but see no gross buttons on the case page.",
     "In fixative longer than the limit is offered only once the laboratory has set its longest time in fixative. A link that uses it before then shows no rows and an error.",
@@ -73,7 +73,11 @@
       "items": [
         {
           "label": "Which cases appear",
-          "description": "Every case you may read that has at least one part with no grossing record. A part recorded as not submitted counts as grossed."
+          "description": "Open cases with a remaining part to gross. Held parts stay in the queue until resolved. Rejected parts are excluded. A case leaves when every remaining part is grossed."
+        },
+        {
+          "label": "Non-gynecologic cytology",
+          "description": "Cases accessioned on the cytology workflow are excluded from this queue, its Time in fixative filter and both dashboard counts. Earlier cases of the same type keep their original grossing requirements."
         },
         {
           "label": "Initial order",
@@ -97,11 +101,11 @@
         },
         {
           "label": "Parts to gross",
-          "description": "Parts without a grossing record, out of all the case's parts."
+          "description": "The number still to gross out of the remaining parts. Requisition hold marks a case with an open hold on the case or a part."
         },
         {
           "label": "Nothing to gross",
-          "description": "Shown when no case has a part left to gross. A search or filter with no match says No matching cases and can be cleared."
+          "description": "No remaining part of an open case needs grossing."
         }
       ]
     },
@@ -127,6 +131,10 @@
     "histology/permissions.py",
     "histology/templates/histology/queue.html",
     "histology/queues.py",
+    "histology/status.py",
+    "histology/dashboard.py",
+    "histology/tests/test_cytology_storage.py",
+    "histology/tests/test_cytology_readiness.py",
     "docs/pages/core/lab-profile.json"
   ]
 }

@@ -7,7 +7,8 @@ The patients show what the item does: identifiers under the starter schemes (pat
 the demonstration organizations as issuers; two patients holding the same record number from two
 issuers, confirmed as different people; an identifier written wrongly and corrected with a
 reason; a patient whose date of birth is estimated from an age; a patient recorded by an
-identifier alone; an infant whose age is in months; a patient deactivated as recorded twice.
+identifier alone; an infant whose age is in months; a patient deactivated as recorded twice,
+and their active record under the same identifier and birth date.
 Dates of birth are fixed past dates, or counted back from the laboratory's day, so nothing is in
 the future at any hour in any zone. Each patient is marked as a demonstration record
 (Patient.is_demonstration), which pages show beside its number.
@@ -132,7 +133,10 @@ DEMO_PATIENTS = (
             "birth_date": "1990-01-09",
         },
         "M",
-        (),
+        (
+            ("MRN", "Example Dermatology Associates", "DEMO-000608"),
+            ("MRN", "Example Community Hospital", "DEMO-000609"),
+        ),
     ),
     (
         {
@@ -220,9 +224,10 @@ DEMO_PATIENTS = (
     ),
     (
         {
-            "family_name": "Demo-Singh",
-            "given_names": "Rohan",
-            "birth_date": "1980-10-21",
+            # The duplicate of the inactive record, entered in capitals at another reception.
+            "family_name": "Demo-NAKAMURA",
+            "given_names": "Kenji",
+            "birth_date": "1990-01-09",
             "address_line1": "19 Placeholder Circle",
             "phone": "555-0172",
             **ADDRESS,

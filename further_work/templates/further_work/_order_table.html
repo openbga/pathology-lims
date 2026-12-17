@@ -1,0 +1,24 @@
+{% load ui %}
+{% panel title=title table=True %}
+  {% fill actions %}{% if may_order %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'further_work:order' case_id %}"{% if new_tab %} target="_blank" rel="noopener"{% endif %}>Order further work{% if new_tab %}<span class="visually-hidden"> (opens in a new tab)</span>{% endif %}</a>{% endif %}{% endfill %}
+  {% list_results items=rows empty_title="No orders yet" %}
+    <div class="vr-table-wrap"><table class="table table-hover vr-table">
+      <thead><tr><th scope="col">Order</th><th scope="col">Kind of work</th><th scope="col">Status</th><th scope="col">Source</th><th scope="col">Output</th></tr></thead>
+      <tbody>
+        {% for order in rows %}
+          <tr>
+            <th scope="row" class="vr-id vr-id-wrap"><a class="vr-row-link" href="{% url 'further_work:detail' case_id order.pk %}"{% if new_tab %} target="_blank" rel="noopener"{% endif %}>{{ order.number }}{% if new_tab %}<span class="visually-hidden"> (opens in a new tab)</span>{% endif %}</a></th>
+            <td>{{ order.kind.label }}
+              {% if order.panel %}
+                <span class="vr-sub vr-break-anywhere text-wrap">Panel {{ order.panel.name }} ({{ order.panel.code }}), revision {{ order.panel.sequence }} · {{ order.panel_position }} of {{ order.panel.orders|length }} · <span class="vr-id vr-id-wrap">{{ order.panel.orders.0.number }}</span></span>
+              {% endif %}
+            </td>
+            <td>{{ order.status }}</td>
+            <td class="vr-id vr-id-wrap">{{ order.source }}</td>
+            <td class="vr-id vr-id-wrap">{{ order.output|default:"—" }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+  {% endlist_results %}
+{% endpanel %}

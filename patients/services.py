@@ -117,6 +117,9 @@ CORRECT_ACTIVE = (
 )
 # A case's patient (hold_case_patient).
 PATIENT_NOT_OFFERED = "This patient is inactive or no longer recorded. Choose another patient."
+MERGED_STAYS_INACTIVE = (
+    "This record was merged into another patient record and stays inactive. Use the record kept."
+)
 
 # The advisory lock of patients' identifiers (PostgreSQL's two-key form; the first key is this
 # lock's own, beside clients.clinicians.IDENTIFIERS_LOCK and the frame's others).
@@ -650,6 +653,8 @@ def update_patient(*, actor, patient_id, expected_revision, reason, **details):
     )
     if patient.revision != expected_revision:
         raise ValidationError(PATIENT_CHANGED)
+    if patient.merged_into_id is not None:
+        raise ValidationError(MERGED_STAYS_INACTIVE)
     if sex is not None and not sex.is_active and sex.pk != patient.sex_id:
         # The value read before the patient was locked was changed meanwhile.
         raise ValidationError({"sex": SEX_NOT_OFFERED})
@@ -723,6 +728,8 @@ def set_patient_status(
     )
     if patient.revision != expected_revision:
         raise ValidationError(PATIENT_CHANGED)
+    if patient.merged_into_id is not None:
+        raise ValidationError(MERGED_STAYS_INACTIVE)
     if patient.is_active == is_active:
         raise ValidationError(NO_CHANGE)
     holders = {}
@@ -800,8 +807,8 @@ def add_identifier(
 def _held_identifier(identifier_id, *, scheme_refused=None):
     """The identifier, its patient and its scheme, locked in the module's order (the caller holds
     the account and the identifier lock): the scheme FOR SHARE when `scheme_refused` (a retired
-    one refused with that message), the patient FOR SHARE, the identifier FOR UPDATE. An
-    identifier's patient and scheme never change (migration 0002): they are read first to be
+    one refused with that message), the patient FOR SHARE, the identifier FOR UPDATE. The
+    patient changes only under the same identifier lock. These ids are read first to be
     locked in order, then the identifier itself is read under its own lock."""
     ids = (
         PatientIdentifier.objects.filter(pk=identifier_id)
@@ -814,6 +821,8 @@ def _held_identifier(identifier_id, *, scheme_refused=None):
     scheme = _held_scheme(scheme_id, refused=scheme_refused) if scheme_refused else None
     share_lock(Patient, [patient_id])
     patient = Patient.objects.get(pk=patient_id)
+    if patient.merged_into_id is not None:
+        raise ValidationError(MERGED_STAYS_INACTIVE)
     identifier = (
         PatientIdentifier.objects.select_for_update(of=("self",))
         .select_related("scheme")

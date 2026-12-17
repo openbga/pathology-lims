@@ -2,8 +2,8 @@
   "id": "histology-cut-case",
   "routes": ["histology:cut-case"],
   "title": "Cut the first slides of every block of a case",
-  "purpose": "Record the first slides of every block of a case that has none, with one kind and stain.",
-  "summary": "Cut the first slides of all the case's blocks that have none, with one kind and stain for all. Only histotechnologists and laboratory supervisors can use it.",
+  "purpose": "Record the first slides of available blocks of a case that have none, with one kind and stain.",
+  "summary": "Cut the first slides of the case's available blocks that have none, with one kind and stain for all. Only histotechnologists and laboratory supervisors can use it.",
   "tasks": [
     {
       "title": "Cut the first slides of the whole case",
@@ -26,15 +26,24 @@
     "If anyone cuts one of these blocks before you save, the whole save is refused and nothing is recorded.",
     "A count of 0 leaves a block out, but its row is still checked: if it was cut or withdrawn meanwhile, nothing is saved. If every count is 0, nothing is saved.",
     "Each slide is recorded as cut by you, with the stain's catalog revision: record only the slides you cut.",
-    "Only blocks that are not withdrawn and have no slide are listed, at most 500 at a time: open the form again for the rest. With none, you return to the Slides page."
+    "The form lists up to 500 available blocks without slides. Open it again for the rest. Blocks that are out on a send-out stay in the Microtomy queue."
   ],
   "sections": [
+    {
+      "title": "Send-out availability",
+      "items": [
+        {
+          "label": "Out on a send-out",
+          "description": "The form leaves out blocks that are out on a send-out and lists their identifiers above the available rows. If a block goes out before a submitted cut, the whole save is refused. The refreshed form keeps counts for available rows so you can review and save again."
+        }
+      ]
+    },
     {
       "title": "Fields",
       "items": [
         {"label": "Kind", "description": "One kind for every block: Initial (the default), Level, Deeper, Recut or Unstained."},
         {"label": "Stain", "description": "From the laboratory's stain catalog, with the default stain filled in. Required unless the kind is Unstained, where it is ignored. A retired stain is refused."},
-        {"label": "Block (one row per block)", "description": "Each row is named by its block, such as Block A1, and holds Slides, 0 to 50, set to 1 at first. 0 leaves this block for later."}
+        {"label": "Block (one row per block)", "description": "Each row is named by its block, such as Block A1, and holds Slides, 0 to 50, set to 1 at first. 0 leaves this block for later. Blocks from rejected parts do not appear."}
       ]
     },
     {
@@ -47,12 +56,13 @@
     {
       "title": "Refusals",
       "items": [
+        {"label": "Part rejected", "description": "A batch that includes a block from a rejected part saves nothing. The form removes those blocks and keeps the counts on eligible rows."},
         {"label": "Numbers moved", "description": "Slides were cut from a block, or it was withdrawn, meanwhile: nothing was saved for any block. The form is shown again from the case as it is then, without that block, named in the message, and with your counts, kind and stain kept for the others; save again."},
         {"label": "Nothing to cut", "description": "Give how many slides to cut, at least one: every count was 0."},
         {"label": "Withdrawn block", "description": "A block withdrawn while you fill in the form is refused on save."},
         {"label": "Block added meanwhile", "description": "A block added to the case after you opened the form is listed and named, with a count of 0: it is cut only if you give it a count."},
-        {"label": "Nothing left to cut", "description": "When no block is waiting for its first slides by the time you save (each has slides or was withdrawn), the page says so and no longer offers the button."},
-        {"label": "Stain changed", "description": "The stain was changed in the catalog meanwhile, or is no longer offered: the field says so, with the stain as it is now. Not said for an unstained cut, which takes no stain."},
+        {"label": "Nothing left to cut", "description": "When no block is waiting for its first slides by the time you save (each has slides or was withdrawn), the page says so and no longer offers the button. A rejected part's blocks are left out and named if they were on the earlier form."},
+        {"label": "Stain changed", "description": "The form keeps your choice when the stain is still active and names its current revision. IHC and ISH options include the revision number. Open Stains in Reference data, find its code and check the named revision before saving again. For a retired stain the form asks you to choose an active stain. This check applies to stained cuts."},
         {"label": "Block of another case", "description": "A row naming a block of another case is refused: This block is not in this case."},
         {"label": "Role", "description": "Your role does not permit this action. Other staff roles see no button."},
         {"label": "More than 500 blocks", "description": "When the form you saved listed more blocks than it can show again, those left out with a count or an entry to correct are named with what you typed: cut them from each block's Cut slides page, or record the form and open it again."},
@@ -61,6 +71,7 @@
     }
   ],
   "sources": [
+    "histology/selectors.py",
     "histology/urls.py",
     "histology/microtomy_views.py",
     "histology/microtomy.py",

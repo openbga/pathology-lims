@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}A supervisor's signed comparison. Each name and birth date has its own reveal.{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{{ swap_url }}">Keep {{ merged.number }} instead</a>{% endblock %}
+{% block content %}
+{% if refusal %}{% notice tone="warning" label="Cannot be merged" %}{{ refusal }}{% endnotice %}{% endif %}
+<div class="row g-3 mb-3">
+  <div class="col-12 col-md-6">
+    {% panel title="Record kept" heading_id="kept-heading" class="h-100" %}
+      <dl class="vr-facts">
+        {% fact label="Patient number" %}<a href="{% url 'patients:detail' kept.pk %}">{% include "patients/_number.html" with patient=kept %}</a>{% endfact %}
+        {% fact label="Sex" value=kept.sex %}
+        {% fact label="Age" value=kept.age_text %}
+        {% fact label="Status" value=kept.is_active|yesno:"Active,Inactive" %}
+        {% fact label="Name" %}{% url 'patients:reveal' kept.pk 'name' as kept_reveal %}{% include "patients/_reveal_button.html" with url=kept_reveal cell="merge-kept-name" what="the name of the record kept" %}{% endfact %}
+        {% fact label="Date of birth" %}{% url 'patients:reveal' kept.pk 'birth-date' as kept_dob %}{% include "patients/_reveal_button.html" with url=kept_dob cell="merge-kept-birth" what="the date of birth of the record kept" %}{% endfact %}
+      </dl>
+      {% if not refusal %}<p class="small">Keeps its number and details. Takes the open cases and identifiers from {{ merged.number }}.</p>{% endif %}
+    {% endpanel %}
+  </div>
+  <div class="col-12 col-md-6">
+    {% panel title="Record merged" heading_id="merged-heading" class="h-100" %}
+      <dl class="vr-facts">
+        {% fact label="Patient number" %}<a href="{% url 'patients:detail' merged.pk %}">{% include "patients/_number.html" with patient=merged %}</a>{% endfact %}
+        {% fact label="Sex" value=merged.sex %}
+        {% fact label="Age" value=merged.age_text %}
+        {% fact label="Status" value=merged.is_active|yesno:"Active,Inactive" %}
+        {% fact label="Name" %}{% url 'patients:reveal' merged.pk 'name' as merged_reveal %}{% include "patients/_reveal_button.html" with url=merged_reveal cell="merge-merged-name" what="the name of the record merged" %}{% endfact %}
+        {% fact label="Date of birth" %}{% url 'patients:reveal' merged.pk 'birth-date' as merged_dob %}{% include "patients/_reveal_button.html" with url=merged_dob cell="merge-merged-birth" what="the date of birth of the record merged" %}{% endfact %}
+        {% if not refusal %}
+        {% fact label="Cases that move" %}{% if case_numbers %}<span class="vr-id">{{ case_numbers|join:", " }}</span>{% else %}None{% endif %}{% endfact %}
+        {% if linked_cases %}{% fact label="Closed cases linked" %}{{ linked_cases|join:", " }}{% endfact %}{% endif %}
+        {% fact label="Identifiers" %}{{ identifiers_moving }} move{% if identifiers_staying %}. {{ identifiers_staying }} already held by {{ kept.number }} will be deactivated on this record{% endif %}{% endfact %}
+        {% endif %}
+      </dl>
+      {% if not refusal %}<p class="small">Keeps its number and history. It becomes inactive and cannot take new cases.</p>{% endif %}
+    {% endpanel %}
+  </div>
+</div>
+{% if not refusal %}
+{% if other_holders %}
+<div data-vr-forget-content data-vr-forget-text="Hidden after leaving the page. Open this comparison again to check the other patients.">
+{% notice tone="warning" label="Other patients with a matching identifier" %}
+An active identifier that will move also belongs to these patients under the same scheme. Check each patient number and confirm they are different people before merging.
+<ul class="mb-0">{% for holder in other_holders %}<li><a href="{% url 'patients:detail' holder.pk %}">{% include "patients/_number.html" with patient=holder %}</a></li>{% endfor %}</ul>
+{% endnotice %}
+{% endif %}
+{% if linked_cases %}{% notice tone="neutral" label="Closed cases" %}Signed and cancelled cases stay under their original patient number. You can open them from the record kept. Issued reports do not change.{% endnotice %}{% endif %}
+{% form_page form=form action=request.path cancel_url=cancel_url submit_label="Merge records" note="Both patient histories show the merge. Each open case records its move and your reason. Emergency access to affected cases ends." %}{% endform_page %}
+{% if other_holders %}</div>{% endif %}
+{% endif %}
+{% endblock %}

@@ -5,20 +5,21 @@ Every read starts from cases.selectors.readable_cases(user), so a list and anyth
 see the same cases, and a portal or role-less account is refused (PermissionDenied). Who may open
 the worklist and the unassigned list is the views' check (signout.permissions.LIST_ROLES).
 
-The lists show open cases: those whose status (cases.status) is Ready for review or a stage before
-it (Accessioned, At grossing, In histology). A stage a later item registers after Ready for review
-(signed out, say) takes a case off both lists. Each list has two groups, in this order:
+The lists show cases at Ready for review, Further work, or a stage before Ready for review
+(Accessioned, At grossing, In histology). Later stages take a case off both lists. Each list has
+three groups, in this order:
 
 - READY: the status Ready for review (histology.status);
-- HISTOLOGY: "still in histology", any stage before it.
+- WAITING: the status Further work (further_work.status);
+- HISTOLOGY: "still in histology", any stage before Ready for review.
 
 For a caller in another app:
 
 - worklist_cases(user, pathologist_id, group=None) -> Case queryset: the open cases whose current
   assignment is to that pathologist. The list: reverse("signout:worklist") with
-  ?pathologist=<id>&group=<READY|HISTOLOGY> (a pathologist's own list needs no `pathologist`).
+  ?pathologist=<id>&group=<READY|WAITING|HISTOLOGY> (omit the pathologist for your own list).
 - unassigned_cases(user, group=None) -> Case queryset: the open cases that need a pathologist (see
-  below). The list: reverse("signout:unassigned") with ?group=<READY|HISTOLOGY>.
+  below). The list: reverse("signout:unassigned") with ?group=<READY|WAITING|HISTOLOGY>.
 - current_assignment(user, case_id) -> AssignmentFacts or None; assignment_history(user, case_id).
 - pathologists() -> the accounts a case may be assigned to now.
 - Diagnosis drafts: draft_coverage(user, case_id) -> which parts the drafts in force cover, for
@@ -66,15 +67,22 @@ from accounts.roles import require_role
 from cases.days import laboratory_date
 from cases.selectors import case_records, open_cases, readable_cases
 from cases.status import STAGES, label_of, status_expression
-from histology.status import READY_FOR_REVIEW
+from cytology.parts import part_records
+from cytology.permissions import can_review
+from cytology.screening import preparations
+from further_work.status import FURTHER_WORK, FURTHER_WORK_LABEL
+from histology.selectors import case_slides
+from histology.status import READY_FOR_REVIEW, open_send_backs
 from patients.ages import age_range
+from requisitions.status import holds
 
 from .models import Assignment
 from .permissions import DRAFT_READERS, TAKE_ROLE
 
 READY = "ready"
+WAITING = FURTHER_WORK
 HISTOLOGY = "histology"
-GROUPS = {READY: "Ready for review", HISTOLOGY: "Still in histology"}
+GROUPS = {READY: "Ready for review", WAITING: FURTHER_WORK_LABEL, HISTOLOGY: "Still in histology"}
 
 NOT_ASSIGNED = "none"
 INACTIVE = "inactive"
@@ -88,32 +96,36 @@ def stages_before_ready():
     return codes[: codes.index(READY_FOR_REVIEW)]
 
 
+def review_stages():
+    """The stages where assignment and diagnosis drafting remain open."""
+    return (*stages_before_ready(), READY_FOR_REVIEW, FURTHER_WORK)
+
+
 def narrow_to_group(queryset, group):
-    """`queryset` (open cases with `status` annotated, as the selectors below give them) narrowed
-    to one group: READY or HISTOLOGY."""
+    """Limit a queryset with an annotated status to a worklist group."""
     if group == READY:
         return queryset.filter(status=READY_FOR_REVIEW)
+    if group == WAITING:
+        return queryset.filter(status=FURTHER_WORK)
     if group == HISTOLOGY:
         return queryset.filter(status__in=stages_before_ready())
     raise ValueError(f"Unknown group {group!r}.")
 
 
 def _open(queryset, group):
-    """`queryset` (Case) narrowed to open cases of `group` (READY, HISTOLOGY, or None for both),
-    with `status` and `group_rank` (0 for READY, 1 for HISTOLOGY) annotated."""
-    if group not in (None, READY, HISTOLOGY):
-        raise ValueError(f"Unknown group {group!r}.")
-    before = stages_before_ready()
-    wanted = {READY: [READY_FOR_REVIEW], HISTOLOGY: before, None: [*before, READY_FOR_REVIEW]}
-    return (
-        queryset.annotate(status=status_expression())
-        .filter(status__in=wanted[group])
-        .annotate(
-            group_rank=Conditional(
-                When(status=READY_FOR_REVIEW, then=Value(0)),
-                default=Value(1),
-                output_field=IntegerField(),
-            )
+    """Limit cases to the stages open for review and annotate their queue rank."""
+    queryset = queryset.annotate(status=status_expression())
+    queryset = (
+        queryset.filter(status__in=review_stages())
+        if group is None
+        else narrow_to_group(queryset, group)
+    )
+    return queryset.annotate(
+        group_rank=Conditional(
+            When(status=READY_FOR_REVIEW, then=Value(0)),
+            When(status=FURTHER_WORK, then=Value(1)),
+            default=Value(2),
+            output_field=IntegerField(),
         )
     )
 
@@ -184,6 +196,7 @@ def _rows(queryset):
     return queryset.annotate(
         part_count=Count("parts", distinct=True),
         assignment_pk=Subquery(_current().values("pk")[:1]),
+        holding=Exists(holds(OuterRef("pk"))),
         queue_rank=Window(
             RowNumber(),
             order_by=[
@@ -198,6 +211,7 @@ def _rows(queryset):
         "group_rank",
         "part_count",
         "assignment_pk",
+        "holding",
         "queue_rank",
         "sex_label",
         "age_range_upper_years",
@@ -266,7 +280,7 @@ def present_rows(rows):
                 },
                 "age": age_range(row["age_range_upper_years"], row["age_estimated"]),
                 "status_label": label_of(row["status"]),
-                "group": READY if row["group_rank"] == 0 else HISTOLOGY,
+                "group": tuple(GROUPS)[row["group_rank"]],
                 "days": (today - laboratory_date(row["received"])).days,
                 "case_pk_text": str(row["case_pk"]),
                 "pathologist": name,
@@ -363,7 +377,7 @@ def current_assignment(user, case_id):
 
 
 def is_open(user, case_id):
-    """Whether case `case_id` is open (Ready for review or a stage before it)."""
+    """Whether case `case_id` remains open for review, assignment and drafting."""
     return _open(_cases(user).filter(pk=case_id), None).exists()
 
 
@@ -389,6 +403,63 @@ def worklist_pathologists():
 
 
 # --- Diagnosis drafts ---------------------------------------------------------------------------
+
+
+def cytology_review(reader, facts, *, slides=None):
+    """Staff-only context for the scoped case, within the caller's single, noted reading.
+
+    Keep screening history, reasons for changes and action tokens off these pages. A preparation
+    can have an attributed current screening only while the reviewed roster still matches.
+    """
+    if not facts.cytology_workflow or not can_review(reader):
+        return None
+    parts = {
+        part.part_id: {
+            "designator": part.designator,
+            "source": part.site_text,
+            "adequacy": part.current.adequacy if part.current else "",
+            "preparations": [],
+        }
+        for part in part_records(reader, facts.pk)
+        if not part.rejected
+    }
+    rows = preparations(reader, facts.pk)
+    if slides is None:
+        slides = case_slides(reader, facts.pk)
+    replaced = {slide.pk: slide.replaced_by for slide in slides if slide.replaced_by}
+    excluded = []
+    for row in rows:
+        if not row.active:
+            excluded.append(
+                {
+                    "code": row.code,
+                    "status": row.status,
+                    "replacement": replaced.get(row.slide_id),
+                    "reasons": row.reasons,
+                }
+            )
+            continue
+        current = row.current
+        parts[row.part_id]["preparations"].append(
+            {
+                "code": row.code,
+                "kind": row.kind_label,
+                "slides": row.slides if row.block_id else (),
+                "status": row.status,
+                "pending": row.pending,
+                "reasons": row.reasons if row.pending else (),
+                "current": current is not None,
+                "recorder": current.recorder if current else "",
+                "recorded_at": current.recorded_at if current else None,
+                "notes": current.notes if current else "",
+            }
+        )
+    return {
+        "parts": tuple(parts.values()),
+        "excluded": excluded,
+        "pending": sum(row.pending for row in rows),
+        "sent_back": open_send_backs(facts.pk).exists(),
+    }
 
 
 @dataclass(frozen=True)
@@ -447,7 +518,9 @@ def _drafts(user, case_id, wording):
     links = {}
     for link in (
         DiagnosisPart.objects.filter(
-            diagnosis_id__in=[row["pk"] for row in drafts], released_at__isnull=True
+            diagnosis_id__in=[row["pk"] for row in drafts],
+            released_at__isnull=True,
+            part__rejection__isnull=True,
         )
         .order_by("part__sequence")
         .values("diagnosis_id", "part_id", "part__designator", "part__sequence")

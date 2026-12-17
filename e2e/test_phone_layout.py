@@ -17,6 +17,8 @@ STAFF = [
     "/",
     "/cases/",
     "/cases/new/",
+    "/reports/undelivered/",
+    "/reports/amended/",
     "/clients/",
     "/clients/?active=yes&contacts=none",
     "/clients/{organization}/",
@@ -27,6 +29,9 @@ STAFF = [
     "/clients/{organization}/timeline/",
     "/lab/profile/",
     "/lab/profile/edit/",
+    "/lab/profile/oral-authorization-limit/",
+    "/lab/profile/case-delay/",
+    "/quality-indicators/",
     "/lab/profile/logo/",
     "/lab/profile/certificates/new/",
     "/lab/contacts/privacy/",
@@ -41,13 +46,21 @@ STAFF = [
     "/lab/record-retention/",
     "/lab/scheduled-jobs/",
     "/whats-new/",
+    "/text-snippets/",
+    "/text-snippets/new/",
+    "/text-snippets/{snippet}/",
+    "/text-snippets/{snippet}/edit/",
+    "/text-snippets/{snippet}/retire/",
     "/accounts/password/change/",
     "/accounts/email/",
     "/accounts/2fa/",
 ]
 # The client portal's pages: the portal account's home, and the home of an account narrowed to
 # the sites of its organization.
-PORTAL = {"demo_client": ["/portal/"], "demo_client_site": ["/portal/"]}
+PORTAL = {
+    "demo_client": ["/portal/", "/portal/cases/"],
+    "demo_client_site": ["/portal/", "/portal/cases/"],
+}
 
 # Controls a finger must hit. A link is exempt only when it sits in running text.
 PROBE = """() => {
@@ -91,7 +104,9 @@ def check(page: Page, where: str, problems: list):
 @pytest.mark.parametrize("phone", PHONES, ids=lambda size: f"{size['width']}px")
 def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone):
     from clients.models import Client
+    from snippets.models import Snippet, Target
 
+    snippet = Snippet.objects.get(owner__isnull=True, target=Target.COMMENT, code="DEMO-NOTE").pk
     organization = Client.objects.get(account_number="EXDERM").pk
     page.set_viewport_size(phone)
     problems = []
@@ -101,7 +116,7 @@ def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone)
 
     sign_in(page, "demo_admin", demo.password)
     for url in STAFF:
-        page.goto(url.format(organization=organization))
+        page.goto(url.format(organization=organization, snippet=snippet))
         check(page, url, problems)
 
     # Surfaces that open over a page: the navigation drawer, page help and a form dialog.
@@ -133,7 +148,24 @@ def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone)
 
 # Every list page of the frame (one with a filter toolbar). Add a list here when you add one.
 LISTS = [
+    "/portal/cases/",
+    "/cases/deficiencies/",
+    "/cases/deficiencies/holds/",
+    "/cases/oral-requests/",
+    "/cytology/screening/",
+    "/quality-indicators/{month}/open/all/?days=20&at={at}",
+    "/cases/delayed/in_histology/?days=20&received_before={before}",
+    "/reports/undelivered/",
+    "/reports/outstanding-findings/",
+    "/reports/amended/",
+    "/reports/amendments/",
     "/clients/",
+    "/custody/locations/",
+    "/referrals/laboratories/",
+    "/processing/",
+    "/stain-runs/",
+    "/stain-runs/repeat/",
+    "/text-snippets/",
     "/lab/announcements/",
     *(
         f"/reference-data/{prefix}/"
@@ -144,6 +176,9 @@ LISTS = [
             "priorities",
             "sex-values",
             "stains",
+            "marker-choices",
+            "marker-panels",
+            "amendment-categories",
         )
     ),
     "/code-systems/",
@@ -190,12 +225,57 @@ def test_list_rows_come_first_behind_one_filter_and_sort_button(page: Page, demo
     """Owner requirement: on a phone the rows come first. The toolbar and the sort row collapse
     behind one "Filter and sort" button that opens a bottom sheet holding the whole toolbar and
     the sort links."""
+    from test_amendment_contacts import amended_demo
+    from test_cytology_grossing import add_cell_block, fresh_part
+
+    from accounts.models import User
+    from catalog.selectors import offered_marker_stains
+    from catalog.services import create_marker_choice, create_marker_panel
+    from custody.services import create_location
+    from referrals.directory import create_laboratory
+
     post_announcement()
+    add_cell_block(fresh_part(), "Synthetic phone specimen")
+    actor = User.objects.get(username="demo_admin")
+    location = create_location(
+        actor=actor, code="PHONE-OUT", name="Example phone outside", kind="external"
+    )
+    create_laboratory(
+        actor=actor,
+        code="PHONE-LAB",
+        name="Example phone laboratory",
+        address="Example District",
+        location_revision_id=location.revisions.get().pk,
+    )
+    create_marker_choice(actor=actor, code="PHONE", name="Example phone result")
+    create_marker_panel(
+        actor=actor,
+        code="PHONE",
+        name="Example phone panel",
+        member_revision_ids=[offered_marker_stains().first().pk],
+    )
+    case, _ = amended_demo(demo.password)
     page.set_viewport_size(phone)
     signed_in = None
     problems = []
-    for url in LISTS:
-        account = "demo_admin"
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from cases.days import laboratory_date
+
+    now = timezone.now()
+    today = laboratory_date(now)
+    for pattern in LISTS:
+        url = pattern.format(
+            month=today.strftime("%Y-%m"),
+            at=now.isoformat().replace("+00:00", "Z"),
+            before=today - timedelta(days=20),
+        )
+        private = url == "/portal/cases/"
+        account = "demo_client" if private else "demo_admin"
+        if url == "/reports/amendments/":
+            account = "demo_pathologist"
         if account != signed_in:
             page.context.clear_cookies()
             sign_in(page, account, demo.password)
@@ -203,6 +283,8 @@ def test_list_rows_come_first_behind_one_filter_and_sort_button(page: Page, demo
         page.goto(url)
         row = page.locator("table.vr-table tbody tr").first
         expect(row).to_be_visible()
+        if url == "/reports/undelivered/":
+            expect(row).to_contain_text(f"{case.number}-R1")
         # The first row starts in the first screen, above the thumb bar, with its title showing.
         top = row.bounding_box()["y"]
         if top > phone["height"] - THUMBBAR - 80:
@@ -231,16 +313,23 @@ def test_list_rows_come_first_behind_one_filter_and_sort_button(page: Page, demo
         expect(sheet.get_by_role("heading", name="Sort by")).to_be_visible()
 
         # Choosing a sort reloads the list sorted, and the summary says so.
-        chips = sheet.locator(".vr-sort-chips a")
+        selector = ".vr-sort-chips button" if private else ".vr-sort-chips a"
+        chips = sheet.locator(selector)
         assert chips.count() >= 2, url
-        chip = sheet.locator(".vr-sort-chips a:not([aria-current])").first
+        chip = sheet.locator(f"{selector}:not([aria-current])").first
         label = chip.inner_text().strip()
-        chip.click()
-        expect(page).to_have_url(re.compile(r"[?&]sort="))
+        if private:
+            with page.expect_request("**/portal/cases/") as sorted_request:
+                chip.click()
+            assert sorted_request.value.method == "POST"
+            expect(page).to_have_url(re.compile("/portal/cases/$"))
+        else:
+            chip.click()
+            expect(page).to_have_url(re.compile(r"[?&]sort="))
         expect(page.locator(".vr-filter-summary")).to_contain_text(f"Sorted by {label}")
         expect(page.locator(".vr-filter-summary")).to_contain_text("No filters")
         sheet = open_filter_sheet(page)
-        expect(sheet.locator(".vr-sort-chips a[aria-current]")).to_have_text(re.compile(label))
+        expect(sheet.locator(f"{selector}[aria-current]")).to_have_text(re.compile(label))
 
         # Close returns focus to the button, by the Close button and by Escape.
         sheet.get_by_role("button", name=f"Close {SHEET}").click()

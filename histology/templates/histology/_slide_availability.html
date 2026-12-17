@@ -1,0 +1,6 @@
+{% load ui %}
+{% if slide.out %}
+  <span class="vr-sub">{% status label="Out on a send-out" tone="warning" plain=True %} Record the slide’s return before using it.</span>
+{% elif slide.block_out %}
+  <span class="vr-sub">Source block out on a send-out. Record the block’s return before cutting or checking.</span>
+{% endif %}

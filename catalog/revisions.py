@@ -7,11 +7,9 @@ stain, moving the default mark) writes none. A revision is never changed or dele
 0005), so nothing needs to know whether a stain is in use: a slide or an order keeps the revision
 that was current when it was made, and reads what it was made against from it.
 
-The content is JSON, format `pl.stain-revision/1`: the stain's id and code, which never change, and
-its name, kind, whether each run needs a control slide, and the note for staff, as they read when
-the revision was made. Its SHA-256 is taken over the canonical text (`canonical`): keys sorted, no
-spaces, UTF-8. The database checks both when a revision is written, and that a change of what a
-stain is commits with its revision (migration 0005, which writes the same canonical text).
+Keep the exact pl.stain-revision/1 format and digest when there are no marker details.
+With any such detail, /2 adds all three fields. Clearing the last one returns to /1 in a
+new revision. Both use the same canonical UTF-8 encoding as catalog migration 0006.
 """
 
 import hashlib
@@ -20,14 +18,15 @@ from dataclasses import dataclass
 
 from django.db.models import Max
 
-from .models import StainKind, StainRevision
+from .models import MARKER_FIELDS, StainKind, StainRevision
 
 FORMAT = "pl.stain-revision/1"
+MARKER_FORMAT = "pl.stain-revision/2"
 
 
 def content(stain):
     """The stain as it stands, read by the caller under its row lock."""
-    return {
+    data = {
         "format": FORMAT,
         "stain": {
             "id": stain.pk,
@@ -38,6 +37,11 @@ def content(stain):
             "note": stain.note,
         },
     }
+    marker = {field: getattr(stain, field) for field in MARKER_FIELDS}
+    if any(marker.values()):
+        data["format"] = MARKER_FORMAT
+        data["stain"].update(marker)
+    return data
 
 
 def canonical(data):
@@ -92,6 +96,9 @@ class FrozenStain:
     kind_label: str
     needs_control: bool
     note: str
+    clone: str = ""
+    supplier: str = ""
+    protocol_note: str = ""
 
 
 def frozen(revision):
@@ -107,4 +114,5 @@ def frozen(revision):
         kind_label=StainKind(kind).label if kind in StainKind.values else kind,
         needs_control=stain["needs_control"],
         note=stain["note"],
+        **{field: stain.get(field, "") for field in MARKER_FIELDS},
     )

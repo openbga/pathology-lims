@@ -54,10 +54,13 @@ CAPABILITIES = {
     # Signing out a case releases its report (reports.services.sign_out): the case's pathologist
     # signs only while holding the Pathologist role and this grant. No role implies it.
     "sign_out_cases": "Can sign out cases",
+    # Examining activity and signing findings. Revealing a patient's name is a separate grant.
+    "review_access_records": "Can review access records",
 }
 PATIENT_CAPABILITY = "view_patient_information"
 EMERGENCY_CAPABILITY = "use_emergency_access"
 SIGN_OUT_CAPABILITY = "sign_out_cases"
+REVIEW_ACCESS_CAPABILITY = "review_access_records"
 
 
 def effective_roles(user):

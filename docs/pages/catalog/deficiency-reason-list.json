@@ -1,0 +1,70 @@
+{
+  "id": "catalog-deficiency-reason-list",
+  "routes": [
+    "catalog:deficiency-reason-list"
+  ],
+  "title": "Deficiency reasons",
+  "purpose": "Find the laboratory's reasons for recording deficiencies and check which are available at intake.",
+  "summary": "Find the laboratory's reasons for recording deficiencies and check which are available at intake.",
+  "tasks": [
+    {
+      "title": "Find a reason",
+      "steps": [
+        "Enter a name or code in [[Search]] and select [[Apply]].",
+        "Choose the reason's name to see its details and history."
+      ]
+    },
+    {
+      "title": "Keep the reason list current",
+      "steps": [
+        "Set [[Status]] to find active or inactive reasons.",
+        "Select [[New deficiency reason]] to add an option."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Laboratory supervisors and Administrators can add, rename, retire and restore reasons. Other staff can read them.",
+    "Clients may see the reason wording. Leave patient names and identifiers out.",
+    "Existing deficiencies keep the exact wording selected at the time."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Matches the reason name or code. Status narrows the list. Correct an invalid filter before using the results."
+        },
+        {
+          "label": "Deficiency reason",
+          "description": "Reason wording. Select it to open the record. Name is the default sort."
+        },
+        {
+          "label": "Code",
+          "description": "Stable laboratory code assigned when the reason is created."
+        },
+        {
+          "label": "Status",
+          "description": "An active reason is offered for new deficiencies. Retired reasons remain available as records."
+        },
+        {
+          "label": "New deficiency reason",
+          "description": "Laboratory supervisors and Administrators can add, rename, retire and restore reasons. Other staff can read them."
+        },
+        {
+          "label": "Table controls",
+          "description": "Sort, page, change rows per page and choose the visible column layout. These settings affect your view."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "catalog/urls.py",
+    "catalog/views.py",
+    "catalog/forms.py",
+    "catalog/services.py",
+    "requisitions/models.py",
+    "catalog/tests/test_deficiency_reasons.py",
+    "catalog/templates/catalog/deficiency_reason_list.html"
+  ]
+}

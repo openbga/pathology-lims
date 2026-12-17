@@ -10,6 +10,7 @@ Opt in per field: `forms.ModelChoiceField(queryset=…, widget=RemoteSelect("act
 Short configuration lists stay inline.
 """
 
+import json
 from dataclasses import dataclass, field
 from functools import reduce
 from operator import or_
@@ -22,9 +23,10 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
 from django.db import transaction
 from django.db.models import Q
-from django.http import Http404, JsonResponse
+from django.http import Http404, HttpResponseBadRequest, HttpResponseNotAllowed, JsonResponse
 from django.urls import reverse
-from django.views.decorators.http import require_GET
+from django.views.decorators.debug import sensitive_post_parameters
+from django.views.decorators.http import require_http_methods
 
 from accounts.roles import require_staff
 
@@ -39,6 +41,7 @@ class Lookup:
         PermissionDenied for a user who may not read them.
     search_fields: ORM paths matched with icontains; every typed word must match one of them.
     label: callable(obj) -> option text (the model's str by default).
+    post_search: send the search, page and any scope parameters only in the POST body.
     """
 
     name: str
@@ -48,6 +51,7 @@ class Lookup:
     label: object = str
     page_size: int = 20
     value: object = field(default=lambda obj: str(obj.pk))
+    post_search: bool = False
 
 
 LOOKUPS = {}
@@ -168,7 +172,8 @@ def search(queryset, fields, text):
 
 @transaction.non_atomic_requests  # one_reading opens its own transaction (ATOMIC_REQUESTS)
 @login_required
-@require_GET
+@require_http_methods(["GET", "POST"])
+@sensitive_post_parameters("q")
 def lookup(request, name):
     """JSON page of options: {"results": [{"value", "text"}], "more": bool}. The account and its
     access, the count and the options come from one reading, so `more` describes the options
@@ -176,15 +181,21 @@ def lookup(request, name):
     from core.concurrency import one_reading, reading_account
 
     entry = LOOKUPS.get(name)
+    allowed = "POST" if entry and entry.post_search else "GET"
+    if request.method != allowed:
+        return HttpResponseNotAllowed([allowed])
     if entry is None:
         raise Http404("No such lookup.")
+    if entry.post_search and request.GET:
+        return HttpResponseBadRequest("Send search parameters in the request body.")
+    params = request.POST if entry.post_search else request.GET
     with one_reading():
         reading_account(request)  # the account as it stands in the reading becomes request.user
         queryset = entry.queryset(request)
-        queryset = search(queryset, entry.search_fields, request.GET.get("q", "")[:MAX_QUERY])
+        queryset = search(queryset, entry.search_fields, params.get("q", "")[:MAX_QUERY])
         paginator = Paginator(queryset.order_by(*entry.ordering), entry.page_size)
         try:
-            page = paginator.page(request.GET.get("page") or 1)
+            page = paginator.page(params.get("page") or 1)
         except EmptyPage:
             return JsonResponse({"results": [], "more": False})
         except ValueError, PageNotAnInteger:
@@ -208,10 +219,15 @@ class RemoteSelect(forms.Select):
         super().__init__(attrs)
         self.lookup = lookup
         self.lookup_query = None
+        self.lookup_body = None
 
     def build_attrs(self, base_attrs, extra_attrs=None):
         attrs = super().build_attrs(base_attrs, extra_attrs)
-        attrs["data-vr-lookup"] = reverse("lookup", args=[self.lookup], query=self.lookup_query)
+        if LOOKUPS[self.lookup].post_search:
+            attrs["data-vr-lookup"] = reverse("lookup", args=[self.lookup])
+            attrs["data-vr-lookup-post"] = json.dumps(self.lookup_body or {})
+        else:
+            attrs["data-vr-lookup"] = reverse("lookup", args=[self.lookup], query=self.lookup_query)
         return attrs
 
     def optgroups(self, name, value, attrs=None):

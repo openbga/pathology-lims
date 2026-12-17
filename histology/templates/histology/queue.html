@@ -3,7 +3,7 @@
 {% block content %}
 {% panel title="Grossing queue" table=True hidden_title=True %}
   {% grid_toolbar label="Filter the grossing queue" grid="histology.queue" invalid=filter_form.errors chips=active_filters sort=sort %}
-  {% list_results items=page_obj noun="cases" filtered=active_filters invalid=filter_form.errors clear_url=request.path no_results_title="No matching cases" empty_title="Nothing to gross" empty_body="Cases appear here when they are accessioned, until every part is grossed." %}
+  {% list_results items=page_obj noun="cases" filtered=active_filters invalid=filter_form.errors clear_url=request.path no_results_title="No matching cases" empty_title="Nothing to gross" empty_body="Cases appear here while a remaining part needs grossing." %}
     <div class="vr-table-wrap"><table class="table table-hover vr-table" data-vr-grid="histology.queue" data-vr-grid-version="1" aria-label="Grossing queue">
       <thead><tr>
         {% sort_header label="Case number" asc="number" desc="-number" col="number" locked=True %}
@@ -18,7 +18,7 @@
         <td>{{ row.priority_name }}</td>
         <td class="vr-nowrap"><time datetime="{{ row.received|date:'c' }}">{{ row.received|date:"Y-m-d H:i" }}</time></td>
         <td>{{ row.type_name }}</td><td>{{ row.client_name }}</td>
-        <td>{{ row.to_gross }} of {{ row.part_count }}</td>
+        <td>{{ row.to_gross }} of {{ row.remaining_parts }}{% if row.holding %}<span class="vr-sub">{% status label="Requisition hold" tone="hold" plain=True %}</span>{% endif %}</td>
       </tr>{% endfor %}</tbody>
     </table></div>
   {% endlist_results %}

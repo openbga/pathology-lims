@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load ui navigation %}
+{% block page_intro %}<p class="vr-page-intro">Read the findings and the activity each reviewer signed.</p>{% endblock %}
+{% block content %}
+{% section_tabs "access-review" %}
+<div data-vr-forget-content data-vr-forget-text="Hidden after leaving the page. Reopen Signed findings to see the reviews.">
+{% panel title="Signed findings" hidden_title=True table=True %}
+  {% grid_toolbar label="Filter signed findings" no_search=True grid="access_review.findings" %}
+  {% list_results items=page_obj noun="reviews" filtered=active_filters invalid=filter_form.errors clear_url=request.path no_results_title="No matching findings" empty_title="No signed findings" empty_body="Open Activity and check a page of entries to sign your findings." %}
+    <div class="vr-table-wrap"><table class="table table-hover vr-table" data-vr-grid="access_review.findings" data-vr-grid-version="1" aria-label="Signed findings">
+      <thead><tr>
+        {% sort_header label="Review" asc="number" desc="-number" col="number" locked=True %}
+        {% sort_header label="Signed" asc="time" desc="-time" col="time" first="desc" %}
+        <th scope="col" data-vr-col="person" data-vr-col-label="Reviewer">Reviewer</th>
+        <th scope="col" class="text-end" data-vr-col="entries" data-vr-col-label="Entries">Entries</th>
+      </tr></thead>
+      <tbody>{% for row in page_obj %}<tr>
+        <th scope="row" class="vr-id"><a class="vr-row-link" href="{% url 'access_review:finding' row.pk %}">{{ row.number }}</a></th>
+        <td><time datetime="{{ row.signature.signed_at|date:'c' }}">{{ row.signature.signed_at|date:"Y-m-d H:i:s T" }}</time></td>
+        <td class="text-break">{{ row.signature.signer_username }}</td>
+        <td class="text-end">{{ row.rows }}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+  {% endlist_results %}
+{% endpanel %}
+</div>
+{% endblock %}

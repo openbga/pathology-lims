@@ -1,0 +1,44 @@
+{
+  "id": "referrals-laboratory-detail",
+  "routes": ["referrals:laboratory-detail"],
+  "title": "Referral laboratory",
+  "purpose": "Read a referral laboratory's address, linked location and attributed revisions.",
+  "summary": "Read the referral laboratory's code, address and linked location. Use Revision history to see what each revision recorded.",
+  "tasks": [
+    {"title": "Check the linked location", "steps": [
+      "Compare [[Reviewed location]] and [[Current location]].",
+      "Check [[Current kind]] and [[Current location status]]."
+    ]},
+    {"title": "Find who changed an entry", "steps": [
+      "Go to [[Revision history]].",
+      "Find the revision number and read its date, author and reason."
+    ]},
+    {"title": "Review a changed location", "steps": [
+      "If you are a supervisor or administrator, select [[Review location]].",
+      "Check the location revision and select [[Save changes]]."
+    ]}
+  ],
+  "good_to_know": [
+    "The code and linked location stay with the entry through retirement and restoration.",
+    "The current location can change independently of the referral laboratory.",
+    "An active outside location needs a fresh review when it returns to use after retirement.",
+    "Saved revisions keep the laboratory and location details that applied at the time."
+  ],
+  "sections": [
+    {"title": "Referral laboratory and location", "items": [
+      {"label": "Code", "description": "The unique, permanent local code. Revision is the number of the current laboratory entry. Active or Retired is the status of that entry."},
+      {"label": "Address", "description": "The laboratory's current address, with line breaks preserved."},
+      {"label": "Reviewed location", "description": "The location code, name and revision the laboratory entry last recorded."},
+      {"label": "Current location", "description": "The current code, name and revision of the same linked place."},
+      {"label": "Current kind and Current location status", "description": "The current custody kind and active status. A place must be active and Outside the laboratory before a supervisor or administrator can review it."}
+    ]},
+    {"title": "Actions and history", "items": [
+      {"label": "Referral laboratories", "description": "Return to the register with your previous filters, sort and page."},
+      {"label": "Edit referral laboratory", "description": "Laboratory supervisors and Administrators can edit or retire this entry, or restore it while its linked location is active and outside."},
+      {"label": "Review location", "description": "Appears to the same roles when an active outside location has a newer revision. Saving records a fresh review."},
+      {"label": "Retire referral laboratory", "description": "The only change offered when the place is inactive or internal and the laboratory is still active. A reason is required."},
+      {"label": "Revision history", "description": "Oldest to newest. Each revision shows the time, author, reason when given, code, name, address, saved location revision and status as recorded."}
+    ]}
+  ],
+  "sources": ["referrals/urls.py", "referrals/directory_views.py", "referrals/directory.py", "referrals/models.py", "referrals/permissions.py", "referrals/templates/referrals/directory_detail.html", "referrals/templates/referrals/directory_location_facts.html", "referrals/templates/referrals/directory_revision.html", "referrals/templates/referrals/directory_status.html", "referrals/tests/test_directory_pages.py"]
+}

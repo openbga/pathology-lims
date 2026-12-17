@@ -4,8 +4,8 @@
     "lab-profile"
   ],
   "title": "Laboratory profile",
-  "purpose": "Read the laboratory's address, contact details, logo, director, security and privacy contacts, certificates and time limits as staff and clients see them; the Administrator role changes them.",
-  "summary": "The laboratory's address, contact details, logo, director, security and privacy contacts, certificates and time limits. Every staff role can read this page. Only the Administrator role changes it.",
+  "purpose": "Read the laboratory’s identity, contacts, certificates, time limits and report settings.",
+  "summary": "Every staff role can read the laboratory's identity, contacts, certificates, time limits and report settings. Administrators can change them.",
   "tasks": [
     {
       "title": "Look up the laboratory's details",
@@ -35,10 +35,12 @@
       ]
     },
     {
-      "title": "Set the longest time in fixative before grossing",
+      "title": "Change a laboratory setting",
       "steps": [
-        "In the [[Time limits]] panel select [[Edit]].",
-        "Enter the number of hours, or leave it empty to clear it, write the [[Reason]] and select [[Save changes]]."
+        "In [[Time limits]], select [[Edit]] beside the limit you want to change.",
+        "Enter whole hours for fixative or whole calendar days for case delay or oral authorization. Leave the field empty to clear the limit.",
+        "To change where the call log prints, select [[Edit call log on reports]] in [[Reports]] and choose a placement.",
+        "Write the [[Reason]] and select [[Save changes]]."
       ]
     }
   ],
@@ -135,7 +137,7 @@
     {
       "title": "Time limits",
       "paragraphs": [
-        "Limits the laboratory decides for its own work. The application ships no value for any of them: each starts as Not set."
+        "Your laboratory chooses these limits. Each starts as Not set. The demonstration laboratory labels its example values."
       ],
       "items": [
         {
@@ -143,9 +145,33 @@
           "description": "The number of hours, from 1 to 720, from when the tissue was placed in fixative (recorded on the part) to grossing, shown as, for example, 48 hours. Not set when the laboratory has not set one. The dashboard and the grossing queue use it and show nothing for it until it is set."
         },
         {
+          "label": "Days before a case counts as delayed",
+          "description": "From 1 to 32767 whole calendar days after receipt. A case counts as delayed only once its age exceeds the limit. Laboratory supervisors see delayed cases by stage on the dashboard and compare first sign-outs and open cases on Quality indicators. The current limit applies to every month. Not set hides these figures. The oral authorization limit is separate."
+        },
+        {
+          "label": "Oral authorization limit",
+          "description": "The laboratory's target for obtaining written authorization, from 1 to 32767 whole calendar days after receipt. Not set means the dashboard shows no overdue figure. Oral requests still lists every pending request. The demonstration labels its example value."
+        },
+        {
           "label": "Edit",
-          "description": "Administrators only. Opens the form to set or clear the longest time in fixative, with a reason."
+          "description": "Administrators only. Use the button beside a limit to set or clear it with a reason."
         }
+      ]
+    },
+    {
+      "title": "Reports",
+      "items": [
+        {
+          "label": "Call log on reports",
+          "description": "The placement for future report issues. Do not print is the default. After diagnoses or Before signature includes the call log there when there is a conversation to print. Previously issued reports keep the copy signed at the time."
+        },
+        {
+          "label": "Edit call log on reports",
+          "description": "Administrators only. Opens the placement form. A change requires a reason."
+        }
+      ],
+      "paragraphs": [
+        "When printing is enabled, all authorized recipients of future reports can see the speaker’s and recipient’s professional names, the time and method, what was communicated, and whether it was read back."
       ]
     },
     {
@@ -157,7 +183,7 @@
         },
         {
           "label": "History",
-          "description": "The 20 most recent profile changes, newest first: address and contact details, logo, certificates, contacts and the longest time in fixative, each with its time and the person. Certificate entries name the authority and number; contact entries name the contact and who it names, now or cleared; Longest time in fixative changed entries give the hours before and after, or cleared. Contact and time limit changes show their reason. No changes recorded is the empty state."
+          "description": "The 20 most recent profile changes, newest first, show the time and person for changes to the address, contact details, logo, certificates, contacts, time limits and call log placement. Certificate entries give the authority and number. Contact entries identify the contact and who holds the role or show when it was cleared. Time limit and placement entries show what changed. Contact, time limit and placement entries show their reason. No changes recorded means there is no history yet."
         }
       ]
     }
@@ -168,6 +194,12 @@
     "core/models.py",
     "core/templatetags/navigation.py",
     "templates/core/lab_profile.html",
-    "templates/core/_contacts_panel.html"
+    "templates/core/_contacts_panel.html",
+    "core/lab_profile_forms.py",
+    "requisitions/queues.py",
+    "cases/dashboard.py",
+    "cases/days.py",
+    "core/quality.py",
+    "core/quality_views.py"
   ]
 }

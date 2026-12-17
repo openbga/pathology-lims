@@ -1,0 +1,178 @@
+{
+  "id": "stations-assembly",
+  "routes": [
+    "stations:check"
+  ],
+  "match": {
+    "station": "assembly"
+  },
+  "title": "Case assembly",
+  "purpose": "Count the slides for review and see which ones are missing.",
+  "summary": "Start a fresh inventory or continue the current count. See each expected slide, who scanned it and when, and any outstanding cutting or recuts.",
+  "tasks": [
+    {
+      "title": "Count the slides for review",
+      "steps": [
+        "Review [[Expected slides]]. If no count is in progress, select [[Start inventory]].",
+        "If you want to record where this item was checked, choose [[Verify at location]] before scanning.",
+        "Scan a slide in [[Identifier]] and select [[Verify identifier]].",
+        "Repeat for each slide. Check the missing count and any outstanding work."
+      ]
+    },
+    {
+      "title": "Start over after a change",
+      "steps": [
+        "Review the updated list and select [[Refresh inventory]].",
+        "Scan every listed slide again, including slides in the previous count."
+      ]
+    },
+    {
+      "title": "Use a phone camera",
+      "steps": [
+        "Select [[Use camera]] and allow access.",
+        "Center one complete QR code or Code 128 barcode. The page submits it as soon as it reads the code.",
+        "Select [[Stop camera]] to switch back to typing or a scanner."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Each slide counts once. Everyone working on this case sees the same current inventory.",
+    "Selecting [[Start new inventory]] resets the count to zero for everyone. Earlier scans stay in history.",
+    "Counting every listed slide leaves the case status unchanged. Check separately for blocks without slides and pending recuts."
+  ],
+  "sections": [
+    {
+      "title": "Send-out availability",
+      "items": [
+        {
+          "label": "Out on a send-out",
+          "description": "The list still includes every expected slide. Inventory paused replaces the scan and missing counts while any listed slide is out. An inventory cannot start or accept scans during this pause. When all listed slides return, an unchanged inventory resumes with its earlier matches and attribution. Start new inventory to count again from zero. Reselect any location chosen before custody changed."
+        }
+      ]
+    },
+    {
+      "title": "Case and actions",
+      "items": [
+        {
+          "label": "Case number",
+          "description": "Histotechnologists, laboratory supervisors and administrators can use this station on an open case. The number links to the case. Demonstration record identifies synthetic work. Cancelled and signed-out cases take no new checks."
+        },
+        {
+          "label": "Staining and checking",
+          "description": "Returns to this case’s work page. Scan in the breadcrumb opens the general record lookup."
+        },
+        {
+          "label": "Start inventory",
+          "description": "Starts a count at zero for the current list. Available only when slides for review exist. Until then the scan field is absent."
+        },
+        {
+          "label": "Expected slides",
+          "description": "The list covers active slides for review, including direct preparations, even during a requisition hold. It excludes rejected slides, slides from rejected parts and slides set aside unstained. Select a slide identifier to open it on the Slides page."
+        },
+        {
+          "label": "Scanned and missing",
+          "description": "The header shows how many distinct slides have been scanned out of the listed total and how many are missing. The starter and start time appear above the current count. Without a current count, all listed slides show as missing."
+        },
+        {
+          "label": "Status, Scanned by and Time",
+          "description": "Missing until the first match. A scanned slide shows who first matched it and when. Already scanned leaves this attribution and the count unchanged."
+        },
+        {
+          "label": "Outstanding work",
+          "description": "Blocks without slides and pending recuts appear separately. Both counts exclude rejected parts. Follow Slides page to review this work. Even a full count leaves the case status and histology steps unchanged."
+        },
+        {
+          "label": "Refresh inventory",
+          "description": "If material changes, including when staff reject a part, the previous count stops applying. Review the list and start from zero. With no slides for review there is no count to start."
+        },
+        {
+          "label": "Start new inventory",
+          "description": "Starts another count for the whole case without carrying over scans. Earlier counts remain in history. If another person changed the count first, review it before trying again."
+        }
+      ]
+    },
+    {
+      "title": "Entering a label",
+      "items": [
+        {
+          "label": "Identifier",
+          "description": "Scan or type one full identifier exactly as printed, including capitals, hyphens and leading zeros. Press Enter to submit. Spaces, partial codes and lowercase letters are refused. Keep patient details out of this field."
+        },
+        {
+          "label": "Verify at location",
+          "description": "Optional. Choose an active location inside the laboratory for this scan. Options show the code and name. Leave blank to keep the item's current location, even when the location is unknown. The choice clears after every submission. If the list is empty, verify with the field blank."
+        },
+        {
+          "label": "Use camera",
+          "description": "On HTTPS, allow camera access and center one complete QR code or Code 128 barcode. The first readable code submits automatically. The camera uses no audio. Images stay on the device and are never saved or uploaded."
+        },
+        {
+          "label": "Stop camera",
+          "description": "Stop the preview with this button, Escape or by returning to Identifier. Leaving the page, switching apps or submitting stops it too. If the camera is unavailable, access is denied or the barcode is unreadable, type the label or use a scanner."
+        },
+        {
+          "label": "No record found",
+          "description": "The label did not identify a record you can open. An empty or unreadable scan gives the same message. Check the label and try again in the cleared field."
+        }
+      ]
+    },
+    {
+      "title": "Results and history",
+      "items": [
+        {
+          "label": "Verify identifier",
+          "description": "Checks one label against the current expectation. Enter does the same. A match shows the verified identifier. The field clears and takes focus for the next scan while another check is available."
+        },
+        {
+          "label": "Verified at",
+          "description": "A match with a confirmed location shows the place and the operator. A match with the field left blank still records who handled the item. A mismatch, stale scan or Already scanned result leaves custody unchanged."
+        },
+        {
+          "label": "Mismatch",
+          "description": "Compare Scanned with Expected. The notice shows the first expected slide. Select the number of other slides to see the full list below the field. A mismatch leaves the count unchanged. Check the label and scan again."
+        },
+        {
+          "label": "Work changed",
+          "description": "Check the current list before scanning again. Return to the case if your selection is unavailable. A change to the selected location or to custody of an expected item can prevent verification there. Choose the location again. Edits to unrelated locations do not affect your choice."
+        },
+        {
+          "label": "This form is out of date",
+          "description": "A location the page did not offer is refused without recording a scan. Review the current choices and scan again."
+        },
+        {
+          "label": "Recorded scans",
+          "description": "The station records each attempt, including misses, with your account, time, selected work, any item found and result. Sending the same submission again adds no second event. The text you enter is never saved. Scans recorded before a case closes stay in its history."
+        },
+        {
+          "label": "Access",
+          "description": "Each visit records access to this case. Showing a known label from another case records access to that case too."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "stations/tests/test_referral_availability.py",
+    "stations/urls.py",
+    "stations/views.py",
+    "stations/forms.py",
+    "stations/identifiers.py",
+    "stations/permissions.py",
+    "stations/selectors.py",
+    "stations/services.py",
+    "stations/submissions.py",
+    "stations/templates/stations/workspace.html",
+    "stations/templates/stations/_expected.html",
+    "templates/includes/scan_camera.html",
+    "static/js/scan_camera.js",
+    "stations/tests/test_pages.py",
+    "stations/tests/test_requisitions.py",
+    "histology/templates/histology/case_staining.html",
+    "histology/permissions.py",
+    "cases/closing.py",
+    "stations/templates/stations/_inventory.html",
+    "stations/tests/test_inventory_page.py",
+    "histology/status.py",
+    "custody/station.py",
+    "custody/evidence.py"
+  ]
+}

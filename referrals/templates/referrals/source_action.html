@@ -1,0 +1,60 @@
+{% extends "referrals/source_base.html" %}
+{% load ui %}
+{% block content %}
+  {% if stale %}
+    {% notice tone="warning" label="Original report review changed" blocking=True %}
+      <a href="{{ request.path }}">Reload this form</a> to check the case, original and performing locations before trying again.
+    {% endnotice %}
+  {% elif not form %}
+    {% notice tone="warning" label="Action unavailable" blocking=True %}
+      {% if receiving and receipt_unavailable %}{{ receipt_unavailable }}{% endif %}
+      <a href="{{ history_url }}">Return to Original reports</a> to check the current status and available actions.
+    {% endnotice %}
+  {% elif reviewing %}
+    {% notice tone="warning" label="Patient changed" %}
+      Check the PDF and the patient now on the case before recording your review.
+    {% endnotice %}
+  {% elif withdrawing %}
+    {% notice tone="warning" label="Original report withdrawal" %}
+      The original and your reason stay in history. If you withdraw the latest original, the earlier originals stay historical.
+    {% endnotice %}
+  {% elif history.patient_changed %}
+    {% notice tone="warning" label="Patient changed" %}
+      Check the original against the patient now on the case before recording receipt.
+    {% endnotice %}
+  {% endif %}
+  {% if form %}
+    {% if not stale %}
+      {% if row %}{% with facts_title="Original to review" %}{% include "referrals/source_subject.html" %}{% endwith %}
+      {% else %}{% with facts_title="Send-out to review" %}{% include "referrals/source_subject.html" %}{% endwith %}{% endif %}
+    {% endif %}
+    {% if receiving %}
+      {% form_page form=form cancel_url=cancel_url submit_label=page_title multipart=True no_submit=stale %}
+        <fieldset class="vr-form-section">
+          {{ form.report_number.as_field_group }}
+          {{ form.upload.as_field_group }}
+          {{ form.laboratory_codes.as_field_group }}
+          {{ form.reason.as_field_group }}
+          {% if history.patient_changed or form.patient_confirmed.errors %}{{ form.patient_confirmed.as_field_group }}{% endif %}
+          {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+        </fieldset>
+        {% if not stale %}{% panel title="Active performing laboratories" table=True %}
+          <div class="vr-table-wrap">
+            <table class="table vr-table" aria-labelledby="active-performing-laboratories-heading">
+              <thead><tr><th scope="col">Code</th><th scope="col">Laboratory</th><th scope="col">Address</th></tr></thead>
+              <tbody>{% for lab in history.laboratories %}
+                <tr>
+                  <th scope="row" class="vr-id vr-id-wrap">{{ lab.code }}</th>
+                  <td>{{ lab.name }}</td>
+                  <td class="vr-verbatim vr-break-anywhere">{{ lab.address }}</td>
+                </tr>
+              {% endfor %}</tbody>
+            </table>
+          </div>
+        {% endpanel %}{% endif %}
+      {% endform_page %}
+    {% else %}
+      {% form_page form=form cancel_url=cancel_url submit_label=page_title destructive=withdrawing no_submit=stale %}{% endform_page %}
+    {% endif %}
+  {% endif %}
+{% endblock %}

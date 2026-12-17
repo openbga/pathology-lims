@@ -1,0 +1,131 @@
+{
+  "id": "further-work-queue",
+  "routes": [
+    "further_work:queue"
+  ],
+  "title": "Further work to cut and stain",
+  "purpose": "Histotechnologists and supervisors use this list to find open further-work orders before and after sign-out.",
+  "summary": "Histotechnologists and supervisors use this list to find open further-work orders before and after sign-out.",
+  "tasks": [
+    {
+      "title": "Open the next order",
+      "steps": [
+        "Start at the top of the list or choose a [[Request group]].",
+        "Select the order number for its source and current status."
+      ]
+    },
+    {
+      "title": "Find work ordered before a date",
+      "steps": [
+        "In [[More filters]], set [[Ordered before]] to a laboratory date, then select [[Apply]]."
+      ]
+    },
+    {
+      "title": "Open the regular bench queue",
+      "steps": [
+        "Select [[Queue]] to open Staining and checking."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "One row represents one open order. Several orders can belong to the same case.",
+    "Completed and cancelled orders leave the list. An order also leaves when its case is cancelled or its part is rejected.",
+    "A requisition hold leaves the order in the queue. The current order page shows the actions available."
+  ],
+  "sections": [
+    {
+      "title": "Search and filters",
+      "items": [
+        {
+          "label": "Request group",
+          "description": "Levels and recuts includes deeper sections and unstained slides. The other groups are Special stains, Immunohistochemistry and In situ hybridization. The dashboard opens the queue for the selected group."
+        },
+        {
+          "label": "Case number",
+          "description": "Searches for part of a case number."
+        },
+        {
+          "label": "Priority",
+          "description": "Under More filters. Limits the list to the selected current case priority. Older cases can still use retired priorities."
+        },
+        {
+          "label": "Priority order",
+          "description": "Under More filters. Ahead of the default priority shows cases whose current priority is listed before the laboratory default. It shows no matches when the laboratory has no default priority."
+        },
+        {
+          "label": "Ordered before",
+          "description": "Under More filters. Includes only orders placed on an earlier laboratory date. An order on the selected date falls outside the filter."
+        },
+        {
+          "label": "Apply and Clear all",
+          "description": "Apply updates the list with your choices. Clear all restores the full list. An invalid filter shows an error with no rows."
+        }
+      ]
+    },
+    {
+      "title": "Rows and order",
+      "items": [
+        {
+          "label": "Order",
+          "description": "The full order number opens the order's current page."
+        },
+        {
+          "label": "Request",
+          "description": "The kind of work the pathologist requested."
+        },
+        {
+          "label": "When requested",
+          "description": "Before sign-out or After sign-out."
+        },
+        {
+          "label": "Ordered",
+          "description": "The order's recorded time in the laboratory's time zone."
+        },
+        {
+          "label": "Priority",
+          "description": "The case's current priority. The initial sort uses the laboratory's priority order, then order time, oldest first. Choose a column heading to change the sort."
+        },
+        {
+          "label": "Demonstration",
+          "description": "The order belongs to a demonstration case."
+        },
+        {
+          "label": "Case number",
+          "description": "The case the request belongs to."
+        },
+        {
+          "label": "No further-work orders waiting",
+          "description": "No orders are open in the queue."
+        }
+      ]
+    },
+    {
+      "title": "Navigation",
+      "items": [
+        {
+          "label": "Queue",
+          "description": "Opens the regular Staining and checking queue."
+        },
+        {
+          "label": "Further work to cut and stain",
+          "description": "This list of open further-work orders."
+        },
+        {
+          "label": "Rejected slides",
+          "description": "Opens the list of slides rejected at staining and checking."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "further_work/queue_urls.py",
+    "further_work/queue_views.py",
+    "further_work/queue_forms.py",
+    "further_work/queues.py",
+    "further_work/status.py",
+    "further_work/templates/further_work/queue_list.html",
+    "further_work/dashboard.py",
+    "histology/permissions.py",
+    "core/templatetags/navigation.py"
+  ]
+}

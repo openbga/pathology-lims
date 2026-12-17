@@ -28,7 +28,7 @@ from signout.selectors import (
 from signout.services import assign_case
 from signout.tests.conftest import *  # noqa: F403 - synthetic case and staff fixtures
 from signout.tests.diagnosis_helpers import *  # noqa: F403 - assigned case and its part ids
-from signout.tests.diagnosis_helpers import change, draft, remove
+from signout.tests.diagnosis_helpers import change, draft, post_diagnosis, remove
 
 pytestmark = pytest.mark.django_db
 
@@ -167,7 +167,7 @@ def test_a_redrawn_editor_shows_its_stage_and_gross_description_from_one_reading
             )
 
     monkeypatch.setattr(diagnosis_views, "one_reading", grossing_after_the_first_reading)
-    response = client.post(url("diagnosis-new", case), posted([part.pk], 0, text=""))
+    response = post_diagnosis(client, url("diagnosis-new", case), posted([part.pk], 0, text=""))
     assert len(calls) == 2
     assert response.context["case"].status == case_facts(pathologist, case.pk).status
     assert description in response.content.decode()
@@ -328,7 +328,7 @@ def test_a_stale_form_with_a_validation_error_says_both(client, pathologist, min
     saved = draft(pathologist, mine, ids, "Original.")
     change(pathologist, saved, ids, "Saved elsewhere.")
     client.force_login(pathologist)
-    response = client.post(url("diagnosis-edit", mine, saved), posted(ids, 1, text=""))
+    response = post_diagnosis(client, url("diagnosis-edit", mine, saved), posted(ids, 1, text=""))
     (notice,) = notices(response)
     assert "revision 2" in notice and "Saved elsewhere." in notice
     form = response.context["form"]
@@ -342,7 +342,9 @@ def test_a_claim_the_page_never_wrote_is_out_of_date_without_a_saved_meanwhile_n
 ):
     saved = draft(pathologist, mine, ids, "Original.")
     client.force_login(pathologist)
-    response = client.post(url("diagnosis-edit", mine, saved), posted(ids, claim, text="Zzkept."))
+    response = post_diagnosis(
+        client, url("diagnosis-edit", mine, saved), posted(ids, claim, text="Zzkept.")
+    )
     assert not notices(response)
     assert "out of date" in response.context["form"].non_field_errors().as_text()
     assert response.context["form"]["revision"].value() == "1"
@@ -357,7 +359,8 @@ def test_an_edit_after_removal_whose_parts_were_taken_keeps_the_typing_with_noth
     remove(pathologist, saved)
     draft(pathologist, mine, ids, "Another draft took both parts.")
     client.force_login(pathologist)
-    response = client.post(
+    response = post_diagnosis(
+        client,
         url("diagnosis-edit", mine, saved),
         posted(ids, 1, text="Zztyped.", microscopic="Zzseen.", comment="Zznote."),
     )
@@ -376,10 +379,12 @@ def test_an_edit_after_removal_saves_as_a_new_draft_of_the_free_parts(
     saved = draft(pathologist, mine, ids[:1], "Original.")
     remove(pathologist, saved)
     client.force_login(pathologist)
-    response = client.post(url("diagnosis-edit", mine, saved), posted(ids[:1], 1, text="Zzkept."))
+    response = post_diagnosis(
+        client, url("diagnosis-edit", mine, saved), posted(ids[:1], 1, text="Zzkept.")
+    )
     form = response.context["form"]
     assert response.context["action"] == url("diagnosis-new", mine)
-    again = client.post(response.context["action"], {**form.data, "revision": "0"})
+    again = post_diagnosis(client, response.context["action"], {**form.data, "revision": "0"})
     assert again.status_code == 302
     new = Diagnosis.objects.exclude(pk=saved.pk).get()
     assert new.text == "Zzkept." and new.revision == 1
@@ -392,7 +397,9 @@ def test_a_case_past_review_meanwhile_keeps_the_typing_with_nothing_to_save(
     saved = draft(pathologist, mine, ids, "Original.")
     request.getfixturevalue("later_stage")  # the case is signed out (a later stage) meanwhile
     client.force_login(pathologist)
-    response = client.post(url("diagnosis-edit", mine, saved), posted(ids, 1, text="Zzlate."))
+    response = post_diagnosis(
+        client, url("diagnosis-edit", mine, saved), posted(ids, 1, text="Zzlate.")
+    )
     body = response.content.decode()
     assert response.status_code == 200 and "Zzlate." in body
     assert "past review" in body and "Save the diagnosis</button>" not in body
@@ -405,7 +412,9 @@ def test_a_pathologist_who_lost_the_role_meanwhile_keeps_the_typing_with_nothing
     saved = draft(pathologist, mine, ids, "Original.")
     pathologist.groups.set([Group.objects.get(name="supervisor")])
     client.force_login(pathologist)
-    response = client.post(url("diagnosis-edit", mine, saved), posted(ids, 1, text="Zzlate."))
+    response = post_diagnosis(
+        client, url("diagnosis-edit", mine, saved), posted(ids, 1, text="Zzlate.")
+    )
     body = response.content.decode()
     assert response.status_code == 200 and "Zzlate." in body
     assert "holds the Pathologist role" in body and "Save the diagnosis</button>" not in body
@@ -425,7 +434,9 @@ def test_a_reassigned_edit_names_the_new_pathologist_from_the_redraw(
         seen=current.pk,
         reason="Example handover.",
     )
-    response = client.post(url("diagnosis-edit", mine, saved), posted(ids, 1, text="Zzlate."))
+    response = post_diagnosis(
+        client, url("diagnosis-edit", mine, saved), posted(ids, 1, text="Zzlate.")
+    )
     errors = " ".join(response.context["form"].non_field_errors())
     assert f"assigned to {pathologist_label(pathologist_two)} now" in errors
     assert errors.count("only the case's pathologist") == 1
@@ -475,14 +486,16 @@ def test_one_character_over_the_limit_with_line_breaks_is_refused(
     client.force_login(pathologist)
     typed = ("x" * (limit - 2) + "\ny!").replace("\n", "\r\n")  # one over, counting LF once
     assert len(typed.replace("\r\n", "\n")) == limit + 1
-    response = client.post(url("diagnosis-new", mine), posted(ids, 0, **{field: typed}))
+    response = post_diagnosis(client, url("diagnosis-new", mine), posted(ids, 0, **{field: typed}))
     assert response.status_code == 200 and field in response.context["form"].errors
     assert not Diagnosis.objects.exists()
 
 
 def test_a_lone_carriage_return_is_one_line_break(client, pathologist, mine, ids):
     client.force_login(pathologist)
-    response = client.post(url("diagnosis-new", mine), posted(ids, 0, text="First\rSecond"))
+    response = post_diagnosis(
+        client, url("diagnosis-new", mine), posted(ids, 0, text="First\rSecond")
+    )
     assert response.status_code == 302
     assert Diagnosis.objects.get().text == "First\nSecond"
 
@@ -495,12 +508,16 @@ def test_a_refused_save_in_the_dialog_answers_the_dialog_with_the_typing(
 ):
     saved = draft(pathologist, mine, ids, "Original.")
     client.force_login(pathologist)
-    response = client.post(
-        url("diagnosis-edit", mine, saved), posted(ids, 1, text=""), headers={"X-VR-Form": "1"}
+    response = post_diagnosis(
+        client,
+        url("diagnosis-edit", mine, saved),
+        posted(ids, 1, text=""),
+        headers={"X-VR-Form": "1"},
     )
     assert response.status_code == 200 and response.context["form_dialog"]
     assert "<html" not in response.content.decode()
-    saved_now = client.post(
+    saved_now = post_diagnosis(
+        client,
         url("diagnosis-edit", mine, saved),
         posted(ids, 1, text="Zznew."),
         headers={"X-VR-Form": "1"},
@@ -519,7 +536,38 @@ def header(response):
     )
 
 
-def test_a_dual_role_header_moves_the_fourth_action_to_more_and_keeps_the_primary_last(
+def primary_link(actions):
+    primaries = [
+        node
+        for node in elements(actions)
+        if "btn-primary" in dict(node.attributes).get("class", "").split()
+    ]
+    if not primaries:
+        return None
+    (primary,) = primaries
+    assert primary.name == "a"
+    assert [node for node in actions.children if not isinstance(node, str)][-1] is primary
+    return text_of(primary), dict(primary.attributes)["href"]
+
+
+def more_links(actions):
+    menus = [
+        node
+        for node in elements(actions)
+        if "dropdown" in dict(node.attributes).get("class", "").split()
+    ]
+    if not menus:
+        return None
+    (menu,) = menus
+    assert menu in actions.children
+    return [
+        (text_of(node), dict(node.attributes)["href"])
+        for node in elements(menu)
+        if node.name == "a"
+    ]
+
+
+def test_a_dual_role_header_moves_the_extra_actions_to_more_and_keeps_the_primary_last(
     client, make_user, pathologist, ready_case
 ):
     actor = make_user("covering-supervisor-n", "supervisor", "pathologist")
@@ -529,13 +577,18 @@ def test_a_dual_role_header_moves_the_fourth_action_to_more_and_keeps_the_primar
     children = [node for node in actions.children if not isinstance(node, str)]
     shown = [text_of(node).strip() for node in children if node.name == "a"]
     assert shown == ["Reassign", "Preview the report", "Case", "Add a diagnosis"]
-    (more,) = [node for node in children if "dropdown" in dict(node.attributes).get("class", "")]
-    assert [text_of(node).strip() for node in elements(more) if node.name == "a"] == ["Slides"]
+    assert more_links(actions) == [
+        ("Slides", reverse("histology:slides", args=[ready_case.pk])),
+        ("Call log", reverse("reports:call_log", args=[ready_case.pk])),
+    ]
     assert "btn-primary" in dict(children[-1].attributes)["class"]
+    assert primary_link(actions) == ("Add a diagnosis", url("diagnosis-new", ready_case))
 
 
-@pytest.mark.parametrize("role", ["supervisor", "pathologist", "billing"])
-def test_a_single_role_header_needs_no_more(
+@pytest.mark.parametrize(
+    "role", ["supervisor", "pathologist", "pathologists_assistant", "client_services", "billing"]
+)
+def test_a_single_role_header_uses_more_only_for_a_fourth_secondary_action(
     client, make_user, supervisor, pathologist, ready_case, role
 ):
     assign_case(actor=supervisor, case_id=ready_case.pk, pathologist=pathologist, seen=None)
@@ -547,5 +600,19 @@ def test_a_single_role_header_needs_no_more(
         if not isinstance(node, str)
         and "btn-outline-secondary" in dict(node.attributes).get("class", "").split()
     ]
-    assert len(secondaries) <= 3
-    assert not any("dropdown" in dict(n.attributes).get("class", "") for n in elements(actions))
+    case = ("Case", reverse("cases:detail", args=[ready_case.pk]))
+    slides = ("Slides", reverse("histology:slides", args=[ready_case.pk]))
+    preview = ("Preview the report", url("preview", ready_case))
+    log = ("Call log", reverse("reports:call_log", args=[ready_case.pk]))
+    draft = ("Add a diagnosis", url("diagnosis-new", ready_case))
+    reassign = ("Reassign", url("assign", ready_case))
+    expected, more, primary = {
+        "supervisor": ([preview, case, slides], [log], reassign),
+        "pathologist": ([preview, case, slides], [log], draft),
+        "pathologists_assistant": ([preview, case, slides], None, reassign),
+        "client_services": ([case, slides, log], None, None),
+        "billing": ([case, slides], None, None),
+    }[role]
+    assert [(text_of(node), dict(node.attributes)["href"]) for node in secondaries] == expected
+    assert more_links(actions) == more
+    assert primary_link(actions) == primary

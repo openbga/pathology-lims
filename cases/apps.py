@@ -27,6 +27,13 @@ class CasesConfig(AppConfig):
         # A case type's prefix is on its case numbers: it never changes once a case uses it.
         register_prefix_use(_prefix_in_use)
 
+        # A merge of patient records moves the merged record's cases (patients.merging).
+        from patients.merging import when_patients_merged
+
+        from .corrections import cases_of_patient, move_cases_for_merge
+
+        when_patients_merged("cases", listed=cases_of_patient, move=move_cases_for_merge)
+
         # Scans share the case scope and also require permission to view patient information.
         owners.register(
             "cases.case",

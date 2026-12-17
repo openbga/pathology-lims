@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% if page.outstanding %}{% status label=page.status tone="info" plain=True %}{% else %}{% status label=page.status plain=True %}{% endif %}</li>
+  <li>{{ page.case_number }}</li>
+  <li>{% if page.signed %}After sign-out{% else %}Before sign-out{% endif %}</li>
+  {% if is_demonstration %}<li>Demonstration record</li>{% endif %}
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}
+  {% for label, url, destructive in secondary_actions %}<a class="btn {% if destructive %}btn-outline-danger{% else %}btn-outline-secondary{% endif %}" href="{{ url }}">{{ label }}</a>{% endfor %}
+  {% if marker_url %}<a class="btn btn-outline-secondary" href="{{ marker_url }}">Enter marker result</a>{% endif %}
+  {% if addendum_url %}<a class="btn btn-primary" href="{{ addendum_url }}">Add addendum</a>
+  {% elif primary_action %}<a class="btn btn-primary" href="{{ primary_action.1 }}">{{ primary_action.0 }}</a>{% endif %}
+{% endblock %}
+{% block content %}
+{% if page.blocked %}{% notice tone="warning" label=page.status %}{{ page.blocked }}{% endnotice %}{% endif %}
+{% record_layout aside_label="Related records" %}
+  {% fill lead %}{% panel title="Request" %}
+    <dl class="vr-facts">
+      {% fact label="Kind of work" value=page.kind.label %}
+      {% fact label="Source" value=page.source class="vr-id vr-id-wrap" %}
+      {% if page.output %}{% fact label="Output" value=page.output class="vr-id vr-id-wrap" %}{% endif %}
+      {% if page.next_output %}{% fact label="Next output" value=page.next_output class="vr-id vr-id-wrap" %}{% endif %}
+      {% if page.stain %}{% fact label="Stain revision" %}{{ page.stain.name }} ({{ page.stain.code }}), revision {{ page.stain.sequence }}{% endfact %}{% endif %}
+      {% if page.run %}
+        {% fact label="Open run" %}Run {{ page.run.pk }}, {{ page.run.stainer }}{% endfact %}
+        {% fact label="Identifier" %}{% if page.run.matched %}Matched{% else %}Awaiting a match{% endif %}{% endfact %}
+      {% endif %}
+      {% fact label="Requested by" value=page.ordered_by %}
+      {% fact label="Ordered" %}<time datetime="{{ page.ordered_at|date:'c' }}">{{ page.ordered_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+      {% fact label="Reason" %}{{ page.reason|linebreaksbr }}{% endfact %}
+    </dl>
+  {% endpanel %}{% endfill %}
+  {% fill aside %}{% panel title="Related records" %}
+    <dl class="vr-facts">
+      {% fact label="Case" %}<a href="{{ case_url }}">{{ page.case_number }}</a>{% endfact %}
+      {% if can_work_slides and page.outstanding and not page.signed and page.slide_id %}
+        {% if page.can_recut %}{% fact label="Slides" %}<a href="{% url 'histology:cut-again' page.case_id page.slide_id %}">Cut again</a>{% endfact %}
+        {% elif page.status == "Waiting for staining" or page.status == "Waiting for checking" %}{% fact label="Slides" %}<a href="{% url 'histology:staining-case' page.case_id %}">Staining and checking</a>{% endfact %}{% endif %}
+      {% endif %}
+      {% if page.target_number %}{% fact label="Requested for" %}<a href="{% url 'reports:version' page.target_number %}">{{ page.target_number }}</a>{% endfact %}{% endif %}
+      {% if current_addendum_target %}{% fact label="Current addendum target" %}<a href="{% url 'reports:version' current_addendum_target %}">{{ current_addendum_target }}</a>{% endfact %}{% endif %}
+      {% if page.issued_number %}{% fact label="Issued in" %}<a href="{% url 'reports:version' page.issued_number %}">{{ page.issued_number }}</a>{% endfact %}{% endif %}
+      {% if page.replaces_id %}{% fact label="Replaces" %}<a href="{% url 'further_work:detail' page.case_id page.replaces_id %}">{{ page.replaces_number }}</a>{% endfact %}{% endif %}
+      {% if page.replacement_id %}{% fact label="Replaced by" %}<a href="{% url 'further_work:detail' page.case_id page.replacement_id %}">{{ page.replacement_number }}</a>{% endfact %}{% endif %}
+      {% if page.panel %}
+        {% fact label="Marker panel" %}{{ page.panel.name }} ({{ page.panel.code }}), revision {{ page.panel.sequence }}{% endfact %}
+        {% fact label="Panel order" %}<span class="vr-id vr-id-wrap">{{ page.panel.orders.0.number }}</span> · {{ page.panel_position }} of {{ page.panel.orders|length }}{% endfact %}
+        {% fact label="Part" %}{{ page.panel.designator }}, revision {{ page.panel.part_revision }}{% endfact %}
+        {% fact label="Procedure" %}{{ page.panel.procedure_name }} ({{ page.panel.procedure_code }}), revision {{ page.panel.procedure_revision }}{% endfact %}
+        {% if page.panel.orders|length > 1 %}
+          {% fact label="Other orders in panel" %}
+            <ul class="list-unstyled vr-link-list">
+              {% for sibling in page.panel.orders %}
+                {% if sibling.pk != page.pk %}
+                  <li><a class="vr-id vr-id-wrap" href="{% url 'further_work:detail' page.case_id sibling.pk %}">{{ sibling.number }}</a></li>
+                {% endif %}
+              {% endfor %}
+            </ul>
+          {% endfact %}
+        {% endif %}
+      {% endif %}
+    </dl>
+  {% endpanel %}{% endfill %}
+{% endrecord_layout %}
+{% if excluded_markers %}
+  <div data-vr-forget-content data-vr-forget-text="Marker history hidden after leaving the page. Reopen the order to review it.">
+    {% panel title="Excluded marker results" flush=True %}
+      {% for row in excluded_markers %}
+        {% panel_section rule=forloop.counter0 %}
+          <h3 class="vr-id vr-id-wrap">{{ row.output }}</h3>
+          <p>{{ row.excluded|linebreaksbr }}</p>
+          {% include "signout/_marker_history.html" with row=row only %}
+        {% endpanel_section %}
+      {% endfor %}
+    {% endpanel %}
+  </div>
+{% endif %}
+{% history_panel events=page.events empty_title="No steps recorded yet" %}
+  {% for entry in page.events %}
+    {% history_item title=entry.kind.label at=entry.recorded_at reason=entry.reason extra="further_work/_event_evidence.html" %}
+  {% endfor %}
+{% endhistory_panel %}
+{% endblock %}

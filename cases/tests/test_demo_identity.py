@@ -108,14 +108,14 @@ def test_a_demonstration_an_earlier_release_seeded_gets_no_case_and_no_work(monk
     from cases import seed as case_seed
     from cases.models import CaseCorrection
 
-    accession = case_seed.accession_case
+    accession = case_seed.accession_receipt
 
     def earlier_accession(**values):
         values.pop("submission_id", None)
         return accession(**values)
 
     with monkeypatch.context() as earlier:
-        earlier.setattr(case_seed, "accession_case", earlier_accession)
+        earlier.setattr(case_seed, "accession_receipt", earlier_accession)
         earlier.setattr(case_seed, "_seed_corrections", lambda ctx, actor: None)
         earlier.setattr("histology.seed.seed_records", lambda ctx: None)
         earlier.setattr("signout.seed.seed_records", lambda ctx: None)

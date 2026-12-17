@@ -65,15 +65,15 @@ def portal_words(account, access, sites):
     if account.client_id is None:
         return ""
     if access is None or not access.applies_to(account):
-        return "Only what it sent itself"
+        return "No cases or reports"
     if access.over:
-        return f"Only what it sent itself (access ended after {_day(access.ends_at)})"
+        return f"No cases or reports (access ended after {_day(access.ends_at)})"
     if access.whole_organization:
         words = "Its whole organization"
     elif sites:
-        words = "Sites " + ", ".join(sites) + ", and what it sent itself"
+        words = "Sites " + ", ".join(sites)
     else:
-        return "Only what it sent itself"
+        return "No cases or reports"
     return f"{words}, last day {_day(access.ends_at)}" if access.ends_at else words
 
 

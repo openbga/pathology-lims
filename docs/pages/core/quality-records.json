@@ -1,0 +1,222 @@
+{
+  "id": "core-quality-records",
+  "routes": [
+    "quality-records"
+  ],
+  "title": "Quality indicator records",
+  "purpose": "Review the cases, deficiencies, slides, report versions or significant findings behind a monthly count.",
+  "summary": "Review a single count from Quality indicators. The heading names your selection. The month, time limit when applicable and cutoff for a month in progress appear below it.",
+  "tasks": [
+    {
+      "title": "Find a record",
+      "steps": [
+        "On a phone, open [[Filter and sort]].",
+        "Enter all or part of a case number in [[Search]] and select [[Apply]]. You can also use a report number on report lists.",
+        "Select a number in [[Case]] to open the case or one in [[Report]] to open that version, depending on the list."
+      ]
+    },
+    {
+      "title": "Compare counts",
+      "steps": [
+        "Select [[Quality indicators]] to return to the table.",
+        "Find the month again and choose another count. The newest month now runs up to the new calculation time."
+      ]
+    },
+    {
+      "title": "Identify a flag on a case",
+      "steps": [
+        "Check the number under [[Call log]] to tell apart flags on the same case.",
+        "Check [[First call recorded]]. A dash means no linked call remained on record at the cutoff.",
+        "Select the number in [[Case]] to open the case and check its [[Call log]] for later entries."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Access and records are checked on every visit. A correction or cancellation can change an earlier total.",
+    "An older open case may have since signed out. The age shown here refers to the date of the count.",
+    "A dash beside a slide means the event did not occur in the selected period. A recut has its own identifier.",
+    "Each deficiency or amendment has its own row. The wording under [[Reason when raised]] or [[Reason when signed]] can differ from the current name.",
+    "Only laboratory supervisors and administrators can open these lists. Opening a case or report applies the record's usual access rules."
+  ],
+  "sections": [
+    {
+      "title": "About this count",
+      "items": [
+        {
+          "label": "Quality indicators",
+          "description": "Return to the selected table for a new calculation. Each list checks the current records and your access. Times use the laboratory's time zone. A completed month ends just before the next month starts. A month to date excludes the calculation instant shown."
+        },
+        {
+          "label": "Case",
+          "description": "Select the number to open the case. Deficiency rows open the case's Requisition deficiencies section. On report lists, Case is shown beside the Report link. Cancelled cases are excluded from every month. Demonstration cases count only in the demonstration laboratory and are marked Demonstration."
+        },
+        {
+          "label": "No records in this count",
+          "description": "No records currently qualify. Return to Quality indicators to compare another count."
+        },
+        {
+          "label": "List unavailable",
+          "description": "The selected period or filters are no longer available, or the laboratory changed or cleared its case delay limit. Return to Quality indicators for a current count."
+        }
+      ]
+    },
+    {
+      "title": "First reports signed and First reports signed after the limit",
+      "items": [
+        {
+          "label": "Received, First signed",
+          "description": "The receipt and first signing times for cases whose first report was signed in the month. Later reports add no rows. The initial order puts the newest first signing first."
+        },
+        {
+          "label": "Calendar days",
+          "description": "Laboratory dates from receipt to first signing. First reports signed after the limit includes only cases whose age exceeded the current limit. A case exactly at the limit is within it."
+        }
+      ]
+    },
+    {
+      "title": "All open cases and Open cases past the limit",
+      "items": [
+        {
+          "label": "Received",
+          "description": "Cases received and entered before the cutoff without a first signing before it, including holds and cases awaiting assignment. The oldest receipt appears first."
+        },
+        {
+          "label": "Calendar days",
+          "description": "Age from receipt through the date shown below the list. Open cases past the limit includes only cases older than the current limit on that date."
+        }
+      ]
+    },
+    {
+      "title": "Cases received",
+      "items": [
+        {
+          "label": "Received",
+          "description": "Each case received in the month counts once, whether or not it had any deficiencies. The newest receipt appears first."
+        }
+      ]
+    },
+    {
+      "title": "Deficiencies raised and Deficiencies by reason",
+      "items": [
+        {
+          "label": "Raised",
+          "description": "Time the issue was recorded. Each issue raised in the month appears once, newest first, even if the case arrived earlier or the issue has since closed."
+        },
+        {
+          "label": "Part",
+          "description": "The part involved. A dash means the issue applies to the case."
+        },
+        {
+          "label": "Reason when raised",
+          "description": "The code and wording at the time. Deficiencies by reason limits the list to the reason shown below the heading, which uses its current name."
+        }
+      ]
+    },
+    {
+      "title": "Slides rejected and Slides checked or rejected",
+      "items": [
+        {
+          "label": "Slide",
+          "description": "The part, block and slide identifier. Each slide appears once within this count. Unstained slides are excluded."
+        },
+        {
+          "label": "Checked, Rejected",
+          "description": "Shows only checks and rejections in the selected period, with the latest event first. A dash means no such event in this period. Slides rejected includes only slides rejected in the period."
+        }
+      ]
+    },
+    {
+      "title": "Amended reports, Amended reports by reason and First reports for amendment rates",
+      "items": [
+        {
+          "label": "Report",
+          "description": "Select the number to open the exact signed version under the usual report access rules. The amendment lists include earlier amended versions even if they have since been replaced. First reports for amendment rates shows the first version for each case whose first report was signed in this month."
+        },
+        {
+          "label": "Signed",
+          "description": "The signing time of the version in this list. By default the most recently signed versions appear first."
+        },
+        {
+          "label": "Reason when signed",
+          "description": "The amendment category code and wording saved with that version. Amended reports by reason shows just the category named below the heading. Its heading uses the current category name, even if it is retired."
+        }
+      ]
+    },
+    {
+      "title": "Significant findings flagged, Significant findings communicated and Significant findings without a call",
+      "paragraphs": [
+        "Each row is one flag raised during the selected laboratory calendar month and still in effect just before the cutoff. The three counts show all such flags, those with a linked communication and those without one. Calls recorded later leave the earlier counts unchanged."
+      ],
+      "items": [
+        {
+          "label": "Call log",
+          "description": "The number after Finding identifies the flag's entry in this case's log. Other entries take numbers too, so gaps are normal. The number does not tell you how many findings the case has."
+        },
+        {
+          "label": "Flagged",
+          "description": "When the pathologist raised the flag. The newest flags appear first by default. Held and signed cases can appear here. Moving a case to another patient keeps its earlier flags with the case."
+        },
+        {
+          "label": "First call recorded",
+          "description": "The earliest original recording time among calls linked to this flag and still valid at the cutoff. Corrections keep that time. A dash means there was no such call. Ordinary communications and calls voided before the cutoff do not count. Times display to the minute. The median uses the full elapsed time from Flagged to this recording, even if the conversation happened earlier."
+        }
+      ]
+    },
+    {
+      "title": "Finding and arranging records",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Enter up to 200 characters of a case number or, on report lists, a report number. Leave blank to show all records in the count."
+        },
+        {
+          "label": "Filter and sort",
+          "description": "On a phone, open this panel to search or use Sort by. Wider screens show the controls above the results."
+        },
+        {
+          "label": "Apply",
+          "description": "Apply the filters. Remove a filter or use Clear all to return to this count. When no rows match, check the spelling or choose Clear filters. Invalid filters hide the rows until corrected or cleared."
+        },
+        {
+          "label": "Sort by",
+          "description": "Select a sortable heading to change the order and select it again to reverse it. The list remembers your sort and page size."
+        },
+        {
+          "label": "Rows per page",
+          "description": "Choose 25, 50 or 100 and select Show. Follow the page links to see more rows. The total covers every matching row."
+        },
+        {
+          "label": "Columns",
+          "description": "Choose the columns to show and their order. The linked column, Case or Report, stays visible. Reset columns restores the original arrangement."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "config/urls.py",
+    "core/quality_views.py",
+    "core/quality.py",
+    "cases/days.py",
+    "cases/selectors.py",
+    "core/templatetags/navigation.py",
+    "accounts/roles.py",
+    "histology/rejections.py",
+    "reports/models.py",
+    "reports/call_models.py",
+    "reports/calls.py",
+    "reports/urls.py",
+    "requisitions/models.py",
+    "core/demo.py",
+    "templates/core/quality_records.html",
+    "templates/includes/page_meta.html",
+    "templates/core/quality_unavailable.html",
+    "core/forms.py",
+    "core/lists.py",
+    "core/grids.py",
+    "core/preferences.py",
+    "templates/includes/grid_toolbar.html",
+    "templates/includes/list_results.html",
+    "templates/includes/pagination.html",
+    "tests/test_quality_findings.py"
+  ]
+}

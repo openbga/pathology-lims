@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}
+  {% url 'cases:list' as cases_url %}
+  {% breadcrumbs section="Cases" section_url=cases_url record=number record_url=case_url current="Custody history" %}
+{% endblock %}
+{% block page_meta %}
+  {% page_meta %}{% include "custody/_item_meta.html" with row=row closed=closed is_demonstration=is_demonstration only %}{% endpage_meta %}
+{% endblock %}
+{% block page_actions %}
+  {% if can_correct %}<a class="btn btn-outline-secondary" href="{% url 'custody:correct' row.item.case_id row.item.kind row.item.pk %}">Correct handling</a>{% endif %}
+  {% if can_move %}<a class="btn btn-primary" href="{% url 'custody:handover' row.item.case_id row.item.kind row.item.pk %}">Record handling</a>{% endif %}
+{% endblock %}
+{% block content %}
+  {% if closed %}
+    {% notice tone="neutral" label="Case closed" %}Custody history is read-only.{% endnotice %}
+  {% elif out %}
+    {% notice tone="warning" label=row.status %}Record its return before recording or correcting handling here.{% endnotice %}
+  {% elif row.status %}
+    {% notice tone="neutral" label=row.status %}Handling cannot be recorded for this item.{% endnotice %}
+  {% elif may_record and not can_move %}
+    {% notice tone="info" label="No active locations" %}A supervisor needs to add or reactivate a location before you can record handling.{% if can_correct %} You can still correct the last handling entry.{% endif %}{% endnotice %}
+  {% endif %}
+  {% record_layout %}
+    {% fill lead %}{% include "custody/_current.html" with row=row only %}{% endfill %}
+    {% history_panel title="Recorded events" events=events empty_title="No custody events yet" empty_body="A scan or recorded handover will appear here." %}
+      {% for event in events %}
+        {% if event.station %}
+          {% with title=event.station|add:" · "|add:event.outcome %}
+            {% history_item title=title at=event.occurred_at reason=event.reason extra="custody/_event_facts.html" %}
+          {% endwith %}
+        {% else %}
+          {% history_item title=event.action at=event.occurred_at reason=event.reason extra="custody/_event_facts.html" %}
+        {% endif %}
+      {% endfor %}
+    {% endhistory_panel %}
+  {% endrecord_layout %}
+{% endblock %}

@@ -1,7 +1,8 @@
 """Independent PostgreSQL checks for the assignment upgrade and demonstration commands."""
 
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from io import StringIO
+from unittest.mock import patch
 
 import pytest
 from django.contrib.auth.models import Group
@@ -10,11 +11,14 @@ from django.core.management.base import CommandError
 from django.db import DatabaseError, connection
 from django.db.migrations.executor import MigrationExecutor
 from django.db.migrations.loader import MigrationLoader
+from django.db.models import Q
 from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import User
 from accounts.tests.conftest import PASSWORD
+from cases import corrections
+from cases import status as case_status
 from cases.models import Case, Part
 from cases.services import accession_case
 from cases.status import with_status
@@ -22,10 +26,23 @@ from catalog.models import CaseType, Fixative, Priority, Procedure, SexValue, St
 from clients.models import Client
 from core import demo, seeding
 from core.models import AccessKind, AccessRecord, AuditEvent, Lab
+from cytology import coverage
+from cytology.models import Screening, Workflow
+from emergency import services as emergency
+from further_work import links
+from further_work.models import Order
+from further_work.status import FURTHER_WORK
+from histology import status as histology_status
 from histology.microtomy import Cut, cut_slides
 from histology.models import Block, Grossing, Slide
 from patients.models import Patient
 from patients.services import create_patient
+from referrals import guards
+from referrals.models import DispatchLine
+from reports import cytology as report_cytology
+from reports import delivery
+from reports.models import CopyRecipient, Report
+from reports.stage import SIGNED_OUT
 from signout.models import Assignment
 from signout.selectors import unassigned_cases, worklist_cases
 from signout.services import take_case
@@ -80,6 +97,41 @@ def schema_at(target):
         yield
     finally:
         migrate_to(LATEST)
+
+
+@contextmanager
+def historical_case_stages(*excluded):
+    """Django keeps its current stage registrations in memory across schema rollback."""
+    stage_tables = {FURTHER_WORK: Order._meta.db_table, SIGNED_OUT: Report._meta.db_table}
+    tables = connection.introspection.table_names()
+    assert not {stage_tables[code] for code in excluded}.intersection(tables)
+    assert Screening._meta.db_table not in tables
+    workflow_installed = Workflow._meta.db_table in tables
+    assert not workflow_installed or not Workflow.objects.exists()
+
+    # Neither historical schema can have a case on the cytology route. Rebuild
+    # the registered predicates with the original grossing and slide rules only.
+    def no_cytology():
+        return Q(pk__in=[])
+
+    current = case_status.STAGES
+    has_workflow = report_cytology.has_workflow
+    for code in excluded:
+        assert [stage.code for stage in current].count(code) == 1
+    with (
+        patch.object(case_status, "STAGES", [s for s in current if s.code not in excluded]),
+        patch.multiple(
+            coverage, workflow=no_cytology, in_histology=no_cytology, ready_for_review=no_cytology
+        ),
+        # Draft saves also check the route directly. Keep that lookup when its table exists.
+        nullcontext()
+        if workflow_installed
+        else patch.object(report_cytology, "has_workflow", return_value=False),
+    ):
+        histology_status.register()
+        yield
+    assert case_status.STAGES is current
+    assert report_cytology.has_workflow is has_workflow
 
 
 def setup():
@@ -167,29 +219,34 @@ def demo_case(ref):
     return Case.objects.get(submitter_reference=f"DEMO-REQ-{ref:03d}", is_demonstration=True)
 
 
-def seed_layout():
+def seed_layout(*, further_work=True):
     reviewer = User.objects.get(username="demo_pathologist")
     expected = {
         ("DEMO-REQ-003", "demo_pathologist", "demo_pathologist"),
         ("DEMO-REQ-013", "demo_pathologist", "demo_pathologists_assistant"),
         ("DEMO-REQ-014", "demo_pathologist", "demo_pathologists_assistant"),
     }
+    if further_work:
+        expected.add(("DEMO-REQ-017", "demo_pathologist", "demo_pathologist"))
     assignments = Assignment.objects.values_list(
         "case__submitter_reference", "pathologist__username", "assigned_by__username"
     )
-    assert Assignment.objects.count() == 3 and set(assignments) == expected
+    assert Assignment.objects.count() == len(expected) and set(assignments) == expected
     assert set(Assignment.objects.values_list("sequence", "reason", "replaces_id")) == {
         (1, "", None)
     }
     mine = worklist_cases(reviewer, reviewer.pk)
-    assert set(mine.values_list("submitter_reference", "status")) == {
+    worklist = {
         ("DEMO-REQ-003", "ready_for_review"),
         ("DEMO-REQ-013", "in_histology"),
         ("DEMO-REQ-014", "in_histology"),
     }
+    if further_work:
+        worklist.add(("DEMO-REQ-017", FURTHER_WORK))
+    assert set(mine.values_list("submitter_reference", "status")) == worklist
     waiting = unassigned_cases(reviewer)
-    # Twenty cases, three assigned, and DEMO-REQ-008, which the seed cancels: in no list of work.
-    assert waiting.count() == 16
+    # Twenty cases, less the assigned cases and the cancelled DEMO-REQ-008.
+    assert waiting.count() == 19 - len(expected)
     assert not waiting.filter(submitter_reference="DEMO-REQ-008").exists()
     # The signout seed takes no histology step; the histology seed brings DEMO-REQ-016 to ready
     # for review and leaves it unassigned (the dashboards' Unassigned cases ready for review).
@@ -198,32 +255,67 @@ def seed_layout():
     ) == {"DEMO-REQ-016"}
     assert Case.objects.count() == Case.objects.filter(is_demonstration=True).count() == 20
     events = AuditEvent.objects.filter(object_type="signout.assignment")
-    assert sorted(events.values_list("action", flat=True)) == [
-        "case.assigned",
-        "case.assigned",
-        "case.taken",
-    ]
+    assert sorted(events.values_list("action", flat=True)) == ["case.assigned"] * 2 + [
+        "case.taken"
+    ] * (2 if further_work else 1)
     assert set(events.values_list("object_id", flat=True)) == {
         str(pk) for pk in Assignment.objects.values_list("pk", flat=True)
     }
 
 
 def test_upgrading_a_previous_demonstration_keeps_its_cases_and_seed_seal(monkeypatch):
+    current_hooks = corrections.CASE_LEFT_HOOKS
+    current_stages = case_status.STAGES
+    current_slide_links = (links.checked_locked, links.rejected_locked, links.replaced_locked)
+    current_pinned_revision = links.pinned_revision
     with schema_at(None):
-        with monkeypatch.context() as previous:
+        assert CopyRecipient._meta.db_table not in connection.introspection.table_names()
+        assert Order._meta.db_table not in connection.introspection.table_names()
+        assert DispatchLine._meta.db_table not in connection.introspection.table_names()
+        with historical_case_stages(FURTHER_WORK), monkeypatch.context() as previous:
+            previous.setattr(guards, "outstanding", DispatchLine.objects.none)
             previous.setattr(seeding, "SEED_APPS", OLD_SEED_APPS)
+            # Run the historical seed on the historical schema. Rollback leaves startup
+            # registrations and the current histology-to-order links in memory.
+            previous.setattr(
+                corrections,
+                "CASE_LEFT_HOOKS",
+                [hook for hook in current_hooks if hook is not delivery.end_for_case],
+            )
+            assert corrections.CASE_LEFT_HOOKS.count(emergency.end_for_case) == 1
+            previous.setattr(links, "checked_locked", lambda **kwargs: None)
+            previous.setattr(links, "rejected_locked", lambda **kwargs: None)
+            previous.setattr(links, "replaced_locked", lambda **kwargs: None)
+            previous.setattr(links, "pinned_revision", lambda slide_id: (False, None))
             command("seed_demo")
+            case = with_status(Case.objects.all()).get(pk=demo_case(12).pk)
+            assert case.status == "in_histology"
         assert demo.is_sealed(Lab.objects.get())
         assert Case.objects.count() == 20
-        assert with_status(Case.objects.all()).get(pk=demo_case(12).pk).status == "in_histology"
+        assert demo_case(8).cancelled_at is not None
         before = record_snapshot()
         migrate_to(LATEST)
+        assert CopyRecipient._meta.db_table in connection.introspection.table_names()
+        assert Order._meta.db_table in connection.introspection.table_names()
+        assert corrections.CASE_LEFT_HOOKS is current_hooks
+        assert current_hooks.count(delivery.end_for_case) == 1
+        assert current_hooks.count(emergency.end_for_case) == 1
+        assert case_status.STAGES is current_stages
+        assert [stage.code for stage in current_stages].count(FURTHER_WORK) == 1
+        assert (
+            links.checked_locked,
+            links.rejected_locked,
+            links.replaced_locked,
+        ) == current_slide_links
+        assert links.pinned_revision is current_pinned_revision
+        assert with_status(Case.objects.all()).get(pk=case.pk).status == "in_histology"
         assert record_snapshot() == before
         assert not Assignment.objects.exists()
         # Every case but DEMO-REQ-008, which the seed cancels: in no list of work.
         assert unassigned_cases(User.objects.get(username="demo_pathologist")).count() == 19
         command("seed_demo")
-        seed_layout()
+        seed_layout(further_work=False)
+        assert not Order.objects.exists()
         assert demo.is_sealed(Lab.objects.get())
         for model in (Case, Part, Patient):
             assert list(model.objects.order_by("pk").values()) == before[model._meta.label]
@@ -284,7 +376,7 @@ def test_seed_rerun_and_two_resets_restore_the_demonstration_assignments():
     for _ in range(2):
         reviewer = User.objects.get(username="demo_pathologist")
         take_case(actor=reviewer, case_id=demo_case(1).pk, seen=None)
-        assert Assignment.objects.count() == 4
+        assert Assignment.objects.count() == 5
         command("reset_demo", interactive=False)
         seed_layout()
         assert demo.is_sealed(Lab.objects.get())

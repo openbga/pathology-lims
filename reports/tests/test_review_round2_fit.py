@@ -23,6 +23,7 @@ from signout import diagnosis
 from signout import services as assignments
 from signout.models import Diagnosis
 from signout.selectors import unassigned_cases, worklist_cases
+from signout.tests.diagnosis_helpers import post_diagnosis
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("renderer")]
 
@@ -194,7 +195,9 @@ def test_a_missing_drafts_change_address_answers_as_missing_on_a_cancelled_case(
     missing = reverse("signout:diagnosis-edit", args=[case.pk, draft.pk + 1000])
     assert client.post(missing, posted(parts, 1)).status_code == 404
     real = reverse("signout:diagnosis-edit", args=[case.pk, draft.pk])
-    kept = client.post(real, posted(parts, draft.revision))
+    kept = post_diagnosis(client, real, posted(parts, draft.revision))
     assert kept.status_code == 200 and "Zzlate typing." in kept.content.decode()
-    added = client.post(reverse("signout:diagnosis-new", args=[case.pk]), posted(parts, 0))
+    added = post_diagnosis(
+        client, reverse("signout:diagnosis-new", args=[case.pk]), posted(parts, 0)
+    )
     assert added.status_code == 200 and "Zzlate typing." in added.content.decode()

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% include "cytology/_case_meta.html" %}{% endblock %}
+{% block page_actions %}
+  {% if has_material %}
+    <a class="btn btn-outline-secondary" href="{% url 'histology:slides' case_id %}">Slides</a>
+    <a class="btn btn-outline-secondary" href="{% url 'histology:staining-case' case_id %}">Staining and checking</a>
+  {% endif %}
+{% endblock %}
+{% block content %}
+  {% if closed %}{% notice tone="neutral" label="Closed" %}Cytology records are read-only for this case.{% endnotice %}{% endif %}
+  {% if holding %}{% include "cytology/_hold.html" with case_url=case_url only %}{% endif %}
+  {% record_layout %}
+    {% fill lead %}
+      {% panel title="Parts" count=parts.paginator.count table=True %}
+        {% list_results items=parts paginate=False empty_title="No parts recorded" %}
+          <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="parts-heading">
+            <thead><tr><th scope="col">Part</th><th scope="col">Source</th><th scope="col">Volume (mL)</th><th scope="col">Adequacy</th><th scope="col">Part details</th></tr></thead>
+            <tbody>{% for part, status in parts %}
+              <tr>
+                <th scope="row"><a class="vr-row-link vr-id" href="{% url 'cytology:part' case_id part.part_id %}">Part {{ part.designator }}</a></th>
+                <td class="vr-verbatim">{{ part.site_text|default:"Not recorded" }}</td>
+                <td>{{ part.current.volume|default:"Not recorded" }}</td>
+                <td class="vr-verbatim">{{ part.current.adequacy|default:"Not recorded" }}</td>
+                <td>
+                  {% if part.rejected %}{% status tone="neutral" label="Part rejected" %}
+                  {% elif status.holding %}{% status tone="hold" label="On hold" %}{% endif %}
+                  {% if part.current %}<span class="vr-sub">Entry {{ part.current.number }}</span>
+                  {% else %}<span class="vr-sub">No entry</span>{% endif %}
+                </td>
+              </tr>
+            {% endfor %}</tbody>
+          </table></div>
+          {% pagination page_obj=parts noun="parts" page_parameter="parts" fixed_size=True %}
+        {% endlist_results %}
+      {% endpanel %}
+    {% endfill %}
+    {% panel title="Preparations" count=material.paginator.count table=True %}
+      {% fill footer %}{% if pending %}{{ pending }} active preparation{{ pending|pluralize }} without current screening.{% endif %}{% endfill %}
+      {% list_results items=material paginate=False empty_title="No preparations recorded" empty_body="Open a part to see its details and available actions." %}
+        <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="preparations-heading">
+          <thead><tr><th scope="col">Preparation</th><th scope="col">Type</th><th scope="col">Checked slides</th><th scope="col">Screening</th></tr></thead>
+          <tbody>{% for row, url in material %}
+            <tr>
+              <th scope="row"><a class="vr-row-link vr-id" href="{{ url }}">{{ row.code }}</a></th>
+              <td>{{ row.kind_label }}</td>
+              <td>{{ row.slide_count }}</td>
+              <td>
+                {% include "cytology/_screening_status.html" with row=row only %}
+                {% if row.current %}<span class="vr-sub">{{ row.current.recorder }}</span>{% endif %}
+                {% for reason in row.reasons %}<span class="vr-sub">{{ reason }}</span>{% endfor %}
+              </td>
+            </tr>
+          {% endfor %}</tbody>
+        </table></div>
+        {% pagination page_obj=material noun="preparations" page_parameter="preparations" fixed_size=True %}
+      {% endlist_results %}
+    {% endpanel %}
+  {% endrecord_layout %}
+{% endblock %}

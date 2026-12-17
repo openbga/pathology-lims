@@ -8,9 +8,12 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 
 from accounts.models import User
+from cases.seed import DEMO_NONGYN_CASE, demo_cases
 from clients.models import Client, ClientContact
 from core.announcements import announcements_for, save_announcement, withdraw_announcement
 from core.models import Announcement, AuditEvent, Lab
+from cytology.models import PartRecord, Screening
+from cytology.screening import preparations, record_screening
 
 pytestmark = pytest.mark.django_db
 
@@ -34,6 +37,7 @@ def state():
         "contacts": ClientContact.objects.count(),
         "audit": sorted(AuditEvent.objects.values_list("action", flat=True)),
         "announcements": list(Announcement.objects.values_list("title", "withdrawn_at")),
+        "cytology": (PartRecord.objects.count(), Screening.objects.count()),
     }
 
 
@@ -44,6 +48,7 @@ def reset(**options):
 def test_reset_returns_a_used_demo_to_the_seed_state(demo):
     seeded = state()
     assert seeded["contacts"] and seeded["audit"]  # history the row triggers protect
+    assert seeded["cytology"] == (1, 1)
 
     # A day of visitors: a changed password, a stray account, announcements withdrawn and added.
     technician = User.objects.get(username="demo_histotechnologist")
@@ -56,9 +61,19 @@ def test_reset_returns_a_used_demo_to_the_seed_state(demo):
     save_announcement(
         actor=admin, instance=Announcement(title="Left behind", body="x", show_on_sign_in=True)
     )
+    case = demo_cases((DEMO_NONGYN_CASE,))[DEMO_NONGYN_CASE]
+    screener = User.objects.get(username="demo_cytotechnologist")
+    (pending,) = (row for row in preparations(screener, case.pk) if row.pending)
+    record_screening(
+        actor=screener, case_id=case.pk, block_id=pending.block_id, evidence=pending.evidence
+    )
+    assert Screening.objects.count() == 2
 
     reset()
     assert state() == seeded
+    case = demo_cases((DEMO_NONGYN_CASE,))[DEMO_NONGYN_CASE]
+    screener = User.objects.get(username="demo_cytotechnologist")
+    assert [row.code for row in preparations(screener, case.pk) if row.pending] == ["A1"]
     assert User.objects.get(username="demo_histotechnologist").check_password(SHARED)
     assert User.objects.get(username="demo_admin").check_password(ADMIN_ONLY)
     assert [a.title for a in announcements_for(AnonymousUser())] == ["Demo accounts"]

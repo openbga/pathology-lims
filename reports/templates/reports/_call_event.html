@@ -1,0 +1,5 @@
+{% include "reports/_call_details.html" with entry=entry only %}
+{% if entry.can_correct or entry.can_void %}<div class="d-flex flex-wrap gap-2">
+  {% if entry.can_void %}<a class="btn btn-outline-danger" href="{% url 'reports:call_void' case.pk entry.pk %}">Void communication<span class="visually-hidden">, entry {{ entry.sequence }}</span></a>{% endif %}
+  {% if entry.can_correct %}<a class="btn btn-outline-secondary" href="{% url 'reports:call_correct' case.pk entry.pk %}">Correct communication<span class="visually-hidden">, entry {{ entry.sequence }}</span></a>{% endif %}
+</div>{% endif %}

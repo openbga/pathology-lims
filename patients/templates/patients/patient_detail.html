@@ -14,13 +14,15 @@ which is an access record. Every staff role reads the facts and the history.
 {% block title %}{{ patient.number }} · Patients · OpenBGA Pathology LIMS{% endblock %}
 {% block breadcrumbs %}{% breadcrumbs section="Patients" section_url=list_url current=patient.number %}{% endblock %}
 {% block page_meta %}{% page_meta %}
-  <li>{% if patient.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Inactive" tone="neutral" plain=True %}{% endif %}</li>
+  <li>{% if merged_into %}{% status label="Merged" tone="neutral" plain=True %}{% elif patient.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Inactive" tone="neutral" plain=True %}{% endif %}</li>
   <li>{{ identifier_count }} identifier{{ identifier_count|pluralize }}</li>
   {% if patient.is_demonstration %}<li>Demonstration record</li>{% endif %}
 {% endpage_meta %}{% endblock %}
 {% block page_actions %}{% if can_correct_patients %}<a class="btn btn-outline-secondary" href="{% url 'patients:edit' patient.pk %}">Correct details</a>{% endif %}{% if can_keep_patients %}<a class="btn btn-outline-secondary" href="{% url 'patients:status' patient.pk %}">{% if patient.is_active %}Deactivate{% else %}Reactivate{% endif %} patient</a>{% endif %}{% endblock %}
 {% block content %}
-{% if not patient.is_active %}
+{% if merged_into %}
+{% notice tone="neutral" label="Merged" %}This record was merged into <a href="{% url 'patients:detail' merged_into.kept_id %}">{{ merged_into.kept_number }}</a>{% if patient.is_demonstration %} (demonstration){% endif %} on <time datetime="{{ merged_into.recorded_at|date:'c' }}">{{ merged_into.recorded_at|date:"Y-m-d" }}</time>.{% if survivor %} The current record is <a href="{% url 'patients:detail' survivor.pk %}">{{ survivor.number }}</a>{% if patient.is_demonstration %} (demonstration){% endif %}.{% endif %} This record stays inactive. Closed cases keep their original number and patient. You can open them from the current patient record.{% endnotice %}
+{% elif not patient.is_active %}
 {% notice tone="neutral" label="Inactive" %}{{ inactive_notice }}{% endnotice %}
 {% endif %}
 {% record_layout %}
@@ -49,6 +51,33 @@ which is an access record. Every staff role reads the facts and the history.
   {% notice tone="neutral" label="Permission needed" %}Names, date of birth, address, phone and identifiers are shown only to staff with the “Can view patient information” permission, which an administrator grants. No role includes it.{% endnotice %}
   {% endif %}
 {% endpanel %}
+
+{% if merged_from or can_merge and patient.is_active %}
+{% panel title="Merged records" heading_id="merged-heading" table=merged_from class="mb-3" %}
+  {% fill actions %}{% if can_merge and patient.is_active %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'patients:merge' %}?keep={{ patient.pk }}">Merge another record into this one</a>{% endif %}{% endfill %}
+  {% if merged_from %}
+  <div class="vr-table-wrap"><table class="table vr-table">
+    <thead><tr><th scope="col">Record merged</th><th scope="col">Merged</th></tr></thead>
+    <tbody>{% for row in merged_from %}<tr>
+      <th scope="row"><a class="vr-row-link vr-id" href="{% url 'patients:detail' row.merged_id %}">{{ row.merged_number }}</a>{% if patient.is_demonstration %} <span class="vr-muted small">Demonstration</span>{% endif %}</th>
+      <td><time datetime="{{ row.recorded_at|date:'c' }}">{{ row.recorded_at|date:"Y-m-d H:i" }}</time></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="vr-muted small">No records have been merged into this patient.</p>{% endif %}
+{% endpanel %}
+{% endif %}
+{% if related_cases %}
+{% panel title="Cases after merging" heading_id="merged-cases-heading" count=related_cases|length table=True class="mb-3" %}
+  <div class="vr-table-wrap"><table class="table vr-table">
+    <thead><tr><th scope="col">Case</th><th scope="col">Status</th><th scope="col">Patient on case</th></tr></thead>
+    <tbody>{% for row in related_cases %}<tr>
+      <th scope="row"><a class="vr-row-link vr-id" href="{% url 'cases:detail' row.pk %}">{{ row.number }}</a>{% if row.is_demonstration %} <span class="vr-muted small">Demonstration</span>{% endif %}</th>
+      <td>{{ row.status }}</td>
+      <td><a class="vr-id" href="{% url 'patients:detail' row.patient_id %}">{{ row.patient__number }}</a>{% if row.patient__is_demonstration %} <span class="vr-muted small">Demonstration</span>{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+{% endpanel %}
+{% endif %}
 
 {% if viewer %}
 {% panel title="Identifiers" heading_id="identifiers-heading" count=identifiers|length table=True class="mb-3" %}

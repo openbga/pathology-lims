@@ -43,8 +43,12 @@
           "description": "The Staining and checking queue: the cases with slides to stain, to check or to cut again, or sent back to histology."
         },
         {
+          "label": "Further work to cut and stain",
+          "description": "Opens further-work orders before and after sign-out."
+        },
+        {
           "label": "Rejected slides",
-          "description": "This list. The tabs are shown to histotechnologists, supervisors and administrators, who may open both lists."
+          "description": "This list. Histotechnologists, supervisors and administrators can open the lists in these tabs."
         }
       ]
     },
@@ -106,6 +110,10 @@
           "description": "The stain as it stood in the catalog when the slide was cut, such as Hematoxylin and eosin (HE), with the kind of slide beneath. An unstained slide reads Unstained slide."
         },
         {
+          "label": "Control",
+          "description": "The recorded result, control slide reference and applicable reaction statuses stay with the slide. Other runs shows earlier and abandoned runs and their reasons. A run number opens its roster when readable."
+        },
+        {
           "label": "Rejected by",
           "description": "The person who recorded the rejection."
         },
@@ -119,7 +127,7 @@
         },
         {
           "label": "Cut again",
-          "description": "Cut again as A1-3 names the slide cut in its place. Not cut again yet: it was rejected to be cut again and still waits at microtomy. Not to be cut again: it was rejected without asking for another slide."
+          "description": "Cut again as A1-3 names the slide cut in its place. Not cut again yet: it was rejected to be cut again and still waits at microtomy. Not to be cut again: it was rejected without asking for another slide. Recut stopped after part rejection identifies an outstanding recut that cannot proceed because its specimen part was rejected."
         }
       ]
     },
@@ -138,6 +146,8 @@
     }
   ],
   "sources": [
+    "histology/templates/histology/_slide_control.html",
+    "histology/templates/histology/_control_visit.html",
     "histology/urls.py",
     "histology/rejected_views.py",
     "histology/rejections.py",

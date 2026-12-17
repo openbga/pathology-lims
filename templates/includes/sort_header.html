@@ -2,6 +2,7 @@
 Sortable column header; the view validates the sort value against its whitelist. Its link keeps the
 other parameters the person chose on this page, not those added from their saved settings
 (grid_query, core/templatetags/ui.py). Parameters:
+  post_form   optional id of the POST search form: submit the sort to it, never in a URL
   label   column label
   asc     ascending sort value (e.g. "lab_id"); desc: descending value, if the view allows one
   first   "desc" when the first click should sort newest/highest first
@@ -11,5 +12,10 @@ other parameters the person chose on this page, not those added from their saved
           a saved layout wins); never the identifier, the status or the first name column
 {% endcomment %}
 <th scope="col" class="{{ class }}"{% if col %} data-vr-col="{{ col }}"{% endif %}{% if locked %} data-vr-col-locked{% endif %}{% if hidden %} data-vr-col-hidden{% endif %}{% if priority %} data-vr-col-priority="{{ priority }}"{% endif %} data-vr-col-label="{{ label }}"{% if sort == asc %} aria-sort="ascending"{% elif desc and sort == desc %} aria-sort="descending"{% endif %}>
-  <a class="vr-sort" draggable="false" href="{% if sort == asc and desc %}{% grid_query sort=desc page=None %}{% elif sort == desc %}{% grid_query sort=asc page=None %}{% elif first == 'desc' and desc %}{% grid_query sort=desc page=None %}{% else %}{% grid_query sort=asc page=None %}{% endif %}">{{ label }}{% if sort == asc %}{% icon name="arrow-up" %}{% elif desc and sort == desc %}{% icon name="arrow-down" %}{% else %}{% icon name="arrow-down-up" %}{% endif %}</a>
+  {% if sort == asc and desc or sort != desc and first == 'desc' and desc %}
+    {% firstof desc as next_sort %}
+  {% else %}
+    {% firstof asc as next_sort %}
+  {% endif %}
+  {% if post_form %}<button type="submit" form="{{ post_form }}" class="vr-sort" name="sort" value="{{ next_sort }}">{% else %}<a class="vr-sort" draggable="false" href="{% grid_query sort=next_sort page=None %}">{% endif %}{{ label }}{% if sort == asc %}{% icon name="arrow-up" %}{% elif desc and sort == desc %}{% icon name="arrow-down" %}{% else %}{% icon name="arrow-down-up" %}{% endif %}{% if post_form %}</button>{% else %}</a>{% endif %}
 </th>

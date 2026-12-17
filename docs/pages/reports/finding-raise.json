@@ -1,0 +1,97 @@
+{
+  "id": "reports-finding-raise",
+  "routes": [
+    "reports:finding_raise"
+  ],
+  "title": "Flag significant finding",
+  "purpose": "Start a significant-finding entry on the case.",
+  "summary": "Give a finding a short description so staff can link an actual communication to it. The assigned pathologist flags an open case. A pathologist with access to a signed case can flag it.",
+  "tasks": [
+    {
+      "title": "Flag one finding",
+      "steps": [
+        "Check [[Case]] and its ordering details.",
+        "Enter a short [[Finding description]].",
+        "Select [[Flag significant finding]]."
+      ]
+    },
+    {
+      "title": "Record a call about this finding",
+      "steps": [
+        "In [[Call log]], select [[Record communication]] and choose this finding in [[About]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Follow your laboratory’s policy for which findings to flag.",
+    "Flag distinct findings separately. A communication answers the specific finding selected.",
+    "Flagging sends no notice and places no hold on sign-out."
+  ],
+  "sections": [
+    {
+      "title": "Check the case",
+      "items": [
+        {
+          "label": "Case",
+          "description": "The case number, with the Demonstration record mark for synthetic cases."
+        },
+        {
+          "label": "Client organization",
+          "description": "The organization that placed the order."
+        },
+        {
+          "label": "Ordering site",
+          "description": "The exact site named on this case, or Whole organization when the case has no site."
+        },
+        {
+          "label": "Case received",
+          "description": "The current receipt time in laboratory time, including its offset and fractions of a second."
+        }
+      ]
+    },
+    {
+      "title": "Finding",
+      "items": [
+        {
+          "label": "Finding description",
+          "description": "Required, up to 500 characters. Give a short distinguishing description. Leave out patient names and identifiers, clinician names and contact details."
+        },
+        {
+          "label": "Flag significant finding",
+          "description": "Adds an outstanding finding with the server's recording time and the pathologist who flagged it. A new finding has its own case sequence number."
+        }
+      ]
+    },
+    {
+      "title": "Navigation",
+      "items": [
+        {
+          "label": "Case",
+          "description": "The case number in the breadcrumb opens the general case page."
+        },
+        {
+          "label": "Call log",
+          "description": "In an action's breadcrumb, returns to the call log."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the Call log without saving. In a dialog, use Cancel or Close."
+        },
+        {
+          "label": "Review the call log",
+          "description": "The case, assignment, latest issue, call log, or relevant directory entries changed. Cancel and reopen the action. Nothing was saved."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "reports/urls.py",
+    "reports/call_views.py",
+    "reports/call_selectors.py",
+    "reports/calls.py",
+    "reports/templates/reports/_call_details.html",
+    "reports/templates/reports/_call_time.html",
+    "reports/templates/reports/call_action.html",
+    "reports/call_forms.py"
+  ]
+}

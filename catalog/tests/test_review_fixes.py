@@ -55,7 +55,12 @@ def seeded_without_lists(monkeypatch):
             "TRUNCATE catalog_casetype, catalog_procedure, catalog_fixative, catalog_priority, "
             "catalog_sexvalue CASCADE"
         )
-    return User.objects.get(username="demo_supervisor")
+        # Reseed under the same rules as a fresh transaction. A snippet and its
+        # first revision, for example, are written in two statements.
+        cursor.execute("SET CONSTRAINTS ALL DEFERRED")
+    yield User.objects.get(username="demo_supervisor")
+    with connection.cursor() as cursor:
+        cursor.execute("SET CONSTRAINTS ALL IMMEDIATE")
 
 
 @pytest.mark.parametrize("edit", ["role_removed", "deactivated"])

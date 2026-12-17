@@ -1,0 +1,131 @@
+{
+  "id": "signout-marker-completion",
+  "routes": [
+    "signout:marker-completion"
+  ],
+  "title": "Marker result for an addendum",
+  "purpose": "Record, correct or withdraw a result for one eligible completed order on a signed case.",
+  "summary": "Record the marker result for an IHC or ISH completion awaiting an addendum. Only a pathologist with Can sign out cases can use this editor.",
+  "tasks": [
+    {
+      "title": "Record the result",
+      "steps": [
+        "Check the [[Marker output]] details.",
+        "Choose a [[Result from list]], enter [[Result text]], or do both. Enter [[Intensity]] or [[Proportion]] if measured.",
+        "Select [[Save marker result]]."
+      ]
+    },
+    {
+      "title": "Correct a result",
+      "steps": [
+        "Check [[Marker history]] and revise the result in [[Result entry]].",
+        "Enter a [[Reason]] and select [[Save marker result]]."
+      ]
+    },
+    {
+      "title": "Withdraw a result",
+      "steps": [
+        "Select [[Withdraw marker result]] and review the result being withdrawn.",
+        "Enter a [[Reason]] and select [[Withdraw result]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The marker result belongs to one exact completion. Check [[Output]] and [[Report to supplement]] before saving.",
+    "Saving the marker result returns you to Add addendum, where you still enter the required further-work results and review the addendum before signing.",
+    "Reported or invalidated completions cannot reopen this editor.",
+    "Leave patient names and identifiers out of the result and reason."
+  ],
+  "sections": [
+    {
+      "title": "Marker output",
+      "items": [
+        {
+          "label": "Case, Part and Output",
+          "description": "Case number, part letter and exact checked slide or further-work output. Repeated uses of the same marker on different outputs have their own results."
+        },
+        {
+          "label": "Marker and Kind",
+          "description": "The name, code and revision of the marker pinned to this output, and its IHC or ISH kind."
+        },
+        {
+          "label": "Marker history",
+          "description": "When a result has been saved, expand this to read each revision, who recorded it, when, and the reason for a correction or withdrawal. The history stays available when the current result is withdrawn."
+        }
+      ]
+    },
+    {
+      "title": "Result entry",
+      "items": [
+        {
+          "label": "Result from list",
+          "description": "Select wording from the laboratory’s result list. The display includes the code and revision. Choose No selection to use only text. A current saved choice can be retained after its wording is changed or retired."
+        },
+        {
+          "label": "Result text",
+          "description": "Optional if you select a list result. You can enter both. Use up to 4,000 characters. Each line break counts as one character. Leave patient names and identifiers out of the text."
+        },
+        {
+          "label": "Intensity and Proportion",
+          "description": "Optional plain decimals with up to 12 digits before the decimal point and up to 6 after it. Enter a leading sign if needed. The result keeps the entered sign, zeros and decimal places."
+        },
+        {
+          "label": "Intensity unit and Proportion unit",
+          "description": "Optional wording on one line, up to 40 characters. Each unit requires its corresponding value. The laboratory supplies its own units and interpretation."
+        },
+        {
+          "label": "Reason",
+          "description": "Required to correct, withdraw or record a new result after withdrawal. The reason stays in Marker history. Use up to 1,000 characters. Each line break counts as one character. Leave patient names and identifiers out of the reason."
+        },
+        {
+          "label": "Save marker result",
+          "description": "Saves the result as a new revision. A correction with no changed values is refused."
+        },
+        {
+          "label": "Withdraw marker result",
+          "description": "Opens a confirmation for the current result. Review the output and current values, enter a reason, then select Withdraw result. The withdrawn result is excluded from report review and its history remains available."
+        },
+        {
+          "label": "Nothing was saved",
+          "description": "Changes to the case, assignment, output, report target or result can make the form out of date. Reopen the editor when it is still offered and review the current details. Input is retained for ordinary validation on the same form and cleared on a stale submission."
+        },
+        {
+          "label": "Marker editor cleared after leaving the page",
+          "description": "Leaving clears the editor’s displayed marker history, values and unsaved entries. Reopen it to review the current saved result."
+        }
+      ]
+    },
+    {
+      "title": "Return to the addendum",
+      "items": [
+        {
+          "label": "Report to supplement",
+          "description": "The current, unreplaced report number for this order. If a replacement is signed while the editor is open, review the new target and result before saving."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to Add addendum for this completion without saving. A successful save or withdrawal returns to the same completion and report target."
+        },
+        {
+          "label": "Availability",
+          "description": "This editor is for an eligible checked completion awaiting an addendum on a signed case. Marker history here covers that completion only. The signed report content is available through the report’s own page and access checks."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "signout/urls.py",
+    "signout/marker_views.py",
+    "signout/marker_forms.py",
+    "signout/forms.py",
+    "signout/marker_values.py",
+    "signout/marker_selectors.py",
+    "signout/markers.py",
+    "signout/templates/signout/marker_editor.html",
+    "signout/templates/signout/_marker_history.html",
+    "signout/templates/signout/marker_context_changed.html",
+    "signout/tests/test_marker_pages.py",
+    "further_work/links.py",
+    "reports/addendum_views.py"
+  ]
+}

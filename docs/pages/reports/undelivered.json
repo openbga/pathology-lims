@@ -1,0 +1,67 @@
+{
+  "id": "reports-undelivered",
+  "routes": ["reports:undelivered"],
+  "title": "Versions not yet delivered by hand",
+  "purpose": "Find signed report versions with an outstanding print or fax copy and open the version to review and record delivery.",
+  "summary": "Find signed report versions with print or fax delivery still to record. Open the version to see its destinations and delivery history.",
+  "tasks": [
+    {
+      "title": "Check what is waiting",
+      "steps": [
+        "Use [[Signed]] to find the version that has waited the longest.",
+        "Select the version number to open [[Report delivery]].",
+        "Review the destinations awaiting delivery."
+      ]
+    },
+    {
+      "title": "Find a report version",
+      "steps": [
+        "On a phone, open [[Filter and sort]].",
+        "Enter all or part of the version number in [[Search]] and select [[Apply]].",
+        "Use [[Priority order]] to limit the list to cases ahead of the laboratory's default priority."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A version stays on the list until every print and fax delivery is recorded.",
+    "Voiding a delivery makes that destination wait again.",
+    "Accessioning and client services staff, laboratory supervisors and administrators can open this list."
+  ],
+  "sections": [
+    {
+      "title": "Reading the list",
+      "items": [
+        {"label": "Version", "description": "The signed report version number. It opens Report delivery for that exact version. A demonstration record has a mark beside the number."},
+        {"label": "Status", "description": "Waiting means at least one print or fax destination has no current delivery record. The version appears once even when several destinations are waiting. Portal deliveries are outside this queue."},
+        {"label": "Signed", "description": "When the version was signed, in laboratory time. The oldest signed time is also the dashboard's wait clock."},
+        {"label": "Priority", "description": "The case priority. Sorting uses the order the laboratory set for its priorities."},
+        {"label": "No report versions awaiting delivery", "description": "There is no print or fax delivery waiting to be recorded on a signed version."}
+      ]
+    },
+    {
+      "title": "Finding and arranging versions",
+      "items": [
+        {"label": "Search", "description": "Enter up to 200 characters of a report version number. The case number is the first part of the version number."},
+        {"label": "Priority order", "description": "Any priority order includes every priority. Ahead of the default priority includes only versions whose cases come before the default in the laboratory's priority order."},
+        {"label": "Filter and sort", "description": "On a phone, open this panel to search, filter or sort. On a larger screen the controls are above the results."},
+        {"label": "Apply", "description": "Apply the search and priority filter together. Remove a single active filter or select Clear all to reset them. If no versions match, select Clear filters or revise the search. An invalid filter hides results until you correct or clear it."},
+        {"label": "Sort by", "description": "The initial sort is Signed, oldest first. Select a sortable heading to change the order, then select it again to reverse the order. The list remembers your sort and page size."},
+        {"label": "Rows per page", "description": "Choose 25, 50 or 100 and select Show. Use the page links to move through the results. The count covers all matching versions."},
+        {"label": "Columns", "description": "Choose which columns to show and their order. Version stays visible. Reset columns restores the original arrangement."}
+      ]
+    }
+  ],
+  "sources": [
+    "reports/urls.py",
+    "reports/delivery_queue.py",
+    "reports/delivery_selectors.py",
+    "reports/dashboard.py",
+    "reports/templates/reports/undelivered.html",
+    "cases/permissions.py",
+    "core/lists.py",
+    "core/grids.py",
+    "templates/includes/grid_toolbar.html",
+    "templates/includes/list_results.html",
+    "templates/includes/pagination.html"
+  ]
+}

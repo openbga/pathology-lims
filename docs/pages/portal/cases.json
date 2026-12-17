@@ -1,0 +1,111 @@
+{
+  "id": "portal-cases",
+  "routes": ["portal:cases"],
+  "title": "Cases",
+  "purpose": "Find orders and portal copies available to your account and download signed reports.",
+  "summary": "Find cases your organization ordered or received as portal copies. Check cases on hold and download originals, addenda and amended reports.",
+  "tasks": [
+    {
+      "title": "Find a case",
+      "steps": [
+        "On a phone, open [[Filter and sort]].",
+        "In [[Search]], enter the full case number, your full reference or words from the patient's name.",
+        "Select [[Apply]].",
+        "Select the case number to see the details and signed versions available to you."
+      ]
+    },
+    {
+      "title": "Check new reports or open cases",
+      "steps": [
+        "On a phone, open [[Filter and sort]].",
+        "In [[Queue]], choose [[Not opened by me]] for new reports or [[In progress]] for open cases.",
+        "Select [[Apply]].",
+        "Select a case number or use [[Download PDF]] beside a signed version."
+      ]
+    },
+    {
+      "title": "Find cases on hold",
+      "steps": [
+        "On a phone, open [[Filter and sort]].",
+        "In [[Queue]], choose [[On hold]] and select [[Apply]].",
+        "Check the reason under [[Status]] and contact the laboratory."
+      ]
+    },
+    {
+      "title": "Find recent addenda and amended reports",
+      "steps": [
+        "On a phone, open [[Filter and sort]].",
+        "In [[Queue]], choose [[Addendum or amended]] and select [[Apply]].",
+        "Select the case number to follow a supplement or a replacement, or select [[Download PDF]] by the version you need."
+      ]
+    },
+    {
+      "title": "Check a missing case",
+      "steps": [
+        "Select [[Clear all]] or [[Clear filters]] to remove a search.",
+        "If the case is still missing, use [[Home]] to find the laboratory's contact details and ask about your access."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "For a [[Portal copy]], search by case number or patient name. The ordering organization's reference stays private unless you also have access to the order.",
+    "The PDF becomes available as soon as the pathologist signs. You cannot see a draft or the laboratory's internal notes.",
+    "The list shows the patient's current name. The report keeps the name recorded when it was signed.",
+    "The laboratory records access to each patient whose name you see, each case you open and each report you download.",
+    "Opening the case counts as opening the versions shown there. Downloading marks only that version as opened. Browsing the list keeps your New reports count unchanged."
+  ],
+  "sections": [
+    {
+      "title": "Which cases appear",
+      "items": [
+        {"label": "Access", "description": "You need an active portal account with current access to the order or a portal copy for your organization. With site access, you can open a case if the ordering site or a portal copy destination is one of your active listed sites. An order or copy without a site requires whole-organization access. Related organizations have separate access."},
+        {"label": "Portal copy", "description": "This label beside the case number means your access comes only from a copy the laboratory selected for your organization. Print and fax copies give no portal access. In case queues a case appears once, even if your account can open it several ways. In report queues each available version appears once."},
+        {"label": "No cases to show", "description": "No cases are available to your account. Cancelled cases are excluded. With no access set or after its last day, you see no cases. The laboratory can check or change your access."},
+        {"label": "Opening a case", "description": "Each request checks your access again. A case or report you no longer have access to appears missing. The list is read-only."}
+      ]
+    },
+    {
+      "title": "Search and actions",
+      "items": [
+        {"label": "Search", "description": "Enter up to 200 characters. The full case number or full visible reference must match. For a name, each word can match part of the family name or given names, in any order. Capitals make no difference. Commas separate name words. Other names and identifiers are excluded."},
+        {"label": "Queue", "description": "All cases shows one row per available case. In progress shows received cases before sign-out, including cases with the status Received or On hold. On hold shows one row per available case with an open requisition hold on the case or one of its parts. Not opened by me shows one row per signed version you have yet to open, from today and the previous 29 days in the laboratory's time zone, through now. Addendum or amended shows one row per available addendum or amended report for the same period, including versions you already opened. Choose a queue and select Apply. Search works within the selected queue."},
+        {"label": "Apply", "description": "Refreshes the selected queue and searches it, starting on the first page. A blank search shows the selected queue. The search stays out of the address and saved preferences. A search matching a case you can open stays in the box for paging, sorting or clearing Queue, even when it has no results in that queue. If your browser cannot restore the results after you leave, select Cases to return to the unfiltered list."},
+        {"label": "Clear all", "description": "Returns to All cases and removes the search. Use the Search chip to clear only the search. Use the Queue chip to return to All cases and keep any search shown in the box. On a phone, open Filter and sort to reach the chips and Clear all."},
+        {"label": "No cases match this search", "description": "Enter another search or select Clear filters. The box clears when no case you can open matches the search or a filter is invalid."},
+        {"label": "No cases in progress, No cases on hold, No reports match these filters", "description": "No available rows match the queue and search. Open another queue or change your search. A report you opened may disappear from Not opened by me when the list refreshes."},
+        {"label": "These filters cannot be applied", "description": "An invalid search, queue, page, page size or sort shows no rows. Check the search or select Clear filters to start again."}
+      ]
+    },
+    {
+      "title": "Columns and reports",
+      "items": [
+        {"label": "Case number", "description": "The laboratory's number opens the case, including the signed versions available to you. Demonstration marks an invented case or patient."},
+        {"label": "Status", "description": "Received means the laboratory has recorded the case. In progress covers later work before sign-out. On hold means an open requisition problem is holding the case or a specimen part. The row shows the reason labels as recorded when each outstanding hold began. Contact the laboratory about these holds. Signed out means the pathologist has issued the report."},
+        {"label": "Patient name", "description": "The family and given names on the current patient record, or Name not recorded. The laboratory records access to each patient whose name the page shows."},
+        {"label": "Your reference", "description": "The ordering organization's reference appears only if your account can open the order. A dash means you have access only through a portal copy or the order has no reference. Hidden references cannot match a search or affect sorting."},
+        {"label": "Collected", "description": "The collection date on the request."},
+        {"label": "Latest report", "description": "Not signed yet means there is no issued version. Download PDF saves the newest signed version available to you, named by its version number. Each download is recorded. Open the case for earlier versions, replacements and the current shared findings. If the laboratory cannot verify the file, contact the laboratory."},
+        {"label": "Signed report", "description": "In Not opened by me and Addendum or amended, the row shows the exact signed version, its kind and its signing time in the laboratory's time zone. Download PDF saves that version and records it as opened by your account."}
+      ]
+    },
+    {
+      "title": "Table controls",
+      "items": [
+        {"label": "Sort by", "description": "By default, the newest collection dates come first. Your chosen sort is saved for your account. Select Case number, Patient name, Your reference or Collected to sort the matching cases. Select again to reverse the order. On a phone, use Filter and sort."},
+        {"label": "Rows per page", "description": "Choose 25, 50 or 100 and select Show. The default is 25. Your choice is saved for your account. The count shows the range and total. First page, Previous page, Next page and Last page move through the results."},
+        {"label": "Columns", "description": "Choose and reorder optional columns. Case number, Status and the report column stay visible. Changes to the column layout apply immediately and are saved for your account. Reset columns restores the defaults. Done closes the dialog."}
+      ]
+    }
+  ],
+  "sources": [
+    "clients/portal_urls.py", "clients/portal.py", "clients/portal_case_views.py", "clients/portal_cases.py",
+    "clients/templates/clients/portal/cases.html", "templates/layouts/portal.html",
+    "templates/includes/grid_toolbar.html", "templates/includes/filter_chips.html",
+    "templates/includes/grid_columns_dialog.html",
+    "templates/includes/pagination.html", "core/forms.py", "core/grids.py", "core/access.py",
+    "static/js/grid.js", "static/js/app.js", "reports/selectors.py", "requisitions/status.py", "clients/tests/test_portal_cases.py",
+    "clients/tests/test_portal_home.py", "reports/delivery_selectors.py", "reports/copies.py",
+    "clients/tests/test_copy_portal.py", "clients/tests/test_portal_addenda.py",
+    "clients/tests/test_portal_amendments.py"
+  ]
+}

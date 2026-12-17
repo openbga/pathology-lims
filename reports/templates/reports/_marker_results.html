@@ -1,0 +1,23 @@
+{% comment %}
+One section of reviewed marker results, shared by staff and printed reports.
+Pass markers=reports.render.display_markers(rows) and its section title only.
+{% endcomment %}{% load ui %}
+{% panel title=title class="report-markers" flush=True %}
+  {% for row in markers %}
+  {% panel_section rule=forloop.counter0 %}
+    <h3 class="vr-verbatim">{{ row.heading }}</h3>
+    <dl class="vr-facts">
+      {% fact label="Marker" value=row.marker wide=True class="vr-verbatim" %}
+      {% if row.choice %}{% fact label="Result from list" value=row.choice wide=True class="vr-verbatim" %}{% endif %}
+      {% if row.narrative %}{% fact label="Result text" value=row.narrative wide=True class="vr-verbatim" %}{% endif %}
+      {% if row.intensity %}{% fact label="Intensity" value=row.intensity class="vr-verbatim" %}{% endif %}
+      {% if row.proportion %}{% fact label="Proportion" value=row.proportion class="vr-verbatim" %}{% endif %}
+      {% if row.corrected_in %}
+        {% fact label="Corrected in" value=row.corrected_in class="vr-id vr-id-wrap" %}
+        {% fact label="Corrected by" value=row.recorder class="vr-verbatim" %}
+      {% else %}{% fact label="Recorded by" value=row.recorder class="vr-verbatim" %}{% endif %}
+      {% fact wide=True %}{% fill label %}{% if row.corrected_in %}Corrected at{% else %}Recorded at{% endif %}{% endfill %}<time datetime="{{ row.recorded_datetime }}" data-vr-exact-instant="{{ row.recorded_at }}">{{ row.recorded_display }}</time>{% endfact %}
+    </dl>
+  {% endpanel_section %}
+  {% endfor %}
+{% endpanel %}

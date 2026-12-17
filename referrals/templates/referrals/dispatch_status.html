@@ -1,0 +1,5 @@
+{% load ui %}
+{% if row.action == "voided" %}{% status label=row.action.label tone="neutral" %}
+{% elif row.action == "cancelled" %}{% status label=row.action.label tone="neutral" %}
+{% elif row.reportable %}{% status label="Report request open" tone="info" %}
+{% else %}{% status label="Case cancelled" tone="neutral" %}{% endif %}

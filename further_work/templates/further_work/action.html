@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}<li>{% status label=page.status tone="info" plain=True %}</li><li>{{ page.number }}</li>{% if is_demonstration %}<li>Demonstration record</li>{% endif %}{% endpage_meta %}{% endblock %}
+{% block content %}
+{% if stale %}
+  {% notice tone="warning" label="Review the order again" blocking=True %}{{ stale }} <a href="{{ cancel_url }}">Review the order</a>.{% endnotice %}
+{% else %}
+  {% form_page form=form cancel_url=cancel_url submit_label=page_title destructive=destructive no_required_note=no_required_note %}
+    <fieldset class="vr-form-section">
+      {{ form.token }}
+      <dl class="vr-facts">
+        {% fact label="Order" value=page.number %}
+        {% fact label="Source" value=page.source %}
+        {% if action == "produce" %}{% fact label="Next output" value=page.next_output %}
+        {% elif page.output %}{% fact label="Output" value=page.output %}{% endif %}
+        {% if page.stain %}{% fact label="Stain revision" %}{{ page.stain.name }} ({{ page.stain.code }}), revision {{ page.stain.sequence }}{% endfact %}{% endif %}
+        {% if page.run %}{% fact label="Open run" %}{{ page.run.stainer }}{% endfact %}{% endif %}
+      </dl>
+      {% if action == "produce" and not page.stain %}<p>Recording this unstained output completes the order.</p>{% endif %}
+      {% if action == "check" %}<p>Completing this order makes the output available for an addendum.</p>{% endif %}
+      {% if action == "invalidate" %}<p>Withdrawing this completion requires a new output. The prior completion stays in History.</p>{% endif %}
+      {% if action == "cancel" %}<p>Ending this order keeps its steps and any recorded output in History.</p>{% endif %}
+      {% for item in fields %}{% field field=item %}{% endfor %}
+    </fieldset>
+  {% endform_page %}
+{% endif %}
+{% endblock %}

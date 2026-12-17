@@ -1,0 +1,28 @@
+{
+  "id": "labels-layout-detail",
+  "routes": ["labels:layout-detail"],
+  "title": "Label layout",
+  "purpose": "Check the current label layout and its revision history.",
+  "summary": "Inspect the saved stock and what it prints for one label type. Supervisors and administrators can set a layout or add a revision.",
+  "tasks": [
+    {"title": "Set or change a layout", "steps": ["Select [[Set layout]] or [[Change layout]].", "Enter the dimensions, barcode and reason, then select [[Save layout]]."]},
+    {"title": "Review an earlier layout", "steps": ["Find its revision number in [[Layout history]].", "Check the stock and barcode, who saved the revision, when and why."]}
+  ],
+  "good_to_know": [
+    "The current revision applies to new PDFs for this label type.",
+    "An earlier revision stays in history with the settings that were saved at the time.",
+    "Demonstration layout means the synthetic laboratory's trial stock."
+  ],
+  "sections": [
+    {"title": "Current layout", "items": [
+      {"label": "Configured / Not set", "description": "Whether the bench has a saved layout for this type."},
+      {"label": "Stock, Barcode, Patient name, Revision", "description": "Width and height in millimeters, QR code or Code 128, whether the patient's name prints and the current revision number."},
+      {"label": "Set layout / Change layout", "description": "Open the form to set the first revision or add a revision. The Label layouts breadcrumb returns to the list."}
+    ]},
+    {"title": "Layout history", "items": [
+      {"label": "Revision", "description": "Up to 20 revisions, oldest shown first. Each shows the stock, barcode, patient name setting, demonstration mark when applicable, who saved it, the time and the reason."},
+      {"label": "No saved revisions", "description": "Nobody has saved a layout for this type. The bench needs the first revision before it can print."}
+    ]}
+  ],
+  "sources": ["labels/views.py", "labels/selectors.py", "labels/services.py", "labels/templates/labels/layout_detail.html", "labels/templates/labels/_layout_history_extra.html"]
+}

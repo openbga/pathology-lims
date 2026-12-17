@@ -118,12 +118,16 @@ def test_refused_reverse_keeps_issued_rows_and_bytes(drafted, signer, renderer, 
     sign(signer, drafted)
     issued = check_issued(drafted, signer)
     before = snapshot()
+    installed = set(MigrationRecorder(connection).applied_migrations())
     try:
         with pytest.raises(DatabaseError, match=r"Refusing to unapply reports\.0004"):
             migrate(EARLIER)
     finally:
-        if AGREEMENT not in MigrationRecorder(connection).applied_migrations():
-            migrate(AGREEMENT)
+        # Migrations after the guarded release can already have reversed. Restore
+        # the full schema before the next test opens the delivery tables.
+        executor = MigrationExecutor(connection)
+        executor.migrate(executor.loader.graph.leaf_nodes())
+    assert set(MigrationRecorder(connection).applied_migrations()) == installed
     assert AGREEMENT in MigrationRecorder(connection).applied_migrations()
     assert snapshot() == before
     assert check_issued(drafted, signer).pk == issued.pk

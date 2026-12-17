@@ -9,7 +9,7 @@ this list: it shows the patient number (with "Demonstration" for a seeded record
 status only, never a name, date of birth or identifier, and has no free-text search (a name typed there would go into the address). Find a
 patient posts to the Find a patient page.
 {% endcomment %}
-{% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'patients:find' %}">{% icon name="search" %}Find a patient</a>{% if can_keep_patients %}<a class="btn btn-primary" href="{% url 'patients:create' %}">{% icon name="plus-lg" %}New patient</a>{% endif %}{% endblock %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'patients:find' %}">{% icon name="search" %}Find a patient</a>{% if can_see_duplicates %}<a class="btn btn-outline-secondary" href="{% url 'patients:duplicates' %}">Possible duplicates</a>{% endif %}<a class="btn btn-outline-secondary" href="{% url 'patients:merges' %}">Merged records</a>{% if can_keep_patients %}<a class="btn btn-primary" href="{% url 'patients:create' %}">{% icon name="plus-lg" %}New patient</a>{% endif %}{% endblock %}
 {% block content %}
 {% panel title="Find a patient" heading_id="find-heading" class="mb-3" %}
   {# form: filter #}

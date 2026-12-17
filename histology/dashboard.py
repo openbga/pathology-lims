@@ -15,6 +15,7 @@ and checking. Counts, case numbers and times only: no patient.
 from django.db.models import F, OuterRef, Subquery
 
 from core.dashboards import AT_RISK, PERFORMANCE, RATE, WORK, Figure, register
+from stain_runs.selectors import to_repeat
 
 from .forms import CHECKING, CUTTING_AGAIN, FIRST_SLIDES, OVER_LIMIT, SENT_BACK, STAINING
 from .rejections import SLIDES_REJECTED_DEFINITION, slides_rejected
@@ -80,10 +81,10 @@ def _earliest(queryset, column):
 
 
 def _oldest_fixed():
-    from cases.models import Part
+    from .status import not_grossed_parts
 
     return _earliest(
-        Part.objects.filter(case_id=OuterRef("pk"), grossing__isnull=True, fixed_at__isnull=False),
+        not_grossed_parts().filter(fixed_at__isnull=False),
         "fixed_at",
     )
 
@@ -136,8 +137,8 @@ def register_figures():
             area="grossing",
             icon="scissors",
             unit="case",
-            definition="Cases with a part that has no grossing record. The oldest is by when the "
-            "case was received.",
+            definition="Cases with a part still to gross. Cases on the non-gynecologic cytology "
+            "workflow do not require grossing. The oldest is by when the case was received.",
             rows=_grossing_rows({}),
             url="histology:queue",
             oldest=lambda: F("received_at"),
@@ -155,10 +156,10 @@ def register_figures():
             area="grossing",
             icon="clock-history",
             unit="case",
-            definition="Cases with a part not grossed yet that was placed in fixative longer ago "
-            f"than the laboratory's {FIXATIVE_SETTING.lower()}. A part without a recorded time "
-            "placed in fixative is not counted. The oldest is by the earliest time placed in "
-            "fixative.",
+            definition="Cases with a part still to gross that was placed in fixative longer ago "
+            f"than the laboratory's {FIXATIVE_SETTING.lower()}. This excludes cases on the "
+            "non-gynecologic cytology workflow and parts without a recorded time placed in "
+            "fixative. The oldest is by the earliest time placed in fixative.",
             rows=_grossing_rows({"fixative": OVER_LIMIT}),
             url="histology:queue",
             params={"fixative": OVER_LIMIT},
@@ -223,8 +224,8 @@ def register_figures():
             area="staining",
             icon="check2",
             unit="case",
-            definition="Cases with a stained slide neither checked nor rejected. The oldest is by "
-            "when that slide was stained.",
+            definition="Cases with a stained slide neither checked nor rejected, including slides "
+            "waiting for a control. The oldest is by when that slide was stained.",
             rows=_staining_rows({"waiting": CHECKING}),
             url="histology:staining",
             params={"waiting": CHECKING},
@@ -251,6 +252,27 @@ def register_figures():
             oldest=_oldest_slide(_waiting_to_be_cut_again, "rejected_at"),
             oldest_word="rejected",
             ahead="priority",
+            demonstration="is_demonstration",
+            tone="warning",
+        )
+    )
+    register(
+        Figure(
+            key="slides_to_stain_again",
+            label="Slides to stain again after a control",
+            roles=BENCH_ROLES,
+            section=AT_RISK,
+            area="staining",
+            icon="arrow-counterclockwise",
+            unit="slide",
+            definition="Slides whose latest counted run ended with an unacceptable or missing "
+            "control and that still need to be counted on another run. The oldest is by the "
+            "end of the run with that result.",
+            rows=lambda reading: to_repeat(reading.reader),
+            url="stain_runs:repeat",
+            oldest=lambda: F("ended_at"),
+            oldest_word="run ended",
+            ahead="part__case__priority",
             demonstration="is_demonstration",
             tone="warning",
         )

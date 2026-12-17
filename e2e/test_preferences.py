@@ -14,6 +14,7 @@ from helpers import (
     sign_out,
 )
 from playwright.sync_api import Page, expect
+from test_phone_layout import open_filter_sheet
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -23,6 +24,28 @@ PASSWORD = "e2e-preferences-Password-1"
 def settled(page: Page):
     """The setting's POST has reached the server (static/js/preferences.js)."""
     page.wait_for_load_state("networkidle")
+
+
+def test_sort_and_column_move_icons_follow_the_control(page: Page, sign_in_as, view):
+    sign_in_as("client_services")
+    page.goto("/clients/?sort=-name")
+    if view.phone:
+        summary = page.locator("[data-vr-sort-state]")
+        expect(summary).to_contain_text("Sorted by Organization descending")
+        expect(summary.locator("use")).to_have_attribute("href", re.compile("#i-arrow-down$"))
+        open_filter_sheet(page)
+    page.get_by_role("button", name="Columns", exact=True).click()
+    dialog = page.get_by_role("dialog", name="Columns")
+    down = dialog.get_by_role("button", name="Move City down")
+    up = dialog.get_by_role("button", name="Move City up")
+    expect(down.locator("use")).to_have_attribute("href", re.compile("#i-arrow-down$"))
+    down.press("Enter")
+    expect(down).to_be_disabled()
+    expect(up).to_be_focused()
+    expect(up.locator("use")).to_have_attribute("href", re.compile("#i-arrow-up$"))
+    up.press("Enter")
+    expect(down).to_be_enabled()
+    expect(up).to_be_focused()
 
 
 def test_grid_columns_page_size_and_sort_are_saved_per_user(page: Page, demo):

@@ -28,6 +28,394 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+- **Security:** Limit details in error messages and logs (2026-12-15, [#56](https://github.com/openbga/pathology-lims/pull/56))
+
+  Dashboard, report and display setting errors show fewer details. Clearing a search on Patients keeps only list choices. Form and list controls display punctuation in labels as written.
+
+- **Added:** Amend a signed report (2026-12-12)
+
+  Pathologists with Can sign out cases can correct a signed report and keep every earlier version available.
+
+  <details><summary>Technical notes</summary>
+
+  Run migrations and replace the application and notice workers before issuing amendments.
+  A supervisor must enter the laboratory's amendment categories. The migrations refuse
+  reversal once a category or amendment history exists.
+
+  Correcting the printed collection date or time keeps the age recorded on the signed
+  report. It does not recalculate age from the current patient record.
+  When a correction includes a collection time, the draft keeps the deployment time zone
+  and the instant it used on save. Changing `TIME_ZONE` later leaves that choice in place.
+  The receipt keeps the date and offset on the original report.
+
+  </details>
+
+- **Added:** Choose copy recipients and record report delivery (2026-12-12, Cases)
+
+  Choose copy recipients, confirm immediate portal access and track each signed version’s print and fax deliveries.
+
+  <details><summary>Technical notes</summary>
+
+  Stop older application and notice workers before applying jobs.0003 so only workers that check the original organization process queued notices. Run `python manage.py migrate`, then start the updated application and workers.
+
+  Reports migrations 0006 and 0007 add copy selections, withdrawals, signed destinations and manual delivery history. Jobs migration 0003 ties queued report notices to their original organization. Existing signed versions keep their original PDFs and ordering access. Older notices remain limited to the ordering organization. Keep the reports migrations once a copy has been selected and the jobs migration once any notice records its organization.
+
+  </details>
+
+- **Security:** Clear protected details when leaving a page (2026-12-12)
+
+  Signed findings, patient reveals and other protected details clear when you leave the page, even if its controls are still loading.
+
+- **Added:** Find and merge duplicate patient records (2026-12-12, Patients)
+
+  Supervisors with patient access can combine duplicate records while keeping both histories and preserving signed reports.
+
+  <details><summary>Technical notes</summary>
+
+  Run `manage.py migrate` before serving requests. The migrations
+  `patients.0003_patient_merges`, `cases.0004_correction_merge` and `emergency.0004_end_for_merge`
+  protect merge history and distinguish emergency access ended by a closed case link.
+  Rollback is refused if it would discard a merge, a linked correction or that reason for ending access.
+
+  </details>
+
+- **Added:** Find cases and download signed reports (2026-12-12, Cases)
+
+  Client portal accounts can search their organization's cases within their site access and download signed reports as soon as the pathologist signs.
+
+- **Added:** Get an email when a report is ready (2026-12-12, Client portal)
+
+  Eligible portal users and Results and reports contacts receive a case number and portal link. Portal users can turn notices off on Home.
+
+  <details><summary>Technical notes</summary>
+
+  Apply migrations before running the updated web and scheduled jobs processes. Update both before starting report notice delivery. Older web processes sign reports without queuing these notices, and older scheduled jobs cannot deliver them. Earlier signatures stay as issued and generate no notices. Existing accounts start with report notices on. Reversal stops if report notices, saved preferences or their history exist.
+
+  Set PUBLIC_URL to the laboratory's public HTTPS origin. If the mailer cannot use a public HTTPS origin, the notice fails with InvalidPortalOrigin and can be retried. Email stays off for demonstration cases and the sealed demo.
+
+  Let pending report notices finish before rotating SECRET_KEY on a standard installation. Deployments with custom Django settings can keep the previous key in SECRET_KEY_FALLBACKS until those notices finish so retries can recognize earlier delivery to the same mailbox. The standard environment configuration does not expose that setting.
+
+  </details>
+
+- **Security:** Hide signed reports on leaving the page (2026-12-12)
+
+  Reopen the version to read a signed report after leaving its page. This checks your access again.
+
+- **Added:** Keep original send-out reports (2026-12-12)
+
+  Authorized staff can retain each outside PDF unchanged with its report number, performing locations and any later replacements.
+
+  <details><summary>Technical notes</summary>
+
+  Apply referrals migration 0004_sources before enabling intake. Drain earlier writers first. The migration cannot be reversed once an original has been recorded.
+
+  </details>
+
+- **Changed:** Keep stain history after part rejection (2026-12-12, Stain runs)
+
+  Part rejection stops new slide counts and checks. Access review shows one result entry for each counted case.
+
+  <details><summary>Technical notes</summary>
+
+  Pause incoming requests and jobs, let active writes finish and stop the old web and worker processes. Run `manage.py migrate` with the updated release. It applies `stain_runs.0003_rejected_parts` after `stain_runs.0002_checking_gate` and `requisitions.0003_report_guard`, then `stain_runs.0004_material_guards` once the station, custody and processing migrations through `processing.0001_initial` are in place. Start only the updated processes after all migrations finish, then resume requests and jobs.
+
+  Existing records stay intact. The database requires READ COMMITTED for new bench work. Reversal of `0004` is blocked once a part rejection, inventory, scan, custody event, run or embedding exists.
+
+  </details>
+
+- **Added:** Order a panel of markers (2026-12-12)
+
+  Pathologists can order a panel together and track each marker separately, including its own
+  addendum after sign-out.
+
+  <details><summary>Technical notes</summary>
+
+  Apply catalog migration 0006 and further_work migration 0003 before accepting panel orders.
+  Existing orders stay unchanged. Once a panel order or its audit exists, keep the migration
+  in place to preserve that history.
+
+  </details>
+
+- **Added:** Order further work from case review (2026-12-12, Worklist)
+
+  Pathologists can request one new output from a block or slide. Histology can record the output and complete the order. Open orders block first sign-out.
+
+  <details><summary>Technical notes</summary>
+
+  Pause requests and jobs, let active writes finish and stop the old processes.
+  Run `python manage.py migrate --noinput` before starting the updated application. Use PostgreSQL
+  `READ COMMITTED` for these changes.
+
+  `further_work.0001_initial` adds orders and events. `further_work.0002_history`
+  protects that history and blocks sign-out while orders remain open.
+  `reports.0014_further_completion` links an addendum to the completion it reports.
+  Existing slides and signed versions need no backfill. The database refuses to reverse
+  migrations that protect recorded order history or addendum links after use. See the
+  further-work upgrade in the operations guide.
+
+  </details>
+
+- **Added:** Print container, cassette and slide labels (2026-12-12, Label layouts)
+
+  Set the label stock for each type, open PDFs from Grossing or Microtomy and record the reason for each reprint.
+
+  <details><summary>Technical notes</summary>
+
+  Sync the updated dependency lockfile and run migrations before serving requests. QR and Code 128 labels use the existing WeasyPrint system libraries. The labels migration cannot be unapplied after layouts or print history exist. Production layouts start unset. The demonstration seeds marked trial stock with names omitted.
+
+  </details>
+
+- **Added:** Record and correct marker results (2026-12-12, Worklist)
+
+  Pathologists can record an optional result for each checked IHC or ISH output. Corrections and withdrawals keep the earlier wording and the reason.
+
+  <details><summary>Technical notes</summary>
+
+  Apply `signout.0007_marker_results` and the accompanying report migrations before enabling entry.
+  Drain older writers first. Each revision keeps the entered decimal text alongside a generated
+  PostgreSQL numeric value. Existing slides and reports need no backfill. The migration refuses
+  reversal once result history has been recorded.
+
+  </details>
+
+- **Added:** Record cassette processing runs (2026-12-12, Processing runs)
+
+  Review an expected cassette list, count matching scans, see missing and repeated cassettes, and record embedding separately.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the `stations.0003_processing` and `processing.0001_initial` migrations to add the Processing station and its append-only run and embedding records. Existing scans remain available.
+
+  </details>
+
+- **Added:** Record stain runs and controls (2026-12-12, Stain runs)
+
+  Count slides on a stain run, record its control result, and find slides that need another run before checking.
+
+  <details><summary>Technical notes</summary>
+
+  `stain_runs.0001_initial` adds the run, scan and control records. Drain all processes still
+  writing slide checks with older code before applying `stain_runs.0002_checking_gate`. Apply
+  both migrations before serving the updated application. Run the workflow with PostgreSQL
+  `READ COMMITTED` isolation.
+
+  Existing checks and signed reports are retained. The upgrade does no historical backfill.
+  Unchecked slides whose recorded stain revision requires a control need a newly recorded,
+  completed run with an acceptable result before they can be checked.
+
+  </details>
+
+- **Added:** Register referral laboratories by location (2026-12-12)
+
+  Supervisors and administrators can register each outside location separately. Staff can see the name and address recorded at each change.
+
+  <details><summary>Technical notes</summary>
+
+  Apply referrals.0001 before using the register. It adds the laboratory and revision tables. The migration can be reversed only before the first registration.
+
+  </details>
+
+- **Added:** Report further work in an addendum (2026-12-12)
+
+  Pathologists can link a completed order to its signed results. Earlier reports and PDFs stay as issued.
+
+- **Added:** Review access to records and sign your findings (2026-12-12, Access review)
+
+  Staff with Can review access records can trace reads, emergency uses and changes by person,
+  record, kind of read and date. Open a patient or person report and sign the entries on one
+  page with your findings. After a merge, follow linked patient numbers to review each record's
+  own history. Revealing a patient's name also requires Can view patient information.
+  Administrators continue to review emergency uses separately.
+
+  <details><summary>Technical notes</summary>
+
+  The new access_review app is registered in INSTALLED_APPS. Run migrate before serving the new
+  pages. The accounts migration creates the permission without granting it to a role. The
+  synthetic demonstration grants it to its supervisor. The core and emergency migrations preserve
+  the patient link at the time of new reads and emergency starts. Older reads with an ambiguous
+  link after a case or identifier move stay outside patient reports. The access_review migration
+  adds append-only visit and finding records. Reversal is refused once it would discard those
+  records or new patient links.
+
+  </details>
+
+- **Added:** Review call logs before signing reports (2026-12-12, Worklist)
+
+  When printing is enabled, review the conversations and their placement before issuing an original report, addendum or amendment.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the migrations before deploying the report signing changes. The laboratory's Call log on reports setting starts at Do not print. Keep it there until every instance that signs reports runs the updated code. Each new issue saves its own section. Earlier signed content and PDFs remain as issued. Current grants govern access to each version.
+
+  Migration `reports.0013_report_call_log` can be reversed only before any report version has printed a call log and before any amendment draft has saved a Printed call log correction. Disabling printing affects future issues. After either kind of record exists, keep the migration applied and roll forward. Preserve the signed issues and amendment history.
+
+  </details>
+
+- **Added:** Review monthly quality indicators (2026-12-12, Quality indicators)
+
+  Compare case delays, requisition deficiencies and slide rejections across 13 calendar months
+  and open the records behind each count.
+
+  <details><summary>Technical notes</summary>
+
+  Run `manage.py migrate` for core.0009_lab_case_delay and cases.0004_case_received_index.
+  The case delay limit starts unset. Administrators can set it in whole calendar days on
+  Laboratory profile. The current limit applies to every month and to the supervisor dashboard.
+  Only the demonstration laboratory starts with an example of 20 days. Reversing core.0009
+  is blocked while a value or its history exists.
+
+  </details>
+
+- **Added:** Review previous cases while drafting (2026-12-12, Worklist)
+
+  Pathologists can read signed diagnoses from earlier local cases and link relevant histology or cytology cases with a reason.
+
+  <details><summary>Technical notes</summary>
+
+  Run the new sign-out migration before using previous-case links. It adds append-only link and withdrawal history. Reversal is available before any link history has been recorded.
+
+  </details>
+
+- **Added:** Scan labels at the bench (2026-12-12, Scan)
+
+  Open a record by label, verify identifiers at five stations and see which slides are missing during case assembly.
+
+  <details><summary>Technical notes</summary>
+
+  Apply `stations.0001_initial` and collect static assets for the local QR and Code 128 reader.
+  The migration refuses reversal once it has scan, inventory or related audit records.
+  Camera scanning requires HTTPS and browser permission. Keyboard and scanner entry remain available.
+
+  </details>
+
+- **Added:** Screen and review non-gynecologic cytology (2026-12-12, Cases)
+
+  Record preparations and screening on new non-gynecologic cases, then issue a signed report
+  with the preparation review and each part's adequacy.
+
+  <details><summary>Technical notes</summary>
+
+  Pause all case writers and apply the full upgrade before accepting new accessions. Apply
+  `cytology.0001` through `0003`, `histology.0008` and `reports.0018` with their dependencies.
+  The route is fixed at accession and existing cases keep their original workflow. Readers
+  of `pl.report/1` must accept the optional `cytology` section. Keep the migrations applied
+  and roll forward after the first accession on the new workflow.
+
+  </details>
+
+- **Added:** Set up marker results and panels (2026-12-12, Reference data)
+
+  Supervisors and administrators can enter marker details, define result choices and group markers into ordered panels.
+
+  <details><summary>Technical notes</summary>
+
+  Run catalog migration 0006. Existing stain revisions and checksums stay unchanged. Upgrade all readers and stop earlier writers before entering marker details. Reversal is blocked once marker history exists.
+
+  </details>
+
+- **Added:** Sign an addendum to a report (2026-12-12)
+
+  Pathologists with Can sign out cases can issue additional findings while keeping earlier versions and their findings available.
+
+  <details><summary>Technical notes</summary>
+
+  Run migrations before enabling addenda. Replace older application and notice workers before
+  issuing the first addendum. The database prevents reversing these migrations once an
+  addendum has been signed.
+
+  </details>
+
+- **Added:** Sign and correct marker results (2026-12-12)
+
+  Pathologists can review marker results on reports and addenda. Amendments identify who corrected a result and preserve the original signature.
+
+  <details><summary>Technical notes</summary>
+
+  Apply `reports.0015_marker_results` after `signout.0007_marker_results` and
+  `reports.0014_further_completion`. Stop old writers before enabling result entry.
+  The existing report format gains optional marker sections. Earlier reports and PDFs
+  remain unchanged. PostgreSQL refuses reversal once marker history is recorded.
+
+  </details>
+
+- **Added:** Sign and correct send-out summaries (2026-12-12)
+
+  Pathologists can sign a local summary with the test and every performing laboratory’s name and address. Amendments preserve earlier signatures.
+
+  <details><summary>Technical notes</summary>
+
+  Stop earlier report writers and run `python manage.py migrate` before signing summaries.
+  Migration `reports.0017` requires `referrals.0004`. It leaves earlier reports and PDFs intact
+  and refuses reversal once a signed summary or a saved correction exists.
+
+  </details>
+
+- **Added:** Track requisition holds and oral requests (2026-12-12, Deficiencies)
+
+  Record case or part holds, client contacts and decisions. Follow up on oral requests and let authorized
+  clients see held cases and reason labels.
+
+  <details><summary>Technical notes</summary>
+
+  Stop older web processes and other writers before upgrading. Older code lacks the requisition
+  checks for bench work and the updated report builder. Run `manage.py migrate` to apply
+  `core.0007_patient_at_read`, `core.0008_lab_oral_authorization_limit`,
+  `requisitions.0001_initial`, `requisitions.0002_history` and `requisitions.0003_report_guard`
+  before restarting processes on the new version. Run `manage.py setup_lab --admin-username owner`
+  with the username of an existing administrator to load the missing starter reasons.
+
+  The oral authorization limit starts unset. Administrators can set it in calendar days from
+  receipt. Written authorization can be added to an existing request after sign-out. Its downloads
+  require explicit patient information access. Reverse migrations protect recorded history.
+
+  </details>
+
+- **Added:** Track send-outs and individual returns (2026-12-12)
+
+  Record the test and material sent to a referral laboratory and see which items still await a return scan.
+
+  <details><summary>Technical notes</summary>
+
+  Drain older writers before enabling send-outs. Apply the referral migrations together, including
+  the checks on internal work. Existing custody entries stay unchanged. The send-out migration can
+  be reversed only before the first send-out.
+
+  </details>
+
+- **Added:** Track significant findings and calls (2026-12-12, Cases)
+
+  Pathologists can flag separate findings. Staff can record who spoke, what was communicated and whether the recipient read it back.
+
+  <details><summary>Technical notes</summary>
+
+  Run `python manage.py migrate` before using the call log. Reports migration 0012 adds
+  the case history and preserves every correction, void and retraction. It leaves
+  issued reports unchanged and refuses reversal once a call log entry or its audit event exists.
+
+  </details>
+
+- **Added:** Track unsigned amendments and who was told (2026-12-12, Amended reports)
+
+  Pathologists can resume their own unsigned amendments from Worklist. Accessioning staff can find amendments awaiting client contact and record who told whom, how and when.
+
+  <details><summary>Technical notes</summary>
+
+  Run `python manage.py migrate` before starting the updated application. Reports migration 0011 adds the contact history and protects it against changes and deletion. Once an entry or its audit history exists, the migration cannot be reversed. Earlier signed amendments start with no recorded contact. An email notice, download or delivery never supplies a contact record.
+
+  </details>
+
+- **Added:** Track where material was handled (2026-12-12, Locations)
+
+  See current locations and last handlers for parts, blocks and slides. Record locations during station checks, handovers and corrections.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the new custody migrations before serving the updated application. They add the location catalog,
+  its revisions and append-only custody events in PostgreSQL. Earlier scans remain in history with no
+  recorded location. Supervisors can add the laboratory's locations in Setup.
+
+  </details>
+
 - **Added:** A dashboard for each role, starting with the histology bench (2026-12-10, Dashboard)
 
   The dashboard now opens on the page of your role. Staff with several roles switch between their own pages from the role menu in the page header, and the dashboard remembers the choice. Each page has a Work section and an At risk section. Pathologists' assistants and pathologists see Cases to gross and Specimens in fixative too long. Histotechnologists see Blocks to cut, Cases with slides to stain, Cases with slides to check, Cases with slides to cut again and Cases sent back to histology. Each figure shows how many are ahead of the default priority and how long the oldest has waited, and opens its list with the same count. A section that cannot be calculated shows an error and the others still show. The page shows when it was calculated and never shows patient details. The Grossing, Microtomy and Staining and checking queues can be filtered to priorities ahead of the default. Staining and checking and Microtomy can be filtered by what the work is waiting for. Grossing can be filtered to parts in fixative longer than the limit.
@@ -248,6 +636,123 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+- **Changed:** Check report copies after a patient merge (2026-12-12, Patients)
+
+  A merge withdraws copy selections on open cases that move and keeps active recipients for signed reports and later addenda.
+
+  <details><summary>Technical notes</summary>
+
+  Run `python manage.py migrate` before serving requests. The empty migration
+  `core.0012_merge_audit_clock_and_addendum` joins the audit clock and addendum
+  migration histories without changing tables or records.
+
+  </details>
+
+- **Added:** Choose where the call log prints (2026-12-12, Laboratory profile)
+
+  Administrators can choose whether the call log appears on future report issues and where it prints.
+
+  <details><summary>Technical notes</summary>
+
+  Migration `core.0014_lab_call_log_placement` adds the placement and its revision. Existing and new laboratories start with **Do not print**. The migration cannot be reversed after a placement change is recorded.
+
+  </details>
+
+- **Changed:** Find amended reports in the portal (2026-12-12, Cases)
+
+  Clients can find amended reports, follow replacement links and download earlier signed versions. Eligible notice emails say when a report was amended.
+
+- **Added:** Find cases that need cytology screening (2026-12-12, Screening)
+
+  Open Screening from the Cytotechnologist dashboard to find non-gynecologic cases awaiting
+  screening and see which are ahead of the default priority.
+
+- **Added:** Find cases with outstanding significant findings (2026-12-12)
+
+  Pathologists can see their assigned cases with outstanding significant findings. Laboratory supervisors can see all cases awaiting a recorded communication. Both dashboard figures open the corresponding list, where each case number opens its call log.
+
+- **Added:** Insert reusable text in narrative fields (2026-12-12)
+
+  Type a short code to insert text in a gross description, diagnosis, microscopic description or
+  comment. Pathologists can keep personal snippets, and supervisors and administrators can maintain
+  shared snippets, including wording for a specific grossing procedure. Editing or retiring a
+  snippet preserves its history and leaves the wording already saved in a case intact.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the database migrations to create the snippet and revision tables and their PostgreSQL
+  history rules. Reverse those migrations only while the database has no snippets or snippet
+  history. The demonstration seed adds invented examples to sealed demonstration databases.
+
+  </details>
+
+- **Fixed:** Keep changes with the right patient after a case moves (2026-12-12, Access review)
+
+  Access review now orders new changes and case moves by the same clock, even when application
+  servers disagree about the time.
+
+  <details><summary>Technical notes</summary>
+
+  Run `manage.py migrate` before rolling out the new application to all workers.
+  `core.0010_audit_event_database_clock` defaults new audit timestamps to the PostgreSQL
+  statement time. Existing rows stay unchanged. Older workers still supply their own times
+  during the rollout. Keep their clocks synchronized until they stop. Links based on older
+  timestamps remain estimates. An exact tie with a move leaves the patient unknown.
+
+  </details>
+
+- **Changed:** Keep custody history after part rejection (2026-12-12)
+
+  Rejecting a part stops handling for it and its blocks and slides. Access review links custody events to the case identified.
+
+- **Changed:** Keep processing history after part rejection (2026-12-12, Processing runs)
+
+  Rejecting a part preserves cassette counts and embedding history. Access review links processing attempts to the expected cassette's case.
+
+- **Changed:** Keep rejected parts off new labels (2026-12-12)
+
+  You can print during a hold. Rejecting a part stops new labels for its containers, cassettes
+  and slides. Access review traces requisition changes and label issues to the case.
+
+  <details><summary>Technical notes</summary>
+
+  Run `manage.py migrate` before serving requests. The `cases.0005_merge_received_index_and_correction_merge`
+  migration joins the case receipt index and patient merge migrations without changing stored data.
+
+  </details>
+
+- **Added:** Manage amendment categories (2026-12-12, Amendment categories)
+
+  Laboratory supervisors can maintain the client-visible categories used on amended reports. Signed reports keep their original category wording.
+
+- **Added:** Review calls about significant findings (2026-12-12, Quality indicators)
+
+  Supervisors can see which flags had a call recorded by month end and the median hours to the first recording.
+
+- **Added:** Review monthly report amendments (2026-12-12, Quality indicators)
+
+  Review amendment counts and rates by reason, then open the exact amended versions and first reports behind each count.
+
+- **Added:** See work on portal Home (2026-12-12, Client portal)
+
+  Open unread signed reports and cases still in progress directly from the counts on portal Home.
+
+  <details><summary>Technical notes</summary>
+
+  The migration adds an index on report signing time. Existing reports and access records stay as recorded.
+
+  </details>
+
+- **Added:** Track further work on worklists and dashboards (2026-12-12)
+
+  Pathologists can find their waiting cases and open the shared list of completed work awaiting
+  an addendum. Histotechnologists can open the further-work queue by request group.
+  Laboratory supervisors see Further work in Work in progress by stage, including delayed cases.
+
+- **Changed:** Track station checks across case changes (2026-12-12, Scan)
+
+  Station checks and assembly counts exclude rejected parts. Access review links scans and inventory starts to their case when known.
+
 - **Changed:** The application can render PDF documents (2026-12-10)
 
   The application can now render PDF documents on the server, for the signed-out case reports and the labels that are planned. Nothing in the workspace changes yet.
@@ -263,6 +768,42 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
   Pathologists now open their own dashboard page. It shows their cases ready for review and their cases still in histology, the cases ready for review that need a pathologist (none is assigned, or the one assigned can no longer take cases), and the grossing figures. Pathologists' assistants and supervisors see the unassigned cases ready for review too. Each count opens the worklist or the unassigned list with the same cases, and both lists can be filtered to priorities ahead of the default. Waiting time is counted from receipt.
 
 ### Low impact
+
+- **Fixed:** Clarify custody links in Access review (2026-12-15)
+
+  Access review help explains which custody entries use a recorded patient and when a case move leaves the patient unknown.
+
+- **Fixed:** Keep Help usable as forms load (2026-12-15, [#56](https://github.com/openbga/pathology-lims/pull/56))
+
+  If you reach Help or Close documentation with the keyboard while a form loads, focus stays on that control.
+
+- **Fixed:** Correct collection times in amended reports (2026-12-12)
+
+  Pathologists can save and sign collection time corrections when PostgreSQL lacks a time zone alias such as CET.
+
+  <details><summary>Technical notes</summary>
+
+  Run `reports.0012_named_collection_time` with the usual migrations. PostgreSQL uses its own
+  zone file first. For a missing alias, it uses the IANA link recorded from the installed
+  `tzdata` package at migration time. Existing drafts and signed reports keep their original
+  zone and instant.
+
+  </details>
+
+- **Fixed:** Keep editing returns to the same field (2026-12-12)
+
+  If you press Escape in a form dialog and choose Keep editing, focus returns to the field you were editing.
+
+- **Fixed:** Provide fallback time zone data (2026-12-12)
+
+  Deployments with incomplete system time zone data can load missing named zones such as EET.
+
+  <details><summary>Technical notes</summary>
+
+  Python uses the system time zone database first and falls back to the installed `tzdata` package
+  when a zone is missing.
+
+  </details>
 
 - **Changed:** See who can open a signed pathology report (2026-12-12)
 

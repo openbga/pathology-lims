@@ -4,7 +4,7 @@ the due date (cases/_due_cell.html), receipt, days since receipt, the patient's 
 copied, a Reveal button for the patient's name (holders of Can view patient information only), the
 case type, client and parts. Parameters (include ... with): row (signout.selectors.present_rows),
 viewer, csrf_token.
-{% endcomment %}{% load ui %}<td>{% if row.group == "ready" %}{% status label=row.status_label tone="success" plain=True %}{% else %}{{ row.status_label }}{% endif %}</td>
+{% endcomment %}{% load ui %}<td>{% if row.group == "ready" %}{% status label=row.status_label tone="success" plain=True %}{% else %}{{ row.status_label }}{% endif %}{% if row.holding %}<span class="vr-sub">{% status label="Requisition hold" tone="hold" plain=True %}</span>{% endif %}</td>
 <td>{{ row.priority_name }}</td>
 {% include "cases/_due_cell.html" with due=row.due only %}
 <td class="vr-nowrap"><time datetime="{{ row.received|date:'c' }}">{{ row.received|date:"Y-m-d H:i" }}</time></td>

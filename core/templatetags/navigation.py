@@ -21,7 +21,7 @@ from django import template
 from django.core.exceptions import ImproperlyConfigured
 from django.urls import NoReverseMatch, reverse
 
-from accounts.roles import ROLES, roles_and_capabilities
+from accounts.roles import REVIEW_ACCESS_CAPABILITY, ROLES, roles_and_capabilities
 
 register = template.Library()
 
@@ -39,6 +39,7 @@ class NavItem:
 class Tab:
     label: str
     url_name: str
+    visible_if: str = ""
 
 
 @dataclass(frozen=True)
@@ -49,6 +50,13 @@ class TabSet:
 
 STAFF_NAV = (
     NavItem("dashboard", "Dashboard", "dashboard", "house"),
+    NavItem(
+        "quality",
+        "Quality indicators",
+        "quality-indicators",
+        "calendar3",
+        ("quality-records",),
+    ),
     # Clients
     NavItem(
         "clients",
@@ -83,6 +91,7 @@ STAFF_NAV = (
         ),
     ),
     # Records
+    NavItem("scan", "Scan", "stations:scan", "upc", ("stations:check",)),
     NavItem(
         "cases",
         "Cases",
@@ -90,6 +99,7 @@ STAFF_NAV = (
         "journal-text",
         (
             "cases:new",
+            "cases-delayed",
             "cases:detail",
             "cases:files",
             "cases:collection-age",
@@ -99,10 +109,86 @@ STAFF_NAV = (
             "cases:correct-part",
             "cases:cancel",
             "cases:move",
+            "cytology:case",
+            "cytology:part",
+            "cytology:part-record",
+            "cytology:direct",
+            "cytology:cell-block",
+            "cytology:preparation",
+            "cytology:screening-action",
+            "requisitions:raise",
+            "requisitions:contact",
+            "requisitions:decide",
+            "requisitions:oral",
+            "requisitions:solicit",
+            "requisitions:authorize",
+            "requisitions:authorization-withdraw",
+            "reports:copies",
+            "reports:copy_add",
+            "reports:copy_withdraw",
+            "reports:outstanding_findings",
+            "reports:call_log",
+            "reports:finding_raise",
+            "reports:finding_retract",
+            "reports:call_record",
+            "reports:call_correct",
+            "reports:call_void",
+            "further_work:detail",
+            "further_work:order",
+            "further_work:order-panel",
+            "further_work:produce",
+            "further_work:stain",
+            "further_work:check",
+            "further_work:start",
+            "further_work:scan",
+            "further_work:end",
+            "further_work:cancel",
+            "further_work:invalidate",
+            "further_work:abandon",
+            "custody:history",
+            "custody:handover",
+            "custody:correct",
+            "referrals:dispatch-create",
+            "referrals:dispatch-detail",
+            "referrals:dispatch-correct",
+            "referrals:dispatch-cancel",
+            "referrals:dispatch-void",
+            "referrals:dispatch-return",
+            "referrals:source-history",
+            "referrals:source-upload",
+            "referrals:source-review",
+            "referrals:source-withdraw",
+            "referrals:source-reveal",
             "coding:case",
             "coding:site-add",
             "coding:diagnosis-add",
             "coding:remove",
+        ),
+    ),
+    NavItem(
+        "deficiencies",
+        "Deficiencies",
+        "requisitions:deficiencies",
+        "file-earmark-text",
+        ("requisitions:holds", "requisitions:oral-requests"),
+    ),
+    NavItem(
+        "report-delivery",
+        "Versions not yet delivered by hand",
+        "reports:undelivered",
+        "envelope",
+        ("reports:delivery", "reports:delivery_record", "reports:delivery_void"),
+    ),
+    NavItem(
+        "amended-reports",
+        "Amended reports",
+        "reports:amended_reports",
+        "file-earmark-text",
+        (
+            "reports:amendment_contacts",
+            "reports:contact_record",
+            "reports:contact_correct",
+            "reports:contact_void",
         ),
     ),
     NavItem(
@@ -112,12 +198,20 @@ STAFF_NAV = (
         "scissors",
         (
             "histology:case",
+            "labels:print",
             "histology:gross",
             "histology:blocks",
             "histology:correct",
             "histology:photographs",
             "histology:withdraw",
         ),
+    ),
+    NavItem(
+        "processing",
+        "Processing runs",
+        "processing:runs",
+        "list-check",
+        ("processing:start", "processing:workspace", "processing:end", "processing:embed"),
     ),
     NavItem(
         "microtomy",
@@ -138,6 +232,7 @@ STAFF_NAV = (
         "histology:staining",
         "eyedropper",
         (
+            "further_work:queue",
             "histology:staining-case",
             "histology:rejected",
             "histology:stained",
@@ -149,20 +244,47 @@ STAFF_NAV = (
         ),
     ),
     NavItem(
+        "screening",
+        "Screening",
+        "cytology:screening",
+        "search",
+    ),
+    NavItem(
+        "stain-runs",
+        "Stain runs",
+        "stain_runs:runs",
+        "eyedropper",
+        (
+            "stain_runs:repeat",
+            "stain_runs:start",
+            "stain_runs:workspace",
+            "stain_runs:end",
+            "stain_runs:abandon",
+        ),
+    ),
+    NavItem(
         "worklist",
         "Worklist",
         "signout:worklist",
         "list-check",
         (
+            "further_work:waiting",
+            "further_work:awaiting",
             "signout:case",
             "signout:assign",
             "signout:take",
             "signout:diagnosis-new",
             "signout:diagnosis-edit",
             "signout:diagnosis-remove",
+            "signout:marker-slide",
+            "signout:marker-completion",
+            "signout:previous-relation",
             "signout:preview",
             "reports:sign",
             "reports:version",
+            "reports:add_addendum",
+            "reports:amend",
+            "reports:amendment_worklist",
         ),
     ),
     NavItem("unassigned", "Unassigned cases", "signout:unassigned", "inbox", ("signout:take-now",)),
@@ -181,6 +303,9 @@ STAFF_NAV = (
             "patients:identifier-add",
             "patients:identifier-status",
             "patients:identifier-correct",
+            "patients:duplicates",
+            "patients:merge",
+            "patients:merges",
         ),
     ),
     # Setup: laboratory profile and the frame's own items
@@ -196,6 +321,9 @@ STAFF_NAV = (
             "lab-certificate-edit",
             "lab-contact-edit",
             "lab-fixative-limit-edit",
+            "lab-oral-limit-edit",
+            "lab-case-delay-edit",
+            "lab-call-log-edit",
         ),
     ),
     NavItem(
@@ -214,17 +342,71 @@ STAFF_NAV = (
         "emergency-access", "Emergency access", "emergency:list", "shield-lock", ("emergency:use",)
     ),
     NavItem(
+        "access-review",
+        "Access review",
+        "access_review:workspace",
+        "list-check",
+        (
+            "access_review:person",
+            "access_review:patient",
+            "access_review:findings",
+            "access_review:finding",
+        ),
+    ),
+    NavItem(
         "reference-data",
         "Reference data",
         "catalog:case-type-list",
         "list-check",
         tuple(
             f"catalog:{kind}-{page}"
-            for kind in ("case-type", "procedure", "fixative", "priority", "sex-value", "stain")
+            for kind in (
+                "case-type",
+                "procedure",
+                "fixative",
+                "priority",
+                "sex-value",
+                "stain",
+                "marker-choice",
+                "marker-panel",
+            )
             for page in ("list", "create", "detail", "edit")
             if (kind, page) != ("case-type", "list")
         )
-        + ("catalog:stain-revision",),
+        + (
+            "catalog:stain-revision",
+            "catalog:marker-choice-history",
+            "catalog:marker-panel-history",
+        ),
+    ),
+    NavItem(
+        "deficiency-reasons",
+        "Deficiency reasons",
+        "catalog:deficiency-reason-list",
+        "list-check",
+        (
+            "catalog:deficiency-reason-create",
+            "catalog:deficiency-reason-detail",
+            "catalog:deficiency-reason-edit",
+        ),
+    ),
+    NavItem(
+        "amendment-categories",
+        "Amendment categories",
+        "catalog:amendment-category-list",
+        "list-check",
+        (
+            "catalog:amendment-category-create",
+            "catalog:amendment-category-detail",
+            "catalog:amendment-category-edit",
+        ),
+    ),
+    NavItem(
+        "text-snippets",
+        "Text snippets",
+        "snippets:list",
+        "journal-text",
+        ("snippets:create", "snippets:detail", "snippets:edit", "snippets:retire"),
     ),
     NavItem(
         "turnaround",
@@ -257,6 +439,27 @@ STAFF_NAV = (
         "upc",
         ("clinicians:scheme-create", "clinicians:scheme-edit"),
     ),
+    NavItem(
+        "label-layouts",
+        "Label layouts",
+        "labels:layout-list",
+        "upc",
+        ("labels:layout-detail", "labels:layout-edit"),
+    ),
+    NavItem(
+        "locations",
+        "Locations",
+        "custody:location-list",
+        "layers",
+        ("custody:location-create", "custody:location-edit"),
+    ),
+    NavItem(
+        "referral-laboratories",
+        "Referral laboratories",
+        "referrals:laboratory-list",
+        "building",
+        ("referrals:laboratory-detail", "referrals:laboratory-create", "referrals:laboratory-edit"),
+    ),
     NavItem("record-retention", "Record retention", "record-retention", "archive"),
     NavItem("scheduled-jobs", "Scheduled jobs", "jobs:overview", "arrow-counterclockwise"),
     NavItem(
@@ -270,23 +473,33 @@ STAFF_NAV = (
     NavItem("accounts-roles", "Accounts & roles", "admin:index", "people"),
 )
 
-PORTAL_NAV = (NavItem("portal-home", "Home", "portal:home"),)
+PORTAL_NAV = (
+    NavItem("portal-home", "Home", "portal:home"),
+    NavItem("portal-cases", "Cases", "portal:cases", routes=("portal:case",)),
+)
 
 # Work destinations, not a second authorization policy. Staff may still follow related-record
 # links to readable pages outside their menu. Admin's operational roles are expanded by
 # effective_roles. A section key is also its accent line (--vr-line-<key> in static/css/app.css).
 # Feature work adds its sections (accessioning, testing, reporting) between home and setup.
 STAFF_SECTIONS = (
-    ("home", "", ("dashboard",)),
+    ("home", "", ("dashboard", "quality")),
     ("clients", "Clients", ("clients", "clinicians")),
     (
         "records",
         "Records",
         (
+            "scan",
             "cases",
+            "deficiencies",
+            "report-delivery",
+            "amended-reports",
             "grossing",
+            "processing",
             "microtomy",
             "staining",
+            "screening",
+            "stain-runs",
             "worklist",
             "unassigned",
             "uncoded",
@@ -300,10 +513,17 @@ STAFF_SECTIONS = (
             "lab-profile",
             "security-settings",
             "emergency-access",
+            "access-review",
             "reference-data",
+            "deficiency-reasons",
+            "amendment-categories",
+            "text-snippets",
             "turnaround",
             "code-systems",
             "identifier-schemes",
+            "label-layouts",
+            "locations",
+            "referral-laboratories",
             "record-retention",
             "scheduled-jobs",
             "announcements",
@@ -313,16 +533,26 @@ STAFF_SECTIONS = (
 )
 STAFF_MENU_ROLES = {
     "dashboard": ROLES,
+    "quality": ("supervisor",),
     "clients": ROLES,  # every staff role reads client organizations; CLIENT_ROLES change them
     "clinicians": ROLES,  # every staff role reads clinicians; CLINICIAN_ROLES change them
+    "scan": ROLES,
     "cases": ROLES,
+    "deficiencies": ("supervisor", "client_services"),
+    "report-delivery": ("supervisor", "client_services"),
+    "amended-reports": ("supervisor", "client_services"),
     # histology.permissions.GROSS_ROLES gross; every staff role reads a case's grossing page.
     "grossing": ("supervisor", "pathologist", "pathologists_assistant"),
+    # Processing uses the same bench roles as cutting.
+    "processing": ("supervisor", "histotechnologist"),
     # histology.permissions.CUT_ROLES cut; every staff role reads a case's slides page.
     "microtomy": ("supervisor", "histotechnologist"),
     # histology.permissions.CUT_ROLES stain and check; every staff role reads a case's page, and
     # SEND_BACK_ROLES send a ready case back from it.
     "staining": ("supervisor", "histotechnologist"),
+    # cytology.permissions.SCREEN_ROLES: only screeners open the Screening queue.
+    "screening": ("cytotechnologist",),
+    "stain-runs": ("supervisor", "histotechnologist"),
     # signout.permissions.LIST_ROLES: those who assign cases and those who take them.
     "worklist": ("supervisor", "pathologists_assistant", "pathologist"),
     "unassigned": ("supervisor", "pathologists_assistant", "pathologist"),
@@ -332,11 +562,18 @@ STAFF_MENU_ROLES = {
     "lab-profile": ROLES,  # every staff role reads it; the admin role changes it
     "security-settings": ("admin",),  # core.security_settings.SECURITY_ROLES
     "emergency-access": ("admin",),  # emergency.services.REVIEW_ROLES review the uses
+    "access-review": ROLES,
+    "text-snippets": ("pathologist", "supervisor"),
     "reference-data": ROLES,  # every staff role reads the lists; catalog.permissions keeps them
     "turnaround": ROLES,  # every staff role reads the targets; catalog.permissions keeps them
     "code-systems": ROLES,  # every staff role reads them; codes.permissions keeps them
     # Every staff role reads the list; the supervisor keeps it, and client services use it most.
     "identifier-schemes": ("supervisor", "client_services"),
+    "deficiency-reasons": ("supervisor", "client_services"),
+    "amendment-categories": ("supervisor",),
+    "label-layouts": ("supervisor",),  # labels.permissions.MANAGE_ROLES
+    "locations": ("supervisor", "admin"),  # custody.permissions
+    "referral-laboratories": ROLES,  # every staff role reads the register
     "record-retention": ("admin",),
     "scheduled-jobs": ("admin",),
     "announcements": ("admin",),
@@ -344,8 +581,8 @@ STAFF_MENU_ROLES = {
 }
 
 # Items that also need an explicit capability (accounts.roles.CAPABILITIES): shown only to an
-# account that holds it, directly or through a group. None in the frame.
-CAPABILITY_ITEMS = {}
+# account that holds it, directly or through a group.
+CAPABILITY_ITEMS = {"access-review": REVIEW_ACCESS_CAPABILITY}
 
 
 def visible_staff_items(user, roles=None, request=None, capabilities=None):
@@ -408,6 +645,30 @@ ACCOUNT_ROUTES = frozenset(
 # Section tabs: one sidebar item whose content is two to six sibling lists (standard section 3,
 # rule 2). Every list in a set marks the same sidebar item.
 SECTION_TABS = {
+    "worklist": TabSet(
+        "Worklist",
+        (
+            Tab("Assigned cases", "signout:worklist"),
+            Tab("Further work", "further_work:waiting", "can_order_further_work"),
+            Tab("Awaiting addendum", "further_work:awaiting", "can_follow_further_work"),
+            Tab("Amendments", "reports:amendment_worklist", "can_amend"),
+        ),
+    ),
+    "access-review": TabSet(
+        "Access review",
+        (
+            Tab("Activity", "access_review:workspace"),
+            Tab("Signed findings", "access_review:findings"),
+        ),
+    ),
+    "deficiencies": TabSet(
+        "Requisition follow-up",
+        (
+            Tab("Open deficiencies", "requisitions:deficiencies"),
+            Tab("Requisition holds", "requisitions:holds"),
+            Tab("Oral requests", "requisitions:oral-requests"),
+        ),
+    ),
     "reference-data": TabSet(
         "Reference data lists",
         (
@@ -417,12 +678,22 @@ SECTION_TABS = {
             Tab("Priorities", "catalog:priority-list"),
             Tab("Sex values", "catalog:sex-value-list"),
             Tab("Stains", "catalog:stain-list"),
+            Tab("Marker result choices", "catalog:marker-choice-list"),
+            Tab("Marker panels", "catalog:marker-panel-list"),
+        ),
+    ),
+    "stain-runs": TabSet(
+        "Stain run lists",
+        (
+            Tab("All runs", "stain_runs:runs"),
+            Tab("Control not acceptable", "stain_runs:repeat"),
         ),
     ),
     "staining": TabSet(
         "Staining and checking lists",
         (
             Tab("Queue", "histology:staining"),
+            Tab("Further work to cut and stain", "further_work:queue"),
             Tab("Rejected slides", "histology:rejected"),
         ),
     ),
@@ -432,7 +703,7 @@ SECTION_TABS = {
 # declared under its usual item above; its view may name one of the alternatives listed here as
 # "nav_item" in the template context (a contact page that belongs to another item, say).
 # Any other value is ignored.
-SHARED_ROUTES = {}
+SHARED_ROUTES = {"labels:print": frozenset({"microtomy"})}
 
 ITEMS = {item.key: item for item in STAFF_NAV + PORTAL_NAV}
 
@@ -505,10 +776,11 @@ def section_tabs(context, name):
     tab_set = SECTION_TABS[name]
     match = getattr(context.get("request"), "resolver_match", None)
     view_name = match.view_name if match else None
-    return {
-        "label": tab_set.label,
-        "tabs": [
-            {"label": tab.label, "url": _url(tab.url_name), "current": tab.url_name == view_name}
-            for tab in tab_set.tabs
-        ],
-    }
+    tabs = []
+    for tab in tab_set.tabs:
+        if tab.visible_if and not context.get(tab.visible_if):
+            continue
+        url = _url(tab.url_name)
+        if url:
+            tabs.append({"label": tab.label, "url": url, "current": tab.url_name == view_name})
+    return {"label": tab_set.label, "tabs": tabs}

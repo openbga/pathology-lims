@@ -1,0 +1,22 @@
+{% load ui %}
+{% panel title="Previous-case link history" %}
+  {% if confirm_link_history %}
+    <p><a class="btn btn-outline-secondary" href="{{ confirm_link_history }}">Confirm to read link history</a></p>
+  {% else %}
+    <div data-vr-forget-content data-vr-forget-text="Previous-case link history hidden after leaving the page. Reopen the case review to read it.">
+      {% for item in recorded_links %}
+        {% panel_section rule=forloop.counter0 %}
+          <h3><a class="btn btn-link" href="{{ item.url }}">{{ item.number }}</a></h3>
+          <details class="vr-disclosure">
+            <summary>{{ item.state }}</summary>
+            {% history_panel events=item.events class="text-break" embedded=True %}
+              {% for event in item.events %}
+                {% history_item title=event.label at=event.at reason=event.reason detail=event.by %}
+              {% endfor %}
+            {% endhistory_panel %}
+          </details>
+        {% endpanel_section %}
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endpanel %}

@@ -55,7 +55,7 @@ SETTINGS_MODULE = "config.settings"
 # says so and names the file. Whoever changes either file in this repository checks each fact
 # against it and updates the value (tests/test_security_settings.py prints it).
 RELEASE_FILES = ("config/settings.py", "config/logging.py")
-RELEASE_SETTINGS_SHA256 = "cce052d912b5964edf653f9ca9097aa97d299d70dbc104bb934f8d66bd633cfc"
+RELEASE_SETTINGS_SHA256 = "7394c6f91ec6afaf39a2ca801e9bed2f2891d58292df4f8e4bd5451e6d0726c6"
 RELEASE_LOGGING_SHA256 = "ca4aaff0aa4cc877d50260cad2bbd5918b5cfbf88d26cbaa5b50e4e888e99fe0"
 MODULE = "settings module"
 FILES = (MODULE, *RELEASE_FILES)
@@ -1057,7 +1057,12 @@ def _patient(facts):
             "specimen container labels, the container label and clinical age a case's "
             "correction replaced, and the content and PDF of signed report versions. Staff use "
             "the permission above to reveal one value at a time, and to open or download a "
-            "report version. Each reveal and download leaves an access record.",
+            "report version. Portal accounts can see patient names and download signed reports "
+            "for their organization's orders and portal copies within their current access. "
+            "Site access checks the ordering site or the copy destination. An order or copy "
+            "without a site requires whole-organization access. Each reveal and download leaves "
+            "an access record. Opening a portal case also records the case and each signed "
+            "version listed.",
         ),
         _reveal_confirmation(),
         *_emergency_access(),
@@ -1101,7 +1106,9 @@ def _records(facts):
             "release",
             "Each file download, and each read of a record the application marks as sensitive, "
             "is recorded with the account, the time and the request ID, never with what was "
-            "shown. A page is not sent if its record cannot be written.",
+            "shown. A page is not sent if its record cannot be written. Staff with Can review "
+            "access records can examine activity and sign their findings. Revealing a name on "
+            "a patient report also needs Can view patient information.",
         ),
         Fact(
             "kept-out",

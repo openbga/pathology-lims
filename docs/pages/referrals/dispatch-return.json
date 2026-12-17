@@ -1,0 +1,63 @@
+{
+  "id": "referrals-dispatch-return",
+  "routes": [
+    "referrals:dispatch-return"
+  ],
+  "title": "Record return",
+  "purpose": "Scan the expected block or slide back to an active internal location.",
+  "summary": "Scan the expected block or slide back to an active internal location.",
+  "tasks": [
+    {
+      "title": "Record an item's return",
+      "steps": [
+        "Check the expected identifier in the heading and choose the active internal location under [[Return to]].",
+        "Scan or type the exact full [[Item identifier]] and press Enter or select [[Record return]]."
+      ]
+    },
+    {
+      "title": "Try again after a mismatch",
+      "steps": [
+        "Read the expected identifier in the heading and check the item again.",
+        "When the form offers another attempt, enter the identifier exactly as printed, including its case and hyphens."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A scan must match this item exactly. Extra spaces and different capitalization cause a mismatch.",
+    "A mismatch records its outcome, staff member and time. The entered text is cleared and discarded.",
+    "A matching return accounts for this item alone. Remaining items stay Out, including after reporting was cancelled.",
+    "If the case, location or send-out changed while you were entering the scan, reload and review the current details."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Return to",
+          "description": "Choose the exact active internal destination. The code, name and revision identify the location to review."
+        },
+        {
+          "label": "Item identifier",
+          "description": "The full identifier on the item for this form, including every character."
+        },
+        {
+          "label": "Record return",
+          "description": "Records the match or mismatch. Only a match appends a return in custody and changes this item to Returned."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the send-out without submitting a scan."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "referrals/urls.py",
+    "referrals/dispatch_views.py",
+    "referrals/dispatch_selectors.py",
+    "referrals/tests/test_dispatch_pages.py",
+    "referrals/dispatch_forms.py",
+    "referrals/returns.py",
+    "referrals/templates/referrals/dispatch_return.html"
+  ]
+}

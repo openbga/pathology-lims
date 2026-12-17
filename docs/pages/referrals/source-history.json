@@ -1,0 +1,135 @@
+{
+  "id": "referrals-source-history",
+  "routes": [
+    "referrals:source-history"
+  ],
+  "title": "Original reports",
+  "purpose": "See which originals arrived for this send-out, when they arrived and which locations performed the work.",
+  "summary": "See which originals arrived for this send-out, when they arrived and which locations performed the work.",
+  "tasks": [
+    {
+      "title": "Find a receipt",
+      "steps": [
+        "Open [[Original reports]] from the send-out and check the latest receipt.",
+        "Read [[Performing locations]] for the recorded names and addresses."
+      ]
+    },
+    {
+      "title": "Open an original",
+      "steps": [
+        "On the receipt you need, select [[Reveal report number]] or [[Download original PDF]].",
+        "If asked, confirm it is you and choose the action again."
+      ]
+    },
+    {
+      "title": "Receive a replacement",
+      "steps": [
+        "Select [[Receive original report]].",
+        "Enter the replacement details and reason."
+      ]
+    },
+    {
+      "title": "Prepare or correct a local summary",
+      "steps": [
+        "Check [[Send-out summary]] for the current reporting status.",
+        "If offered, select [[Add addendum]] to review the exact current original and enter the local wording.",
+        "To correct an issued summary marked [[Review required]], check the current version and select [[Amend report]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Receipt and returns are recorded independently.",
+    "Withdrawing the latest original leaves earlier receipts in history. It does not restore an earlier original.",
+    "After the case moves to another patient, the latest original may need a recorded review.",
+    "Laboratory staff can read the receipt history. Reading the number or PDF requires Can view patient information.",
+    "Receipt and a signed summary are separate. An open request can still receive a replacement original after the local summary is issued."
+  ],
+  "sections": [
+    {
+      "title": "Receipt history",
+      "items": [
+        {
+          "label": "Test as written",
+          "description": "Read the test wording currently recorded on this send-out."
+        },
+        {
+          "label": "Report request open",
+          "description": "The send-out can still receive originals or later replacements, even after a local summary is signed. The summary and material returns have their own status."
+        },
+        {
+          "label": "Original",
+          "description": "Receipts are numbered in the order they are recorded for this send-out. The latest receipt appears first. Each receipt shows who recorded it and when, the performing laboratory codes, names and addresses in their recorded order, and the reason for a replacement."
+        },
+        {
+          "label": "Status",
+          "description": "Current identifies the latest active original. Review needed after patient move identifies the current original pending review. Superseded identifies a replaced original. Withdrawn identifies a receipt withdrawn by a supervisor or administrator. On a cancelled case, Latest receipt marks an unwithdrawn last receipt for reference."
+        },
+        {
+          "label": "Review and withdrawal history",
+          "description": "Each review or withdrawal shows the staff member, recorded time and given reason. The recorded receipt, locations and earlier changes stay in history."
+        },
+        {
+          "label": "No original reports received",
+          "description": "Nothing has been received for this send-out. A cancelled report request or a voided send-out is identified separately from a cancelled case."
+        },
+        {
+          "label": "Send-out summary",
+          "description": "Shows whether the send-out is closed, awaiting an original, awaiting a signed case report or awaiting its first signed local summary. A withdrawn latest original or one needing review blocks the addendum. Once issued, the version link opens the current signed summary. Review required means the original, withdrawal status or test wording changed."
+        },
+        {
+          "label": "First summarized in",
+          "description": "The first signed version that used this receipt. A later replacement can leave that version historical. Check Send-out summary for the current version."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "items": [
+        {
+          "label": "Add addendum",
+          "description": "A pathologist with Can sign out cases and Can view patient information can start a summary from an eligible current original on a signed case. The addendum opens for its exact unreplaced report target. Each send-out has one summary and its own replacements."
+        },
+        {
+          "label": "Amend report",
+          "description": "When the signed summary needs review, a pathologist with both capabilities can open a correction of its current unreplaced version. An earlier receipt or issue stays in history."
+        },
+        {
+          "label": "Receive original report",
+          "description": "Opens the receipt form for accessioning and client services staff, laboratory supervisors or administrators with Can view patient information. An open report request and at least one active performing laboratory are required. Receipt is available before and after case signature."
+        },
+        {
+          "label": "Reveal report number",
+          "description": "Shows the number as received only after the required confirmation. The reveal leaves an access record for the patient associated with the receipt. Return to Original reports to hide it."
+        },
+        {
+          "label": "Download original PDF",
+          "description": "Downloads the original file after the required confirmation and records access for the patient associated with the receipt. Reading a number or PDF is available on a cancelled case to eligible staff. Only supervisors and administrators with Can view patient information can open withdrawn originals. Client and emergency access cannot open originals."
+        },
+        {
+          "label": "Review original after patient move",
+          "description": "Accessioning and client services staff, supervisors or administrators with Can view patient information can review the latest active original against the case's current patient."
+        },
+        {
+          "label": "Withdraw original",
+          "description": "Supervisors and administrators with Can view patient information can withdraw an active original on an open request, including an earlier receipt. The reason is required."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "referrals/urls.py",
+    "referrals/source_views.py",
+    "referrals/source_forms.py",
+    "referrals/sources.py",
+    "referrals/source_selectors.py",
+    "referrals/templates/referrals/source_history.html",
+    "referrals/templates/referrals/source_locations.html",
+    "referrals/tests/test_source_pages.py",
+    "attachments/views.py",
+    "referrals/source_files.py",
+    "referrals/templates/referrals/source_reveal.html",
+    "reports/referrals.py",
+    "reports/addendum_views.py",
+    "reports/amendment_views.py"
+  ]
+}

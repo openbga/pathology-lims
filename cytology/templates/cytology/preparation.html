@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% include "cytology/_case_meta.html" %}{% endblock %}
+{% block page_actions %}
+  {% for label, url, action in screen_actions %}
+    {% if url %}<a class="btn {% if action == 'void' %}btn-outline-danger{% elif action == 'screen' %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="{{ url }}">{{ label }}</a>
+    {% else %}<button type="button" class="btn btn-outline-secondary" disabled>{{ label }}</button>{% endif %}
+  {% endfor %}
+{% endblock %}
+{% block content %}
+  {% if closed %}{% notice tone="neutral" label="Closed" %}Cytology records are read-only for this case.{% endnotice %}{% endif %}
+  {% if holding %}{% include "cytology/_hold.html" with case_url=case_url only %}{% endif %}
+  {% if preparation.reasons %}
+    {% notice tone="neutral" label=preparation.status blocking=True %}
+      <ul class="mb-0">{% for reason in preparation.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>
+    {% endnotice %}
+  {% endif %}
+  {% record_layout %}
+    {% fill lead %}
+      {% panel title="Preparation" %}
+        <dl class="vr-facts">
+          {% fact label="Part" %}<a href="{% url 'cytology:part' case_id part.part_id %}">Part {{ part.designator }}</a>{% endfact %}
+          {% fact label="Type" value=preparation.kind_label %}
+          {% fact label="Screening" %}{% include "cytology/_screening_status.html" with row=preparation only %}{% endfact %}
+          {% if preparation.current %}{% fact label="Current screener" value=preparation.current.recorder %}{% endif %}
+          {% if preparation.block_id %}{% fact label="What the block holds" value=preparation.content_note wide=True %}{% endif %}
+          {% fact label="Source" value=part.site_text wide=True %}
+          {% fact label="Adequacy" value=part.current.adequacy empty="Not recorded" class="vr-verbatim" wide=True %}
+        </dl>
+        {% if bench_links %}
+          <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-outline-secondary" href="{% url 'histology:slides' case_id %}{% if preparation.block_id %}#block-{{ preparation.block_id }}{% else %}#slide-{{ preparation.slide_id }}{% endif %}">Slides</a>
+            <a class="btn btn-outline-secondary" href="{% url 'histology:staining-case' case_id %}">Staining and checking</a>
+            <a class="btn btn-outline-secondary" href="{{ case_url }}#send-outs-heading">Send-outs</a>
+          </div>
+        {% endif %}
+      {% endpanel %}
+    {% endfill %}
+    {% panel title="Current checked slides" count=preparation.slide_count %}
+      {% include "cytology/_roster.html" with slides=preparation.slides only %}
+      {% if excluded %}
+        {% panel_section %}
+          <h3 class="vr-label">Slides outside this roster</h3>
+          <ul class="list-unstyled mb-0">
+            {% for slide in excluded %}
+              <li><span class="vr-id">{{ slide.code }}</span> · {{ slide.step }}{% if slide.out or slide.block_out %} · Out on a send-out{% endif %}</li>
+            {% endfor %}
+          </ul>
+          {% pagination page_obj=excluded noun="other slides" page_parameter="slides" fixed_size=True %}
+        {% endpanel_section %}
+      {% endif %}
+    {% endpanel %}
+    {% panel title="Screening history" count=history.paginator.count table=True %}
+      {% list_results items=history paginate=False empty_title="No screening entries" %}
+        <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="screening-history-heading">
+          <thead><tr><th scope="col">Entry</th><th scope="col">Recorded by</th><th scope="col">Recorded at</th><th scope="col">Checked slides at entry</th><th scope="col">Source revision</th><th scope="col">Notes</th><th scope="col">Reason</th></tr></thead>
+          <tbody>{% for item in history %}
+            <tr>
+              <th scope="row">{{ item.number }} · {{ item.action_label }}<span class="vr-sub">{% if item == preparation.current %}Current{% else %}Historical{% endif %}</span></th>
+              <td>{{ item.recorder }}</td>
+              <td><time datetime="{{ item.recorded_at|date:'c' }}">{{ item.recorded_at|date:"Y-m-d H:i T" }}</time></td>
+              <td>{% include "cytology/_roster.html" with slides=item.slides only %}</td>
+              <td>{{ item.part_revision }}</td>
+              <td class="vr-verbatim">{{ item.notes|default:"—" }}</td>
+              <td class="vr-verbatim">{{ item.reason|default:"—" }}</td>
+            </tr>
+          {% endfor %}</tbody>
+        </table></div>
+        {% pagination page_obj=history noun="screening entries" fixed_size=True %}
+      {% endlist_results %}
+    {% endpanel %}
+  {% endrecord_layout %}
+{% endblock %}

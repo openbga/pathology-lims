@@ -19,8 +19,8 @@ assignment's id, or None when the case had none); if the case's current assignme
 when the change holds the case lock, nothing is saved and the person is told who has the case
 now. Giving a case to the pathologist who has it already is refused as no change.
 
-Which cases. A case is assigned while it is open: Ready for review or a stage before it
-(signout.selectors). A case that has gone past review (a later item's stage) is refused.
+A case is assigned at Ready for review, at Further work, or at a stage before review
+(signout.selectors).
 
 Lock order (cases.services): the acting account and the named pathologist (as actors are held),
 then the case row FOR UPDATE (cases.services.lock_case_parts, with no parts), then the case's
@@ -44,12 +44,11 @@ from cases.services import CANCELLED, closed_stage, lock_case_parts
 from cases.status import CANCELLED as CANCELLED_STAGE
 from core.audit import record_event
 from core.concurrency import at_read_committed
-from histology.status import READY_FOR_REVIEW
 from jobs.locks import hold_group_names
 
 from .models import MAX_REASON, Assignment
 from .permissions import ASSIGN_ROLES, is_pathologist
-from .selectors import pathologist_label, stages_before_ready
+from .selectors import pathologist_label, review_stages
 
 ISOLATION = "Assignments are changed only at READ COMMITTED isolation."
 NOT_ALLOWED = "Your role does not permit this action."
@@ -225,7 +224,7 @@ def _change(*, current, pathologist, case_id, seen, reason, readings, taking):
         _check_pathologist(pathologist, current)
         # The status lock_case_parts read after the case lock: every change of a case's slides
         # takes that lock first, so it is what is committed.
-        if case.status not in (*stages_before_ready(), READY_FOR_REVIEW):
+        if case.status not in review_stages():
             raise ValidationError(NOT_OPEN)
         chain = list(
             Assignment.objects.filter(case_id=case.pk)

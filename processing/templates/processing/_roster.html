@@ -1,0 +1,58 @@
+{% load ui %}
+{% panel title="Expected cassettes" count=page.expected table=True %}
+  <div class="vr-table-wrap">
+    <table class="table vr-table" aria-labelledby="expected-cassettes-heading">
+      <thead><tr>
+        <th scope="col">Cassette</th><th scope="col">Count</th><th scope="col">Other processing runs</th>
+        {% if workspace %}<th scope="col">Embedding</th>{% endif %}
+        {% if workspace and page.end_token %}<th scope="col">Scan</th>{% endif %}
+      </tr></thead>
+      <tbody>
+        {% for row in page.rows %}
+          <tr id="expected-cassette-{{ row.expected_id }}" tabindex="-1">
+            <th scope="row">
+              {% url 'cases:detail' row.item.case_id as case_url %}
+              <a class="vr-row-link vr-id vr-id-wrap" href="{{ case_url }}#processing-block-{{ row.item.pk }}">{{ row.item.identifier }}</a>
+              {% if row.item.is_demonstration %}<div class="vr-muted">Demonstration record</div>{% endif %}
+              {% if row.status %}<div>{{ row.status }}{% if row.status == "Out on a send-out" %}<span class="vr-sub">Record its return before using it.</span>{% endif %}</div>{% endif %}
+            </th>
+            <td>
+              <div>
+                {% if row.scanned_at %}
+                  {% status label="Counted" tone="success" plain=True %}
+                  <div>{{ row.scanned_by }} · <time datetime="{{ row.scanned_at|date:'c' }}">{{ row.scanned_at|date:"Y-m-d H:i T" }}</time></div>
+                  {% if row.repeats %}<div>{{ row.repeats }} repeat scan{{ row.repeats|pluralize }} in this run</div>{% endif %}
+                {% else %}
+                  {% status label="Missing" tone="warning" plain=True %}
+                {% endif %}
+              </div>
+            </td>
+            <td>{% include "processing/_visits.html" with visits=row.other_runs run_links=True only %}</td>
+            {% if workspace %}
+              <td>
+                {% if row.embedded_at %}
+                  <div>Recorded by {{ row.embedded_by }} · <time datetime="{{ row.embedded_at|date:'c' }}">{{ row.embedded_at|date:"Y-m-d H:i T" }}</time></div>
+                {% elif page.end_token and row.embed_token %}
+                  <a class="btn btn-sm btn-outline-secondary" href="{% url 'processing:embed' row.item.case_id row.item.pk %}?run={{ page.pk }}{% if selected %}&amp;cassette={{ selected.expected_id }}{% endif %}">Record embedding<span class="visually-hidden"> for {{ row.item.identifier }}</span></a>
+                {% else %}
+                  <span class="vr-muted">Unrecorded</span>
+                {% endif %}
+              </td>
+            {% endif %}
+            {% if workspace and page.end_token %}
+              <td>
+                {% if row.expected_id == selected.expected_id %}
+                  <span aria-current="true">Selected</span>
+                {% elif row.token %}
+                  <a class="btn btn-sm btn-outline-secondary" href="?cassette={{ row.expected_id }}">Select for scan<span class="visually-hidden"> {{ row.item.identifier }}</span></a>
+                {% else %}
+                  <span class="vr-muted">Unavailable</span>
+                {% endif %}
+              </td>
+            {% endif %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endpanel %}

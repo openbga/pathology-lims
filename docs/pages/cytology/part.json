@@ -1,0 +1,84 @@
+{
+  "id": "cytology-part",
+  "routes": [
+    "cytology:part"
+  ],
+  "title": "Part",
+  "purpose": "Read a Cytology part’s source and details or record a preparation or part entry.",
+  "summary": "Review a specimen part’s source, volume and adequacy. Find its earlier entries and see what preparations you can record for the part.",
+  "tasks": [
+    {
+      "title": "Record part details",
+      "steps": [
+        "Check [[Source]]. Select [[Record part details]], or [[Correct part details]] when there is an earlier entry."
+      ]
+    },
+    {
+      "title": "Record a preparation",
+      "steps": [
+        "Check the next direct slide or cell block number.",
+        "Select [[Record direct preparation]] or [[Record cell block]]."
+      ]
+    },
+    {
+      "title": "Trace a correction",
+      "steps": [
+        "Read [[Part details history]] for each entry, who recorded it and why it changed."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Source comes from accessioning. Staff authorized to correct it use Correct part and give a reason.",
+    "A hold can prevent adding a cell block while still allowing a direct preparation and part details.",
+    "Rejecting a part stops new details and preparations. History remains readable.",
+    "A change to the part’s source or details can make an earlier screening out of date."
+  ],
+  "sections": [
+    {
+      "title": "Part details",
+      "items": [
+        {
+          "label": "Source and Source revision",
+          "description": "The specimen source recorded on the case and the revision of that accessioned part. Select Correct part when authorized, or use Specimen parts to read the source on the case."
+        },
+        {
+          "label": "Volume (mL), Adequacy and Part details entry",
+          "description": "The newest part entry supplies these values. A blank volume means it was unrecorded. A blank adequacy means screening is unavailable. The entry number counts append-only records for this part."
+        },
+        {
+          "label": "Part details history",
+          "description": "Each row gives the entry number, part source revision, volume, adequacy, reason when there is one, recorder and time. The newest row supplies the current details. The pager shows older entries in groups of 12."
+        }
+      ]
+    },
+    {
+      "title": "Available actions",
+      "items": [
+        {
+          "label": "Record part details and Correct part details",
+          "description": "Available to Cytotechnologists and Administrators on an open, unrejected part with a recorded source. A correction needs a changed value and a reason."
+        },
+        {
+          "label": "Record direct preparation",
+          "description": "Opens a form to record a direct slide at the shown next number. An open, unrejected part must have a free number and an active stain revision must be available."
+        },
+        {
+          "label": "Record cell block",
+          "description": "Opens a form to record a block at the shown next number. Unavailable on held or rejected parts, when numbers are exhausted, or when the part was recorded as a gross examination only."
+        },
+        {
+          "label": "Closed, Part rejected and On requisition hold",
+          "description": "Closed cases and rejected parts are read-only. An applicable hold prevents adding cell blocks and blocks sign-out. Requisition deficiencies opens the issues on the case."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "cytology/urls.py",
+    "cytology/views.py",
+    "cytology/templates/cytology/part.html",
+    "cytology/parts.py",
+    "histology/cytology.py",
+    "cases/corrections.py"
+  ]
+}

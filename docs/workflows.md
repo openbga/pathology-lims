@@ -2,10 +2,13 @@
 
 This guide describes what the application does today: signing in, the dashboard, setting up a
 laboratory, client organizations and their ordering clinicians, the client portal, announcements,
-account administration and the public demonstration. Staff accession cases with their specimen parts, work them through histology, draft the diagnosis and sign the case out. The
-[planned work](#planned-work) section covers the subsequent steps. The Help drawer on each staff and
-portal page lists its fields, actions, permissions and messages. A demonstration installation uses
-synthetic accounts and records.
+account administration and the public demonstration. Staff accession cases with their specimen
+parts, follow up on requisition problems, work cases through histology, track custody and send-outs,
+record non-gynecologic cytology preparations and screening, draft the diagnosis and sign the
+case out. Staff also flag significant findings and record completed communications.
+The [planned work](#planned-work) section covers subsequent steps. The Help drawer on each
+staff and portal page lists its fields, actions, permissions and messages. A demonstration
+installation uses synthetic accounts and records.
 
 Every journey works on a phone held in one hand: lists read as stacked rows, the main action of
 each page sits in the thumb bar at the bottom, targets are at least 44 px, and nothing scrolls
@@ -18,30 +21,33 @@ more roles. Client portal accounts belong to one organization and hold no role.
 
 | Role | Group name | What it does today |
 | --- | --- | --- |
-| Administrator | `admin` | Sets up the laboratory (profile, security settings, announcements, scheduled jobs) and does the work of every other role |
-| Laboratory supervisor | `supervisor` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians, patients and the identifier schemes, accessions cases, grosses parts with their blocks, cuts, stains and checks slides, sends a case ready for review back to histology, and assigns cases to pathologists |
-| Accessioning and client services | `client_services` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians and patients, and accessions cases with their parts |
-| Pathologist | `pathologist` | Grosses parts with their blocks, takes cases, works from a worklist, drafts diagnoses and, with Can sign out cases, signs out the cases assigned to them, and sends a case ready for review back to histology; reads client organizations, clinicians, patients, cases and the laboratory profile |
+| Administrator | `admin` | Sets up the laboratory (profile, security settings, announcements, scheduled jobs) and can do routine work across roles. Signing reports requires direct Pathologist membership and the sign-out capability |
+| Laboratory supervisor | `supervisor` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians, patients and the identifier schemes, accessions cases, grosses parts with their blocks, cuts, stains and checks slides, sends a case ready for review back to histology, sets label layouts, and assigns cases to pathologists. Maintains deficiency reasons and amendment categories, handles requisition follow-up and reviews monthly quality indicators |
+| Accessioning and client services | `client_services` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians and patients, accessions cases with their parts, and records deficiencies, decisions, client contacts and oral requests. Selects copy recipients, records print and fax delivery and records who was told about a report error |
+| Pathologist | `pathologist` | Grosses parts with their blocks, takes cases, works from a worklist, drafts diagnoses and sends a case ready for review back to histology. With Can sign out cases, signs out assigned cases and signs addenda and amendments on accessible signed cases. Reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Pathologists' assistant | `pathologists_assistant` | Grosses parts with their blocks, assigns cases to pathologists and sends a case ready for review back to histology; reads client organizations, clinicians, patients, cases and the laboratory profile |
-| Histotechnologist | `histotechnologist` | Cuts slides from blocks and makes preparations from parts, records them stained and checked, rejects a slide and cuts it again; reads client organizations, clinicians, patients, cases and the laboratory profile |
-| Cytotechnologist | `cytotechnologist` | Reads client organizations, clinicians, patients, cases and the laboratory profile |
+| Histotechnologist | `histotechnologist` | Cuts slides from blocks and makes preparations from parts, records staining, stain runs and controls, checks or rejects slides and cuts replacements; reads client organizations, clinicians, patients, cases and the laboratory profile |
+| Cytotechnologist | `cytotechnologist` | Finds cases in Screening. Records part details, direct slides, cell blocks and screening for non-gynecologic cytology. Reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Billing | `billing` | Reads client organizations, clinicians, patients, cases and the laboratory profile |
 
 Pathologists, pathologists' assistants and supervisors gross; histotechnologists and supervisors
 cut, stain and check slides. Supervisors and pathologists' assistants assign cases to
-pathologists; pathologists take cases, draft their diagnoses and, holding Can sign out cases, sign
-them out. The other clinical work (screening) is planned.
+pathologists. Pathologists take cases, draft diagnoses and, holding **Can sign out cases**, sign
+them out. On the non-gynecologic cytology workflow, the assigned Pathologist also needs that grant
+to add, change or remove a draft.
 
 Capabilities are explicit permissions for steps that need a named person rather than a role. They
 can be given to a person (with a last day) or to a role group in the admin console, and no role
-implies one. This release defines two. **Can view patient information** is the one the frame's
+implies one. **Can view patient information** is the one the frame's
 [patient-information safeguards](safeguards.md) rest on: a second-factor rule for its holders, an
 optional confirmation before the first reveal in a session, and access records. Its holders reveal
 a patient's identifying details one at a time; without it a page shows the patient number, sex and
 age. **Can use emergency access** lets a person without it open one case's patient information for
-a limited time ([below](#emergency-access-to-a-cases-patient-information)). **Can sign out cases** lets the case's pathologist sign it out and issue its report. Staff and
-Superuser status open only the admin console, which is
-deployment-owner work, and give no role.
+a limited time ([Emergency access](#emergency-access-to-a-cases-patient-information)).
+**Can review access records** lets staff open [Access review](#review-access-and-sign-findings).
+**Can sign out cases** lets a pathologist issue the first report for their assigned case, or sign
+an addendum or amendment on a signed case they can access. Staff and
+Superuser status open only the admin console, which is deployment-owner work, and give no role.
 
 ## Signing in and accounts
 
@@ -65,25 +71,45 @@ after the next sign-in. [Sign-in limits behind a proxy](operations.md#sign-in-li
 
 ## The dashboard
 
-Staff land on the dashboard after signing in. It opens the page of the first role the person
-holds (in the order of the roles above) whose page has figures, or the first role when none has;
-someone with several roles chooses another of their own
-pages from the role menu in the page header, and the dashboard opens that page next time. It
-offers only roles the person holds, and a page for a role since taken away falls back to the
-page that opens by default. Each page shows announcements, then **Work** and **At risk**: counts that each open their
-list already filtered to the same records, with how many have a priority ahead of the laboratory's
-default and how long the oldest has waited (hours under a day, then calendar days in the
-laboratory's time zone). The date line says when the page was calculated. A dashboard shows no
-patient details: counts and times only.
+Staff land on the dashboard after signing in. It opens the first role page with figures that
+the person can use, or their first role page when none has figures. For example, the
+Cytotechnologist page opens by default for someone who also holds Accessioning and client
+services. Use the role menu to switch. The dashboard remembers your choice and returns to its
+default if you lose access to the chosen role page.
+
+Each page shows announcements followed by the sections with figures for that role. Counts in
+**Work** and **At risk** open matching lists. Where applicable, the figure shows how many are
+ahead of the laboratory's default priority and how long the oldest has waited. The wait uses
+hours under a day and then calendar days in the laboratory's time zone. The date line shows when
+the dashboard was calculated. Dashboards show counts and times without patient details.
 
 | Role | Work | At risk |
 | --- | --- | --- |
-| Pathologist | My cases ready for review; My cases in histology; Unassigned cases ready for review; Cases to gross | Specimens in fixative too long, as for the Pathologists' assistant |
+| Pathologist | My cases ready for review; My cases in histology; My cases waiting for further work; Unassigned cases ready for review; Cases to gross; My amendments not signed, with Can sign out cases | My significant findings without a call. Specimens in fixative too long, as for the Pathologists' assistant |
 | Pathologists' assistant | Unassigned cases ready for review; Cases to gross | Specimens in fixative too long, once an administrator sets the longest time in fixative before grossing on the laboratory profile; parts without a recorded time placed in fixative are not counted |
-| Histotechnologist | Blocks to cut; Cases with slides to stain; Cases with slides to check | Cases with slides to cut again; Cases sent back to histology |
-| Laboratory supervisor | Work in progress by stage: open cases at each status, each opening the case list with that status; Unassigned cases ready for review | Cases sent back to histology |
-| Accessioning and client services | Cases without a requisition file; Cases without an ordering clinician; Clinicians without an urgent-findings contact; Active organizations without an active contact | |
+| Histotechnologist | Blocks to cut; Cases with slides to stain; Cases with slides to check; Further work to cut and stain | Cases with slides to cut again; Cases sent back to histology; Slides to stain again after a control |
+| Laboratory supervisor | Work in progress by stage, including delayed cases when a limit is set. Unassigned cases ready for review | Cases sent back to histology, requisition holds and Significant findings without a call |
+| Cytotechnologist | [Non-gynecologic cases to screen](#find-cases-that-need-screening) | |
+| Accessioning and client services | Cases without a requisition file; Cases without an ordering clinician; Clinicians without an urgent-findings contact; Active organizations without an active contact; Open deficiencies; Report versions not delivered | Amended reports without a client notice; Oral requests past the laboratory's limit, once an administrator sets it |
 | Administrator | Emergency access uses awaiting review | Scheduled jobs needing attention; Email notices needing attention; Accounts without a required second factor; Laboratory certificates to renew |
+
+Under **Work in progress by stage**, select a stage to open all cases at that stage. Once
+the laboratory sets a case delay limit, select a count in **Delayed cases** to see the cases
+received before the date shown on the list. Held and unassigned cases count. The dashboard
+shows the oldest delayed receipt and how many delayed cases are ahead of the default priority.
+The **Further work** row counts open cases once, even if a case has several orders. For both
+the stage and its delayed subset, the clock starts at case receipt. Orders placed after sign-out
+stay off this figure. If a link expires when the date or limit changes, reopen the dashboard.
+
+The pathologist's **My cases waiting for further work** and the histotechnologist's **Further
+work to cut and stain** link to [the corresponding further-work lists](#find-further-work).
+
+**Slides to stain again after a control** opens **Stain runs > Control not acceptable**. The
+figure counts each eligible slide once, using its latest counted run apart from abandoned runs.
+The total opens the matching slides, and the priority count opens the same list limited to cases
+ahead of the laboratory's default. The oldest wait starts at the end of the run with the current
+missing or unacceptable result. Slides blocked by an open run or by the absence of a required
+result still count toward **Cases with slides to check** if already stained.
 
 Once the laboratory has set its [working days and a turnaround target](#turnaround-targets-and-due-dates),
 the Pathologist's My cases ready for review and My cases in histology each show how many are
@@ -101,6 +127,63 @@ organizations. An administrator can open every role's page. Other roles see a me
 page counts no work yet. If a section cannot be calculated, it says so and the others are still
 shown. Client portal accounts are sent to the portal home instead.
 
+**Open deficiencies** counts issues, including administrative follow-up on signed cases. Open
+the holding count to see just the issues that hold a case or part. **Requisition holds** counts
+each case once, even when more than one hold is open. **Oral requests past the laboratory's
+limit** counts requests still awaiting authorization after the configured number of calendar
+days from receipt. Open **Oral requests** under **Deficiencies** at any time to see all pending
+requests.
+
+**My significant findings without a call** opens your assigned cases if you are a pathologist.
+**Significant findings without a call** opens the laboratory list for supervisors and
+administrators. Each case counts once when at least one active finding has no current
+linked communication. Its age starts at the earliest flag still waiting. Signed-out
+cases can still appear. Cancelled cases leave the list. Select a case number in
+**Outstanding findings** to open its **Call log**.
+
+## Review monthly quality indicators
+
+Laboratory supervisors and administrators can open **Quality indicators** beside **Dashboard**
+in the menu. Check **Calculated** and the laboratory time zone. Each table starts with the month
+up to that instant. The previous 12 complete calendar months follow, newest first.
+
+Select a count to see the records behind it, or a case number in that list to open the case.
+Use **Quality indicators** above the list to return to the table for a new calculation.
+
+| Table | What to compare |
+| --- | --- |
+| First reports signed | Compare first sign-outs past the limit with all first sign-outs in the month. The signing date determines the month, even if the case arrived earlier. Later versions add no cases. |
+| Open cases | Check how many cases were past the limit among all cases open at month end or at calculation time. A case must have been entered and received before that cutoff and still unsigned just before it. A case on an earlier list may since have signed out. |
+| Requisition deficiencies | For each reason, compare issues raised in the month with cases received that month. One case can have several issues or arrive in an earlier month, so a rate can exceed 100 per 100 cases. The list preserves the reason as recorded, even after a rename. |
+| Slides rejected | Compare slides rejected in the month with all slides checked or rejected that month. A slide checked and rejected in one month counts once in the total. If the rejection comes in a later month, it counts in that month's total too. Unstained slides are excluded. A recut needs its own check or rejection. |
+| Amended reports | For each category, count amended versions signed that month per 1,000 cases whose first report was signed that month. Each amendment counts, including repeat corrections and corrections to cases first signed earlier. Select the counts to open exact amended versions or first reports. Earlier lists show category wording as it was signed, even after a rename or retirement. |
+| Significant findings communicated | Count each unretracted flag raised that month. **Call recorded** counts flags with a current linked phone or in-person communication at the cutoff. **No call recorded** counts the rest. The median measures hours from flagging to the first recording still in effect, using the recording time. |
+
+A zero opens an empty list. If there is nothing to divide by, the rate is **Unavailable**.
+Rates round to one decimal place. The figures use recorded events. Deficiencies start when
+the laboratory begins recording them. Canceling a case removes it from every month.
+Demonstration cases count here only in the demonstration laboratory.
+
+**First reports signed** and **Open cases** appear only when an administrator sets
+**Days before a case counts as delayed** in **Laboratory profile**. Count calendar days from
+the receipt date to first signing or the date shown for open cases. Receipt is day zero.
+A case exactly at the limit is still within it. **Amended reports** is available with or without
+a delay limit. The laboratory sets its own objectives and interprets these figures.
+
+For **Significant findings communicated**, each row and its linked lists share a cutoff.
+Use the start of the next month in laboratory time or **Calculated** for this month. Only entries
+recorded before it count. A correction keeps the first recording time. A retraction removes
+the flag and a void removes the communication if recorded before the cutoff. A late entry
+does not change the earlier period, even if the conversation happened that month.
+Read-back is recorded but does not determine whether a flag counts as communicated.
+With no qualifying calls, the median is **Unavailable**. The records list shows one row
+per flag and opens the related case from its case number. Earlier flags from a moved
+case can still count. Signed-out and held cases count, and cancelled cases are excluded.
+
+Every visit checks access and records again. Correcting a receipt or changing the limit can
+change earlier figures. The current limit applies to every month. If an old link no longer
+matches, select a fresh count. Reviewing the figures leaves signed reports unchanged.
+
 ## Setting up a laboratory
 
 1. On a fresh database run `migrate`, `collectstatic` and `setup_lab` with the laboratory's name
@@ -112,7 +195,13 @@ shown. Client portal accounts are sent to the portal home instead.
    director, and name the security and privacy contacts (also reachable from **Security
    settings**). Each change to a contact asks for a reason. Set the **Longest time in fixative
    before grossing** if the laboratory has one: until it is set, the dashboards do not count
-   specimens in fixative too long.
+   specimens in fixative too long. Use **Edit oral authorization limit** if the laboratory
+   wants to flag requests still awaiting written authorization. Leave it clear to omit the
+   overdue count. For case delays, select **Edit** beside **Days before a case counts as
+   delayed** under **Time limits**. Enter 1 to 32767 whole calendar days or leave it blank to
+   hide the delay figures. Give a reason and select **Save changes**. If someone changed the
+   profile, reload and compare the current value before saving again. The case delay and oral
+   authorization limits are independent.
 3. In **Security settings** read what protects sign-in, sessions and patient information in this
    deployment, set the session limits for staff and client portal accounts, choose which accounts
    must have a second sign-in factor (staff who can view patient information can be chosen as a
@@ -122,18 +211,23 @@ shown. Client portal accounts are sent to the portal home instead.
    retention** (edited in the admin console). The statement schedules nothing.
 5. In **Accounts & roles** (the admin console) create the staff accounts and give each its roles.
    Give **Can view patient information** only to the people who need it, to a person (with an
-   optional last day) or to a role group; no role has it.
+   optional last day) or to a role group. Give **Can review access records** separately to staff
+   who will review activity across the laboratory.
 6. Run `run_scheduled_jobs` every few minutes from the host's scheduler so notices are retried
    and kept typing is removed on time ([Scheduled jobs](operations.md#scheduled-jobs)). The
    **Scheduled jobs** page shows each job's last run.
 7. In **Reference data** review the starter lists `setup_lab` loaded (case types, procedures,
    fixatives, priorities and patient sex values) and make them the laboratory's own
-   ([Reference data](#reference-data)).
+   ([Reference data](#reference-data)). A supervisor or administrator can review the starter
+   **Deficiency reasons** under **Setup** and change them to match the laboratory's terminology.
+8. A supervisor or administrator adds the laboratory's own places under **Setup > Locations**
+   ([Track material custody](#track-material-custody)). Use **Setup > Referral laboratories**
+   to [register outside laboratory sites](#set-up-referral-laboratories).
 
 ## Reference data
 
-**Reference data** (under Setup, read by every staff role) holds the lists that cases, their parts,
-patients, blocks and slides choose from, one tab each:
+**Reference data** (under Setup, read by every staff role) holds the laboratory's setup lists,
+one tab each.
 
 | List | What each record holds |
 | --- | --- |
@@ -142,7 +236,9 @@ patients, blocks and slides choose from, one tab each:
 | Fixatives | What a specimen arrives in, such as 10% neutral buffered formalin |
 | Priorities | How urgently a case is worked, most urgent first (the work queues take a lower order first); one is the default for a new case |
 | Sex values | The values a patient's sex is recorded with, in the laboratory's order; one means unknown |
-| Stains | The stains and procedures the laboratory performs: kind (routine, special stain, immunohistochemistry, in situ hybridization or other procedure), whether each run needs a control slide and a note for staff; one is the default for new blocks |
+| Stains | The stains and procedures the laboratory performs: kind (routine, special stain, immunohistochemistry, in situ hybridization or other procedure), whether each run needs a control slide and a note for staff; one is the default for new blocks. IHC and ISH stains can also have internal marker details |
+| Marker result choices | The laboratory's result wording, in its own order |
+| Marker panels | Named, ordered lists of current IHC or ISH stain revisions |
 
 A Laboratory supervisor or an Administrator adds a record with **New ...** on its tab and changes
 it with **Edit** on its page, giving a reason that the record's history keeps with the change.
@@ -153,23 +249,62 @@ it with **Edit** on its page, giving a reason that the record's history keeps wi
   use it and is no longer offered for new ones; it can be made active again.
 - Names are unique, ignoring capitals, among the active records of a list.
 - A case type's prefix is unique among all case types, retired ones included, and never changes
-  once a case uses it.
+  once a case uses it. After a case uses a type, its kind cannot change into or out of
+  **Non-gynecologic cytology**. Set up a new case type with a distinct prefix for future accessions
+  when the route needs to change.
 - Marking a priority as **Default for new cases**, a sex value as **Means unknown** or a stain as
   **Default for new blocks** moves the mark from the record that had it, which records the change in its own history. The marked record
   cannot lose the mark any other way and cannot be retired, so a patient whose sex was not stated
   always has a value to name.
 - A form opened before someone else saved the same record is refused with what was typed kept;
   reload the record and save again.
-- Each saved change of what a stain is (its name, kind, control slide or note) is kept as a
-  numbered revision that never changes, listed on the stain's page with who saved it, when and
-  why, and its SHA-256 checksum. Slides and orders keep the revision they were made against, so a
-  later change does not rewrite what earlier work was done with. Retiring a stain or moving the
-  default mark writes no revision; the stain's history shows those changes.
+- Changes to a stain's name, kind, control requirement, staff note or marker details create a
+  permanent numbered revision with a SHA-256 checksum. The stain's page shows who saved each
+  revision, when and why. Slides and orders keep the revision they used. The stain's change
+  history also records retirement and moves of the default mark.
 
-`setup_lab` loads a small starter of each list (for example Surgical pathology with prefix `S`,
-STAT, Rush and Routine in that order with Routine as the default priority, and Female, Male, Other and Unknown with the codes F, M, O and U).
-It adds only codes that are missing and never changes a record that exists, so running it again
-keeps the laboratory's edits. It loads no stains: the laboratory enters the stains it performs.
+`setup_lab` loads starter case types, procedures, fixatives, priorities and sex values. Examples
+include Surgical pathology with prefix `S`, STAT, Rush and Routine in that order with Routine
+as the default priority, and Female, Male, Other and Unknown with the codes F, M, O and U. It
+adds only codes that are missing and never changes a record that exists, so running it again
+keeps the laboratory's edits. The laboratory enters its own stains, marker result choices and
+panels.
+
+### Set up marker reference data
+
+Staff can read these tabs under **Setup > Reference data**. Laboratory supervisors and
+administrators can add, edit and retire entries.
+
+1. In **Stains**, add or edit an **Immunohistochemistry** (IHC) or **In situ hybridization**
+   (ISH) stain. **Clone**, **Supplier** and **Protocol note** are optional internal text fields.
+   Leave out patient details. Clear these fields before saving a change to any other kind.
+2. In **Marker result choices**, select **New marker result choice**. Enter a fixed code and the
+   laboratory's wording in **Name**. Use **Order** to set the display sequence, with lower numbers
+   first.
+3. In **Marker panels**, select **New marker panel** and enter a fixed code and an internal name.
+   Give each chosen active IHC or ISH stain a distinct positive number. Lower numbers come first.
+   Choose at least one marker and leave unused fields blank. Saving keeps the exact revisions
+   in that order. A panel can contain both kinds.
+
+An active panel is unavailable and shows **Needs review** when a member changes revision,
+is retired or is restored, even if the restored stain still has the same revision number. Open
+the panel to compare the **Saved markers** with the **Available revision** for each. Edit the
+panel and enter the intended order with the current selections. Select **Confirm revised marker order**
+and save with a reason. To retire the panel, clear **Active** and give a reason. The saved order
+stays in its history.
+
+If a selected marker changes revision or status while the form is open, saving an active panel
+is refused and the form keeps your input. Reopen it and review the current revisions and
+statuses before saving.
+
+**Revision history** keeps earlier choice wording and panel rosters, including who edited or
+retired an entry, when and why. Slides and orders keep their saved stain revisions, and signed
+reports stay as issued. Pathologists can [order an available panel](#order-a-marker-panel).
+[Record, review and correct marker results](#record-marker-results) on eligible checked outputs.
+
+A fresh [synthetic demonstration](#the-public-demonstration) has result choices `DEMO-A` and
+`DEMO-B` and panel `DEMO-PAIR`, with an IHC stain followed by an ISH stain. A regular laboratory
+starts with empty marker lists. [Upgrade for marker reference data](operations.md#upgrade-for-marker-reference-data)
 
 ## Turnaround targets and due dates
 
@@ -238,8 +373,7 @@ The text staff wrote stays the record; a code sits beside it.
 
 Each code keeps the code system's name and canonical address, the version loaded, the code and the
 display text as they were when it was chosen, so a later load does not change it. Other staff see
-the site codes only. Codes change while the case is open; once it is signed out they stay as they
-were. **Uncoded diagnoses** (under Records, for those who read drafts) lists the drafts of open
+the site codes only. Codes change while the case is open; once it is signed out they stay as they were, describing the diagnosis as first signed: an amended report does not change them. A rejected part's site takes no new code. **Uncoded diagnoses** (under Records, for those who read drafts) lists the drafts of open
 cases with no code yet. In the demonstration, the site of DEMO-REQ-003 is coded and its diagnosis
 is on that list.
 
@@ -262,8 +396,8 @@ every staff role reads them.
 3. A superuser creates the organization's portal accounts with **Add portal account**. Select
    **Set access** on an account to link a contact and to choose whether it sees the whole
    organization or listed sites. For access needed only for a while, set **Last day of this
-   access (optional)**; after that day ends in the laboratory's time zone the account sees only
-   what it sent itself. Changing access that was saved before asks for a reason.
+   access (optional)**. After that day ends in the laboratory's time zone, the account loses
+   access to cases, reports and sites. Changing access that was saved before asks for a reason.
 4. Select **Timeline** on the organization's page to read every recorded change to the
    organization, its sites, contacts and portal access, with who made it and why.
 
@@ -347,6 +481,42 @@ Reasons are kept in the history as written: do not repeat a patient's name, date
 identifiers there. `setup_lab` adds two starter patient identifier schemes, Medical record number
 and National or regional health number, which the laboratory can rename, describe or retire.
 
+## Duplicate patients and merging
+
+With **Can view patient information**, open **Patients** under Records and select **Possible
+duplicates**. The list groups
+records that share an active identifier under the same scheme and issuer, or that have the same
+name and recorded date of birth. If the laboratory requires confirmation before the first reveal
+in a session, confirm your identity to open the list. Each patient shown and each identifying
+detail you reveal leaves an access record. Use the matches as a starting point to check the records.
+
+1. A Laboratory supervisor with the same grant can open the comparison from a match, or select
+   **Merge two records** and enter the two patient numbers. Review which active record to keep and
+   which duplicate to merge. Two demonstration records may be merged with each other.
+2. Check the cases and identifiers shown in the comparison. Open cases move to the patient kept
+   with a correction on each case. Identifiers move with their existing status. If the record
+   kept already holds the same active identifier under the same scheme and issuer, the copy
+   on the duplicate becomes inactive and stays there. If the
+   comparison lists other active patients with an identifier that would move, check that they are
+   different people before confirming. For this check, identifiers match by scheme and whole value
+   even when the issuer differs.
+3. Enter a reason without patient details, confirm that the two records belong to the same person,
+   then select **Merge records**. If the comparison expires after one hour or the records change
+   while you review them, the merge is refused. The page keeps your reason. Review the updated
+   comparison and confirm again.
+
+The merge opens the patient kept. Both histories and **Merged records** show who made the merge
+and why. The duplicate stays inactive with a permanent link to the current patient, even after
+another merge. Staff can follow these links by patient number. On the current patient, **Cases
+after merging** includes the closed cases staff may open, with the original patient shown in
+**Patient on case**. Signed and cancelled cases keep the patient recorded on them. All issued
+report versions and PDFs stay as signed. The merge ends emergency access in force on the cases
+it moves or links for the first time. Those uses still await review.
+
+Merges are permanent. A supervisor can still correct the patient on an open case through
+[Move to another patient](#correct-move-or-cancel-a-case). A shared patient index across systems
+is outside this workflow.
+
 ## Accession a case with its specimen parts
 
 In **Cases**, accessioning and client services or a supervisor chooses **Accession a case** and the
@@ -364,6 +534,62 @@ If collection predates the recorded birth date, accession still saves the receip
 reveal says the clinical age is unavailable, check the requisition and the patient record. A container label or requisition scan
 may carry identifying details. Opening either requires **Can view patient information** and leaves
 an access record. Select **Add files** on the case to attach a requisition scanned after receipt.
+
+## Record requisition deficiencies and oral requests
+
+Accessioning and client services staff, laboratory supervisors and administrators record issues
+and follow up on cases they can open. In **Requisition follow-up** during accession or with
+**Record deficiency** on an open case, choose the laboratory's reason, the whole case or one
+part, and the type of issue. Enter an **Internal note**. Use administrative follow-up to track
+a problem while work continues, or put affected material on hold pending a decision. Select
+**Hold for failed specimen criteria** when the specimen failed the laboratory's criteria.
+The case keeps the reason wording chosen at the time. Notes stay in staff intake history.
+Leave patient names and identifiers out of notes, reasons and report wording.
+
+A whole-case hold prevents grossing and adding blocks for all remaining parts. A part hold
+prevents those steps for that part. Other parts can still be grossed and eligible slide work
+can continue. Either kind of hold prevents case sign-out. Other staff see the current holds or
+rejected parts on the case without the private intake history.
+
+1. Under **Requisition deficiencies**, use **Record client contact** to record an attempt or
+   conversation on the issue. Record the staff participant, when and how they contacted the
+   client, and the result. If they reached the client, choose an active contact for the ordering
+   organization who serves the case's site or the whole organization.
+2. Choose **Record decision**. Review the affected parts and record **Accepted**, **Relabelled**
+   or **Rejected** with a **Decision note**. For relabelling, first record **Client confirmed
+   relabelling** on that same issue and select it as **Client confirmation**. The history keeps
+   the label as received. Record the confirmation again if case or part details or the directory
+   contact changed and the earlier confirmation is no longer eligible.
+3. For failed or rejected specimens, enter **Condition for the report** and **Disposition for
+   the report**. This wording appears on the report for each affected part. For administrative
+   follow-up, use **Accepted** with a note to close the issue. A decision closes only its own
+   issue. If the page says the record has changed, review the refreshed details and submit again.
+
+Rejection keeps the part letter and its existing grossing, blocks and slides in history. It
+ends specimen work and removes the part from diagnosis coverage. Review any existing material
+when prompted, resolve the other issues on the affected record and ask the assigned pathologist
+to revise or remove a diagnosis that covers the part before proceeding. Rejection of all
+remaining parts requires staff to confirm cancellation of the case.
+
+### Follow up on an oral request
+
+Record **Oral request time** during accession. If staff missed it, use **Record oral request**
+on the open case with the original date and time and a reason. Use **Record solicitation** to
+log a contact or attempt to obtain written or electronic authorization. When it arrives, choose **Attach
+written authorization** in **Oral request**. An active authorization file clears **Pending**.
+A solicitation or requisition scan leaves the oral request **Pending**.
+
+An administrator can set **Oral authorization limit** in **Laboratory profile**, in whole
+calendar days from receipt in the laboratory's time zone. The limit starts unset. **Oral
+requests** shows pending requests whether or not a limit is set. An oral request alone leaves
+casework open.
+
+Staff can finish existing administrative deficiencies and continue solicitation or attach
+authorization to an existing oral request after sign-out. These actions leave the signed
+report as issued. A supervisor or administrator with **Can view patient information** can
+withdraw a file with a reason. Withdrawing the last active file restores **Pending**. Downloads
+require **Can view patient information** and the laboratory's reveal confirmation when enabled.
+Cancelled cases keep their history and no longer accept follow-up.
 
 ## Gross description and blocks submitted
 
@@ -386,7 +612,9 @@ numbers, so the cassettes can be checked first. **Withdraw** removes a block mad
 a reason, while no slide has been cut from it; it keeps its number, which is never given again.
 **Correct gross description** changes the description with a reason; who grossed the part and when
 stay as recorded. Gross photographs are added to a grossed part as files, and only holders of
-**Can view patient information** open them.
+**Can view patient information** open them. Staff can use
+[text snippets](#text-snippets-for-gross-and-diagnosis) in **Gross description** when grossing a
+part or correcting its description.
 
 Write no patient name or identifier in the description, a block's note or a reason: they are kept
 as written in the history.
@@ -410,6 +638,564 @@ same block or part before you save, nothing is saved and the form shows the new 
 
 A block with a slide can no longer be withdrawn, and a withdrawn block has no slide cut from it.
 
+## Print specimen labels
+
+Supervisors and administrators open **Label layouts** in Setup. For each type, set the width and
+height in millimeters, choose QR code or Code 128, and give a reason to save. A new layout omits
+the patient's name unless you turn it on. Each change adds a revision. If someone saves a newer
+revision first, use **Load current settings** and review the latest values before saving again.
+
+Staff who can gross or cut can select **Print labels** from Grossing or Microtomy. Open one case,
+choose **Container labels**, **Cassette labels** or **Slide labels**, select the items and open the
+PDF. It has one page per container, cassette or slide. Containers for the same part repeat its
+identifier. Each page shows the full identifier in text and encodes just that identifier in the
+barcode. Slides also show the recorded stain code or **Unstained**. Demonstration cases or patients
+add a **DEMO** mark.
+
+You can print and reprint labels during a requisition hold. Once staff reject a part, you can
+no longer print labels for its containers, cassettes or slides. Withdrawn blocks and rejected
+slides are also ineligible. Rejecting the last remaining part cancels the case and requires
+your confirmation. Sign-out freezes the report. You cannot issue new labels or reprints for
+a signed or cancelled case.
+
+If the layout includes the patient's name, use **Open PDF with patient name**. You need
+**Can view patient information**. When asked to **Confirm it is you**, return to the label page
+after confirming and select the items again. Opening a named PDF records an access against the
+patient.
+
+In the print dialog, choose actual size (100%). Test the fit with the laboratory's stock and
+printer. Code 128 can need wider stock than QR. If the barcode or text cannot fit, the system
+refuses the PDF. Each PDF is limited to 200 pages. The roadmap is
+[exploring direct printing to cassette and slide printers](roadmap.md#exploring).
+
+When you return to the case, select **Refresh print counts**. **PDFs issued** counts how many
+times the system included the item in a PDF. Copies and cancellations in the print dialog leave
+this count as it is. Give a **Reprint reason** when an item was already issued, even if the layout
+has changed. Leave patient information out of the reason. If a layout, item or count changed
+before you opened the PDF, check the refreshed page and select the items again.
+
+The system keeps every issue record, including those for material later rejected or withdrawn.
+On an open case, **Print history** shows only the latest 20 issues for the selected label type.
+Each entry shows who issued the label, when and with which layout revision.
+
+## Scan labels at the bench
+
+Any staff role can select **Scan** to open a case, part, block or slide the account can read.
+Enter the full identifier in **Identifier** and select **Open record** or press Enter. A part
+opens at its heading, a block on **Grossing**, and a slide on **Slides**. General lookup works
+for historical material too. A block or slide from a cancelled case opens the case page.
+Identifying details still require the usual permissions and reveal steps.
+
+Use the full laboratory identifier exactly as printed, including capitals, hyphens and leading
+zeros. For example, `S26-000123-A1` is a block, `S26-000123-A1-1` is a slide from that block,
+and `S26-000123-A-1` is a slide made directly from part A. Scan the label printed by the
+laboratory. Keep the sender's label and patient identifiers out of the field. The separate
+**Slide identifier** field on **Staining and checking** also accepts case-local slide codes
+such as `A1-1`. Use that field to record an eligible slide as checked.
+
+On **Scan** and station pages that show **Identifier**, select **Use camera** over HTTPS and
+allow the browser to use it. Center one complete QR code or Code 128 barcode. The page submits
+the first readable identifier automatically. **Stop camera**, Escape or returning to
+**Identifier** stops the preview. It also stops when you submit, leave the page or switch apps.
+Camera images stay on the device. If the camera is blocked, unavailable or cannot read the
+barcode, type the printed identifier or use a scanner that types into the field.
+
+### Verify selected material
+
+Open the station from the case's work page. In **Identifier**, enter or scan one full code,
+then select **Verify identifier** or press Enter. At grossing and microtomy, a source match
+lets you check its already recorded items. **Check source again** returns to the first step.
+
+| Station and action | Who can use it | What to scan |
+| --- | --- | --- |
+| Grossing, **Scan at grossing** on a part | Pathologists, pathologists' assistants, laboratory supervisors and administrators | The container's part identifier, then any recorded active cassette from that part. Containers for the same part share its code. |
+| Embedding, **Scan at embedding** on a block in Grossing | Histotechnologists, laboratory supervisors and administrators | The selected cassette. The page shows its originating part. |
+| Microtomy, **Scan at microtomy** on a block or **Scan preparations** on a part in Slides | Histotechnologists, laboratory supervisors and administrators | The selected cassette, then its recorded slides. For a direct preparation, scan the part, then a slide made directly from it. |
+| Staining, **Verify identifier** on a slide in Staining and checking | Histotechnologists, laboratory supervisors and administrators | The selected slide. |
+| **Case assembly** from Staining and checking | Histotechnologists, laboratory supervisors and administrators | Each slide listed in the active inventory. |
+
+**Match** shows the verified identifier. A known **Mismatch** shows the **Expected** and
+**Scanned** identifiers. Only an expected label can pass. If a code is malformed, unknown or
+outside your access, the page says **No record found**. Check the expected label and try again
+in the cleared field. If **Work changed** appears, review the current selection before scanning
+again.
+Withdrawn blocks and rejected slides cannot pass a station check.
+
+To record where you checked an item, choose an active internal place in **Verify at location**
+before scanning. A confirmed match shows **Verified at** with the place and your name. The
+choice clears after each submission. With the field blank, a match records you as the last staff
+handler and keeps the item's location, even if it is Unknown or retired. Check each item
+separately. A placement for a part or block applies to that item alone.
+
+If **Work changed** or **Inventory changed** appears, the saved attempt is an observation. This
+can happen if the work or the location you chose changed while the form was open. Review the
+refreshed work or inventory and choose the location again before scanning.
+A location the page never offered is refused before the scan is recorded. If there are no active
+internal locations, leave the field blank to verify.
+
+The system records the station, your account, the time, the result and any record it found.
+It retains the earlier history and counts a retried submission once. Verification leaves the
+histology work and case status unchanged. Signed-out and cancelled cases take no further
+station checks, and a signed report stays as issued.
+
+### Count slides for review
+
+Open **Case assembly** on an open case. Check **Expected slides**, then select **Start inventory**
+if the case has no current count. The list includes active slides intended for review,
+including direct preparations. Slides set aside unstained and rejected slides stay out of
+the count. If there are no slides for review, there is no count to start.
+
+Scan each listed slide. The first match records who scanned it and when. **Already scanned**
+preserves that attribution and the slide still counts once. The count is shared by staff
+working on that case. **Start new inventory** starts everyone from zero and keeps the earlier
+history. If **Inventory changed** appears, review the current list, select **Refresh inventory**
+and scan all listed slides again. Review the current count before retrying if another person
+changed it.
+
+A full count leaves the case status as it was. Check **Outstanding work** for blocks without
+slides or pending recuts.
+
+## Record processing runs and embedding
+
+Histotechnologists, laboratory supervisors and administrators use **Processing runs** for cassettes
+on cases they can read. Other authorized staff can see each cassette's history under
+**Processing and embedding** on its case. The client portal excludes this history.
+
+### Review and start a run
+
+1. Select **New processing run**. Enter the laboratory's **Processor** and **Program** names.
+   Keep patient details out of both fields. Choose at least one active cassette on an open
+   case under **Expected cassettes**. You can select individual cassettes from several cases.
+2. Select **Review run**. Check the names and each full cassette identifier. **Change selection**
+   returns to the form so you can revise your choices.
+3. Select **Start run** to save the reviewed roster with your name and the start time. The
+   roster stays fixed, even when staff add blocks to a case. If the work changes while you review,
+   check the refreshed list. Resolve any unavailable cassettes and review again before starting.
+
+### Scan cassettes and end the run
+
+Check **Expected** above the scan field. The form starts on the first eligible missing cassette.
+Use **Select for scan** on another eligible row to check that cassette instead. Enter or scan the
+full identifier and select **Scan cassette** or press Enter. **Use camera** works as on other
+[station pages](#scan-labels-at-the-bench). **Verify at location** starts blank for each scan.
+If offered, choose an active internal location before scanning to record where you verified the
+cassette. The processor name is a run label. The location comes from the scan's separate choice.
+
+| Result | What you see and what to do |
+| --- | --- |
+| **Counted** | The first match records who scanned the cassette and when. The scan form advances to the next eligible missing cassette. |
+| **Already counted** | A fresh matching repeat appears in **Scan history**. The count still uses the first matching operator and time. |
+| **Mismatch** or **No record found** | A recognized mismatch shows the expected and scanned identifiers. Unknown or unavailable identifiers give a fixed message. Check the label and try again in the cleared field. |
+| **Work changed** | Review the refreshed row and count, then scan again if the cassette is still eligible. |
+
+Review **Expected cassettes** before selecting **End processing run**. **Missing** means the
+cassette has no counted match on this run. **Other processing runs** links to runs that counted
+the same cassette, with their dates and open or ended status. A repeat scan in this run appears
+with its own count under the cassette's first match.
+
+Confirm **End processing run** on the review page. If someone adds a scan or the cassette's other
+counted runs change before you confirm, review the refreshed results and confirm again. A run can end with cassettes still missing,
+including when none were counted. Closing a case or withdrawing a block makes that cassette
+unavailable for new scans or embedding. Its existing history stays readable and staff can still
+end the run. The ended run preserves the roster, scans, missing cassettes and who ended it and when.
+Saved rosters, scans, counts, run closures and embedding entries cannot be edited or deleted from
+these pages. An incorrect custody location or handler has a separate
+[correction action](#record-or-correct-handling).
+
+### Record embedding for a block
+
+Select **Record embedding** on an eligible row of an open run or on an active cassette under
+**Processing and embedding** on its open case. From **Slides**, use the block's
+**Processing and embedding** link to reach the case panel. Check the full identifier and confirm
+**Record embedding**. The saved entry names the staff member and time. A repeated confirmation
+shows the original attribution. If the work changes before confirmation, review the refreshed
+cassette status before retrying.
+
+A cassette can have an embedding entry with or without a processing run. **Scan at embedding**
+verifies identity. **Record embedding** is the separate action that saves the embedding entry.
+Cutting and sign-out can proceed without these optional records. A signed report stays as issued.
+
+## Track material custody
+
+Open a case and find **Material custody**. Staff who can read the case see each part, block and
+slide with its last recorded location, staff handler, handling time and entry type. Select an
+identifier to open **Custody history**. **Recorded events** shows the oldest entries first,
+including the recorder, scan result or handling action, and locations as named at the time.
+**Unknown** means no location is recorded for the item now. The client portal excludes custody.
+
+| What happened | What the history shows |
+| --- | --- |
+| General **Scan**, a mismatch, a stale scan or **Already scanned** at assembly, with the material identified | An observation on the item actually scanned. The last handling remains as recorded. |
+| A recorded attempt finds no item | The scan result has no material location and appears in no item's history. |
+| Successful station match | The last staff handler becomes the person who checked it. The current location updates when the operator confirmed a place. |
+| A scan from before custody was introduced | **Location not recorded at this scan**. Existing case and material records start with Unknown until someone records a location. |
+
+A rejected slide or withdrawn block can still be looked up, and its observations and handling
+remain readable. Ordinary handling and corrections are available only for active material on open
+cases. Use [Send-outs](#track-send-outs-and-returns) for linked dispatches and returns, including on
+signed cases. The signed report stays as issued.
+
+### Set up and retire locations
+
+Laboratory supervisors and administrators open **Locations** under **Setup** and select
+**New location**. Enter a name, a permanent code and a kind. The laboratory chooses its own
+benches, processors, offices, storage and outside places. Edit a place to rename it, retire it by
+clearing **Active**, or reactivate it. Each edit requires a reason. If the form is stale, use
+**Reload location**, review the current details and make the change again.
+
+A retired place keeps its code and history. It remains the current location of material last
+recorded there until handling or a correction changes that fact. Staff can move material from a
+retired location and can keep it when correcting only the handler. New moves require an active
+destination. A location used in custody keeps its inside or outside classification.
+
+### Record or correct handling
+
+Laboratory supervisors, administrators, pathologists, pathologists' assistants and
+histotechnologists can record and correct handling of parts, blocks and slides they can read.
+Accessioning and client services staff can do so for parts.
+
+1. In **Custody history**, select **Record handling**, check **Current custody**, and choose an
+   active **Destination**. A first placement can start at **Unknown**. If no locations are active,
+   a supervisor can add or reactivate one.
+2. For a placement or move you handle yourself, leave **Receiving staff member** blank. For an
+   internal handover, choose another active staff member. That person becomes the last staff
+   handler. A handover at the same place also requires another receiver. For an outside transfer,
+   leave the staff picker blank. The entry identifies you as the sender when you send the item out,
+   or the receiver when you bring it back.
+3. Select **Record handling** to return to **Custody history** with the new entry and current
+   details. For an error in the most recent handling, select **Correct handling**. Change the
+   location or handler, give a reason without patient details and select **Record correction**.
+   The original stays readable. The correction keeps the original handling time and records its
+   own author and time.
+
+If **Custody changed** appears, review the current facts and make your choice again before
+saving. Custody records where staff last recorded the item. [Filing by shelf and box](roadmap.md#storage-locations-and-filing),
+[retention](roadmap.md#retention-rules-and-retain-until-dates) and [loans](roadmap.md#loans-and-retrievals)
+are separate planned workflows. Legal chain of custody with seals is outside this workflow.
+
+## Set up referral laboratories
+
+Staff can open **Referral laboratories** under **Setup** and read each entry's address, linked
+location and revision history. Laboratory supervisors and administrators can add and change
+entries. The laboratory determines which sites are eligible for referral under its applicable
+rules. The register records the laboratory's decision to keep an entry active.
+
+1. In **Setup > Locations**, create an active location of the kind **Outside the laboratory**.
+   Each location can have one register entry.
+2. Open **Setup > Referral laboratories** and select **New referral laboratory**. Enter the site's
+   **Name**, a unique local **Code** and its **Address**. Use free text for the address, including
+   the state, province or region where applicable, and the country.
+3. In **Outside location**, check the code, name and revision of the place you intend to link.
+   Select **Create referral laboratory** to save the active entry and open its details. The
+   code and linked place are permanent. Register another site with its own code and location.
+
+Use **Search** to find a laboratory by name, code, address or current location. The **Status**
+filter uses the register entry's **Active** or **Retired** status. Check the location message
+separately.
+
+| What you see | What to do |
+| --- | --- |
+| **Location needs review** | Select **Review location**. Compare **Reviewed location** and **Current location**. Give a **Reason for change** and select **Save changes** to record the current revision. This includes a location that was retired and restored, even if its name stayed the same. |
+| **Location unavailable** | The location is inactive or internal. If the entry is active, **Retire referral laboratory** records a reason and keeps the last reviewed outside revision. To edit or restore the entry later, first return its location to active outside use. |
+| **Referral laboratory or location changed** | Another change made the form out of date. Use **Reload this form**, review the current details and reenter any changes you still need. |
+
+On an available location, use **Edit referral laboratory** to change a name or address, or clear
+**Active** to retire the entry. Select **Active** to restore it, reviewing the current location
+revision as part of the save. Every change needs a reason. **Revision history** keeps the name,
+address, status and reviewed location as recorded at each change, with the author, time and reason.
+
+See [Upgrade for the referral laboratory register](operations.md#upgrade-for-the-referral-laboratory-register)
+or [try the register in the demonstration](#try-the-referral-laboratory-register-in-the-demonstration).
+
+## Track send-outs and returns
+
+Open **Send-outs** on the case to see each dispatch and its **Material** count and **Request
+status**. The send-out number opens the original destination, the item roster, return attempts
+and **Dispatch history**. The count of items still out and the report request status are tracked
+separately. Use the count to follow up on outstanding returns. **Report request open** can
+appear before and after a receipt. Open **Original reports** under **Report receipt** to see
+whether an original is on file. [Signed summaries](roadmap.md#send-out-tests-to-another-laboratory)
+remain planned.
+
+| Action | Who can do it |
+| --- | --- |
+| Read **Send-outs**, its item custody links and history | All active laboratory staff who can open the case, including on a cancelled case |
+| Record a send-out or return, correct details, cancel the report request or void a mistake | Pathologists, pathologists' assistants, histotechnologists, laboratory supervisors and administrators, subject to the action's conditions |
+| Register a destination, review its location revision or set up an internal return location | Laboratory supervisors and administrators |
+
+### Record the dispatch
+
+1. In **Send-outs**, select **New send-out**. Choose an active **Referral laboratory** with an
+   active outside location whose current revision the register has reviewed. Check the name,
+   address and location under **Referral laboratory choices**. If your destination is missing,
+   ask a supervisor to [review it in the register](#set-up-referral-laboratories).
+2. Enter **Test as written**, **Date sent**, **Carrier** and **Tracking number**. Use a date from
+   receipt through today in the laboratory's time zone. Enter the tracking number as written,
+   including any leading zeroes. Leave patient names and identifiers out of fields and reasons.
+3. Choose the exact blocks and slides sent. For a large roster, use one full identifier per line.
+   The form gives reasons beside unavailable items. Material that is out, has a recorded outside
+   location, is withdrawn or rejected, or is committed to conflicting work is unavailable.
+4. Select **Review send-out**. Check **Material to send**, the destination and transport details
+   before selecting **Record send-out**. The case gets a numbered dispatch and each selected item
+   gets a custody handover. The dispatch keeps the destination name, address and location revision
+   you used even if the register changes later.
+
+### Record each return
+
+1. Under **Material sent**, find the item marked **Out** and select **Record return** on its row.
+   Choose an active internal location under **Return to**. If none is available, a supervisor or
+   administrator adds or restores one under **Setup > Locations**. You can still record a return
+   from a retired referral site.
+2. Scan or type the exact full **Item identifier**, including capitalization and hyphens, and
+   select **Record return**. A match records **Returned** for that item, the internal destination
+   and who received it. Each other item remains **Out** until it has its own return.
+3. If **Scan did not match** appears, check the expected item and try again. A scan of a different
+   item or a value with extra spaces cannot return anything. The page clears the scanned text.
+   History keeps the expected item, outcome, staff member and time. The scanned text from a
+   mismatch is discarded.
+
+Use **Send-outs** on the case to find items still out, including after a report request was
+cancelled. Its detail page reminds you to record each outstanding return. In **Material custody**,
+the item shows **Out on a send-out** and the last recorded outside location. After a match the row
+shows the return location and handling entry. **Processing and embedding** keeps prior run counts
+and embedding history. An out cassette on an open case shows **Out on a send-out** and cannot be
+selected for embedding. The action is available again when the returned cassette otherwise qualifies.
+
+General lookup and custody history stay available while an item is out. Record its return from
+the send-out before using it for ordinary handling or affected bench work, such as processing,
+cutting, station verification, staining, checking, assembly or further work. Some steps use both a
+slide and its source block. A returned slide may still have to wait for its block. Other items and
+parts can continue when eligible. A part rejection or case cancellation that would strand a return
+must wait until the affected material is accounted for.
+
+### Correct, cancel or void a send-out
+
+| Action | When to use it | What the record shows |
+| --- | --- | --- |
+| **Correct send-out details** | Change the test wording, date sent, carrier or tracking number on an open request. Enter a reason and save the correction. | A new attributed revision. The earlier details, destination and roster are kept. |
+| **Cancel report request** | End an open request for a real dispatch before any original has been recorded. Enter a reason. | **Report request cancelled**. Prior dispatch details and custody stay recorded. Continue to record each outstanding return. |
+| **Void mistaken send-out** | Correct a dispatch recorded in error, such as a wrong destination or roster. The request must be open, every item still in its original dispatch custody and the receipt history empty. Enter a reason and select **Void send-out**. | **Send-out voided** and linked custody corrections restore each prior active location or show **Unknown**. All earlier entries stay readable. Use a new send-out to record the correct dispatch if needed. |
+
+Once any original has been recorded, cancellation and voiding stay unavailable, even if all
+receipts have been withdrawn. **Correct send-out details** remains available on an open request.
+Use **Original reports** to correct a receipt or record its withdrawal.
+
+The return and void each resolve the original send entry permanently. **Dispatch history** and
+the item custody histories keep the actions with their attribution. A subsequent ordinary
+handling entry records any later movement separately.
+
+### When the case changes
+
+Send-out actions are available before and after signing on a case that has not been cancelled.
+An outstanding return adds no case-wide sign-out requirement. The usual readiness and signing
+rules apply. Dispatches and returns on a signed case leave its report and original casework frozen.
+
+After a case or part correction, a patient move, a new signed report version or a change to the
+destination, material or send-out, an open form can show **Send-out review changed**. Select
+**Reload this form** and review the current record before trying again. A patient move keeps the
+dispatch on the case. Earlier entries keep the patient context at the time of the action.
+
+When staff correct case receipt, review the date on any open send-out and correct it separately
+if needed. A correction to a send-out checks its date against the current receipt. Cancelling its
+report request keeps the recorded date and any remaining returns can still be recorded.
+
+See [Upgrade for send-outs and returns](operations.md#upgrade-for-send-outs-and-returns) or
+[try a partial return in the demonstration](#try-a-send-out-return-in-the-demonstration).
+
+## Receive original send-out reports
+
+In the staff workspace, open the case, then **Send-outs**, the numbered send-out and **Original
+reports**. Receipt history shows the latest entry first, with who recorded it, when, and the
+performing laboratory names and addresses in the order entered. Each send-out numbers its
+receipts separately from the performing laboratory's report number.
+
+| Action | Who can do it within current staff case access |
+| --- | --- |
+| Read receipt history | All active laboratory staff, including on a cancelled case |
+| **Receive original report** or **Review original after patient move** | Accessioning and client services staff, laboratory supervisors and administrators with **Can view patient information** |
+| **Reveal report number** or **Download original PDF** | Staff with **Can view patient information**. For a withdrawn receipt, only laboratory supervisors and administrators with that grant |
+| **Withdraw original** | Laboratory supervisors and administrators with **Can view patient information** |
+
+### Record the receipt
+
+1. Select **Receive original report** on an open report request. You can receive the report
+   before or after signing and while material is still out. If the required locations are missing
+   from **Active performing laboratories**, ask a supervisor to
+   [review the register](#set-up-referral-laboratories).
+2. Enter **Report number** exactly as printed, including leading zeroes and spaces, up to 160
+   characters. Select one complete **Original PDF** with a `.pdf` extension. The default file
+   limit is 10 MiB. The application checks size and basic PDF structure. Check your copy
+   before recording it.
+3. Under **Performing laboratory codes**, enter one code per line in the order listed on the
+   original. Enter each location once. Check the names and addresses under **Active performing laboratories**.
+   The receipt keeps those exact location details even if the register changes later.
+4. If prompted, compare the original with the patient now on the case and check the confirmation
+   box. Leave **Replacement reason** blank for the first receipt. Select **Receive original
+   report** to add the numbered entry. Receipt keeps the report request open for report handling.
+   It records a separate history from returns, case signatures and issued PDFs.
+
+On earlier send-outs, **No original reports received** appears until staff record a receipt here.
+If the case, signed version, send-out, available laboratories or receipt history changed, select
+**Reload this form** and check the current details. After a form error, enter the number again and
+reselect the PDF. Keep patient details and the report number out of reasons.
+
+### Open the number or PDF
+
+From the receipt, use **Reveal report number** to see the exact number or **Download original PDF**
+to save the original bytes. These are two protected reads with separate access records. If
+**Confirm it is you** opens, finish the laboratory's confirmation and choose the action again
+when you return to **Original reports**.
+
+The actions and their links are staff-only. The application never sends the number, PDF or
+either link to a client. Emergency access gives neither read. The upload name is discarded, and
+a download has a generated name such as `attachment-123.pdf`. The application checks the saved
+size and checksum before sending the PDF. Each successful read is recorded in the staff capacity
+against the patient on the original receipt, even after a patient move.
+
+### Replace, review or withdraw an original
+
+| Situation | What to do |
+| --- | --- |
+| A corrected PDF or receipt detail arrives | Use **Receive original report** with the corrected information and a **Replacement reason**. This appends a new receipt and keeps the earlier one. The same PDF can correct the report number or set of performing locations. Re-entering the same current active PDF with the same number and set of locations is refused, including when only their order changes. |
+| The case moved and history shows **Review needed after patient move** | Use **Review original after patient move** on the latest unwithdrawn original. Open the case to check the patient now on it and download the PDF for comparison. Select the confirmation and give a **Reason** only after comparing them. The review records only your comparison and reason for that patient move. The receipt and its protected reads retain the original patient association. |
+| A receipt should be withdrawn | On an open request, select **Withdraw original** on the affected unwithdrawn receipt, including an earlier one, and enter a **Reason**. The history keeps the receipt, unchanged PDF and withdrawal decision. When the latest is withdrawn, there is no current original and earlier receipts do not take its place. |
+| The original PDF needs to be restored after withdrawal | If the most recent receipt of those bytes on this send-out was withdrawn, a supervisor or administrator with **Can view patient information** can receive the file again with a replacement reason. This appends a new entry. The withdrawal stays in history. |
+
+Authorized staff can still open superseded originals under the same protected-read rules.
+A cancelled case keeps its receipt and access history available to eligible staff and closes
+intake, review and withdrawal. Each receipt, review and withdrawal records who acted, when and
+which patient was on the case at that action. See [Access review](#review-access-and-sign-findings)
+for those changes and the separate protected reads.
+
+See [Upgrade for original send-out reports](operations.md#upgrade-for-original-send-out-reports)
+or [open the synthetic original in the demonstration](#try-an-original-send-out-report-in-the-demonstration).
+
+## Sign a local send-out summary
+
+On a signed-out case they can access, an active Pathologist with **Can sign out cases** and
+**Can view patient information** can sign one local addendum for each send-out. Receipt and
+material returns have their own histories. A return can still be outstanding when the summary
+is signed.
+
+1. On the case, open **Send-outs**, the numbered send-out and **Original reports**. Under
+   **Send-out summary**, **Awaiting signed report** means the assigned pathologist must
+   [issue the first report](#sign-out-a-case-and-issue-the-report) first. With a current eligible
+   original and **Awaiting send-out summary**, select **Add addendum** here. The action opens
+   the exact report version recorded at receipt, or the first signed report for an original
+   received before sign-out. If that version was replaced, it uses the current replacement
+   of that version.
+2. Check **Supplements**, the numbered **Original report**, **Test as written** and the
+   **Performing locations**. Select **Download original PDF** to read the original in another
+   tab. If asked, complete **Confirm it is you**, then choose the download again. Enter up to
+   10,000 characters in **Send-out summary** in your laboratory's own words. Preserve the
+   performing laboratory's results and interpretation as issued, and leave out the outside
+   report number, patient names and identifiers.
+3. Select **Review addendum**. Check the numbered original, test, full names and addresses in
+   their recorded order, local wording and proposed version. Check the copy recipients and any
+   [printed call log](#choose-whether-the-call-log-prints). Enter **Your password** and, when
+   asked, an **Authenticator or recovery code**, then select **Sign addendum**.
+4. On the signed version and its **Download PDF**, find **Test**, each **Performing laboratory**
+   with its address, **Local send-out summary** and the addendum signature. **Original reports**
+   marks the summary **Issued** and links its signed version. **First summarized in** on a
+   receipt identifies the first signed version that used that receipt.
+
+If the original, target, test or other reviewed details change, return to **Original reports**
+and review the current action before signing again. A first summary requires the latest original
+to be present, verified and available for use. Earlier receipts stay in history. If the patient
+changed before sign-out, authorized intake staff may need to
+[review the original after the move](#receive-original-send-out-reports).
+
+The outside PDF stays unchanged in protected staff history. Its number and PDF each open
+through a separate protected read. Clients with current report access see the laboratory's
+signed version, with the local summary, test, performing locations and signature. The original
+and its private receipt or withdrawal details stay in the staff workspace. Follow the
+laboratory's process for telling the authorized orderer the name and address of each performing
+location. Issuing a report, making its PDF available and sending a case-number notice leave
+separate records from that conversation.
+
+### Correct a signed send-out summary
+
+A replacement original, a withdrawal or a change to the printed test wording puts the signed
+summary in **Review required**. Transport-only corrections leave the existing summary current.
+If the signed local wording itself needs a correction, open its current unreplaced version.
+Use the same two grants as for the addendum.
+
+1. From **Original reports**, select **Amend report** beside the current version when review is
+   required, or use **Amend send-out summary** from the signed version's notice. To correct local
+   wording when there is no notice, open that summary's current version and select **Amend
+   report**. Check **Replaces** before choosing a **Category**, entering a client-readable
+   **Reason** without patient details and selecting **Open amendment**.
+2. Check the original offered for correction, the test and all performing names and addresses.
+   Read the authorized original PDF when available. If the page says **Original withdrawn**,
+   enter a local explanation for report recipients. The private withdrawal reason stays in
+   receipt history. Only a supervisor or administrator with **Can view patient information**
+   can open the withdrawn number or PDF there. Enter the complete replacement **Send-out
+   summary**, select **I reviewed this original and want to use it for the correction.** and select
+   **Save changes**.
+3. Select **Review amendment** and check **Review send-out correction**, the version you are
+   replacing, the reason, copy recipients and any printed call log. Follow the usual
+   [amendment signing steps](#open-save-and-sign-the-amendment). A change to the original or
+   withdrawal makes a saved selection stale. Check and explicitly select the current original
+   or withdrawal, save and review again. If another version replaced your target, follow
+   **Replaced by**. A lost patient-information grant prevents further work on a draft that
+   includes a send-out selection or needs send-out review.
+
+The signed replacement and its PDF show **Corrected send-out summary** with the replacement
+wording, test, locations and **Corrected in**, **Corrected by** and **Corrected at**. A signed
+withdrawal explanation also shows **Outside report** as **Withdrawn**. The first local wording
+and its signature appear under **Historical addendum**. Later replacements of this same summary
+carry the signed correction and its attribution. Other addenda remain separate. Earlier signed
+versions and PDFs stay as issued. Follow the usual [copy and delivery steps](#record-a-print-or-fax-delivery)
+and [record any amendment contact](#record-who-was-told-about-an-amendment) on the issued version.
+
+See [Try a signed send-out summary in the demonstration](#try-a-signed-send-out-summary-in-the-demonstration)
+and [Upgrade for signed send-out summaries](operations.md#upgrade-for-signed-send-out-summaries).
+
+## Record stain runs and controls
+
+Histotechnologists, laboratory supervisors and administrators use **Stain runs** for special
+stains, immunohistochemistry, in situ hybridization and other slides whose stain revision requires
+a control. Start with eligible slides from open cases in your work scope. Each run uses one
+frozen stain revision, even if the current catalog entry has changed. The laboratory sets the
+catalog's control requirement and decides how to run and assess its controls.
+
+1. Select **New stain run**. Enter the laboratory's **Stainer** name, choose the **Expected
+   slides**, then select **Review run**. Verify each full slide identifier and the stain
+   revision. Where asked, say whether the run is fluorescent, then select **Start run**.
+2. Select the expected slide and scan or type its full label in **Identifier**. The first
+   match counts the slide. A repeat is recorded as **Already counted**. Mismatches and
+   unreadable labels leave the count unchanged. To verify a handling location, choose
+   **Verify at location** before the scan. The location choice clears between attempts.
+3. Select **End stain run** when at least one slide is counted and all counted slides are
+   still eligible. Review the counted and unscanned slides. Enter the control slide reference
+   and the result for each applicable reaction. For immunohistochemistry and fluorescent runs
+   that require a control, record both positive and negative reactions. The choices are
+   **Acceptable**, **Unacceptable** and **Missing**. Leave the reference blank only if every
+   applicable reaction is **Missing**. When the revision requires no control, the form shows
+   **Not required**.
+   Keep patient details out of the stainer name, control reference and any reason.
+4. Select **Review end of run** and confirm the exact roster and result with **End stain run**.
+   The application records staining for any newly stained counted slides. Only counted slides
+   receive the result. Unscanned slides stay on the roster as **Unscanned**.
+
+If the roster changes or a slide becomes unavailable, review the current facts before
+confirming again. A run with no count or a counted slide that became ineligible can be closed
+with **Abandon stain run** and a reason. The roster and scan history are retained, and the
+earlier result applies again to slides that remain eligible.
+
+A counted slide waits for its open run to end. An unacceptable or missing required control
+keeps the slide out of checking until it is counted in a completed run with an acceptable
+result. Open **Control not acceptable** and select **Start new run** to propose the exact
+slide for review. Planning the run leaves the slide in the repeat queue. Its first matching
+scan on the new run removes it from the repeat queue while checking still waits for the result.
+Both runs stay in history. In the synthetic demo, **Control not acceptable** lists slide
+`A1-2` from requisition `DEMO-REQ-015` with an unacceptable control.
+
+Staff can open **Staining and checking** or **Slides** on a case they can read to see the control
+result and earlier recorded runs on each slide. The run number links to the full roster when
+your role can open stain runs and you can read every case on that roster. The **Pathologist**
+review and diagnosis pages show the slide's control result for reference.
+
 ## Record stained slides and mark the case ready
 
 **Staining and checking** lists the cases with slides to stain, to check or to cut again, and
@@ -419,31 +1205,143 @@ default, and what the case waits for (staining, checking, cutting again, or sent
 checking** page: the slides to stain, the slides to check, and every slide of the case with its
 step and who took each step when.
 
-A histotechnologist or a supervisor ticks the slides that came off the stainer and selects
-**Record stained**, then ticks the slides checked against their block and selects **Record
-checked**. A slide can also be checked by its identifier: type or scan its label
-(`S26-000123-A1-2`, or `A1-2` within the case) into **Slide identifier** and press Enter; the page
-comes back ready for the next slide. Each step is recorded once, with who and when, and never
-undone. Several slides are recorded together or not at all: a slide that was recorded meanwhile,
-was rejected or belongs to another case refuses the whole set with a message, and the ticks are
-kept. An unstained slide is kept in histology: it is neither stained nor checked and does not hold
-the case.
+A histotechnologist, laboratory supervisor or administrator can tick slides that came off the
+stainer and select **Record stained**. Ending a [stain run](#record-stain-runs-and-controls)
+also records staining for counted slides. Tick eligible slides checked against their block and
+select **Record checked**. That batch action records the histology checks and leaves custody
+as recorded.
+
+Blocked stained slides stay visible under slides to check with the reason. An older unchecked
+slide whose frozen stain revision requires a control may have a recorded staining step from
+before stain runs were available. To check it, count it on a new run and record an acceptable
+control. Existing slide checks and signed reports are kept as recorded.
+
+For a single-slide check, type or scan its label (`S26-000123-A1-2`, or `A1-2` within the case)
+into **Slide identifier** and select **Check slide** or press Enter. The page returns ready for
+the next slide. A successful check records you as the last staff handler and keeps the item's
+location. This field takes keyboard or scanner input. The camera on the
+[station verification page](#scan-labels-at-the-bench) verifies identity, with an optional
+custody location.
+
+Each staining step is recorded once with who and when. A batch saves all the slides together.
+If a slide was recorded meanwhile, was rejected or belongs to another case, the batch is refused,
+the page explains the problem and the ticks are kept. An unstained slide is kept in histology: it is
+neither stained nor checked and does not hold the case.
 
 **Reject** records what is wrong with a slide (a folded or torn section, the wrong label, a broken
 slide) and whether it is to be cut again. A slide to cut again holds the case, and its block
 returns to **Microtomy** marked **Slide to cut again**. **Cut again** records one new slide from the
 same block (or part) in its place, numbered next (`A1-3` in place of `A1-1`), as a recut with the
 rejected slide's stain offered. Choose not to cut it again when the block is exhausted, and say so
-in the reason.
+in the reason. If the control result changes while you have the rejection form open, review
+the current result before confirming the rejection again.
 
-The case becomes **Ready for review** when every part is grossed, every block has a slide, every
-slide but an unstained one is checked or rejected, and every slide rejected to be cut again has
-been cut again. Nobody sets the status: it leaves the histology queues by itself. A pathologist, a
+On the Grossing and Slides workflow, the case becomes **Ready for review** when every part is
+grossed, every block has a slide, every slide but an unstained one is checked or rejected, and
+every slide rejected to be cut again has
+been cut again, with no outstanding [further-work orders](#order-and-complete-further-work).
+Nobody sets the status: it leaves the histology queues by itself. A pathologist, a
 pathologists' assistant or a supervisor can **Send back to histology** a case that is ready, with a
 reason; it stays in histology, whatever its slides, until a histotechnologist or a supervisor
 selects **Mark ready again**, which is refused while its slides are incomplete.
 
 Write no patient name or identifier in a reason: it is kept as written in the history.
+
+## Record and review non-gynecologic cytology
+
+New cases accessioned with any **Non-gynecologic cytology** case type enter the Cytology
+workflow. Earlier cases of the same kind follow their original Grossing and Slides workflow.
+Those cases show a notice and keep their prior material, history and any signed reports.
+
+In **Cases**, open the case and select **Cytology**. Cytotechnologists and administrators can
+record work. Pathologists, pathologists' assistants and laboratory supervisors can review it.
+The case opens before any preparation is recorded. Cancelled cases offer **Cytology history**
+to the same readers. Closed cases retain their entries for review.
+
+| On Cytology | What to record or review |
+| --- | --- |
+| **Parts** | Open the part letter. **Source** comes from accession. An authorized accessioning editor can correct it with a reason. Select **Record part details** or **Correct part details** to record **Volume (mL)** and **Adequacy**. Volume is optional. Enter a nonnegative decimal, with up to 12 digits before the decimal point and six after it. The application keeps the entered precision, including trailing zeroes. Blank means unknown. Enter the laboratory's adequacy wording before screening. A first entry needs a value. Changes preserve the earlier entry and require a reason. |
+| **Record direct preparation** | Choose **Smear**, **Cytospin** or **Liquid-based preparation** under **Preparation type** and choose a current **Stain revision**. A direct slide is one preparation and gets the next part slide number, such as `A-1`. Existing bench slide actions keep their usual permissions. |
+| **Record cell block** | Fill in **What the block holds**. The block gets the next block number, such as `A1`. Bench staff record and check its slides separately as `A1-1`, `A1-2` and so on. A block recorded in Grossing also counts as a preparation. |
+| **Preparations** | Open the direct slide or cell block code to see its current checked slides, screening status and history. Follow **Slides** or **Staining and checking** when more bench work is needed. Use **Send-outs** to see material still away. |
+
+These cases stay out of the routine grossing and fixative queues. When grossing is needed,
+open **Grossing** from the case. The [usual grossing roles](#gross-description-and-blocks-submitted)
+apply. An existing gross-only submission must be corrected before adding a cell block. Rejected parts take no new work. A requisition hold stops affected grossing and block
+work and prevents sign-out. Screening can continue on otherwise eligible preparations.
+
+### Find cases that need screening
+
+On the **Cytotechnologist** dashboard, select **Non-gynecologic cases to screen** under **Work**.
+The count opens **Screening**, also available in the menu to cytotechnologists and administrators.
+The oldest wait starts at receipt. Open **Queue definitions** to see what the figure counts and
+follow the ahead count to open the queue filtered to **Ahead of the default priority**.
+
+An open case appears once when it has at least one active direct preparation or cell block
+without current screening. Both preparations ready to screen and blocked ones count. Open the
+case number to see the preparations and blockers in **Cytology**. Cases with no active
+preparation, cases accessioned before the Cytology cutover and signed-out or cancelled cases
+stay off the queue. The queue recalculates when you open or reload it. A case leaves the queue when every
+active preparation has current screening. New material, a void or a change to the reviewed
+material or part details can bring it back.
+
+The initial order is laboratory priority, then oldest receipt first within a priority.
+Use **Search** for all or part of the case number, or filter by **Priority** and **Priority order**.
+On a phone, open **Filter and sort** to reach those controls. This list shows the case number,
+priority and receipt time in the laboratory's time zone. Demonstration records are marked.
+
+### Record screening against checked material
+
+A direct slide must be checked. A cell block needs at least one checked, reportable slide and
+no outstanding slide work, including requested replacements. Usual stain control checks apply.
+Rejected slides, withdrawn blocks and slides set aside unstained are excluded from current screening
+coverage. Use the usual reasoned withdrawal for an unused block or rejection and replacement for
+a slide. Earlier materials keep their numbers and history. A slide of a different kind needs a new
+preparation record.
+
+Select **Record screening** on an eligible preparation. Check its part source, current part details
+and checked slides. Fill in **Screening notes** if needed. Select **I reviewed the checked slides
+listed above**, then **Record screening**. The entry records your name, time,
+part facts and slides as reviewed. **Correct screening notes** and **Void screening** are
+available to the author of the current entry when eligible and require a reason. Before voiding,
+check the entry number and notes under **Screening to void**. A void makes the preparation pending.
+Another screener records their own work under their own name. Every new entry after an earlier
+screening requires a reason, and earlier entries stay under **Screening history**.
+
+A change to the source, part details, patient link or preparation roster can make screening out
+of date. Review the current facts and record fresh screening when offered. Material away can
+block an entry until it returns. When a form reports changed work, reopen the action and review
+the current record before entering your changes again. Private screening notes and reasons stay
+in staff history. Keep patient names and identifiers out of narrative fields. Cytology reads
+leave access records. Access review keeps the patient context of each recorded action,
+including entries made before a patient move or merge.
+
+### Review and issue the cytology report
+
+The case enters **In histology** when its first active preparation is recorded. To reach
+**Ready for review**, each remaining part needs an active preparation, physical work and replacements
+must be complete and every active preparation needs current screening. After **Send back to
+histology**, authorized bench staff select **Mark ready again** when physical work is complete.
+Any outstanding screening still needs to be recorded before the case becomes ready for review.
+
+The assigned staff member must hold the Pathologist role directly and have **Can sign out
+cases** to add, change or remove a diagnosis or sign out. In **Pathologist**, check **Cytology
+screening** while reviewing or drafting the diagnosis. When facts or assignment change while a
+draft form is open, reopen it and review current work. Screening access gives no diagnosis
+draft access. The laboratory chooses who carries out and reviews screening.
+
+On **Sign out**, compare **Cytology screening** with the **Cytology preparations** in the report
+preview and check the recipients before confirming. Signing records your review of the listed
+preparations. The signed report and PDF show the part source and adequacy, preparation codes and
+kinds, checked reportable slide codes for cell blocks, and the signer, time and version under
+**Original review**. Gross descriptions appear as recorded where present. Structured volume,
+private screening notes, screening reasons, screening history and cell block notes stay with
+staff. Ordinary report access and [case-number-only notices](#report-ready-notices) apply.
+
+To correct printed adequacy, [amend the signed report](#amend-a-signed-report). Under **Cytology
+adequacy**, enter the complete corrected wording for the affected part. The new issue shows the
+correction with its own attribution and retains **Original review**. Earlier signed versions and
+their PDFs remain available within the reader's grant.
 
 ## Assign a case to a pathologist
 
@@ -491,7 +1389,7 @@ console.
    opens: not the patient's page, not another case, and no change.
 3. Select **End emergency access** when done. Otherwise it ends at the time limit, and it stops at
    once if the permission is taken away, the account is deactivated, or the case is moved to
-   another patient or cancelled.
+   another patient, cancelled or linked as a closed case by a patient merge.
 4. An administrator other than the person opens **Emergency access** (under Setup), filters
    **Awaiting review** and **Used by** Someone else (the Administrator's dashboard opens it so,
    leaving out the administrator's own uses), reads who used it, why, and what each reveal was,
@@ -500,6 +1398,42 @@ console.
 
 The notice names the case number only. Holders of Can view patient information need no emergency
 access and cannot start it.
+
+## Review access and sign findings
+
+Staff with **Can review access records** can open **Access review** to see recorded reads,
+emergency uses and changes across the laboratory, including recorded activity in the client
+portal. No staff role grants this permission automatically.
+
+1. Choose an activity and narrow it by person, patient number, kind of read, record type or
+   date. To find one record, enter its exact key with the record type. Expand **References** to match entries from the same request.
+   Open a username or patient number to see its report.
+2. After a merge, follow **Linked patient reports** to open each number's own history. A case
+   move or identifier transfer appears under both numbers. A duplicate identifier retired during
+   a merge is also visible under both numbers. Earlier reads keep their original
+   links when known. An older read with an unknown patient can still appear by person or
+   record. To see the patient's current name on their report, select **Reveal**. This also
+   requires **Can view patient information**, and the laboratory's reveal confirmation applies.
+   Each reveal leaves an access record. Amendment draft and report activity follows the
+   patient linked to the signed case, including after a merge. Draft opening, saves and signing
+   can be traced by the report version involved.
+3. For emergency access, expand the use number to check its end, read count and administrator
+   review status. An administrator other than the user records the outcome separately under
+   [Emergency access](#emergency-access-to-a-cases-patient-information) in **Setup**.
+4. Check every entry on the page, including hidden columns and references. Select **Review and
+   sign** and enter your findings. Leave out patient names, identifiers and clinical details.
+   Enter your password again and an authenticator or recovery code if asked, then select
+   **Sign findings**. The saved review opens.
+
+Paging excludes the visits you make while using that list. An older entry can still appear if
+the activity was recorded in a transaction that finished after the list opened. Select
+**Latest activity** to start again with new entries, including your visits.
+
+Signing checks the exact entries shown on that page, including emergency use status and read
+counts. If an entry changed or the selection expired after eight hours, review the latest
+entries and sign again. A saved review keeps the entries, filters, findings, signer, roles and
+time exactly as signed. **Signed findings** opens saved reviews. The revealed name stays off
+the signed review.
 
 ## Draft the diagnosis by part
 
@@ -521,37 +1455,460 @@ assigned to them, and the case is then reassigned to the pathologist who signs. 
 pathologists' assistants and supervisors read drafts; other staff see that a diagnosis is being
 drafted, and their pages read nothing of its wording.
 
-A refused save keeps what you typed. If the draft was saved from another page after you opened
-it, nothing is saved: the page shows the draft as saved now, under **Saved meanwhile**, and saving
-again saves over it. If it was removed meanwhile, it stays removed, and what you typed can be saved
-as a new diagnosis of the parts that are free. If the case was reassigned, passed review or was
-cancelled meanwhile, nothing can be saved, and the page shows what you typed so you can copy it.
+If the draft was saved from another page after you opened it, the editor keeps what you typed
+and shows the saved draft under **Saved meanwhile**. Saving again replaces that draft. If it
+was removed meanwhile, you can save what you typed as a new diagnosis of the parts that are free.
+If the case was reassigned, signed out or cancelled, you can copy your input while the patient
+context is current and you still have access to drafts. If a move or merge changes that context,
+the editor clears the input from the earlier reading and asks you to reopen the case or editor.
 
 Write no patient name or identifier in a diagnosis, description or comment: they are kept as
 written in the history.
+
+## Record marker results
+
+Use [the laboratory's IHC and ISH stains and result choices](#set-up-marker-reference-data).
+The bench prepares and [checks each output](#record-stained-slides-and-mark-the-case-ready),
+including any required stain control. Marker entry is optional. The laboratory supplies the
+result wording, units and interpretation.
+
+### Before first sign-out
+
+1. As the assigned pathologist, open **Pathologist** on an open case. Find the checked output
+   under **Marker results** and select **Record marker result**. Check the part, full output
+   identifier, marker and its revision.
+   Each checked slide has its own result, including a slide made for an individual or panel order.
+2. Choose a **Result from list**, enter **Result text**, or do both. New selections use the
+   laboratory's active choices. A saved choice can stay with its result even if the choice was
+   changed or retired. Use up to 4,000 characters for the result text. Leave patient names and
+   identifiers out of all marker fields and reasons.
+3. If measured, enter **Intensity** or **Proportion** as plain decimals, with up to 12 digits
+   before the decimal point and up to 6 after it. The report keeps the sign, zeros and decimal
+   places you enter, such as the synthetic values `+0.00` and `1.250`. Optional units need
+   their corresponding value and fit on one line. Select **Save marker result** to return to
+   **Pathologist**.
+4. Select **Preview the report** to check the current results. At first sign-out, review the
+   part, output, values and recorder in **Marker results** before signing.
+
+**Correct marker result** saves a new revision with a reason. To remove the current result from
+report review, select **Withdraw marker result**, check the output, enter a reason and select
+**Withdraw result**. Enter a reason if you record another result after withdrawal.
+Reasons can have up to 1,000 characters. Each line break in a result or reason counts as one
+character. **Marker history** keeps each revision, its recorder and time, and any reason.
+Leaving the editor page clears unsaved entries. Reopen the marker editor to return to the
+saved result or start a new entry.
+
+A cancelled case, rejected part, rejected slide or invalidated order output can leave a result
+in history without including it in a report. A replacement needs its own checked output and
+result. If the form becomes stale because the case, patient, assignment, output or result changed,
+the editor clears the submitted values. Reopen the available action and review the current
+record before entering them again. The application records reads under the case's staff access
+rules. Pathologists, pathologists' assistants and supervisors with case access may read draft
+results. Entry and signing have their own permissions.
+
+### For further work after sign-out
+
+1. As a pathologist with **Can sign out cases** and access to the signed case, open an eligible
+   IHC or ISH order in **Awaiting addendum** and select **Add addendum**. Check the completion's
+   output and current report target.
+2. Under **Addendum marker results**, select **Record marker result** or **Correct marker result**.
+   The editor opens in a new tab. Save or withdraw the result there, then return to the addendum
+   and select **Review addendum** to read the current result with the required
+   **Further-work results** and **Addendum text**.
+3. [Sign the linked addendum](#sign-an-addendum) when the intended completion, text and result
+   are ready. The result for that completion prints with the addition. The ordinary case
+   slide records and earlier signed reports stay as issued.
+
+If a completion is withdrawn, an eligible signer can find the earlier results under
+**Excluded marker results** on the order. A reported or invalidated completion offers no marker
+editor. If the output, report target or result changes before you save or sign,
+open the current eligible record and review again.
+
+### Correct a printed marker result
+
+Use [Amend report](#amend-a-signed-report) on the exact unreplaced version. In **Marker results**,
+match the output identifier in parentheses. Enter replacements or use the matching **Clear**
+boxes. Keep a list result, result text or both. Clear a unit when removing its value.
+Use **Save changes** to keep your edits in the draft. Leaving the page clears unsaved entries.
+
+When the form has more than ten marker outputs, it shows one numbered group at a time, with
+up to ten outputs per group. Select **Save changes** before switching groups, then choose an
+**Output group** and select **Show outputs**. **Review amendment** lists saved proposals from
+every group under **Changed fields**. Check them before signing.
+
+If a new **Source report** conflicts with saved changes in another group, check the new
+source and select the confirmation naming it. You can open the affected group and revise its
+edits. To save this group first, select **Leave the listed changes in the previous draft
+revision**, then select **Save changes**. Saving carries the other saved edits forward
+and leaves the listed edits in the previous revision. Reenter any you still want and review
+the full draft again before signing.
+
+Shared markers come from the **Source report**. A replacement can also correct an addendum
+marker belonging to the issue under **Replaces**. A correction to a shared marker prints
+the new value in **Marker results**. An addendum correction prints separately under
+**Corrected addendum marker results** with the correcting signer, time and report number.
+The issued addition keeps its original result and signature even when the amendment is
+replaced again. To correct a marker from a separate addendum, amend that addendum's current
+version. Every earlier PDF remains available to authorized readers.
+
+The same signed-report access rules apply to marker results. Staff need **Can view patient
+information** and any required confirmation to open the signed content or download its PDF.
+Portal users can download signed versions within their current organization and site grants.
+Report notices identify the case by number.
+
+## Order and complete further work
+
+Use **Order further work** on the case's **Pathologist** page or from **Diagnosis** on a
+surgical case at **Ready for review** or **Further work**. The current assigned pathologist
+can order before sign-out. After sign-out, a pathologist with **Can sign out cases** can order
+on a case they can access, including one a colleague signed. Open an unreplaced report version
+and select **Order further work**, or open the order form from **Pathologist** and choose an
+unreplaced **Report version**. Review the version even when the form fills it from the link.
+
+Choose the active block or slide in **Source**, using its full identifier. Each request is
+for one new output. A source slide cut from a block stays named on the order and the new
+output comes from that block. A direct slide, such as a smear, can be the source for a
+catalog stain, which before sign-out makes a new direct slide of the same kind on that part.
+
+| Kind of work | Source and stain choice |
+| --- | --- |
+| **Level**, **Deeper section**, **Recut** | A block or a slide from a block. Choose an active routine **Stain revision**. |
+| **Unstained slide** | A block or a slide from a block. Choose **No stain**. |
+| **Special stain**, **Immunohistochemistry**, **In situ hybridization** | An active block or slide. Choose an active revision of the corresponding kind from the laboratory's catalog. |
+
+Give a **Reason** and select **Order further work**. Leave patient names, identifiers and
+clinical details out of the reason. **Further work** on the Pathologist page shows the
+orders and their status. Each order keeps the selected source, orderer, time and applicable
+catalog revision. That revision stays with its outputs and repeats even if the catalog entry
+changes or is retired. **Next output** identifies the proposed new item separately from its
+source. If the case or choices have changed, reload the form and review them again.
+
+### Order a marker panel
+
+On a surgical case before sign-out, the assigned pathologist can order at **Ready for review**
+or **Further work**. After sign-out, a pathologist with **Can sign out cases** can order on a
+case they can access.
+
+1. Open **Order further work**. Under **Marker panels**, select an available panel.
+2. Review the panel revision and every stain revision under **Markers in order**. In **Source**,
+   select one active block or slide and review the part and procedure shown with it. After sign-out,
+   choose one unreplaced **Report version** for all members.
+3. Enter one **Reason** for the panel, leaving out patient names, identifiers and clinical details.
+   Select **Order marker panel**. The application saves all the member orders together and opens
+   the first order. **Other orders in panel** links to the other members.
+
+The orders retain the panel revision, member sequence and exact stain revisions, selected source,
+part and procedure as reviewed, and the shared reason. **Panel order** shows the first order number
+and the member's position. On a signed case, every member keeps the same original **Requested
+for** version.
+
+If the case, roster or reviewed choices change, select **Reload panel form** when offered. Review
+the current choices and enter the request again.
+Sending a case back to histology and returning it to review also requires a fresh review, even
+when the material is the same. If the panel is no longer available, return to **Order further work**
+to see current panels and individual requests. Submitting the same reviewed request again opens
+the first saved order if you still have access and authority and the source remains eligible,
+even if the panel has since been retired.
+
+Use the ordinary bench and follow-up steps below for each member. Each has its own output, status,
+history and any required control evidence. Each open member blocks first sign-out. Cancelling a
+member with a reason leaves the other orders in place. To replace it, place an individual request
+using **Replaces order**. The original panel roster stays in the history. Before sign-out, rejecting
+a member's completed output reopens that order and **Cut again** keeps the same stain revision
+for its replacement slide. Rejecting the part removes its affected orders from active lists and
+keeps their history. After sign-out,
+each completed member can be reported in its own addendum through **Add addendum**. Signing it
+reports that member only. If the target has been replaced, review its unreplaced successor when
+adding the results. The signed casework and previously issued reports stay as recorded.
+
+### Before sign-out
+
+A histotechnologist, laboratory supervisor or administrator can open the order and select
+**Record output**. This records a new slide in the case's ordinary slide history, using the
+next available number. An unstained output completes the order at recording. For a stained
+output, follow **Staining and checking** on the order. Use the usual
+[staining and checking steps](#record-stained-slides-and-mark-the-case-ready), including the
+[stain run and control requirements](#record-stain-runs-and-controls) for the pinned revision.
+Checking the eligible output completes the order.
+
+Rejecting a completed output before sign-out reopens its order. If it needs a replacement,
+use **Cut again** for that slide. The order follows the replacement and keeps its stain
+revision. When the source was rejected or an output was rejected without a replacement
+request, the assigned pathologist cancels the order with a reason and can place a linked
+replacement by selecting **Replaces order**. A reasoned cancellation preserves the order
+and any existing output. That slide still counts under the ordinary readiness rules.
+
+An outstanding order puts the case at **Further work** and blocks first sign-out.
+Reassignment moves responsibility to the current pathologist and preserves the original
+orderer. Completion or cancellation of the last open order lets the case return to its
+ordinary stage. Unchecked slides and an unresolved return to histology can still hold readiness.
+A requisition hold continues to block affected grossing and new blocks, and blocks sign-out.
+A rejected part takes no further work. Part rejection and case cancellation drop affected
+orders from active lists and preserve the recorded history.
+
+### After sign-out
+
+The case stays **Signed out**. **Record output** gives the work a number within its order,
+such as `S26-000123-FWORK-1-1`. These separate records let staff add results while preserving
+the signed case's assignment, diagnosis, slides and issued PDFs. Ordinary stations and stain
+runs stay closed to signed-case work. Record each step on the order.
+
+1. Record the new output. An unstained output goes straight to **Awaiting addendum**.
+2. For stained work, use **Record staining**. For an available run, open **Start stain run**,
+   identify the stainer and answer the fluorescence question when offered. Use **Check
+   output identifier** with the full output identifier. Only the first exact match counts.
+   **End stain run** records the applicable control reference and reaction fields.
+3. The latest counted, ended run supplies the control evidence. A missing or unacceptable
+   required control blocks completion until a fresh run records an acceptable result. An
+   open run also blocks completion. **Abandon stain run** requires a reason and leaves any
+   earlier ended evidence in effect. Once eligible, select **Complete order** to send the
+   order to **Awaiting addendum**.
+4. A pathologist with **Can sign out cases** can **Cancel order** with a reason before
+   completion. End or abandon an open run first. A qualified pathologist can **Withdraw
+   completion** with a reason before the results are issued. This returns the order to
+   **Waiting for output** and requires a fresh output. The earlier steps stay in **History**.
+
+From **Awaiting addendum**, select **Add addendum** on the order. Report one completed order
+per linked addendum. If the requested version has been replaced, explicitly review its
+unreplaced successor. The order still shows the original version under **Requested for**.
+Enter **Addendum text** and the required **Further-work results**, leaving out patient names
+and identifiers. You can also [record a marker result](#for-further-work-after-sign-out)
+for a completed IHC or ISH order. The review adds the order and output identifiers to the results. Check the
+target and wording, then [review and sign the addendum](#sign-an-addendum). The order is
+**Reported** and links to the signed version under **Issued in**. The signed version links
+back to the order. An [amendment](#amend-a-signed-report) of a linked addendum preserves its
+issued addition and attribution. Further information can go in a separate addendum to an
+eligible version. If a completion or version changes during review, open the current record
+and check the proposal again before signing.
+
+### Find further work
+
+| View | Rows and links |
+| --- | --- |
+| Pathologist dashboard, **My cases waiting for further work** | Opens **Worklist > Further work**. Before sign-out, each case assigned to you with an open order appears once. After sign-out, each case with an open order you placed appears while you hold **Can sign out cases**. The earliest qualifying order sets the age. The case number opens **Pathologist** and the order number opens the order. |
+| Histotechnologist dashboard, **Further work to cut and stain** | Select a request group name to open **Staining and checking > Further work to cut and stain** filtered to that **Request group**. One row per open order before or after sign-out. The oldest order in each group sets its age. **Levels and recuts** includes deeper sections and unstained slides. The other groups are **Special stains**, **Immunohistochemistry** and **In situ hybridization**. |
+| **Worklist > Awaiting addendum** | A shared list for pathologists with **Can sign out cases**. The order number opens the completed order for signing. Issued and withdrawn completions leave this list. |
+
+The two dashboard figures count only cases the reader can open. Select the count ahead of
+default to open the same list with **Priority order** set to **Ahead of the default priority**.
+The lists sort by current case priority, then oldest order by default. Search by case number,
+filter by exact **Priority** or use **Ordered before** to show orders placed strictly before
+a date in the laboratory's time zone. The lists show case and order numbers, request, sign-out
+mode, order time and priority, with a demonstration mark where applicable. Patient information,
+reasons and report text stay off the lists. Opening an order records the case history read.
+
+## Record significant findings and communications
+
+On the case's main page, select **More** > **Call log**. On the **Pathologist** page,
+select **Call log** in the header or open **More** to find it. A signing review also links
+to the log. Use the case number in the breadcrumb to return to the related case, whose
+**History** shows case, part and file events. Call log changes and reasons appear in the
+call log's own **History**. Pathologists,
+accessioning and client services staff, laboratory supervisors and administrators can
+read the log and record communications on cases they can access. On an open case,
+the assigned pathologist can flag or retract a finding. After sign-out, any pathologist with
+case access can do this. A cancelled case keeps its log available to read.
+
+1. Select **Flag significant finding** and give a short description that distinguishes the
+   finding. Flag each finding separately. Follow your laboratory's policy for deciding
+   what to flag. A flag sends nothing and places no hold on sign-out.
+2. After a completed exchange, select **Record communication**. Under **About**, choose the
+   exact finding discussed or **Ordinary communication** for an unlinked exchange. In
+   **Told by**, select the active staff member who spoke. The log records you separately as
+   the recorder. Choose either **Clinician told** or **Client contact told**. The recipient
+   must be active and serve the ordering site or whole ordering organization. Verify the
+   recipient under your laboratory's policy. If there is no eligible recipient, check the
+   case's ordering site and ask the staff who maintain the directory to check its entries.
+3. Choose **Phone** or **In person** under **Method**. Enter the actual **Communication time**
+   with seconds in laboratory time. It must be from receipt through now and at or after
+   flagging for a linked exchange. If the exchange happened at the exact flag time,
+   leave the time blank and select **Use the finding’s exact flag time**. If the clock showed
+   the entered time twice, choose **Which occurrence?**.
+4. Enter **What was communicated** and choose **Yes** or **No** under **Read back**. Leave
+   patient names and identifiers, clinician names and contact details out of the free text.
+   Select **Record communication**. A current linked entry marks that finding
+   **Communication recorded**, regardless of read-back. Record each recipient's exchange
+   separately. An ordinary communication leaves outstanding flags in the list.
+
+Use this log for completed exchanges. Use [Amendment contacts](#record-who-was-told-about-an-amendment)
+to record who at the ordering client was told about a particular amendment, and
+[Delivery](#record-a-print-or-fax-delivery) to record a Print or Fax copy sent for a version.
+The call log sends no message or report and adds no delivery or amendment contact record.
+
+### Correct, void or retract a call log entry
+
+Open **History** for the original entry, its recorder and any later entries that replace it.
+Each **Correct communication**, **Void communication** or **Retract finding** requires a reason
+and adds an entry. If a case, directory choice or history changed while the form was open,
+cancel and reopen the action from the current call log.
+
+- **Correct communication** keeps its original recording time and finding link. The corrected
+  time is bounded by receipt, the flag if linked, and the first recording. If a speaker or
+  recipient name was misspelled, correct it in the directory first. Then open the correction
+  for the same conversation and give a reason. A new entry can pick up the corrected spelling
+  for the same person. The earlier entry retains its recorded name.
+- **Void communication** removes the entry from use. If it was the last current communication
+  for an active flag, the flag becomes outstanding again. To change which finding the
+  communication answers, void it and record it again with the correct choice under **About**.
+- **Retract finding** removes the flag from the outstanding list and prevents new links to
+  it. The flag and its existing communications remain in **History**. A still-current
+  communication can be corrected or voided under the usual rules. Retract the flag and
+  void its communication separately if both need to be taken out of use.
+
+A case move to another patient or a change to the ordering site separates earlier entries,
+even if the case later returns to the same patient or site. **Earlier patient or ordering site**
+marks those entries. An earlier outstanding flag can still keep the case on the list. Review
+it on the call log. You can retract an earlier flag or void an earlier communication under
+the usual role rules. New communications can link only to a current finding for the present
+patient and ordering site.
+
+### Choose whether the call log prints
+
+An administrator opens **Setup** > **Laboratory profile** and selects
+**Edit call log on reports** in **Reports**. Choose **Do not print** (the default),
+**After diagnoses** or **Before signature**. Give a reason and select **Save changes**.
+If the profile has changed, reopen the form and check the current choice.
+
+When printing is enabled, each proposed original report, addendum or amendment uses
+the current eligible conversations for that case. These include ordinary communications
+and current communications linked to retracted flags. The section excludes voided and
+replaced entries and entries for an earlier patient or ordering site. If there are no
+eligible conversations, the section is omitted. Each printed entry gives the actual
+communication time and offset, method, professional names, what was communicated and
+whether it was read back, in communication-time order. If a staff speaker had no
+professional name when the entry was recorded, the report prints **Laboratory staff member**.
+It also replaces names containing an `@` with **Laboratory staff member** or **Client representative**.
+The recorder, recording time, flag descriptions, contact details and reasons for corrections
+to the case log stay in staff records.
+
+Before signing, review the proposed **Call log**, its placement and the warning that
+authorized report recipients will see the printed names and what was communicated.
+If the log or placement changes after review, review again before signing. Each issue
+keeps the section it carried at signing. To correct an already printed conversation,
+correct the case history first and [amend the signed report](#amend-a-signed-report).
+
+## Review and link previous cases
+
+While drafting a diagnosis, the assigned pathologist can open **Previous cases**. It lists
+earlier cases you can read for this patient at the same laboratory, newest receipt first.
+For cases received at the same time, the one accessioned first counts as earlier. It includes
+cases on former patient records linked by a local [merge](#duplicate-patients-and-merging).
+A cancelled case stays outside this list. Select a case number to open the ordinary case
+review in a new tab under its usual case and draft permissions. Your current editor stays open.
+If the link is out of date, reopen the editor to check the pair again.
+
+With **Can view patient information**, read **Signed diagnosis** by part group and any
+**Supplemental findings** with their signed version numbers. If asked, choose **Confirm to
+read signed diagnoses** and reopen the editor when ready. The diagnosis uses the original
+signed report until an amendment is issued, then the latest signed amendment. Surviving
+addenda and their preserved findings appear separately. **Local send-out summary** shows the
+current signed wording and the version that signed it, including any signed withdrawal
+explanation. Open the earlier case to read the full signed report, including the test and
+performing locations. An earlier unsigned case shows **No signed report**. The editor limits
+earlier-case content to the case number, report status
+and the signed findings it can verify. Earlier draft wording, gross descriptions and identifying
+details stay outside the editor. The system records each case shown and each version whose
+signed content it returns against the patient recorded on that earlier case at the read.
+
+To mark a case as relevant, select **Link previous case**. Both cases must be readable and
+belong to the same patient. Eligible case types are surgical pathology, gynecologic cytology
+and non-gynecologic cytology. The current case must still be open and assigned to you, and
+you need **Can view patient information**. Check the case numbers, enter a **Reason** without
+patient names or identifiers and select **Save link**.
+The reason stays in private history. If the cases or the link changed meanwhile, review the
+current pair before entering the reason again.
+
+To correct a link while the current case is open, select **Review or withdraw link**, enter a
+reason and select **Withdraw link**. To link a different case, start from its row in the editor.
+An existing link can still be withdrawn if either case type changes. Moving either case to a
+different patient ends the link for that patient assignment. The link and withdrawal each
+keep their staff account, time and reason. Signed reports and PDFs keep their issued wording.
+
+The assigned pathologist with the same capability can open **Previous-case link history** on
+the current case's **Pathologist** page, including after sign-out. It shows recorded pairs
+still in scope for the same patient assignment, with both linked and withdrawn entries.
+Confirmation applies when the laboratory requires it. Each entry shown is recorded as a
+history read. Sign-out closes the case to further link changes.
+
+## Text snippets for gross and diagnosis
+
+Pathologists, pathologists' assistants, laboratory supervisors and administrators can insert
+snippets in **Gross description** when recording or correcting grossing. The assigned pathologist
+can use them in **Diagnosis**, **Microscopic description** and **Comment** when drafting or
+changing a diagnosis.
+
+### Set up a snippet
+
+Open **Text snippets** under **Setup** and select **New snippet**. Accounts assigned the
+**Pathologist** role manage their own **Personal** snippets. Laboratory supervisors and
+administrators manage **Shared** snippets. An account with both kinds of access can manage
+shared entries and its own personal entries. Personal snippets and their history are private
+to their owner.
+
+| Field | What to enter |
+| --- | --- |
+| **Scope** | Choose **Personal** for your own use or **Shared** for staff who can edit the selected field. |
+| **Narrative field** | Choose **Gross description**, **Diagnosis**, **Microscopic description** or **Comment**. |
+| **Code** | Enter 1 to 24 characters. Start with a letter A–Z, then use letters, digits or hyphens. Leave off the slash. Codes match regardless of capitalization. |
+| **Procedure** | For a shared gross snippet, choose an active procedure or **Any procedure**. Leave this blank for other snippets if the form shows it. A matching snippet can still serve parts recorded under a procedure that has since been retired. |
+| **Snippet text** | Enter up to 2,000 characters of reusable plain text. Leave out patient names, identifiers and case details. |
+
+Select **Create snippet**. The code, scope, field and procedure are fixed once created. To revise
+the wording, open the code, select **Edit snippet**, enter the new wording and **Reason for
+change**, then select **Save changes**. To take the wording out of use, select **Retire snippet**,
+give a **Reason for retirement** and confirm with **Retire snippet**. **History** keeps the text,
+who recorded it, when and the reasons. Leave patient information out of those reasons. A retired
+entry keeps its code reserved for the same scope, owner, field and procedure. Retirement is
+permanent. If the snippet changes while you edit it, the page keeps your input. Copy the text you
+want to keep, then reload to review the current version before saving.
+
+### Insert wording in a case
+
+1. In an editable field, open **Available snippets** to see the codes and wording. If there are no
+   choices, the field says **No snippets are available for this field.** If several entries share
+   a code, your active personal snippet comes first. In **Gross description**, active shared
+   wording for this part's procedure comes before active shared wording for **Any procedure**.
+2. Type a code with its slash, such as `/DEMO-NOTE`. Put the cursor inside or just after the code,
+   or select the whole code including the slash. Press **Alt+Enter** or tap **Insert snippet** on
+   a phone. This replaces just the code and puts the cursor after the inserted wording. If
+   scripting is unavailable, copy the wording from **Available snippets** into the field.
+3. If the code is unavailable, the selection covers other text or the wording would put the field
+   over its character limit, your text stays as typed. Review and edit inserted wording, then save
+   the grossing or draft when ready.
+
+The editor offers the choices it had when it was drawn. Reopen it to see changes to snippet wording
+or retirement. If someone changes the part's procedure while a grossing form is open, the save is
+refused and the form shows the current procedure and matching snippets with your typing preserved.
+Review the procedure and any wording you inserted before saving again.
+
+Insertion copies plain text into the field. Saving records the wording you reviewed. Later
+edits and retirements leave saved case narratives, draft history and signed reports as recorded.
+The roadmap covers [structured report templates](roadmap.md#structured-report-templates).
 
 ## Sign out a case and issue the report
 
 The case's pathologist signs a case out from its **Pathologist** page. **Sign out** is the main
 action only when the case may be signed out now; otherwise the page shows **Not ready to sign out**
-with each reason: the case is not Ready for review (every slide checked, not sent back to
-histology), a part has no diagnosis, the case is assigned to someone else or to nobody, or the
-signer lacks the role or the capability. Signing needs the Pathologist role together with **Can
+with each reason: the case is not [Ready for review](#record-stained-slides-and-mark-the-case-ready),
+a remaining part has no diagnosis, there is an open requisition hold, the case is
+assigned to someone else or to nobody, or the signer lacks the role or the capability. Signing needs the Pathologist role together with **Can
 sign out cases**, which no role implies, and the case must be assigned to the person signing:
 nobody signs for another account. A pathologist who will not sign has the case reassigned to the
-one who does.
+one who does. The [cytology review](#review-and-issue-the-cytology-report) also checks current
+screening for every active preparation.
 
-**Sign out** opens the sign page: the report as it will be issued, laid out as the PDF will be, and
-the version number it will carry (`S26-000123-R1`). The patient's name, identifier value and age
-are not shown there; holders of Can view patient information reveal the name and the clinical age
-one at a time. Below the report, the signer enters **Your password** again, and **Authenticator or
+**Sign out** opens the sign page with the report laid out as it will be in the PDF and
+its version number (`S26-000123-R1`). If a [call log prints](#choose-whether-the-call-log-prints),
+check its conversations, placement and recipient warning. The patient's name, identifier
+value and age are not shown there. Holders of Can view patient information can reveal the
+name and the clinical age one at a time. Below the report, the signer enters **Your password** again, and **Authenticator or
 recovery code** where the account has an authenticator app, and selects **Sign out**. A password or
 code that is not accepted signs nothing, stays in the account's sign-in history and counts toward
-the failed sign-in limit. If a slide, a draft or the assignment changed after the page was drawn,
-or a record the report names (the patient, an identifier, the client, its site, the ordering
-clinician, the laboratory's profile) or the signer's name, nothing is signed, even when the change
-was undone: the page is drawn again from the case as it is now, marked **Changed**, to read again
-before signing. The laboratory's profile and its address must be recorded first: the report names
+the failed sign-in limit. If a slide, a draft, a deficiency or the assignment changed after the page
+was drawn, or a record the report names (the patient, an identifier, the client, its site, the ordering
+clinician, the laboratory's profile), the case call log or the signer's name, nothing is signed,
+even when the change was undone. The page is drawn again from the case as it is now, marked
+**Changed**, to read again before signing. The laboratory's profile and its address must be recorded first: the report names
 where the work was done. A character the PDF cannot print refuses the signing with a message that
 names the field holding it: the report prints Latin with its accented letters and extensions, Greek
 and Cyrillic, with their digits, punctuation, symbols and accents, each proven to print as itself;
@@ -571,23 +1928,145 @@ assignment and histology no longer change: no grossing, block, photograph, slide
 staining, check, rejection, send-back or ready-again is recorded on it, and a form opened before
 it closed is refused as out of date. If any step fails, none is kept. The report names the laboratory
 and the address where the work was done, the case number, the patient, an identifier, sex and age,
-the client and ordering clinician, the collection and receipt dates, the clinical history and, for
-each part, its gross description, diagnosis, microscopic description and comment, and the signer
-and the signing time.
+the client and ordering clinician, the collection and receipt dates, the clinical history, the
+signer and the signing time. The report includes each part's letter and recorded gross
+description, plus the diagnosis, microscopic description and comment for remaining parts.
+It lists the condition and disposition of failed or rejected parts.
 
 A report version never changes. Its page, reached from **Report versions** on the case's
 **Pathologist** page and on the case's own page, shows the number, kind, signer, time and, to
 readers of the content, the checksums and the report exactly as signed, with **Download PDF**.
-Only staff with Can view patient information read the content and download the PDF, because both
-hold the patient's identity; opening the content and each download is an access record. Other
-staff who may open the case see the version's number, signer and time, and that a checksum is
-recorded, but no content and no checksum value. If the stored content or PDF no longer matches its
-checksum, the application shows or sends nothing and says so. A client portal account reads no
-report yet.
+Staff need **Can view patient information** to read the content or download the PDF.
+The application records access when staff open the content or download the PDF. Other staff who
+may open the case see the version number, signer, time and whether a checksum is recorded.
+The application refuses content or a PDF that fails its checksum check. Authorized portal
+accounts can download a signed version within their [current grant](#what-a-portal-account-sees). Signing fixes the copy destinations for this version
+and can trigger a [report-ready notice](#report-ready-notices). The signed report is available in
+the portal before any email is sent.
 
-Addenda and amendments, which issue later versions of a signed case, and reports in the client
-portal come later ([roadmap](roadmap.md#next)). Write no patient name or identifier in a diagnosis,
-description or comment: the report prints them as written.
+Leave patient names and identifiers out of diagnoses, descriptions and comments. The report
+prints those fields as written.
+
+## Sign an addendum
+
+An active staff account with the Pathologist role and **Can sign out cases** can sign an addendum
+to an unreplaced report version on a signed-out case they can access. A qualified colleague can
+sign under their own name. An addendum adds information to the signed case. For results from a completed
+further-work order, start with [Add addendum on the order](#after-sign-out). To issue a
+[local send-out summary](#sign-a-local-send-out-summary), start from **Original reports** on the
+numbered send-out. To correct a printed detail, [amend the report](#amend-a-signed-report).
+
+1. In **Report versions**, open the exact version to supplement and select **Add addendum**.
+   An original, addendum or amendment can be supplemented more than once while it remains
+   unreplaced. For a replaced version, follow **Replaced by**.
+2. Enter **Addendum text** and any **Further-work results**. Leave patient names and identifiers
+   out of both fields. Select **Review addendum** and check the target, proposed version number,
+   signer, wording and copy recipients. Check any [call log](#choose-whether-the-call-log-prints)
+   and its recipient warning. Use **Edit text** to make changes and review again.
+3. Enter **Your password** and an **Authenticator or recovery code** if the account has an
+   authenticator. Select **Sign addendum**. The newly signed version opens immediately. Under
+   **Addendum to** it shows the new information and signature separately from the shared
+   findings and their attribution. Those findings come from the original until an amendment
+   is signed, then from the latest amendment, even when you supplement an older version.
+
+If another version is signed, a copy recipient is withdrawn, or the call log or its print
+placement changes before you sign, review the current proposal again. The form keeps your text
+while you still have access. Enter the password and any
+code again. If the selected version cannot be verified, tell your administrator. The application
+keeps a new version only when the entire signature and release succeed.
+
+The case's **Pathologist** page keeps the original sign-out and shows the latest version
+separately. Versions link to the one they supplement and to any addenda that supplement them.
+Earlier PDFs stay as issued. When an addendum supplements an earlier addendum, follow its
+link to read the earlier addition.
+Staff still need **Can view patient information** and any required first-reveal confirmation
+to open the signed content or download its PDF. The addendum review itself omits patient identity.
+
+## Amend a signed report
+
+You need an active staff account with direct **Pathologist** membership and **Can sign out cases**.
+You can correct an unreplaced original, addendum or amendment on a signed-out case you can
+access, including one a colleague signed. Only the person who opens a draft can edit, review
+or sign it. **Can view patient information** and any required confirmation are needed to
+see or edit identifying fields, review or sign an identification correction, read signed
+content or download a signed PDF. Emergency access does not provide this permission.
+
+To replace local wording for an outside report, follow
+[Correct a signed send-out summary](#correct-a-signed-send-out-summary).
+
+### Set amendment categories for your laboratory
+
+Laboratory supervisors and administrators use **Setup** > **Amendment categories** > **New
+amendment category**. Give each category a permanent **Code** and a **Name** suitable for clients.
+The software supplies categories only in the demonstration. Use **Edit** to rename or retire a
+category with a reason. Signed reports keep the wording they used. If a category changed while
+a draft was open, choose a current category, save and review again.
+
+### Open, save and sign the amendment
+
+1. Open the exact version under **Report versions** and select **Amend report**. Check
+   **Replaces** and **Source report**. The source is the original until the first amendment, then
+   the highest-numbered amendment, including one that corrected only the call log.
+   It supplies the shared printed details even if you are replacing an older version. An amendment of an addendum, or of its replacement, carries
+   forward that addition's text, results and original attribution. Read other addenda separately.
+2. Choose a **Category**, enter a **Reason** and select **Open amendment**. Use wording clients
+   can read and keep identifying details out of the reason and narrative fields. The draft is
+   private and releases nothing. Resume it from **Amend report** on the same version or from
+   **Worklist** > **Amendments**. **My amendments not signed** on the Pathologist dashboard
+   opens the same work. A draft with a saved identification correction, a saved send-out
+   selection or a required send-out review appears only while you have **Can view patient
+   information**. If the grant returns, the draft can reappear.
+3. Enter replacements for the printed diagnosis or comment by part group, site by part, or
+   collection date, collection time or clinical history. Use the appropriate **Clear** box to
+   remove optional wording. To correct a printed name or identifier, select **Edit patient
+   identification** before typing other changes. Confirm it is you if asked. Enter identifying
+   details only in those fields. Select **Save changes**. A collection date change keeps the age
+   printed on the signed report. A correction with a collection time uses the laboratory's
+   time zone at save through signing. To correct printed conversations, open **Call log** and
+   make any case log correction there first. Back on the amendment, select
+   **Correct printed call log** and **Save changes**. This can be the only correction.
+   The printed conversations must differ from the version under **Replaces**. A placement
+   change alone is insufficient. The **Cytology adequacy** section is available on
+   [non-gynecologic cytology reports with recorded preparation review](#review-and-issue-the-cytology-report).
+4. Select **Review amendment**. Check the version it replaces, the shared source, the new number,
+   category, reason, changed fields, signer and recipients. Every amendment uses the
+   current [call log setting and conversations](#choose-whether-the-call-log-prints).
+   Check the placement and recipient warning if it prints. If the replaced issue printed
+   a log and the new issue omits it, review **Call log removed**. Enter **Your password** and an
+   **Authenticator or recovery code** if the account has an authenticator. Select **Sign
+   amendment** to issue the PDF and open the signed replacement. The previous reports and PDFs
+   stay as issued, with **Replaces** and **Replaced by** links on the version pages. Use
+   **Latest shared findings** in **Report versions** to find the corrected shared report.
+   The case stays signed out and keeps its existing patient link, diagnosis drafts and assignment.
+
+Leaving the editor discards unsaved entries. If the shared source changes, check the new source,
+adjust your corrections, confirm the source and save again. A new version, recipient change
+or change to the call log or its placement can make the review stale. Review again before signing.
+If someone replaces your target first, your draft leaves the queue. Follow **Replaced by** and decide which version now needs a
+correction. Proposed changes stay with the earlier draft.
+
+### Record who was told about an amendment
+
+Accessioning and client services staff, laboratory supervisors and administrators can record
+human contact for an amended version on a case they can access. On the Accessioning and client
+services dashboard, **Amended reports without a client notice** opens **Amended reports** with
+**Client not told** selected. Each amended version with no current contact counts once, including
+a replaced amendment. The oldest is measured from signing.
+
+On the signed amendment, open **Amendment contacts** and select **Record client contact**.
+Check the ordering organization and site. In **Told by**, select the staff member who made the
+contact. For **Client contact**, select an active directory contact serving the site or the
+whole ordering organization. Choose the **Method**. Enter the actual **Contact time**
+in laboratory time, from original sign-out through now. Someone may have been told about the
+error before the amendment was signed. Record each person separately. One current contact clears
+the version from the queue. Follow your laboratory's policy for any other people who need to
+be told.
+
+Use **Correct client contact** or **Void client contact** with a reason to correct the history.
+A void puts the version back in the queue if no current contact remains. If the form is out of
+date, reopen the history before saving. Contacts stay private to staff with access. Automated
+email notices, portal access and recorded deliveries have their own records. The contact entry
+records who was actually told and sends nothing.
 
 ## Correct, move or cancel a case
 
@@ -623,18 +2102,167 @@ showed you, which the server checks when you save: for you, for that case or par
 priority and receiver, a part's procedure and fixative, the priorities, procedures and fixatives
 offered, and on a move each patient's sex): one renamed before you save, or a list offered that
 changed, is shown as it reads now before anything is saved.
-A case that is closed, cancelled or signed out, takes no correction, move or cancellation; a
-signed-out case will be corrected by an amendment, which is planned. Write no patient name or
-identifier in a reason: it is kept as written.
+Case corrections, patient moves and cancellation apply to open cases. To correct a printed
+detail after sign-out, [amend the signed report](#amend-a-signed-report). Leave patient names
+and identifiers out of reasons.
+
+## Copy-to clinicians and report delivery records
+
+Accessioning and client services staff, laboratory supervisors and administrators can choose
+copy recipients, withdraw selections and record manual deliveries. The laboratory decides who
+may receive a copy.
+
+### Add or withdraw a copy recipient
+
+1. On the open case, select **Copy recipients**, then **Add copy recipient**. Search for the
+   clinician's active organization link. Check the exact organization and site, or **Whole
+   organization**, and select **Portal**, **Print** or **Fax**. The original order stays separate.
+2. Select **Review recipient** and check the clinician, organization, site and method together.
+   For **Portal**, confirm **Share this case now**. Eligible accounts can immediately see the
+   case, patient name and progress, including while the case is in progress. With current access,
+   they can download its signed reports, including later addenda and amendments. A replacement
+   PDF can contain corrected patient identification. Each PDF shows the patient details and ordering information signed
+   for that version. Print and Fax create manual work at sign-out.
+3. Select **Add copy recipient**. If the case or recipient details have changed, review the
+   current case and destination before confirming again. **Sign out** shows the copy destinations
+   separately from the report. An unavailable selection must be withdrawn before signing.
+   If a clinician's organization link ended and was restored, make a fresh selection.
+
+Use **Withdraw copy recipient** with a reason to end any selection before sign-out. After
+sign-out, only a Portal copy can be withdrawn. Withdrawal ends that route immediately and
+stops pending notices that rely on it. The ordering route and other eligible Portal copies can
+still give access. After signing, the saved organization and site govern the copy, subject to
+current portal grants. Addenda and amendments use the original signed destinations except
+withdrawn recipients. Withdrawal ends that Portal path for all versions, including notices on retry.
+A directory change cannot redirect a signed destination. If the system clock moves back,
+a withdrawal can show the same time as the selection or latest signature and still takes
+effect immediately. Cancelling an open case or moving it to another patient ends existing selections.
+Moving the case back requires fresh selections.
+
+### Record a print or fax delivery
+
+From the signed version, open **Report delivery**. Under **Destinations**, match the version,
+clinician, organization, site and method. Deliver the copy outside the application. Staff who
+need the PDF must have **Can view patient information** and confirm their identity when the
+laboratory requires it. Signing starts separate print and fax delivery work for each version.
+Record delivery of each signed version even if you delivered earlier issues to the same
+destination.
+
+Select **Record delivery** on the destination's row. **Sent by** defaults to you. Select another
+active staff member if they sent it. Enter the actual **Sent at** in laboratory time, from that
+version's signing time through the current time. Include seconds for delivery in the signing minute. If a local time
+occurs twice when clocks change, select the occurrence using its UTC offset. Enter and confirm
+the actual fax number, postal address or hand delivery location in **Destination used**. Keep
+patient names and identifiers out of the entry. The application records both the sender and
+who entered the delivery.
+
+Use **Correct delivery** to record a corrected detail for the same destination. Confirm the
+destination used again and give a reason. **Void delivery** requires a reason and puts that
+destination back on the waiting list. Recording again after a void also requires a reason. Earlier
+entries and the signed version stay in the history. An out-of-date form must be reviewed again.
+If the system clock is earlier than the signature or latest entry, wait for it to catch up before
+recording, correcting or voiding a delivery.
+
+### Find report versions awaiting delivery
+
+Under **Work** on the Accessioning and client services dashboard, **Report versions not
+delivered** opens **Versions not yet delivered by hand**. Each signed version counts once while
+any Print or Fax destination is waiting, including after a void. The list opens oldest first by
+signing time. Use **Priority order** to find versions ahead of the laboratory's default priority.
+Select a version number to see the remaining destinations in **Report delivery**. Demonstration
+versions are marked.
 
 ## What a portal account sees
 
-A portal account signs in at the same page and lands on the portal home. It shows the
-organization's details, the sites and contacts that the account's access allows, and the
-laboratory's name, address and contact details. The account cannot change any of it; it asks the
-laboratory. An account with no access set, or after its last day, sees no sites and only the
-contacts who serve the whole organization. Staff-only notes and site instructions are never
-shown. The portal has a top navigation bar and no sidebar.
+A portal account signs in at the same page and lands on **Home**. It shows the
+organization's details, the sites and contacts the grant allows, and how to reach the
+laboratory. Ask the laboratory to correct anything on file or to change the grant.
+
+A current whole-organization grant covers non-cancelled cases ordered by or explicitly shared
+with that organization by Portal copy. A grant for selected sites covers only cases ordered for or
+shared with a site that is both active and listed in the grant. A route without a site requires
+whole-organization access. Access is specific to the named organization and site. With no current
+grant, including after its last day, Home shows organization details and active contacts who serve
+the whole organization. Cases, reports and sites are unavailable.
+The portal keeps staff notes and site instructions private.
+
+### Find cases and download signed reports
+
+1. Open **Cases** and search by the full case number or words from the patient's name. On a
+   phone, use **Filter and sort**. The result shows the case number, patient name, collection
+   date and status. **Your reference** is shown and searchable by full reference only when your
+   current grant also gives you access through the order.
+2. Select the case number to open **Signed reports**. The case page shows each version you
+   can access, with its signer and signing time as issued. **Latest** marks the newest visible
+   version. Follow **Replaced by** and **Replaces** when both versions are available. After
+   an amendment, read **Current shared findings** with each version marked **Added findings
+   still apply**. **Withdrawal explanation** marks a version with a signed explanation of
+   an outside report withdrawal. Read that wording in its PDF. **Addendum to** and
+   **Supplemented by** link available versions. Before sign-out the page shows **No signed
+   report yet**.
+3. Select **Download PDF** on the case page or next to a signed report in the list. If the
+   laboratory cannot verify the PDF, contact it for a copy. A case or PDF outside your scope
+   appears missing, even from an older link.
+
+Each signed PDF keeps the printed identity and findings as issued. **Case details** uses the
+current patient record, so it can differ from the PDF. The portal records the patient names
+shown, cases and versions opened, and PDF downloads as access by the client account. Search
+terms stay out of page addresses and saved preferences.
+
+### Check work on portal Home
+
+With whole-organization access or at least one active site in the grant, **Work** appears above
+the organization directory. Each count opens its matching **Cases** queue. **Cases in progress**
+includes cases still open from receipt, including those marked **Received** or **On hold**. Its oldest case is
+measured from receipt.
+
+**New reports** opens **Not opened by me**. It counts individual versions signed today or in the
+preceding 29 dates in the laboratory's time zone, through the time under **Calculated**. It counts
+a version until this account opens the case page showing it or downloads that version's PDF.
+Browsing **Cases**, opening an email or another account opening the report leaves the count
+as it was. The oldest version is measured from signing.
+
+**Addenda and amended reports** opens **Addendum or amended**. It counts recent addenda and
+amendments you can access in the same window, including ones you already opened. Each version
+counts once and the oldest is measured from signing. An unopened version also appears in
+**New reports**. Select **Queue definitions** for details.
+
+### Check a requisition hold in the portal
+
+Under **At risk** on **Home**, **Cases held for a requisition problem** opens **Cases** with
+**On hold** selected. You can also select **On hold** from the **Queue** filter. Each case
+appears once if it or any of its parts has an open hold. The same case also counts under
+**Cases in progress**. The oldest hold is measured from when the laboratory raised it.
+
+Open the case to read the laboratory's reason labels and contact the laboratory for the next
+step. Laboratory staff record confirmation when they reach you. The portal shows the
+labels for active holds and keeps notes, contact and decision history, and authorization files
+private.
+
+### Report-ready notices
+
+Signing a report can send an email with the laboratory name, case number and a link to the
+portal. The subject includes **Addendum ready** or **Report amended** for those versions.
+Recipients can qualify through the order or a current Portal copy for that version. They
+include active portal accounts with notices on and a grant that covers the destination. Active **Results and reports**
+contacts with a valid email address also qualify if they serve the destination's active site
+or the whole organization. A directory contact needs their own portal account and grant to
+open a report.
+
+A portal account starts with notices on. In **Report notices** on **Home**, select
+**Turn off notices** or **Turn on notices** to change the saved choice. You can make this choice
+without a current grant. If the setting changed since you opened Home, review the current
+setting and try again. The application records the change. Portal access and security emails
+follow their own rules.
+
+The mailer combines recipients sharing a mailbox for the same version and prefers an eligible
+portal account. An active portal account's opt-out blocks that shared mailbox across the
+participating organizations, even if the account has no current grant. At each attempt the
+application checks the queued recipient's current address, eligibility in the original
+organization and the mailbox opt-out. Notices queued before copy recipients were introduced
+continue to use the ordering organization alone. Turning on notices or adding a recipient
+later applies to future releases. Email stays off in the demonstration. See
+[email setup and retries](operations.md#email).
 
 ## Announcements
 
@@ -669,7 +2297,7 @@ zone selected at setup; an administrator can align the profile's copy with
 `setup_lab --sync-timezone`. Email notices identify the change and tell the recipient to sign in;
 they never carry record content. A notice is recorded with the change and sent after it commits;
 a failure leaves the change in place and the scheduled jobs retry it. With email off, notices are
-recorded as not sent.
+recorded as not sent. [Report-ready notices](#report-ready-notices) use the same delivery queue.
 
 ## The public demonstration
 
@@ -681,19 +2309,262 @@ organization; `demo_client_site` belongs to Example Community Hospital and sees 
 surgery center until a last day about three months ahead. The other client organizations are
 Example Digestive Health Practice, Example Women's Health Clinic, Example Health System (the
 community hospital's parent), Example Reference Laboratory and an inactive Example Former Client.
-Eight invented patients (family names beginning "Demo-", identifiers beginning DEMO, each marked
-Demonstration beside its number) show
-identifiers from two issuers, a corrected identifier, an estimated date of birth, a patient named by
-an identifier alone and an inactive patient. Every staff account except `demo_billing` holds Can
-view patient information, so both views of a patient can be seen. `demo_pathologist` also holds Can sign out cases. The seed signs nothing, because a signature needs the signer's password at a request: DEMO-REQ-003 has a diagnosis draft and is ready to be signed out by a visitor signed in as `demo_pathologist`, who enters the shared password again. The sign-in page lists the shared accounts and their password;
-`demo_admin` keeps a private password. A daily job erases the database and seeds it again, so
+Invented patients (family names beginning "Demo-", identifiers beginning DEMO, each marked
+Demonstration beside its number) show identifiers from two issuers, a corrected identifier,
+an estimated date of birth, a patient named by an identifier alone and an inactive patient. Every staff account except `demo_billing` holds Can
+view patient information, so both views of a patient can be seen. `demo_supervisor` also holds
+**Can review access records**, and `demo_pathologist` holds **Can sign out cases**.
+Open Access review as the supervisor. The demo starts without signed reports. Sign in as
+`demo_pathologist` and open **Worklist**. In a fresh demo, select the one case marked
+**Ready for review**. You can also search **Cases** for `DEMO-REQ-003` and open its
+**Pathologist** page. Select **Sign out** and enter the shared password.
+Then sign in as `demo_client` and open
+**New reports** or find the case in **Cases** to download the PDF. The demo records report
+notices as unsent. To try an addendum, return to the signed version as `demo_pathologist`.
+Select **Add addendum**, enter synthetic text, review it and sign with the shared password.
+As `demo_client`, open **Addenda and amended reports** on **Home** and follow the version links
+on the case page.
+
+As `demo_pathologist`, open the original version again and select **Amend report**. Choose the
+demo category **Other information relevant to care corrected** and correct a printed part site
+with invented wording. Save, leave the page and resume from **My amendments not signed**.
+Review and sign, then check the replacement link from the original. As `demo_client`, open
+**Addenda and amended reports** and download the amendment. As `demo_client_services`, use
+**Amended reports without a client notice** to record a simulated contact for that exact version.
+As `demo_supervisor`, open the signing month under **Amended reports** in **Quality indicators**
+and check the amendment activity in **Access review**.
+
+The same synthetic case has a Print copy for Example-Moreno at the Northside office and a Fax copy
+for Example-Hale at the whole organization. After sign-out, sign in as `demo_client_services`
+and select **Report versions not delivered**. Open the signed version and record one simulated
+delivery with an invented destination. The version still appears in the list. Record the other
+and the version leaves the list. To try Portal sharing before sign-out, add a Portal copy to the same case for Mei Example-Tanaka
+at Example Community Hospital's Outpatient surgery center. Sign in as `demo_client_site` and
+open **Cases in progress**. To check the case after sign-out, return to that account and open
+**New reports**.
+
+Sign in as `demo_supervisor` and open **Quality indicators**. After the pathologist signs,
+select the count under **All first sign-outs** for the signing month. On a fresh dashboard,
+**Delayed cases** in the **In histology** row opens a case past the demo's 20-day limit.
+This limit is an example.
+
+To try [previous-case review](#review-and-link-previous-cases), start with a fresh demo. Sign in as
+`demo_pathologist` and find `DEMO-REQ-016` in **Cases**. On its **Pathologist** page,
+select **Take this case**, add a diagnosis for part A using invented wording, then
+select **Sign out** and confirm with the shared password. Find `DEMO-REQ-001` next.
+Take that case and select **Add a diagnosis**.
+Under **Previous cases**, find the signed diagnosis from the earlier case. Select its case
+number to check the report version in a new tab. In the editor, choose **Link previous case**
+beside the earlier case, enter a synthetic reason and save. Reopen the diagnosis editor to
+see **Review or withdraw link**. Record a withdrawal and check **Previous-case link
+history** on the current case's **Pathologist** page.
+
+To try requisition follow-up, sign in as `demo_client_services` and open **Deficiencies**.
+`DEMO-REQ-004` has a part hold, a prior decision and a contact attempt. `DEMO-REQ-005` has a
+whole-case hold. **Oral requests** includes a recent request and an older one past the
+demonstration's one-day limit. Sign in as `demo_client` or `demo_client_site` and open the hold
+queue on **Home** to see which example the portal grant covers.
+
+The sign-in page lists the shared accounts and their password. `demo_admin` keeps a private
+password. A daily job erases the database and seeds it again, so
 nothing entered there lasts ([Public demonstration](operations.md#public-demonstration)). Use
-synthetic data only.
+synthetic data only. Sign in as the demonstration supervisor and search **Cases** for the complete
+submitter’s reference DEMO-REQ-001. Open the result, then select **Grossing** or **Slides** and
+**Print labels** to try the demonstration layouts. To try scanning the same case, enter the
+full printed identifier in **Scan**, or open **Scan at grossing** from the part on **Grossing**.
+
+In the same case, open the first part under **Material custody**. The demonstration starts it
+at **DEMO-GROSS · Demo grossing bench**. In **Grossing**, open **Scan at embedding** for block A1.
+Choose **Demo grossing bench** in **Verify at location** and enter the block's full identifier.
+Return to **Material custody** and open the block's **Custody history**. The embedding check
+records the bench and your handling. Select **Record handling** to hand the block to the demo
+histotechnologist at **Demo slide cabinet**. Then use **Correct handling** to set the location
+to **Unknown** with a reason such as “Destination entered in error.” The correction and the
+original handover are both readable and the handover time is preserved. To try retirement,
+record another move to the cabinet and then retire it in **Setup > Locations**. The block
+still shows the cabinet, now marked **Retired**, and can be moved from it.
+
+Sign in as `demo_histotechnologist` and open **Processing runs**. Search for **Demo processor B**.
+Its open run expects cassettes from DEMO-REQ-001 and DEMO-REQ-012. The counted cassette has a repeat
+scan and a saved embedding entry. Follow **Other processing runs** to see the earlier ended run
+for **Demo processor A**. Back on the open run, check the missing cassette or open
+**End processing run** to preview the roster. Select **Cancel** to leave the run open.
+
+### Try the call log in the demonstration
+
+- Sign in as `demo_pathologist` and open **My significant findings without a call**.
+  In **Outstanding findings**, select the case number for `DEMO-REQ-014` to open
+  its **Call log** and see **Outstanding**. Compare it with `DEMO-REQ-013` by searching
+  for that submitter's reference in **Cases**. Open the result and select
+  **More** > **Call log** to see **Communication recorded** and the
+  seeded phone exchange with **Read back** set to **Yes**. As `demo_supervisor`, open
+  **Significant findings without a call** for the outstanding case and then
+  **Quality indicators** > **Significant findings communicated**. For the month of the
+  flags, open **Call recorded** and **No call recorded** to compare the two flag records.
+- To try answering the outstanding flag, return to `DEMO-REQ-014` and select
+  **Record communication**. Choose the outstanding finding and an eligible directory
+  recipient. For a simulated phone exchange at the exact flag time, select
+  **Use the finding’s exact flag time** and leave **Communication time** blank.
+  Enter synthetic wording and choose a read-back answer. After saving, the case leaves
+  the outstanding list. Void that entry with a synthetic reason to see the case return.
+- In a fresh local demo where you have the private `demo_admin` password, set
+  **Call log on reports** to **After diagnoses**. On the separate ready-to-sign case
+  `DEMO-REQ-003`, record a synthetic **Ordinary communication** with an eligible recipient.
+  As `demo_pathologist`, open **Sign out**, check the call section and warning, and sign.
+  Use **Correct communication** in the case log to change the synthetic wording. Open the
+  signed version and select **Amend report**. Choose a category and give a reason. Select
+  **Open amendment**, check **Correct printed call log** and select **Save changes**.
+  Review and sign the amendment. Download both PDFs to compare the earlier wording
+  and the correction.
+
+To try a snippet in a freshly seeded sealed demo, sign in as `demo_pathologist`. In **Cases**,
+search for `DEMO-REQ-003`, open the case and select **Pathologist**. Open **Change** for the
+diagnosis of part A. At the end of **Comment**, start a new line and type `/DEMO-NOTE`. Press
+**Alt+Enter** or tap **Insert snippet** to see it become “Demonstration comment.” Select **Cancel**
+to leave the example draft as it was. [Set up and use text snippets](#text-snippets-for-gross-and-diagnosis)
+
+### Try further work in the demonstration
+
+Use a fresh demonstration database. The seed adds the orders when it creates the example
+case. Existing visits and changes to the example remain until the demo resets.
+
+1. As `demo_pathologist`, open **Cases**, enter `DEMO-REQ-017` in **Search** and select **Apply**.
+   Select the matching case number, then **Pathologist**. **Further work** shows order 1
+   completed and order 2 waiting for output. As `demo_supervisor`, **Work in progress by stage**
+   shows one case at **Further work**.
+2. As `demo_histotechnologist`, select **Levels and recuts** in the dashboard's
+   **Further work to cut and stain** table. In the filtered list, select the number for
+   order 2. Select **Record output** and confirm the identifier ending in `A2-2`.
+   Follow **Staining and checking**, select the new slide under **To stain** and choose
+   **Record stained**. Select the slide under **To check** and choose **Record checked**.
+   The order shows **Completed**.
+3. Return as `demo_pathologist`. `DEMO-REQ-017` is now **Ready for review**. As
+   `demo_supervisor`, the **Further work** row has no waiting case.
+4. To try work after sign-out, find `DEMO-REQ-003` in **Cases** as `demo_pathologist`.
+   Open **Pathologist** and sign out with the demonstration password. Open the newly signed
+   version and select **Order further work**. Review
+   **Report version**, choose an active block and **Unstained slide**, enter a synthetic
+   reason and place the order.
+5. As `demo_histotechnologist`, select **Levels and recuts** in the same dashboard table.
+   Select the new order number, then **Record output**. The order gets a separate identifier
+   and moves to **Awaiting addendum**.
+   As `demo_pathologist`, open it from **Worklist > Awaiting addendum**, select **Add
+   addendum**, and enter synthetic wording in **Addendum text** and **Further-work results**.
+   Review the target and the order and output numbers, then sign. Check **Issued in**
+   on the order and **Results from order** on the new version. You can still open the
+   original version and its issued PDF.
+
+### Try a marker panel in the demonstration
+
+On a fresh demonstration, sign in as `demo_pathologist` and find `DEMO-REQ-016` in **Cases**.
+Open **Pathologist** and select **Take this case**. In **Order further work**, select
+**Demonstration marker pair** (`DEMO-PAIR`) under **Marker panels**. Review the IHC and ISH
+members in that order, choose the block whose identifier ends in `A1`, and order with a
+synthetic reason. The first order opens with a link to the second. The demo provides the
+panel definition and starts this case with no submitted panel orders.
+
+### Try marker results in the demonstration
+
+On a fresh demonstration, sign in as `demo_pathologist`. Open **Cases**, enter `DEMO-REQ-017` in
+**Search** and select **Apply**. Select the matching case number, then **Pathologist**. In
+**Marker results**, one checked output has **Demonstration result A** with `+0.00` and `1.250`.
+On the second checked output, select **Record marker result** and enter invented wording.
+Correct the result with a synthetic reason, then expand **Marker history** to see both entries.
+
+Follow the [further-work demonstration](#try-further-work-in-the-demonstration) to complete the
+outstanding order and return the case to **Ready for review**. Use **Preview the report** to check
+which results will print, then review and sign the case. The demo starts with no signed reports.
+
+### Try the referral laboratory register in the demonstration
+
+In a fresh or reset demonstration, sign in as `demo_supervisor` and open
+**Setup > Referral laboratories**. Enter `DEMO-REFERRAL` in **Search**, select **Apply** and
+open the laboratory name. Check its saved address and reviewed outside location,
+`DEMO-OUTSIDE`. The spare outside location `DEMO-REFERRAL-ALT` is available under **Outside
+location** when you select **New referral laboratory**. Use an invented name, address and new
+code to register that site. Changes in an existing demonstration stay until it resets.
+
+### Try a send-out return in the demonstration
+
+In a fresh or reset demonstration, sign in as `demo_histotechnologist` and search **Cases** for the
+requisition reference `DEMO-REQ-020`. Open the case by its displayed number. Under **Send-outs**,
+open the dispatch whose identifier ends in `-SEND-1`. The destination is Demo Kestrel Quay
+Reference Laboratory. **Material sent** shows block A1 as **Out** and slide A1-1 as **Returned**
+to Demo slide cabinet.
+
+You can see the block's **Out on a send-out** status in custody and on the open case's processing
+and bench pages. The A1 slides cannot be checked until the block is back. Eligible blocks A2 and B1
+are still available to cut. In the send-out, select **Record return** for A1 and choose an active
+internal location. Enter the full identifier displayed for A1, including the case number. Confirm
+the remaining count is zero and follow the block's link to see its return in custody history.
+
+### Try an original send-out report in the demonstration
+
+In a fresh or reset demonstration, sign in as `demo_client_services`. In **Cases**, search by
+submitter reference `DEMO-REQ-020` and open the displayed case number. Under **Send-outs**, open
+that case's send-out ending in `-SEND-1`. **Report request open** is still shown. Under **Report
+receipt**, select **Original reports** and find **Original 1**. Its performing
+location is Demo Kestrel Quay Reference Laboratory as reviewed at dispatch.
+
+Choose **Reveal report number**. Return to **Original reports** and choose **Download original
+PDF**. Complete **Confirm it is you** if asked. The synthetic PDF says only “Demonstration
+document.” You can follow the same case number for [the partial return](#try-a-send-out-return-in-the-demonstration).
+
+### Try a signed send-out summary in the demonstration
+
+Begin with a fresh or reset demonstration. The case starts unsigned, with one original already recorded.
+Use invented wording and the displayed case number and full item labels throughout.
+
+1. As `demo_histotechnologist`, search **Cases** for `DEMO-REQ-020`. Follow the
+   [return walkthrough](#try-a-send-out-return-in-the-demonstration) to return A1 to an
+   active internal location. A1-1 has already returned. [Cut one initial slide each](#cut-slides-and-order-stains-on-them)
+   for A2 and B1. [Record staining and checks](#record-stained-slides-and-mark-the-case-ready)
+   for all four slides (A1-1, A1-2, A2-1 and B1-1) to bring the case to **Ready for review**.
+2. As `demo_pathologist`, find the same case, open its **Pathologist** page and select **Take
+   this case**. [Draft a synthetic diagnosis for each part](#draft-the-diagnosis-by-part) and
+   [sign out](#sign-out-a-case-and-issue-the-report) with the demo password. The case's first
+   version ends in `-R1`.
+3. Follow [Sign a local send-out summary](#sign-a-local-send-out-summary) from **Original
+   reports** on the send-out ending in `-SEND-1`. Review **Original 1** and download its
+   placeholder PDF. Enter a synthetic summary such as “Demonstration local summary.” Review
+   and sign. Check `-R2` and its PDF for the test, Demo Kestrel Quay Reference Laboratory's
+   full address, your wording and the signature.
+4. To try a correction, as `demo_client_services` record a replacement original using the
+   same synthetic placeholder PDF, a different invented report number and a replacement
+   reason. As `demo_pathologist`, follow **Review required** on **Original reports** and
+   [amend the issued summary](#correct-a-signed-send-out-summary) with synthetic wording.
+   Review **Original 2**, check the selection and sign `-R3`. Then as `demo_supervisor`
+   withdraw the latest original with an invented reason. Return as `demo_pathologist` to
+   sign the explanation on the current summary as `-R4`. Compare its PDF with the earlier
+   issues.
+
+### Try non-gynecologic cytology in the demonstration
+
+On a fresh demonstration, sign in as `demo_cytotechnologist`. In dashboard **Work**,
+**Non-gynecologic cases to screen** counts one case. In **Queue definitions**, the link
+**1 ahead of Routine** opens **Screening** with its priority filter. The figure's main
+link opens the full queue. **Screening** displays the assigned case number, which varies by
+demonstration. Use the submitter reference `DEMO-REQ-018` if you search in **Cases**. Select the
+case number in **Screening** to open **Cytology**. Part A already has volume and adequacy.
+Smear `A-1` has current screening. Cell block `A1` has checked slides `A1-1` and `A1-2`
+and is waiting for screening.
+
+1. Open `A1`. Review **Current checked slides** and select **Record screening**. On the form,
+   select **I reviewed the checked slides listed above** and **Record screening**. Use only
+   synthetic wording if you add a note. The case becomes **Ready for review**. Return to the
+   dashboard and confirm the count is now zero. Open the figure to see **Nothing to screen**.
+2. Sign in as `demo_pathologist` and find the case in **Cases** by `DEMO-REQ-018`. Open
+   **Pathologist** and select **Take this case**. Select **Add a diagnosis**, review
+   **Cytology screening** and enter an invented draft for part A. Save the diagnosis.
+3. Select **Sign out**. Check the preparations and part A's adequacy, enter the demo password
+   and confirm **Sign out**. Open the issued version under **Report versions** and check
+   **Original review**.
+4. To try a correction, select **Amend report** on the issued version. Choose a demonstration
+   category, enter a synthetic reason and select **Open amendment**. Under **Cytology adequacy**,
+   replace **Adequacy (A)** and select **Save changes**, then **Review amendment**. Enter the demo
+   password and select **Sign amendment**. Compare the earlier report with the corrected version.
 
 ## Planned work
 
-Planned journeys include setting up the laboratory's stains, embedding,
-staining slides, screening, and versioned reports with addenda and amendments
-that the client reads in the portal. The [product scope](product.md)
-describes them and the [roadmap](roadmap.md) lists them in order; this guide will describe each
-one when it is built.
+The [product scope](product.md) describes planned journeys, including gynecologic screening.
+The [roadmap](roadmap.md) lists the order of the remaining work.

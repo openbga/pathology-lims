@@ -219,8 +219,9 @@ def test_all_clear_and_the_figure_still_shows_at_zero(client, staff, db):
     done = Client.objects.create(name="Example Complete Clinic")
     ClientContact.objects.create(client=done, name="Pat Example", email="pat@example.invalid")
     response = page(client, staff("dash-empty", "client_services"))
-    (work,) = response.context["sections"]
+    work, at_risk = response.context["sections"]
     assert work["clear"] is True
+    assert at_risk["key"] == "at_risk" and at_risk["clear"] is True
     assert b"No work is waiting right now." in response.content
     assert figure(response)["count"] == 0
     assert b'aria-label="Work: Clients"' in response.content
@@ -272,8 +273,9 @@ def test_a_page_runs_as_many_queries_for_one_organization_as_for_forty(
 # --- A section that fails ---
 
 
+@pytest.mark.parametrize("params", [{}, {"role": "client_services"}], ids=["default", "chosen"])
 def test_a_failing_section_shows_its_error_alone_and_logs_no_record_content(
-    client, staff, organizations, monkeypatch, caplog
+    client, staff, organizations, monkeypatch, caplog, params
 ):
     """A query error in one figure is caught in its own savepoint: its section says it could not
     be calculated, the other sections are worked out in the same reading, and the log names the
@@ -291,7 +293,7 @@ def test_a_failing_section_shows_its_error_alone_and_logs_no_record_content(
     broken = dataclasses.replace(original, key="broken", section=dashboards.AT_RISK, rows=failing)
     monkeypatch.setitem(dashboards._FIGURES, "broken", broken)
     caplog.set_level(logging.ERROR, logger="core.dashboards")
-    response = page(client, staff("failing", "client_services"))
+    response = page(client, staff("failing", "client_services"), **params)
     work, at_risk = response.context["sections"]
     assert (work["key"], work["failed"]) == ("work", False)
     assert figure(response)["count"] == 3  # worked out after the failure, in the same reading
@@ -299,9 +301,58 @@ def test_a_failing_section_shows_its_error_alone_and_logs_no_record_content(
     assert b"This section could not be calculated just now." in response.content
     (record,) = [r for r in caplog.records if "dashboard.figure_failed" in r.getMessage()]
     message = record.getMessage()
+    # A requested role is resolved to the page's registered name before logging.
+    (role,) = dashboards.pages_for({"client_services"})
+    assert record.args[0] is role
+    assert "role=client_services" in message
     assert "figure=broken" in message and "section=at_risk" in message
     assert "Example" not in message and "1 / (0" not in message
     assert record.exc_info is None
+
+
+def test_a_visibility_query_failure_stays_with_its_section(
+    client, staff, organizations, monkeypatch, caplog
+):
+    from django.db import connection
+
+    def broken_visibility(reading):
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1 / (0 * length(%s))", ["Example Bare Clinic"])
+
+    broken = dataclasses.replace(
+        dashboards._FIGURES[KEY], key="broken", section=dashboards.AT_RISK, shown=broken_visibility
+    )
+    monkeypatch.setitem(dashboards._FIGURES, "broken", broken)
+    caplog.set_level(logging.ERROR, logger="core.dashboards")
+    response = page(client, staff("visibility", "client_services"))
+    work, at_risk = response.context["sections"]
+    assert work["clear"] is False and not work["failed"]
+    assert figure(response)["count"] == 3
+    assert at_risk["failed"] and not at_risk["figures"]
+    (record,) = [r for r in caplog.records if "dashboard.figure_failed" in r.getMessage()]
+    assert "figure=broken" in record.getMessage() and "Example" not in record.getMessage()
+    assert record.exc_info is None
+
+
+def test_only_absences_with_an_explanation_reach_queue_definitions(client, staff, monkeypatch):
+    hidden = dataclasses.replace(
+        dashboards._FIGURES[KEY], key="hidden", label="Private work", shown=lambda reading: False
+    )
+    missing = dataclasses.replace(
+        hidden, key="missing", label="Work pending setup", absent="Set the threshold."
+    )
+    monkeypatch.setitem(dashboards._FIGURES, "hidden", hidden)
+    monkeypatch.setitem(dashboards._FIGURES, "missing", missing)
+    response = page(client, staff("no-visibility", "client_services"))
+    assert {"hidden", "missing"}.isdisjoint(keys(response))
+    assert all(item["key"] != "hidden" for item in response.context["absent"])
+    assert {
+        "key": missing.key,
+        "label": missing.label,
+        "absent": missing.absent,
+    } in response.context["absent"]
+    assert b"Private work" not in response.content
+    assert b"Work pending setup" in response.content and b"Set the threshold." in response.content
 
 
 # --- Ages in the laboratory's time zone ---
@@ -362,8 +413,8 @@ def test_times_are_written_in_the_laboratory_zone_whatever_zone_is_active(settin
 @pytest.mark.parametrize(
     ("roles", "opens"),
     [
-        # Cytotechnologist comes first in ROLES but has no figure yet: client services opens.
-        (("cytotechnologist", "client_services"), "client_services"),
+        # Cytotechnologist comes first in ROLES and now has a figure.
+        (("cytotechnologist", "client_services"), "cytotechnologist"),
         (("billing", "histotechnologist"), "histotechnologist"),
         # Nobody's page counts work: the first held role's page says so.
         (("billing",), "billing"),
@@ -382,8 +433,10 @@ def test_the_default_page_is_the_first_held_role_whose_page_has_a_figure(
     assert [item["role"] for item in response.context["pages"]] == [
         role for role in ROLES if role in roles
     ]
-    if opens in ("billing", "cytotechnologist"):
+    if opens == "billing":
         assert b"This page counts no work for the" in response.content
+    if opens == "cytotechnologist":
+        assert keys(response) == ["nongyn_to_screen"]
 
 
 def test_a_figure_absent_for_its_threshold_still_gives_its_role_a_page(client, staff, db):
@@ -397,5 +450,9 @@ def test_a_figure_absent_for_its_threshold_still_gives_its_role_a_page(client, s
 def test_a_saved_choice_wins_over_the_default_page(client, staff):
     user = staff("default-saved", "cytotechnologist")
     grant(user, "client_services")
+    assert page(client, user, role="client_services").context["role"] == "client_services"
+    assert page(client, user).context["role"] == "client_services"
     assert page(client, user, role="cytotechnologist").context["role"] == "cytotechnologist"
-    assert page(client, user).context["role"] == "cytotechnologist"
+    response = page(client, user)
+    assert response.context["role"] == "cytotechnologist"
+    assert keys(response) == ["nongyn_to_screen"]

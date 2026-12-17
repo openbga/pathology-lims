@@ -22,6 +22,8 @@ NON_PAGE_ROUTES = {
     "explain it",
     "reports:download": "Binary PDF download of a signed report version; the case's pages that "
     "list its versions explain it",
+    "portal:download": "Binary PDF download explained on the portal Cases list and case page",
+    "portal:report-notices": "POST-only report notice setting explained on portal Home",
     "health": "JSON process health probe",
     "ready": "JSON database readiness probe",
     "lookup": "JSON option lookup for remote selects (core/lookups.py)",
@@ -50,7 +52,9 @@ NON_PAGE_ROUTES = {
     "lab-certificate-remove": "POST action on the laboratory profile",
     "cases:collection-age": "POST-only reveal documented on the case page.",
     "cases:container-label": "POST-only reveal documented on the case page.",
+    "referrals:source-reveal": "POST-only report number reveal documented in Original reports.",
     "emergency:end": "POST-only end of a use of emergency access, documented on the case page.",
+    "access_review:reveal": "POST-only reveal of the name, documented on the patient report.",
     "patients:reveal": "POST-only reveal of one identifying detail on a patient's page (its help "
     "explains it)",
     "patients:identifier-reveal": "POST-only reveal of one identifier on a patient's page (its "
@@ -108,6 +112,7 @@ def test_shared_form_routes_resolve_to_one_guide_for_create_and_edit():
         ("lab-certificate-create", "lab-certificate-edit"),
         ("announcement-create", "announcement-edit"),
         ("patients:create", "patients:edit"),
+        ("catalog:deficiency-reason-create", "catalog:deficiency-reason-edit"),
     ):
         guide = document_for_route(create, {})
         assert guide is not None, create

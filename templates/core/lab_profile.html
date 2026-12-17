@@ -9,10 +9,11 @@ it)), can_manage, lab_token (stale-edit token for removing the logo), contacts (
 and privacy contacts, for core/_contacts_panel.html; their names link to the contact form for can_manage),
 directors (the laboratory director contact, alone in a list, for the same panel),
 fixative_limit (the longest time in fixative before grossing, "48 hours", or blank when not set),
-history (AuditEvent newest first, each with title; certificate, contact and fixative limit events
-carry detail).
+oral_limit and case_delay (calendar days from receipt or blank), call_log_print_help,
+history (AuditEvent newest first, each with title; certificate, contact, time limit and
+call log placement events carry detail).
 {% endcomment %}
-{% block page_intro %}<p class="vr-page-intro">The address, contact details, logo, certificates, director, security and privacy contacts and time limits of the laboratory.</p>{% endblock %}
+{% block page_intro %}<p class="vr-page-intro">The laboratory's identity, contacts, certificates, time limits and report settings.</p>{% endblock %}
 {% block page_actions %}{% if can_manage %}<a class="btn btn-outline-secondary" href="{% url 'lab-profile-edit' %}">Edit</a>{% endif %}{% endblock %}
 {% block content %}
 {% if not lab %}
@@ -86,11 +87,29 @@ carry detail).
 {% endpanel %}
 
 {% panel title="Time limits" heading_id="limits-heading" class="mb-3" %}
-    {% fill actions %}{% if can_manage %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'lab-fixative-limit-edit' %}">Edit<span class="visually-hidden"> longest time in fixative</span></a>{% endif %}{% endfill %}
-    {% fill footer %}<p class="vr-muted small mb-0">The dashboard and the grossing queue use this limit. They show nothing for it until it is set.</p>{% endfill %}
+    {% fill footer %}<p class="vr-muted small mb-0">The dashboard and the corresponding lists flag delays only when you set a limit. The case delay and oral authorization limits count calendar days from receipt independently.</p>{% endfill %}
     <dl class="vr-facts">
-      {% fact label="Longest time in fixative before grossing" value=fixative_limit empty="Not set" wide=True %}
+      {% fact label="Longest time in fixative before grossing" %}
+        {{ fixative_limit|default:"Not set" }}
+        {% if can_manage %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'lab-fixative-limit-edit' %}">Edit<span class="visually-hidden"> longest time in fixative</span></a>{% endif %}
+      {% endfact %}
+      {% fact label="Days before a case counts as delayed" %}
+        {{ case_delay|default:"Not set" }}
+        {% if can_manage %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'lab-case-delay-edit' %}">Edit<span class="visually-hidden"> case delay limit</span></a>{% endif %}
+      {% endfact %}
+      {% fact label="Oral authorization limit" %}
+        {{ oral_limit|default:"Not set" }}
+        {% if can_manage %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'lab-oral-limit-edit' %}">Edit<span class="visually-hidden"> oral authorization limit</span></a>{% endif %}
+      {% endfact %}
     </dl>
+{% endpanel %}
+
+{% panel title="Reports" heading_id="reports-heading" class="mb-3" %}
+    {% fill actions %}{% if can_manage %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'lab-call-log-edit' %}">Edit call log on reports</a>{% endif %}{% endfill %}
+    <dl class="vr-facts">
+      {% fact label="Call log on reports" value=lab.get_call_log_placement_display %}
+    </dl>
+    {% fill footer %}<p class="vr-muted small mb-0">{{ call_log_print_help }}</p>{% endfill %}
 {% endpanel %}
 
 {% panel title="How these details are used" heading_id="rules-heading" class="mb-3" %}
@@ -102,7 +121,7 @@ carry detail).
 {% endpanel %}
 
 
-{% history_panel events=history newest_first=True empty_title="No changes recorded" empty_body="Changes to the address, contact details, logo, certificates, director, security and privacy contacts and time limits are listed here." %}
+{% history_panel events=history newest_first=True empty_title="No changes recorded" empty_body="Changes to the address, contact details, logo, certificates, director, security and privacy contacts, time limits and report settings are listed here." %}
   {% for event in history reversed %}{% history_item title=event.title at=event.occurred_at actor=event.actor reason=event.reason detail=event.detail by=None changes=None extra=None %}{% endfor %}
 {% endhistory_panel %}
 

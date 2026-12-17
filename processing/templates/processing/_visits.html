@@ -1,0 +1,13 @@
+{% if visits %}
+  <ul class="list-unstyled mb-0">
+    {% for visit in visits %}
+      <li>
+        {% if run_links %}<a href="{% url 'processing:workspace' visit.run_id %}">Run {{ visit.run_id }}</a>{% else %}Run {{ visit.run_id }}{% endif %}
+        · {% if visit.ended_at %}Ended <time datetime="{{ visit.ended_at|date:'c' }}">{{ visit.ended_at|date:"Y-m-d H:i T" }}</time>{% else %}Open since <time datetime="{{ visit.started_at|date:'c' }}">{{ visit.started_at|date:"Y-m-d H:i T" }}</time>{% endif %}
+        <div>Counted by {{ visit.scanned_by }} · <time datetime="{{ visit.scanned_at|date:'c' }}">{{ visit.scanned_at|date:"Y-m-d H:i T" }}</time></div>
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <span class="vr-muted">None</span>
+{% endif %}

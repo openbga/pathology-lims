@@ -1,0 +1,5 @@
+{% comment %}An open hold in a scoped staff case reading. Parameter: case_pk.{% endcomment %}
+{% load ui %}
+{% notice tone="hold" label="Requisition hold" %}
+  Sign-out waits until all requisition holds are resolved. {% include "histology/_requisition_link.html" with case_pk=case_pk only %}
+{% endnotice %}

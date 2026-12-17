@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs section="Access review" tab="Signed findings" tab_url=list_url %}{% endblock %}
+{% block page_meta %}{% page_meta %}<li>{% if signature %}{% status label="Reviewed" tone="success" plain=True %}{% else %}{% status label="Could not verify" tone="danger" plain=True %}{% endif %}</li>{% endpage_meta %}{% endblock %}
+{% block content %}
+{% if signature %}
+<div data-vr-forget-content data-vr-forget-text="Hidden after leaving the page. Open the review again from Signed findings.">
+{% record_layout %}
+  {% fill lead %}{% panel title="Signed findings" %}
+    <dl class="vr-facts">
+      {% fact label="Reviewer" %}{{ signature.signer_name }} ({{ signature.signer_username }}){% endfact %}
+      {% fact label="Roles at signing" value=signature.signer_roles %}
+      {% fact label="Signed" %}<time datetime="{{ signature.signed_at|date:'c' }}">{{ signature.signed_at|date:"Y-m-d H:i:s T" }}</time>{% endfact %}
+      {% fact label="Selection" value=facts.summary wide=True %}
+      {% fact label="Shown" %}{% include "access_review/_time.html" with at=facts.shown only %}{% endfact %}
+      {% fact label="Findings" wide=True %}<span class="vr-wrap text-break">{{ facts.findings|linebreaksbr }}</span>{% endfact %}
+    </dl>
+  {% endpanel %}{% endfill %}
+  {% panel title="Signed entries" table=True count=facts.rows|length %}
+    {% include "access_review/_entries.html" with rows=facts.rows sortable=False only %}
+  {% endpanel %}
+{% endrecord_layout %}
+</div>
+{% else %}
+{% notice tone="danger" label="Could not verify" blocking=True %}The signature could not be verified. The findings and entries are withheld. Contact your administrator.{% endnotice %}
+{% endif %}
+{% endblock %}

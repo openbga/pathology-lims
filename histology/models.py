@@ -14,7 +14,8 @@ its label) name the block itself.
 
 The database refuses deleting either record, changing what identifies it (its part, a block's
 number), who recorded it when, undoing a withdrawal, and a block whose number is not the next of
-its part (migration 0002). Every change goes through histology.services, which audits it.
+its part (migration 0002). A cell block can precede grossing on a cytology case.
+histology.services and histology.cytology audit each addition.
 
 Slides (Slide) are cut from blocks or made from a part (histology.microtomy), then stained and
 checked against their block, or rejected with a reason and, where asked, cut again: each step is
@@ -180,6 +181,8 @@ class SlideKind(models.TextChoices):
     UNSTAINED = "unstained", "Unstained"
     TOUCH = "touch", "Touch preparation"
     SMEAR = "smear", "Smear"
+    CYTOSPIN = "cytospin", "Cytospin"
+    LIQUID_BASED = "liquid_based", "Liquid-based preparation"
 
 
 # Kinds of a slide cut from a block, and of one made from a part directly.
@@ -190,12 +193,15 @@ BLOCK_KINDS = (
     SlideKind.RECUT,
     SlideKind.UNSTAINED,
 )
+# Ordinary cutting and further work continue to offer just touch and smear.
 PART_KINDS = (SlideKind.TOUCH, SlideKind.SMEAR)
+CYTOLOGY_ONLY = (SlideKind.CYTOSPIN, SlideKind.LIQUID_BASED)
+CYTOLOGY_KINDS = (SlideKind.SMEAR, *CYTOLOGY_ONLY)
 
 
 class Slide(models.Model):
-    """One slide, cut from a block (S26-000123-A1-1) or made from a part directly for a touch or
-    smear preparation (S26-000123-A-1), numbered in order within its block, or within its part
+    """One slide, cut from a block (S26-000123-A1-1) or made from a part directly
+    (S26-000123-A-1), numbered in order within its block, or within its part
     among the part's own preparations. Its number is given once and never changes or repeats."""
 
     part = models.ForeignKey(
@@ -312,10 +318,9 @@ class Slide(models.Model):
             models.CheckConstraint(condition=Q(number__gte=1), name="slide_number_positive"),
             models.CheckConstraint(
                 condition=(Q(block__isnull=False) & Q(kind__in=[k.value for k in BLOCK_KINDS]))
-                | (Q(block__isnull=True) & Q(kind__in=[k.value for k in PART_KINDS])),
+                | Q(block__isnull=True, kind__in=[k.value for k in PART_KINDS + CYTOLOGY_ONLY]),
                 name="slide_kind_of_its_source",
-                violation_error_message="A slide from a block is an initial, level, deeper, recut "
-                "or unstained slide; one made from a part is a touch preparation or a smear.",
+                violation_error_message="Choose a slide kind that matches its source.",
             ),
             models.CheckConstraint(
                 condition=(Q(kind=SlideKind.UNSTAINED) & Q(stain_revision__isnull=True))

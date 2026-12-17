@@ -14,6 +14,7 @@ are pure (text in, problems out) so the negative tests can feed them bad snippet
 """
 
 import collections.abc
+import hashlib
 import importlib.util
 import json
 import re
@@ -414,7 +415,9 @@ VENDOR_DIRS = {
     "htmx-2.0.11": {"htmx.org"},
     "overpass-5.3.0": {"@fontsource-variable/overpass"},
     "tom-select": {"tom-select"},
+    "ts-custom-error-3.3.1": {"ts-custom-error"},
     "vanilla-calendar-pro-3.4.0": {"vanilla-calendar-pro"},
+    "zxing-0.23.0": {"@zxing/library"},
 }
 NOT_VENDORED = {"bootstrap-icons"}
 # The only files that may sit directly in static/vendor/; every other entry is a directory above.
@@ -434,6 +437,14 @@ VENDOR_BANNERS = [
     ("tom-select/tom-select.complete.min.js", "tom-select", "Tom Select v{version}", None),
     ("vanilla-calendar-pro-3.4.0/index.js", "vanilla-calendar-pro", "v{version}", 400),
 ]
+# The unmodified ZXing bundle has no version banner. Pin the file itself and both notices.
+VENDOR_SHA256 = {
+    "zxing-0.23.0/index.min.js": "3ede94153fb0c5b67a12d7adff6decd827c2b22714fdc6faecf27a8f20937ea6",
+    "zxing-0.23.0/LICENSE": "849b3ff4527ff587eecc78736b5685bbba7a44b071f3b944da914e832292f6c0",
+    "ts-custom-error-3.3.1/LICENSE": (
+        "659b010fe62ce794cf25e1e36c2d739db17ea10a159f9a46ba2293e1f26d31c7"
+    ),
+}
 
 
 def readme_packages(text):
@@ -537,6 +548,12 @@ def vendor_problems(lock, vendor):
                     f"{directory} names {match.group(1)}, lockfile has "
                     f"{package} {locked.get(package)}"
                 )
+    for relative, digest in VENDOR_SHA256.items():
+        path = vendor / relative
+        if not path.is_file():
+            problems.append(f"static/vendor/{relative} is missing")
+        elif hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+            problems.append(f"static/vendor/{relative}: SHA-256 differs from the release")
     for relative, package, template, window in VENDOR_BANNERS:
         path = vendor / relative
         if not path.is_file():
@@ -2292,6 +2309,15 @@ def test_vendor_helper_flags_a_file_that_is_not_the_locked_version(vendor_copy, 
     path.write_bytes(data.replace(old.encode(), new.encode(), 1))
     problems = vendor_problems(lock_with(), vendor_copy)
     assert any(relative in p for p in problems), problems
+
+
+@pytest.mark.parametrize("relative", VENDOR_SHA256)
+def test_vendor_helper_requires_the_exact_camera_bundle_and_licenses(vendor_copy, relative):
+    path = vendor_copy / relative
+    path.write_bytes(path.read_bytes() + b"changed")
+    assert any(relative in p and "SHA-256" in p for p in vendor_problems(lock_with(), vendor_copy))
+    path.unlink()
+    assert any(relative in p and "missing" in p for p in vendor_problems(lock_with(), vendor_copy))
 
 
 def test_vendor_helper_flags_a_banner_only_far_into_the_file(vendor_copy):

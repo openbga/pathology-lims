@@ -5,13 +5,44 @@ Client portal home: the account's own organization as the laboratory has it on f
 may see, the contacts on file, and how to reach the laboratory. Context (clients.portal.home):
 client (the account's own organization, never another), sites (clients.portal.portal_sites),
 access (its portal access in force, or None), contacts (clients.portal.portal_contacts), logo (the
-laboratory's current logo facts, or None); lab from the workspace context. Feature work adds the
-organization's submissions and reports here, scoped the same way.
+laboratory's current logo facts, or None); lab from the workspace context. Work contains the
+Work and At risk sections with counts, links and states when the account has access. Calculated_at and
+calculated_text give the time the figures were worked out. Report_notices and report_notice_state
+are this account's choice and original-state token. Report_mail_enabled is the deployment setting.
 {% endcomment %}
 {% block page_meta %}{% page_meta %}{% if client.account_number %}<li>Account <span class="vr-id">{{ client.account_number }}</span></li>{% endif %}<li>{% if access and access.whole_organization %}Whole organization{% elif access %}{{ sites|length }} site{{ sites|length|pluralize }}{% else %}Access not set{% endif %}</li>{% endpage_meta %}{% endblock %}
 {% block page_intro %}<p class="vr-page-intro">What {{ lab.name|default:"the laboratory" }} has on file for your organization.</p>{% endblock %}
+{% block page_dateline %}{% if work %}<p class="vr-dateline">Calculated <time datetime="{{ calculated_at|date:'c' }}">{{ calculated_text }}</time></p>{% endif %}{% endblock %}
 {% block content %}
 {% announcements %}
+{% if work %}
+  {% for section in work.sections %}
+    {% panel title=section.label heading_id=section.heading_id flush=True class="mb-3" %}
+      {% fill actions %}{% if section.key == "work" %}{% include "core/_dashboard_definitions_button.html" only %}{% endif %}{% endfill %}
+      {% if section.failed %}
+        {% panel_section %}
+          {% notice tone="danger" label="Not calculated" %}Some counts could not be calculated just now. Reload the page to try again.{% endnotice %}
+        {% endpanel_section %}
+      {% endif %}
+      {% if section.figures %}
+        <div class="vr-dashboard-queues">
+          <ul class="vr-queue-list" aria-labelledby="{{ section.heading_id }}">
+            {% for figure in section.figures %}
+              {% include "core/_dashboard_queue.html" with figure=figure default_priority=work.default_priority only %}
+            {% endfor %}
+          </ul>
+        </div>
+      {% endif %}
+      {% if section.key == "work" and section.clear %}
+        {% panel_section %}<p class="vr-form-note" role="status">No work is waiting right now.</p>{% endpanel_section %}
+      {% endif %}
+      {% if section.contact_lab %}
+        {% panel_section %}<p class="vr-form-note">Contact the laboratory about cases on hold.</p>{% endpanel_section %}
+      {% endif %}
+    {% endpanel %}
+  {% endfor %}
+  {% include "core/_dashboard_definitions.html" with figures=work.definitions default_priority=work.default_priority only %}
+{% endif %}
 <div class="row g-3">
   <div class="col-lg-7">
     {% panel title="Your organization" heading_id="portal-organization-heading" class="mb-3" %}
@@ -48,6 +79,14 @@ organization's submissions and reports here, scoped the same way.
     {% endpanel %}
   </div>
   <div class="col-lg-5">
+    {% panel title="Report notices" heading_id="portal-notices-heading" class="mb-3" %}
+      {% fill actions %}
+        {% url 'portal:report-notices' as notices_url %}
+        {% post_button action=notices_url label=report_notices|yesno:"Turn off notices,Turn on notices" small=True name="original_state" value=report_notice_state %}
+      {% endfill %}
+      <p>Report notices are <strong>{{ report_notices|yesno:"on,off" }}</strong> for your account. Each email gives the case number and a portal link. The report stays in the portal.</p>
+      {% if not report_mail_enabled %}<p class="vr-form-note">The laboratory has email turned off. Your choice is saved.</p>{% endif %}
+    {% endpanel %}
     {% panel title="Your laboratory" heading_id="portal-lab-heading" %}
       {% if logo %}<img class="vr-lab-logo" src="{% url 'lab-logo-image' logo.sha256 %}" alt="{{ lab.name }} logo" width="{{ logo.width }}" height="{{ logo.height }}">{% endif %}
       <dl class="vr-facts">

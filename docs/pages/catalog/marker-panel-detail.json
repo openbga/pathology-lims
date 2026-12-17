@@ -1,0 +1,122 @@
+{
+  "id": "catalog-marker-panel-detail",
+  "routes": [
+    "catalog:marker-panel-detail"
+  ],
+  "title": "Marker panel",
+  "purpose": "See the current marker panel and open its saved revisions.",
+  "summary": "Ordered groups of IHC and ISH stains for requests. Open Revision history to see earlier versions.",
+  "tasks": [
+    {
+      "title": "See what the laboratory uses",
+      "steps": [
+        "Read the status beside the code.",
+        "Compare the saved order and current revisions in [[Saved markers]]."
+      ]
+    },
+    {
+      "title": "Review earlier versions",
+      "steps": [
+        "Select [[Revision history]] to see who saved each version and why."
+      ]
+    },
+    {
+      "title": "Change or retire this entry",
+      "steps": [
+        "Select [[Edit marker panel]].",
+        "Make the change or clear [[Active]], enter a [[Reason for change]] and select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every staff role can read this page. Laboratory supervisors and administrators maintain the list.",
+    "The code stays fixed after the first save. Retired entries still hold their code.",
+    "Changing, retiring or restoring a saved marker can make the whole panel unavailable."
+  ],
+  "sections": [
+    {
+      "title": "Header",
+      "items": [
+        {
+          "label": "Code",
+          "description": "The fixed laboratory code."
+        },
+        {
+          "label": "Active / Retired",
+          "description": "Retired entries remain in Reference data and on the records that used them. Active entries can be offered for new work."
+        },
+        {
+          "label": "Needs review",
+          "description": "The panel is still marked active. At least one saved marker needs review and the panel is unavailable for new requests."
+        },
+        {
+          "label": "Edit marker panel",
+          "description": "Opens the edit form for supervisors and administrators."
+        },
+        {
+          "label": "Revision history",
+          "description": "Opens all saved revisions, including earlier names, status changes and reasons."
+        },
+        {
+          "label": "Marker panels",
+          "description": "Returns to the list, with the search, filters, sort and page you came from when available."
+        }
+      ]
+    },
+    {
+      "title": "Marker panel",
+      "items": [
+        {
+          "label": "Code",
+          "description": "The fixed laboratory code."
+        },
+        {
+          "label": "Name",
+          "description": "The internal panel name."
+        }
+      ]
+    },
+    {
+      "title": "Saved markers",
+      "items": [
+        {
+          "label": "Saved marker",
+          "description": "Opens the exact marker revision saved on the panel. Each link names its marker and code."
+        },
+        {
+          "label": "Kind",
+          "description": "The saved kind, Immunohistochemistry or In situ hybridization."
+        },
+        {
+          "label": "Order",
+          "description": "The saved position in the panel, starting at 1."
+        },
+        {
+          "label": "Available revision",
+          "description": "Links to the active marker revision that can be selected. Unavailable means the stain is retired or no longer IHC or ISH."
+        },
+        {
+          "label": "Marker status",
+          "description": "Current matches the active revision and its history. Changed means a later revision or different kind. Retired means inactive. Active again means the stain was restored and must be reviewed again."
+        }
+      ]
+    },
+    {
+      "title": "Page footer",
+      "paragraphs": [
+        "Gives the record's name, when the page was produced and who viewed it."
+      ]
+    }
+  ],
+  "sources": [
+    "catalog/urls.py",
+    "catalog/views.py",
+    "catalog/models.py",
+    "catalog/forms.py",
+    "catalog/services.py",
+    "catalog/permissions.py",
+    "catalog/selectors.py",
+    "catalog/templates/catalog/record_detail.html",
+    "catalog/templates/catalog/_panel_members.html"
+  ]
+}

@@ -99,7 +99,7 @@
                srcset="assets/shots/dashboard-1440.webp 1440w, assets/shots/dashboard-2880.webp 2880w"
                sizes="(min-width: 1280px) 1184px, 92vw"
                width="1440" height="800"
-               alt="The accessioning and client services dashboard shows organizations missing an active contact and recently added organizations with their account codes, cities and status."></picture></div>
+               alt="The accessioning dashboard shows open deficiencies, cases missing a requisition file and Report versions not delivered beside recently added organizations."></picture></div>
           <figcaption>All screenshots use invented records and contain no patient information.</figcaption>
         </figure>
       </div>
@@ -111,7 +111,7 @@
         <div class="prose">
           <p>What happens if a tissue section folds? In the <a href="https://openbga-pathology-lims.onrender.com/">public demo</a>, sign in as <code>demo_pathologist</code> and search Cases for <code>DEMO-REQ-003</code>. Open the case and choose Pathologist.</p>
           <p>Look for two slides from block A1. The histotechnologist rejected slide A1-1 and cut a replacement, A1-2. Both stay on record. Once the replacement passed its check, the case was ready for the pathologist to review.</p>
-          <p>After sign-out, only staff with permission to view patient information can read the report. <a href="roadmap/#reports-in-the-client-portal">Report access for referring practices</a> is planned.</p>
+          <p>After sign-out, staff with permission to view patient information can read the report. Authorized portal users at the ordering practice or a designated Portal copy destination can download the signed PDF.</p>
           <p>The software records staff actions and blocks steps taken out of order. Slide interpretation and diagnosis stay with the pathologist. The laboratory remains responsible for its accreditation, compliance, certification and validation. The project makes no medical-device claim.</p>
         </div>
       </div>
@@ -132,14 +132,59 @@
           </li>
           <li>
             <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
+            <h3>Requisition holds and oral requests</h3>
+            <p>Record a problem on a case or specimen part, log contact with the referring practice and document acceptance, relabelling with client confirmation or rejection. Holds pause affected grossing and prevent sign-out.</p>
+            <p>Staff can follow up on written authorization after sign-out for an existing oral request.</p>
+            <p><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#record-requisition-deficiencies-and-oral-requests">Requisition follow-up workflow</a></p>
+          </li>
+          <li>
+            <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
             <h3>Grossing and blocks</h3>
             <p>Record the gross description of each part and who examined it. The first two blocks from part A are A1 and A2. Withdrawing an unused block leaves its number in the record.</p>
+          </li>
+          <li>
+            <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
+            <h3>Processing runs and embedding</h3>
+            <p>Review the expected cassettes before starting a run. Scan to count each cassette once and see which are missing or counted in other runs. Record who embedded each block and when.</p>
+            <p><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#record-processing-runs-and-embedding">Record processing runs and embedding</a></p>
           </li>
           <li>
             <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
             <h3>Slides, staining and checking</h3>
             <p>Each slide identifies the block or part it came from and the stain revision used. Staff can type or scan its identifier to record a check. The history shows who cut, stained and checked the slide.</p>
             <p>A requested recut keeps the case in histology until staff complete the replacement.</p>
+          </li>
+          <li>
+            <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
+            <h3>Stain runs and controls</h3>
+            <p>Review slides for one stain revision, count matching labels and record the control result. Slides with a missing or unacceptable required control stay blocked for checking until a repeat run has an acceptable result.</p>
+            <p><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#record-stain-runs-and-controls">Record stain runs and controls</a></p>
+          </li>
+          <li>
+            <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
+            <h3>Specimen label printing</h3>
+            <p>Print container, cassette and slide labels from Grossing or Microtomy. Supervisors set the stock and choose QR or Code 128. Each barcode carries the full item identifier, and each reprint needs a reason.</p>
+            <p><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#print-specimen-labels">Print specimen labels</a></p>
+          </li>
+          <li>
+            <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
+            <h3>Scanning at each station</h3>
+            <p>Open a record by label and verify identifiers at bench stations. Use a keyboard, scanner or phone camera. Case assembly shows which slides staff have scanned and which are missing.</p>
+            <p><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#scan-labels-at-the-bench">Scan labels at the bench</a></p>
+          </li>
+          <li>
+            <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
+            <h3>Locations and material custody</h3>
+            <p>See the recorded location and last handler for each part, block and slide. Confirm a location at a station or record a handover. Corrections keep the original entry.</p>
+            <p>Supervisors and administrators can register outside laboratory sites and review their locations. Authorized staff record dispatches and scan each item back. The case shows which items are still out.</p>
+            <p class="more"><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#track-material-custody">Track material custody</a> · <a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#set-up-referral-laboratories">Set up referral laboratories</a> · <a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#track-send-outs-and-returns">Track send-outs and returns</a></p>
+          </li>
+          <li>
+            <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
+            <h3>Original send-out reports</h3>
+            <p>Authorized staff retain the outside PDF unchanged with its exact report number and ordered performing locations. The number and PDF each open through a separate protected staff action. Replacements and withdrawals stay in receipt history.</p>
+            <p>Authorized pathologists sign a local summary with the test and each performing laboratory’s name and address. They can correct it or explain a withdrawal in a signed amendment that preserves earlier versions.</p>
+            <p class="more"><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#receive-original-send-out-reports">Receive original send-out reports</a> · <a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#sign-a-local-send-out-summary">Sign a local send-out summary</a></p>
           </li>
           <li>
             <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
@@ -150,17 +195,26 @@
             <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
             <h3>Diagnosis drafts by part</h3>
             <p>The assigned pathologist can write one diagnosis for several parts or a separate diagnosis for each. The preview shows which parts still need a diagnosis. Each saved draft stays in the history.</p>
+            <p>Insert reusable text by short code into a gross description, diagnosis, microscopic description or comment. <a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#text-snippets-for-gross-and-diagnosis">Use text snippets</a>.</p>
           </li>
           <li>
             <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
             <h3>Sign-out and reports</h3>
-            <p>The assigned pathologist needs sign-out permission and a diagnosis for every part. Signing closes the case and issues a PDF that stays as signed. The system checks the file against its checksum and records each download.</p>
+            <p>The assigned pathologist needs sign-out permission, a diagnosis for each remaining part and resolution of all requisition holds. Signing closes the case and issues its PDF. A pathologist with sign-out permission can add findings to an accessible version. Earlier findings and PDFs stay as issued.</p>
+            <p><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#sign-an-addendum">Sign an addendum</a></p>
           </li>
           <li>
             <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
             <h3>Dashboards by role</h3>
-            <p>A histotechnologist can open the list of cases that need recuts. A pathologist can see cases ready for review, including those that still need a pathologist. Supervisors see work by stage and the share of slides rejected.</p>
+            <p>Histotechnologists can find further-work orders by request group, cases that need recuts and slides that need a repeat stain after a control. Pathologists can find their waiting cases, cases ready for review, including those that still need a pathologist, and their unsigned amendments. Supervisors see work by stage, including Further work, requisition holds and the share of slides rejected. Pathologists and supervisors can open cases with outstanding significant findings.</p>
             <p><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#the-dashboard">What each staff dashboard shows</a></p>
+          </li>
+          <li>
+            <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
+            <h3>Quality indicators for supervisors</h3>
+            <p>Compare requisition deficiencies, slide rejections, amendment rates and calls recorded about significant findings for this month and the previous 12 months. Select a count to see the records behind it.</p>
+            <p>When an administrator sets a case delay limit, supervisors can review late first sign-outs and open cases past the limit. The dashboard also shows delayed cases by stage.</p>
+            <p><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#review-monthly-quality-indicators">How the monthly figures are counted</a></p>
           </li>
           <li>
             <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
@@ -176,49 +230,93 @@
           </li>
           <li>
             <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
+            <h3>Duplicate patients and merging</h3>
+            <p>Staff with the Can view patient information permission can check possible matches, and supervisors with that grant can merge confirmed duplicates. Open cases move to the record kept. Closed cases and signed reports stay with their original patient.</p>
+            <p><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#duplicate-patients-and-merging">How to check and merge patients</a></p>
+          </li>
+          <li>
+            <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
+            <h3>Access review</h3>
+            <p>Staff with the Can review access records permission can trace reads, emergency uses and changes by person or patient number and sign the entries they reviewed. Revealing the patient's name requires a separate permission.</p>
+            <p><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#review-access-and-sign-findings">How to review activity and sign findings</a></p>
+          </li>
+          <li>
+            <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
             <h3>Accounts, roles and sign-in</h3>
             <p>Assign staff roles for work such as accessioning or grossing. Administrators can set session limits and require an authenticator app as a second factor.</p>
           </li>
           <li>
             <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
             <h3>Reference lists and stain catalog</h3>
-            <p>Set case types and number prefixes, procedures, fixatives, priorities, patient sex values and stains. Staff can retire an entry while keeping its code. If a stain's control requirement changes, earlier slides keep the revision used at the bench.</p>
+            <p>Set case types and number prefixes, procedures, fixatives, priorities, patient sex values and stains. Supervisors and administrators can also set up marker details, result choices and ordered panels. Earlier slides keep the stain revision used at the bench.</p>
+            <p><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#set-up-marker-reference-data">Set up marker reference data</a></p>
           </li>
           <li>
-            <span class="mark mark-planned"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-calendar3"></use></svg>Planned</span>
+            <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
             <h3>Reports in the client portal</h3>
-            <p>A referring practice could retrieve signed reports for its cases. Someone with access to one clinic would see only that clinic's cases.</p>
-            <p class="more"><a href="roadmap/#reports-in-the-client-portal">Portal reports</a> · <a href="roadmap/#report-ready-notices">Notices</a></p>
+            <p>Referring practices can find their cases, check holds and reason labels, and download signed reports within their current access. The system checks each PDF against its checksum and records each download. With email configured, eligible recipients receive a case number and a portal link.</p>
+            <p><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#what-a-portal-account-sees">What a portal account sees</a></p>
+          </li>
+          <li>
+            <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
+            <h3>Copy recipients and report delivery</h3>
+            <p>Staff can share a case with a copy recipient's organization and site in the portal, or record print and fax deliveries for the signed version. The dashboard shows versions still awaiting manual delivery.</p>
+            <p><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#copy-to-clinicians-and-report-delivery-records">Copy recipients and delivery workflow</a></p>
+          </li>
+          <li>
+            <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
+            <h3>Amended reports</h3>
+            <p>A pathologist with sign-out permission can replace a signed report with a reason. Earlier PDFs stay as issued. Staff can record who at the ordering client was told about the error.</p>
+            <p><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#amend-a-signed-report">Amend a signed report</a></p>
+          </li>
+          <li>
+            <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
+            <h3>Significant findings and the call log</h3>
+            <p>Pathologists flag findings. Staff record completed phone and in-person exchanges, including whether the recipient read the message back. The laboratory can choose to print eligible conversations on future reports.</p>
+            <p><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#record-significant-findings-and-communications">Flag a finding and record a communication</a></p>
+          </li>
+          <li>
+            <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
+            <h3>Previous cases</h3>
+            <p>The assigned pathologist can open earlier cases for the same patient while drafting. With Can view patient information, they can read signed findings and link or withdraw relevant histology or cytology cases with a reason.</p>
+            <p><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#review-and-link-previous-cases">Review and link previous cases</a></p>
+          </li>
+          <li>
+            <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
+            <h3>Further work ordered from the microscope</h3>
+            <p>Pathologists can order a new output from a block or slide. Before first sign-out, histology completes the work through the case's slide record. After sign-out, the order records a separate output and a pathologist can issue its results in an addendum.</p>
+            <p>Pathologists can also order a laboratory marker panel from one source before or after sign-out. Each member has its own order and follow-up.</p>
+            <p class="more"><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#order-and-complete-further-work">Order and complete further work</a> · <a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#order-a-marker-panel">Order a marker panel</a></p>
+          </li>
+          <li>
+            <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
+            <h3>Immunohistochemistry and in situ hybridization</h3>
+            <p>Pathologists record results for checked marker outputs and review them before signing a report or an addendum. A signed amendment can correct a result and preserves earlier versions and signatures.</p>
+            <p><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#record-marker-results">Record marker results</a></p>
+          </li>
+          <li>
+            <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
+            <h3>Non-gynecologic cytology</h3>
+            <p>Cytotechnologists record part details, direct slides, cell blocks and screening for newly accessioned non-gynecologic cases. The assigned pathologist reviews the preparations and signs the report with each part's adequacy.</p>
+            <p><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#record-and-review-non-gynecologic-cytology">Record and review non-gynecologic cytology</a></p>
           </li>
           <li>
             <span class="mark mark-planned"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-calendar3"></use></svg>Planned</span>
-            <h3>Labels and scanning at each station</h3>
-            <p>The plan adds printed barcode labels for containers, cassettes and slides. Scanning at each station would flag a mismatch between a block and its slides.</p>
-            <p class="more"><a href="roadmap/#labels-for-containers-cassettes-and-slides">Labels</a> · <a href="roadmap/#scanning-at-the-stations">Scanning</a></p>
-          </li>
-          <li>
-            <span class="mark mark-planned"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-calendar3"></use></svg>Planned</span>
-            <h3>Addenda and amendments</h3>
-            <p>An addendum would add a later finding. An amendment would correct an issued report and explain why. In both cases the original would remain readable.</p>
-            <p class="more"><a href="roadmap/#addenda">Addenda</a> · <a href="roadmap/#amended-reports">Amendments</a></p>
-          </li>
-          <li>
-            <span class="mark mark-planned"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-calendar3"></use></svg>Planned</span>
-            <h3>Cytology screening records</h3>
+            <h3>Gynecologic cytology screening records</h3>
             <p>Cytotechnologists could record each screening. A separate permission would cover rescreening. The laboratory would set workload limits and define its interpretation categories.</p>
             <p class="more"><a href="roadmap/#gynecologic-screening-and-release">Screening</a> · <a href="roadmap/#screening-workload-limits-and-records">Workload</a> · <a href="roadmap/#rescreening-of-negative-gynecologic-cases">Rescreening</a></p>
           </li>
           <li>
             <span class="mark mark-planned"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-calendar3"></use></svg>Planned</span>
             <h3>Structured reports and archive</h3>
-            <p>The laboratory could create its own report templates. Archive staff could track where blocks and slides are stored, who borrowed them and when the laboratory permits disposal. The software ships without licensed protocol content.</p>
+            <p>The laboratory could create its own report templates. Archive staff could file blocks and slides by shelf and box, track loans and record when the laboratory permits disposal. The software ships without licensed protocol content.</p>
             <p class="more"><a href="roadmap/#structured-report-templates">Templates</a> · <a href="roadmap/#storage-locations-and-filing">Filing</a> · <a href="roadmap/#retention-rules-and-retain-until-dates">Retention</a></p>
           </li>
           <li>
-            <span class="mark mark-planned"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-calendar3"></use></svg>Planned</span>
-            <h3>Cytology dashboards and quality indicators</h3>
-            <p>Cytotechnologists could check which cases need rescreening. Supervisors could open the records behind each monthly quality indicator.</p>
-            <p class="more"><a href="roadmap/#dashboards">Dashboards</a> · <a href="roadmap/#cytotechnologists-dashboard">Cytology</a> · <a href="roadmap/#quality-indicators-for-supervisors">Indicators</a></p>
+            <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
+            <h3>Cytology dashboard</h3>
+            <p>Cytotechnologists can see how many non-gynecologic cases need screening, how many are ahead of the default priority and how long the oldest has waited. Open Screening to find the work behind each count.</p>
+            <p><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#find-cases-that-need-screening">Find cases that need screening</a></p>
           </li>
         </ul>
       </div>
@@ -228,10 +326,9 @@
       <div class="wrap">
         <div class="section-intro">
           <h2 id="next-title">Next on the roadmap</h2>
-          <p>Today a referring practice can check its sites and contacts. The next step is to let the practice retrieve signed reports for its cases.</p>
         </div>
         <!-- roadmap:next -->
-        <p class="journey-note">The planned email would link to the portal and identify the case by number. It would contain no patient details or report attachment. <a href="roadmap/#next">Read the client portal plans</a></p>
+        <p class="journey-note"><a href="roadmap/#later">See what follows on the roadmap</a></p>
       </div>
     </section>
 
@@ -277,14 +374,14 @@
           <div class="feature-text">
             <p class="eyebrow">Client portal</p>
             <h3>What clients see</h3>
-            <p>The portal home shows clients what the laboratory has on file for them and how to contact it.</p>
+            <p>Clients can open new reports, recent addenda and amendments, cases in progress or cases on hold from Home. They can also check their sites and contacts, find the laboratory's details and change their report notice preference.</p>
           </div>
           <figure class="shot">
             <div class="window"><picture>
               <source media="(prefers-color-scheme: dark)" srcset="assets/shots/portal-dark-1440.webp">
               <img src="assets/shots/portal-1440.webp" width="1440" height="900" loading="lazy" decoding="async"
-                   alt="The practice's portal home lists two sites, two contacts and the demo laboratory's phone, email and address."></picture></div>
-            <figcaption>Portal home with access to the whole practice.</figcaption>
+                   alt="Portal Home shows queues for new reports, cases in progress, addenda and amended reports, and cases held for a requisition problem."></picture></div>
+            <figcaption>Portal Home with whole-practice access and one case on hold.</figcaption>
           </figure>
         </div>
 
@@ -298,7 +395,7 @@
             <div class="window"><picture>
               <source media="(prefers-color-scheme: dark)" srcset="assets/shots/phone-portal-dark-780.webp">
               <img src="assets/shots/phone-portal-780.webp" width="780" height="1688" loading="lazy" decoding="async"
-                   alt="The practice's details and first site stack in one column above a bottom bar with a Home button."></picture></div>
+                   alt="On a phone, the Work panel lists new reports, cases in progress, and addenda and amended reports. Home and Cases are in the bottom bar."></picture></div>
             <figcaption>The portal home at 390 pixels wide.</figcaption>
           </figure>
         </div>

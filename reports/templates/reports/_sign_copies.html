@@ -1,0 +1,19 @@
+{% comment %}Destinations are reviewed with the signature, outside the report document.{% endcomment %}
+{% load ui %}
+{% panel title="Copy recipients" heading_id="copies-heading" count=destinations|length table=True %}
+  {% fill actions %}{% if can_manage_copies %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'reports:copies' case_pk %}">Manage copy recipients</a>{% endif %}{% endfill %}
+  {% list_results items=destinations empty_title="No additional recipients" empty_body="Only the ordering organization is designated." %}
+    <div class="vr-table-wrap"><table class="table table-hover vr-table">
+      <thead><tr><th scope="col">Clinician</th><th scope="col">Organization</th><th scope="col">Site</th><th scope="col">Method</th><th scope="col">Status</th></tr></thead>
+      <tbody>{% for row in destinations %}
+        <tr>
+          {% include "reports/_party_cells.html" with row=row only %}
+          <td>{% if row.valid %}Selected{% elif addendum or amendment %}{% status label="Directory changed" tone="warning" plain=True %}{% else %}{% status label="Unavailable" tone="warning" plain=True %}{% endif %}</td>
+        </tr>
+      {% endfor %}</tbody>
+    </table></div>
+  {% endlist_results %}
+  {% fill footer %}{% if amendment %}The ordering organization receives the amended report. Additional recipients come from the original report, except for withdrawn copies. Eligible accounts receive Portal access. Staff deliver each Print and Fax copy separately. Delivery does not record who was told about the correction.
+  {% elif addendum %}The ordering organization also receives the addendum. The addendum uses the copy recipients recorded on the original report, except any that were withdrawn. Portal copies give eligible accounts access. Staff deliver Print and Fax copies separately.
+  {% else %}Signing fixes these destinations separately from the PDF. An active Portal copy gives eligible accounts access to this report and later addenda and amendments. Staff deliver Print and Fax copies separately.{% endif %}{% endfill %}
+{% endpanel %}

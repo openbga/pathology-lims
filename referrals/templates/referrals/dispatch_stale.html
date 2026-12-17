@@ -1,0 +1,4 @@
+{% load ui %}
+{% notice tone="warning" label="Send-out review changed" blocking=True %}
+  <a href="{{ request.path }}">Reload this form</a> to review the case, send-out and material before trying again.
+{% endnotice %}

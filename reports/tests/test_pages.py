@@ -27,6 +27,7 @@ from reports.views import OUT_OF_DATE
 from signout.diagnosis import save_diagnosis
 from signout.models import Diagnosis
 from signout.permissions import can_read_drafts
+from signout.tests.test_review_diagnosis_round1_pages import header, more_links, primary_link
 
 pytestmark = pytest.mark.django_db
 
@@ -344,7 +345,7 @@ def test_the_claim_carries_ids_counts_and_a_keyed_digest_only(client, signer, dr
     assert len(claim.content) == 64
 
 
-def test_a_damaged_content_records_the_page_and_no_reveal(client, holder, signed):
+def test_a_damaged_content_records_the_page_and_no_reveal(client, holder, signed, caplog):
     from reports.tests.test_readers import tamper
 
     tamper("UPDATE reports_reportversion SET content = %s", ["{}"])
@@ -352,6 +353,9 @@ def test_a_damaged_content_records_the_page_and_no_reveal(client, holder, signed
     response = client.get(version_url(signed.number))
     assert response.status_code == 200 and "does not match the checksum" in html(response)
     assert access_kinds("reports.reportversion") == ["record"]
+    (record,) = [r for r in caplog.records if r.name == "reports.views"]
+    assert record.getMessage() == "Report version content does not match its checksum."
+    assert record.exc_info is None
 
 
 # --- A version's page ---------------------------------------------------------------------------
@@ -363,6 +367,7 @@ def test_a_holder_reads_the_version_as_signed(client, holder, signed, drafted):
     assert response.status_code == 200
     text = html(response)
     assert "Zzcasefamily" in text and IDENTIFIER_VALUE in text
+    assert re.search(r"<main[^>]*\bdata-vr-forget-content\b", text)
     assert "Compound melanocytic nevus." in text and "Signed out" in text
     assert reverse("reports:download", args=[signed.number]) in text
     for value in stored_checksums():
@@ -401,6 +406,7 @@ def test_staff_without_the_capability_see_the_facts_and_no_checksum_value(
     assert response.status_code == 200
     text = html(response)
     assert signed.number in text and "signer" in text and "Checksum recorded" in text
+    assert "data-vr-forget-content" not in text
     assert no_patient_value(text) and "Compound melanocytic nevus." not in text
     for value in stored_checksums():
         assert value not in text
@@ -434,11 +440,12 @@ def test_with_the_confirmation_rule_a_holder_confirms_before_the_content(client,
 
 def test_the_case_pathologist_is_offered_sign_out(client, signer, drafted):
     client.force_login(signer)
-    text = html(client.get(case_url(drafted)))
+    response = client.get(case_url(drafted))
+    text = html(response)
     assert re.search(rf'<a class="btn btn-primary" href="{sign_url(drafted)}">Sign out</a>', text)
-    actions = re.search(r'<div class="vr-page-actions">(.*?)</div>', text, re.S).group(1)
-    (primary,) = re.findall(r'<a class="btn btn-primary"[^>]*>([^<]*)</a>', actions)
-    assert primary == "Sign out"
+    actions = header(response)
+    assert more_links(actions) == [("Call log", reverse("reports:call_log", args=[drafted.pk]))]
+    assert primary_link(actions) == ("Sign out", sign_url(drafted))
 
 
 def test_where_signing_is_not_possible_yet_the_pathologist_page_says_why(

@@ -1,0 +1,85 @@
+{
+  "id": "referrals-source-review",
+  "routes": [
+    "referrals:source-review"
+  ],
+  "title": "Review original after patient move",
+  "purpose": "Record that you compared the current original with the patient now on this case.",
+  "summary": "Record that you compared the current original with the patient now on this case.",
+  "tasks": [
+    {
+      "title": "Compare the original with the case",
+      "steps": [
+        "Select [[Download original PDF]] and inspect the original.",
+        "Select the case number to check the patient now on this case."
+      ]
+    },
+    {
+      "title": "Record the comparison",
+      "steps": [
+        "Select [[I checked the PDF against the patient now on this case.]] and enter a [[Reason]].",
+        "Select [[Review original after patient move]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only the latest active original recording a different patient association needs this review.",
+    "Your confirmation and reason stay with this original in its history.",
+    "If the case or original changes while this page is open, reload and compare again."
+  ],
+  "sections": [
+    {
+      "title": "Original to review",
+      "items": [
+        {
+          "label": "Receipt details",
+          "description": "Shows the receipt sequence, recorder, recorded time and performing locations in their recorded order. The case, send-out and current test wording identify the request."
+        },
+        {
+          "label": "Download original PDF",
+          "description": "The same protected download used in Original reports. Complete any required confirmation before downloading."
+        },
+        {
+          "label": "Case",
+          "description": "Opens the case page. Check the patient now linked to the case before confirming the comparison."
+        }
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Reason",
+          "description": "Required, up to 1,000 characters. Leave out patient identifiers and the report number."
+        },
+        {
+          "label": "I checked the PDF against the patient now on this case.",
+          "description": "Required. Select it after comparing the original with the patient now on the case."
+        },
+        {
+          "label": "Review original after patient move",
+          "description": "Accessioning and client services staff, laboratory supervisors and administrators with Can view patient information can record this review. The request and original must still be active and the review must still be needed."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to Original reports without recording a review."
+        },
+        {
+          "label": "Reload this form",
+          "description": "Open a fresh comparison if the case, signature, send-out or original history changed."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "referrals/urls.py",
+    "referrals/source_views.py",
+    "referrals/source_forms.py",
+    "referrals/sources.py",
+    "referrals/source_selectors.py",
+    "referrals/templates/referrals/source_action.html",
+    "referrals/templates/referrals/source_locations.html",
+    "referrals/tests/test_source_pages.py",
+    "referrals/templates/referrals/source_subject.html"
+  ]
+}

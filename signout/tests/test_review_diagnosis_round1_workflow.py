@@ -13,7 +13,7 @@ from accounts.models import KeptDraft
 from core.models import AuditEvent
 from signout.models import DiagnosisPart, DiagnosisRevision
 from signout.tests.diagnosis_helpers import *  # noqa: F403 - shared synthetic case fixtures
-from signout.tests.diagnosis_helpers import change, draft, remove
+from signout.tests.diagnosis_helpers import change, draft, post_diagnosis, remove
 
 
 class Addresses(HTMLParser):
@@ -35,13 +35,13 @@ def test_normal_read_write_and_refusal_keep_marked_identity_out_of_side_effects(
     markers = [patient.family_name, patient.given_names, str(patient.birth_date)]
     wording = "Independent synthetic descriptive wording."
     posted = {"parts": ids, "revision": 0, "text": wording}
-    response = client.post(new, posted, follow=True)
+    response = post_diagnosis(client, new, posted, follow=True)
     assert response.status_code == 200
     responses = [response]
     saved = mine.diagnoses.get()
     edit = reverse("signout:diagnosis-edit", args=[mine.pk, saved.pk])
     responses.append(client.get(edit))
-    responses.append(client.post(edit, {**posted, "revision": 0}))
+    responses.append(post_diagnosis(client, edit, {**posted, "revision": 0}))
     responses.append(client.get(reverse("signout:preview", args=[mine.pk])))
     for answer in responses:
         html = answer.content.decode()
@@ -114,8 +114,8 @@ def test_another_cases_draft_keeps_its_real_parent_on_all_edit_addresses(
     wrong_remove = reverse("signout:diagnosis-remove", args=[another_case.pk, saved.pk])
     assert client.get(wrong_edit).status_code == 404
     assert (
-        client.post(
-            wrong_edit, {"parts": [alien_part.pk], "text": "Synthetic", "revision": 1}
+        post_diagnosis(
+            client, wrong_edit, {"parts": [alien_part.pk], "text": "Synthetic", "revision": 1}
         ).status_code
         == 404
     )

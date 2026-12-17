@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+<div data-vr-forget-content data-vr-forget-text="Marker editor cleared after leaving the page. Close the form and reopen it to enter a result.">
+{% panel title="Marker output" class="vr-narrow" %}
+  <dl class="vr-facts">
+    {% fact label="Case" value=editor.case_number class="vr-id" %}
+    {% fact label="Part" value=editor.row.part %}
+    {% include "signout/_marker_output.html" with row=editor.row only %}
+    {% if editor.target_number %}{% fact label="Report to supplement" value=editor.target_number class="vr-id" %}{% endif %}
+    {% if withdrawing %}{% include "signout/_marker_values.html" with entry=editor.row.current only %}{% endif %}
+  </dl>
+  {% if editor.row.history %}{% include "signout/_marker_history.html" with row=editor.row only %}{% endif %}
+{% endpanel %}
+{% panel title=form_heading class="vr-narrow" %}
+  {% form_page form=form action=action cancel_url=cancel_url submit_label=submit_label destructive=withdrawing no_required_note=no_required_note %}
+    {% fill actions %}{% if editor.row.current and not withdrawing %}<a class="btn btn-outline-danger order-first me-auto" href="{{ withdraw_url }}">Withdraw marker result</a>{% endif %}{% endfill %}
+    {{ form.token }}{{ form.intent }}
+    {% if withdrawing %}
+      <fieldset class="vr-form-section">
+        <p>The result will be excluded from report review. Its earlier revisions stay in Marker history.</p>
+        {{ form.reason.as_field_group }}
+      </fieldset>
+    {% else %}
+      <fieldset class="vr-form-section">
+        <legend>Result</legend>
+        <p>Choose a result from the laboratory’s list, enter result text, or do both.</p>
+        {{ form.choice_revision_id.as_field_group }}
+        {{ form.narrative.as_field_group }}
+      </fieldset>
+      <fieldset class="vr-form-section">
+        <legend>Quantities</legend>
+        <p>Enter a sign and decimal places as needed. Use up to 12 digits before the decimal point and up to 6 after it. Enter a unit only when you enter a value.</p>
+        <div class="row g-3">
+          <div class="col-md-6">{{ form.intensity.as_field_group }}</div>
+          <div class="col-md-6">{{ form.intensity_unit.as_field_group }}</div>
+          <div class="col-md-6">{{ form.proportion.as_field_group }}</div>
+          <div class="col-md-6">{{ form.proportion_unit.as_field_group }}</div>
+        </div>
+      </fieldset>
+      {% if form.reason %}
+        <fieldset class="vr-form-section"><legend>History</legend>{{ form.reason.as_field_group }}</fieldset>
+      {% endif %}
+    {% endif %}
+  {% endform_page %}
+{% endpanel %}
+</div>
+{% endblock %}

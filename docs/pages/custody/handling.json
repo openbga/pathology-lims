@@ -1,0 +1,84 @@
+{
+  "id": "custody-handling",
+  "routes": [
+    "custody:handover"
+  ],
+  "title": "Record handling",
+  "purpose": "Record a placement, move or handover for one part, block or slide.",
+  "summary": "Review the current location, then choose an active destination for this item. Name a receiving staff member for an internal handover.",
+  "tasks": [
+    {
+      "title": "Record a placement or move",
+      "steps": [
+        "Check [[Current custody]] and choose the [[Destination]].",
+        "Leave [[Receiving staff member]] blank and select [[Record handling]]."
+      ]
+    },
+    {
+      "title": "Hand an item to another staff member",
+      "steps": [
+        "Choose the [[Destination]] and [[Receiving staff member]].",
+        "Select [[Record handling]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Supervisors, administrators and staff who can gross or cut can record handling. Accessioning and client services staff can also record handling of parts.",
+    "An outside transfer records the signed-in staff sender or receiver. Leave the staff picker blank when sending out or receiving from outside.",
+    "If the item or a location changed, review the current details and make the choice again before saving.",
+    "A requisition hold allows handling. Once a part is rejected, you can still read its history and the history of every block and slide from it."
+  ],
+  "sections": [
+    {
+      "title": "Send-out availability",
+      "items": [
+        {
+          "label": "Out on a send-out",
+          "description": "Record the send-out return before recording other handling for this item. The item’s custody history remains available."
+        }
+      ]
+    },
+    {
+      "title": "Form",
+      "items": [
+        {
+          "label": "Current custody",
+          "description": "Read-only facts about where the item is currently recorded, including a retired or Unknown location, and the last handling."
+        },
+        {
+          "label": "Destination",
+          "description": "Required. Choose an active location by code and name. A retired place may be the source of a move."
+        },
+        {
+          "label": "Receiving staff member",
+          "description": "Optional. Choose an active member of the laboratory staff for an internal handover. A same-location handover needs a different receiver."
+        },
+        {
+          "label": "Record handling",
+          "description": "Appends the event and opens Custody history. With no receiver, the signed-in staff account records its own handling."
+        },
+        {
+          "label": "Back to custody history",
+          "description": "Returns to the item when you cannot record handling. A closed case, withdrawn block or rejected slide takes no new handling. Rejecting a part stops handling for that part and all its blocks and slides. A requisition hold alone allows handling."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to Custody history without saving."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "custody/selectors.py",
+    "custody/urls.py",
+    "custody/views.py",
+    "custody/forms.py",
+    "custody/services.py",
+    "custody/material.py",
+    "requisitions/status.py",
+    "custody/tests/test_requisitions.py",
+    "custody/evidence.py",
+    "custody/templates/custody/handling_form.html",
+    "custody/templates/custody/_current.html"
+  ]
+}

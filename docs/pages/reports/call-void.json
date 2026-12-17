@@ -1,0 +1,100 @@
+{
+  "id": "reports-call-void",
+  "routes": [
+    "reports:call_void"
+  ],
+  "title": "Void communication",
+  "purpose": "End an incorrect current communication while keeping its history.",
+  "summary": "Void a communication that should no longer count. Its previous details and your reason stay in the Call log.",
+  "tasks": [
+    {
+      "title": "Void an entry",
+      "steps": [
+        "Check [[Current entry]], including the case and finding.",
+        "Enter a [[Reason]] and select [[Void communication]]."
+      ]
+    },
+    {
+      "title": "Check the result",
+      "steps": [
+        "Find the void in [[History]]. Under [[Significant findings]], look for [[Outstanding]] if this was the last communication for an active finding."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "You can void a current entry from an earlier patient or ordering site.",
+    "A retired speaker or recipient can still appear on an entry you void.",
+    "Open the full amendment process if a signed report needs correcting. A void never changes a report already issued."
+  ],
+  "sections": [
+    {
+      "title": "Check the case",
+      "items": [
+        {
+          "label": "Case",
+          "description": "The case number, with the Demonstration record mark for synthetic cases."
+        },
+        {
+          "label": "Client organization",
+          "description": "The organization that placed the order."
+        },
+        {
+          "label": "Ordering site",
+          "description": "The exact site named on this case, or Whole organization when the case has no site."
+        },
+        {
+          "label": "Case received",
+          "description": "The current receipt time in laboratory time, including its offset and fractions of a second."
+        }
+      ]
+    },
+    {
+      "title": "Void",
+      "items": [
+        {
+          "label": "Current entry",
+          "description": "The latest effective version of the communication, with its frozen names, recording time, encounter and linked finding if any."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 2,000 characters. Explain why the communication should no longer count. Leave out patient names and identifiers, clinician names and contact details."
+        },
+        {
+          "label": "Void communication",
+          "description": "Appends a void and ends that communication's chain. A still-active linked finding becomes outstanding if no other current communication answers it."
+        }
+      ]
+    },
+    {
+      "title": "Navigation",
+      "items": [
+        {
+          "label": "Case",
+          "description": "The case number in the breadcrumb opens the general case page."
+        },
+        {
+          "label": "Call log",
+          "description": "In an action's breadcrumb, returns to the call log."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the Call log without saving. In a dialog, use Cancel or Close."
+        },
+        {
+          "label": "Review the call log",
+          "description": "The case, assignment, latest issue, call log, or relevant directory entries changed. Cancel and reopen the action. Nothing was saved."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "reports/urls.py",
+    "reports/call_views.py",
+    "reports/call_selectors.py",
+    "reports/calls.py",
+    "reports/templates/reports/_call_details.html",
+    "reports/templates/reports/_call_time.html",
+    "reports/templates/reports/call_action.html",
+    "reports/call_forms.py"
+  ]
+}

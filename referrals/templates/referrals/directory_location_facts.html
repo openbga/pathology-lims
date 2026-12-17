@@ -1,0 +1,7 @@
+{% load ui %}
+<dl class="vr-facts">
+  {% fact label="Reviewed location" class="vr-break-anywhere" %}{{ laboratory.location_revision }} · revision {{ laboratory.location_revision.revision }}{% endfact %}
+  {% fact label="Current location" class="vr-break-anywhere" %}{{ laboratory.location }} · revision {{ laboratory.location.revision }}{% endfact %}
+  {% fact label="Current kind" value=laboratory.location.get_kind_display %}
+  {% fact label="Current location status" %}{% include "referrals/directory_status.html" with active=laboratory.location.is_active only %}{% endfact %}
+</dl>

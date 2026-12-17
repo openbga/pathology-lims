@@ -5,11 +5,10 @@ A form posted and not saved, whether a field is to be corrected or the service r
 again from one reading taken after the attempt. Everything the page shows comes from that reading:
 the case's status, the slide or block, the next number, the stain options, the rows of a whole-case
 form and the claims the form carries (a slide's revision, the next number, a stain's revision, a
-case's send-backs). So does every message about the records as they are now. The service's refusal
-adds only what was wrong with the entries, as its errors on the form's fields. Its account of the
-records it found changed is not repeated, because they may have changed again since it decided, and
-the reading says what they are now. When the reading shows nothing that explains the refusal, the
-page says the records changed while the save was made.
+case's send-backs). So does every message about the records as they are now. The form keeps
+the service's field errors and any advice to retry after a clock refusal. The records may have
+changed again since the service checked them. When the fresh reading no longer explains a
+refusal about the state of a record, the page says it changed while the save was made.
 
 The reading after the attempt checks the reader's role again, as the first reading did: a page
 offers an action only to an account that may take it on the reading the page is drawn from. A
@@ -52,6 +51,7 @@ FULL = (
 # (NUMBERS_FULL, NUMBERS_KEPT). The page says them from its own reading.
 STATE_FIELDS = ("stain",)
 CAPACITY = "A block or part has at most"
+REJECTED_PART = "This specimen part was rejected. It takes no further work."
 
 
 def input_errors(form, exc):
@@ -59,7 +59,10 @@ def input_errors(form, exc):
     also refused because of the state of the records: an error about no entry, or about the stain
     (STATE_FIELDS), which the page says itself from its reading (stain_now). An error about an
     entry the form has no field for (the rows of a whole-case form) is shown at the top of the
-    form."""
+    form. A clock refusal describes the failed write and keeps its own retry advice."""
+    if getattr(exc, "code", None) == "time_order":
+        form.add_error(None, exc)
+        return False
     if not hasattr(exc, "error_dict"):
         return True
     state = False

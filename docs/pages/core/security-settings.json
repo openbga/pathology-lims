@@ -149,11 +149,11 @@
         },
         {
           "label": "Records and history",
-          "description": "Change history, Access records, Kept out of."
+          "description": "Change history, Access records, Kept out of. Staff with Can review access records can examine activity and sign findings. Revealing the name on a patient report also needs Can view patient information."
         },
         {
           "label": "Patient information",
-          "description": "Can view patient information (how many active staff accounts with a role hold it), Can use emergency access (how many hold it), Emergency access (the time limit, or Cannot be started), Fields that hold patient information (how many fields, counted once for each kind of record: patient details, identifier values and matching keys, details replaced by corrections, clinical age and unit at collection, and specimen container labels), Confirmation before a reveal (Asked once in each session, or Not asked), Kept out of (email, logs, audit details and kept typing) and Browser copies (Not stored)."
+          "description": "Can view patient information (how many active staff accounts with a role hold it), Can use emergency access (how many hold it), Emergency access (the time limit, or Cannot be started), Fields that hold patient information (how many fields, counted once for each kind of record: patient details, identifier values and matching keys, details replaced by corrections, clinical age and unit at collection, specimen container labels, and signed report content and PDFs), Confirmation before a reveal (Asked once in each session, or Not asked), Kept out of (email, logs, audit details and kept typing) and Browser copies (Not stored)."
         },
         {
           "label": "Connection",
@@ -169,6 +169,7 @@
       "title": "Patient information facts",
       "paragraphs": [
         "Can view patient information is an explicit grant, never implied by a role, the Administrator role included. A superuser gives it to a person or to a role group in the admin console, with an optional last day for a grant given directly. The count is of active staff accounts with a role that hold it now. The second sign-in factor rule can require a second factor of every holder.",
+        "Portal access is separate from the staff permission. Within its current access, a portal account can see patient names and download signed reports for its organization's orders and portal copies. Site access checks the active ordering site for an order and the active destination site for a copy. An order or copy without a site requires whole-organization access. Opening a case records the case and each signed version listed. A download records the version chosen.",
         "Access records: each sensitive read leaves a record with the account, the time and the request ID, never what was shown, and a page is not sent if its record cannot be written. Kept out of: a notice names a record's number only, the request log and the sign-in log hold no form value or record content, a change history says that a patient field changed and never what it held, and typing kept at a sign-out never keeps one. Browser copies: every answer to a signed-in session is marked not to be stored, so the browser keeps no copy of a page after sign-out.",
         "The page does not say that any of this meets a rule. The safeguards reference in the repository describes the controls that apply to patient information."
       ]
@@ -190,6 +191,11 @@
   "sources": [
     "core/security_settings_views.py",
     "core/security_settings.py",
+    "clients/portal.py",
+    "clients/portal_cases.py",
+    "reports/delivery_selectors.py",
+    "clients/tests/test_copy_portal.py",
+    "clients/portal_case_views.py",
     "core/session_limits.py",
     "core/second_factor.py",
     "core/lab_profile.py",

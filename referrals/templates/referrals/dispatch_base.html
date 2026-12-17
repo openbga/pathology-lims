@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}
+  {% page_meta %}
+    {% if dispatch %}<li>{% include "referrals/dispatch_status.html" with row=dispatch.row only %}</li>{% endif %}
+    <li>{% if signed %}Signed case{% else %}Unsigned case{% endif %}</li>
+    {% if dispatch %}<li>{% include "referrals/dispatch_material_count.html" with row=dispatch.row only %}</li>{% endif %}
+    {% if line %}<li><span class="vr-id vr-id-wrap">{{ line.identifier }}</span></li>
+    {% elif dispatch %}<li>{{ dispatch.row.laboratory.name }}</li>
+    {% else %}<li><span class="vr-id vr-id-wrap">{{ case_number }}</span></li>{% endif %}
+  {% endpage_meta %}
+{% endblock %}

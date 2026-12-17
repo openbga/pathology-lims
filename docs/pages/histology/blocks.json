@@ -24,6 +24,7 @@
     }
   ],
   "good_to_know": [
+    "A requisition hold blocks additional blocks on the affected part. Rejected parts take no new blocks.",
     "If someone added blocks to this part after you opened the form, nothing is saved and the page shows the new numbers. Check your cassettes before saving again.",
     "Numbers are never reused. A withdrawn block keeps its number, so the next block continues after it.",
     "A part recorded as not submitted (gross examination only) has no blocks. Correct its gross description first, then add blocks.",
@@ -43,7 +44,7 @@
         },
         {
           "label": "Not grossed yet",
-          "description": "A part with no grossing record is not found here: gross it first."
+          "description": "A part with no grossing record is not found here: gross it first. A rejected part shows Work unavailable."
         }
       ]
     },
@@ -67,6 +68,10 @@
     {
       "title": "Refusals",
       "items": [
+        {
+          "label": "Work unavailable",
+          "description": "A held or rejected part cannot take new blocks. The form explains the requisition status and links to the case. It has no save action while the work is blocked."
+        },
         {
           "label": "Numbers moved",
           "description": "Refused as: Blocks were added to part A meanwhile: its next block is now A4, not A3. Check the numbers written on your cassettes; your notes are kept below. The form is redrawn with the new numbers and your notes."

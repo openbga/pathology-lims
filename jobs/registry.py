@@ -39,10 +39,15 @@ JOBS = (
 )
 JOBS_BY_NAME = {job.name: job for job in JOBS}
 
-# topic -> dotted path of `prepare(notice) -> outbox.Prepared | None` (None: no longer applies).
+REPORT_READY = "reports.ready"
+REPORT_READY_EVENT = "report_ready"
+
+# topic -> dotted path of prepare(notice): outbox.Prepared, None (no longer applies) or
+# NotSentReason.MAIL_OFF when this topic must never send on this deployment.
 NOTICE_TOPICS = {
     "accounts.security": "accounts.security_notices.prepare_security_notice",
     "emergency.started": "emergency.notices.prepare",
+    REPORT_READY: "jobs.report_notices.prepare",
 }
 
 

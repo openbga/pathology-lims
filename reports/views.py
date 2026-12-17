@@ -64,6 +64,7 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.http import urlencode
 from django.views.decorators.cache import never_cache
+from django.views.decorators.debug import sensitive_variables
 from django.views.decorators.http import require_GET, require_http_methods
 
 from accounts.acting import holding
@@ -71,32 +72,43 @@ from accounts.confirmation import CODE_FIELD, PASSWORD_FIELD
 from accounts.roles import effective_roles, has_role
 from attachments.downloads import file_response
 from cases.models import Case
-from cases.selectors import case_facts
+from cases.permissions import can_accession
+from cases.selectors import case_facts, readable_cases
+from catalog.models import CaseKind
 from core import access, reveal_confirmation, reveal_confirmation_views
 from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import menu_reading
 from core.models import AccessKind
 from core.patient_information import handles_patient_information
 from core.signoffs import name_of
+from further_work import selectors as work
 from histology.status import READY_FOR_REVIEW
 from patients.permissions import reading_may_see
 from signout.permissions import LIST_ROLES, can_read_drafts
+from signout.selectors import cytology_review
 
+from . import referrals
 from . import seen as claims
-from .forms import SignForm
+from .amendment_queues import has_saved_send_out_correction
+from .amendments import can_amend
+from .call_selectors import can_log
+from .forms import FACTOR_FIELDS, SignForm
 from .models import ReportVersion
 from .render import presentation
-from .rules import ALREADY
+from .rules import ALREADY, HELD
 from .selectors import (
     Damaged,
     may_read_content,
     preview_content,
     readable_version,
+    version_additions,
     version_content,
     version_facts,
+    version_orders,
     version_pdf,
+    version_summary_correction,
 )
-from .services import CHANGED, sign_out
+from .services import CHANGED, can_add_addendum, sign_out
 
 logger = logging.getLogger(__name__)
 
@@ -104,6 +116,11 @@ DAMAGED = (
     "This report version's PDF does not match the checksum it was signed with, so it is not sent. "
     "Tell your administrator."
 )
+
+
+def _patient_id(reader, facts):
+    """The closed case keeps its original patient, including after a patient merge."""
+    return readable_cases(reader).values_list("patient_id", flat=True).get(pk=facts.case_pk)
 
 
 @never_cache
@@ -120,12 +137,13 @@ def download(request, number):
             if not reveal_confirmation.may_reveal(request):
                 return reveal_confirmation_views.ask(request)
             facts, data = version_pdf(current, number)
+            patient_id = _patient_id(current, facts)
         except ObjectDoesNotExist as error:
             raise Http404 from error
         except Damaged:
-            logger.error("report version %s: the PDF does not match its checksum", number)
+            logger.error("Report version PDF does not match its checksum.")
             return HttpResponse(DAMAGED, status=500, content_type="text/plain; charset=utf-8")
-    access.note(request, AccessKind.FILE, target=ReportVersion(pk=facts.pk))
+    access.note(request, AccessKind.FILE, target=ReportVersion(pk=facts.pk), patient_id=patient_id)
     return file_response(
         data, content_type="application/pdf", size=facts.size, filename=facts.filename
     )
@@ -134,8 +152,6 @@ def download(request, number):
 # --- The sign page ------------------------------------------------------------------------------
 
 NOT_A_DRAFT_READER = "Your role does not permit this action."
-# A refusal's field (reports.services) and the form's field that shows it.
-FACTOR_FIELDS = {"password": PASSWORD_FIELD, "otp": CODE_FIELD}
 
 
 def _section(reader):
@@ -148,6 +164,12 @@ def _section(reader):
 
 def _case_url(pk):
     return reverse("signout:case", kwargs={"pk": pk})
+
+
+def _call_log_url(reader, case_id):
+    if can_log(reader):
+        return reverse("reports:call_log", args=[case_id])
+    return None
 
 
 def _case_reading(request, pk):
@@ -179,21 +201,30 @@ def _to_issued(request, number):
     return redirect("reports:version", number=number)
 
 
+@sensitive_variables()
 def _sign_context(request, pk):
-    """Everything the sign page shows, from one reading (call inside it)."""
+    """Return the issued number or the sign page, never a live review of a signed case."""
     reader, facts = _case_reading(request, pk)
+    if issued := _issued(pk):
+        return issued, None
     roles = menu_reading(request, reader)
     try:
         preview = preview_content(reader, pk)
     except Case.DoesNotExist as exc:
         raise Http404("No such case.") from exc
-    return {
+    return None, {
         "page_title": f"Sign out {facts.number}",
         "crumbs": [_section(reader), (facts.number, _case_url(pk)), ("Sign out", None)],
         "case": facts,
         "ready": facts.status == READY_FOR_REVIEW,
         "preview": preview,
-        "doc": presentation(preview.content) if preview.content is not None else None,
+        "can_manage_copies": can_accession(reader),
+        "call_log_url": _call_log_url(reader, pk),
+        "holding": HELD in preview.blockers,
+        "cytology_review": cytology_review(reader, facts),
+        "doc": presentation(preview.content, cytology_workflow=facts.cytology_workflow)
+        if preview.content is not None
+        else None,
         "viewer": reading_may_see(roles["user_roles"], roles["user_capabilities"]),
         "signer": name_of(reader),
         "cancel_url": _case_url(pk),
@@ -206,14 +237,24 @@ CHANGES = {
     "revision": "The case's record was corrected.",
     "assignment": "The case was reassigned.",
     "history": "A diagnosis was saved or removed.",
+    "issues": "A requisition deficiency was raised or resolved.",
     "handoffs": "The case was sent back to histology, or marked ready again.",
-    "work": "The case's grossing, blocks or slides changed (a slide rejected or cut, say).",
+    "work": "The case's grossing, blocks, slides or further work changed.",
     "sources": (
-        "A record the report names changed, even if it was changed back: the patient, an "
-        "identifier, the client, its site, the ordering clinician or the laboratory's profile."
+        "A record the report names changed, even if it was changed back, or the copy "
+        "recipients or their directory records changed. Check the patient, identifier, client, "
+        "site, ordering clinician, laboratory profile, copy recipients, marker results and "
+        "call log."
     ),
     "signer": "Your name as the report prints it was changed, even if it was changed back.",
     "content": "The report's details changed.",
+}
+CYTOLOGY_CHANGES = CHANGES | {
+    "work": "Part details, preparations, screening, histology or further work changed.",
+    "sources": (
+        "Check the report's source records, copy recipients, marker results, call log "
+        "and any dispatches or returns of cytology material. A change still counts if undone."
+    ),
 }
 OUT_OF_DATE = "This page is out of date. Nothing was signed: read the report again, then sign."
 CHANGED_BACK = (
@@ -221,10 +262,10 @@ CHANGED_BACK = (
     "report again, then sign."
 )
 # Refusals no reading can see again: said as the attempt was told them.
-ATTEMPT_CODES = {"limit", "factors", "not_rendered", "unprintable", "refused"}
+ATTEMPT_CODES = {"limit", "factors", "not_rendered", "unprintable", "refused", "clock"}
 
 
-def _changes(posted, preview):
+def _changes(posted, preview, *, cytology_workflow):
     """What differs between the claim the refused post carried and this reading's preview, in
     words: [] when nothing, [OUT_OF_DATE] when the post carried no claim this page issued for this
     reader and case."""
@@ -234,7 +275,8 @@ def _changes(posted, preview):
     if shown is None or shown.reader != now.reader or shown.case != now.case:
         return [OUT_OF_DATE]
     found = shown.differences(now)
-    named = [CHANGES[name] for name in found if name != "content"]
+    messages = CYTOLOGY_CHANGES if cytology_workflow else CHANGES
+    named = [messages[name] for name in found if name != "content"]
     if not named and "content" in found:
         named.append(CHANGES["content"])
     return named
@@ -297,11 +339,14 @@ def sign(request, pk):
             return redirect("reports:version", number=made.number)
         # Drawn again from one reading taken now, which says why (the module docstring).
         with one_reading():
-            context = _sign_context(request, pk)  # who may read it, before anything is said
-            issued = _issued(pk)
+            issued, context = _sign_context(request, pk)
             if issued is None:
                 form, said = _redrawn_form(context, refusal)
-                changes = _changes(request.POST.get("seen", ""), context["preview"])
+                changes = _changes(
+                    request.POST.get("seen", ""),
+                    context["preview"],
+                    cytology_workflow=context["case"].cytology_workflow,
+                )
                 stale = changes == [OUT_OF_DATE]
                 if changes:
                     said.insert(0, OUT_OF_DATE if stale else CHANGED)
@@ -322,15 +367,14 @@ def sign(request, pk):
         }
     else:
         with one_reading():
-            _case_reading(request, pk)  # 404 or 403 before anything is said of a version
-            issued = _issued(pk)
-            if issued is None:
-                context = _sign_context(request, pk)
+            issued, context = _sign_context(request, pk)
         if issued is not None:
             return _to_issued(request, issued)
         preview = context["preview"]
         context["form"] = SignForm(initial={"seen": preview.seen}, asks_code=preview.asks_code)
-    access.note(request, AccessKind.RECORD, target=Case(pk=pk))
+    access.note(
+        request, AccessKind.RECORD, target=Case(pk=pk), patient_id=context["case"].patient_pk
+    )
     return render(request, "reports/sign.html", context)
 
 
@@ -339,6 +383,19 @@ def sign(request, pk):
 
 def _confirm_url(request):
     return reverse("account-confirm-reveal") + "?" + urlencode({"next": request.path})
+
+
+def _may_amend_version(reader, facts, referral_link, *, holder):
+    return (
+        reader is not None
+        and not facts.replaced_by_number
+        and can_amend(reader)
+        and not (
+            referral_link
+            and not holder
+            and (referral_link.review_required or has_saved_send_out_correction(reader, facts.pk))
+        )
+    )
 
 
 @handles_patient_information
@@ -352,10 +409,31 @@ def version(request, number):
         reader = reading_account(request)
         try:
             facts = version_facts(reader, number)
+            addition, separate_additions = version_additions(reader, facts)
+            requested, reported = version_orders(reader, facts)
+            referral_link = referrals.version_link(reader, facts.case_pk, facts.pk)
+            referral_correction = (
+                version_summary_correction(reader, facts) if referral_link else None
+            )
+            if requested or reported:
+                work.note(request, reader, facts.case_pk)
+            patient_id = _patient_id(reader, facts)
         except (ReportVersion.DoesNotExist, PermissionDenied) as exc:
             raise Http404("No such report version.") from exc
         roles = menu_reading(request, reader)
         holder = may_read_content(reader)
+        can_manage_copies = can_accession(reader)
+        may_add = not facts.replaced_by_number and can_add_addendum(reader)
+        may_order = (
+            may_add
+            and readable_cases(reader)
+            .filter(pk=facts.case_pk, case_type__kind=CaseKind.SURGICAL)
+            .exists()
+        )
+        # A send-out amendment follows the held authorization when the grant is rechecked below.
+        may_amend = False
+        if referral_link is None or not holder:
+            may_amend = _may_amend_version(reader, facts, referral_link, holder=holder)
         section = _section(reader)
     content = None
     confirm_url = None
@@ -376,14 +454,20 @@ def version(request, number):
             except PermissionDenied:
                 holder = False
             except Damaged:
-                logger.error("report version %s: the content does not match its checksum", number)
+                logger.error("Report version content does not match its checksum.")
                 damaged = True
+            if referral_link:
+                may_amend = _may_amend_version(current, facts, referral_link, holder=holder)
     if not holder:
         facts = facts.restricted()
     target = ReportVersion(pk=facts.pk)
-    access.note(request, AccessKind.RECORD, target=target)
+    access.note(request, AccessKind.RECORD, target=target, patient_id=patient_id)
+    if referral_link:
+        access.note(
+            request, AccessKind.HISTORY, target=Case(pk=facts.case_pk), patient_id=patient_id
+        )
     if content is not None:
-        access.note(request, AccessKind.REVEALED, target=target)
+        access.note(request, AccessKind.REVEALED, target=target, patient_id=patient_id)
     return render(
         request,
         "reports/version.html",
@@ -395,7 +479,17 @@ def version(request, number):
                 (facts.number, None),
             ],
             "version": facts,
+            "addition": addition,
+            "separate_additions": separate_additions,
             "reader": holder,
+            "can_manage_copies": can_manage_copies,
+            "may_add": may_add,
+            "may_order": may_order,
+            "requested": requested,
+            "reported": reported,
+            "referral_link": referral_link,
+            "referral_correction": referral_correction,
+            "may_amend": may_amend,
             "doc": presentation(content) if content is not None else None,
             "confirm_url": confirm_url,
             "damaged": damaged,

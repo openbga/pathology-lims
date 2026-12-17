@@ -27,9 +27,10 @@ from accounts.roles import require_role
 from cases.days import laboratory_date, laboratory_zone
 from cases.selectors import readable_cases
 from core.forms import SearchFilter
+from stain_runs.selectors import controls_for_slides
 
 from .models import Slide, SlideKind, slide_code
-from .selectors import _person, _stain_text
+from .selectors import _person, _stain_text, control_links
 
 READ_ROLES = ("supervisor", "histotechnologist")
 STAINED, UNSTAINED = "stained", "unstained"
@@ -71,6 +72,7 @@ def rejected_rows(user):
         "rejected_by__username",
         "replacement__number",
         "replacement__block__number",
+        part_rejected=Q(part__rejection__isnull=False),
     )
 
 
@@ -80,15 +82,22 @@ def _cut_again(row):
             row["part__designator"], row["replacement__block__number"], row["replacement__number"]
         )
         return f"Cut again as {code}"
+    if row["part_rejected"] and row["to_cut_again"]:
+        return "Recut stopped after part rejection"
     return "Not cut again yet" if row["to_cut_again"] else "Not to be cut again"
 
 
-def present_rows(rows):
+def present_rows(rows, *, reader):
     """The page's rows as the template gets them: no model instance, nothing of the patient."""
     from core.dashboards import laboratory_time
 
+    controls = controls_for_slides(reader, Slide.objects.filter(pk__in=[row["pk"] for row in rows]))
+    run_ids = control_links(reader, controls.values())["control_run_ids"]
     return [
         {
+            "pk": row["pk"],
+            "control": controls.get(row["pk"]),
+            "control_run_ids": run_ids,
             "case_pk": row["part__case_id"],
             "case_number": row["part__case__number"],
             "case_is_demonstration": row["part__case__is_demonstration"],

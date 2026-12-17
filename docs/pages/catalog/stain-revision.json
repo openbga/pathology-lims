@@ -5,12 +5,13 @@
   ],
   "title": "Stain revision",
   "purpose": "See what a stain was after one saved change, with who saved it, when, why and its checksum.",
-  "summary": "One numbered revision of a stain: what its code, name, kind, control slide need and note were when it was saved, and who saved it, when and why. A revision never changes.",
+  "summary": "One frozen version of a stain. See its setup, including any IHC or ISH marker details, and who saved it, when and why.",
   "tasks": [
     {
       "title": "See what the stain was at that revision",
       "steps": [
-        "Read the [[As saved in this revision]] panel: code, name, kind, whether it needs a control slide and the note."
+        "Read the [[As saved in this revision]] panel: code, name, kind, whether it needs a control slide and the note.",
+        "For IHC and ISH, also read the [[Clone]], [[Supplier]] and [[Protocol note]] that were saved at the time."
       ]
     },
     {
@@ -35,8 +36,8 @@
   ],
   "good_to_know": [
     "Every staff role can read this page. Nobody can change or delete a revision.",
-    "An Earlier revision shows what the stain was then, not what it is now. Open the stain's page for the current settings.",
-    "Slides and orders (later roadmap items) keep the revision they were made against, even after the stain changes.",
+    "An Earlier revision keeps the stain's previous setup. Open the stain's page for the current settings.",
+    "Slides and orders keep the revision they were made against, even after the stain changes.",
     "The checksum identifies the exact content of the revision. Staff can compare it to see whether two copies are the same."
   ],
   "sections": [
@@ -82,6 +83,18 @@
         {
           "label": "Note for staff",
           "description": "The note, or No note when it was empty."
+        },
+        {
+          "label": "Clone",
+          "description": "Internal clone label, optional for Immunohistochemistry and In situ hybridization. Up to 120 characters. Leave out patient names and identifiers."
+        },
+        {
+          "label": "Supplier",
+          "description": "Internal supplier name, optional for Immunohistochemistry and In situ hybridization. Up to 120 characters. Leave out patient names and identifiers."
+        },
+        {
+          "label": "Protocol note",
+          "description": "Internal setup note, optional for Immunohistochemistry and In situ hybridization. Up to 2000 characters. It stays separate from the general note for staff and from report wording. Leave out patient names and identifiers."
         }
       ]
     },
@@ -117,7 +130,7 @@
     {
       "title": "What writes a revision",
       "paragraphs": [
-        "Adding a stain writes revision 1. Each later save that changes the code, name, kind, control slide need or note writes the next revision. Retiring or reactivating the stain and moving the default mark write none; they appear in the stain's History instead."
+        "Adding a stain writes revision 1. Each later save that changes the name, kind, control slide need, note or marker details writes the next revision. Retiring or reactivating the stain and moving the default mark write none; they appear in the stain's History instead."
       ]
     }
   ],

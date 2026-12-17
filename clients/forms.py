@@ -164,8 +164,8 @@ class ContactForm(StyledForm, forms.ModelForm):
         choices=Responsibility.choices,
         required=False,
         widget=forms.CheckboxSelectMultiple(attrs={"class": "form-check-input"}),
-        help_text="What this person deals with. Responsibilities route work; they do not "
-        "record authority to receive results.",
+        help_text="Choose Results and reports for case-number email notices for the sites this "
+        "contact serves. Responsibilities grant no portal access or authority to receive results.",
     )
     sites = SiteChoices(
         label="Sites served",
@@ -308,18 +308,22 @@ class PortalAccessForm(StyledForm, forms.Form):
         choices=SCOPE_CHOICES,
         widget=forms.RadioSelect(attrs={"class": "form-check-input"}),
         label="What this account sees",
-        help_text="Besides these, an account always sees what it sent itself.",
+        help_text="Access covers patient names and signed reports for this organization's "
+        "orders and portal copies. Use the ordering site for an order and the destination site "
+        "for a copy. Cases without a site require whole-organization access.",
     )
     sites = SiteChoices(
         label="Listed sites",
-        help_text="With Listed sites only: the sites whose records this account sees.",
+        help_text="With Listed sites only, the account sees cases at the active sites you "
+        "select. It sees active contacts for those listed sites and the whole organization.",
     )
     last_day = forms.DateField(
         required=False,
         label="Last day of this access (optional)",
         widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
-        help_text="After this day ends, in the laboratory's time zone, the account sees only "
-        "what it sent itself until its access is set again. Leave empty for no end.",
+        help_text="After this day ends in the laboratory's time zone, the account sees no "
+        "sites, cases or reports. Organization details and active contacts who serve the "
+        "whole organization stay visible. Leave empty for no end.",
     )
     # The last day as the page showed it (clients.services.set_portal_access: a day sent back
     # unchanged keeps the end as stored).

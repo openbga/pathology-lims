@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% status label=case.status_label tone="info" plain=True %}</li>
+  <li>Case {{ case.number }}</li>{% if case.is_demonstration %}<li>Demonstration record</li>{% endif %}
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}
+  {% if closed %}<button type="button" class="btn btn-outline-secondary" disabled aria-describedby="copies-closed">Add copy recipient</button>
+  {% else %}<a class="btn btn-primary" href="{% url 'reports:copy_add' case.pk %}?revision={{ case.revision }}">{% icon name="plus-lg" %} Add copy recipient</a>{% endif %}
+{% endblock %}
+{% block content %}
+{% record_layout %}
+  {% if invalid %}{% notice tone="warning" label="Cannot sign yet" blocking=True %}Withdraw each unavailable selection. Check the current organization and site before adding a replacement.{% endnotice %}{% endif %}
+  {% if closed %}{% notice tone="info" label="Signed out" id="copies-closed" %}You can still withdraw a Portal copy. You cannot add recipients or change signed destinations.
+    {% for version in versions %}<a href="{% url 'reports:delivery' version.number %}">Report delivery for {{ version.number }}</a>{% endfor %}
+  {% endnotice %}{% endif %}
+  {% panel title="Order" %}
+    <dl class="vr-facts">
+      {% fact label="Case" %}<a href="{% url 'cases:detail' case.pk %}">{{ case.number }}</a>{% endfact %}
+      {% fact label="Ordering clinician" value=case.clinician empty="Not recorded" %}
+      {% fact label="Client organization" value=case.client %}
+      {% fact label="Site" value=case.site empty="Whole organization" %}
+    </dl>
+    <p>Copies leave the order unchanged. A Portal copy gives eligible accounts access to the case immediately. Print and Fax require separate delivery after signing.</p>
+  {% endpanel %}
+  {% panel title="Current selections" table=True count=recipients|length %}
+    {% list_results items=recipients empty_title="No copy recipients" empty_body="Only the ordering organization has a route to this case." %}
+      <div class="vr-table-wrap"><table class="table table-hover vr-table">
+        <thead><tr><th scope="col">Clinician</th><th scope="col">Organization</th><th scope="col">Site</th><th scope="col">Method</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead>
+        <tbody>{% for row in recipients %}
+          <tr>
+            {% include "reports/_party_cells.html" with row=row only %}
+            <td>{% if closed %}At sign-out{% elif row.valid %}Selected{% else %}{% status label="Unavailable" tone="warning" plain=True %}{% endif %}</td>
+            <td>{% if row.can_withdraw %}
+              <a class="btn btn-sm btn-outline-danger" aria-describedby="recipient-{{ row.pk }} organization-{{ row.pk }} site-{{ row.pk }} method-{{ row.pk }}" href="{% url 'reports:copy_withdraw' case.pk row.pk %}">Withdraw copy recipient</a>
+            {% else %}Fixed at sign-out{% endif %}</td>
+          </tr>
+        {% endfor %}</tbody>
+      </table></div>
+    {% endlist_results %}
+    {% fill footer %}Names are shown as selected. Check Report delivery for the names at sign-out.{% endfill %}
+  {% endpanel %}
+  {% history_panel events=history empty_title="No copy selections yet" %}
+    {% for at, title, who, party, reason in history %}
+      {% history_item title=title at=at detail=who reason=reason extra="reports/_copy_event.html" %}
+    {% endfor %}
+  {% endhistory_panel %}
+{% endrecord_layout %}
+{% endblock %}

@@ -44,6 +44,7 @@
   "good_to_know": [
     "Every staff role can read the reference lists. Only Laboratory supervisors and Administrators add and change records.",
     "A retired case type stays in this list and on the records that use it. It is no longer offered for new records. Nothing is deleted.",
+    "Once a case uses a type, you need a new type to switch to or from Non-gynecologic cytology. Select [[New case type]] to add one.",
     "A case number prefix is used by one case type only, retired ones included, so a retired case type keeps its prefix.",
     "Setting up the laboratory loads a starter set of each list. The laboratory edits it, adds to it and retires what it does not use."
   ],
@@ -51,7 +52,7 @@
     {
       "title": "Reference data tabs",
       "paragraphs": [
-        "Reference data is in the Setup group of the side menu, shown to every staff role. Its six tabs are Case types, Procedures, Fixatives, Priorities, Sex values and Stains; each is its own list, and this page is the Case types tab. The tabs are lists the laboratory keeps; each record has a code, a name and a status, and some have more."
+        "Reference data is in the Setup group of the side menu, shown to every staff role. Its tabs are Case types, Procedures, Fixatives, Priorities, Sex values, Stains, Marker result choices and Marker panels; each is its own list, and this page is the Case types tab. The tabs are lists the laboratory keeps; each record has a code, a name and a status, and some have more."
       ]
     },
     {
@@ -100,11 +101,11 @@
         },
         {
           "label": "Kind",
-          "description": "Surgical pathology, Gynecologic cytology, Non-gynecologic cytology or Consultation. Sortable."
+          "description": "Surgical pathology, Gynecologic cytology, Non-gynecologic cytology or Consultation. Sortable. New cases of any type with the Non-gynecologic cytology kind follow the cytology workflow, regardless of the code. Once a case uses a type, you cannot change its kind to or from Non-gynecologic cytology."
         },
         {
           "label": "Prefix",
-          "description": "The one to three capital letters that start the case type's case numbers. Sortable."
+          "description": "The one to three capital letters that start the case numbers. Each type has its own prefix, which stays fixed after the first case. Sortable."
         },
         {
           "label": "Status",
@@ -153,6 +154,9 @@
     "templates/includes/grid_toolbar.html",
     "templates/includes/list_results.html",
     "templates/includes/pagination.html",
-    "templates/includes/sort_header.html"
+    "templates/includes/sort_header.html",
+    "cytology/migrations/0001_initial.py",
+    "cytology/tests/test_workflow.py",
+    "cytology/tests/test_workflow_storage.py"
   ]
 }

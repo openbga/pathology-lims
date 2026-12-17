@@ -1,0 +1,132 @@
+{
+  "id": "core-delayed-cases",
+  "routes": [
+    "cases-delayed"
+  ],
+  "title": "Delayed cases",
+  "purpose": "Find open cases in one stage that exceed the laboratory's case delay limit.",
+  "summary": "Laboratory supervisors and administrators can review the delayed cases in a stage, starting with the oldest receipt. Select a number to open the case.",
+  "tasks": [
+    {
+      "title": "Review the oldest case",
+      "steps": [
+        "Check the stage, [[Received before]] date and [[Limit]] above the list.",
+        "Read [[Received]] and [[Calendar days]] in the first row, then select the number in [[Case]]."
+      ]
+    },
+    {
+      "title": "Find delayed cases with higher priority",
+      "steps": [
+        "On a phone, open [[Filter and sort]].",
+        "Set [[Priority order]] to [[Ahead of the default priority]] and select [[Apply]].",
+        "Choose [[Clear all]] to return to all delayed cases in the stage."
+      ]
+    },
+    {
+      "title": "Check another stage",
+      "steps": [
+        "Select [[Work in progress by stage]] to return to the supervisor dashboard.",
+        "Choose another count under [[Delayed cases]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A case exactly at the limit is still within it. The day of receipt is day zero. Weekends and holidays count.",
+    "Cases on hold and cases awaiting assignment count. Demonstration cases appear here and are marked.",
+    "The list checks current access and case status each time. For earlier months, open [[Quality indicators]].",
+    "If the laboratory date or limit changes, open a fresh count from the dashboard."
+  ],
+  "sections": [
+    {
+      "title": "Reading the list",
+      "items": [
+        {
+          "label": "Work in progress by stage",
+          "description": "Returns to the supervisor dashboard. The stage beside this link limits the list to cases currently open in that stage. Signed and cancelled cases are excluded. Held and unassigned cases remain eligible."
+        },
+        {
+          "label": "Received before",
+          "description": "Only cases received before this date in laboratory time qualify. A case received on that date stays within the limit."
+        },
+        {
+          "label": "Limit",
+          "description": "Days before a case counts as delayed on Laboratory profile. When an administrator clears this limit, Delayed cases disappears from the dashboard. The oral authorization limit is separate."
+        },
+        {
+          "label": "Case",
+          "description": "Select the case number to open the case under the usual access rules. Demonstration marks an example case, which counts as live work here."
+        },
+        {
+          "label": "Received",
+          "description": "The recorded receipt time in the laboratory's time zone. Initially sorted by receipt, oldest first."
+        },
+        {
+          "label": "Calendar days",
+          "description": "Today's laboratory date minus the receipt date. This counts the full wait since receipt, including time at earlier stages."
+        },
+        {
+          "label": "No records in this count",
+          "description": "No cases currently meet the conditions. Return to Work in progress by stage to review other stages."
+        },
+        {
+          "label": "List unavailable",
+          "description": "The stage or filters are invalid, the laboratory changed or cleared its limit, or the date changed. Choose a current count on the supervisor dashboard."
+        }
+      ]
+    },
+    {
+      "title": "Finding and arranging records",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Enter up to 200 characters of a case number. Leave blank for all case numbers."
+        },
+        {
+          "label": "Priority order",
+          "description": "Any priority order includes all priorities. Ahead of the default priority keeps only cases whose priority comes before the laboratory's default."
+        },
+        {
+          "label": "Filter and sort",
+          "description": "On a phone, open this panel to search or use Sort by. Wider screens show the controls above the results."
+        },
+        {
+          "label": "Apply",
+          "description": "Apply the filters. Remove a filter or use Clear all to return to this count. When no rows match, check the spelling or choose Clear filters. Invalid filters hide the rows until corrected or cleared."
+        },
+        {
+          "label": "Sort by",
+          "description": "Select a sortable heading to change the order and select it again to reverse it. The list remembers your sort and page size."
+        },
+        {
+          "label": "Rows per page",
+          "description": "Choose 25, 50 or 100 and select Show. Follow the page links to see more rows. The total covers every matching row."
+        },
+        {
+          "label": "Columns",
+          "description": "Choose the columns to show and their order. Case stays visible. Reset columns restores the original arrangement."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "config/urls.py",
+    "core/quality_views.py",
+    "cases/dashboard.py",
+    "cases/days.py",
+    "cases/status.py",
+    "cases/selectors.py",
+    "catalog/selectors.py",
+    "requisitions/queues.py",
+    "core/lab_profile_views.py",
+    "templates/core/_dashboard_table.html",
+    "templates/core/quality_records.html",
+    "templates/core/quality_unavailable.html",
+    "core/forms.py",
+    "core/lists.py",
+    "core/grids.py",
+    "core/preferences.py",
+    "templates/includes/grid_toolbar.html",
+    "templates/includes/list_results.html",
+    "templates/includes/pagination.html"
+  ]
+}

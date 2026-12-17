@@ -1,0 +1,26 @@
+{% load ui %}
+{% panel title="Send-outs" count=panel.rows|length table=True %}
+  {% fill actions %}
+    {% if panel.can_send %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'referrals:dispatch-create' panel.case_id %}">New send-out</a>{% endif %}
+  {% endfill %}
+  {% list_results items=panel.rows empty_title="No send-outs recorded" %}
+    <div class="vr-table-wrap">
+      <table class="table vr-table" aria-labelledby="send-outs-heading">
+        <thead><tr>
+          <th scope="col">Send-out</th><th scope="col">Test</th><th scope="col">Referral laboratory</th>
+          <th scope="col">Date sent</th><th scope="col">Material</th><th scope="col">Request status</th>
+        </tr></thead>
+        <tbody>{% for row in panel.rows %}
+          <tr>
+            <th scope="row"><a class="vr-row-link vr-id vr-id-wrap" href="{% url 'referrals:dispatch-detail' panel.case_id row.pk %}">{{ row.number }}</a></th>
+            <td class="vr-verbatim">{{ row.test }}</td>
+            <td class="vr-break-anywhere">{{ row.laboratory.name }}</td>
+            <td><time datetime="{{ row.sent_on|date:'Y-m-d' }}">{{ row.sent_on|date:"Y-m-d" }}</time></td>
+            <td>{% include "referrals/dispatch_material_count.html" with row=row only %}</td>
+            <td>{% include "referrals/dispatch_status.html" with row=row only %}</td>
+          </tr>
+        {% endfor %}</tbody>
+      </table>
+    </div>
+  {% endlist_results %}
+{% endpanel %}

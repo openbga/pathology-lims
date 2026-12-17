@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% if blocked %}
+  {% notice tone="neutral" label="Action unavailable" %}<p>{{ blocked }}</p><p><a href="{{ cancel_url }}">Back to the case</a></p>{% endnotice %}
+{% else %}
+<div data-vr-forget-content data-vr-forget-text="Reopen the case to withdraw the authorization.">
+{% form_page form=form cancel_url=cancel_url submit_label="Withdraw authorization" destructive=True %}
+  <fieldset class="vr-form-section">
+    <legend>{{ file.label }}</legend>
+    {{ form.shown }}
+    <dl class="vr-facts">
+      {% fact label="Case" %}{{ case.number }}{% if case.is_demonstration %} (demonstration){% endif %}{% endfact %}
+      {% fact label="Patient number" %}{{ case.patient_number }}{% if case.patient_is_demonstration %} (demonstration){% endif %}{% endfact %}
+      {% fact label="File to withdraw" %}{{ file.label }} · {{ file.extension|upper }} · Added {{ file.uploaded_at|date:"Y-m-d H:i T" }}{% endfact %}
+      {% fact label="Active after withdrawal" %}{{ remaining|join:", "|default:"None" }}{% endfact %}
+    </dl>
+    {% if remaining %}<p>The request will still have written authorization. The withdrawn file stays in the case history.</p>
+    {% else %}<p>This is the last active authorization. Withdrawing it returns the request to Pending and keeps the file in the case history.</p>{% endif %}
+    {% field field=form.reason %}
+    {% field field=form.confirmed %}
+  </fieldset>
+{% endform_page %}
+</div>
+{% endif %}
+{% endblock %}

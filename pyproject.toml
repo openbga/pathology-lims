@@ -14,6 +14,9 @@ dependencies = [
   "pillow>=13,<14",
   "dj-database-url>=3,<4",
   "weasyprint>=70,<71",
+  "qrcode>=8.2,<9",
+  "python-barcode==0.16.1",
+  "tzdata>=2026.6,<2027",
 ]
 
 [project.urls]
@@ -45,9 +48,20 @@ testpaths = [
     "jobs/tests",
     "patients/tests",
     "cases/tests",
+    "requisitions/tests",
     "histology/tests",
+    "cytology/tests",
+    "labels/tests",
+    "stations/tests",
+    "custody/tests",
+    "processing/tests",
+    "stain_runs/tests",
+    "further_work/tests",
+    "referrals/tests",
     "signout/tests",
+    "snippets/tests",
     "emergency/tests",
+    "access_review/tests",
     "reports/tests",
 ]
 markers = [

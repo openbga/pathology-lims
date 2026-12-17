@@ -1,0 +1,161 @@
+{
+  "id": "stations-microtomy",
+  "routes": [
+    "stations:check"
+  ],
+  "match": {
+    "station": "microtomy"
+  },
+  "title": "Microtomy",
+  "purpose": "Check a block and its slides or a part and its direct preparations.",
+  "summary": "Confirm the cassette first, then verify slides cut from its block. For a direct preparation, start with the part instead.",
+  "tasks": [
+    {
+      "title": "Check slides from a block",
+      "steps": [
+        "If you want to record where this item was checked, choose [[Verify at location]] before scanning.",
+        "Scan the cassette in [[Identifier]] and select [[Verify identifier]].",
+        "After [[Source verified]], scan each listed slide in turn."
+      ]
+    },
+    {
+      "title": "Check a direct preparation",
+      "steps": [
+        "On the [[Slides page]], select [[Scan preparations]] for the part.",
+        "Scan its part identifier, then scan the preparation."
+      ]
+    },
+    {
+      "title": "Use a phone camera",
+      "steps": [
+        "Select [[Use camera]] and allow access.",
+        "Center one complete QR code or Code 128 barcode. The page submits it as soon as it reads the code.",
+        "Select [[Stop camera]] to switch back to typing or a scanner."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A preparation made directly from a part has a code such as S26-000123-A-1. The slide S26-000123-A1-1 belongs to a block.",
+    "The selection stays in place after each slide. Use [[Check source again]] to return to the first step.",
+    "A match leaves the slide record and the number of slides cut unchanged."
+  ],
+  "sections": [
+    {
+      "title": "Send-out availability",
+      "items": [
+        {
+          "label": "Out on a send-out",
+          "description": "Record the return of any item marked out before verifying it. You can still verify other listed items when the selected source is available. A prior source confirmation still applies to the same operator and unchanged identifiers. Reselect a location after custody changes."
+        }
+      ]
+    },
+    {
+      "title": "Case and actions",
+      "items": [
+        {
+          "label": "Case number",
+          "description": "Histotechnologists, laboratory supervisors and administrators can use this station on an open case. The number links to the case. Demonstration record identifies synthetic work. Cancelled and signed-out cases take no new checks."
+        },
+        {
+          "label": "Slides page",
+          "description": "Returns to this case’s work page. Scan in the breadcrumb opens the general record lookup."
+        },
+        {
+          "label": "Block or Part",
+          "description": "For a block, Expected starts with the cassette identifier, such as S26-000123-A1. For direct preparations, start with the part, such as S26-000123-A. A requisition hold allows checks. Rejection stops checks for that part and all its blocks and slides."
+        },
+        {
+          "label": "Source verified",
+          "description": "Scan a listed slide from that source. Slides set aside unstained can match here. A rejected slide cannot. If there are no recorded slides to check, the scan field closes."
+        },
+        {
+          "label": "Expected slides",
+          "description": "Expected shows the first identifier. When several slides can match, select the number of others to see the full list below the field. You can scan them in any order."
+        },
+        {
+          "label": "Check source again",
+          "description": "Returns to the first step. Reopening this page also starts with the source. A match records no cutting or preparation step."
+        }
+      ]
+    },
+    {
+      "title": "Entering a label",
+      "items": [
+        {
+          "label": "Identifier",
+          "description": "Scan or type one full identifier exactly as printed, including capitals, hyphens and leading zeros. Press Enter to submit. Spaces, partial codes and lowercase letters are refused. Keep patient details out of this field."
+        },
+        {
+          "label": "Verify at location",
+          "description": "Optional. Choose an active location inside the laboratory for this scan. Options show the code and name. Leave blank to keep the item's current location, even when the location is unknown. The choice clears after every submission. If the list is empty, verify with the field blank."
+        },
+        {
+          "label": "Use camera",
+          "description": "On HTTPS, allow camera access and center one complete QR code or Code 128 barcode. The first readable code submits automatically. The camera uses no audio. Images stay on the device and are never saved or uploaded."
+        },
+        {
+          "label": "Stop camera",
+          "description": "Stop the preview with this button, Escape or by returning to Identifier. Leaving the page, switching apps or submitting stops it too. If the camera is unavailable, access is denied or the barcode is unreadable, type the label or use a scanner."
+        },
+        {
+          "label": "No record found",
+          "description": "The label did not identify a record you can open. An empty or unreadable scan gives the same message. Check the label and try again in the cleared field."
+        }
+      ]
+    },
+    {
+      "title": "Results and history",
+      "items": [
+        {
+          "label": "Verify identifier",
+          "description": "Checks one label against the current expectation. Enter does the same. A match shows the verified identifier. The field clears and takes focus for the next scan while another check is available."
+        },
+        {
+          "label": "Verified at",
+          "description": "A match with a confirmed location shows the place and the operator. A match with the field left blank still records who handled the item. A mismatch, stale scan or Already scanned result leaves custody unchanged."
+        },
+        {
+          "label": "Mismatch",
+          "description": "Compare Expected with Scanned. A known identifier from the wrong source or case does not count. If the verified cassette is sent out before the page updates, the page keeps the mismatch and shows what was scanned. Record the cassette’s return before verifying it again."
+        },
+        {
+          "label": "Work changed",
+          "description": "Check the current list before scanning again. Return to the case if your selection is unavailable. A change to the selected location or to custody of an expected item can prevent verification there. Choose the location again. Edits to unrelated locations do not affect your choice."
+        },
+        {
+          "label": "This form is out of date",
+          "description": "A location the page did not offer is refused without recording a scan. Review the current choices and scan again."
+        },
+        {
+          "label": "Recorded scans",
+          "description": "The station records each attempt, including misses, with your account, time, selected work, any item found and result. Sending the same submission again adds no second event. The text you enter is never saved. Scans recorded before a case closes stay in its history."
+        },
+        {
+          "label": "Access",
+          "description": "Each visit records access to this case. Showing a known label from another case records access to that case too."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "stations/urls.py",
+    "stations/views.py",
+    "stations/forms.py",
+    "stations/identifiers.py",
+    "stations/permissions.py",
+    "stations/selectors.py",
+    "stations/services.py",
+    "stations/submissions.py",
+    "stations/templates/stations/workspace.html",
+    "stations/templates/stations/_expected.html",
+    "templates/includes/scan_camera.html",
+    "static/js/scan_camera.js",
+    "stations/tests/test_pages.py",
+    "stations/tests/test_requisitions.py",
+    "histology/templates/histology/case_slides.html",
+    "histology/permissions.py",
+    "cases/closing.py",
+    "custody/station.py",
+    "custody/evidence.py"
+  ]
+}

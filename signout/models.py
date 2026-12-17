@@ -20,7 +20,10 @@ they read the case's current assignment, and add nothing to it.
 from django.conf import settings
 from django.db import models
 from django.db.models import F, Q
+from django.db.models.functions import Cast, Now, NullIf
 from django.utils import timezone
+
+from .marker_values import NARRATIVE_MAX, QUANTITY_MAX, REASON_MAX, UNIT_MAX
 
 MAX_REASON = 1000
 
@@ -276,5 +279,137 @@ class DiagnosisRevision(models.Model):
             ),
             models.CheckConstraint(
                 condition=Q(case_sequence__gte=1), name="diagnosis_revision_case_sequence"
+            ),
+        ]
+
+
+class RelationAction(models.TextChoices):
+    LINK = "link", "Linked"
+    WITHDRAW = "withdraw", "Withdrawn"
+
+
+class PreviousCaseRelation(models.Model):
+    """An attributed link or withdrawal. The patient keys belong to the event's own reading."""
+
+    Action = RelationAction
+
+    case = models.ForeignKey("cases.Case", on_delete=models.PROTECT, related_name="+")
+    prior = models.ForeignKey("cases.Case", on_delete=models.PROTECT, related_name="+")
+    case_patient = models.ForeignKey("patients.Patient", on_delete=models.PROTECT, related_name="+")
+    prior_patient = models.ForeignKey(
+        "patients.Patient", on_delete=models.PROTECT, related_name="+"
+    )
+    case_move = models.ForeignKey(
+        "cases.CaseCorrection", on_delete=models.PROTECT, related_name="+", null=True
+    )
+    prior_move = models.ForeignKey(
+        "cases.CaseCorrection", on_delete=models.PROTECT, related_name="+", null=True
+    )
+    previous = models.OneToOneField(
+        "self", on_delete=models.PROTECT, related_name="successor", null=True
+    )
+    action = models.CharField(max_length=8, choices=RelationAction.choices)
+    reason = models.TextField(max_length=MAX_REASON)
+    recorded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    recorded_at = models.DateTimeField()
+    request_ref = models.CharField(max_length=32, blank=True)
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.UniqueConstraint(
+                fields=["case", "prior"],
+                condition=Q(previous__isnull=True),
+                name="previous_case_relation_first",
+            ),
+            models.CheckConstraint(condition=~Q(case=F("prior")), name="previous_case_distinct"),
+            models.CheckConstraint(
+                condition=Q(action__in=RelationAction.values), name="previous_case_relation_action"
+            ),
+            models.CheckConstraint(
+                condition=Q(reason__regex=r"\S"),
+                name="previous_case_relation_reason",
+            ),
+        ]
+
+
+def _marker_quantity(field):
+    """A numeric value calculated by PostgreSQL from the exact validated text, never rounded."""
+    numeric = models.DecimalField(max_digits=18, decimal_places=6)
+    return models.GeneratedField(
+        expression=Cast(NullIf(field, models.Value("")), numeric),
+        output_field=numeric,
+        db_persist=True,
+        null=True,
+    )
+
+
+class MarkerResultRevision(models.Model):
+    """One entry, correction or withdrawal on a checked output.
+
+    An ordinary slide can also have a further-work completion. After sign-out the
+    completion alone identifies the output. The latest revision on each output
+    supplies its result only while the work remains valid.
+    """
+
+    case = models.ForeignKey("cases.Case", on_delete=models.PROTECT, related_name="+")
+    case_sequence = models.PositiveIntegerField()
+    case_revision = models.PositiveIntegerField()
+    patient = models.ForeignKey("patients.Patient", on_delete=models.PROTECT, related_name="+")
+    part = models.ForeignKey("cases.Part", on_delete=models.PROTECT, related_name="+")
+    part_revision = models.PositiveIntegerField()
+    slide = models.ForeignKey(
+        "histology.Slide", on_delete=models.PROTECT, related_name="+", null=True
+    )
+    completion = models.ForeignKey(
+        "further_work.Event", on_delete=models.PROTECT, related_name="+", null=True
+    )
+    assignment = models.ForeignKey(
+        Assignment, on_delete=models.PROTECT, related_name="+", null=True
+    )
+    target = models.ForeignKey(
+        "reports.ReportVersion", on_delete=models.PROTECT, related_name="+", null=True
+    )
+    output = models.CharField(max_length=128)
+    stain_revision = models.ForeignKey(
+        "catalog.StainRevision", on_delete=models.PROTECT, related_name="+"
+    )
+    number = models.PositiveIntegerField()
+    previous = models.OneToOneField(
+        "self", on_delete=models.PROTECT, related_name="successor", null=True
+    )
+    choice_revision = models.ForeignKey(
+        "catalog.MarkerChoiceRevision", on_delete=models.PROTECT, related_name="+", null=True
+    )
+    narrative = models.TextField(max_length=NARRATIVE_MAX, blank=True, help_text=NARRATIVE_HELP)
+    intensity = models.CharField(max_length=QUANTITY_MAX, blank=True)
+    intensity_value = _marker_quantity("intensity")
+    intensity_unit = models.CharField(max_length=UNIT_MAX, blank=True)
+    proportion = models.CharField(max_length=QUANTITY_MAX, blank=True)
+    proportion_value = _marker_quantity("proportion")
+    proportion_unit = models.CharField(max_length=UNIT_MAX, blank=True)
+    withdrawn = models.BooleanField(default=False)
+    reason = models.CharField(max_length=REASON_MAX, blank=True, help_text=NARRATIVE_HELP)
+    recorded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    recorder = models.CharField(max_length=301)
+    recorded_at = models.DateTimeField(db_default=Now())
+
+    class Meta:
+        default_permissions = ()
+        verbose_name = "marker result revision"
+        constraints = [
+            models.UniqueConstraint(fields=["case", "case_sequence"], name="marker_case_sequence"),
+            models.UniqueConstraint(fields=["slide", "number"], name="marker_slide_revision"),
+            models.UniqueConstraint(
+                fields=["completion", "number"], name="marker_completion_revision"
+            ),
+            models.CheckConstraint(
+                condition=Q(slide__isnull=False, assignment__isnull=False, target=None)
+                | Q(slide=None, completion__isnull=False, assignment=None, target__isnull=False),
+                name="marker_output_mode",
             ),
         ]

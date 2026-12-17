@@ -21,6 +21,7 @@ from accounts.roles import require_staff
 from core import access, reveal_confirmation, reveal_confirmation_views
 from core.concurrency import one_reading, reading_account
 from core.models import AccessKind
+from core.patient_information import handles_patient_information
 from jobs.locks import share_lock
 
 from .downloads import file_response
@@ -29,12 +30,14 @@ from .owners import kind_of
 from .services import (
     downloadable_attachment,
     file_bytes,
+    file_read,
     may_withdraw,
     readable_attachment,
     withdraw_attachment,
 )
 
 
+@handles_patient_information
 @never_cache
 @login_required
 @require_GET
@@ -45,9 +48,11 @@ def download(request, pk):
         with one_reading():
             account = reading_account(request)
             attachment, grant = downloadable_attachment(account, pk)
-            protected = kind_of(attachment.owner_type).patient_information
+            kind = kind_of(attachment.owner_type)
+            protected = kind.patient_information
             if not protected:
                 data = file_bytes(attachment)
+                patient_id = None
         if protected:
             # Decide from current grants and the reveal rule under their locks before reading bytes
             # (an emergency access use is held and read again under its lock).
@@ -58,18 +63,23 @@ def download(request, pk):
                 attachment, grant = downloadable_attachment(current, pk, locked=True)
                 if not reveal_confirmation.may_reveal(request):
                     return reveal_confirmation_views.ask(request)
-                data = file_bytes(attachment)
+                reader = kind.private_read or file_read
+                data, patient_id = reader(attachment)
                 if getattr(grant, "pk", None) is not None:
                     # A download a use gave is recorded while the use is held, dated by its
                     # decision, and answered in the same transaction: a failure producing the
                     # answer rolls the record back (core.access.record_now).
                     access.note_read(
-                        request, AccessKind.FILE, target=attachment, emergency_use=grant
+                        request,
+                        AccessKind.FILE,
+                        target=attachment,
+                        emergency_use=grant,
+                        patient_id=patient_id,
                     )
                     return _answer(attachment, data)
     except ObjectDoesNotExist as error:
         raise Http404 from error
-    access.note(request, AccessKind.FILE, target=attachment)
+    access.note(request, AccessKind.FILE, target=attachment, patient_id=patient_id)
     return _answer(attachment, data)
 
 

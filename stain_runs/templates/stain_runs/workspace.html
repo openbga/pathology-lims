@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}
+  {% url 'stain_runs:runs' as runs_url %}
+  {% breadcrumbs section="Stain runs" tab="All runs" tab_url=runs_url current=page_title %}
+{% endblock %}
+{% block page_meta %}
+  {% page_meta %}
+    <li>{% status label=status.label tone=status.tone plain=True %}</li>
+    <li>{{ page.counted }} of {{ page.expected }} counted</li>
+    <li>{{ page.missing }} unscanned</li>
+  {% endpage_meta %}
+{% endblock %}
+{% block page_intro %}<p class="vr-page-intro vr-break-anywhere">{{ page.stainer }} · {% include "stain_runs/_stain.html" with stain=page.stain only %}</p>{% endblock %}
+{% block page_actions %}
+  {% if form %}
+    {% if page.abandon_token %}
+      <a class="btn btn-outline-danger" href="{% url 'stain_runs:abandon' page.pk %}">Abandon stain run</a>
+    {% elif page.end_token %}
+      <a class="btn btn-outline-secondary" href="{% url 'stain_runs:end' page.pk %}">End stain run</a>
+    {% endif %}
+    <button class="btn btn-primary" type="submit" form="scan-form">Scan slide</button>
+  {% elif page.end_token %}
+    <a class="btn btn-primary" href="{% url 'stain_runs:end' page.pk %}"{% if result %} autofocus aria-describedby="scan-result"{% endif %}>End stain run</a>
+  {% elif page.abandon_token %}
+    <a class="btn btn-primary" href="{% url 'stain_runs:abandon' page.pk %}"{% if problem %} autofocus aria-describedby="scan-result"{% endif %}>Abandon stain run</a>
+  {% endif %}
+{% endblock %}
+{% block content %}
+  {% include "stain_runs/_scan_result.html" with problem=problem result=result result_row=result_row unknown=unknown only %}
+  {% if page.abandon_token and page.counted %}
+    {% notice tone="danger" label="Run cannot end" blocking=True %}A counted slide is no longer eligible. Abandon this run to close it and retain its scan history.{% endnotice %}
+  {% elif page.abandon_token and not form %}
+    {% notice tone="warning" label="No eligible slides to scan" blocking=True %}At least one slide must be counted to end a run. You can abandon this run and retain its history.{% endnotice %}
+  {% elif page.end_token and not form %}
+    {% if page.missing %}
+      {% notice tone="warning" label="No eligible slides to scan" %}Review the unscanned slides before ending the run.{% endnotice %}
+    {% else %}
+      {% notice tone="success" label="All expected slides counted" %}Review the roster before ending the run.{% endnotice %}
+    {% endif %}
+  {% endif %}
+  {% if form %}
+    {% url 'stain_runs:workspace' page.pk as scan_url %}
+    {% form_page form=form id="scan-form" action=scan_url no_submit=True no_required_note=True %}
+      {{ form.token }}{{ form.expected_id }}
+      <fieldset class="vr-form-section">
+        <legend>Scan the selected slide</legend>
+        <p><strong>Expected</strong> <span class="vr-id vr-id-wrap">{{ selected.item.identifier }}</span>{% if selected.item.is_demonstration %} · Demonstration record{% endif %}{% if selected.scanned_at %} · Already counted{% endif %}</p>
+        {% field field=form.identifier %}
+        {% field field=form.location_id %}
+        {% include "includes/scan_camera.html" only %}
+      </fieldset>
+    {% endform_page %}
+  {% endif %}
+  {% panel title="Run details" class="mb-3" %}
+    <dl class="vr-facts">
+      {% fact label="Started" %}<span class="vr-break-anywhere">{{ page.operator }}</span> · <time datetime="{{ page.started_at|date:'c' }}">{{ page.started_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+      {% if page.ended_at %}{% fact label="Ended" %}<span class="vr-break-anywhere">{{ page.ended_by }}</span> · <time datetime="{{ page.ended_at|date:'c' }}">{{ page.ended_at|date:"Y-m-d H:i T" }}</time>{% endfact %}{% endif %}
+      {% fact label="Control" %}
+        {% if page.stain.needs_control %}
+          Required · {% if page.paired %}Positive and negative reactions{% else %}One reaction{% endif %}
+        {% else %}
+          Not required
+        {% endif %}
+      {% endfact %}
+      {% if page.fluorescent is not None %}{% fact label="Fluorescent run" %}{{ page.fluorescent|yesno:"Yes,No" }}{% endfact %}{% endif %}
+      {% if page.ended_at and page.stain.needs_control and page.outcome != "abandoned" %}
+        {% fact label="Control slide reference" %}<span class="vr-break-anywhere">{{ page.control_reference|default:"None recorded" }}</span>{% endfact %}
+      {% endif %}
+      {% if page.reaction %}{% fact label="Reaction" %}{{ page.reaction.label }}{% endfact %}{% endif %}
+      {% if page.positive %}{% fact label="Positive reaction" %}{{ page.positive.label }}{% endfact %}{% endif %}
+      {% if page.negative %}{% fact label="Negative reaction" %}{{ page.negative.label }}{% endfact %}{% endif %}
+      {% if page.reason %}{% fact label="Reason for abandonment" %}<span class="vr-break-anywhere">{{ page.reason }}</span>{% endfact %}{% endif %}
+      {% if page.is_demonstration %}{% fact label="Record" %}Demonstration record{% endfact %}{% endif %}
+    </dl>
+  {% endpanel %}
+  {% include "stain_runs/_roster.html" with page=page scanning=scanning selected=selected only %}
+  {% panel title="Scan history" count=page.attempts|length table=True %}
+    {% if page.attempts %}
+      <div class="vr-table-wrap">
+        <table class="table vr-table" aria-labelledby="scan-history-heading">
+          <thead><tr>
+            <th scope="col">Scan</th><th scope="col">Expected slide</th><th scope="col">Result</th><th scope="col">Operator</th><th scope="col">Time</th>
+          </tr></thead>
+          <tbody>{% for attempt in page.attempts %}<tr>
+            <th scope="row">{{ attempt.scan_id }}</th>
+            <td class="vr-id vr-id-wrap">{{ attempt.identifier }}</td>
+            <td>{% if attempt.already %}Already counted{% elif attempt.outcome == "matched" %}Counted{% else %}{{ attempt.outcome.label }}{% endif %}</td>
+            <td class="vr-break-anywhere">{{ attempt.actor }}</td>
+            <td><time datetime="{{ attempt.scanned_at|date:'c' }}">{{ attempt.scanned_at|date:"Y-m-d H:i T" }}</time></td>
+          </tr>{% endfor %}</tbody>
+        </table>
+      </div>
+    {% else %}
+      {% empty_state kind="empty" title="No scans recorded yet" %}
+    {% endif %}
+  {% endpanel %}
+{% endblock %}

@@ -33,6 +33,7 @@ from django.core.exceptions import PermissionDenied
 from django.db.models import Count, F, Q
 
 from accounts.roles import require_staff
+from cytology import coverage
 from patients.ages import age_range
 
 from .models import Case, Part
@@ -46,6 +47,17 @@ def case_records(user):
         raise PermissionDenied("Cases are read by laboratory staff.")
     require_staff(user)
     return Case.objects.values_list("pk", flat=True)
+
+
+def cases_for_patient(user, patient_id):
+    """All staff-readable case ids in this patient's merged history, including closed cases.
+
+    Intersect with readable_cases or open_cases where the workflow excludes cancelled or
+    signed-out cases. A case's own patient remains the patient recorded on that case.
+    """
+    from patients.merging import linked_patient_ids
+
+    return case_records(user).filter(patient_id__in=linked_patient_ids(user, patient_id))
 
 
 def readable_cases(user):
@@ -140,6 +152,7 @@ class CaseFacts:
     status_label: str
     case_type: str
     case_kind: str
+    cytology_workflow: bool
     patient_pk: int
     patient_number: str
     patient_is_demonstration: bool
@@ -219,6 +232,7 @@ def case_facts(user, case_id, records=False):
             "cancelled_at",
             "case_type_id",
             "priority_id",
+            uses_cytology=coverage.workflow(),
         )
         .first()
     )
@@ -239,6 +253,7 @@ def case_facts(user, case_id, records=False):
         status_label=label_of(row["status"]),
         case_type=row["case_type__name"],
         case_kind=row["case_type__kind"],
+        cytology_workflow=row["uses_cytology"],
         patient_pk=row["patient_id"],
         patient_number=row["patient__number"],
         patient_is_demonstration=row["patient__is_demonstration"],

@@ -496,6 +496,42 @@ def test_the_list_has_no_free_text_search_to_echo_what_is_in_the_address(holder,
     assert listed.context["active_filters"][0]["name"] == "active"
 
 
+def test_only_explicit_patient_list_choices_survive_removing_a_search(holder, female):
+    client = logged_in(holder)
+    url = reverse("patients:list")
+    choices = {"active": "yes", "sex": female.pk, "page": 2, "sort": "number", "per_page": 50}
+    response = client.get(url, {**choices, "q": "Zzfamily", "other": "Qqgiven"})
+    assert response.status_code == 302
+    assert response.url == reverse("patients:list", query=choices)
+    # A saved layout still applies, without copying it into the cleaned address.
+    listed = client.get(response.url)
+    assert listed.status_code == 200
+    cleaned = client.get(url, {"q": "Zzfamily"})
+    assert cleaned.status_code == 302 and cleaned.url == url
+    layout = client.get(cleaned.url).context
+    assert layout["sort"] == "number" and layout["per_page"] == 50
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        ("active", "Qqgiven"),
+        ("sex", "Qqgiven"),
+        ("sex", "999999"),
+        ("sort", "Qqgiven"),
+        ("page", "Qqgiven"),
+        ("page", "0"),
+        ("per_page", "Qqgiven"),
+        ("per_page", "75"),
+    ],
+)
+def test_removing_a_search_refuses_invalid_patient_list_choices(holder, patient, key, value):
+    response = logged_in(holder).get(reverse("patients:list"), {"q": "Zzfamily", key: value})
+    assert response.status_code == 400 and "Location" not in response
+    assert response.content == b"Invalid patient list options."
+    assert patient.number not in text(response)
+
+
 def test_the_patient_page_holds_no_marked_value_with_its_history(
     viewer, patient, identifier, holder
 ):

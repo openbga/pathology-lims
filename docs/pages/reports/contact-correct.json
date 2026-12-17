@@ -1,0 +1,50 @@
+{
+  "id": "reports-contact-correct",
+  "routes": ["reports:contact_correct"],
+  "title": "Correct client contact",
+  "purpose": "Correct a detail of a current contact while preserving the earlier record and why it changed.",
+  "summary": "Check the current entry, correct who was involved, the method or the time, and give a reason. Earlier entries stay in the history.",
+  "tasks": [
+    {"title": "Correct the contact details", "steps": [
+      "Under [[Check the amendment]], verify the report number and compare [[Current entry]] with your contact record.",
+      "Correct [[Told by]], [[Client contact]], [[Method]] or [[Contact time]].",
+      "Enter a [[Reason]] and select [[Correct client contact]].",
+      "Check [[Current contacts]] and [[History]] on return."
+    ]},
+    {"title": "Handle a contact on the wrong amendment", "steps": [
+      "Select [[Cancel]]. Find the mistaken row under [[Current contacts]].",
+      "Select [[Void client contact]] on that row.",
+      "Open the correct signed amendment to record the actual contact there."
+    ]}
+  ],
+  "good_to_know": [
+    "Accessioning and client services staff, laboratory supervisors and administrators can correct an entry.",
+    "Correct a mistake here. Use Record client contact for a separate conversation or another person reached.",
+    "Changing the directory does not rewrite the names in the earlier record.",
+    "The correction keeps this amendment under Client told. It sends nothing."
+  ],
+  "sections": [
+    {"title": "Check the amendment", "items": [
+      {"label": "Amended report and Replaces", "description": "The signed amendment and the earlier issue it corrected. Demonstration records are marked. Replaced version warns that a newer issue has separate contacts. The version cannot change here."},
+      {"label": "Ordering organization and Site", "description": "Whole organization means no site was specified. If no active contact covers the order, check the directory through the organization link. Choose only the person actually reached."},
+      {"label": "Current entry", "description": "The staff member, person told, method, actual contact time, entry number and who recorded the entry and when. Earlier names remain visible even after a directory change."}
+    ]},
+    {"title": "Correct the contact", "items": [
+      {"label": "Told by", "description": "Required. Choose the active laboratory staff member who actually told the client. Your name is recorded separately as the person making this correction."},
+      {"label": "Client contact", "description": "Required. Only active contacts serving the ordering organization or the specified site are eligible. Use record numbers to distinguish matching names. Never substitute the recipient of a copy elsewhere."},
+      {"label": "Method", "description": "Required. Choose Phone, In person, Email, Fax, Electronic message or Other. Recording a method does not send a message. Do not send reports or patient details by email."},
+      {"label": "Contact time", "description": "Required. Enter the actual laboratory date and time from Original sign-out through now. Include seconds for a contact in the original signing minute. This time can precede the amendment's Signed time. A skipped clock time is refused."},
+      {"label": "Which occurrence?", "description": "For a repeated clock hour, the saved occurrence is selected. Use the offset from UTC to choose First or Second. Leaving the time unchanged preserves the saved instant."},
+      {"label": "Reason", "description": "Required, up to 2,000 characters. Explain the change. Leave out patient names and identifiers, clinician names and contact details. The reason stays in the private history."},
+      {"label": "Correct client contact", "description": "Change at least one contact detail. The new entry replaces only this current entry. Check any highlighted fields. If the page is out of date, cancel and check the current history before trying again."},
+      {"label": "Cancel", "description": "Returns to Amendment contacts without saving. The dialog asks before discarding changes. The application does not keep typing after your session ends."}
+    ]}
+  ],
+  "sources": [
+    "reports/urls.py", "reports/contact_views.py", "reports/contact_forms.py", "reports/delivery_forms.py",
+    "reports/contact_selectors.py", "reports/contacts.py", "reports/observation_time.py", "reports/models.py",
+    "reports/templates/reports/contact_action.html", "reports/templates/reports/_contact_facts.html",
+    "reports/templates/reports/_contact_event.html", "requisitions/selectors.py", "requisitions/models.py",
+    "cases/permissions.py", "cases/forms.py", "core/lookups.py", "core/form_surfaces.py"
+  ]
+}

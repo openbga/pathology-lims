@@ -1,0 +1,84 @@
+{
+  "id": "requisitions-withdraw",
+  "routes": [
+    "requisitions:authorization-withdraw"
+  ],
+  "title": "Withdraw authorization",
+  "purpose": "Withdraw a written authorization file from an oral request.",
+  "summary": "Supervisors with Can view patient information can withdraw a written authorization. Check the patient, the file and which authorizations will remain active.",
+  "tasks": [
+    {
+      "title": "Withdraw the selected file",
+      "steps": [
+        "Check [[Case]], [[Patient number]] and [[File to withdraw]].",
+        "Read [[Active after withdrawal]]. If no file will remain active, the oral request returns to Pending.",
+        "Enter the [[Reason for withdrawal]] and select [[I checked the patient and the authorization to withdraw]].",
+        "Select [[Withdraw authorization]]."
+      ]
+    },
+    {
+      "title": "Check the request after withdrawal",
+      "steps": [
+        "Return to [[Oral request]].",
+        "Check the [[Written authorization]] status and add a replacement if needed."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A withdrawn file stays in history. Download of a withdrawn file is limited to supervisors with Can view patient information.",
+    "Withdrawal of the last active file restores Pending.",
+    "You can withdraw an active authorization after sign-out. A cancelled case keeps its files.",
+    "If the case moves to another patient or the active files change, the page shows the current details. Check them again before confirming. Your reason stays in the form."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Case and Patient number",
+          "description": "Check the case number and the laboratory number of the patient who currently has this case. Cancel if the record does not match the authorization."
+        },
+        {
+          "label": "File to withdraw",
+          "description": "Shows the authorization number used on the case, file type and time added. The uploaded filename stays private."
+        },
+        {
+          "label": "Active after withdrawal",
+          "description": "Lists the other authorizations that will remain active. None means withdrawing this file returns the oral request to Pending, even after sign-out."
+        },
+        {
+          "label": "Reason for withdrawal",
+          "description": "Required. Up to 2000 characters explaining why you are withdrawing the file. This reason stays in the change history. Leave out patient names and identifiers."
+        },
+        {
+          "label": "I checked the patient and the authorization to withdraw",
+          "description": "Required. Confirm after reviewing the current patient, selected file and remaining authorizations. The form clears this choice if the case or active files change or the earlier page cannot be verified."
+        },
+        {
+          "label": "Withdraw authorization",
+          "description": "Requires the supervisor role (which administrators also hold) and Can view patient information. Removes an active file from the authorization status. A repeated withdrawal is refused."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to Oral request on the case."
+        },
+        {
+          "label": "Action unavailable",
+          "description": "A cancelled case and a file already withdrawn keep their history. Use Back to the case to review it."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "requisitions/urls.py",
+    "requisitions/views.py",
+    "requisitions/forms.py",
+    "requisitions/services.py",
+    "requisitions/selectors.py",
+    "requisitions/tests/test_staff.py",
+    "requisitions/templates/requisitions/withdraw.html",
+    "attachments/services.py",
+    "attachments/owners.py",
+    "requisitions/apps.py"
+  ]
+}

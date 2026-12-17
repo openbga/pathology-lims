@@ -1,0 +1,56 @@
+{% comment %}
+Staff context for case review, diagnosis and signing. The report itself uses the report
+projection. Only the current screening contributes a recorder, time or note here.
+{% endcomment %}
+{% load ui %}
+{% if cytology_review %}
+<div data-vr-forget-content data-vr-forget-text="Reopen the case to read screening details again.">
+  {% panel title="Cytology screening" flush=True %}
+    {% panel_section %}
+      <p>Screening notes are for staff only. They stay out of the diagnosis and report.</p>
+      {% if cytology_review.sent_back %}{% notice tone="warning" label="Sent back to histology" %}Review waits for histology to mark the case ready again.{% endnotice %}{% endif %}
+      {% if cytology_review.pending %}<p>{{ cytology_review.pending }} active preparation{{ cytology_review.pending|pluralize }} without current screening.</p>{% endif %}
+    {% endpanel_section %}
+    {% for part in cytology_review.parts %}
+      {% panel_section rule=True %}
+        <h3>Part {{ part.designator }}</h3>
+        <dl class="vr-facts">
+          {% fact label="Source" value=part.source wide=True %}
+          {% fact label="Adequacy" value=part.adequacy empty="Not recorded" class="vr-verbatim" wide=True %}
+        </dl>
+        {% for row in part.preparations %}
+          <h4 class="vr-label">{{ row.code }} · {{ row.kind }}</h4>
+          <dl class="vr-facts">
+            {% fact label="Screening" wide=True %}
+              {% include "cytology/_screening_status.html" with row=row only %}
+              {% for reason in row.reasons %}<span class="vr-sub">{{ reason }}</span>{% endfor %}
+            {% endfact %}
+            {% if row.slides %}{% fact label="Checked slides" wide=True %}{% include "cytology/_roster.html" with slides=row.slides only %}{% endfact %}{% endif %}
+            {% if row.current %}
+              {% fact label="Recorded by" value=row.recorder %}
+              {% fact label="Recorded at" %}<time datetime="{{ row.recorded_at|date:'c' }}">{{ row.recorded_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+              {% fact label="Screening notes" value=row.notes empty="None" class="vr-verbatim" wide=True %}
+            {% endif %}
+          </dl>
+        {% empty %}
+          <p>Part {{ part.designator }} needs a direct preparation or cell block.</p>
+        {% endfor %}
+      {% endpanel_section %}
+    {% empty %}
+      {% panel_section rule=True %}<p>No parts remain for review.</p>{% endpanel_section %}
+    {% endfor %}
+    {% if cytology_review.excluded %}
+      {% panel_section rule=True %}
+        <h3>Excluded preparations</h3>
+        <ul class="list-unstyled mb-0">
+          {% for row in cytology_review.excluded %}
+            <li>{{ row.code }} · {{ row.status }}{% if row.replacement %} · Replaced by {{ row.replacement }}{% endif %}
+              {% for reason in row.reasons %}<span class="vr-sub">{{ reason }}</span>{% endfor %}
+            </li>
+          {% endfor %}
+        </ul>
+      {% endpanel_section %}
+    {% endif %}
+  {% endpanel %}
+</div>
+{% endif %}

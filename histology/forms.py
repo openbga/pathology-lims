@@ -9,12 +9,12 @@ from django import forms
 from django.db.models import Max
 
 from cases.uploads import RequisitionFiles
-from catalog.models import CaseType, Priority
+from catalog.models import MARKER_KINDS, CaseType, Priority
 from core.forms import REASON_HELP, SearchFilter, StyledForm
 from core.ids import whole_number
 
 from .models import Block, Grossing, Submission
-from .services import MAX_BLOCKS_AT_ONCE
+from .services import MAX_BLOCK_NUMBER, MAX_BLOCKS_AT_ONCE
 
 BLOCKS_PREFIX = "block"
 TISSUE_KEPT = (("yes", "Yes, tissue is kept"), ("no", "No, none is kept"))
@@ -23,6 +23,11 @@ TISSUE_KEPT = (("yes", "Yes, tissue is kept"), ("no", "No, none is kept"))
 class GrossingForm(StyledForm, forms.Form):
     """What a part's grossing record says (gross a part; correct it with a reason)."""
 
+    expected_procedure_id = forms.IntegerField(widget=forms.HiddenInput, min_value=1)
+    # Older forms always started at 1. A part can now have cell blocks before grossing.
+    first_number = forms.IntegerField(
+        widget=forms.HiddenInput, required=False, min_value=1, max_value=MAX_BLOCK_NUMBER + 1
+    )
     description = forms.CharField(
         label="Gross description",
         max_length=10000,
@@ -65,6 +70,7 @@ class GrossingForm(StyledForm, forms.Form):
 
 
 class CorrectionForm(GrossingForm):
+    first_number = None
     expected_revision = forms.IntegerField(widget=forms.HiddenInput, min_value=1)
     reason = forms.CharField(
         label="Reason for the correction",
@@ -166,7 +172,7 @@ AHEAD = "yes"
 OVER_LIMIT = "over"
 
 
-def _ahead_field():
+def priority_order_field():
     """Priority order: only the rows whose priority comes before the default priority
     (catalog.selectors.ahead_of_default), the count a dashboard figure gives beside its own."""
     return forms.ChoiceField(
@@ -191,7 +197,7 @@ class QueueFilter(SearchFilter):
     priority = forms.ModelChoiceField(
         queryset=Priority.objects.none(), required=False, empty_label="Any priority"
     )
-    ahead = _ahead_field()
+    ahead = priority_order_field()
     fixative = forms.ChoiceField(
         label="Time in fixative",
         required=False,
@@ -246,11 +252,14 @@ def stain_choices():
     from catalog.selectors import offered_stains
 
     rows = offered_stains().annotate(current=Max("revisions__sequence"))
-    return [
-        (stain_choice(stain.pk, stain.current), f"{stain.name} ({stain.code})")
-        for stain in rows
-        if stain.current
-    ]
+    choices = []
+    for stain in rows:
+        if stain.current:
+            label = f"{stain.name} ({stain.code})"
+            if stain.kind in MARKER_KINDS:
+                label += f", revision {stain.current}"
+            choices.append((stain_choice(stain.pk, stain.current), label))
+    return choices
 
 
 class StainField(forms.ChoiceField):
@@ -282,13 +291,16 @@ class StainedForm(StyledForm, forms.Form):
         help_text="From the laboratory's stain catalog. Leave it for an unstained slide.",
     )
 
-    def __init__(self, data=None, *args, **kwargs):
+    def __init__(self, data=None, *args, offer_stains=True, **kwargs):
         from catalog.selectors import default_stain
 
         if data is not None and data.get(self.add_prefix_of("kind", kwargs)) == "unstained":
             data = data.copy()
             data.pop(self.add_prefix_of("stain", kwargs), None)
         super().__init__(data, *args, **kwargs)
+        if not offer_stains:
+            del self.fields["stain"]
+            return
         choices = stain_choices()
         self.fields["stain"].choices = [("", "Choose a stain"), *choices]
         default = default_stain()
@@ -407,7 +419,7 @@ class MicrotomyFilter(SearchFilter):
     priority = forms.ModelChoiceField(
         queryset=Priority.objects.none(), required=False, empty_label="Any priority"
     )
-    ahead = _ahead_field()
+    ahead = priority_order_field()
     waiting = forms.ChoiceField(
         label="Waiting for",
         required=False,
@@ -429,16 +441,30 @@ class RecutForm(StainedForm):
     """One slide cut again in place of a rejected slide: from the same block or part, as a recut
     (or the same preparation), with a stain, the rejected slide's offered. `first` is the number
     the form showed for it (histology.microtomy.cut_again refuses when it has moved). An unstained
-    slide is cut again unstained, with no stain to choose."""
+    slide is cut again unstained. An order fixes the revision for its replacement."""
 
     first = forms.IntegerField(widget=forms.HiddenInput, min_value=1, max_value=32767)
 
-    def __init__(self, data=None, *args, unstained=False, stain_id=None, **kwargs):
-        super().__init__(data, *args, **kwargs)
+    def __init__(
+        self,
+        data=None,
+        *args,
+        unstained=False,
+        stain_id=None,
+        order_claim="",
+        sequence=None,
+        **kwargs,
+    ):
+        super().__init__(data, *args, offer_stains=not (unstained or order_claim), **kwargs)
         self.unstained = unstained
         self.no_stain_offered = False
+        self.order_claim = order_claim
+        if order_claim:
+            self.fields["ordered"] = forms.CharField(widget=forms.HiddenInput, initial=order_claim)
+            self.order_sequence = sequence
+            self.order_stain = stain_id
+            return
         if unstained:
-            del self.fields["stain"]
             return
         # Only the "Choose a stain" placeholder: the catalog offers no stain to choose.
         self.no_stain_offered = len(self.fields["stain"].choices) <= 1
@@ -472,6 +498,8 @@ class RecutForm(StainedForm):
         return cleaned
 
     def stain_arguments(self):
+        if self.order_claim:
+            return {"stain": self.order_stain, "stain_seen": self.order_sequence}
         if self.unstained:
             return {"stain": None, "stain_seen": None}
         return super().stain_arguments()
@@ -521,7 +549,7 @@ class ScanForm(StyledForm, forms.Form):
             attrs={"autocomplete": "off", "autocapitalize": "characters", "spellcheck": "false"}
         ),
         help_text="Type or scan the slide's label, for example S26-000123-A1-1 or A1-1, then "
-        "press Enter. The slide is recorded checked against its block.",
+        "press Enter. The slide is recorded checked against its part or block.",
     )
 
 
@@ -531,6 +559,9 @@ CUT_AGAIN = (("yes", "Yes, cut it again"), ("no", "No, do not cut it again"))
 class RejectForm(StyledForm, forms.Form):
     expected_revision = forms.IntegerField(
         widget=forms.HiddenInput, min_value=1, max_value=2**31 - 1
+    )
+    seen_controls = forms.RegexField(
+        r"\A[0-9a-f]{64}\Z", widget=forms.HiddenInput, strip=False, max_length=64
     )
     reason = forms.CharField(
         label="Reason for rejecting",
@@ -549,6 +580,17 @@ class RejectForm(StyledForm, forms.Form):
         "Choose no when it is not to be replaced, for example when the block is exhausted, and "
         "say why in the reason.",
     )
+
+    def clean(self):
+        cleaned = super().clean()
+        if hasattr(self.data, "getlist"):
+            for name in self.fields:
+                if len(self.data.getlist(self.add_prefix(name))) > 1:
+                    self.add_error(name, "Submit only one value.")
+        revision = cleaned.get("expected_revision")
+        if revision is not None and str(revision) != str(self["expected_revision"].data):
+            self.add_error("expected_revision", "Invalid revision.")
+        return cleaned
 
 
 class SendBackForm(StyledForm, forms.Form):

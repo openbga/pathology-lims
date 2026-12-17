@@ -1,0 +1,5 @@
+{% comment %}Identify a marker output without exposing catalog setup notes. row: marker_selectors.Output.{% endcomment %}
+{% load ui %}
+{% fact label="Output" value=row.output class="vr-id" %}
+{% fact label="Marker" wide=True %}{{ row.stain.name }} ({{ row.stain.code }}, revision {{ row.stain.sequence }}){% endfact %}
+{% fact label="Kind" value=row.stain.kind_label %}

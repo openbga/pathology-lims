@@ -1,0 +1,4 @@
+<div class="vr-break-anywhere">{{ revision.code }} · {{ revision.name }}</div>
+<div class="vr-verbatim vr-break-anywhere">{{ revision.address }}</div>
+<div class="vr-break-anywhere">{{ revision.location_revision }} · location revision {{ revision.location_revision.revision }}</div>
+<div>{% include "referrals/directory_status.html" with active=revision.is_active only %}</div>

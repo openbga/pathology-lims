@@ -12,7 +12,7 @@ handled it. Clinical pathology sections follow later.
 
 Today the application is the frame the laboratory work is built into: accounts with roles and
 capabilities, client organizations with their sites, contacts and portal accounts, patients with
-their identifiers, cases with their specimen parts, patient-information safeguards, audit and access
+their identifiers, cases with their specimen parts and material custody, patient-information safeguards, audit and access
 records, page help, announcements, What's new, scheduled jobs, attachments and a synthetic
 demonstration. Sections and paragraphs marked **Planned** describe work in the
 [roadmap](roadmap.md), with the item that builds it. Everything else on this page exists. See the
@@ -37,9 +37,11 @@ later items, each waiting for a partner who will test it.
 
 In scope: ordering clinicians and patients; the case with its requisition and specimen parts;
 acceptance and deficiencies; grossing, blocks, slides and stains, with labels, scanning and custody
-at each station; further work ordered from the microscope; the pathologist's worklist, diagnosis and
-sign-out; versioned reports with addenda and amendments; the client portal; cytology screening with
-its workload and rescreen records; consultation and intraoperative cases; structured reporting with
+at each station; stain runs and controls; further work ordered from the microscope; the
+pathologist's worklist, diagnosis and sign-out; significant findings and case communications;
+versioned reports with addenda and amendments;
+the client portal; cytology screening with its workload and rescreen records; consultation and
+intraoperative cases; structured reporting with
 templates the laboratory builds; storage, retention, loans and disposal of blocks and slides;
 charge capture; and the records a laboratory needs to show what was done, by whom and when.
 
@@ -65,15 +67,15 @@ role. Superuser status alone grants no role.
 
 | Role | Group name | Work |
 | --- | --- | --- |
-| Administrator | `admin` | Laboratory settings, accounts and roles, security settings, scheduled jobs, announcements; also does the work of every other role |
-| Laboratory supervisor | `supervisor` | Keeps client organizations, sites, contacts, portal access, ordering clinicians, patients, identifier schemes, reference lists (case types, procedures, fixatives, priorities and patient sex values) and the stain and procedure catalog. Accessions cases and their parts. Grosses parts and submits blocks. Cuts, stains and checks slides, rejects a slide and sends a case ready for review back to histology. Assigns and reassigns cases to pathologists. Corrects a case's accessioning details and its parts, cancels a case and moves a case to another patient, each with a reason. Codes part sites with the laboratory's code systems. Keeps the working days, holidays and turnaround targets that give open cases their due dates. Planned: keeps label layouts and retention rules |
-| Accessioning and client services | `client_services` | Keeps client organizations, sites, contacts, portal access, ordering clinicians and patients. Accessions cases and their parts, corrects their accessioning details and parts and cancels a case, each with a reason. Codes part sites with the laboratory's code systems. Planned: raises and resolves deficiencies, records report delivery |
-| Pathologist | `pathologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Grosses parts, submits blocks, corrects a gross description and withdraws a block. Sends a case ready for review back to histology with a reason. Takes a case from the unassigned list, or takes over a colleague's case with a reason, and works from a worklist. Drafts the diagnosis of a case assigned to them, part by part, with a microscopic description and comment, and previews the report. Signs out the case assigned to them, with the capability Can sign out cases and the password entered again, which issues its report, and reads and downloads report versions with Can view patient information. Codes part sites, and the diagnoses of the cases assigned to them, with the laboratory's code systems. Planned: reviews slides, orders further work, records structured findings, issues addenda and amendments |
+| Administrator | `admin` | Laboratory settings, accounts and roles, security settings, scheduled jobs, announcements and routine work across roles. Signing reports requires direct Pathologist membership and the sign-out capability |
+| Laboratory supervisor | `supervisor` | Keeps client organizations, sites, contacts, portal access, ordering clinicians, patients, identifier schemes, reference lists (case types, procedures, fixatives, priorities and patient sex values) and the stain and procedure catalog. Maintains deficiency reasons and amendment categories, accessions cases and records requisition follow-up. Reviews outstanding significant findings, monthly quality indicators and delayed cases by stage, including Further work. Grosses parts and submits blocks. Records processing runs and embedding. Cuts, stains and checks slides, completes further-work orders, rejects a slide and sends a case ready for review back to histology. Assigns and reassigns cases to pathologists. Corrects a case's accessioning details and its parts, cancels a case and moves a case to another patient, each with a reason. Sets label layouts. Codes part sites with the laboratory's code systems. Keeps the working days, holidays and turnaround targets that give open cases their due dates. Retention rules are planned |
+| Accessioning and client services | `client_services` | Keeps client organizations, sites, contacts, portal access, ordering clinicians and patients. Accessions cases and their parts, corrects their accessioning details and parts and cancels a case, each with a reason. Records deficiencies and decisions, client contacts and oral authorization follow-up. Selects copy recipients, records print and fax delivery and records who was told about an amended report. Records case communications. Codes part sites with the laboratory's code systems |
+| Pathologist | `pathologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Grosses parts, submits blocks, corrects a gross description and withdraws a block. Sends a case ready for review back to histology with a reason. Takes a case from the unassigned list, or takes over a colleague's case with a reason, and works from a worklist. Drafts the diagnosis of a case assigned to them, part by part, with a microscopic description and comment, and previews the report. Flags significant findings, records case communications and reviews outstanding findings on assigned cases. Signs out the case assigned to them, with the capability Can sign out cases and the password entered again, which issues its report, and reads and downloads report versions with Can view patient information. Orders further work on cases assigned to them before sign-out. With Can sign out cases, orders work after sign-out and signs addenda and amendments on cases they can access, including reports signed by a colleague. Codes part sites, and the diagnoses of the cases assigned to them, with the laboratory's code systems. Planned: reviews slides and records structured findings |
 | Pathologists' assistant | `pathologists_assistant` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Grosses parts, submits blocks, corrects a gross description and withdraws a block. Sends a case ready for review back to histology with a reason. Assigns and reassigns cases to pathologists |
-| Histotechnologist | `histotechnologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Cuts slides from blocks and makes touch and smear preparations from parts. Records slides stained and checked against their block, rejects a slide and cuts it again, and marks a case sent back ready again. Planned: processing, embedding, runs and controls, case assembly by scanning, filing, loans |
-| Cytotechnologist | `cytotechnologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Planned: cytology preparations, screening, workload records, release of the categories the laboratory allows |
+| Histotechnologist | `histotechnologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Cuts slides from blocks and makes touch and smear preparations from parts. Records slides stained and checked against their block, rejects a slide and cuts it again, and marks a case sent back ready again. Verifies labels at embedding, microtomy and staining, counts cassettes on processing runs and slides at case assembly, and records embedding. Counts slides on stain runs, records their control results and completes further-work orders. Planned: filing and loans |
+| Cytotechnologist | `cytotechnologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Finds open cases in Screening and records part details, direct slides, cell blocks and screening on the non-gynecologic cytology workflow. Planned: gynecologic screening, workload records and release of the categories the laboratory allows |
 | Billing | `billing` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Planned: records bill-to and coverage details, reviews and exports charge lines |
-| Client portal account | none | Reads its organization's work within its portal access. Planned: reads cases and signed report versions |
+| Client portal account | none | Finds cases its organization ordered or received as explicit Portal copies within its current grant, checks holds, downloads signed report versions and manages its own report notices |
 
 Which person may gross which specimen, screen which slides or sign which case is the laboratory's
 decision. Roles open the work; capabilities name the people for the steps a rule ties to a named,
@@ -87,16 +89,17 @@ person can have a last day.
 
 | Capability | Code name | Status | What it permits |
 | --- | --- | --- | --- |
-| Can view patient information | `view_patient_information` | Built | See a patient's identifying details (names, date of birth, identifiers, address and phone), one reveal at a time, each recorded; search patients by name; correct a patient's details with a keeping role. Its holders can be required to have a second factor |
+| Can view patient information | `view_patient_information` | Built | See a patient's identifying details (names, date of birth, identifiers, address and phone), one reveal at a time, each recorded; search patients by name and review possible duplicates. Staff with a keeping role can correct patient details. Supervisors can merge duplicate records. Its holders can be required to have a second factor |
 | Can use emergency access | `use_emergency_access` | Built | Reveal one case's patient information for the laboratory's time limit, with a reason from its list and in the person's own words and Confirm it is you; each reveal recorded as emergency access and each use reviewed by an administrator other than the person. Holders of Can view patient information need none |
-| Can review access records | `review_access_records` | Planned ([Access review](roadmap.md#access-review)) | Examine access records, emergency access uses and change events across records, and record a signed review |
-| Can sign out cases | `sign_out_cases` | Built ([Sign out a case and issue the report](workflows.md#sign-out-a-case-and-issue-the-report)); addenda and amendments planned | Sign out the case assigned to the holder, which issues its original report, with the password entered again (and the authenticator code where the account has one). Held with the Pathologist role |
+| Can review access records | `review_access_records` | Built ([Access review](workflows.md#review-access-and-sign-findings)) | Staff with this grant can examine laboratory-wide reads, emergency uses and changes and sign findings for one page of entries. Revealing a patient's name requires Can view patient information as well |
+| Can sign out cases | `sign_out_cases` | Built ([Sign out a case and issue the report](workflows.md#sign-out-a-case-and-issue-the-report)) | Requires direct Pathologist membership. Sign out an assigned case. On the non-gynecologic cytology workflow, add, change or remove the diagnosis of an assigned case. On an accessible signed case, [sign an addendum](workflows.md#sign-an-addendum) or [amend an issued report](workflows.md#amend-a-signed-report). Each signature requires the password again and an authenticator or recovery code where the account has an authenticator |
 | Can supervise cytology | `supervise_cytology` | Planned ([Gynecologic screening and release](roadmap.md#gynecologic-screening-and-release)) | Confirm and sign gynecologic cases a cytotechnologist may not release, and set each screener's workload limit |
 | Can rescreen gynecologic cytology | `rescreen_gynecologic_cytology` | Planned ([Rescreening of negative gynecologic cases](roadmap.md#rescreening-of-negative-gynecologic-cases)) | Record the rescreen of a selected negative gynecologic case |
 | Can authorize disposal | `authorize_disposal` | Planned ([Disposal with authorization](roadmap.md#disposal-with-authorization)) | Authorize the disposal of blocks, slides and tissue whose retention has ended |
 
-A pathologist without Can sign out cases, such as a trainee, prepares diagnoses that a holder
-signs.
+On the Grossing and Slides workflow, a pathologist without **Can sign out cases** can prepare
+diagnoses for an assigned case. On the non-gynecologic cytology workflow, diagnosis changes
+require the same grant as signature.
 
 ## Client records
 
@@ -125,32 +128,51 @@ and contact details are personal: the history records that they were given or ch
 values. Clinicians are deactivated, never deleted. `setup_lab` loads a starter list of schemes; a
 supervisor renames, retires and adds schemes, and a scheme's code never changes.
 
-**Planned.** The ordering clinician, the client organization, the copy-to clinicians and the report
-destination are four separate things on a case
-([Copy-to clinicians and report delivery records](roadmap.md#copy-to-clinicians-and-report-delivery-records)).
+The order and its clinician stay separate from copy recipients. Accessioning and client
+services staff, supervisors and administrators choose each copy clinician, exact organization
+and site, and delivery method. Signing fixes each destination for that version. Staff can
+record a print or fax delivery and add reasoned corrections without changing the signed
+version. See [Copy-to clinicians and report delivery records](workflows.md#copy-to-clinicians-and-report-delivery-records).
 
 ## Client portal rules
 
-A portal account belongs to one organization. It is given access to the whole organization or to
-listed sites, with an optional last day after which the access grants nothing. Client accounts have
-no staff roles and never hold a capability.
+A portal account belongs to one organization and has no staff roles or capabilities. An active
+grant covers the whole organization or selected active sites, with an optional last day in the
+laboratory's time zone. Without a current grant the account can see its organization and active
+contacts who serve the whole organization. It has no case or report access.
 
-**Planned.** A portal account sees the cases its organization ordered, narrowed to its sites when
-its access is narrowed; a case with no site needs access to the whole organization. It sees the
-case's patient, the status (received, in progress, signed out), and only signed report versions:
-never a draft diagnosis, a preliminary finding or internal notes. Each case page opened and each
-report downloaded is an access record in the client capacity. Another organization's case answers
-as not found ([Reports in the client portal](roadmap.md#reports-in-the-client-portal)). An
-organization named on a case for a copy-to clinician with portal delivery sees that case too
-([Copy-to clinicians and report delivery records](roadmap.md#copy-to-clinicians-and-report-delivery-records)).
-A report is visible in the portal as soon as it is signed: the product holds no report back by
-default.
+Within the grant, the account can see non-cancelled cases its organization ordered or received
+as an explicit Portal copy. A grant for selected sites must cover the exact active site on that
+route. A route without a site requires whole-organization access. A Portal copy shares the case
+immediately and can be withdrawn after signing. Within current access it covers later addenda
+and amendments, including corrections to printed patient identification. Cases shows the
+patient name, collection date and status (Received, In progress, On hold or Signed out). The client's reference is visible only
+through the ordering route. An open hold on the case or any of its parts shows the laboratory's
+reason label and asks the client to contact the laboratory. A case outside the grant appears missing. Its portal page
+lists signed versions, each available as a PDF as soon as it is issued. It shows replacement
+and supplementation links between visible versions. Drafts, preliminary
+findings, internal notes, contact and decision history, and oral authorization files stay private.
+The system keeps access records in the client capacity for the patient names shown, the cases and
+versions opened, and the PDFs downloaded.
+
+Portal Home shows cases still open, cases with a requisition hold and new reports the account
+has yet to open. Held cases count as open. **New reports** counts each signed version from today
+and the preceding 29 dates in the laboratory's time zone, through the calculation time. Opening a case marks the versions on that page as opened.
+Downloading a PDF marks that version as opened. **Addenda and amended reports** counts both
+kinds in the same window, including opened versions. The Home counts contain no patient information.
+
+With email configured, signing records a report-ready notice for eligible recipients at the
+ordering organization and any current Portal copy destinations. Recipients include active
+portal accounts in scope with notices on and active Results and reports contacts serving the
+destination's site or the whole organization. The email gives the laboratory name, case number
+and a link to the portal. Contacts need separate portal access
+to download. Portal accounts can turn their notices off on Home. See the
+[portal workflow](workflows.md#what-a-portal-account-sees) for delivery and opt-out rules.
 
 ## Entities and relationships
 
-**Planned**, apart from the client records, clinicians and patients above, the reference lists
-(case types, procedures, fixatives, priorities and patient sex values) and the stain and procedure
-catalog.
+The diagram includes both built and planned relationships. The build order below records
+which workflows are available.
 
 ```
 Client organization --< Site, --< Contact, --< Portal account
@@ -160,11 +182,17 @@ Case >-- Patient, Case type, Client organization (and site), Ordering clinician
 Case --< Copy-to clinician, --< Deficiency, --< Case link
 Case --< Part --< Block --< Slide --< Stain (from the catalog)
 Part --< Slide (preparations made from the part, such as smears and touch preparations)
-Case --< Work order (levels, recuts, special stains, IHC) on a block or slide
+Case --< Further-work order on a block or slide --< Order event
 Case --< Diagnosis (per part, or covering several parts), --< Structured findings
+Checked slide or further-work completion --< Marker result revision
 Case --< Report --< Report version (original, addendum, amendment) >-- Sign-off
 Part, Block, Slide --< Custody event >-- Location
-Run (processor, stainer, IHC) --< Run member (block or slide), --< Control slide
+Processing run --< Expected cassette >-- Block
+Block --> Embedding (at most one)
+Expected cassette --< Scan attempt (first match counts)
+Stain run --< Expected slide >-- Slide
+Expected slide --< Scan attempt (first match counts)
+Stain run --> Control result (at most one)
 Retained item (block, slide, tissue) --< Loan, --> Disposal
 Case --< Charge line
 ```
@@ -173,41 +201,54 @@ Case --< Charge line
 | --- | --- | --- |
 | Clinician | Family and given names, credentials, identifiers (scheme, value), client organizations, phone, fax, email, preferred contact for urgent findings | Names and contact details stay out of audit payloads, logs and notices; deactivated, never deleted |
 | Patient | Number `PT-000123`, family name, given names, other names, date of birth (or an estimate from an age), sex from the laboratory's list, identifiers (scheme, issuer, value), optional address and phone | Identifying fields are marked as patient information; a family name or an identifier is required; no identifier scheme is required, so no national identifier is ever compulsory; a correction keeps the details it replaced; deactivated or merged, never deleted |
-| Case type (built) | Code, name, prefix for case numbers (one to three capital letters), kind (surgical, gynecologic cytology, non-gynecologic cytology, consultation) | Code never changes once saved; prefix unique among all case types and never changes once a case uses it; retired, not deleted |
+| Case type (built) | Code, name, prefix for case numbers (one to three capital letters), kind (surgical, gynecologic cytology, non-gynecologic cytology, consultation) | Code never changes once saved; prefix unique among all case types and never changes once a case uses it; a used type keeps its non-gynecologic cytology status; retirement preserves history |
 | Procedure, fixative (built) | Code, name | Code never changes once saved; retired, not deleted |
 | Priority (built) | Code, name, order, default for new cases | One active priority is the default; code never changes; retired, not deleted |
 | Sex value (built) | Code, name, order, means unknown | One value means unknown and stays active, so every patient names a value; code never changes; retired, not deleted |
 | Case | Number, case type, patient, sex and age at collection (kept), client organization and site, ordering clinician, submitter's reference, priority, collected date and time, received at, by and how, clinical history, clinical diagnosis as written, diagnosis codes as written on the requisition, status, assigned pathologist (its latest assignment) | Number never reused; cancelled with a reason, never deleted; moved to another patient only through an audited correction |
 | Part | Designator (A, B, C), container label as received, site as written, laterality (optional), procedure, fixative, number of pieces or containers, times removed from the patient and placed in fixative (optional), gross description, submitted entirely or representative, residual tissue kept, coded site values the laboratory adds (built: [coding](workflows.md#code-part-sites-and-diagnoses)) | Designators never change and are never reused within the case |
 | Block | Identifier (part and number, `A1`), content as written, frozen-section flag, decalcified flag, created by and when | Never renumbered; added after grossing as needed; withdrawn with a reason while it has no slide, keeping its number |
-| Slide | Identifier (block and number, `A1-2`, or part and number, `A-1`), level or recut kind, stain, cut by and when, stained by and when, checked by and when, rejected by and when with the reason and whether it is cut again, the slide it was cut again in place of, run, control slide used | Never renumbered; each step recorded once and never undone |
-| Stain and procedure (built) | Code, name, kind (routine, special stain, immunohistochemistry, in situ hybridization, other procedure), whether a control slide is needed with each run, note, default for new blocks | Each change of what it is kept as a numbered revision with a checksum that never changes; slides and orders keep the revision they were made against; one active stain is the default; retired, not deleted |
+| Slide | Identifier (block and number, `A1-2`, or part and number, `A-1`), level or recut kind, stain, cut by and when, stained by and when, checked by and when, rejected by and when with the reason and whether it is cut again, the slide it was cut again in place of, counted runs and their control results | Never renumbered; each slide step is recorded once and is never undone |
+| Stain and procedure (built) | Code, name, kind (routine, special stain, immunohistochemistry, in situ hybridization, other procedure), whether a control slide is needed with each run, staff note, default for new blocks and optional internal marker details for IHC and ISH | Permanent numbered revisions with checksums. Slides and orders keep the revision they used. One active stain is the default. Stains can be retired |
+| Marker reference data (built) | Laboratory result choices and their display order, named panels with ordered IHC and ISH stain revisions | Choice and panel changes keep permanent attributed revisions. Active panels require roster review after a member changes revision, is retired or is restored |
+| Stain run (built) | Stainer, frozen stain revision, expected slides, scan attempts, counted slides, control reference and applicable reactions, operators and times | One final result or reasoned abandonment. A new run keeps the earlier evidence in history |
 | Assignment (built) | Case, pathologist, assigned by and when, the assignment it replaces, reason for a reassignment | The case's pathologist is its latest assignment; each reassignment keeps the earlier ones and gives a reason; never changed or deleted |
-| Work order | Case, block or slide, what is asked (level, recut, deeper sections, unstained slides, a stain), ordered by and when, reason, status | Cancelled with a reason; never deleted |
+| Further-work order (built) | Case, part, source block or slide, kind, stain revision when applicable, orderer, time, reason, original assignment or signed target, and recorded output history | One new output per order. Before first sign-out, checks use the case's slide history. After sign-out, results for a completed output can be linked to an addendum. Cancellation and withdrawal of an unreported completion add attributed events with reasons |
+| Marker panel order (built) | One case, source, recorded part and procedure, panel revision, one reason and one unreplaced report target after sign-out | All members are placed together in the reviewed sequence. Each remains an individual further-work order |
+| Marker result (built) | Part, checked IHC or ISH output, stain and optional result choice revisions, text, exact intensity and proportion with optional units, recorder and time | Corrections and withdrawals keep earlier revisions and a reason. Signing freezes eligible results. Amendments keep the earlier report and attribute the correction. |
 | Diagnosis (drafts built) | Case, parts it covers, diagnosis text, microscopic description, comment, coded values the laboratory adds (built: [coding](workflows.md#code-part-sites-and-diagnoses)) | A part is covered by one draft at a time; drafts change freely until sign-out and each save is kept as a revision; signed text changes only through an amendment |
-| Report version (original built) | Number, kind (original, addendum, amendment), what it replaces or supplements, reason, frozen content, PDF, checksums of the content and of the PDF, signed by and when | Never changed once signed. The content and the PDF hold the patient's identity: only staff with Can view patient information read and download them, each download recorded; other staff see the number, signer and time. Addenda and amendments are planned |
-| Custody event | Item, event (received, scanned at a station, moved, loaned, returned, disposed of), from and to location, person, time | Append-only |
+| Significant finding and communication (built) | Case, flag description, linking finding if any, speaker, recipient, method, actual time, message, read-back, recorder and recording time | Corrections, voids and retractions add attributed entries with reasons. Each communication keeps the patient and ordering site context in effect when recorded |
+| Report version (built) | Number, kind, exact supplemented or replaced version, frozen content, PDF, checksums of the content and PDF, signer and time | Each version stays as signed. Staff need Can view patient information to read or download the contents. Clients can download versions within their current grant |
+| Location (built) | Permanent code, name, kind and active or retired status | Supervisors maintain the catalog. Each edit requires a reason and preserves earlier versions. |
+| [Referral laboratory register](workflows.md#set-up-referral-laboratories) (built) | Permanent local code, site name and address, one outside custody location, its reviewed revision and active or retired status | Staff read the register. Supervisors and administrators maintain it. Edits append attributed revisions with reasons. The laboratory determines eligibility. |
+| [Send-out and return](workflows.md#track-send-outs-and-returns) (built) | Case-local send-out number, original referral laboratory and location revisions, exact blocks or slides, test wording, sent date, carrier and tracking number, and per-item return attempts | Staff read the dispatch and custody histories. Authorized roles record handovers and returns before or after signing. Corrections, cancellations and voids append attributed decisions. The outstanding count follows the recorded material. |
+| [Original send-out report receipt](workflows.md#receive-original-send-out-reports) (built) | Numbered receipt on the send-out, unchanged PDF, exact report number, ordered performing location revisions, recorder, time and patient at receipt | Staff with case access read receipt history. The two protected reads require **Can view patient information** and record the patient at receipt. Authorized staff add reasoned replacements, reviews after a patient move or withdrawals. Earlier receipts and PDFs are retained. |
+| [Signed send-out summary](workflows.md#sign-a-local-send-out-summary) (built) | Local wording, the test, performing laboratory names and addresses, linked original receipt, signed version and attribution | A Pathologist with both grants issues one summary per send-out. Corrections and explanations of withdrawal use the current signed summary's replacement history. The original report and receipt stay in the staff workspace. |
+| Custody event (built) | Item, action or scan outcome, from and to location as recorded, recorder and times, and any recorded handler or handover parties | Append-only. Corrections to the last handling entry require a reason and preserve the original event and handling time. |
+| Processing run (built) | Processor and program names, expected cassettes, scan attempts and first matches, and who started and ended the run and when | The roster is fixed at start. Each cassette counts once per run. Ending preserves the roster, scans and counts, including any missing cassettes. |
+| Embedding (built) | Block, staff member and time | One explicit record per block. The block can be recorded without a processing run. |
 | Retained item | Item, retention rule, retain-until date, location, state (kept, on loan, due for review, disposed of) | Disposal needs an authorization and is recorded; nothing is deleted automatically |
 
 ## Life cycle of a case
 
-Accessioned, At grossing, In histology, Ready for review, Signed out and Cancelled are available.
-The [roadmap](roadmap.md#next) describes when each later status becomes available. Signed out and
-Cancelled are closed: a closed case takes no more work and no file, and every list and figure of
-open work leaves it out.
+Accessioned, At grossing, In histology, Ready for review, Further work, Signed out and Cancelled are available.
+See the [roadmap](roadmap.md#next) for planned workflows. Signed out and
+Cancelled are closed to changes to the original casework. Signed cases can still have
+administrative follow-up, written authorization for an existing oral request, further work through
+separate orders and [send-outs and returns](workflows.md#track-send-outs-and-returns).
 
 | Status | Meaning |
 | --- | --- |
 | Accessioned | The case is open; parts are recorded |
 | At grossing | Grossing has begun and some parts have no gross description yet |
-| In histology | Every part is grossed; slides are being cut, stained or checked, or the case was sent back to histology |
-| Ready for review | Every block has a slide, every slide but an unstained one is checked or rejected, every slide rejected to be cut again was cut again, and the case is not sent back |
-| Further work | Work ordered from the microscope is not finished |
-| Signed out | The case's original report version is signed. The case is closed: it leaves the worklists and the bench, and its diagnosis, assignment, histology and files no longer change |
+| In histology | The case was sent back, every part on the Grossing and Slides workflow is grossed, or the first active cytology preparation is recorded. Bench work or screening may still be pending |
+| Ready for review | The case meets the readiness checks for [Grossing and Slides](workflows.md#record-stained-slides-and-mark-the-case-ready) or [non-gynecologic cytology](workflows.md#review-and-issue-the-cytology-report). An open send-back blocks readiness |
+| Further work | An order placed before first sign-out is still open. The case returns to its ordinary stage when the last open order is resolved |
+| Signed out | The case's original report version is signed. The case leaves ordinary worklists and bench queues. Its diagnosis, assignment, histology, original case files and report are frozen |
 | Cancelled | Cancelled with a reason before sign-out. The case is closed, as a signed-out one is, and its work pages answer as missing |
 
-The status is worked out from the parts, blocks, slides and work orders; nobody sets it by hand.
-A case that has an addendum or an amendment stays signed out and shows its newest version.
+The application derives status from parts, blocks, slides, screenings and work orders.
+After an addendum or amendment, the case stays signed out and shows its newest version alongside the original sign-out.
 
 ### Requisition and accessioning
 
@@ -222,14 +263,19 @@ or biopsy.
 
 ### Acceptance and deficiencies
 
-**Planned** ([Requisition deficiencies and acceptance](roadmap.md#requisition-deficiencies-and-acceptance)).
-A deficiency (unlabelled or mislabelled container, a mismatch between container and requisition, a
-missing requisition or clinical history, a fixative problem, a leaked container) is raised on the
-case or a part with a reason from the laboratory's list. It holds the case or the part until it is
-resolved: accepted with a note, relabelled after the client confirmed, or rejected. Each contact
-with the client is recorded. An oral request is flagged until the written authorization arrives.
-The report states the condition and disposition of any part that did not meet the laboratory's
-criteria.
+Accessioning and client services staff, supervisors and administrators can record a case or part
+deficiency and note using a reason from the laboratory's list. Administrative follow-up leaves
+work open. A hold stops grossing and block additions for the affected material and prevents
+sign-out until resolved. Staff record each contact and the decision to accept, relabel with a
+current confirmation from the client, or reject the material. A rejected part stays in the record
+and takes no new work. Rejecting every remaining part also cancels the case. The report states
+the condition and disposition of each failed or rejected part. The internal note stays in staff
+intake history.
+
+Staff can record an oral request and track their attempts to obtain written or electronic
+authorization. They can attach authorization after sign-out for a request already recorded.
+The administrator can set a target in calendar days from case receipt. The target starts unset.
+See the [requisition follow-up workflow](workflows.md#record-requisition-deficiencies-and-oral-requests).
 
 ### Grossing and blocks
 
@@ -239,8 +285,8 @@ is numbered within its part (`A1`, `A2`) with a short note of what it holds. Blo
 later and are never renumbered; a block with no slide yet can be withdrawn with a reason and keeps
 its number. A part can also be recorded as not submitted, for a gross examination only. Who grossed
 each part and who created each block, and when, are stored with them. A grossing queue lists cases
-with parts not yet grossed, by priority and then by receipt. Labels are printed at the point of use, one case at a time
-([Labels for containers, cassettes and slides](roadmap.md#labels-for-containers-cassettes-and-slides)).
+with parts not yet grossed, by priority and then by receipt. Bench staff can print labels for one open case at a time
+([Print specimen labels](workflows.md#print-specimen-labels)).
 
 ### Slides and stains
 
@@ -249,48 +295,118 @@ kind (initial, level, deeper, recut, unstained) and its stain from the catalog. 
 stained and who checked each slide against its block is recorded with the time, each step once. A
 slide is rejected with a reason and, where asked, cut again from the same block in its place. A
 case is ready for its pathologist when every expected slide is checked; one sent back to histology
-with a reason stays there until histology marks it ready again. Special stains, immunohistochemistry and in situ
-hybridization are run with control slides recorded per run, and patient slides of a run whose
-control failed cannot be marked checked
-([Stain runs with control slides](roadmap.md#stain-runs-with-control-slides)).
+with a reason stays there until histology marks it ready again. Bench staff can record runs for
+special stains, immunohistochemistry, in situ hybridization and any other stain requiring a
+control. The frozen stain revision determines the requirement. A missing or unacceptable
+required result keeps a slide from checking until a completed repeat has an acceptable result.
+[Record stain runs and controls](workflows.md#record-stain-runs-and-controls)
+
+### Non-gynecologic cytology
+
+New cases of this kind use [Cytology](workflows.md#record-and-review-non-gynecologic-cytology).
+Earlier cases of the same kind keep the Grossing and Slides workflow. The source comes from the
+accessioned part. A cytotechnologist or administrator records optional exact volume in mL and the
+laboratory's adequacy wording. A recorded direct slide or cell block opens the case's histology
+stage. Grossing is optional. A cell block has its own identity and contributes its checked
+reportable slides to the screening roster.
+
+A cytotechnologist or administrator records the screening for each active preparation and can
+append a reasoned correction or void to their own current screening. Each screening keeps the
+reviewed facts and slide roster, with its recorder and time. Authorized readers can see earlier
+entries. Changes to preparation material or part facts can require fresh screening. Each
+remaining part needs an adequacy assessment and active preparation for review. The assigned
+Pathologist with **Can sign out cases** reviews the roster, drafts the diagnoses and signs
+the report. The issued report shows the preparation identifiers, part source, adequacy and
+original review attribution. An amendment can correct printed adequacy for a part. Private
+screening notes and structured volume stay in staff history.
 
 ### Further work
 
-A pathologist orders further work from the microscope: levels, recuts, deeper sections, unstained
-slides, special stains and immunohistochemistry on a block. The work goes to the histology queue,
-and the case returns to the pathologist when it is done. Work ordered after sign-out is reported in
-an addendum.
+The assigned pathologist can request a level, deeper section, recut, unstained slide or an
+applicable catalog stain on a surgical case ready for review or already at Further work.
+Each order names an active block or slide and keeps the applicable catalog revision. Before
+sign-out, the bench records a new case slide. Recording an unstained output or checking the
+eligible stained output completes the order. Open orders block first sign-out.
+
+After sign-out, a pathologist with **Can sign out cases** can order on an accessible case
+and must choose an unreplaced report version. Bench staff record a separate output and evidence
+on the order, preserving the signed casework. A qualified pathologist can report its completed
+results in an addendum. See [the further-work workflow and queues](workflows.md#order-and-complete-further-work).
+
+Eligible pathologists can also [order a marker panel](workflows.md#order-a-marker-panel) from
+one source in either stage. The reviewed roster is saved as individual orders with the same
+reason and, after sign-out, the same original report target. Each member has its own completion,
+cancellation and addendum history.
 
 ### Diagnosis and sign-out
 
 The assigned pathologist records a diagnosis for each part, or one diagnosis covering several
-parts, with an optional microscopic description and a comment. Sign-out is refused while a part has
-no diagnosis, work ordered on the case is unfinished or the case is held by a deficiency. Only a
+parts, with an optional microscopic description and a comment. The pathologist can also
+[record marker results](workflows.md#record-marker-results) for eligible checked slides. A linked
+addendum can report the result of its exact signed-case completion. Sign-out is refused while a remaining
+part has no diagnosis, work ordered on the case is unfinished or the case is held by a deficiency. Only a
 holder of Can sign out cases signs, only for a case assigned to them, with their own password
 entered again; nobody signs for another person. The sign-off keeps exactly what was signed with a
 checksum. The report is released to the client at sign-out.
 
+The assigned pathologist can [compare earlier local cases](workflows.md#review-and-link-previous-cases)
+while drafting, including cases on a locally merged patient record. With **Can view patient
+information**, they can review signed diagnoses and supplemental findings after any required
+confirmation and record or withdraw a private link between eligible surgical pathology or cytology cases.
+Sign-out fixes the link history for future review by the assigned pathologist with that grant.
+
 ### Reports and their versions
 
 Each signed act issues a report version numbered after the case (`S26-000123-R1`): the original
-report, then addenda and amendments. A version is a frozen copy of what it reports and a PDF made
+report and any later addenda or amendments. A version is a frozen copy of what it reports and a PDF made
 from that copy with its SHA-256 checksum, and it never changes. The PDF carries the laboratory's
 name and address where the work was done, the case number and page numbers on every page, the
 patient's name and an identifier, the client and ordering clinician, collected and received dates,
 the clinical history, each part with its source, gross description, microscopic description,
-diagnosis and comment, the condition of any part that did not meet acceptance criteria, who signed
+diagnosis and comment, the condition and disposition of any failed or rejected part, who signed
 and when, and a clear end of report.
 
 ### Addenda and amendments
 
-**Planned** ([Addenda](roadmap.md#addenda) and [Amended reports](roadmap.md#amended-reports)). An
-addendum adds information without changing what was reported, such as results of
-immunohistochemistry ordered after sign-out; it is signed and issued as the next version, headed as
-an addendum to the version it supplements. An amendment changes what was reported (a diagnosis,
-a part's site, the patient's identification); it needs a reason, is signed and issued as the next
-version headed as an amendment with the reason, and records who at the client was told and when.
-Every earlier version stays readable by staff and in the portal, marked as supplemented or
-replaced.
+A pathologist with sign-out permission can [add information](workflows.md#sign-an-addendum)
+to an unreplaced version. The new signature covers the added findings. The version identifies
+the report it supplements and carries the latest shared findings with their attribution.
+
+A pathologist with that permission can also [amend an unreplaced report](workflows.md#amend-a-signed-report)
+with a category and reason. The amendment replaces exactly one version and starts with the latest
+corrected shared findings, or the original if there has been no correction. If the selected
+version contains its own added findings, the amendment preserves them and their original
+attribution. Other additions remain separate. Corrections to printed patient identification
+need **Can view patient information** and any required confirmation. A draft belongs to its
+opener and stays unsigned until they issue the replacement. The case stays signed out and
+earlier reports and PDFs stay as issued.
+
+The laboratory supplies its own amendment categories. Staff record contact with the ordering
+client separately from issuing the report, delivering a copy or sending an automatic notice.
+Clients can follow the replacement and supplementation links their current access allows.
+
+For a send-out, a Pathologist with **Can sign out cases** and **Can view patient information**
+can [sign a local summary](workflows.md#sign-a-local-send-out-summary) linked to the current
+eligible original on a signed case. The signed document carries the test and every performing
+laboratory's name and address with the local wording and signature. A later amendment can
+correct the summary or explain a withdrawal. It preserves the earlier addition and signature.
+The outside PDF and report number stay in protected staff history.
+
+### Significant findings and the call log
+
+The [case log](workflows.md#record-significant-findings-and-communications) records individual
+findings and completed phone or in-person exchanges. A pathologist flags a finding on their
+assigned open case or on a signed-out case they can access. Staff with an eligible role can record
+an exchange with an active clinician or contact serving the case's ordering site or organization.
+A communication can answer one finding or remain unlinked. The laboratory decides what to flag,
+how to verify recipients and what steps to take to reach them. The log provides no automatic
+alert, deadline or sign-out hold.
+
+The administrator chooses whether to print eligible conversations **After diagnoses** or
+**Before signature**, with **Do not print** as the default. When enabled, review shows what
+authorized recipients will see. Each signed issue freezes its own section. The staff history
+keeps earlier entries and details such as the recording time and the reasons for corrections.
+Staff record copy delivery and amendment contact separately.
 
 ### Retention
 
@@ -302,9 +418,19 @@ holder of Can authorize disposal authorizes each disposal, which is recorded wit
 Residual tissue is kept at least until the case is signed out. Nothing is deleted by the
 application.
 
+## Quality indicators
+
+Laboratory supervisors and administrators can [review monthly quality indicators](workflows.md#review-monthly-quality-indicators)
+and open the records behind each count. These cover requisition deficiencies by reason,
+slide rejections, amended versions per 1,000 first reports by category, significant-finding flags
+and the time to their first recorded communication, and, when the
+laboratory sets a delay limit, first sign-outs and open cases past the limit. The supervisor dashboard also shows delayed cases by stage. The laboratory
+chooses its own objectives and interprets the figures.
+
 ## Identifiers and labels
 
-Cases and parts receive their identifiers at accession. Identifiers for blocks and slides, and printing labels, are planned.
+Cases and parts receive their identifiers at accession. Blocks and slides receive theirs when staff
+record them.
 
 | Identifier | Form | Rule |
 | --- | --- | --- |
@@ -315,14 +441,30 @@ Cases and parts receive their identifiers at accession. Identifiers for blocks a
 | Report version | `S26-000123-R1`, `S26-000123-R2` | One sequence per case across originals, addenda and amendments |
 | Patient number | `PT-000123` | The laboratory's own; the patient's other identifiers sit beside it |
 
-**Planned** ([Labels for containers, cassettes and slides](roadmap.md#labels-for-containers-cassettes-and-slides)).
-Labels are PDFs at the laboratory's stock sizes, printed through the computer's print dialog. Each
-carries the identifier as text, and as a two-dimensional code or a Code 128 barcode holding exactly
-that identifier and nothing else. Slide labels add the stain. Whether a label carries the patient's
-name is the laboratory's choice per label kind, off until it is turned on; printing a label that
-names a patient needs Can view patient information and is an access record. A scanner that types
-into a field, or a phone's camera, opens the item. A scan at a station that does not match the item
-expected there is refused.
+**Built.** Bench staff [print specimen labels](workflows.md#print-specimen-labels) for open
+cases from Grossing or Microtomy. Each label shows the full part, block or slide identifier in text.
+The QR code or Code 128 barcode contains exactly that identifier. Slide labels add the recorded
+stain code or **Unstained**. Supervisors set the stock and can opt in to printing the patient's
+name for each label type. Named PDFs require **Can view patient information** and record an access.
+Each reprint requires a reason.
+
+**Built.** Staff [scan labels at the bench](workflows.md#scan-labels-at-the-bench) to open a
+permitted record or verify an identifier against selected work. At assembly, the inventory
+shows which review slides staff scanned and which are missing. Scans record who, when and
+what matched. Embedding scans verify the cassette's identity.
+
+**Built.** Histotechnologists, laboratory supervisors and administrators [record processing runs
+and embedding](workflows.md#record-processing-runs-and-embedding). Each run starts with a reviewed
+cassette roster and the laboratory's processor and program names. Staff count matching scans and
+keep missing cassettes on the roster when the run ends. A separate confirmation records who
+embedded a block and when. Cutting and sign-out can proceed without processing and embedding records.
+Processor interfaces and reagent tracking are outside this workflow.
+
+**Built.** Staff [track material custody](workflows.md#track-material-custody) for each part, block
+and slide. A station match records the handler and can confirm an active internal location. General
+lookups and unsuccessful checks are observations. Authorized staff can record a placement, move
+or handover and correct the last handling entry on an open case. [Archive filing](roadmap.md#storage-locations-and-filing)
+and [loans](roadmap.md#loans-and-retrievals) are planned.
 
 ## Patient information
 
@@ -343,13 +485,20 @@ information out of kept typing, email notices, logs and audit payloads
 - Identifiers are masked until revealed, and a patient is found by an identifier's whole value only,
   posted so it never goes into an address; each patient found that way is an access record. Only
   holders of the capability search by name and date of birth, and each patient shown is recorded.
+- Staff with **Can view patient information** can review possible duplicates. The system records
+  access for each patient shown. A supervisor with the same grant can merge records with a reason.
+  Both numbers and histories remain traceable. Open cases move to the record kept. Closed cases
+  keep their original patient and issued report versions.
 - A change history says that a marked field changed, never what it held.
 - Emergency access: a holder of Can use emergency access, without the patient capability, opens one
   case's patient information for the laboratory's time limit, with a reason from its list and in
   their own words and Confirm it is you. Each reveal is an access record marked as emergency access,
   a notice naming the case number only tells the roles the laboratory chose, and an administrator
   other than the person reviews each use once it has ended. With no time limit set, it cannot be
-  started.
+  started. A patient merge ends active uses on cases it moves or links for the first time.
+- Staff with **Can review access records** can trace reads, emergency uses and changes by person
+  or patient number. Signed findings preserve the entries reviewed and the reviewer's text. The
+  administrator's decision on each emergency use stays in Emergency access.
 
 **Planned** (every item that shows a patient):
 
@@ -358,8 +507,6 @@ information out of kept typing, email notices, logs and audit payloads
   only.
 - Clinical history, gross descriptions and diagnoses are narrative and are audited as written;
   their help says not to repeat a patient's name or identifiers there.
-- Holders of Can review access records examine access records and record reviews
-  ([Access review](roadmap.md#access-review)).
 - Reports and patient details never travel by email.
 
 ## Regulatory points that constrain design
@@ -377,7 +524,7 @@ accreditation and contracts that apply to it. Read on the date given; the
 | Immunohistochemical and fluorescent stains checked for positive and negative reactivity each time of use; a control slide of known reactivity with each special-stain slide or group, its reaction documented | Control slides recorded per run; failed controls stop the run's slides | 42 CFR §493.1273(a) and (f) (United States), 2026-12-08 |
 | Tissue remnants preserved until a diagnosis is made; tissue pathology reports signed by a qualified individual; an electronic signature authorized by the individual who examined the case and made the diagnosis; a recognized system of disease nomenclature | Residual tissue kept at least until sign-out; Can sign out cases granted by the laboratory; each signer signs with their own password; diagnosis wording and code lists are the laboratory's | 42 CFR §493.1273(b), (d) and (e) (United States), 2026-12-08 |
 | Rescreen of at least 10 percent of negative gynecologic cases, randomly selected, before reporting; comparison with histology; review of the previous 5 years of negative specimens for a current HSIL, adenocarcinoma or other malignant neoplasm; annual statistics; a workload limit per screener with an absolute maximum of 100 slides in 24 hours, and records of slides and hours per person | Rescreen selection that holds release; correlation and look-back lists; annual counts; workload records checked against each screener's limit | 42 CFR §493.1274(c) and (d) (United States), 2026-12-08 |
-| The report shows patient identification, the name and address of the laboratory location, the report date, the test, the specimen source, the result, and the condition and disposition of unacceptable specimens; results released only to authorized persons; immediate alert for imminently life-threatening findings; referred results not revised; corrected reports issued promptly with the original kept | Report content; portal scoped to the ordering client; call log; referral reports kept unchanged; amendments as new versions | 42 CFR §493.1291(c), (f), (g), (i) and (k) (United States), 2026-12-08 |
+| The report shows patient identification, the name and address of the laboratory location, the report date, the test, the specimen source, the result, and the condition and disposition of unacceptable specimens; results released only to authorized persons; immediate alert for imminently life-threatening findings; referred results not revised; corrected reports issued promptly with the original kept | Report content; portal scoped to the order and designated Portal copies; call log; referral reports kept unchanged; amendments as new versions | 42 CFR §493.1291(c), (f), (g), (i) and (k) (United States), 2026-12-08 |
 | Pathology reports kept at least 10 years, histopathology slides 10 years, cytology slides 5 years, blocks 2 years, remnants until diagnosis | Retention as the laboratory's settings by item type; no automatic deletion | 42 CFR §493.1105(a) (United States), 2026-12-08 |
 | Tissue pathology reports, tissue blocks and histopathology slides kept 20 years; cytology slides 7 years with an abnormality and 3 without | Retention periods are per laboratory, because states set longer ones | 10 NYCRR §58-1.11 (New York State), Cornell LII copy, 2026-12-08 |
 | Tissue blocks and slides kept for 30 years where they form part of the primary record (a recommendation, not law) | Retention periods are per laboratory, because recommendations abroad are longer | RCPath and IBMS G031, version 6, October 2025 (United Kingdom), 2026-12-08 |
@@ -410,7 +557,8 @@ Where research found no source, the product chooses the option that is cheapest 
 | One report per case | All parts report together; addenda and amendments follow | Laboratories that issue a report per part |
 | No preliminary reports in the first version | Reports are issued at sign-out | Laboratories asking to issue findings before sign-out |
 | Patient names off labels until turned on | Labels carry identifiers and the stain | A laboratory that prints names on slides |
-| Bench scanning uses scanners that type into a field | No drivers or printer languages | Laboratories with printers that accept no PDF |
+| Bench scanning uses standard input on a connected device | Keyboard, a scanner that types into a field or a phone camera with permission on HTTPS | Laboratories that need offline scanning or RFID |
+| Bench labels print from PDFs | No printer drivers or printer languages in the application | Laboratories with printers that accept no PDF |
 | Small laboratories exchange reports as PDFs first | PDF in the portal; HL7 later with a partner | A partner ready to test HL7 |
 | A cytotechnologist may release some negative gynecologic categories | The laboratory lists the categories a cytotechnologist may release; none until it does | Laboratories that route every case to a pathologist |
 
@@ -432,28 +580,28 @@ requirement below is built by exactly one roadmap item.
 | 9 | Case assignment and the pathologist's worklist | [Built — assign a case to a pathologist](workflows.md#assign-a-case-to-a-pathologist) |
 | 10 | Diagnosis by part with microscopic description and comment | [Built — draft the diagnosis by part](workflows.md#draft-the-diagnosis-by-part) |
 | 11 | Sign-out by a designated pathologist, a frozen report version with a PDF and checksum | [Built — sign out a case and issue the report](workflows.md#sign-out-a-case-and-issue-the-report) |
-| 12 | Signed reports in the client portal, scoped to the ordering organization | [Reports in the client portal](roadmap.md#reports-in-the-client-portal) |
-| 13 | Report-ready notices naming a case number only | [Report-ready notices](roadmap.md#report-ready-notices) |
+| 12 | Signed reports in the client portal, scoped to the order and designated Portal copies | [Built — find cases and download signed reports](workflows.md#find-cases-and-download-signed-reports) |
+| 13 | Report-ready notices naming a case number only | [Built — report-ready notices](workflows.md#report-ready-notices) |
 | 14 | Emergency access with a reason and a review | [Built — emergency access to a case's patient information](workflows.md#emergency-access-to-a-cases-patient-information) |
-| 15 | Deficiencies, holds, client contacts and oral requests awaiting authorization | [Requisition deficiencies and acceptance](roadmap.md#requisition-deficiencies-and-acceptance) |
+| 15 | Deficiencies, holds, client contacts and oral requests awaiting authorization | [Built — requisition deficiencies and acceptance](workflows.md#record-requisition-deficiencies-and-oral-requests) |
 | 16 | Corrections, moving a case to another patient and cancellation | [Built — correct, move or cancel a case](workflows.md#correct-move-or-cancel-a-case) |
-| 17 | Duplicate patients found and merged | [Duplicate patients and merging](roadmap.md#duplicate-patients-and-merging) |
-| 18 | Access review with signed reviews | [Access review](roadmap.md#access-review) |
-| 19 | Labels for containers, cassettes and slides | [Labels for containers, cassettes and slides](roadmap.md#labels-for-containers-cassettes-and-slides) |
-| 20 | Scanning at each station with mismatches refused | [Scanning at the stations](roadmap.md#scanning-at-the-stations) |
-| 21 | Locations and custody of parts, blocks and slides | [Locations and custody of parts, blocks and slides](roadmap.md#locations-and-custody-of-parts-blocks-and-slides) |
-| 22 | Processing runs | [Processing runs](roadmap.md#processing-runs) |
-| 23 | Stain runs with control slides | [Stain runs with control slides](roadmap.md#stain-runs-with-control-slides) |
-| 24 | Copy-to clinicians, report destinations and delivery records | [Copy-to clinicians and report delivery records](roadmap.md#copy-to-clinicians-and-report-delivery-records) |
-| 25 | Addenda | [Addenda](roadmap.md#addenda) |
-| 26 | Amendments with reason and notification record | [Amended reports](roadmap.md#amended-reports) |
+| 17 | Duplicate patients found and merged | [Built — duplicate patients and merging](workflows.md#duplicate-patients-and-merging) |
+| 18 | Access review with signed reviews | [Built — review access and sign findings](workflows.md#review-access-and-sign-findings) |
+| 19 | Labels for containers, cassettes and slides | [Built — print specimen labels](workflows.md#print-specimen-labels) |
+| 20 | Scanning at each station with mismatches refused | [Built — scan labels at the bench](workflows.md#scan-labels-at-the-bench) |
+| 21 | Locations and custody of parts, blocks and slides | [Built — track material custody](workflows.md#track-material-custody) |
+| 22 | Processing runs | [Built — record processing runs and embedding](workflows.md#record-processing-runs-and-embedding) |
+| 23 | Stain runs with control slides | [Built — record stain runs and controls](workflows.md#record-stain-runs-and-controls) |
+| 24 | Copy-to clinicians, report destinations and delivery records | [Built — copy-to clinicians and report delivery records](workflows.md#copy-to-clinicians-and-report-delivery-records) |
+| 25 | Addenda | [Built — sign an addendum](workflows.md#sign-an-addendum) |
+| 26 | Amendments with reason and notification record | [Built — amend a signed report](workflows.md#amend-a-signed-report) |
 | 27 | A call log for significant findings | [Significant findings and the call log](roadmap.md#significant-findings-and-the-call-log) |
-| 28 | The patient's previous cases at review | [Previous cases of the patient](roadmap.md#previous-cases-of-the-patient) |
-| 29 | Text snippets for gross descriptions and diagnoses | [Text snippets for gross and diagnosis](roadmap.md#text-snippets-for-gross-and-diagnosis) |
+| 28 | The patient's previous cases at review | [Built — review and link previous cases](workflows.md#review-and-link-previous-cases) |
+| 29 | Text snippets for gross descriptions and diagnoses | [Built — text snippets for gross and diagnosis](workflows.md#text-snippets-for-gross-and-diagnosis) |
 | 30 | Levels, recuts, deeper sections and special stains ordered from the microscope | [Further work ordered from the microscope](roadmap.md#further-work-ordered-from-the-microscope) |
-| 31 | Immunohistochemistry and in situ hybridization with results by marker | [Immunohistochemistry and in situ hybridization](roadmap.md#immunohistochemistry-and-in-situ-hybridization) |
-| 32 | Tests sent to another laboratory and their reports kept unchanged | [Send-out tests to another laboratory](roadmap.md#send-out-tests-to-another-laboratory) |
-| 33 | Non-gynecologic cytology cases and preparations | [Non-gynecologic cytology cases and preparations](roadmap.md#non-gynecologic-cytology-cases-and-preparations) |
+| 31 | Immunohistochemistry and in situ hybridization with results by marker | [Marker reference data](workflows.md#set-up-marker-reference-data), [panel ordering](workflows.md#order-a-marker-panel) and [marker results and corrections](workflows.md#record-marker-results) are [built](roadmap.md#immunohistochemistry-and-in-situ-hybridization) |
+| 32 | Tests sent to another laboratory and their reports kept unchanged | [Referral laboratory setup](workflows.md#set-up-referral-laboratories), [send-out tracking and returns](workflows.md#track-send-outs-and-returns), [original report receipt](workflows.md#receive-original-send-out-reports) and [signed local summaries](workflows.md#sign-a-local-send-out-summary) are built. See [Send-out tests to another laboratory](roadmap.md#send-out-tests-to-another-laboratory). |
+| 33 | Non-gynecologic cytology cases and preparations | [Part details, preparations, screening and sign-out](workflows.md#record-and-review-non-gynecologic-cytology) are [built](roadmap.md#non-gynecologic-cytology-cases-and-preparations). |
 | 34 | Gynecologic cytology cases with their history | [Gynecologic cytology cases with their history](roadmap.md#gynecologic-cytology-cases-with-their-history) |
 | 35 | Gynecologic screening, interpretation and release | [Gynecologic screening and release](roadmap.md#gynecologic-screening-and-release) |
 | 36 | Workload limits and records per screener | [Screening workload limits and records](roadmap.md#screening-workload-limits-and-records) |
@@ -474,13 +622,13 @@ requirement below is built by exactly one roadmap item.
 | 51 | Bill-to and coverage details as entered | [Bill-to and coverage details on a case](roadmap.md#bill-to-and-coverage-details-on-a-case) |
 | 52 | Charge lines captured from the work, and their export | [Charge lines and their export](roadmap.md#charge-lines-and-their-export) |
 | 53 | A dashboard per role, first for the histology bench, on rules shared by every dashboard | Dashboards by role, starting with the histology bench (built) |
-| 54 | The supervisor's view of work by stage, cases sent back and slide rework | Laboratory supervisor's dashboard (built) |
-| 55 | Accessioning's view of open cases missing a requisition file or clinician, and contacts to complete | Accessioning and client services dashboard (built) |
+| 54 | The supervisor's view of work and delays by stage, cases sent back, requisition holds and slide rework | Laboratory supervisor's dashboard (built) |
+| 55 | Accessioning's view of open cases missing a requisition file or clinician, contacts to complete, open deficiencies and overdue oral requests | Accessioning and client services dashboard (built) |
 | 56 | The administrator's view of jobs, notices, second factors and certificates | Administrator's dashboard (built) |
 | 57 | The pathologist's view of their cases ready for review and unassigned cases | Pathologist's dashboard (built) |
-| 58 | New reports and cases in progress on the client portal home | [Client portal home with its cases and reports](roadmap.md#client-portal-home-with-its-cases-and-reports) |
-| 59 | Monthly quality indicators with their numerators and denominators | [Quality indicators for supervisors](roadmap.md#quality-indicators-for-supervisors) |
-| 60 | The cytotechnologist's view of cases to screen, workload and rescreens | [Cytotechnologist's dashboard](roadmap.md#cytotechnologists-dashboard) |
+| 58 | New reports, cases in progress and held cases on the client portal home | [Built — check work on portal Home](workflows.md#check-work-on-portal-home) |
+| 59 | Monthly quality indicators with their numerators and denominators | [Quality indicators for supervisors](workflows.md#review-monthly-quality-indicators) (built) |
+| 60 | The cytotechnologist's view of cases to screen, workload and rescreens | [Non-gynecologic screening queue](workflows.md#find-cases-that-need-screening) built. See [planned cytology dashboard figures](roadmap.md#planned-cytology-dashboard-figures) for workload, gynecologic screening and rescreens. |
 | 61 | Part sites and diagnoses coded with the laboratory's code systems, and uncoded diagnoses listed | Built: [Code part sites and diagnoses](workflows.md#code-part-sites-and-diagnoses) |
 
 Already in place for the first version: accounts with roles, capabilities and second factors,

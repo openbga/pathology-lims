@@ -27,3 +27,30 @@ def wall_time(naive):
     if first.astimezone(datetime.UTC).astimezone(zone).replace(tzinfo=None) != naive:
         raise ValueError("This time does not exist in the laboratory's time zone. Check the time.")
     return first
+
+
+def day_start(day):
+    """First instant of this laboratory date, or of the next valid date if skipped.
+
+    fold=0 chooses the earlier of two midnights. In a gap the two offsets instead
+    bracket the transition. Find the first valid instant even if the gap began
+    before midnight, rather than advancing midnight by the full gap.
+    """
+    zone = laboratory_zone()
+    midnight = datetime.datetime.combine(day, datetime.time(), tzinfo=zone)
+    start = midnight.astimezone(datetime.UTC)
+    if start.astimezone(zone) == midnight:
+        return start
+    before = midnight.replace(fold=1).astimezone(datetime.UTC)
+    while start - before > datetime.timedelta.resolution:
+        middle = before + (start - before) // 2
+        if laboratory_date(middle) < day:
+            before = middle
+        else:
+            start = middle
+    return start
+
+
+def delay_cutoff(day, days):
+    """Only receipts strictly before this date are delayed on `day`."""
+    return day - datetime.timedelta(days=days)

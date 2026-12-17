@@ -1,0 +1,65 @@
+{
+  "id": "referrals-dispatch-void",
+  "routes": [
+    "referrals:dispatch-void"
+  ],
+  "title": "Void mistaken send-out",
+  "purpose": "Correct a dispatch that was recorded in error and append custody corrections for its items.",
+  "summary": "Correct a dispatch that was recorded in error and append custody corrections for its items.",
+  "tasks": [
+    {
+      "title": "Review a mistake",
+      "steps": [
+        "Check the send-out, destination and full roster under [[Dispatch to review]].",
+        "Enter a [[Reason]] and select [[Void send-out]] when the dispatch was recorded in error."
+      ]
+    },
+    {
+      "title": "Read the resulting history",
+      "steps": [
+        "Open [[Dispatch history]] on the send-out for the void and reason.",
+        "Open each item's custody history to see its correction."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Voiding requires an open request and all items still out in their original dispatch custody. Any recorded original, even after withdrawal, blocks it.",
+    "The correction restores an item's previous active location or records Unknown. Voiding ends reporting on this send-out.",
+    "For a real dispatch with an open request and no receipts, use [[Cancel report request]] to end reporting. Its items still need recorded returns."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Dispatch to review",
+          "description": "Shows the send-out number, test, original destination and full roster that the void would affect."
+        },
+        {
+          "label": "Reason",
+          "description": "Explains the mistaken dispatch. The reason stays in the history. Leave out patient identifiers."
+        },
+        {
+          "label": "Void send-out",
+          "description": "Appends the void and all linked custody corrections together. A return or any original receipt blocks voiding, including a withdrawn receipt. The original dispatch stays in history."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the send-out without changing it."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "referrals/urls.py",
+    "referrals/dispatch_views.py",
+    "referrals/dispatch_selectors.py",
+    "referrals/tests/test_dispatch_pages.py",
+    "referrals/dispatch_forms.py",
+    "referrals/dispatch.py",
+    "referrals/templates/referrals/dispatch_change.html",
+    "referrals/templates/referrals/dispatch_detail.html",
+    "referrals/migrations/0004_sources.py",
+    "referrals/tests/test_sources.py"
+  ]
+}

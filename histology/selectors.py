@@ -6,7 +6,7 @@ patient.
 
 For a caller in another app (the microtomy queue of "Cut slides and order stains on them"):
 
-- grossing_queue(user) -> the cases `user` may read that have a part not grossed yet;
+- grossing_queue(user) -> the cases `user` may read that still require grossing;
 - part_grossings(user, case_id) -> {part id: GrossingRow} for the case's grossed parts;
 - case_blocks(user, case_id) -> BlockRow list in part letter and number order, withdrawn ones too;
 - readable_blocks(user) -> the Block queryset `user` may read (withdrawn ones too; filter
@@ -22,15 +22,20 @@ For a caller in another app (the microtomy queue of "Cut slides and order stains
 
 from dataclasses import dataclass
 
-from django.db.models import Count, Exists, F, OuterRef, Q, Subquery, Window
+from django.db.models import Count, Exists, F, OuterRef, Q, Subquery, Value, Window
 from django.db.models.functions import Coalesce, RowNumber
 
 from attachments.models import Attachment
 from cases.models import Part
 from cases.selectors import open_cases, readable_cases
+from referrals.guards import is_out
+from requisitions.status import holds
+from stain_runs.eligibility import Control
+from stain_runs.permissions import can_stain
 
 from .models import Block, Grossing, Submission, block_code, block_label
-from .status import not_grossed_parts
+from .permissions import can_check
+from .status import awaiting_grossing
 
 
 def _person(first, last, username):
@@ -41,16 +46,16 @@ def _person(first, last, username):
 
 
 def grossing_cases(user):
-    """The open cases `user` may read (cases.selectors.open_cases) that have a part not grossed:
+    """The open cases `user` may read (cases.selectors.open_cases) with a part to gross:
     the grossing queue's records, as Case rows (the dashboard counts these through the queue's own
     filters)."""
     from cases.models import Case
 
-    return Case.objects.filter(pk__in=open_cases(user)).filter(Exists(not_grossed_parts()))
+    return Case.objects.filter(pk__in=open_cases(user)).filter(awaiting_grossing())
 
 
 def grossing_queue(user):
-    """Cases with at least one part not grossed, as queue rows: dicts with the case's number,
+    """Cases requiring grossing, as queue rows: dicts with the case's number,
     type, organization, priority, receipt and its parts to gross. `queue_rank` orders them by
     priority (the laboratory's order of its priorities) and then by when they were received,
     oldest first."""
@@ -58,14 +63,22 @@ def grossing_queue(user):
         grossing_cases(user)
         .annotate(
             part_count=Count("parts", distinct=True),
-            to_gross=Count("parts", filter=Q(parts__grossing__isnull=True), distinct=True),
+            remaining_parts=Count("parts", filter=Q(parts__rejection__isnull=True), distinct=True),
+            to_gross=Count(
+                "parts",
+                filter=Q(parts__grossing__isnull=True, parts__rejection__isnull=True),
+                distinct=True,
+            ),
+            holding=Exists(holds(OuterRef("pk"))),
             queue_rank=Window(
                 RowNumber(), order_by=[F("priority__position").asc(), F("received_at").asc(), "pk"]
             ),
         )
         .values(
             "part_count",
+            "remaining_parts",
             "to_gross",
+            "holding",
             "queue_rank",
             case_pk=F("pk"),
             case_number=F("number"),
@@ -112,6 +125,8 @@ class BlockRow:
     withdrawn_by: str
     withdrawn_reason: str
     revision: int
+    part_rejected: bool = False
+    out: bool = False
 
 
 def _photographs(grossing_ids):
@@ -208,6 +223,8 @@ def case_blocks(user, case_id):
             "withdrawn_by__username",
             "withdrawn_reason",
             "revision",
+            out=is_out("block"),
+            part_rejected=Q(part__rejection__isnull=False),
         )
     ):
         rows.append(
@@ -227,6 +244,7 @@ def case_blocks(user, case_id):
                     row["created_by__username"],
                 ),
                 withdrawn=row["withdrawn_at"] is not None,
+                out=row["out"],
                 withdrawn_at=row["withdrawn_at"],
                 withdrawn_by=_person(
                     row["withdrawn_by__first_name"],
@@ -237,9 +255,20 @@ def case_blocks(user, case_id):
                 else "",
                 withdrawn_reason=row["withdrawn_reason"],
                 revision=row["revision"],
+                part_rejected=row["part_rejected"],
             )
         )
     return rows
+
+
+def uncut_blocks(blocks, slides):
+    """Blocks that can still take their first slides, from a case page's reading."""
+    cut = {slide.block_pk for slide in slides}
+    return [
+        block
+        for block in blocks
+        if not block.withdrawn and not block.part_rejected and block.pk not in cut
+    ]
 
 
 def next_block_number(user, case_id, part_id):
@@ -292,7 +321,7 @@ def microtomy_blocks(user):
     microtomy queue's records, as Block rows."""
     return (
         Block.objects.filter(part__case__in=open_cases(user))
-        .filter(withdrawn_at__isnull=True)
+        .filter(withdrawn_at__isnull=True, part__rejection__isnull=True)
         .filter(without_slides() | Q(with_slides_to_cut_again()))
     )
 
@@ -335,6 +364,12 @@ def microtomy_queue(user):
 
 
 @dataclass(frozen=True)
+class SlideOrder:
+    pk: int
+    number: str
+
+
+@dataclass(frozen=True)
 class SlideRow:
     pk: int
     part_pk: int
@@ -360,6 +395,22 @@ class SlideRow:
     replaces: str = ""  # the code of the rejected slide this one was cut again in place of
     replaced_by: str = ""  # the code of the slide cut again in place of this one
     revision: int = 1
+    part_rejected: bool = False
+    control: Control | None = None
+    order: SlideOrder | None = None
+    out: bool = False
+    block_out: bool = False
+    order_source_out: bool = False
+
+    @property
+    def can_check(self):
+        """Actionable now. The outstanding count still includes blocked slides."""
+        return (
+            self.to_check
+            and not self.out
+            and not self.block_out
+            and not (self.control and self.control.blocked)
+        )
 
     @property
     def unstained(self):
@@ -371,24 +422,40 @@ class SlideRow:
 
     @property
     def to_stain(self):
-        return not self.unstained and self.stained_at is None and not self.rejected
+        return (
+            not self.part_rejected
+            and not self.unstained
+            and self.stained_at is None
+            and not self.rejected
+        )
 
     @property
     def to_check(self):
-        return self.stained_at is not None and self.checked_at is None and not self.rejected
+        return (
+            not self.part_rejected
+            and self.stained_at is not None
+            and self.checked_at is None
+            and not self.rejected
+        )
 
     @property
     def awaiting_cut_again(self):
-        return self.rejected and self.to_cut_again and not self.replaced_by
+        return (
+            not self.part_rejected and self.rejected and self.to_cut_again and not self.replaced_by
+        )
 
     @property
     def step(self):
         """Where the slide stands, in words."""
+        if self.part_rejected and not self.checked_at and not self.rejected:
+            return "Part rejected"
         if self.rejected:
             if self.awaiting_cut_again:
                 return "Rejected, to cut again"
             if self.replaced_by:
                 return f"Rejected, cut again as {self.replaced_by}"
+            if self.part_rejected and self.to_cut_again:
+                return "Rejected, recut stopped after part rejection"
             return "Rejected, not cut again"
         if self.unstained:
             return "Unstained, kept in histology"
@@ -400,11 +467,30 @@ class SlideRow:
 
     @property
     def step_tone(self):
+        if self.part_rejected:
+            return "neutral"
         if self.rejected:
             return "warning" if self.awaiting_cut_again else "neutral"
         if self.unstained:
             return "neutral"
         return "success" if self.checked_at is not None else "info"
+
+
+def control_links(user, controls):
+    """Case readers see their own slide history. Offer a run link only if its roster is readable."""
+    from stain_runs.selectors import readable_run_ids
+
+    can_start = can_stain(user)
+    return {
+        "can_start_run": can_start,
+        "control_run_ids": (
+            readable_run_ids(
+                user, {visit.run_id for control in controls if control for visit in control.history}
+            )
+            if can_start
+            else set()
+        ),
+    }
 
 
 def _stain_text(data):
@@ -427,11 +513,46 @@ def _people(prefix):
     return (f"{prefix}_at", *(f"{prefix}_by__{name}" for name in names))
 
 
-def case_slides(user, case_id):
+def _slide_orders(user, case_id):
+    """Only the current output of each open order. Fetch all links together."""
+    from further_work.models import EventKind, order_number
+    from further_work.status import outstanding
+
+    orders = outstanding().filter(
+        case_id=case_id,
+        case_id__in=readable_cases(user),
+        target=None,
+        events__kind=EventKind.OUTPUT,
+        events__slide__replacement=None,
+    )
+    return {
+        slide: SlideOrder(pk, order_number(number, sequence))
+        for slide, pk, number, sequence in orders.values_list(
+            "events__slide_id", "pk", "case__number", "sequence"
+        )
+    }
+
+
+def _order_source_out():
+    """Match the output links that rejecting the slide would reopen, including completed work."""
+    from further_work.models import EventKind, Order
+
+    linked = Order.objects.filter(
+        case_id=OuterRef("part__case_id"),
+        events__kind=EventKind.OUTPUT,
+        events__slide_id=OuterRef("pk"),
+    ).exclude(events__kind=EventKind.CANCELLED)
+    return Exists(linked.filter(is_out("block", "block_id") | is_out("slide", "slide_id")))
+
+
+def case_slides(user, case_id, *, with_orders=False, with_rejection=False):
     """The slides of the case, with their steps: by part letter, the part's own preparations
     first, then by block number and slide number."""
+    from stain_runs.selectors import case_controls
+
     from .models import Slide, SlideKind, slide_code, slide_label
 
+    order_source_out = _order_source_out() if with_rejection and can_check(user) else Value(False)
     found = list(
         Slide.objects.filter(part__case__in=readable_cases(user).filter(pk=case_id))
         .order_by("part__sequence", F("block__number").asc(nulls_first=True), "number")
@@ -466,8 +587,14 @@ def case_slides(user, case_id):
             "to_cut_again",
             "replaces_id",
             "revision",
+            out=is_out("slide"),
+            block_out=is_out("block", "block_id"),
+            order_source_out=order_source_out,
+            part_rejected=Q(part__rejection__isnull=False),
         )
     )
+    controls = case_controls(user, case_id) if found else {}
+    orders = _slide_orders(user, case_id) if with_orders and found else {}
     codes = {
         row["pk"]: slide_code(row["part__designator"], row["block__number"], row["number"])
         for row in found
@@ -478,8 +605,14 @@ def case_slides(user, case_id):
         rows.append(
             SlideRow(
                 pk=row["pk"],
+                control=controls.get(row["pk"]),
+                order=orders.get(row["pk"]),
                 part_pk=row["part_id"],
                 block_pk=row["block_id"],
+                out=row["out"],
+                block_out=row["block_out"],
+                order_source_out=row["order_source_out"],
+                part_rejected=row["part_rejected"],
                 code=codes[row["pk"]],
                 label=slide_label(
                     row["part__case__number"],

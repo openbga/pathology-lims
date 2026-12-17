@@ -10,6 +10,8 @@ from .request_logging import current_request_id
 
 MAX_LOGO_BYTES = 512 * 1024
 FIXATIVE_LIMIT_MAX_HOURS = 720  # 30 days
+ORAL_LIMIT_MAX_DAYS = 32767  # PostgreSQL smallint
+CASE_DELAY_MAX_DAYS = 32767  # PostgreSQL smallint
 
 
 class LabLogoManager(models.Manager):
@@ -49,6 +51,12 @@ class LabLogo(models.Model):
                 condition=models.Q(size__gt=0, size__lte=MAX_LOGO_BYTES), name="lab_logo_size"
             )
         ]
+
+
+class CallLogPlacement(models.TextChoices):
+    OFF = "off", "Do not print"
+    AFTER_DIAGNOSES = "after_diagnoses", "After diagnoses"
+    BEFORE_SIGNATURE = "before_signature", "Before signature"
 
 
 class Lab(models.Model):
@@ -93,9 +101,67 @@ class Lab(models.Model):
         ),
     )
 
+    oral_authorization_limit_days = models.PositiveSmallIntegerField(
+        "Oral authorization limit",
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(1), MaxValueValidator(ORAL_LIMIT_MAX_DAYS)],
+        help_text=(
+            f"Enter 1 to {ORAL_LIMIT_MAX_DAYS} calendar days from receipt. Leave this blank "
+            "to track pending requests without flagging any as past the limit."
+        ),
+    )
+
+    case_delay_days = models.PositiveSmallIntegerField(
+        "Days before a case counts as delayed",
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(1), MaxValueValidator(CASE_DELAY_MAX_DAYS)],
+        help_text=(
+            f"Enter 1 to {CASE_DELAY_MAX_DAYS} calendar days from receipt. A case counts as "
+            "delayed only after this many days. Leave this blank to hide delay figures."
+        ),
+    )
+
+    call_log_placement = models.CharField(
+        "Call log on reports",
+        max_length=16,
+        choices=CallLogPlacement.choices,
+        default=CallLogPlacement.OFF,
+        db_default=CallLogPlacement.OFF,
+    )
+    # Signing reviews bind this as well as placement, so changing the choice back still
+    # requires new review.
+    call_log_revision = models.PositiveBigIntegerField(default=1, db_default=1)
+
     class Meta:
         constraints = [
             models.CheckConstraint(condition=models.Q(id=1), name="single_lab"),
+            models.CheckConstraint(
+                condition=models.Q(
+                    call_log_placement__in=CallLogPlacement.values, call_log_revision__gte=1
+                ),
+                name="lab_call_log_placement_valid",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(case_delay_days__isnull=True)
+                | models.Q(case_delay_days__gte=1, case_delay_days__lte=CASE_DELAY_MAX_DAYS),
+                name="lab_case_delay_range",
+                violation_error_message=(
+                    f"Choose from 1 to {CASE_DELAY_MAX_DAYS} days, or leave it empty."
+                ),
+            ),
+            models.CheckConstraint(
+                condition=models.Q(oral_authorization_limit_days__isnull=True)
+                | models.Q(
+                    oral_authorization_limit_days__gte=1,
+                    oral_authorization_limit_days__lte=ORAL_LIMIT_MAX_DAYS,
+                ),
+                name="lab_oral_authorization_limit_range",
+                violation_error_message=(
+                    f"Choose from 1 to {ORAL_LIMIT_MAX_DAYS} days, or leave it empty."
+                ),
+            ),
             models.CheckConstraint(
                 condition=models.Q(fixative_limit_hours__isnull=True)
                 | models.Q(
@@ -293,7 +359,9 @@ class RevealConfirmationRule(models.Model):
 
 class AuditEvent(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    occurred_at = models.DateTimeField(auto_now_add=True)
+    # Date the INSERT on the database clock after the change's locks. Send Now() even on
+    # earlier schemas. The column default covers omitted values and enables INSERT RETURNING.
+    occurred_at = models.DateTimeField(default=Now, db_default=Now(), editable=False, blank=True)
     actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     action = models.CharField(max_length=80)
     object_type = models.CharField(max_length=100)
@@ -377,6 +445,9 @@ class AccessRecord(models.Model):
     # The emergency access use (emergency.models.EmergencyUse) that let the account read this,
     # by id, when one did: the read is marked as emergency access. Staff only (the constraint).
     emergency_use_id = models.BigIntegerField(null=True, blank=True)
+    # Where a record may move, remember its patient in the reading that showed it. No foreign
+    # key, like the target above. Older reads may have no recorded link.
+    patient_at_read_id = models.BigIntegerField(null=True, blank=True)
 
     class Meta:
         # Written only by core.access: no model permission to grant, and no admin.
@@ -387,6 +458,11 @@ class AccessRecord(models.Model):
             ),
             models.Index(fields=["account", "-occurred_at"], name="access_record_account"),
             models.Index(fields=["-occurred_at"], name="access_record_recent"),
+            models.Index(
+                fields=["patient_at_read_id", "-occurred_at"],
+                condition=models.Q(patient_at_read_id__isnull=False),
+                name="access_record_patient",
+            ),
             models.Index(
                 fields=["emergency_use_id", "occurred_at"],
                 condition=models.Q(emergency_use_id__isnull=False),
@@ -481,12 +557,15 @@ class UserPreference(models.Model):
 class SignOffMeaning(models.TextChoices):
     """What a sign-off means (core.signoffs). Approved: the signer approves what was signed for
     use. Reviewed: the signer reviewed it. Acknowledged: the signer read it. Signed out: the
-    pathologist signed out a case, releasing its report version (reports.services)."""
+    pathologist signed out a case. Addendum signed: the pathologist added findings to an
+    issued report. Amendment signed: the pathologist corrected an issued report."""
 
     APPROVED = "approved", "Approved"
     REVIEWED = "reviewed", "Reviewed"
     ACKNOWLEDGED = "acknowledged", "Acknowledged"
     SIGNED_OUT = "signed_out", "Signed out"
+    ADDENDUM_SIGNED = "addendum_signed", "Addendum signed"
+    AMENDMENT_SIGNED = "amendment_signed", "Amendment signed"
 
 
 class SignOff(models.Model):
@@ -518,7 +597,7 @@ class SignOff(models.Model):
     signer_name = models.TextField()
     signer_username = models.CharField(max_length=150)
     signer_roles = models.CharField(max_length=200)
-    # By the application's clock, as change events are timed.
+    # The time of the signed change, or the application's clock when signing (core.signoffs).
     signed_at = models.DateTimeField()
     # Exactly what was signed: the record's facts and the sign-off itself, as JSON with sorted
     # keys and no spaces (core.signoffs.signed_content).

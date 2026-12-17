@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block form_surface_attributes %}{{ block.super }} data-vr-forget-content data-vr-forget-text="Amendment hidden after leaving the page. Open Amend report again to see the saved draft."{% endblock %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% if target.replaced_by_number %}{% status label="Replaced" tone="warning" plain=True %}{% else %}{% status label="Signed out" tone="success" plain=True %}{% endif %}</li>
+  <li>Case {{ target.case_number }}</li>
+  {% if editor %}<li>Draft revision {{ editor.revision }}</li>{% endif %}
+  {% if target.case_is_demonstration %}<li>Demonstration record</li>{% endif %}
+{% endpage_meta %}{% endblock %}
+{% block page_intro %}{% if not target.replaced_by_number and not referral_review_blocked %}<p class="vr-page-intro">Correct what was reported. To add new information, use Add addendum on the version page.</p>{% endif %}{% endblock %}
+{% block page_actions %}
+  {% if form and has_categories and not target.replaced_by_number %}
+    {% if preview %}
+      <a class="btn btn-outline-secondary" href="{{ amend_url }}">Edit draft</a>
+      <button class="btn btn-primary" type="submit" name="step" value="confirm" form="amendment-form">Sign amendment</button>
+    {% elif editor %}
+      {% if can_review %}
+        <button class="btn btn-outline-secondary" type="submit" name="step" value="save" form="amendment-form">Save changes</button>
+        <button class="btn btn-primary" type="submit" name="step" value="preview" form="amendment-form">Review amendment</button>
+      {% else %}
+        <button class="btn btn-primary" type="submit" name="step" value="save" form="amendment-form">Save changes</button>
+      {% endif %}
+    {% else %}
+      <button class="btn btn-primary" type="submit" name="step" value="open" form="amendment-form">Open amendment</button>
+    {% endif %}
+  {% endif %}
+{% endblock %}
+{% block content %}
+{% if target.replaced_by_number %}{% include "reports/_replaced.html" with version=target only %}
+{% elif referral_review_blocked %}
+  {% notice tone="warning" label="Send-out review required" blocking=True %}
+    The original, its withdrawal status or the test wording changed. Reviewing this send-out requires Can view patient information.
+    <a href="{{ cancel_url }}">Return to {{ target.number }}</a>.
+  {% endnotice %}
+{% else %}
+{% if referral_link %}{% url 'referrals:source-history' target.case_pk referral_link.dispatch_id as history_url %}{% endif %}
+{% if problem %}{% notice tone="danger" label="Amendment stopped" blocking=True %}{{ problem }}{% if not form %} <a href="{{ amend_url }}">Reload amendment</a>.{% endif %}{% endnotice %}{% endif %}
+{% if not has_categories %}{% notice tone="warning" label="No active categories" blocking=True %}Ask a supervisor to set up an amendment category before you continue.{% if editor %} Your saved draft is still available.{% endif %}{% endnotice %}{% endif %}
+{% if editor.source_changed %}{% notice tone="warning" label="Source report changed" blocking=True %}Your changes were saved against <a href="{% url 'reports:version' editor.saved_source_number %}">{{ editor.saved_source_number }}</a>. Check the corrected details in <a href="{% url 'reports:version' source.number %}">{{ source.number }}</a> and apply your changes again before review.{% endnotice %}{% endif %}
+{% if editor.category_changed %}{% notice tone="warning" label="Category changed" blocking=True %}The saved category, {{ editor.category_name }} ({{ editor.category_code }}), changed or is no longer active. Choose an active category and save again.{% endnotice %}{% endif %}
+{% if editor.referral_changed or editor.referral_required and not editor.referral_selected %}
+  {% notice tone="warning" label="Send-out review required" blocking=True %}
+    {% if editor.referral %}
+      Check the original shown below. Select it and save the local summary that applies to it before reviewing the amendment.
+    {% elif not may_identify %}
+      Reviewing the original or withdrawal requires Can view patient information. Check <a href="{{ history_url }}">Original reports</a> for the current status.
+    {% else %}
+      No original or withdrawal is available for review. Check <a href="{{ history_url }}">Original reports</a> before continuing.
+    {% endif %}
+  {% endnotice %}
+{% endif %}
+{% record_layout %}
+  {% fill lead %}{% panel title="Report being corrected" %}
+    <dl class="vr-facts">
+      {% fact label="Replaces" %}<a class="btn btn-sm btn-link" href="{{ cancel_url }}">{{ target.number }}</a>{% endfact %}
+      {% fact label="Kind" value=target.kind_label %}
+      {% fact label="Signed by" value=target.signer %}
+      {% fact label="Signed" %}<time datetime="{{ target.recorded_signed_at }}">{{ target.signed_display }}</time>{% endfact %}
+      {% fact label="Source report" %}{% if source.pk == target.pk %}{{ source.number }}{% else %}<a class="btn btn-sm btn-link" href="{% url 'reports:version' source.number %}">{{ source.number }}</a>{% endif %}{% endfact %}
+      {% fact label="Latest report version" value=target.latest_number %}
+      {% if addition %}
+        {% if referral_link %}{% firstof "Original addendum" as addition_label %}{% else %}{% firstof "Unchanged addendum" as addition_label %}{% endif %}
+        {% fact label=addition_label %}{% if addition == target.number %}{{ addition }}{% else %}<a class="btn btn-sm btn-link" href="{% url 'reports:version' addition %}">{{ addition }}</a>{% endif %}{% endfact %}
+      {% endif %}
+      {% if referral_link %}
+        {% fact label="Original report on this version" %}
+          <a href="{{ history_url }}#original-{{ referral_link.source_id }}">Original {{ referral_link.sequence }}</a>
+        {% endfact %}
+      {% endif %}
+    </dl>
+    {% if target.pk != source.pk %}<p>Correct the shared findings from {{ source.number }}. Only {{ target.number }} will be marked Replaced.</p>{% endif %}
+    {% if referral_link %}<p>The summary and signature from {{ addition }} remain in the report history. A corrected send-out summary is shown with its own signer and signing time.</p>
+    {% elif addition %}<p>The text, results and signature of {{ addition }} stay with the amended report unchanged.</p>{% endif %}
+  {% endpanel %}{% endfill %}
+  {% if unsaved %}{% panel title="Your unsaved entries" %}
+    <p>Compare these entries with your saved draft. Reenter any changes you still need.</p>
+    <dl class="vr-facts">{% for label, value in unsaved %}{% fact label=label value=value wide=True class="vr-verbatim" %}{% endfor %}</dl>
+  {% endpanel %}{% endif %}
+  {% if preview %}
+    {% panel title="Review amendment" %}
+      <dl class="vr-facts">
+        {% fact label="New report version" value=preview.number %}
+        {% fact label="Meaning" value=preview.meaning %}
+        {% fact label="Signer" %}{{ preview.signer }} (you){% endfact %}
+        {% fact label="Ordering organization" value=preview.ordering_organization %}
+        {% if preview.ordering_site %}{% fact label="Ordering site" value=preview.ordering_site %}{% endif %}
+        {% fact label="Category" wide=True %}{{ preview.category_name }} ({{ preview.category_code }}){% endfact %}
+        {% fact label="Reason" value=preview.reason wide=True class="vr-verbatim" %}
+      </dl>
+      {% if changes %}
+        <h3>Changed fields</h3>
+        <dl class="vr-facts">{% for label, value in changes %}
+          {% fact label=label value=value empty="Cleared" wide=True class="vr-verbatim" %}
+        {% endfor %}</dl>
+      {% endif %}
+      {% if date_changed %}{% notice tone="warning" label="Age at collection" %}The collection date changes. The age at collection stays as signed. Check that it still applies before signing.{% endnotice %}{% endif %}
+      {% if adequacy_changed %}<p>Each corrected adequacy will show this report version, your name and the signing time. The original preparation review stays as signed.</p>{% endif %}
+    {% endpanel %}
+    {% if preview.referral %}
+      {% panel title="Review send-out correction" %}
+        {% include "reports/_referral_review.html" with choice=preview.referral case_id=target.case_pk only %}
+        <dl class="vr-facts">
+          {% fact label="Send-out summary" value=preview.values.referral_summary wide=True class="vr-verbatim vr-break-anywhere" %}
+        </dl>
+        <p>This wording becomes the current local summary when you sign.</p>
+      {% endpanel %}
+    {% endif %}
+    {% if preview.call_log %}{% notice tone="warning" label="Call log on this amendment" %}
+      <p>Print placement is <strong>{{ preview.call_log.placement_label }}</strong>. Authorized report recipients will see the printed names and what was communicated.</p>
+      {% if call_log_url %}<a class="btn btn-outline-secondary" href="{{ call_log_url }}">Call log</a>{% endif %}
+    {% endnotice %}
+    {% include "reports/_call_log.html" with call_log=preview.call_log only %}
+    {% elif preview.correct_call_log or preview.target_has_call_log %}{% notice tone="warning" label="Call log removed" %}
+      <p>This amendment will have no Call log section. Authorized recipients of {{ preview.target_number }} can still see the names and what was communicated in that version.</p>
+      {% if call_log_url %}<a class="btn btn-outline-secondary" href="{{ call_log_url }}">Call log</a>{% endif %}
+    {% endnotice %}{% elif call_log_url %}{% notice tone="info" label="Call log on this amendment" %}
+      <p>This amendment will have no Call log section.</p>
+      <a class="btn btn-outline-secondary" href="{{ call_log_url }}">Call log</a>
+    {% endnotice %}{% endif %}
+    {% include "reports/_sign_copies.html" with destinations=preview.destinations amendment=True only %}
+    {% panel title="Sign amendment" %}
+      <p>Signing issues {{ preview.number }} immediately. It replaces {{ preview.target_number }}. The case stays signed out and the earlier version remains available.</p>
+      {% form_page form=form id="amendment-form" action=amend_url cancel_url=cancel_url no_submit=True %}
+        <fieldset class="vr-form-section">
+          {{ form.revision }}{{ form.seen }}
+          {% field field=form.password_field %}{% if form.code_field %}{% field field=form.code_field %}{% endif %}
+        </fieldset>
+      {% endform_page %}
+    {% endpanel %}
+  {% elif editor %}
+    {% panel title="Edit draft" %}
+      <p>Enter only the replacements. Leave a field blank to keep its signed value. To remove an optional detail, leave it blank and select Clear. Save before reviewing.</p>
+      {% if not may_identify %}<p>Correcting patient identification requires Can view patient information.</p>{% endif %}
+      {% form_page form=form id="amendment-form" action=amend_url cancel_url=cancel_url no_submit=True %}
+        {{ form.draft }}{{ form.revision }}{{ form.source }}
+        <fieldset class="vr-form-section">
+          <legend>Reason for the correction</legend>
+          {% field field=form.category %}{% field field=form.reason %}
+          {% if form.reapply %}{% field field=form.reapply %}{% endif %}
+          {% if may_identify and not showing_identity %}
+            <p><button class="btn btn-outline-secondary" type="submit" name="step" value="identity">Edit patient identification</button></p>
+            <p class="vr-muted">If your laboratory asks you to confirm first, save any changes before continuing.</p>
+          {% endif %}
+        </fieldset>
+        <fieldset class="vr-form-section">
+          <legend>Printed call log</legend>
+          <p>Make any edits to the conversation in the case call log before saving.</p>
+          {% if call_log_url %}<p><a class="btn btn-outline-secondary" href="{{ call_log_url }}">Call log</a></p>{% endif %}
+          {% field field=form.correct_call_log %}
+        </fieldset>
+        {% for section, rows in form.sections.items %}
+          <fieldset class="vr-form-section">
+            <legend>{{ section }}</legend>
+            {% if section == "Patient identification" %}<p>Enter only the printed details to correct. The patient record and case links stay unchanged.</p>{% endif %}
+            {% if section == "Cytology adequacy" %}<p>Enter the full replacement for each part you need to correct. Leave a field blank to keep the adequacy in {{ source.number }}. Preparations and screening records stay unchanged.</p>{% endif %}
+            {% if section == "Send-out summary" %}
+              {% if editor.referral %}
+                {% include "reports/_referral_review.html" with choice=editor.referral case_id=target.case_pk only %}
+                <p>Check the source and enter the replacement local wording together. Leave the box and summary blank when you are correcting only other details and the send-out summary needs no review.</p>
+                {% field field=form.referral_token %}
+              {% else %}
+                <p>The summary in the saved draft is unavailable for review. Check Original reports for the current status.</p>
+              {% endif %}
+            {% endif %}
+            {% if section == "Marker results" %}
+              {% if form.marker_group %}
+                {{ form.current_group }}
+                <p id="shown-outputs">Showing group {{ form.marker_group }} of {{ form.group_count }}. Save marker changes before switching groups. Review amendment shows saved changes from every group.</p>
+                {% field field=form.output_group %}
+                <p><button class="btn btn-outline-secondary" type="submit" name="step" value="outputs" aria-describedby="shown-outputs"{% if form.switched_outputs %} autofocus{% endif %}>Show outputs</button></p>
+                {% if form.leave_conflicts %}
+                  {% notice tone="warning" label="Saved marker changes conflict with the new source" %}
+                    <p>Check these edits in their groups, or select the box below to leave them in the previous revision when you save this group.</p>
+                    <dl class="vr-facts">{% for label, value in form.conflicts.values %}
+                      {% fact label=label value=value empty="Clear" wide=True class="vr-verbatim" %}
+                    {% endfor %}</dl>
+                    {% field field=form.leave_conflicts %}
+                  {% endnotice %}
+                {% endif %}
+              {% endif %}
+              <p>Match each change to the output in parentheses. Keep a result from the list, result text or both for each output. A unit needs a value. To remove both, select Clear for each field.</p>
+              {% if addition %}<p>A correction to an addendum marker appears separately with your name and signing time. The original result stays with the addendum.</p>{% endif %}
+            {% endif %}
+            {% for entry, clear in rows %}
+              {% field field=entry %}
+              {% if clear %}{% field field=clear %}{% endif %}
+            {% endfor %}
+          </fieldset>
+        {% endfor %}
+      {% endform_page %}
+    {% endpanel %}
+  {% elif form and has_categories %}
+    {% panel title="Open amendment" %}
+      <p>Only you can edit and sign this draft. Opening it leaves the issued report in place until a replacement is signed.</p>
+      {% form_page form=form id="amendment-form" action=amend_url cancel_url=cancel_url no_submit=True %}{% endform_page %}
+    {% endpanel %}
+  {% endif %}
+{% endrecord_layout %}
+{% endif %}
+{% endblock %}

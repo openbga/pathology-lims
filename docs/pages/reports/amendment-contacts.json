@@ -1,0 +1,54 @@
+{
+  "id": "reports-amendment-contacts",
+  "routes": ["reports:amendment_contacts"],
+  "title": "Amendment contacts",
+  "purpose": "Check who at the ordering client was told about the error in one signed amendment.",
+  "summary": "Review the actual contacts for this amendment. Accessioning and client services staff, laboratory supervisors and administrators can record another contact or correct a mistake.",
+  "tasks": [
+    {"title": "Record who was told", "steps": [
+      "Match [[Amended report]], [[Replaces]], [[Ordering organization]] and [[Site]] to your record of the contact.",
+      "Check [[Current contacts]] to avoid entering the same conversation twice.",
+      "Select [[Record client contact]]. Record each person separately."
+    ]},
+    {"title": "Fix an entry", "steps": [
+      "Find the person and time under [[Current contacts]].",
+      "Select the person under [[Client contact]] to correct that entry. To withdraw the entire entry, select [[Void client contact]].",
+      "Give the reason and check [[History]] after saving."
+    ]},
+    {"title": "Check a replaced report", "steps": [
+      "Read the [[Replaced version]] warning. This page still concerns the earlier amendment.",
+      "Follow [[Replaced by]] to review contacts for the later amendment."
+    ]}
+  ],
+  "good_to_know": [
+    "An automatic notice, a portal visit, a PDF download and a report delivery do not establish who was told about an error.",
+    "Use contacts for the ordering organization and site. A person receiving a copy elsewhere does not stand in for the ordering client.",
+    "One current contact clears the dashboard count for this version. Follow your laboratory's policy for any other people who need to be told.",
+    "An entry retains the names recorded at the time, even when a contact or staff member later leaves."
+  ],
+  "sections": [
+    {"title": "Signed amendment", "items": [
+      {"label": "Client told and Client not told", "description": "Client told means at least one contact is current. Client not told means there is no current record. Check what actually happened before contacting the client again."},
+      {"label": "Amended report", "description": "Open this exact report version. The page marks demonstration records. Reading the signed content requires Can view patient information."},
+      {"label": "Replaces and Replaced by", "description": "Replaces identifies the issue corrected here. If this amendment itself has a replacement, Replaced by opens that later contact history."},
+      {"label": "Signed and Original sign-out", "description": "The signing times of this amendment and the first report. A contact about the error can precede the amendment but cannot precede original sign-out."},
+      {"label": "Case", "description": "Open the case for the accession details."},
+      {"label": "Ordering organization and Site", "description": "The organization link opens its directory record. Whole organization means no individual site was specified."},
+      {"label": "Report delivery", "description": "Opens the separate destinations and delivery history for this same signed issue."}
+    ]},
+    {"title": "Current contacts", "items": [
+      {"label": "Record client contact", "description": "Add a separate record of someone already told about the error. This action sends nothing."},
+      {"label": "No active contacts for this order", "description": "A directory contact must be active and cover this site or the whole ordering organization. Use the organization link to check the directory before recording or correcting. An existing entry can still be voided."},
+      {"label": "Client contact and Told by", "description": "The person reached and the staff member who told them. Use the directory record number to tell identical names apart."},
+      {"label": "Contact time and Method", "description": "The actual contact time in the laboratory's time zone, including seconds and the offset from UTC, and how the person was told."},
+      {"label": "Corrections and voids", "description": "Select the contact name to open Correct client contact. Void client contact opens a form to withdraw this row. Both actions require a reason and retain the original entry."},
+      {"label": "History", "description": "Includes all entries, who recorded each and when, plus the reason for each correction or void. The entry numbers show which earlier entry changed. With no current entries, the version appears under Client not told."}
+    ]}
+  ],
+  "sources": [
+    "reports/urls.py", "reports/contact_views.py", "reports/contact_selectors.py", "reports/contacts.py",
+    "reports/templates/reports/amendment_contacts.html", "reports/templates/reports/_contact_facts.html",
+    "reports/templates/reports/_contact_event.html", "reports/templates/reports/_directory_name.html",
+    "reports/dashboard.py", "reports/views.py", "cases/permissions.py", "requisitions/selectors.py"
+  ]
+}

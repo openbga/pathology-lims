@@ -1,0 +1,91 @@
+{
+  "id": "referrals-source-upload",
+  "routes": [
+    "referrals:source-upload"
+  ],
+  "title": "Receive original report",
+  "purpose": "Record the original PDF from the performing laboratory and list every location that performed the work.",
+  "summary": "Record the original PDF from the performing laboratory and list every location that performed the work.",
+  "tasks": [
+    {
+      "title": "Record an original",
+      "steps": [
+        "Enter the [[Report number]] and choose one [[Original PDF]].",
+        "Check [[Active performing laboratories]] and enter the [[Performing laboratory codes]] in report order.",
+        "Select [[Receive original report]]."
+      ]
+    },
+    {
+      "title": "Correct a receipt",
+      "steps": [
+        "Enter the corrected details, choose the original PDF, and give a [[Replacement reason]].",
+        "Select [[Receive original report]] to add the next receipt to history."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Receipt is available before or after case signature. You can receive a report while material is still out.",
+    "If the case moved to another patient, check the current case and confirm you compared it with the original.",
+    "After an error, enter the report number and select the PDF again.",
+    "A supervisor or administrator with Can view patient information must restore a PDF whose most recent receipt was withdrawn."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Send-out to review",
+          "description": "Check the case, send-out number and current test wording before receiving a report."
+        },
+        {
+          "label": "Report number",
+          "description": "Required. Enter up to 160 characters exactly as printed, including leading zeroes and spaces. The number is available only through Reveal report number."
+        },
+        {
+          "label": "Original PDF",
+          "description": "Required. Select one complete PDF with a .pdf extension, within the application's upload limits. Each receipt retains the original bytes under a generated filename."
+        },
+        {
+          "label": "Performing laboratory codes",
+          "description": "Required. Enter one active code per line, once per location, in the order shown on the original. Check the code, name and full address in Active performing laboratories. The receipt keeps those exact reviewed locations even if the register changes."
+        },
+        {
+          "label": "Replacement reason",
+          "description": "Give a reason of up to 1,000 characters for each receipt after the first. Leave out patient identifiers and the report number."
+        },
+        {
+          "label": "I checked the original against the patient now on this case.",
+          "description": "Required when the case's patient association changed. Verify the original against the patient currently on the case before selecting it."
+        }
+      ]
+    },
+    {
+      "title": "Actions and eligibility",
+      "items": [
+        {
+          "label": "Receive original report",
+          "description": "Available to accessioning and client services staff, laboratory supervisors and administrators with Can view patient information on an open report request. An identical active receipt is refused. The same PDF can be used for a corrected number or set of locations."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the original reports without recording a receipt."
+        },
+        {
+          "label": "Reload this form",
+          "description": "If the case, signature, send-out, original history or available laboratories changed, reload and check the current details before trying again. The report number and file must be entered again."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "referrals/urls.py",
+    "referrals/source_views.py",
+    "referrals/source_forms.py",
+    "referrals/sources.py",
+    "referrals/source_selectors.py",
+    "referrals/templates/referrals/source_action.html",
+    "referrals/templates/referrals/source_locations.html",
+    "referrals/tests/test_source_pages.py",
+    "referrals/templates/referrals/source_subject.html"
+  ]
+}

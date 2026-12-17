@@ -62,15 +62,16 @@ AREAS = (
     ("grossing", "Grossing", "records"),
     ("microtomy", "Microtomy", "records"),
     ("staining", "Staining and checking", "records"),
+    ("screening", "Screening", "records"),
     ("laboratory", "Laboratory profile", "setup"),
     ("security", "Security settings", "setup"),
     ("emergency", "Emergency access", "setup"),
     ("jobs", "Scheduled jobs", "setup"),
 )
 # What a figure shows: a count of a list's rows (COUNT); a small table of counts by case stage,
-# each opening the list with its stage (STAGES); a share of a period with the period before
-# beside it (RATE).
-COUNT, STAGES, RATE = "count", "stages", "rate"
+# each opening the list with its stage (STAGES); a count of queue records by group (GROUPED);
+# a share of a period with the period before beside it (RATE).
+COUNT, STAGES, GROUPED, RATE = "count", "stages", "grouped", "rate"
 AREA_ORDER = {key: index for index, (key, _, _) in enumerate(AREAS)}
 
 TONES = {
@@ -98,19 +99,19 @@ class Figure:
     url: str  # the list's (or page's) route name
     params: dict = field(default_factory=dict)  # the list's filters this figure opens
     fragment: str = ""  # a section of the page it opens ("notices"), without "#"
-    kind: str = COUNT  # COUNT, STAGES or RATE
+    kind: str = COUNT  # COUNT, STAGES, GROUPED or RATE
     # values(reading) -> the figure's numbers, for a figure that is not one aggregate of `rows`
     # (a stage table, a rate, or a count a page other than a list shows): a dict with "count"
-    # and, by kind, "rows" (STAGES: label, count, ahead, oldest, url, due) and "due_columns",
-    # or "denominator",
+    # and, by kind, "rows" (STAGES or GROUPED: label, count, ahead, oldest, url; STAGES also due)
+    # and "due_columns", or "denominator",
     # "previous", "previous_denominator", "period" and "previous_period" (RATE). One query.
     values: Any = None
     oldest: Any = None  # oldest() -> an expression on rows: the time the oldest has waited from
     oldest_word: str = ""  # what that time is, after "Oldest": "received", "cut"
     ahead: str = ""  # ORM path from rows to the priority, for the count ahead of the default
     demonstration: str = ""  # ORM path from rows to a demonstration mark
-    shown: Any = always  # shown(reading) -> whether the laboratory set what the figure needs
-    absent: str = ""  # why it is not shown when shown() is false, for Queue definitions
+    shown: Any = always  # shown(reading) -> whether the reader and laboratory qualify
+    absent: str = ""  # explain missing settings only. Hide unauthorized figures entirely.
     # setting(reading) -> the laboratory's threshold the figure uses, as shown on the page that
     # sets it ("24 hours", marked as a demonstration value in the demonstration), or None
     setting: Any = None
@@ -168,8 +169,8 @@ def pages_for(roles):
 def default_page(pages):
     """The page that opens unless the person chose another: the first of their pages (ROLES
     order) that has a figure defined for it, shown or not (a figure absent while its threshold is
-    unset still counts), so a role whose dashboard is not built yet (Cytotechnologist, Billing)
-    does not open ahead of one that counts work. The first page when none has a figure."""
+    unset still counts), so a role without a dashboard figure does not open ahead of one that
+    counts work. The first page when none has a figure."""
     for role in pages:
         if figures_for(role):
             return role
@@ -179,9 +180,11 @@ def default_page(pages):
 def chosen_page(pages, asked, saved):
     """The page to show: the one asked for if the person holds it, else the saved choice if they
     still hold it, else default_page. None when they hold no staff role."""
+    # Keep the registered role for the page and its diagnostics.
     for candidate in (asked, saved):
-        if candidate and candidate in pages:
-            return candidate
+        for role in pages:
+            if role == candidate:
+                return role
     return default_page(pages)
 
 
@@ -266,12 +269,13 @@ def share(count, denominator):
     return f"{100 * count / denominator:.1f}%"
 
 
-def _stage_rows(rows, reading):
+def _table_rows(rows, reading):
     return [
         {
             **row,
             "oldest_text": laboratory_time(row.get("oldest") if row["count"] else None),
             "waited": waited(row.get("oldest") if row["count"] else None, reading.now),
+            "delayed_waited": waited(row.get("delayed_oldest"), reading.now),
         }
         for row in rows
     ]
@@ -282,8 +286,8 @@ def _shown_figure(figure, reading):
     count = values["count"]
     oldest = values.get("oldest") if count else None
     extra = {}
-    if figure.kind == STAGES:
-        extra["rows"] = _stage_rows(values["rows"], reading)
+    if figure.kind in (STAGES, GROUPED):
+        extra["rows"] = _table_rows(values["rows"], reading)
         # The Overdue / Due today column, each row's "due" (state, label, count, url).
         extra["due_columns"] = bool(values.get("due_columns"))
     elif figure.kind == RATE:
@@ -311,6 +315,10 @@ def _shown_figure(figure, reading):
         "definition": figure.definition,
         "url": values.get("url") or figure_url(figure),
         "count": count,
+        "holding": values.get("holding"),
+        "holding_url": figure_url(figure, {**figure.params, "holding": "yes"})
+        if "holding" in values
+        else "",
         "ahead": values.get("ahead") if figure.ahead else None,
         # The list of those ahead of the default priority: the same list with Priority order.
         "ahead_url": figure_url(figure, {**figure.params, "ahead": "yes"}) if figure.ahead else "",
@@ -355,13 +363,15 @@ def page(role, reading):
             continue
         rows, failed = [], False
         for figure in sorted(chosen, key=lambda f: AREA_ORDER[f.area]):
-            if not figure.shown(reading):
-                absent.append({"key": figure.key, "label": figure.label, "absent": figure.absent})
-                continue
             try:
                 # A savepoint each: a failed query leaves the page's reading usable for the rest.
                 with transaction.atomic():
-                    rows.append(_shown_figure(figure, reading))
+                    if figure.shown(reading):
+                        rows.append(_shown_figure(figure, reading))
+                    elif figure.absent:
+                        absent.append(
+                            {"key": figure.key, "label": figure.label, "absent": figure.absent}
+                        )
             except DatabaseError as error:
                 # The figure and the kind of failure, never the query, its values or a record.
                 logger.error(

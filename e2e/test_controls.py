@@ -8,6 +8,7 @@ to the server unchanged.
 import io
 import re
 from datetime import date, datetime, timedelta
+from urllib.parse import urljoin
 
 import pytest
 from django.urls import reverse
@@ -31,6 +32,53 @@ def open_contact_dialog(page: Page, name: str = "Example Dermatology Associates"
     dialog = page.locator("#vr-form-dialog")
     expect(dialog).to_be_visible()
     return dialog, client
+
+
+def test_shared_buttons_and_multiple_choices_keep_literal_labels(page: Page, view):
+    page.goto("/accounts/login/")
+    labels = ['A & B "East"', "West < 5"]
+    page.evaluate(
+        """labels => {
+            const select = document.createElement("select");
+            select.multiple = true;
+            select.setAttribute("aria-label", "Locations");
+            for (const label of labels) select.add(new Option(label, label));
+            const button = window.vrUi.button(labels[0], "secondary", true);
+            button.append(window.vrUi.icon("x", "node"));
+            document.querySelector("main").prepend(button, select);
+            window.vrControls.init(select);
+        }""",
+        labels,
+    )
+    button = page.get_by_role("button", name=labels[0], exact=True)
+    expect(button).to_have_text(labels[0])
+    expect(button).to_have_attribute("type", "button")
+    icon = button.locator("svg.vr-icon[aria-hidden=true][focusable=false]")
+    assert icon.evaluate("svg => svg instanceof SVGSVGElement && svg.outerHTML === vrUi.icon('x')")
+    sprite = page.locator("body").get_attribute("data-vr-icons")
+    assert sprite
+    use = icon.locator("use")
+    expect(use).to_have_attribute("href", f"{urljoin(page.url, sprite)}#i-x")
+    page.wait_for_function("use => use.getBBox().width > 0", arg=use.element_handle())
+    picker = page.get_by_role("combobox", name="Locations")
+    picker.click()
+    for label in labels:
+        option = menu_of(picker).get_by_role("option", name=label, exact=True)
+        expect(option.locator(".vr-ts-text")).to_have_text(label)
+        expect(option.locator(".vr-ts-check use")).to_have_attribute(
+            "href", re.compile("#i-check2$")
+        )
+        option.click()
+    items = page.locator(".ts-control .item")
+    expect(items).to_have_text(labels)
+    for item in items.all():
+        expect(item.locator(".remove[aria-hidden=true] use")).to_have_attribute(
+            "href", re.compile("#i-x$")
+        )
+    items.first.locator(".remove").click()
+    expect(items).to_have_text([labels[1]])
+    items.first.locator(".remove").click()
+    expect(items).to_have_count(0)
 
 
 def test_dialog_select_searches_long_lists(page: Page, sign_in_as):
@@ -147,6 +195,11 @@ def test_date_time_picker_typed_entry_keyboard_shortcut_and_validation_in_a_dial
     until.press("Alt+ArrowDown")
     calendar = dialog.get_by_role("dialog", name="Choose a date and time")
     expect(calendar).to_be_visible()
+    expect(dialog.locator(".vr-date-icon use[href$='#i-calendar3']")).to_have_count(2)
+    for direction, icon in (("prev", "chevron-left"), ("next", "chevron-right")):
+        expect(calendar.locator(f"[data-vc-arrow={direction}] use")).to_have_attribute(
+            "href", re.compile(f"#i-{icon}$")
+        )
     expect(calendar.get_by_role("button", name="November 20, 2026")).to_be_focused()
     page.keyboard.press("ArrowRight")
     page.keyboard.press("Enter")

@@ -1,0 +1,122 @@
+{
+  "id": "referrals-dispatch-detail",
+  "routes": [
+    "referrals:dispatch-detail"
+  ],
+  "title": "Send-out",
+  "purpose": "Read the recorded destination, dispatch history and return state of every item on this send-out.",
+  "summary": "Read this send-out's destination, dispatch history and return status. Open Original reports to see which originals have been received.",
+  "tasks": [
+    {
+      "title": "Check what is still out",
+      "steps": [
+        "Read the number Out in the heading, then find each item in [[Material sent]].",
+        "Select the item's identifier for its custody history or [[Record return]] to scan it back."
+      ]
+    },
+    {
+      "title": "Read what was recorded",
+      "steps": [
+        "Check [[Dispatch]] for the test wording, address and transport details.",
+        "Read [[Dispatch history]] for earlier details and reasons, and [[Return attempts]] for scan outcomes."
+      ]
+    },
+    {
+      "title": "Change a send-out",
+      "steps": [
+        "Select [[Correct send-out details]] for wording, date or transport details.",
+        "Select [[Cancel report request]] to end reporting or [[Void mistaken send-out]] to correct an erroneous dispatch."
+      ]
+    },
+    {
+      "title": "Find received reports",
+      "steps": [
+        "Select [[Original reports]] to read its receipt history or record an original."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every staff role can read send-outs. Staff who may record custody handovers can record dispatches and returns on both unsigned and signed cases.",
+    "The referral laboratory address and outside location stay as reviewed even after a register edit.",
+    "Cancelling the report request leaves material out. Record each return separately.",
+    "A cancelled case keeps this history. Staff can no longer record changes on that case.",
+    "Report request open can appear before and after receipt. Check [[Original reports]] for receipts and their status."
+  ],
+  "sections": [
+    {
+      "title": "Dispatch and material",
+      "items": [
+        {
+          "label": "Report request open",
+          "description": "The request is still open for report handling. Open Original reports to check the receipt history. Return counts follow the material separately."
+        },
+        {
+          "label": "Report request cancelled",
+          "description": "Reporting ended. Items still out continue to need a recorded return."
+        },
+        {
+          "label": "Send-out voided",
+          "description": "Staff corrected a dispatch recorded in error. Its original evidence remains in history. The items have custody corrections rather than return scans."
+        },
+        {
+          "label": "Dispatch",
+          "description": "Current test wording, date sent, carrier and tracking number. The referral laboratory, address and outside location come from the original dispatch."
+        },
+        {
+          "label": "Material sent",
+          "description": "Every block or slide sent, with its custody history link and its state of Out, Returned or Dispatch voided."
+        },
+        {
+          "label": "Return attempts",
+          "description": "Each attempt shows the expected item, outcome, staff member and recorded time. Matched attempts show the recorded return location. Unmatched scan input is discarded."
+        },
+        {
+          "label": "Dispatch history",
+          "description": "Dispatch and each change in sequence, with their recorded time, staff member, wording and transport details and the reason for any change."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "items": [
+        {
+          "label": "New send-out",
+          "description": "Opens a new dispatch review on this case."
+        },
+        {
+          "label": "Correct send-out details",
+          "description": "Records a new revision of the test wording, date sent, carrier or tracking number for the open request."
+        },
+        {
+          "label": "Cancel report request",
+          "description": "Ends an open report request before any original has been recorded. Outstanding returns stay available. Any receipt blocks cancellation, even after withdrawal."
+        },
+        {
+          "label": "Void mistaken send-out",
+          "description": "Corrects a mistaken dispatch while the request is open and all its linked items are still out in their original dispatch custody. Any receipt blocks voiding, even after withdrawal."
+        },
+        {
+          "label": "Record return",
+          "description": "Opens a return form for one item that is still out, with a choice of active internal locations."
+        },
+        {
+          "label": "Original reports",
+          "description": "Opens the receipt history for staff who can access this case. Eligible staff can receive an original before or after signing and while material is still out. The report number and PDF have separate protected actions."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "referrals/urls.py",
+    "referrals/dispatch_views.py",
+    "referrals/dispatch_selectors.py",
+    "referrals/tests/test_dispatch_pages.py",
+    "referrals/dispatch.py",
+    "referrals/returns.py",
+    "referrals/templates/referrals/dispatch_detail.html",
+    "referrals/templates/referrals/dispatch_revision.html",
+    "referrals/source_selectors.py",
+    "referrals/migrations/0004_sources.py",
+    "referrals/tests/test_sources.py"
+  ]
+}

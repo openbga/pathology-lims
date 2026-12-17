@@ -39,7 +39,7 @@ SURFACE = {
     selectors: set(
         "offered_schemes patient_schemes offered_patients offered_patient number_from "
         "facts_rows patient_by_number find_patients find_by_name facts recorded_details "
-        "recorded identifier_rows case_facts".split()
+        "recorded identifier_rows case_facts possible_duplicates".split()
     ),
     history: {"correction_details", "earlier_lines", "patient_history"},
     ages: {
@@ -83,7 +83,7 @@ def test_new_patient_reexports_require_an_adapter():
             "require_patient_keeper IdentifierFacts facts_rows range_upper_years CasePatient"
         ),
         selectors: "age_text lab_today Patient PatientIdentifier require_viewer",
-        history: "Patient PatientCorrection PatientIdentifier require_viewer",
+        history: "Patient PatientCorrection PatientIdentifier PatientMerge require_viewer",
         ages: "",
         seed: (
             "lab_today years_before Patient PatientIdentifier DuplicateIdentifier "
@@ -120,6 +120,13 @@ def test_new_public_helpers_and_methods_are_classified():
         ),
         "history": "Attribution.get_full_name Attribution.get_username",
         "masking": "mask key_digest",
+        # The merge service, its page's signed evidence and the hook other apps register
+        # (cases/tests/test_patient_merges.py; test_new_patient_names_reach_their_documented_
+        # result.py covers the duplicates list).
+        "merging": (
+            "may_merge merge_evidence merge_patients when_patients_merged linked_patient_ids "
+            "_Comparison.moved _Comparison.linked _Comparison.retired _Comparison.moving"
+        ),
         "models": (
             "format_number Patient.address_lines PatientIdentifierQuerySet.bulk_create "
             "PatientIdentifier.masked PatientIdentifier.save PatientCorrection.address_lines"
@@ -134,7 +141,8 @@ def test_new_public_helpers_and_methods_are_classified():
             "patient_view patient_list patient_find patient_detail patient_reveal "
             "identifier_reveal correction_reveal patient_create patient_edit "
             "patient_status identifier_add "
-            "identifier_status identifier_correct"
+            "identifier_status identifier_correct "
+            "patient_duplicates patient_merge patient_merges"
         ),
     }
     consumer_modules = {mod.__name__.split(".")[-1] for mod in SURFACE}
@@ -172,6 +180,31 @@ PATIENT_LOOKUPS = {
     # signout/tests/test_pages.py (worklist and unassigned rows show the number and the
     # demonstration mark; the name only through the per-row reveal).
     "signout/selectors.py": {"patient__number", "patient__is_demonstration"},
+    # In clients/tests/test_portal_patient_interface.py,
+    # test_portal_projects_only_current_patient_name_and_demonstration_mark covers the projection.
+    # test_portal_queues_search_and_sort_only_displayed_patient_names covers the lookups and
+    # their report__case__ equivalents.
+    "clients/portal_cases.py": {
+        "patient__family_name",
+        "patient__given_names",
+        "patient__is_demonstration",
+        "patient__family_name__icontains",
+        "patient__given_names__icontains",
+    },
+    # test_portal_queues_search_and_sort_only_displayed_patient_names exercises the two sort
+    # keys and their report__case__ equivalents, and refuses other patient sorts.
+    "clients/portal_case_views.py": {"patient__family_name", "patient__given_names"},
+    # labels/tests/test_patient_interface.py: test_patient_revision_only_changes_named_issuance
+    # binds a named selection to the patient revision without displaying it, and
+    # test_label_marks_demonstration_case_or_patient uses the demonstration flag only for DEMO.
+    "labels/selectors.py": {"patient__revision", "patient__is_demonstration"},
+    "labels/services.py": {"patient__is_demonstration"},
+    # reports/tests/test_delivery.py::test_patient_correction_invalidates_private_copy_evidence
+    # binds the revision to an opaque token and checks that reviews disclose no patient details.
+    "reports/delivery_selectors.py": {"patient__revision"},
+    # referrals/tests/test_dispatch.py::test_patient_revision_and_move checks that
+    # only an opaque review token uses this revision, and that a later change invalidates it.
+    "referrals/dispatch_selectors.py": {"patient__revision"},
 }
 
 
@@ -203,7 +236,7 @@ def test_new_patient_consumers_and_modules_require_review():
     """Static complement to dynamic response tests. Discover project-side imports and SQL too."""
     root = Path(__file__).resolve().parents[2]
     reviewed = set(
-        "ages apps forms history masking models permissions seed selectors services "
+        "ages apps forms history masking merging models permissions seed selectors services "
         "setup urls views __init__".split()
     )
     additions = {
@@ -212,10 +245,52 @@ def test_new_patient_consumers_and_modules_require_review():
         if not {"tests", "migrations"}.intersection(p.relative_to(root).parts)
     } - reviewed
     assert not additions, f"Classify new production modules: {sorted(additions)}"
-    # Each entry is a binding at one consumer. The receiving-side adapters live in cases/tests.
+    # Each entry is a binding at one consumer, exercised by its receiving app's tests.
     approved = {
+        # access_review/tests/test_patient_consumers.py and test_pages.py
+        # test_grant_is_explicit_and_for_staff_only covers all activity reads.
+        # test_number_lookup_and_filter_select_one_patient checks both the picker and the form.
+        ("access_review/apps.py", "patients.models"): {"Patient"},
+        ("access_review/forms.py", "patients.models"): {"Patient"},
+        # test_report_keeps_legacy_reads_on_the_original_number checks historical keys and
+        # transfer times without reading the identifying details they refer to.
+        ("access_review/activity.py", "patients.models"): {
+            "PatientCorrection",
+            "PatientIdentifier",
+            "PatientMerge",
+        },
+        # Only numbers and demonstration marks, with separate links to related reports.
+        # access_review/tests/test_merges.py
+        # test_specific_patient_reports_link_the_whole_chain_without_combining_histories and
+        # test_a_duplicate_retired_in_place_never_moves_with_the_kept_copy.
+        ("access_review/selectors.py", "patients.models"): {"Patient"},
+        ("access_review/selectors.py", "patients.merging"): {
+            "IDENTIFIER_RETIRED",
+            "linked_patient_ids",
+        },
+        # test_signing_holds_only_the_patients_on_the_transfer: lock the displayed subjects by key.
+        ("access_review/services.py", "patients.models"): {"Patient"},
+        # test_report_keeps_legacy_reads_on_the_original_number checks the report.
+        # test_reveal_reads_only_the_requested_name and
+        # test_name_requires_both_grants_confirmation_and_a_successful_read check the reveal.
+        ("access_review/views.py", "patients.models"): {"Patient"},
+        # test_portal_case_filter_delivers_only_validation_messages in
+        # clients/tests/test_portal_patient_interface.py checks that errors retain their rules and
+        # codes and discard refused values.
+        ("clients/portal_case_views.py", "patients.forms"): {"MessagesOnly"},
+        # test_portal_projects_only_current_patient_name_and_demonstration_mark and
+        # test_portal_queues_search_and_sort_only_displayed_patient_names check that each
+        # delivered name leaves a client-capacity access record targeting the corresponding patient.
+        ("clients/portal_case_views.py", "patients.models"): {"Patient"},
         # test_accession_offers_only_patient_identifier_schemes: reference choices, no patients.
         ("cases/forms.py", "patients.selectors"): {"offered_schemes"},
+        # cases/tests/test_patient_merges.py (test_the_cases_hook_is_registered_once,
+        # test_a_merge_moves_cases_and_identifiers_and_keeps_the_merged_record): `cases`
+        # registers what a merge moves, its cases by id and number, moved under the merge's locks.
+        ("cases/apps.py", "patients.merging"): {"when_patients_merged"},
+        # The case history follows immutable links to the survivor. Both callbacks gate the role.
+        ("cases/selectors.py", "patients.merging"): {"linked_patient_ids"},
+        ("cases/corrections.py", "patients.merging"): {"may_merge"},
         # test_age_precision_by_capability: pure rendering of the authorized collection facts.
         ("cases/selectors.py", "patients.ages"): {"age_range"},
         # test_collection_age_reveal: formatting the confirmed, recorded collection-age reveal.
@@ -229,6 +304,11 @@ def test_new_patient_consumers_and_modules_require_review():
         # (test_first_name_reveal_requires_confirmation_and_records_only_the_answer): the
         # preview's reveal button only for holders of the capability, from the page's reading.
         ("signout/diagnosis_views.py", "patients.permissions"): {"reading_may_see"},
+        # signout/tests/test_previous_cases.py exercises the diagnosis panel, the held
+        # link update, and the response-bound attribution after a patient merge or move.
+        ("signout/previous_cases.py", "patients.merging"): {"linked_patient_ids"},
+        ("signout/case_relations.py", "patients.merging"): {"linked_patient_ids"},
+        ("signout/case_relations.py", "patients.models"): {"Patient"},
         # reports/tests/test_pages.py, test_the_sign_page_shows_the_report_to_sign_and_asks_for_
         # the_password and test_a_holder_reveals_the_name_through_the_existing_reveal: the sign
         # page's Reveal buttons only for holders, from the page's reading; the page itself shows
@@ -238,6 +318,10 @@ def test_new_patient_consumers_and_modules_require_review():
         ("cases/services.py", "patients.ages"): {"age_range"},
         # test_wrong_site_clinician_and_stale_patient: type of the supplied patient id only.
         ("cases/services.py", "patients.models"): {"Patient"},
+        # cytology/tests/test_parts.py: test_part_history_uses_the_recording_key_across_moves
+        # and test_a_waiting_entry_rechecks_the_patient_after_a_move. Hold only the key before
+        # the case lock, then recheck the link without exposing patient details.
+        ("cytology/parts.py", "patients.models"): {"Patient"},
         # test_receipt_rechecks_the_revision_in_patient_facts, and
         # test_requisition_lookup_distinguishes_number_and_number_shaped_identifier:
         # a posted selection's immutable id/revision and current number or identifier match.
@@ -268,6 +352,7 @@ def test_new_patient_consumers_and_modules_require_review():
         # histories by number only (record_case_move: test_a_move_names_the_new_patient_and_
         # records_itself_in_three_histories), all in cases/tests/test_correction_services.py.
         ("cases/corrections.py", "patients.services"): {
+            "MOVE_DEMONSTRATION",
             "hold_case_patient",
             "hold_patients_for_move",
             "record_case_move",
@@ -293,6 +378,18 @@ def test_new_patient_consumers_and_modules_require_review():
         # test_duplicate_patient_confirmation_is_bound_to_the_received_identifier:
         # holder numbers and the confirmation of this exact duplicate.
         ("cases/views.py", "patients.services"): {"DuplicateIdentifier", "read_confirmation"},
+        # reports/tests/test_call_history.py, test_call_holds_only_the_case_patient_key:
+        # before locking the case, the recorder holds its patient by key against moves.
+        ("reports/calls.py", "patients.models"): {"Patient"},
+        # referrals/tests/test_dispatch.py::test_patient_revision_and_move and
+        # test_read_scope_and_roles keep the patient lock limited to the authorized case key.
+        ("referrals/dispatch.py", "patients.models"): {"Patient"},
+        # referrals/tests/test_source_private_inputs.py checks that receipt errors keep
+        # the rule and code without the refused number, both in forms and over HTTP.
+        ("referrals/source_forms.py", "patients.forms"): {"MessagesOnly"},
+        # referrals/tests/test_sources.py::test_patient_revision_and_move and
+        # test_upload_authority hold only the authorized case patient key.
+        ("referrals/sources.py", "patients.models"): {"Patient"},
         # A signed report version freezes the patient's names and first active identifier, read
         # under the sign-out's locks (reports.content.build, hold_sources). They leave the
         # reports app only to staff with a role who hold the capability, and never in a payload:
@@ -311,6 +408,15 @@ def test_new_patient_consumers_and_modules_require_review():
         # reports/tests/test_render.py, test_the_report_names_what_the_content_holds: the
         # clinical age the case copied, formatted into the PDF that only those staff download.
         ("reports/render.py", "patients.ages"): {"Age"},
+        # labels/tests/test_services.py: test_either_bench_prints_without_a_patient_read,
+        # test_patient_move_or_name_change_refuses_old_selection and
+        # test_authority_checked_on_the_held_account cover implicit disclosure, stale choices
+        # and current capability. labels/tests/test_pages.py:
+        # test_named_pdf_checks_the_capability_then_confirms_then_records_the_read covers
+        # confirmation and the target-specific access record. The PDF holds only the names
+        # the layout permits (test_patient_revision_only_changes_named_issuance).
+        ("labels/services.py", "patients.models"): {"Patient"},
+        ("labels/services.py", "patients.permissions"): {"require_viewer"},
     }
     # The inventory also flags literal references to patient SQL or Python modules.
     # These references name a contract in a docstring; executable strings have no exception.

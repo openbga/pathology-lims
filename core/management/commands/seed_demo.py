@@ -20,6 +20,7 @@ from accounts.passwords import (
 from accounts.roles import (
     EMERGENCY_CAPABILITY,
     PATIENT_CAPABILITY,
+    REVIEW_ACCESS_CAPABILITY,
     ROLE_LABELS,
     ROLES,
     SIGN_OUT_CAPABILITY,
@@ -74,6 +75,8 @@ DEMO_LAB_CERTIFICATES = (
 # Longest time in fixative before grossing, in hours: a demonstration value, so the grossing
 # dashboards show Specimens in fixative too long. The software ships no default for it.
 DEMO_FIXATIVE_LIMIT_HOURS = 24
+DEMO_ORAL_LIMIT_DAYS = 1  # Short enough to flag an older demonstration receipt.
+DEMO_CASE_DELAY_DAYS = 20
 ACCOUNTS_ANNOUNCEMENT = "Demo accounts"
 # Listed on the sign-in page by --announce-accounts. demo_admin manages announcements and
 # accounts, so it is never listed and must not share the published password.
@@ -81,7 +84,7 @@ ANNOUNCED_ACCOUNTS = (
     (
         "demo_supervisor",
         "laboratory supervisor: client organizations, portal access, reference data, "
-        "clinicians, identifier schemes, patients, sees patient information",
+        "clinicians, identifier schemes, patients, sees patient information, reviews access",
     ),
     (
         "demo_client_services",
@@ -105,8 +108,8 @@ ANNOUNCED_ACCOUNTS = (
     ),
     (
         "demo_cytotechnologist",
-        "cytotechnologist: reads client organizations, clinicians and patients, sees patient "
-        "information",
+        "cytotechnologist: records non-gynecologic cytology screening, reads client "
+        "organizations, clinicians and patients, sees patient information",
     ),
     (
         "demo_billing",
@@ -127,6 +130,8 @@ EMERGENCY_ROLES = ("billing",)
 # ... and "Can sign out cases" to the pathologist's account, so a visitor can sign out a case. The
 # seed signs nothing: a signature needs the signer's password at a request.
 SIGN_OUT_ROLES = ("pathologist",)
+# Only the demonstration supervisor reviews access. The seed signs no findings.
+REVIEW_ACCESS_ROLES = ("supervisor",)
 
 # Every account the seed's steps act as (see each app's seed).
 SEED_ACTORS = ("demo_admin", *(username for username, _summary in ANNOUNCED_ACCOUNTS))
@@ -300,6 +305,8 @@ class Command(BaseCommand):
                     user.user_permissions.add(patient_capability(EMERGENCY_CAPABILITY))
                 if role in SIGN_OUT_ROLES:
                     user.user_permissions.add(sign_out_capability())
+                if role in REVIEW_ACCESS_ROLES:
+                    user.user_permissions.add(patient_capability(REVIEW_ACCESS_CAPABILITY))
                 # Recorded as the account administration records a new account, less its email
                 # address (seed_snapshot), so the history says who gave the role and when: the
                 # demonstration's administrator, created first.
@@ -387,6 +394,19 @@ class Command(BaseCommand):
             hours=DEMO_FIXATIVE_LIMIT_HOURS,
             reason="Demonstration value, invented for the synthetic laboratory.",
         )
+
+        if demo.is_sealed(lab):
+            lab_profile.save_oral_authorization_limit(
+                actor=admin,
+                days=DEMO_ORAL_LIMIT_DAYS,
+                reason="Demonstration value, invented for the synthetic laboratory.",
+            )
+
+            lab_profile.save_case_delay(
+                actor=admin,
+                days=DEMO_CASE_DELAY_DAYS,
+                reason="Demonstration value, invented for the synthetic laboratory.",
+            )
 
     def _announce_accounts(self, password):
         """Lock the accounts DEMO_PASSWORD opens and post them on the sign-in page, once.
@@ -499,6 +519,8 @@ def seeded_authority(username):
         capabilities.add(EMERGENCY_CAPABILITY)
     if roles & set(SIGN_OUT_ROLES):
         capabilities.add(SIGN_OUT_CAPABILITY)
+    if roles & set(REVIEW_ACCESS_ROLES):
+        capabilities.add(REVIEW_ACCESS_CAPABILITY)
     return {
         "roles": roles,
         "capabilities": capabilities,

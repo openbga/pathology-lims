@@ -1,0 +1,89 @@
+{
+  "id": "cytology-case",
+  "routes": [
+    "cytology:case"
+  ],
+  "title": "Cytology",
+  "purpose": "Read non-gynecologic cytology part details, preparations and screening on a case.",
+  "summary": "Find the parts and preparations of a non-gynecologic cytology case. Check what has current screening and what still needs an entry.",
+  "tasks": [
+    {
+      "title": "Review a part",
+      "steps": [
+        "Under [[Parts]], select the part letter to see its source, history and available actions."
+      ]
+    },
+    {
+      "title": "Review a preparation",
+      "steps": [
+        "Under [[Preparations]], select the direct slide or cell block code.",
+        "Check the current roster, blockers and earlier screenings on that preparation."
+      ]
+    },
+    {
+      "title": "Find bench work",
+      "steps": [
+        "Select [[Slides]] to see material and replacements or [[Staining and checking]] to see outstanding slide work."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A direct slide such as A-1 and a cell block such as A1 are separate preparations. A1-1 is a slide from block A1.",
+    "Only cases accessioned on the Cytology workflow open this page. Older non-gynecologic cases follow their original workflow.",
+    "A closed case keeps its recorded entries and history. It takes no new cytology work.",
+    "Requisition holds prevent adding cell blocks and signing out. They do not by themselves block screening."
+  ],
+  "sections": [
+    {
+      "title": "Case and access",
+      "items": [
+        {
+          "label": "Case number, status and demonstration record",
+          "description": "The case number matches Cases. The status reports the stage of the case. The demonstration mark identifies synthetic records."
+        },
+        {
+          "label": "Cytology",
+          "description": "Cytotechnologists and Administrators record cytology work. Pathologists, Pathologists’ assistants and Laboratory supervisors can read it. Each read of the case is recorded."
+        },
+        {
+          "label": "Slides and Staining and checking",
+          "description": "These bench pages appear after material is recorded while the case still has bench pages. The same bench roles and rules apply."
+        },
+        {
+          "label": "On requisition hold",
+          "description": "A hold blocks adding cell blocks and signing out. Follow Requisition deficiencies for the case's issues."
+        }
+      ]
+    },
+    {
+      "title": "Parts and preparations",
+      "items": [
+        {
+          "label": "Parts",
+          "description": "One row per lettered specimen part. The Source comes from accession and its corrections. Volume (mL) and Adequacy are from the latest entry when recorded. The Part details column identifies that entry and flags a held or rejected part. Open a letter for actions and history."
+        },
+        {
+          "label": "Preparations",
+          "description": "One row for each direct slide or cell block, including rejected and withdrawn material. Type names the recorded kind. Checked slides counts the current contributors. Open the code for the roster or history."
+        },
+        {
+          "label": "Screening",
+          "description": "A screened row names the current recorder. Pending, Out of date and Voided entries may need work. Rejected or withdrawn preparations stay visible and are excluded from screening. Reasons explain why an action is unavailable."
+        },
+        {
+          "label": "Pages and empty panels",
+          "description": "Each table has its own pager when it exceeds 12 rows. An empty preparations panel means no direct slide or cell block has been recorded."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "cytology/urls.py",
+    "cytology/views.py",
+    "cytology/apps.py",
+    "cytology/templates/cytology/case.html",
+    "cytology/parts.py",
+    "cytology/screening.py",
+    "cytology/permissions.py"
+  ]
+}

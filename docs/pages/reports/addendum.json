@@ -1,0 +1,164 @@
+{
+  "id": "reports-addendum",
+  "routes": ["reports:add_addendum"],
+  "title": "Add addendum",
+  "purpose": "Sign additional information as a new version of a signed report.",
+  "summary": "Add information to a signed version. Check the source of the shared findings, review the wording and copy recipients, then sign to issue the next report version.",
+  "tasks": [
+    {
+      "title": "Review an addendum",
+      "steps": [
+        "Check [[Supplements]] for the exact version and [[Source report]] for the shared findings. Choose [[Cancel]] to select a different version.",
+        "Enter [[Addendum text]] and any [[Further-work results]]. Leave out patient names and identifiers.",
+        "Select [[Review addendum]]. Check the new number, signer, wording, [[Call log]] when shown and copy recipients."
+      ]
+    },
+    {
+      "title": "Report one completed order",
+      "steps": [
+        "Open [[Add addendum]] from the completed order. If the version was replaced, follow the link to review the addendum for the replacement.",
+        "Check [[Further-work order]], [[Output]] and [[Supplements]].",
+        "Enter [[Addendum text]] and [[Further-work results]]. The order and output identifiers appear automatically.",
+        "Select [[Review addendum]] and check the identifiers and results before signing."
+      ]
+    },
+    {
+      "title": "Check a marker result for the order",
+      "steps": [
+        "Under [[Addendum marker results]], check the part, marker and output.",
+        "Select [[Record marker result]] or [[Correct marker result]] to open the editor in a new tab. Check [[Marker history]] there if shown.",
+        "Return to your original tab and select [[Review addendum]] to check the latest saved result with your entries."
+      ]
+    },
+    {
+      "title": "Sign the reviewed addendum",
+      "steps": [
+        "Enter [[Your password]] and, if asked, an [[Authenticator or recovery code]].",
+        "Select [[Sign addendum]] to issue and open the new version."
+      ]
+    },
+    {
+      "title": "Summarize a send-out",
+      "steps": [
+        "Start [[Add addendum]] from the send-out's [[Original reports]] page.",
+        "Check the exact original and [[Performing locations]]. Use [[Download original PDF]] to read the original in another tab.",
+        "Enter your [[Send-out summary]]. Select [[Review addendum]] to check the test, names, addresses and wording together.",
+        "If the original is unavailable, return to [[Original reports]] for the latest status. If the summary was already issued, correct its current report version."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A pathologist with Can sign out cases can add to a case signed by a colleague.",
+    "Even after a patient merge, the addendum uses the details signed with the original report or its latest amendment. The case stays signed out.",
+    "Any unreplaced version can be supplemented more than once. For a correction, use [[Amend report]] on the version page.",
+    "An order can be reported once. An addendum started without a linked order leaves all orders awaiting their own addenda.",
+    "The addendum uses the original copy recipients except those withdrawn before signing. On a phone, Review addendum and Sign addendum sit in the bottom bar."
+  ],
+  "sections": [
+    {
+      "title": "Report being supplemented",
+      "items": [
+        {"label": "Supplements", "description": "The signed version you opened Add addendum from. The link opens that exact version. The target stays the same if someone else issues a version while you work."},
+        {"label": "Kind", "description": "Original, Addendum or Amended report, for the version being supplemented."},
+        {"label": "Further-work order and Output", "description": "When you start from a completed order, the order number opens its history. Output identifies the work you are reporting. Opening a linked addendum records a read of the case history. Your entries clear when you leave the page."},
+        {"label": "Version on the order", "description": "If the version on the order was replaced, this link opens that earlier version. Supplements identifies its current replacement. Check both before reviewing the wording."},
+        {"label": "Target signed by and Target signed", "description": "The signer and recorded signing time of the version you chose, shown when it differs from the source."},
+        {"label": "Source report", "description": "The original report until the first amendment, then the most recent amended report. The addendum copies its shared findings even if you supplement an earlier addendum. A separate link appears when the two differ. Reading signed content or a PDF requires Can view patient information and any required confirmation."},
+        {"label": "Cytology preparations", "description": "When present in the Source report, the new issue retains the listed preparations, original review and each part's signed adequacy, including any corrections and who signed them. Screening notes stay with staff. Use Amend report to correct an assessment."},
+        {"label": "Source signed by and Source signed", "description": "The signer and recorded signing time of the report that supplies the shared findings."},
+        {"label": "Replaced", "description": "The selected report has a replacement. You cannot add an addendum here. For a linked order, follow the link under Further work to prepare the addendum for the current replacement. A new review is required."},
+        {"label": "Completion unavailable", "description": "The completion was withdrawn or reported before you signed. Nothing more can be issued for that completion. Follow the case link to check the order history and any new output."}
+      ]
+    },
+    {
+      "title": "Addendum text and review",
+      "items": [
+        {"label": "Addendum text", "description": "What you are adding. Required, up to 10,000 characters. Leave out patient names, identifiers and other identifying details."},
+        {"label": "Further-work results", "description": "Required for a linked order and optional otherwise. Enter only your results. For a linked order the system puts the order and output identifiers on the first line of the signed results. The field shows how much of the 10,000-character limit remains for your text. Leave out patient names and identifiers."},
+        {"label": "Review addendum", "description": "Shows the exact text, further-work results, new number, signer and recipients before signing. A blank optional field reads None entered."},
+        {"label": "Call log on this addendum", "description": "Shows the current print placement, After diagnoses or Before signature. The addendum uses the laboratory's current setting and eligible case conversations. If printing is off or there are no eligible conversations, the addendum has no Call log section."},
+        {"label": "Call log", "description": "Shows the conversations that will print in this addendum, in order of occurrence. Authorized report recipients see the actual communication time and offset, method, professional names, what was communicated and whether it was read back. The Call log button opens the case's communication history. Return to Add addendum and review again after a change."},
+        {"label": "New report version", "description": "The next version number when you review, such as S26-000123-R2. A change before signing that affects the number, content or recipients requires another review."},
+        {"label": "Meaning", "description": "Addendum signed, the meaning of the new signature."},
+        {"label": "Signer", "description": "You, as your name will appear on the addendum."},
+        {"label": "Ordering organization and Ordering site", "description": "The ordering destination as recorded on the signed report. The site is shown when recorded. A later directory change does not change those names in the report."},
+        {"label": "Edit text", "description": "Returns to the form with your entries. Review again before signing."},
+        {"label": "Cancel", "description": "Returns to the version you selected and discards your entries."}
+      ]
+    },
+    {
+      "title": "Send-out summary",
+      "items": [
+        {"label": "Send-out and Original report", "description": "The send-out number and exact numbered original selected for this review. The original link opens its receipt in Original reports. The send-out details are shown only when you hold Can view patient information in addition to the signing permissions."},
+        {"label": "Test as written and Performing locations", "description": "Check the currently recorded test wording and the performing laboratory names and full addresses in the order recorded with this original. They appear on the signed version with your local summary."},
+        {"label": "Download original PDF", "description": "Opens the protected download in another tab. Any required confirmation and the access record apply to that download."},
+        {"label": "Send-out summary", "description": "Required in a send-out addendum, up to 10,000 characters. Enter local wording and preserve the performing laboratory's results and interpretation as issued. Leave out names and identifiers, including the original report number. This addendum has no Further-work results field."},
+        {"label": "Original unavailable for this addendum", "description": "An original must be current, verified, available for the current patient and linked to the exact unreplaced report. It must be awaiting its first signed summary. Nothing is signed if the original or target becomes unavailable. Return to Original reports for the current action."},
+        {"label": "Communication to the orderer", "description": "Follow your laboratory's process for telling the authorized orderer each performing location's name and address. Signing, delivery and a report-ready notice do not record that communication."},
+        {"label": "Changes during review", "description": "The signature covers the exact original, test, locations, target, shared findings and wording reviewed. A change requires a new review. Refused factors keep the same review only while those details and destinations still agree. Enter both factors again when asked."}
+      ]
+    },
+    {
+      "title": "Addendum marker results",
+      "items": [
+        {"label": "Part, Output, Marker and Kind", "description": "For a completed IHC or ISH order awaiting this addendum, check the part and output against the order. The marker shows the name, code and revision used for this output. Clone, supplier and protocol notes do not print."},
+        {"label": "Record marker result", "description": "Available on the entry form when the order has no current result. No result recorded means there is no entry yet. Result withdrawn means the earlier result stays in Marker history. A marker result is optional. Further-work results are still required."},
+        {"label": "Correct marker result", "description": "Opens the current result for a reasoned change or withdrawal. The editor opens in another tab so your addendum text stays here. You can also read previous entries in Marker history there. After saving, return here and select Review addendum."},
+        {"label": "Result from list and Result text", "description": "Review shows only this output's current marker result, including any selected name, code and revision and the pathologist's wording. No section prints for an absent or withdrawn result. The shared signed findings and other orders' results are outside this review."},
+        {"label": "Intensity and Proportion", "description": "Each optional value shows the entered sign, decimal places and any unit. Check these values on review before signing."},
+        {"label": "Recorded by and Recorded at", "description": "The person who recorded the result and when. The entry form uses laboratory time. The review and signed report show the exact time in UTC. The addendum has its own signature."}
+      ]
+    },
+    {
+      "title": "Copy recipients",
+      "items": [
+        {"label": "Clinician, Organization, Site and Method", "description": "The original version's recipients and delivery methods, except copies withdrawn before signing. A patient merge leaves those destinations in place. The ordering organization also receives the report. Staff must deliver and record each Print or Fax copy of this addendum separately."},
+        {"label": "Status", "description": "Selected, or Directory changed if an original recipient's directory record is no longer current. The addendum keeps the recorded destination while the selection is in effect."},
+        {"label": "No additional recipients", "description": "Only the ordering organization is designated."}
+      ]
+    },
+    {
+      "title": "Sign addendum",
+      "items": [
+        {"label": "Your password", "description": "Your account password. Signing requires it again. The form clears it when you retry."},
+        {"label": "Authenticator or recovery code", "description": "Shown when your account has an authenticator app. Enter a code from the app or a recovery code."},
+        {"label": "Sign addendum", "description": "Issues the reviewed version under your name immediately. It stays with the report versions for the closed case. A linked order becomes Reported. That completion can no longer be withdrawn or reported again. The results and signature stay with the addendum through later amendments."},
+        {"label": "Refused signature", "description": "Follow the error on the page. If the report, text, marker result, signer, recipients, call log or print placement changed, review the addendum again. A result recorded and then withdrawn or a log or placement change later undone still counts. If a character cannot print, the error names the field. If the selected report cannot be verified, tell your administrator."},
+        {"label": "Who can sign", "description": "An active account with the Pathologist role and Can sign out cases. You sign as yourself, including when the case was signed out by a colleague."}
+      ]
+    }
+  ],
+  "sources": [
+    "reports/urls.py",
+    "reports/addendum_views.py",
+    "reports/selectors.py",
+    "reports/tests/test_amendment_staff.py",
+    "reports/templates/reports/_replaced.html",
+    "reports/forms.py",
+    "reports/services.py",
+    "further_work/links.py",
+    "further_work/selectors.py",
+    "reports/tests/test_further_addendum.py",
+    "reports/tests/test_further_addendum_staff.py",
+    "reports/copies.py",
+    "reports/content.py",
+    "reports/cytology.py",
+    "reports/tests/test_cytology_amend_pages.py",
+    "reports/tests/test_delivery_merges.py",
+    "reports/templates/reports/addendum.html",
+    "reports/templates/reports/_marker_results.html",
+    "reports/render.py",
+    "signout/marker_selectors.py",
+    "signout/marker_views.py",
+    "signout/templates/signout/_marker_output.html",
+    "signout/templates/signout/_marker_values.html",
+    "signout/templates/signout/marker_editor.html",
+    "reports/tests/test_marker_issuance.py",
+    "reports/templates/reports/_call_log.html",
+    "reports/tests/test_staff_signing_call_log.py",
+    "reports/templates/reports/_sign_copies.html",
+    "reports/templates/reports/_referral_review.html",
+    "reports/referrals.py",
+    "referrals/source_selectors.py"
+  ]
+}

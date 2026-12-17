@@ -1,0 +1,52 @@
+{
+  "id": "further-work-order-panel",
+  "routes": ["further_work:order-panel"],
+  "title": "Order marker panel",
+  "purpose": "Review a laboratory marker panel and place all its member orders from the same block or slide on a surgical case.",
+  "summary": "Review a marker panel and order its listed markers from one block or slide. Each marker gets its own order.",
+  "tasks": [
+    {"title": "Request the panel", "steps": [
+      "Review [[Markers in order]] for the panel name, revision and every stain.",
+      "Choose the [[Source]] and check its part and procedure.",
+      "On a signed case, choose the [[Report version]].",
+      "Enter the [[Reason]] and select [[Order marker panel]]."
+    ]},
+    {"title": "Review after a change", "steps": [
+      "When offered, select [[Reload panel form]] and review the current choices.",
+      "If the panel is unavailable, select [[Order further work]] and choose an available request."
+    ]}
+  ],
+  "good_to_know": [
+    "Before sign-out, only the case's assigned pathologist can order the panel. After sign-out, a pathologist needs Can sign out cases.",
+    "The request saves every listed marker together. It opens the first member's order, where you can open the other orders.",
+    "Complete or cancel each member order separately. Use an individual request to replace a cancelled order.",
+    "A case or catalog change can require a fresh review. Entries from the earlier review are cleared."
+  ],
+  "sections": [
+    {
+      "title": "Send-out availability",
+      "items": [
+        {
+          "label": "Out on a send-out",
+          "description": "Source choices leave out blocks and slides that are themselves out on a send-out. Record the return before ordering from that source."
+        }
+      ]
+    },
+    {"title": "Review and fields", "items": [
+      {"label": "Markers in order", "description": "The panel name, code and revision appear above its full roster. The numbers give the order in which requests will be recorded. Each marker shows the stain name, code, kind and revision. These stain revisions stay with the orders."},
+      {"label": "Source", "description": "Required. Select an active block or slide on this case, including a direct slide. The choice shows the full identifier, part and revision, and the part's current procedure name, code and revision. The original source, part and procedure stay with the panel order."},
+      {"label": "Report version", "description": "Required after sign-out. Choose one unreplaced version. The same target is recorded for every member order. A qualified pathologist can report a completed member in its own addendum."},
+      {"label": "Reason", "description": "Required, up to 1000 characters. The same reason stays with every order and its audit history. Leave out patient names, identifiers and clinical details."}
+    ]},
+    {"title": "Actions and availability", "items": [
+      {"label": "Order marker panel", "description": "Records all the orders together and opens the first order. Before sign-out the case must be at Ready for review or Further work, and every open member blocks the original sign-out. After sign-out the work leaves the original casework and issued reports as recorded."},
+      {"label": "Cancel", "description": "Closes the dialog or returns to Order further work on the page. It places no orders."},
+      {"label": "Reload panel form", "description": "Review the case, material and roster again when the choices or work have changed. An invalid entry stays on the form if the review is still current."},
+      {"label": "Order further work", "description": "Returns to the available panels and individual requests when fresh review is required or the panel, source or report version is unavailable."},
+      {"label": "Panel unavailable", "description": "The requested panel revision is unavailable. A lab supervisor may need to review the panel when a member stain changes or is retired."},
+      {"label": "No available source", "description": "The case has no available block or slide to choose."},
+      {"label": "No available report version", "description": "Ordering after sign-out requires an unreplaced report version."}
+    ]}
+  ],
+  "sources": ["further_work/urls.py", "further_work/views.py", "further_work/forms.py", "further_work/permissions.py", "further_work/selectors.py", "further_work/services.py", "further_work/templates/further_work/order.html", "further_work/templates/further_work/order_panel.html", "further_work/tests/test_panel_pages.py"]
+}

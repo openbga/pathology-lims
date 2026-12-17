@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs section="Original reports" section_url=back current=page_title %}{% endblock %}
+{% block content %}
+  {% panel title="Report number as received" %}
+    <p data-vr-forget-cell data-vr-forget-text="Return to Original reports to reveal the number again."><bdi class="vr-verbatim vr-break-anywhere" data-vr-forget>{{ value }}</bdi></p>
+    <div><a class="btn btn-outline-secondary" href="{{ back }}">Back to Original reports</a></div>
+  {% endpanel %}
+{% endblock %}

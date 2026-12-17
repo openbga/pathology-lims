@@ -2,18 +2,19 @@
 changes them.
 
 A host feature stores the files of a change with `attach`, inside the transaction that saves the
-change, so the change and its files commit together or not at all. The audit payload of an
-attachment holds its id, owner, size, type and checksum: never its name or content.
+change, so the change and its files commit together or not at all. An attachment audit
+names the owner. Outside reports omit file details that could identify a patient.
 
 Who may read a file is decided here once (`readable_attachment`, from the owner's registered
 selector, attachments.owners) and used by the download view.
 """
 
 from django.core.exceptions import ObjectDoesNotExist, PermissionDenied, ValidationError
-from django.db import connection
+from django.db import connection, transaction
+from django.db.models import BigIntegerField, Subquery, Value
 from django.utils import timezone
 
-from accounts.acting import acting_change
+from accounts.acting import hold_actor
 from accounts.roles import has_role, require_staff
 from core.audit import record_event
 from core.patient_information import may_view
@@ -58,9 +59,11 @@ def check_batch(files):
 
 
 def _audit_payload(attachment):
+    owner = {"owner_type": attachment.owner_type, "owner_id": attachment.owner_id}
+    if kind_of(attachment.owner_type).private_read is not None:
+        return owner
     return {
-        "owner_type": attachment.owner_type,
-        "owner_id": attachment.owner_id,
+        **owner,
         "size": attachment.size,
         "content_type": attachment.content_type,
         "sha256": attachment.sha256,
@@ -132,11 +135,15 @@ def _owner_readable(user, attachment, *, download=False, locked=False):
     return grant if kind.readable(user).filter(pk=attachment.owner_id).exists() else None
 
 
-@acting_change
-def withdraw_attachment(*, actor, attachment_id, reason):
+@transaction.atomic
+def withdraw_attachment(*, actor, attachment_id, reason, shown=None):
     """A supervisor withdraws a file with a reason. Clients no longer reach it; staff see it
     labelled; only supervisors can still download it. A record whose files no longer change (its
     kind's `changeable`: a closed case) refuses it with a ValidationError."""
+    # A caller may still have the instance it read before an account change.
+    actor = hold_actor(actor)
+    if actor is None:
+        raise PermissionDenied("Only a supervisor can withdraw a file.")
     require_staff(actor)
     if not may_withdraw(actor):
         raise PermissionDenied("Only a supervisor can withdraw a file.")
@@ -149,16 +156,22 @@ def withdraw_attachment(*, actor, attachment_id, reason):
     if owned is None:
         raise Attachment.DoesNotExist
     try:
-        changeable = kind_of(owned["owner_type"]).changeable
+        kind = kind_of(owned["owner_type"])
     except LookupError as error:
         raise Attachment.DoesNotExist from error
-    if changeable is not None:
-        changeable(owned["owner_id"])
+    if kind.private_read is not None and not may_view(actor):
+        raise Attachment.DoesNotExist
+    if kind.changeable is not None:
+        kind.changeable(owned["owner_id"])
     attachment = Attachment.objects.select_for_update().get(pk=attachment_id)
     if not _owner_readable(actor, attachment):
         raise Attachment.DoesNotExist
     if attachment.withdrawn_at is not None:
         raise ValidationError("This file was already withdrawn.")
+    if kind.check_withdrawal is not None:
+        kind.check_withdrawal(actor, attachment, shown)
+    elif shown is not None:
+        raise ValidationError("This confirmation belongs to another kind of record.")
     attachment.withdrawn_at = timezone.now()
     attachment.withdrawn_by = actor
     attachment.withdrawal_reason = reason
@@ -169,7 +182,7 @@ def withdraw_attachment(*, actor, attachment_id, reason):
         obj=attachment,
         before={"withdrawn": False},
         after={"withdrawn": True, **_audit_payload(attachment)},
-        reason=reason,
+        reason="" if kind.private_read is not None else reason,
     )
     return attachment
 
@@ -201,6 +214,8 @@ def _readable(user, attachment_id, *, download, locked):
         require_staff(user)
     attachment = Attachment.objects.get(pk=attachment_id)
     try:
+        if not download and kind_of(attachment.owner_type).private_read is not None:
+            raise Attachment.DoesNotExist
         grant = _owner_readable(user, attachment, download=download, locked=locked)
     except LookupError as error:  # its kind is no longer registered
         raise Attachment.DoesNotExist from error
@@ -216,7 +231,37 @@ def _readable(user, attachment_id, *, download, locked):
 
 def file_bytes(attachment):
     """The bytes of one attachment the caller has already authorized."""
+    return file_read(attachment)[0]
+
+
+def file_read(attachment):
+    """Authorized bytes and, for a case file, the patient key in that same statement. A move
+    may commit between statements even in the transaction deciding a protected download."""
+    from django.apps import apps
+
     try:
-        return AttachmentBlob.objects.values_list("data", flat=True).get(attachment=attachment)
+        kind = kind_of(attachment.owner_type)
+    except LookupError:
+        raise Attachment.DoesNotExist from None
+    if kind.private_read is not None:
+        raise Attachment.DoesNotExist
+    path = {
+        "cases.case": "patient_id",
+        "histology.grossing": "part__case__patient_id",
+        "requisitions.oralrequest": "case__patient_id",
+    }.get(attachment.owner_type)
+    patient = Value(None, output_field=BigIntegerField())
+    if path:
+        owner = apps.get_model(attachment.owner_type)
+        patient = Subquery(owner.objects.filter(pk=attachment.owner_id).values(path))
+    try:
+        # Bind the owner to the stored row, even for a caller holding a stale instance.
+        return (
+            AttachmentBlob.objects.filter(
+                attachment__owner_type=kind.label, attachment__owner_id=attachment.owner_id
+            )
+            .values_list("data", patient)
+            .get(attachment=attachment)
+        )
     except ObjectDoesNotExist as error:
         raise Attachment.DoesNotExist from error

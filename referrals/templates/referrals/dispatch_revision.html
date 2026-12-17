@@ -1,0 +1,5 @@
+<div>Recorded by {{ revision.actor }}</div>
+<div>Test <span class="vr-verbatim">{{ revision.test }}</span></div>
+<div>Date sent <time datetime="{{ revision.sent_on|date:'Y-m-d' }}">{{ revision.sent_on|date:"Y-m-d" }}</time></div>
+<div>Carrier <span class="vr-verbatim">{{ revision.carrier }}</span></div>
+<div>Tracking number <span class="vr-verbatim">{{ revision.tracking_number }}</span></div>

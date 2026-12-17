@@ -3,20 +3,23 @@
   "routes": ["signout:diagnosis-new", "signout:diagnosis-edit"],
   "title": "Diagnosis draft",
   "purpose": "Draft or change the diagnosis for one or several parts of a case you are the pathologist of.",
-  "summary": "Write the diagnosis, microscopic description and comment for the parts you choose, beside each part's gross description, blocks and slides. Only the case's pathologist drafts; each save is kept as a revision.",
+  "summary": "Draft one diagnosis for one or more parts, with an optional microscopic description and comment. Review each part’s source, preparations and any screening beside the form.",
   "tasks": [
     {
       "title": "Draft a diagnosis",
       "steps": [
-        "Under [[Parts]], tick the parts this diagnosis covers. Each shows its letter, site and side.",
+        "If you see [[Cytology screening]], review each preparation and check for missing or changed screening.",
+        "Under [[Parts]], tick every part this diagnosis covers. Each shows its letter, site and side.",
         "Write the [[Diagnosis]]. Add a [[Microscopic description]] or [[Comment]] if you need them.",
         "Select [[Save the diagnosis]]."
       ]
     },
     {
-      "title": "Cover several parts with one diagnosis",
+      "title": "Insert a text snippet",
       "steps": [
-        "Tick every part the diagnosis covers under [[Parts]], then write and save it once."
+        "Type a slash and the short code in the [[Diagnosis]], [[Microscopic description]] or [[Comment]]. Put your cursor in or just after it, or select the whole code.",
+        "Press Alt+Enter or select [[Insert snippet]]. Review or edit the wording and use the page's normal Save action.",
+        "If scripting is unavailable, open [[Available snippets]] and copy the wording into the field."
       ]
     },
     {
@@ -34,24 +37,27 @@
       ]
     },
     {
-      "title": "Draft for a colleague who signs",
+      "title": "Review an earlier case",
       "steps": [
-        "Make sure the case is assigned to you, write the drafts, then have the case reassigned to the pathologist who signs."
+        "Find the case under [[Previous cases]]. The newest earlier receipt appears first.",
+        "Read [[Signed diagnosis]], [[Supplemental findings]] or [[Local send-out summary]]. If asked, choose [[Confirm to read signed diagnoses]].",
+        "Select the case number to open the case while keeping your diagnosis draft open.",
+        "Select [[Link previous case]] or [[Review or withdraw link]] to manage the association."
       ]
     }
   ],
   "good_to_know": [
-    "Only the case's pathologist drafts. If the case is assigned to someone else or to nobody, you are sent back to the case page with a note.",
+    "Only the case's assigned pathologist drafts. On the non-gynecologic cytology workflow you also need Can sign out cases, even when drafting before the case is ready.",
     "A part is covered by one diagnosis at a time. A part another draft covers is not offered until that draft is changed or removed.",
     "Each save adds a revision to Draft history on the case page, with all three texts. A removed draft stays in the history.",
-    "A refused save keeps what you typed, whatever changed meanwhile. Nothing is saved until you save again.",
+    "When another save changes your draft, the editor keeps your text. If a move or merge changes the patient context, review the case again and reenter the diagnosis.",
     "Do not repeat the patient's name or identifiers in the diagnosis, microscopic description or comment. They are kept as written."
   ],
   "sections": [
     {
       "title": "Fields",
       "items": [
-        {"label": "Parts", "description": "Required. At least one part, each named once, shown as its letter, site and side (where the requisition gives one). Parts covered by another diagnosis of the case are not offered. When every part is covered, the page says so and has no Save button; change a draft to free a part."},
+        {"label": "Parts", "description": "Required. At least one remaining part, named once, with its letter, site and side. Rejected parts and parts covered by another diagnosis are unavailable. If every remaining part is covered, change a draft to free a part."},
         {"label": "Diagnosis", "description": "Required, up to 4000 characters, in the laboratory's own wording. A line break counts as one character."},
         {"label": "Microscopic description", "description": "Optional, up to 10000 characters. A line break counts as one character."},
         {"label": "Comment", "description": "Optional, up to 4000 characters. A line break counts as one character."},
@@ -61,32 +67,104 @@
     {
       "title": "Beside the form",
       "items": [
+        {"label": "Further work", "description": "An eligible assigned pathologist can open Order further work beside the specimen parts. Order further work and each order number open in a new tab so you can return to your diagnosis and keep editing."},
+        {"label": "Kind of work", "description": "For an order from a marker panel, the Further work table shows the panel name, code and revision below the kind of work. It also gives the order’s position in the panel and the first order number as the batch reference. Each order number opens its own record."},
+        {"label": "Requisition hold", "description": "Drafting can continue on the remaining parts. Sign-out waits until all holds are resolved."},
         {"label": "Clinical information", "description": "The case's clinical history and clinical diagnosis, as recorded at accessioning."},
-        {"label": "Specimen parts", "description": "For each part, as on the case's review page: its label, Site, Laterality and Procedure, its Gross description (or Not grossed yet) and how it was submitted, its Blocks with their contents (withdrawn ones marked) and its Slides with their stain or kind and their step."},
+        {"label": "Cytology screening", "description": "Each remaining part shows its Source and Adequacy. Check the preparation code, type and screening status. A cell block lists its checked slides with revisions. You can draft before screening is complete. Signing waits for every remaining part to have prepared material and every active preparation to have current screening."},
+        {"label": "Screened", "description": "Recorded by, Recorded at and Screening notes describe the current screening. These staff notes stay separate from the draft and report. Reopen the editor to read them after leaving the page."},
+        {"label": "Screening pending, Screening voided and Screening out of date", "description": "The panel counts preparations that still need screening and lists any missing work beside each one. A void or a change to the reviewed material or part details can leave a preparation without current screening. Earlier notes are hidden."},
+        {"label": "Excluded preparations", "description": "Rejected material and withdrawn blocks stay separate from current screening. A replacement has its own code. A send-back also keeps the case from reaching Ready for review until histology marks it ready again."},
+        {"label": "Specimen parts", "description": "Each remaining part shows its label, site, laterality, procedure, blocks, slides and any gross description and submission. Grossing is optional on the non-gynecologic cytology workflow. Rejected parts are named separately and link to the case's requisition deficiencies."},
+        {"label": "Checking blocked", "description": "An open run or a missing or unacceptable required control prevents checking a slide. The slide shows the latest run that counted it and was not abandoned. No recorded control result means the slide needs a control and has no such run."},
+        {"label": "Other runs", "description": "Expand this to see earlier runs and reasons for abandonment. Each entry shows the run number, stainer, who started or ended it and when, the control status and any control slide reference and reaction results. These details are read-only."},
         {"label": "Saved meanwhile", "description": "Shown only when the draft was saved again after you opened the page. It shows the draft as saved now: its revision, who saved it and when, its parts, and its Diagnosis, Microscopic description and Comment. Your save was refused; the form now carries that revision, so saving again saves over it."},
         {"label": "In a dialog", "description": "Add a diagnosis and Change open in the form dialog over the case page, with the side panels beside the form on a wide screen and below it on a narrow one. The page's own address opens the same dialog; without JavaScript it is a page."}
       ]
     },
     {
+      "title": "Previous cases",
+      "items": [
+        {"label": "Previous cases", "description": "Lists the patient's earlier noncancelled cases at this laboratory, including cases of locally merged patient records. Cases with the same receipt time are ordered by accession, most recent first. The current case, later cases and cases of other patients are excluded."},
+        {"label": "Signed diagnosis", "description": "Shows the signed diagnosis by part or group from the original report or latest signed amendment. It requires Can view patient information and any confirmation your laboratory asks for."},
+        {"label": "Supplemental findings", "description": "Shows the signed text and any further-work results of current supplements, each identified by the version that signed the addition."},
+        {"label": "Local send-out summary", "description": "Shows the laboratory’s current signed summary and the version that signed it. After a correction, the panel shows the corrected wording and version."},
+        {"label": "Outside report withdrawn", "description": "The current signed wording records a withdrawal and gives the laboratory’s signed explanation."},
+        {"label": "Signed wording unavailable for this case", "description": "The selected report or supplement could not be verified. The panel withholds the signed wording for that case."},
+        {"label": "No signed report", "description": "The earlier case has no issued report. The panel does not show its draft."},
+        {"label": "Case number", "description": "Opens the earlier case in a new tab. Reopen the editor if the earlier case link is out of date. Opening an earlier case leaves an access record."},
+        {"label": "Link previous case", "description": "Opens link review in a new tab. Links between eligible histology and cytology cases need a reason and Can view patient information."},
+        {"label": "Review or withdraw link", "description": "Opens the current link and its history in a new tab. Withdrawing a link records a reason."}
+      ]
+    },
+    {
       "title": "Who and when",
       "items": [
-        {"label": "Who drafts", "description": "Only the case's current pathologist, and that account must hold the Pathologist role. Supervisors and assistants cannot draft for them."},
-        {"label": "Pathologists who will not sign", "description": "A pathologist who will not sign out prepares the drafts on a case assigned to them. The case is then reassigned to the pathologist who signs. The pathologist who signs does so from the case's page, once it is Ready for review and every part has a diagnosis."},
+        {"label": "Who drafts", "description": "Only the current assignee with the Pathologist role can draft. On the non-gynecologic cytology workflow they must also hold Can sign out cases. An Administrator, Laboratory supervisor or Cytotechnologist role alone gives no drafting authority."},
+        {"label": "Pathologists who will not sign", "description": "On other workflows an assigned pathologist without Can sign out cases can still draft. The case can then be reassigned for sign-out."},
+        {"label": "Review the current preparations", "description": "On the cytology workflow, changes to the case, assignment, drafts, part details, requisition decisions, material, send-backs or screening can stop a save, even after a change is reversed. Compare your draft with the refreshed details before saving again. Losing Can sign out cases also stops a save."},
         {"label": "Open cases only", "description": "Drafting stops once the case is past review or cancelled: the case is no longer drafted here. A cancelled case's pages here answer as missing; its own case page keeps it."},
         {"label": "Revisions", "description": "Each save is numbered and kept. A draft is changed against the revision the page showed; a later save refuses yours instead of overwriting it. A removed draft cannot be changed. The database refuses any other write that would leave a draft and its revisions or parts disagreeing."},
-        {"label": "Changed meanwhile", "description": "A refused save is drawn again from the case as it is now, with what you typed, and says only what is true now. Another save shows Saved meanwhile. A part you chose that another diagnosis took meanwhile is unchecked and named; a part freed meanwhile stays chosen. A draft removed meanwhile stays removed: the form then adds a new diagnosis of the parts that are free, or, if none is, shows your text to copy. A case reassigned, past review or cancelled, or a Pathologist role removed, leaves nothing to save: if you still read drafts, the page shows your text to copy; otherwise the page is refused. If the case changed and changed back while you saved, the page says so and you save again. A form whose revision the page never wrote says it is out of date."},
+        {"label": "Changed meanwhile", "description": "For a patient context that is still current, a refused save uses the latest case details and keeps what you typed if you still have access to the draft. Another save shows Saved meanwhile. A part you chose that another diagnosis took meanwhile is unchecked and named; a part freed meanwhile stays chosen. A draft removed meanwhile stays removed: the form then adds a new diagnosis of the parts that are free, or, if none is, shows your text to copy. A case reassigned, past review or cancelled, or a Pathologist role removed, leaves nothing to save: if you still read drafts, the page shows your text to copy; otherwise the page is refused. If the case changed and changed back while you saved, the page says so and you save again. A form whose revision the page never wrote says it is out of date. If a selected part was rejected meanwhile, the form removes it from your choices, names it and keeps your wording."},
+        {"label": "Reopen the diagnosis editor", "description": "A move or merge that changes the patient context, or an out-of-date patient check, leaves the save unapplied. The screen clears your input, the earlier draft and the previous cases from that reading. Choose Reopen the diagnosis editor to review the case before starting again. If drafting is unavailable, choose Open the case."},
         {"label": "Patient information", "description": "The page never shows the patient's name or identifiers. The three texts are kept as written, so do not repeat them there."}
+      ]
+    },
+    {
+      "title": "Text snippets",
+      "items": [
+        {
+          "label": "Insert snippet",
+          "description": "Type a slash followed by the code, such as /CODE. Use letters, digits or hyphens, starting with a letter. Capitalization does not matter. Start the code on its own, after a space or just inside opening punctuation. Insert snippet or Alt+Enter replaces just the code; the surrounding text stays as typed."
+        },
+        {
+          "label": "Available snippets",
+          "description": "Shows the wording for the codes available in that field only. Your personal snippet takes priority over a shared snippet with the same code."
+        },
+        {
+          "label": "Unavailable code",
+          "description": "A code that is unavailable or would make the field exceed its character limit stays as typed. If no snippets match the field, the page says so."
+        },
+        {
+          "label": "Changes to wording",
+          "description": "The editor offers the snippets as they were when the page was drawn. Open the editor again to get the latest entries. Insertion changes only the text in the form. Saving records that wording with the rest of the narrative. Later snippet changes never rewrite saved wording."
+        },
+        {
+          "label": "Patient information",
+          "description": "Keep patient names, identifiers and case details out of reusable text."
+        }
       ]
     }
   ],
   "sources": [
+    "further_work/presentation.py",
+    "further_work/templates/further_work/_case_orders.html",
+    "further_work/templates/further_work/_order_table.html",
     "signout/diagnosis.py",
     "signout/diagnosis_views.py",
+    "signout/previous_cases.py",
+    "signout/case_relations.py",
     "signout/forms.py",
     "signout/permissions.py",
     "signout/selectors.py",
     "core/form_surfaces.py",
     "signout/templates/signout/diagnosis_form.html",
-    "signout/templates/signout/_part_work.html"
+    "signout/templates/signout/_cytology_review.html",
+    "cytology/parts.py",
+    "cytology/screening.py",
+    "histology/checking.py",
+    "reports/cytology.py",
+    "signout/tests/test_cytology_diagnosis.py",
+    "signout/templates/signout/diagnosis_context_changed.html",
+    "signout/templates/signout/_part_work.html",
+    "signout/templates/signout/_previous_cases.html",
+    "histology/selectors.py",
+    "histology/templates/histology/_slide_control.html",
+    "histology/templates/histology/_control_visit.html",
+    "stain_runs/eligibility.py",
+    "snippets/selectors.py",
+    "snippets/templates/snippets/_editor_field.html",
+    "static/js/text-snippets.js",
+    "signout/tests/test_previous_cases.py"
   ]
 }

@@ -36,11 +36,11 @@
         },
         {
           "label": "Menus",
-          "description": "Select a menu destination to change pages. The current destination is marked when it appears in your menu, and keyboard focus has a visible outline. The staff sidebar shows the destinations your roles can use and omits empty sections. Related record pages and direct links keep their own access checks, so a readable record may have no sidebar destination for your role; no sidebar item is marked on that page. The client portal has a Home destination."
+          "description": "Select a menu destination to change pages. The current destination is marked when it appears in your menu, and keyboard focus has a visible outline. The staff sidebar shows the destinations your roles can use and omits empty sections. Related record pages and direct links keep their own access checks, so a readable record may have no sidebar destination for your role; no sidebar item is marked on that page. The client portal has Home for work, the organization directory and report notices, and Cases for case search and signed downloads within the account's current grant."
         },
         {
           "label": "On a phone",
-          "description": "On screens narrower than 576 pixels a bar along the bottom of staff pages holds Menu, which opens the navigation drawer, Find, which opens the Client organizations list, and the page's main action, such as New organization. In the client portal the portal's own links are in the top bar. Tables show each row as a card: the row's name first, then each column's heading beside its value. Sort by, above the cards, sorts the list as the column headings do on a wide screen; filters, Columns and the pager work as usual."
+          "description": "On screens narrower than 576 pixels a bar along the bottom of staff pages holds Menu, which opens the navigation drawer, Find, which opens the Client organizations list, and the page's main action, such as New organization. In the client portal, Home and Cases appear in the bottom bar. Tables show each row as a card: the row's name first, then each column's heading beside its value. Sort by, above the cards, sorts the list as the column headings do on a wide screen; filters, Columns and the pager work as usual."
         },
         {
           "label": "Collapse menu / Expand menu",
@@ -84,8 +84,8 @@
           "description": "May add and change client organizations, their sites and contacts, and the portal access of their accounts. Every other staff role can only read them. A Laboratory supervisor can also withdraw a file from a record that carries files."
         },
         {
-          "label": "Pathologist, Pathologists' assistant, Histotechnologist, Cytotechnologist and Billing",
-          "description": "Read client organizations and the laboratory profile. They have no further destinations yet, because the application has no cases, specimens, slides or reports yet."
+          "label": "Case work by role",
+          "description": "All staff roles have Cases and Patients. Pathologists and their assistants also have Grossing, Worklist and Unassigned cases. Histotechnologists have Microtomy and Staining and checking. Laboratory supervisors have all of those destinations."
         },
         {
           "label": "Administrator",
@@ -125,6 +125,8 @@
     "templates/includes/brand.html",
     "templates/layouts/document.html",
     "templates/layouts/portal.html",
+    "clients/portal_urls.py",
+    "static/css/app.css",
     "templates/includes/client_lookup.html",
     "templates/includes/session_warning.html",
     "core/grids.py",

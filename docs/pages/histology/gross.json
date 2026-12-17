@@ -11,8 +11,16 @@
       "title": "Gross a part with blocks",
       "steps": [
         "Write the [[Gross description]], choose [[Submitted]] and [[Tissue kept]].",
-        "Under Blocks submitted, say what each block holds in [[Block A1]], [[Block A2]] and so on. Select [[Add block]] for another row.",
+        "Under [[Blocks submitted]], say what each new block holds. Check the number shown on each row. Select [[Add block]] for another row.",
         "Select [[Save grossing]]."
+      ]
+    },
+    {
+      "title": "Insert a text snippet",
+      "steps": [
+        "Type a slash and the short code in the [[Gross description]]. Put your cursor in or just after it, or select the whole code.",
+        "Press Alt+Enter or select [[Insert snippet]]. Review or edit the wording and use the page's normal Save action.",
+        "If scripting is unavailable, open [[Available snippets]] and copy the wording into the field."
       ]
     },
     {
@@ -24,15 +32,20 @@
     }
   ],
   "good_to_know": [
-    "Blocks take their numbers in order within the part: A1, A2 and so on. A number is never renumbered or reused.",
-    "A part that was not submitted has no blocks, and any other choice needs at least one. The form says so when you save.",
+    "A hold can apply to one part or the whole case. Resolve it on the case page before grossing an affected part.",
+    "Existing cell blocks count toward submission. Enter only new blocks. If the numbers change while you type, check the new numbers beside your entries before saving again.",
     "If someone grossed the part while you typed, nothing is saved and your typing is kept; the message names who and when.",
+    "If the procedure changes, review the current procedure and any inserted wording before you select [[Save grossing]] again.",
     "Do not repeat the patient's name or identifiers in the description or notes. They are kept as written in the history."
   ],
   "sections": [
     {
       "title": "Page",
       "items": [
+        {
+          "label": "Work unavailable",
+          "description": "A part on requisition hold or rejected cannot be grossed. The form explains the requisition status and links to the case. It has no save action while the work is blocked."
+        },
         {
           "label": "Part summary above the form",
           "description": "Shows the case's patient number, sex and age, site, laterality, procedure, fixative, containers, pieces and the clinical history, so you can check the right specimen. It shows no patient name. Opening it is noted as an access to the case."
@@ -77,7 +90,11 @@
       "items": [
         {
           "label": "Block A1, A2 ...",
-          "description": "Each row is one block, labeled with the number it will take. What it holds, up to 200 characters, for example tip of ellipse. A row left empty is no block. A submitted part needs at least one block; rows are numbered from 1."
+          "description": "Each row is a new block, labeled with its next number for the part. Describe what it holds in up to 200 characters. Leave unused rows blank at the end. Numbers start at 1 and continue after all previous blocks, including withdrawn blocks."
+        },
+        {
+          "label": "Existing blocks",
+          "description": "A cell block may already be recorded in Cytology. Each active block counts toward submission. If you have no additional blocks, leave the new rows blank. An active block prevents a gross examination only entry."
         },
         {
           "label": "Add block",
@@ -85,7 +102,7 @@
         },
         {
           "label": "Rules at save",
-          "description": "Not submitted with a block row is refused: A part that was not submitted has no blocks. Any other choice with no block is refused: Record the blocks submitted, at least one. Each block row needs a note."
+          "description": "Not submitted requires no active or new blocks. Other choices require at least one active or new block. If someone adds a block while the form is open, the page keeps your entries and shows their new numbers. Check them before saving again."
         }
       ]
     },
@@ -101,6 +118,35 @@
           "description": "Returns to the case without saving."
         }
       ]
+    },
+    {
+      "title": "Text snippets",
+      "items": [
+        {
+          "label": "Procedure changed",
+          "description": "If someone changes the part's procedure while this form is open, the page shows the current procedure and available snippets. Your entries stay as typed. Review the procedure and any inserted wording before you select Save grossing again."
+        },
+        {
+          "label": "Insert snippet",
+          "description": "Type a slash followed by the code, such as /CODE. Use letters, digits or hyphens, starting with a letter. Capitalization does not matter. Start the code on its own, after a space or just inside opening punctuation. Insert snippet or Alt+Enter replaces just the code; the surrounding text stays as typed."
+        },
+        {
+          "label": "Available snippets",
+          "description": "Shows the wording for the codes available in Gross description for this part. Your personal snippet takes priority if you are a pathologist. A matching procedure takes priority over shared gross text for any procedure."
+        },
+        {
+          "label": "Unavailable code",
+          "description": "A code that is unavailable or would make the field exceed its character limit stays as typed. If no snippets match the field, the page says so."
+        },
+        {
+          "label": "Changes to wording",
+          "description": "The editor offers the snippets as they were when the page was drawn. Open the editor again to get the latest entries. Insertion changes only the text in the form. Saving records that wording with the rest of the narrative. Later snippet changes never rewrite saved wording."
+        },
+        {
+          "label": "Patient information",
+          "description": "Keep patient names, identifiers and case details out of reusable text."
+        }
+      ]
     }
   ],
   "sources": [
@@ -108,10 +154,15 @@
     "histology/views.py",
     "histology/permissions.py",
     "histology/services.py",
+    "histology/cytology.py",
+    "histology/tests/test_cytology_pages.py",
     "histology/models.py",
     "histology/forms.py",
     "histology/templates/histology/gross_form.html",
     "histology/templates/histology/_block_rows.html",
-    "histology/templates/histology/_part_summary.html"
+    "histology/templates/histology/_part_summary.html",
+    "snippets/selectors.py",
+    "snippets/templates/snippets/_editor_field.html",
+    "static/js/text-snippets.js"
   ]
 }

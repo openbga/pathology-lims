@@ -29,18 +29,29 @@ Patient information. Nothing here reads or copies a patient's details. Reasons a
 audited as written; their help says not to repeat a patient's name or identifiers.
 """
 
+import json
+
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import Count, Sum
 from django.utils import timezone
+from django.utils.crypto import constant_time_compare, salted_hmac
 
 from accounts.acting import hold_actors, scope
 from accounts.roles import require_role
 from attachments.models import Attachment
 from cases.models import Case
+from cases.selectors import readable_cases
 from cases.status import label_of
 from core.audit import record_event, snapshot
+from custody import events as custody
+from cytology.coverage import screening_work
+from further_work import links
+from further_work.status import outstanding, work_count
 from jobs.locks import share_lock
+from referrals.guards import require_internal
+from requisitions.status import require_material
+from stain_runs.eligibility import checking_reasons, histories
 
 from .microtomy import MAX_SLIDE_NUMBER, _hold, _lock_case, _pk, _read_committed, waiting
 from .models import Block, Grossing, SendBack, Slide, SlideKind, slide_code
@@ -75,21 +86,26 @@ STALE = (
     "Slide {slide} was changed by someone else meanwhile: it is now {state}. Nothing was saved; "
     "check the slide and try again."
 )
+CONTROLS_CHANGED = (
+    "This form no longer matches the slide, its stain runs or its further work orders. "
+    "Nothing was saved. Review the slide and its control results. "
+    "Check how rejection affects any open orders."
+)
 NOT_READY = "This case is not ready for review, so it is not sent back. It is {status}."
 HANDOFF_MOVED = (
     "This case's send-backs changed after this page was drawn: {state}. Nothing was saved: check "
     "the case, then send it back again if it still needs it."
 )
 WORK_MOVED = (
-    "This case's grossing, gross photographs, blocks or slides changed after this page was drawn. "
-    "Nothing was saved: check the case, then send it back again if it still needs it."
+    "This case's grossing, gross photographs, blocks, slides, cytology or further work "
+    "changed after this page was drawn. Nothing was saved. Check the case before you send it back."
 )
 ALREADY_SENT_BACK = "This case was sent back to histology already, by {person} at {time}."
 NOT_SENT_BACK = "This case is not sent back to histology."
 ALREADY_READY = "This case was marked ready again already, by {person} at {time}."
 NOT_COMPLETE = (
-    "The slides of this case are not complete: stain, check or cut again every slide listed, "
-    "and cut slides from every block, before marking it ready again."
+    "The slides of this case are not complete. Review the remaining parts, blocks and slide "
+    "work before marking it ready again."
 )
 
 
@@ -146,7 +162,7 @@ def _when(moment):
     return timezone.localtime(moment).strftime("%Y-%m-%d %H:%M")
 
 
-def _lock_slides(current, case_id, slide_ids):
+def _lock_slides(current, case_id, slide_ids, *, against_blocks=False):
     """Lock the case and its parts, then the slides by id; each must be a slide of the case.
     Returns {slide id: (Slide, code)} read under the locks."""
     case, _parts = _lock_case(current, case_id, None)
@@ -158,6 +174,9 @@ def _lock_slides(current, case_id, slide_ids):
     )
     if len(locked) != len(slide_ids):
         raise ValidationError({"slides": SLIDE_NOT_IN_CASE})
+    require_material(case.pk, {slide.part_id for slide in locked})
+    blocks = {slide.block_id for slide in locked if slide.block_id} if against_blocks else ()
+    require_internal(slides=slide_ids, blocks=blocks)
     sources = dict(Slide.objects.filter(pk__in=slide_ids).values_list("pk", "part__designator"))
     numbers = dict(Slide.objects.filter(pk__in=slide_ids).values_list("pk", "block__number"))
     return case, {
@@ -209,34 +228,42 @@ def record_stained(*, actor, case_id, slides):
                         )
                     }
                 )
-        now = timezone.now()
-        done = []
-        for slide, code in locked.values():
-            before = _audited(slide, code)
-            slide.stained_at = now
-            slide.stained_by = current
-            slide.revision += 1
-            slide.save(update_fields=["stained_at", "stained_by", "revision"])
-            record_event(
-                actor=current,
-                action="slide.stained",
-                obj=slide,
-                before=before,
-                after=_audited(slide, code),
-            )
-            done.append(slide)
-        return done
+        return _record_stained_locked(current, locked.values())
+
+
+def _record_stained_locked(current, slides):
+    """The once-only step shared with a completed run. Both callers hold the actor,
+    case and active slides and have excluded slides previously recorded stained."""
+    now = timezone.now()
+    done = []
+    for slide, code in slides:
+        before = _audited(slide, code)
+        slide.stained_at = now
+        slide.stained_by = current
+        slide.revision += 1
+        slide.save(update_fields=["stained_at", "stained_by", "revision"])
+        record_event(
+            actor=current,
+            action="slide.stained",
+            obj=slide,
+            before=before,
+            after=_audited(slide, code),
+        )
+        done.append(slide)
+    return done
 
 
 @transaction.atomic
-def record_checked(*, actor, case_id, slides):
+def record_checked(*, actor, case_id, slides, by_scan=False):
     """Record the slides named (of one case) checked against their block now by the acting
     account. Each must be stained. All or none."""
     case_id = _pk(case_id, Case, "case")
     slide_ids = _slide_ids(slides)
+    if type(by_scan) is not bool or (by_scan and len(slide_ids) != 1):
+        raise ValidationError("Scan one slide at a time.")
     current, readings = _hold(actor)
     with scope(readings):
-        _case, locked = _lock_slides(current, case_id, slide_ids)
+        _case, locked = _lock_slides(current, case_id, slide_ids, against_blocks=True)
         for slide, code in locked.values():
             _refuse_rejected(slide, code)
             if slide.kind == SlideKind.UNSTAINED:
@@ -253,7 +280,12 @@ def record_checked(*, actor, case_id, slides):
                         )
                     }
                 )
-        now = timezone.now()
+        reasons = checking_reasons(current, slide_ids)
+        for pk, (_, code) in locked.items():
+            if reasons[pk]:
+                raise ValidationError({"slides": f"Slide {code}. {reasons[pk]}"})
+        seen = custody.position(case_id, "slide", slide_ids[0]) if by_scan else None
+        now = seen.occurred_at if seen else timezone.now()
         done = []
         for slide, code in locked.values():
             before = _audited(slide, code)
@@ -268,7 +300,10 @@ def record_checked(*, actor, case_id, slides):
                 before=before,
                 after=_audited(slide, code),
             )
+            if seen:
+                custody.checked(actor=current, case_id=case_id, slide=slide, seen=seen)
             done.append(slide)
+        links.checked_locked(actor=current, slides=done)
         return done
 
 
@@ -282,11 +317,34 @@ def _state(slide):
     return "cut"
 
 
+def rejection_orders(actor, case_id, slide_id):
+    """An already scoped slide may be both an ordered output and the source of other work."""
+    linked, _ = links.pinned_revision(slide_id)
+    sources = outstanding().filter(
+        case_id=case_id, case_id__in=readable_cases(actor), target=None, slide_id=slide_id
+    )
+    return linked, tuple(sources.order_by("pk").values_list("pk", flat=True))
+
+
+def rejection_token(actor, case_id, slide, history, *, orders):
+    """Each immutable run can count this slide once and add one immutable result.
+    Include even open and abandoned runs shown on the form. A repeat need not
+    change the slide's revision or the effective outcome. Include the recorded
+    step as well, since a direct write need not advance the revision. A new
+    request or cancellation can change the consequences of a rejection."""
+    visits = [(visit.run_id, visit.outcome) for visit in history]
+    facts = [actor.pk, case_id, slide.pk, slide.revision, _state(slide), visits, orders]
+    return salted_hmac("histology.reject", json.dumps(facts), algorithm="sha256").hexdigest()
+
+
 @transaction.atomic
-def reject_slide(*, actor, case_id, slide_id, expected_revision, reason, to_cut_again):
+def reject_slide(
+    *, actor, case_id, slide_id, expected_revision, reason, to_cut_again, seen_controls=None
+):
     """Reject a slide with a reason, at any step before it is rejected, and say whether it is to be
     cut again: a slide to cut again holds the case in histology until it is (microtomy.cut_again).
-    `expected_revision` is the slide's revision the form showed."""
+    `expected_revision` is the slide's revision the form showed. Browser submissions
+    must also carry the displayed control history. Direct callers have no form."""
     case_id = _pk(case_id, Case, "case")
     slide_id = _pk(slide_id, Slide, "slide")
     expected_revision = _number("expected_revision", expected_revision)
@@ -304,6 +362,14 @@ def reject_slide(*, actor, case_id, slide_id, expected_revision, reason, to_cut_
             )
         if slide.revision != expected_revision:
             raise ValidationError(STALE.format(slide=code, state=_state(slide)))
+        if seen_controls is not None:
+            history = histories(current, [slide.pk]).get(slide.pk, ())
+            orders = rejection_orders(current, case_id, slide.pk)
+            token = rejection_token(current, case_id, slide, history, orders=orders)
+            if not isinstance(seen_controls, str) or not constant_time_compare(
+                token, seen_controls
+            ):
+                raise ValidationError(CONTROLS_CHANGED)
         if to_cut_again and not _room_to_cut_again(slide):
             raise ValidationError({"to_cut_again": NO_ROOM.format(slide=code)})
         before = _audited(slide, code)
@@ -329,6 +395,7 @@ def reject_slide(*, actor, case_id, slide_id, expected_revision, reason, to_cut_
             after=_audited(slide, code),
             reason=reason,
         )
+        links.rejected_locked(actor=current, slide=slide)
         return slide
 
 
@@ -395,12 +462,24 @@ GROSS_PHOTOGRAPHS = "histology.grossing"
 def histology_work(case_id, *, lock=False):
     """A number that grows with every change of the case's histology: each part grossed or its
     grossing corrected, each gross photograph added or withdrawn, each block added or withdrawn,
-    each slide cut and each of its steps (rows are never deleted and their revisions only grow). A
-    send-back form carries the number it was drawn with (`seen_work`): any of these changes since
-    then changes it. Every such change but a photograph's withdrawal takes the case row first;
-    with `lock` (under the case lock) the photographs are held FOR SHARE before they are counted,
+    each cassette counted in a run, each embedding, each slide cut, its steps and its stain run
+    memberships and results, each cytology part record and screening revision, and each
+    further-work order and event. A send-back form carries
+    this number. Every such change takes the case row first except a photograph's withdrawal.
+    With `lock` (under the case lock) the photographs are held FOR SHARE before they are counted,
     so the number is what is committed."""
-    total = 0
+    from processing.models import Embedding, Member
+    from stain_runs.models import Member as StainMember
+
+    # Only actual work changes this evidence. A planned row, a repeat scan and
+    # sealing a run with missing cassettes make no new fact about a block.
+    total = work_count(case_id) + screening_work(case_id)
+    total += Member.objects.filter(expected__case_id=case_id).count()
+    total += Embedding.objects.filter(case_id=case_id).count()
+    visits = StainMember.objects.filter(expected__case_id=case_id).aggregate(
+        counted=Count("pk"), closed=Count("expected__run__result")
+    )
+    total += visits["counted"] + visits["closed"]
     for model in (Grossing, Block, Slide):
         found = model.objects.filter(part__case_id=case_id).aggregate(
             rows=Count("pk"), revisions=Sum("revision")
@@ -441,7 +520,7 @@ def send_back(*, actor, case_id, reason, seen_handoffs, seen_work=None):
     case's handoffs() when the form was drawn: a send-back or a ready again since then is a change
     the person did not see, and the change is refused. `seen_work` is the case's histology_work()
     when the form was drawn (a form always sends it; a direct caller may leave it out): a change of
-    the case's grossing, blocks or slides since then is refused too, even when the case is ready
+    the case's work since then is refused too, even when the case is ready
     for review again, so a page the person last saw in histology never sends it back."""
     case_id = _pk(case_id, Case, "case")
     reason = _text("reason", reason, required=True)
@@ -483,7 +562,7 @@ def send_back(*, actor, case_id, reason, seen_handoffs, seen_work=None):
 
 @transaction.atomic
 def mark_ready_again(*, actor, case_id, send_back_id):
-    """Mark a case sent back to histology ready for review again, once its slides are complete.
+    """Resolve a send-back once material is complete. Screening can still be pending.
     `send_back_id` is the send-back the page showed: one marked ready meanwhile is refused."""
     case_id = _pk(case_id, Case, "case")
     send_back_id = _pk(send_back_id, SendBack, "send_back")

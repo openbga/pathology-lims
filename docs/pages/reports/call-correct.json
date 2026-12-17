@@ -1,0 +1,166 @@
+{
+  "id": "reports-call-correct",
+  "routes": [
+    "reports:call_correct"
+  ],
+  "title": "Correct communication",
+  "purpose": "Append a correction to the current communication.",
+  "summary": "Fix an effective communication while keeping its original entry and recording time. An incorrect finding link needs a void and a new entry.",
+  "tasks": [
+    {
+      "title": "Correct the exchange",
+      "steps": [
+        "Check [[Current entry]], including [[About]] and [[First recorded at]].",
+        "Change the details and enter a [[Reason]].",
+        "Select [[Correct communication]]."
+      ]
+    },
+    {
+      "title": "Pick up a corrected name",
+      "steps": [
+        "Have the person’s corrected name saved in the directory first.",
+        "Reopen [[Correct communication]]. Keep the same speaker or recipient, enter a [[Reason]] and save the correction."
+      ]
+    },
+    {
+      "title": "Replace an incorrect link",
+      "steps": [
+        "Cancel and choose [[Void communication]] beside the entry in [[History]].",
+        "Choose [[Record communication]] and select the correct finding or Ordinary communication."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "An earlier patient or ordering-site entry can be voided only.",
+    "The correction keeps its original finding link or ordinary status. You can correct a communication even after its finding was retracted.",
+    "Keeping the time and its occurrence as shown preserves its fractions of a second.",
+    "The original recording time stays the upper bound. Check the current receipt, original receipt and flag for the lower bound.",
+    "If the laboratory enables printing, authorized recipients may see participant names and the communication on future reports."
+  ],
+  "sections": [
+    {
+      "title": "Check the case",
+      "items": [
+        {
+          "label": "Case",
+          "description": "The case number, with the Demonstration record mark for synthetic cases."
+        },
+        {
+          "label": "Client organization",
+          "description": "The organization that placed the order."
+        },
+        {
+          "label": "Ordering site",
+          "description": "The exact site named on this case, or Whole organization when the case has no site."
+        },
+        {
+          "label": "Case received",
+          "description": "The current receipt time in laboratory time, including its offset and fractions of a second."
+        }
+      ]
+    },
+    {
+      "title": "Current entry",
+      "items": [
+        {
+          "label": "Current entry",
+          "description": "Shows the whole communication you are correcting, including the original speaker and recipient names, method, time, wording and read-back."
+        },
+        {
+          "label": "About, Flagged at and Original receipt at",
+          "description": "The current link and the lower timing bounds as recorded before the change. The later current or original receipt is the earliest allowable time, or the flag time if it came later."
+        },
+        {
+          "label": "First recorded at",
+          "description": "The original recording time. The corrected communication time cannot be later."
+        }
+      ]
+    },
+    {
+      "title": "Correction",
+      "items": [
+        {
+          "label": "Told by",
+          "description": "Required. Choose the active laboratory staff member who spoke. An eligible original speaker is selected when you open the form. The log records your name separately as the recorder."
+        },
+        {
+          "label": "Clinician told and Client contact told",
+          "description": "Choose exactly one active clinician affiliation or active client contact serving the case's ordering organization, either at its exact site or across the whole organization. A case without an ordering site uses whole-organization entries. An archived ordering route can still have eligible current people."
+        },
+        {
+          "label": "Method",
+          "description": "Required. Select Phone or In person for a completed exchange."
+        },
+        {
+          "label": "Communication time",
+          "description": "Required unless you select Use the finding’s exact flag time. Enter laboratory date and time with seconds. A skipped clock hour is refused."
+        },
+        {
+          "label": "Which occurrence?",
+          "description": "Appears when the entered time occurred twice in the laboratory's time zone. Choose First or Second by its UTC offset and submit again."
+        },
+        {
+          "label": "Use the finding’s exact flag time",
+          "description": "When linked to a significant finding, select this and leave Communication time blank to use the exact flag instant, including its fractions of a second."
+        },
+        {
+          "label": "What was communicated",
+          "description": "Required, up to 4,000 characters. Enter the wording of the exchange. Leave out patient names and identifiers, clinician names and contact details."
+        },
+        {
+          "label": "Read back",
+          "description": "Required. Select Yes or No to record whether the recipient read the communication back. Follow your laboratory's policy."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 2,000 characters. Explain the correction. Leave out patient names and identifiers, clinician names and contact details."
+        },
+        {
+          "label": "Correct communication",
+          "description": "Appends a revised entry when a detail of the exchange changes. A corrected directory name qualifies for the same speaker or recipient when the name has been saved in the directory before you open this action. A directory revision by itself still requires a change to a communication detail. Earlier entries and issued reports retain the details they recorded."
+        },
+        {
+          "label": "No eligible recipients",
+          "description": "Check the ordering site and ask the staff who maintain the organization’s clinician and contact directory to review its entries. You cannot save this form without an eligible recipient."
+        },
+        {
+          "label": "Future reports",
+          "description": "If the laboratory enables printing, authorized recipients may see participant names and the communication on future reports. Printed entries show the speaker’s supplied name or Laboratory staff member when their account has no name."
+        }
+      ]
+    },
+    {
+      "title": "Navigation",
+      "items": [
+        {
+          "label": "Case",
+          "description": "The case number in the breadcrumb opens the general case page."
+        },
+        {
+          "label": "Call log",
+          "description": "In an action's breadcrumb, returns to the call log."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the Call log without saving. In a dialog, use Cancel or Close."
+        },
+        {
+          "label": "Review the call log",
+          "description": "The case, assignment, latest issue, call log, or relevant directory entries changed. Cancel and reopen the action. Nothing was saved."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "reports/urls.py",
+    "reports/call_views.py",
+    "reports/call_selectors.py",
+    "reports/calls.py",
+    "reports/templates/reports/_call_details.html",
+    "reports/templates/reports/_call_time.html",
+    "reports/templates/reports/call_action.html",
+    "reports/call_forms.py",
+    "reports/call_lookups.py",
+    "reports/observation_time.py"
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "id": "further-work-detail",
+  "routes": ["further_work:detail"],
+  "title": "Further work order",
+  "purpose": "Review one further-work request, its output and the events recorded against it.",
+  "summary": "See what was requested, the source and output identifiers, and who recorded each step. Available actions depend on your role and the state of the order.",
+  "tasks": [
+    {"title": "Record a new output", "steps": ["Compare [[Source]] with [[Next output]].", "Select [[Record output]] and confirm the new identifier."]},
+    {"title": "Check a signed-case output", "steps": ["Use the stain run actions if a run is needed. Review its result in [[History]].", "When available, select [[Complete order]]."]},
+    {"title": "Open the addendum form", "steps": ["When the order shows [[Awaiting addendum]], select [[Enter marker result]] if available to record or correct the result. Saving opens the addendum for that output.", "Select [[Add addendum]] to open the form directly.", "Review the report version and the output on the addendum form."]},
+    {"title": "Stop an unfinished order", "steps": ["Select [[Cancel order]] and give a [[Reason]].", "If a new request is needed, place it on case review and select the earlier order in [[Replaces order]]."]},
+    {"title": "Trace a panel request", "steps": ["Review [[Marker panel]], [[Panel order]], [[Part]] and [[Procedure]].", "Open a member from [[Other orders in panel]]."]}
+  ],
+  "good_to_know": [
+    "Recording an unstained output completes its order. Before sign-out, checking an eligible stained output also completes its order.",
+    "After sign-out, check the exact output recorded here. The signed case's original slides stay as recorded.",
+    "An open run must be ended or abandoned before a signed-case order can be cancelled.",
+    "A case cancellation or part rejection stops affected work. Its request and earlier events remain available.",
+    "A panel groups requests. Each member's output, status, cancellation and any addendum belong to that order."
+  ],
+  "sections": [
+    {
+      "title": "Send-out availability",
+      "items": [
+        {
+          "label": "Out on a send-out",
+          "description": "If the source block is out, cutting, recutting and checking an internal output can wait for its return. You can still cancel an eligible order. An unissued completion with an out source cannot be withdrawn to reopen the work until the source returns. Its completed history stays readable."
+        }
+      ]
+    },
+    {"title": "Request and related records", "items": [
+      {"label": "Status", "description": "The latest available step or outcome appears beside the case number, sign-out mode and demonstration flag. Waiting for output shows the exact next identifier. The notice explains stops such as a rejected source or missing control evidence."},
+      {"label": "Source, Output and Next output", "description": "Source is the original block or slide chosen by the requester. Output is the current recorded identifier. Next output appears while creation is available and shows the proposed identifier."},
+      {"label": "Kind of work and Stain revision", "description": "The requested kind and the frozen catalog name, code and revision, when a stain applies."},
+      {"label": "Requested by, Ordered and Reason", "description": "The original requester, order time and reason entered when the request was placed."},
+      {"label": "Open run and Identifier", "description": "The current signed-case run number and stainer, and whether this run has counted an exact match for its output."},
+      {"label": "Related records", "description": "Open the case, the report version named when ordered, the current target if the original version was replaced, the issued addendum, or the orders linked by replacement. The requested report version stays on the order if that version is later replaced."},
+      {"label": "Marker panel and Panel order", "description": "For a panel member, see the name, code and revision of the panel as ordered. The first order number identifies the panel order across its members. This order's position and the total size follow that number."},
+      {"label": "Part and Procedure", "description": "For a panel member, the selected source's part and revision and its procedure name, code and revision at ordering."},
+      {"label": "Other orders in panel", "description": "Open the other orders from the same request in their original panel order. This list appears when the panel has more than one member."},
+      {"label": "Staining and checking and Cut again", "description": "Before sign-out these links take bench staff to the ordinary steps for the output slide. A rejection needing a recut keeps the order open until a valid replacement is checked or the order is cancelled."}
+    ]},
+    {"title": "Actions", "items": [
+      {"label": "Record output", "description": "Histotechnologists and supervisors record the exact next output. Before sign-out it is a new slide. After sign-out its identifier belongs to this order."},
+      {"label": "Record staining and Complete order", "description": "Record the signed-case output's staining and check. Completion requires acceptable control evidence when required, and no open run."},
+      {"label": "Start stain run, Check output identifier and End stain run", "description": "Create a run for this output, record an exact identifier match and enter any applicable reaction and control fields. The latest counted run that was ended governs its status. A repeat can add fresh evidence."},
+      {"label": "Abandon stain run", "description": "Record why the open run is being abandoned. Earlier counted, ended evidence remains available."},
+      {"label": "Cancel order and Withdraw completion", "description": "The responsible pathologist can cancel unfinished work with a reason. A pathologist with signing authority can withdraw an unreported completion after sign-out. A new output is then needed. Earlier events stay in History."},
+      {"label": "Enter marker result", "description": "A pathologist with Can sign out cases can record or correct the result for an eligible completed marker order after sign-out, including one ordered as part of a panel. Saving returns to the addendum for this exact completion."},
+      {"label": "Add addendum", "description": "For a pathologist with Can sign out cases while the signed-case completion is available. Opens the addendum for this completion on the current unreplaced target."}
+    ]},
+    {"title": "Excluded marker results", "items": [
+      {"label": "Marker history", "description": "Before the order has a signed addendum, a pathologist with Can sign out cases can review entries from withdrawn completions. Expand Marker history under an output to see its result revisions. These entries are excluded from addenda. Any new completion needs its own result."}
+    ]},
+    {"title": "History", "paragraphs": [
+      "Each step shows its time, who recorded it, the affected output and any reason. Run events show the run number, stainer, fluorescence declaration, match outcome and entered controls when applicable. Raw scanned text is excluded.",
+      "The history follows the order sequence. Later actions append events and preserve earlier attempts. After an addendum has been issued the recorded completion stays linked to the issued version."
+    ]}
+  ],
+  "sources": ["further_work/urls.py", "further_work/views.py", "further_work/selectors.py", "further_work/services.py", "further_work/links.py", "further_work/templates/further_work/detail.html", "further_work/templates/further_work/_event_evidence.html", "signout/marker_selectors.py", "signout/marker_views.py", "signout/templates/signout/_marker_history.html", "further_work/tests/test_marker_links.py", "e2e/test_marker_links.py"]
+}

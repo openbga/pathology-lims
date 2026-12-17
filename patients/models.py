@@ -14,13 +14,15 @@ written. The value never changes: a wrong one is deactivated with a reason and t
 Identifiers are compared by clients.models.identifier_key, the one rule every path uses, and a
 patient is found by an identifier's exact key only (patients.selectors).
 
-Every change goes through patients.services, which audits it.
+Patient changes are audited by patients.services and patients.merging. A merge moves open cases
+and identifiers to the patient kept and links closed cases without changing them. The duplicate
+stays inactive with a permanent link to the record kept (Patient.merged_into and PatientMerge).
 """
 
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
-from django.db.models.functions import Trim
+from django.db.models.functions import Now, Trim
 from django.utils import timezone
 
 from clients.models import KEY_MAX, NO_LETTER_OR_DIGIT, IdentifierQuerySet, identifier_key
@@ -88,6 +90,17 @@ class Patient(models.Model):
     # shown, since its invented name is hidden from most readers.
     is_demonstration = models.BooleanField("Demonstration record", default=False, editable=False)
     is_active = models.BooleanField("Active", default=True)
+    # The patient this record was merged into (patients.merging): set once, with its PatientMerge
+    # in the same transaction, never to a patient that is itself merged (migration 0003). A merged
+    # record stays inactive.
+    merged_into = models.ForeignKey(
+        "self",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        editable=False,
+        related_name="merged_from",
+    )
     revision = models.PositiveIntegerField(default=1)
     created_at = models.DateTimeField(default=timezone.now, editable=False)
     created_by = models.ForeignKey(
@@ -149,9 +162,9 @@ class PatientIdentifierQuerySet(IdentifierQuerySet):
 class PatientIdentifier(models.Model):
     """One identifier of a patient: a patient scheme from the laboratory's list, an optional
     issuer (the organization or authority that gave it) and the value exactly as written, apart
-    from surrounding spaces. The patient, scheme, issuer and value never change (migration 0002):
-    a wrong one is corrected (patients.services.correct_identifier), which deactivates it, with a
-    reason, and adds the right one in one change. On one patient an identifier is its scheme,
+    from surrounding spaces. The scheme, issuer and value never change. Only a merge can change
+    its patient (migration 0003). A correction (patients.services.correct_identifier) deactivates
+    the wrong one with a reason and adds the right one. An identifier is its scheme,
     issuer and value, the two compared by their keys (`issuer_key`, `value_key`:
     clients.models.identifier_key). Two patients may hold the same value of a scheme (numbers from
     two issuers): the service asks for confirmation, the database does not refuse it."""
@@ -297,3 +310,50 @@ class PatientCorrection(models.Model):
 
     def address_lines(self):
         return Patient.address_lines(self)
+
+
+class PatientMerge(models.Model):
+    """One merge of a duplicate record (`merged`) into the record kept (patients.merging), by a
+    supervisor with a reason: the merged record's open cases (each moved with its own correction,
+    cases.models.CaseCorrection.merge) and its identifiers went under the kept patient, except a
+    matching active identifier, which is retired on the merged record. Closed cases keep their
+    recorded patient and are linked by number through the merge. The merged record stays inactive
+    and linked (Patient.merged_into). Only patient and case numbers identify records here.
+    Written once in the merge's transaction, never changed or deleted (migration 0003)."""
+
+    kept = models.ForeignKey(Patient, on_delete=models.PROTECT, related_name="merges_kept")
+    # A record is merged once.
+    merged = models.OneToOneField(Patient, on_delete=models.PROTECT, related_name="merge")
+    kept_number = models.CharField(max_length=20)
+    merged_number = models.CharField(max_length=20)
+    case_numbers = models.JSONField(default=list, blank=True)
+    linked_case_numbers = models.JSONField(default=list, blank=True)
+    identifiers_moved = models.PositiveIntegerField(default=0)
+    identifiers_left = models.PositiveIntegerField(default=0)
+    # Narrative, kept as written: its help says not to write a patient's details.
+    reason = models.TextField(max_length=2000)
+    merged_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    merged_by_name = models.CharField(max_length=150, blank=True)
+    recorded_at = models.DateTimeField(db_default=Now(), editable=False)
+    # Like a case correction, matched by transaction id even after waiting for a lock.
+    transaction_id = models.BigIntegerField(
+        db_default=models.Func(function="txid_current", output_field=models.BigIntegerField()),
+        editable=False,
+    )
+    request_ref = models.CharField("request ID", max_length=32, blank=True)
+    is_demonstration = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["-recorded_at", "-pk"]
+        default_permissions = ()
+        constraints = [
+            models.CheckConstraint(
+                condition=~Q(kept=models.F("merged")), name="patient_merge_two_records"
+            ),
+            models.CheckConstraint(condition=~Q(reason=""), name="patient_merge_reason"),
+        ]
+
+    def __str__(self):
+        return f"{self.merged_number} merged into {self.kept_number}"

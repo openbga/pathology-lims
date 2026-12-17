@@ -16,7 +16,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.cache import add_never_cache_headers
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from accounts.roles import require_role, require_staff, roles_and_capabilities
 from cases.days import laboratory_date
@@ -26,13 +26,16 @@ from . import lab_profile as service
 from .concurrency import one_reading, protect_form, reading_account, record_token
 from .due import due_state
 from .lab_profile_forms import (
+    CallLogPlacementForm,
+    CaseDelayForm,
     FixativeLimitForm,
     LabCertificateForm,
     LabContactForm,
     LabIdentityForm,
     LabLogoForm,
+    OralAuthorizationLimitForm,
 )
-from .models import Lab, LabCertificate, LabContact
+from .models import CallLogPlacement, Lab, LabCertificate, LabContact
 from .templatetags.ui import action_label
 
 CERTIFICATE_ACTIONS = (
@@ -42,11 +45,21 @@ CERTIFICATE_ACTIONS = (
 )
 CONTACT_ACTION = "lab.contact_changed"
 # History titles that read better than the action code (core.templatetags.ui.action_label).
-HISTORY_TITLES = {service.FIXATIVE_LIMIT_ACTION: "Longest time in fixative changed"}
+HISTORY_TITLES = {
+    service.CALL_LOG_ACTION: "Call log on reports changed",
+    service.CASE_DELAY_ACTION: "Case delay limit changed",
+    service.FIXATIVE_LIMIT_ACTION: "Longest time in fixative changed",
+    service.ORAL_LIMIT_ACTION: "Oral authorization limit changed",
+}
 HISTORY_LIMIT = 20
 # A contact form opened from another page returns there: the fixed marker in ?from= names a
 # route, so no address is ever taken from the request.
 CONTACT_RETURNS = {"security": "security-settings"}
+CALL_LOG_PRINT_HELP = (
+    "When printing is enabled, all authorized recipients of future reports can see the "
+    "speaker’s and recipient’s professional names, the time and method, what was communicated, "
+    "and whether it was read back."
+)
 
 
 def _lab():
@@ -84,7 +97,15 @@ def _history():
         elif event.action == CONTACT_ACTION:
             event.detail = contact_label(event)
         elif event.action == service.FIXATIVE_LIMIT_ACTION:
-            event.detail = fixative_limit_label(event)
+            event.detail = _limit_change(event, "fixative_limit_hours", "hour")
+        elif event.action == service.ORAL_LIMIT_ACTION:
+            event.detail = _limit_change(event, "oral_authorization_limit_days", "day")
+        elif event.action == service.CASE_DELAY_ACTION:
+            event.detail = _limit_change(event, "case_delay_days", "day")
+        elif event.action == service.CALL_LOG_ACTION:
+            old = CallLogPlacement(event.before["call_log_placement"]).label
+            new = CallLogPlacement(event.after["call_log_placement"]).label
+            event.detail = f"{old}, now {new}"
         event.title = HISTORY_TITLES.get(event.action) or action_label(event.action)
     return events
 
@@ -93,32 +114,40 @@ DEMONSTRATION_VALUE = "demonstration value"
 
 
 def limit_text(lab):
-    """The laboratory's longest time in fixative before grossing as shown wherever it is shown
-    ("24 hours"), marked "(demonstration value)" in the sealed demonstration (core.demo), where
-    the seed invented it; "" when not set."""
+    """Time in fixative as the dashboard, profile and grossing queue show it."""
+    return _limit_text(lab, "fixative_limit_hours", "hour")
+
+
+def oral_limit_text(lab):
+    """Time for written authorization as the dashboard, profile and oral requests show it."""
+    return _limit_text(lab, "oral_authorization_limit_days", "day")
+
+
+def case_delay_text(lab):
+    """The case delay limit as the laboratory profile and supervisor dashboard show it."""
+    return _limit_text(lab, "case_delay_days", "day")
+
+
+def _limit_text(lab, field, unit):
     from . import demo
 
-    if lab is None or lab.fixative_limit_hours is None:
+    value = getattr(lab, field, None)
+    if value is None:
         return ""
-    text = hours_label(lab.fixative_limit_hours)
+    text = _duration(value, unit)
     return f"{text} ({DEMONSTRATION_VALUE})" if demo.is_sealed(lab) else text
 
 
-def hours_label(hours):
-    """Hours as the profile shows them: "1 hour", "48 hours", or "Not set" for None."""
-    if hours is None:
+def _duration(value, unit):
+    if value is None:
         return "Not set"
-    return f"{hours} hour" if hours == 1 else f"{hours} hours"
+    return f"{value} {unit}" if value == 1 else f"{value} {unit}s"
 
 
-def fixative_limit_label(event):
-    """The change a lab.fixative_limit_changed event made, from the event alone: "Not set, now 48
-    hours", "48 hours, now 72 hours", "72 hours, cleared"."""
-    old = (event.before or {}).get("fixative_limit_hours")
-    new = (event.after or {}).get("fixative_limit_hours")
-    if new is None:
-        return f"{hours_label(old)}, cleared"
-    return f"{hours_label(old)}, now {hours_label(new)}"
+def _limit_change(event, field, unit):
+    old = _duration((event.before or {}).get(field), unit)
+    new = (event.after or {}).get(field)
+    return f"{old}, cleared" if new is None else f"{old}, now {_duration(new, unit)}"
 
 
 def contact_label(event):
@@ -173,6 +202,9 @@ def lab_profile(request):
             "lab_token": record_token(lab) if can_manage else "",
             # Blank when not set: the page shows "Not set". Marked in the demonstration.
             "fixative_limit": limit_text(lab),
+            "oral_limit": oral_limit_text(lab),
+            "case_delay": case_delay_text(lab),
+            "call_log_print_help": CALL_LOG_PRINT_HELP,
             "contacts": service.contacts() if lab else [],
             "directors": [service.director()] if lab else [],
             "history": _history() if lab else [],
@@ -307,45 +339,114 @@ def lab_profile_edit(request):
 @_never_stored
 @login_required
 def lab_fixative_limit_edit(request):
-    """Set or clear the longest time in fixative before grossing (the admin role), with a reason.
-    A refused save keeps what was typed."""
-    require_role(request.user, *service.PROFILE_ROLES)
-    lab = _lab()
+    return _edit_limit(
+        request,
+        form_class=FixativeLimitForm,
+        field="fixative_limit_hours",
+        unit="hour",
+        save=service.save_fixative_limit,
+        label="Longest time in fixative",
+        note="Hours from when the tissue was placed in fixative to grossing. The dashboard and the "
+        "grossing queue use it, and show nothing for it until it is set.",
+    )
+
+
+@_never_stored
+@login_required
+def lab_oral_limit_edit(request):
+    return _edit_limit(
+        request,
+        form_class=OralAuthorizationLimitForm,
+        field="oral_authorization_limit_days",
+        unit="day",
+        save=service.save_oral_authorization_limit,
+        label="Oral authorization limit",
+        note="This work target flags oral requests still awaiting written authorization once "
+        "more than this many calendar days have passed since the laboratory received the case.",
+    )
+
+
+@_never_stored
+@login_required
+def lab_case_delay_edit(request):
+    return _edit_limit(
+        request,
+        form_class=CaseDelayForm,
+        field="case_delay_days",
+        unit="day",
+        save=service.save_case_delay,
+        label="Case delay limit",
+        note="The supervisor dashboard and Quality indicators use this limit for open cases "
+        "and first sign-outs. A change applies to every month shown.",
+    )
+
+
+@transaction.non_atomic_requests
+@_never_stored
+@login_required
+@require_http_methods(["GET", "HEAD", "POST"])
+def lab_call_log_edit(request):
+    with one_reading():
+        require_role(reading_account(request), *service.PROFILE_ROLES)
+        lab = _lab()
     form = None
     if lab is not None:
-        form = FixativeLimitForm(
+        form = CallLogPlacementForm(
             request.POST if request.method == "POST" else None,
-            initial={"fixative_limit_hours": lab.fixative_limit_hours},
+            initial={"call_log_placement": lab.call_log_placement},
         )
         protect_form(form, lab)
         if request.method == "POST" and form.is_valid():
             try:
-                saved = service.save_fixative_limit(
+                service.save_call_log_placement(
                     actor=request.user,
-                    hours=form.cleaned_data["fixative_limit_hours"],
-                    expected_state=form.cleaned_data.get("original_state"),
+                    placement=form.cleaned_data["call_log_placement"],
                     reason=form.cleaned_data["reason"],
+                    expected_state=form.cleaned_data["original_state"],
                 )
             except ValidationError as exc:
                 _service_errors(form, exc)
             else:
-                hours = saved.fixative_limit_hours
-                return _saved(
-                    request,
-                    True,
-                    "Longest time in fixative cleared."
-                    if hours is None
-                    else f"Longest time in fixative set to {hours_label(hours)}.",
-                )
+                return _saved(request, True, "Call log on reports saved.")
     return _form_page(
         request,
         form,
-        title="Edit longest time in fixative",
+        title="Edit call log on reports",
         submit_label="Save changes",
-        notes=(
-            "Hours from when the tissue was placed in fixative to grossing. The dashboard and the "
-            "grossing queue use it, and show nothing for it until it is set.",
-        ),
+        notes=(CALL_LOG_PRINT_HELP,),
+    )
+
+
+def _edit_limit(request, *, form_class, field, unit, save, label, note):
+    require_role(request.user, *service.PROFILE_ROLES)
+    lab = _lab()
+    form = None
+    if lab is not None:
+        form = form_class(
+            request.POST if request.method == "POST" else None,
+            initial={field: getattr(lab, field)},
+        )
+        protect_form(form, lab)
+        if request.method == "POST" and form.is_valid():
+            value = form.cleaned_data[field]
+            try:
+                save(
+                    actor=request.user,
+                    expected_state=form.cleaned_data["original_state"],
+                    reason=form.cleaned_data["reason"],
+                    **{f"{unit}s": value},
+                )
+            except ValidationError as exc:
+                _service_errors(form, exc)
+            else:
+                message = "cleared" if value is None else f"set to {_duration(value, unit)}"
+                return _saved(request, True, f"{label} {message}.")
+    return _form_page(
+        request,
+        form,
+        title=f"Edit {label.lower()}",
+        submit_label="Save changes",
+        notes=(note,),
     )
 
 

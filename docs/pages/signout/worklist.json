@@ -5,12 +5,12 @@
   ],
   "title": "Worklist",
   "purpose": "See the open cases assigned to a pathologist, ready for review first, and open one to review or reassign it.",
-  "summary": "The open cases assigned to one pathologist: those ready for review first, then those still in histology. Pathologists see their own; supervisors and pathologists' assistants choose whose list to read.",
+  "summary": "See open cases assigned to one pathologist. Ready for review comes first, then Further work and Still in histology. Pathologists see their own cases. Supervisors and pathologists' assistants can choose a worklist.",
   "tasks": [
     {
       "title": "Work through your cases",
       "steps": [
-        "Read the list from the top: cases ready for review come first, then by priority, then oldest receipt.",
+        "Start with Ready for review, then Further work or Still in histology. Each group starts with the highest priority and oldest receipt.",
         "Select a case number to open its review page."
       ]
     },
@@ -22,9 +22,18 @@
       ]
     },
     {
-      "title": "Show only the cases ready for review",
+      "title": "Find cases by stage or due date",
       "steps": [
-        "Set [[Stage]] to Ready for review and select [[Apply]]."
+        "Set [[Stage]] to Ready for review or Further work and select [[Apply]].",
+        "Select the [[Further work]] tab to see your own waiting cases, including eligible orders after sign-out.",
+        "To see what is overdue, open [[More filters]], set [[Due]] to Overdue or Due today, and select [[Apply]]."
+      ]
+    },
+    {
+      "title": "Resume an amendment",
+      "steps": [
+        "Pathologists with Can sign out cases select [[Amendments]] to see their own unsigned amendments.",
+        "Select the version number to continue correcting that report. Use [[Assigned cases]] to return to open cases."
       ]
     },
     {
@@ -32,21 +41,36 @@
       "steps": [
         "Select [[Unassigned cases]] at the top of the page."
       ]
-    },
-    {
-      "title": "See what is overdue",
-      "steps": [
-        "Open [[More filters]], set [[Due]] to Overdue or Due today, and select [[Apply]]."
-      ]
     }
   ],
   "good_to_know": [
-    "Only open cases appear: Ready for review or earlier. A case past review or cancelled leaves the list.",
+    "Assigned cases includes Ready for review, Further work and earlier stages. It excludes signed and cancelled cases.",
     "The list shows the patient's number, not the name. Holders of Can view patient information reveal a name one row at a time with [[Reveal]]; each reveal is recorded.",
     "A case stays on its pathologist's list even if that account is deactivated or loses the Pathologist role. It is also on the unassigned list until someone reassigns it.",
     "Supervisors and pathologists' assistants who do not hold the Pathologist role start with no list and must choose a pathologist."
   ],
   "sections": [
+    {
+      "title": "Worklist tabs",
+      "items": [
+        {
+          "label": "Assigned cases",
+          "description": "Opens the ordinary worklist for unsigned cases."
+        },
+        {
+          "label": "Further work",
+          "description": "Opens the pathologist's own cases with open orders."
+        },
+        {
+          "label": "Awaiting addendum",
+          "description": "Opens the shared list of completed work on signed cases. This tab requires Can sign out cases."
+        },
+        {
+          "label": "Amendments",
+          "description": "Opens your unsigned amendments when you have authority to amend cases."
+        }
+      ]
+    },
     {
       "title": "Search and filters",
       "items": [
@@ -56,7 +80,7 @@
         },
         {
           "label": "Stage",
-          "description": "Ready for review, Still in histology, or both (the default). Still in histology means Accessioned, At grossing or In histology."
+          "description": "Choose Ready for review, Further work, or Still in histology (Accessioned, At grossing or In histology). Any worklist stage includes all three."
         },
         {
           "label": "Pathologist",
@@ -118,11 +142,11 @@
         },
         {
           "label": "Status",
-          "description": "Ready for review, or the stage before it. Sortable."
+          "description": "Ready for review, Further work or an earlier stage. Requisition hold marks an open case or part hold. Sign-out waits for a hold to resolve or further work to finish."
         },
         {
           "label": "Priority",
-          "description": "The priority given at accessioning. Sorting by it, the default, puts cases ready for review first, then orders by priority, then oldest receipt."
+          "description": "The current case priority. The default sort puts Ready for review first, then Further work, then Still in histology. Each group is sorted by priority and then oldest receipt."
         },
         {
           "label": "Due",
@@ -194,7 +218,12 @@
     "signout/templates/signout/_worklist_table.html",
     "signout/templates/signout/_row_cells.html",
     "signout/templates/signout/_head_cells.html",
+    "accounts/roles.py",
+    "reports/amendment_queues.py",
+    "reports/amendments.py",
     "core/templatetags/navigation.py",
+    "further_work/queue_views.py",
+    "further_work/status.py",
     "cases/turnaround.py",
     "cases/templates/cases/_due_cell.html"
   ]

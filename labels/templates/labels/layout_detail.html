@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% url 'labels:layout-list' as layouts_url %}{% breadcrumbs section="Label layouts" section_url=layouts_url current=layout.get_kind_display %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% if layout.pk %}{% status label="Configured" tone="success" plain=True %}{% else %}{% status label="Not set" tone="neutral" plain=True %}{% endif %}</li>
+  {% if layout.is_demonstration %}<li>Demonstration layout</li>{% endif %}
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}<a class="btn btn-primary" href="{% url 'labels:layout-edit' layout.kind %}">{% if layout.pk %}Change layout{% else %}Set layout{% endif %}</a>{% endblock %}
+{% block content %}
+{% record_layout %}
+  {% fill lead %}{% panel title="Current layout" %}
+    {% if layout.pk %}
+    <dl class="vr-facts">
+      {% fact label="Stock" value=layout.stock %}
+      {% fact label="Barcode" value=layout.get_barcode_display %}
+      {% fact label="Patient name" %}{{ layout.include_name|yesno:"Printed,Omitted" }}{% endfact %}
+      {% fact label="Revision" value=layout.revision %}
+    </dl>
+    {% else %}
+    <p class="mb-0">Set a layout before the bench can print these labels.</p>
+    {% endif %}
+  {% endpanel %}{% endfill %}
+  {% history_panel events=history newest_first=True title="Layout history" class="mt-3" empty_title="No saved revisions" %}
+    {% fill count %}Latest {{ history_limit }} revisions{% endfill %}
+    {% for revision in history reversed %}
+      {% history_item title=revision.title at=revision.at actor=revision.actor reason=revision.reason extra="labels/_layout_history_extra.html" %}
+    {% endfor %}
+  {% endhistory_panel %}
+{% endrecord_layout %}
+{% endblock %}

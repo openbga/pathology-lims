@@ -26,12 +26,10 @@ renderer's own log messages can repeat the document's text, so a log record fact
 harmless as they are created: no handler, wherever it is attached, receives their text, and a render
 logs codes and counts only. [PDF rendering](../core/pdf.py)
 
-This repository holds the frame: what every laboratory workflow needs before it has records of its
-own. The domain (blocks, slides, stains, pathologist sign-out and versioned
-reports) is planned work that registers its pieces with the frame ([roadmap](roadmap.md)); this
-page describes what exists. The product holds the protected health information of human patients:
-patients and their identifiers (`patients`) are the first record of it, inside the frame's
-safeguards ([safeguards](safeguards.md)).
+This repository holds the application frame and the implemented workflows from accession and
+requisition follow-up through histology and sign-out. Feature apps register their pieces with the
+frame. The [roadmap](roadmap.md) tracks the workflows to come. Patient records and identifiers
+hold protected health information under the [safeguards](safeguards.md).
 
 ## Application boundaries
 
@@ -40,15 +38,26 @@ safeguards ([safeguards](safeguards.md)).
 | `config` | Runtime settings, URL configuration, logging and the digests the security settings compare |
 | `accounts` | User identities, roles, explicit capabilities and their end dates, authentication and its limits, sessions, sign-in history, the second-factor rule's enforcement, compromised passwords, Confirm it is you (before a change to access or security settings), deactivation records, kept typing, the account administration console and the initial setup command |
 | `core` | Laboratory profile (logo, certificates, privacy, security and laboratory director contacts), the security settings facts (patient information among them), session limits, the second-factor rule and the rule for confirming before the first reveal of patient information, the marking of fields that hold patient information, audit events, access records, sign-offs, record retention statement, navigation, preferences, page help, lists and grids, announcements, What's new and the changelog, PDF rendering, shared controls, request logging and limits, security headers, error pages and the demonstration commands |
-| `clients` | Client organizations with parent organizations, sites, contacts, portal accounts and portal access, the staff timeline of an organization's changes, the portal home page, ordering clinicians with their identifiers and organization links, and the laboratory's identifier schemes |
+| `clients` | Client organizations with parent organizations, sites, contacts, portal accounts and portal access, the staff timeline of an organization's changes, the portal home and cases, report notice preferences, ordering clinicians with their identifiers and organization links, and the laboratory's identifier schemes |
 | `attachments` | Upload inspection, file metadata and bytes, withdrawal, authorized downloads and the download answer every file download uses, for the record kinds that feature work registers |
-| `jobs` | The notification outbox, the scheduled jobs command and its registry, and the account the jobs act as |
-| `catalog` | The laboratory's reference lists (case types with their case number prefixes, procedures, fixatives, priorities with one default, patient sex values with one meaning unknown), the stain and procedure catalog with its frozen revisions (`catalog.revisions`, format `pl.stain-revision/1`), the starter for `setup_lab`, and the selectors the records that use them read |
+| `jobs` | The notification outbox and report-ready delivery, the scheduled jobs command and its registry, and the account the jobs act as |
+| `catalog` | The laboratory's reference lists (case types with their case number prefixes, procedures, fixatives, priorities with one default, patient sex values with one meaning unknown), the stain and procedure catalog with its frozen revisions (`catalog.revisions`, formats `pl.stain-revision/1` and `pl.stain-revision/2`), revisioned marker result choices and panels, the starter for `setup_lab`, and selectors for records that use the catalog |
 | `cases` | Staff accession, numbered cases and parts, requisition attachments, case status and scope for later case work |
+| `requisitions` | Laboratory deficiency reasons, case and part holds, attributed contacts and decisions, specimen disposition, oral requests and written authorization, and staff follow-up queues |
 | `histology` | Grossing records of parts, blocks numbered within their part, gross photographs, slides cut from blocks or made from parts with their stain's catalog revision, slides stained, checked, rejected and cut again, cases sent back to histology, the grossing, microtomy and staining queues and the case stages At grossing, In histology and Ready for review |
-| `signout` | A case's assignments to a pathologist (a chain, the latest current), the Worklist, Unassigned cases, a case's review page, diagnosis drafts by part with their revisions and the report preview |
-| `reports` | Sign-out of a case, report versions with their frozen content, PDF and checksums, the sign page, a version's page and PDF download, who reads a version, and the case stage Signed out |
-| `patients` | Patients and their identifiers, numbered from a counter (`core.numbering`), their reveal views, searches by number, exact identifier and name, and the starter patient identifier schemes |
+| `cytology` | Accession-time routing for new non-gynecologic cases, exact part volume and adequacy revisions, preparation rosters and attributed screening history |
+| `further_work` | Orders tied to source material and frozen stain revisions, attributed output history before and after sign-out, the Further work case stage, and the scoped queues for waiting orders and completed orders awaiting an addendum |
+| `stain_runs` | Reviewed stain runs against frozen stain revisions, expected slides and scan attempts, counted slides, control results and the repeat queue shared with the histotechnologist dashboard |
+| `labels` | Label layouts by type with saved revisions, and an issuance history by item. Renders stock-sized PDFs for open cases with QR or Code 128. |
+| `stations` | Lookup by full identifier, identity checks against selected bench work, and a case assembly inventory with attributed scan history. |
+| `processing` | Cassette processing runs with a fixed expected roster, scan attempts, first matches and attributed closure, and explicit embedding records by block. |
+| `custody` | Laboratory locations and their revisions, and the current location, last handler and append-only event history for each part, block and slide. |
+| `referrals` | Staff referral laboratory register with reviewed outside location revisions, case dispatches with immutable rosters, per-item custody and return evidence, and protected original report receipts |
+| `signout` | A case's assignments to a pathologist (a chain, the latest current), the Worklist, Unassigned cases, a case's review page, diagnosis drafts by part and marker results by output with their revisions, previous case review and link history, and the report preview |
+| `snippets` | Personal and shared plain text by narrative field, procedure scope for shared gross text, and attributed revisions for edits and retirement |
+| `reports` | Sign-out, signed addenda and amendments, amendment drafts and client contact history, report versions with their frozen content, PDF and checksums, the sign page, a version's page and PDF download, who reads a version, and the case stage Signed out |
+| `patients` | Patients and their identifiers, numbered from a counter (`core.numbering`), their reveal views, searches by number, exact identifier and name, duplicate review and patient merges, and the starter patient identifier schemes |
+| `access_review` | Staff review of access records, emergency uses and changes, patient and person activity, review visits and signed findings |
 
 Views and forms handle HTTP input, display and validation. Domain services use the Django ORM,
 database constraints and explicit transactions. An action that affects multiple records checks
@@ -121,15 +130,22 @@ the grant before the end and commits after it is a holder's change, since nothin
 end, and paths that bypass `save()` (`QuerySet.update`, raw SQL) take no gate.
 
 Use the same scoped query in lists, pages, lookups, counts and actions. Portal reads start from
-`clients.portal` (`client_scope`, `current_access`, `portal_sites`, `portal_contacts`): every query
-starts from the signed-in account's own organization, a record of another organization is
-indistinguishable from a missing one (404), staff accounts are refused (403), and an account with
-no grant, an ended grant or a grant left from another organization sees only what it sent itself,
-no site and only the contacts who serve the whole organization. An account's kind is fixed for
-life (a database trigger refuses turning one into the other), and moving a portal account to
-another organization resets its portal access in the same transaction (`clients/signals.py`).
-Checking a record's URL alone is insufficient for a file download: the registered owner's
-`readable` selector must also pass (`attachments/owners.py`).
+the signed-in account's organization in `clients.portal`. Portal views refuse staff accounts
+(403) and return 404 for a case or report outside the current grant. A whole-organization grant
+covers non-cancelled cases ordered by or explicitly shared as Portal copies with the account's
+organization. A site grant covers only routes to the active sites it names. Case, version and
+queue readers use the same scope. Only the ordering route exposes the submitter's reference.
+Without a current grant the directory shows the organization and active contacts serving
+the whole organization. Cases, reports and sites require a grant. Moving an account to
+another organization resets its portal grant in the same transaction (`clients/signals.py`).
+An account's kind is fixed by the database.
+
+The case list, detail, home counts and PDF download share the selectors in
+[`clients/portal_cases.py`](../clients/portal_cases.py). Each request authorizes a fresh account
+in one database snapshot. Case search posts terms so they stay out of URLs and saved preferences.
+PDF downloads check the version's scope and then verify the stored file's size and checksum.
+Other attachments use the registered owner's `readable` selector
+([`attachments/owners.py`](../attachments/owners.py)).
 
 A form that changes roles, capabilities, security settings or another account's sign-in factors
 mixes in `accounts.confirmation.ConfirmIdentity`: in the account administration the account, new
@@ -298,9 +314,9 @@ notice, notes `found`. Searches are posted, never in an address. Every patient v
 value and every local variable of the request's frames, and each function that holds details is
 also marked `sensitive_variables`. In the browser, revealing one value hides the
 one shown before, and leaving the page hides what a reveal, Correct details or a search by name
-showed (`static/js/app.js`). The database (migration `patients.0002`) refuses deleting a patient,
-an identifier or a correction, changing a patient's number, demonstration mark or who recorded it,
-an identifier's patient, scheme, issuer, value or matching key, any correction, an identifier
+showed (`static/js/app.js`). The database refuses deleting a patient, an identifier or a correction,
+changing a patient's number, demonstration mark or who recorded it, an identifier's patient outside
+a recorded merge, its scheme, issuer, value or matching key, any correction, an identifier
 under a scheme of another kind (`clients.0005` refuses the reverse for clinicians), and a date of
 birth after tomorrow (UTC); unapplying the migrations refuses while any of their rows, audit events
 or access records exist. `setup_lab` loads the starter patient schemes through
@@ -309,6 +325,22 @@ or access records exist. `setup_lab` loads the starter patient schemes through
 database), each page shows the mark with the number, and the seed decides whether to seed under the
 patient identifier lock.
 [Patient services](../patients/services.py)
+
+### Patient merges
+
+The duplicate list and merge comparison apply the explicit patient capability and the
+laboratory's reveal confirmation. They record the patients they show. A staff role with the
+supervisor's authority and the capability can submit the merge. The service checks that the
+actor still has both and compares the signed, time-limited preview with current records under
+lock. If the pair, identifiers, other active holders or affected cases have changed, the user
+reviews the current comparison before saving.
+
+The merge writes a permanent link and history for both patients. Identifier transfers, open
+case corrections, emergency access ends and audit events commit together. Redundant active
+identifiers are deactivated on the duplicate. Case reads that follow the links still apply their
+own scope. Closed cases remain on their original patient, with the same collection facts,
+corrections and signed versions. The history remains traceable through subsequent merges.
+[Merge service](../patients/merging.py)
 
 ## Case work
 
@@ -340,6 +372,16 @@ revision, status) and LockedPart values (pk, case_id, sequence, designator, revi
 `part_id=part.pk` when writing a related record. Later records lock blocks, slides,
 work orders and report rows in that order. Number counters come last.
 
+Requisition changes serialize on the case lock shared with bench work and sign-out. Accession
+can record a deficiency or oral request in the same transaction as the new case and parts.
+Subsequent actions bind the submitted decision to the case and parts the reader reviewed. A
+relabelling decision also checks that confirmation still applies to those details and the current
+ordering contact. The PostgreSQL history and report guards protect attribution, reject sign-out
+with an open hold and prevent a rejected part from carrying an active diagnosis. A hold or
+rejection affects eligibility for work through the shared case and part checks. A hold stays
+separate from case stage. A report records the specimen condition and disposition at signing.
+Administrative and oral follow-up after signing add history to their own records.
+
 `histology.services` grosses a part, adds blocks, corrects a gross description and withdraws a
 block in that order of locks: the actor, the case and its parts (`lock_case_parts`), the parts'
 grossing records, then blocks by id. A part's next block number is one more than its highest, read
@@ -354,6 +396,80 @@ under the case lock then the slides by id; `histology.microtomy.cut_again` cuts 
 again in its place. Every change of a case's slides takes the case row first, so the Ready for
 review stage (`histology.status`) is decided under that lock from what is committed. Read blocks
 and slides through `histology.selectors` (`readable_blocks`, `case_blocks`, `case_slides`).
+
+`labels.services` holds the acting account and the layout version before locking the case and
+its parts. For a named label it also checks the current capability and confirmation rule, holds
+the patient before the case and compares the patient revision under lock. Issuance rechecks the
+selected items and their issue counts. The append-only issuance rows and audit events commit
+only after a successful render. Named labels leave a patient access record with the answer.
+
+Station lookup uses case read scope, including historical records. Verification holds the
+acting account, any location rows needed for placement, then the case, parts and material.
+It rechecks scope, expected identifiers and any proposed placement under lock. Each inventory
+belongs to one case and one expected set of slides. Changes to the case or its material can
+invalidate the count. Earlier passes cannot satisfy a new inventory.
+
+Scans and inventory starts are append-only and commit with their metadata-only audit events.
+Each new scan also commits its custody event and audit entry in that transaction. PostgreSQL
+keeps location revisions and custody events append-only. The latest handling entry determines
+the item's current location and handling details. Observations preserve the location seen at
+the time and leave that handling entry in place. Handovers and corrections recheck the event
+and locations shown on the form before appending a new entry. A correction links to the entry
+it supersedes and preserves the time of handling.
+
+[Referral laboratory setup](workflows.md#set-up-referral-laboratories) binds each registration
+to one permanent custody location and saves the exact revision staff reviewed. An edit holds
+the acting staff account, referral laboratory and location, then checks both revisions and
+commits the change with an immutable history row and its audit event. A changed location
+requires a new review before it is usable again. Retirement when the location is unavailable
+keeps the last reviewed outside revision.
+
+[Send-outs and returns](workflows.md#track-send-outs-and-returns) keep the reviewed laboratory
+and location revision and pair each roster entry with its custody send. A matching return or
+void correction resolves that send. A report request cancellation keeps the custody obligation.
+The application rechecks authority and review evidence under lock. PostgreSQL checks the linked
+dispatch, custody and audit evidence at commit and guards concurrent changes to affected internal
+work. Signed reports and the dispatch record have separate histories.
+
+[Original send-out reports](workflows.md#receive-original-send-out-reports) keep an immutable
+receipt on the dispatch. Each receipt binds the reviewed dispatch revision, the patient at
+receipt, any signed version current at receipt and an ordered list of performing laboratory
+revisions. The protected attachment registry applies the receipt's access rules. PostgreSQL
+requires one PDF per receipt and checks the linked audit events at commit. Downloads check the retained size and
+checksum. Revealing the marked report number is a separate protected read from opening the
+bytes. Both check the held account, the ordinary patient grant and any required confirmation.
+The attachment owner has no portal or emergency access path.
+
+A report request stays open on receipt. The existence of any receipt blocks cancellation
+and voiding, including after withdrawal. Replacement appends a receipt. A review after a
+patient move and a withdrawal each append a decision. The change rechecks the patient,
+signature, dispatch and receipt state under lock. All original bytes and patient links are
+retained through the decisions. Issued case PDFs use their own signed history.
+
+Processing runs use the station recorder. A scan commits its attempt, any first match, custody
+event and audit events together. PostgreSQL protects the roster, scans, counts, closure and
+embedding records from mutation and checks that the first match corresponds to its expected
+cassette. A scan locks the case and material before the run and rechecks the submitted selection.
+Ending locks the run and rechecks the roster and counts under that lock. The run retains earlier
+counts even if a case closes or a block is withdrawn. A later run can count the same cassette
+against its own roster.
+
+An embedding confirmation checks the case and block under lock and adds one record per block.
+First matches and embedding are part of the case work checked when confirming sign-out
+or a return to histology. They add history and leave cutting and sign-out eligibility to the
+existing case and slide rules. Signed report content remains frozen.
+
+Stain runs use the station recorder and immutable expected rosters. A scan commits the
+attempt and any first match with its audit and custody history. A change locks the acting
+account, any needed location, the cases in order, their material and then the run. Ending
+rechecks the entire displayed roster and records the control and any new staining entries in
+one transaction. The workflow uses PostgreSQL READ COMMITTED so it can recheck the committed
+state after locking.
+
+The latest counted run other than an abandoned run supplies the control facts. Checking
+rechecks that evidence under the case and slide locks, and PostgreSQL enforces the gate on
+new checks. The recorded control stays readable in scoped case views. See
+[the upgrade procedure](operations.md#set-up-stain-runs) for the order of the migrations.
 
 `signout.services` assigns, reassigns and takes a case: it holds the acting account and the named
 pathologist (`accounts.acting.hold_actors`), so a role removal or a deactivation waits for it, then
@@ -376,6 +492,91 @@ them) and a case's draft history by `DiagnosisRevision.case_sequence`. The servi
 deferred rules before a change returns, so a refusal is an ordinary message, not a server error.
 Draft wording is read only by `DRAFT_READERS` (`signout.selectors.case_drafts`, `draft_history`);
 other readers get `draft_coverage`, which reads no wording.
+
+### Non-gynecologic cytology
+
+Accession fixes the route on the case in the same transaction. Existing cases keep their original
+route. The accession trigger and case-type kind guard coordinate with catalog writes so custom
+non-gynecologic types work the same as the starter type. Histology retains block and slide
+identities. A direct slide and a cell block each define one preparation.
+
+Screening appends the reviewed part facts, source revision and contributing checked slide
+revisions with its recorder and time. PostgreSQL protects the append-only part and screening
+histories and ties each change to its audit event. The readiness predicate separates physical
+completion, current screenings and an open send-back. Diagnosis and issue evidence also cover
+changes to the assignment, case, material and screening. See [the workflow](workflows.md#record-and-review-non-gynecologic-cytology)
+and [cutover instructions](operations.md#upgrade-for-non-gynecologic-cytology).
+
+### Further work
+
+Orders and their events are append-only. The service rechecks the reviewed source, catalog
+revision and current authority under lock. Before sign-out, ordinary histology transactions
+keep the order's output, check and replacement history in step with the linked slide. The
+stage derives from outstanding unsigned orders and PostgreSQL guards first sign-out against
+them. Each order and event advances the history used to check signing and review forms.
+
+A panel placement commits the complete reviewed roster and each member's audit event in one
+transaction. It retains the source, part and procedure revision, panel and stain revisions, member
+positions, shared reason and original report target, when present. The service rechecks current
+authority and reviewed evidence. A send-back and return to review invalidates an earlier placement
+review even if the available material is identical. An exact authorized retry can reuse the saved
+orders. An individual replacement links to its cancelled order and leaves the original roster intact.
+
+Signed-case work records its own outputs and stain evidence without reopening ordinary
+histology writes. The separate order history keeps its original report target. The pathologist
+and bench figures use the same scoped selectors as their linked lists. Order reads leave
+case access records. Order and event attribution preserves the patient link as recorded,
+including for activity review after moves and merges.
+
+### Marker result history
+
+A [marker result](workflows.md#record-marker-results) belongs to a checked slide or an exact
+signed-case completion and retains its stain and choice revisions. New results, corrections and
+withdrawals append attributed revisions and audit events in one transaction. PostgreSQL retains
+the entered decimal text alongside the generated numeric value. A save rechecks the acting
+pathologist, case and patient context, output, current result and assignment or report target
+under lock. A stale review cannot write or carry submitted values into a new context.
+
+Marker editor and history reads apply staff case and draft scope and are recorded against the
+case. Patient activity attributes earlier changes to the patient at recording. Narrative and
+reasons are audited as entered. Forms ask staff to keep identifying details out of those fields.
+
+### Case communication history
+
+The [case call log](workflows.md#record-significant-findings-and-communications) keeps attributable
+flags, communications and their revisions. Writes recheck the acting staff member, the case
+under lock and any selected speaker or recipient. Each write appends the entry and its audit
+event in the same transaction. The database preserves the original entry and the first recording
+time. A correction uses the current directory name for its chosen person, including when the
+person's identity stays the same. A form opened against a different case route, assignment,
+report issue, directory name or history cannot silently save against the new state.
+
+A patient move or ordering-site correction starts a separate scope for new entries, even on
+return to an earlier patient or site. This keeps earlier outstanding flags available for review
+while preventing earlier communications from printing on new issues. The dashboard and queue
+use the same current history and count each eligible case once. The case's log and its participant
+lookups record case access. Participant searches are POST-only.
+
+## Monthly quality indicators
+
+The [monthly figures](workflows.md#review-monthly-quality-indicators) use one consistent
+database reading per request. Each table and its lists use the same case access rules, time
+boundaries and exclusions. Links keep the cutoff for the month in progress. Each list checks
+current access and records again. A changed delay limit invalidates older delay links.
+
+A past backlog uses the case entry, receipt and first signing times. Today's stage cannot
+reconstruct it. A late entry can change an earlier receipt count without putting a case into
+the earlier backlog. Requisition issues and receipts are counted independently, so multiple
+issues on a case leave its receipt count unchanged. The communication measure counts flags
+using the state of each entry just before the same period cutoff. It measures time to first
+recording for the communication that still counts, using the retained first recording time
+through corrections. The application stores no monthly totals.
+
+Grossing and diagnosis editors read eligible snippet choices with the same snapshot as the case.
+Insertion copies the chosen wording locally in the browser. Saved narratives store the resulting
+text independently of the snippet. The grossing service checks the procedure shown by the editor
+against the part under lock, so a save based on an earlier procedure is refused and the redrawn
+form can show the current procedure and its choices.
 
 ## Patient information
 
@@ -430,15 +631,17 @@ rolls the record back. What remains, by design: a failure after the view returne
 session or the transport replacing it) leaves the read recorded, so the history may show a read
 the browser did not receive, never the reverse. Uses, early ends and reviews are append-only rows
 the database guards; an administrator other than the person reviews each once it has ended.
-Moving a case to another patient or cancelling it ends every use in force on it
-(`cases.corrections.when_case_left`, which `emergency` registers: `emergency.services.end_for_case`,
-after the patients' and the case's locks, then the uses' FOR UPDATE). The
+Moving a case to another patient, cancelling it or linking it as a closed case by a patient
+merge ends every use in force on it. The merge records a distinct reason for ending access to a
+closed case. The end is part of the change's transaction, with each use locked after the patients
+and case (`cases.corrections.when_case_left` and `emergency.services.end_for_case`). The
 review form carries what its page showed that reviewer, as the service issued it
 (`emergency.services.review_evidence`: signed with `django.core.signing` under its own salt, valid
 for 8 hours, holding the use's id, the reviewer's id, a digest of the listed reads' access-record ids
 and whether and how the use had ended); `emergency.services.record_review` verifies it (signature,
 age, this use, this reviewer), then compares it with the use under the use's lock at the review's
-clock, and records nothing, an authority end included, when it does not verify or changed. Access review arrives with its own roadmap item. The
+clock, and records nothing, an authority end included, when it does not verify or changed. This
+review belongs to the administrator and is separate from signed findings in Access review. The
 [safeguards reference](safeguards.md) describes both.
 
 ## Access records
@@ -450,10 +653,18 @@ it; by id, no database constraint, as for the sign-in history), the capacity (la
 an account's kind never changes), the kind of read (`record`, `history`, `access`, `file`,
 `revealed` or `found`), the
 record read (`object_type` as a model label and `object_id`, generic so that any app's records fit),
-and the request ID that `core.request_logging` generates, never what was shown. Feature views call
-`access.note` once access is decided and what they show is read; `attachments.views.download` does
-for every file download, after the bytes are read. A refusal raised before the note records
-nothing. `AccessBindMiddleware`, the innermost middleware, moves what the view noted onto the answer
+and the request ID that `core.request_logging` generates, never what was shown. Case detail
+pages, requisition follow-up actions and patient-linked attachment downloads carry the internal
+patient key from the reading that produced the answer. A later move of the case does not change
+that attribution. Earlier records retain the attribution they had when written. Feature views call
+`access.note` once access is decided and what they show is read.
+Emergency uses preserve the case's patient key at the start decision.
+`attachments.views.download` records each file download after the bytes are read.
+The case list notes each patient name
+shown in the client capacity. A portal case page also notes the case and each signed version
+it shows. A PDF download notes that version. The New reports figure uses these version reads
+after signing for the signed-in account. A refusal raised before the note records nothing.
+`AccessBindMiddleware`, the innermost middleware, moves what the view noted onto the answer
 it returned and drops it when the view raised (`process_exception`); `AccessRecordMiddleware`,
 inside the request log middleware and outside the session middleware, writes in one statement what
 the answer it is about to send carries, so a page drawn in `one_reading` writes after its reading
@@ -470,6 +681,34 @@ no permissions and no admin. Change events carry the same request ID (`AuditEven
 Not covered: code that signs another account in during a request (nothing here does) does not
 change the account recorded, and a deployment's own template-response hook that replaces a
 deferred page leaves the records with the answer Django ends with.
+
+## Access review
+
+Access review requires a staff role and the explicit `review_access_records` capability.
+It projects access records, emergency uses and change events by person, patient or record
+without showing the underlying clinical content. New patient links preserve the state at the
+read or emergency start. Case changes use the database time of the audit insert, after the case
+lock, so application clock skew cannot move a new event across a change of patient. Earlier
+writers supplied their own timestamps. Those times stay as recorded. Patient links inferred
+from case or identifier history are marked as such, and ties with a move stay unknown.
+A move appears for both patients, and links between merged patient
+reports let the reviewer open each number's own history. Unknown patient links stay searchable
+by person or record. Revealing a patient's name also requires `view_patient_information` and
+the laboratory's reveal confirmation. The reveal and review visits are recorded. Signed findings use the same staff grant.
+Send-out revisions, return attempts and linked transfers supply their own action-time patient
+context. Activity matches each audit entry to its transition before associating it with a patient.
+Original report number reveals and PDF downloads keep the receipt's patient and the staff reader.
+Receipts, reviews and withdrawals keep the patient and actor at the time of each change, including
+for the linked attachment audit events.
+
+Page navigation uses upper bounds on the activity sources to exclude the reviewer's new
+visits. An earlier entry can still appear if its transaction commits later. When the reviewer
+signs, the service rechecks the current grant and confirms the password and any authenticator
+requirement. It then verifies the reviewer, filters, expiry and exact entries originally shown.
+Selected emergency use facts, including expiry, read count and review state, are checked again
+under lock. A changed entry or expired selection prevents signing. A successful signature
+keeps the page and the reviewer's findings with the meaning `reviewed`. Opening the finding
+checks its binding to the sign-off and the sign-off's integrity before showing the signed content.
 
 ## Security settings
 
@@ -657,6 +896,8 @@ that has no cookie yet, answers of two different sign-ins arriving in either ord
 sign-in's value; and if the cookie is deleted while two pages of an ended session send their
 typing, only one copy comes back.
 
+## Report signing
+
 `reports.services.sign_out` signs a case out and issues its original report version. The password
 and the authenticator code are checked first, in a transaction of their own that commits whatever
 the answer (`accounts.confirmation.verify`), so a failed attempt stays in the sign-in history and
@@ -692,6 +933,123 @@ information read them, after the first-reveal confirmation and each against its 
 access record; any other reader gets the version's facts, with no content and no checksum value.
 The case pages show the versions through `cases.actions.register_case_panel`.
 
+### Signed addenda
+
+An addendum points to an exact unreplaced version on the same case. The original or newest
+amendment provides the verified shared findings and their attribution. The signature on the
+addendum covers its own text and results. The database checks the version relationship, the
+preserved findings and the corresponding sign-off.
+Earlier signed content and PDFs are immutable.
+
+The signer needs the Pathologist role, the explicit sign-out capability and access to the case.
+As in original sign-out, the password and configured factor are checked before the release
+transaction. Under the case and report locks, the service rechecks scope and compares the
+review with the proposed wording, signer, target, latest version and destinations. A stale or
+invalid review issues nothing. The number, content, PDF, sign-off, destinations, audit event
+and notice records commit together.
+
+When a signed-case order supplies results, the new addendum links its exact current,
+unreported completion. The review binds the order, output, report target and signer-entered
+results. If the target was replaced, the signer reviews the unreplaced successor. Signing and
+completion withdrawal serialize on the case lock. Issuing the version makes the order final
+and keeps the original target and earlier issues in history.
+
+### Signed amendments
+
+An amendment replaces one exact unreplaced version. The highest-sequence amendment, or the
+original before any amendment exists, supplies the frozen shared content. A targeted addendum's
+text, results, supplementation link and signer survive replacement. The replacement keeps its
+own signer, reason, category wording and list of changed printed fields. The case, patient link,
+earlier files and earlier signatures stay as issued.
+
+Only a staff member with direct Pathologist membership and the current sign-out capability can
+open or change their own draft. Its opening and saved revisions keep attribution and the
+selected category revision. Protected identification corrections and signed report reads require
+the patient-information capability and applicable confirmation. The access review links draft
+reads and release activity to the patient on the signed case, including after a merge.
+
+At release the service verifies the frozen source and target, then rechecks the draft, category,
+recipients, signature factors and review under lock. A replacement for the same target ends
+competing drafts. A new shared source requires the opener to review it and save again. The signed
+version, PDF, destinations, signature, audit event and notice records commit together. Client
+contacts are separate append-only events on an issued amendment. Effective contacts drive the
+work queue independently of manual delivery and the automated outbox.
+
+### Printed marker results
+
+The original report freezes current eligible marker results by part and output. A linked
+addendum freezes the result for just its reviewed completion alongside the addition. The signing
+evidence includes changes to result history, including withdrawals and exclusions. PostgreSQL
+checks the result projection and its timing at issue. Both sections are optional in
+`pl.report/1`. Signed reads use the verified frozen report, PDF and report access rules.
+
+An amendment can correct a shared marker or a marker in its targeted addition. Shared
+corrections appear in the new shared findings. Corrections to an addition print with the
+amendment signature while the issued addition retains its original values and signature.
+Corrected rows carry the correcting issue number, signer and time across subsequent
+replacements. Each earlier version stays immutable.
+
+### Signed cytology review
+
+For the accession-time cytology route, the original issue freezes the preparation identifiers,
+block slide identifiers, adequacy by part and the original signing attribution in an optional
+`cytology` section of `pl.report/1`. The issue transaction and PostgreSQL verify the current
+preparation review. Report reads and later issues use the verified shared signed section.
+An amendment can replace printed adequacy by part, recording its issue number, signer and time.
+Earlier versions and the original review attribution stay as issued.
+
+### Signed send-out summaries
+
+A [local send-out summary](workflows.md#sign-a-local-send-out-summary) is an addendum tied to
+one numbered original receipt on the case. For a case already signed out, the receipt records
+the report version current at receipt. A receipt recorded before sign-out uses the first report.
+The signing path follows that target's replacements and rechecks the staff grants, verified
+receipt, patient, test and performing locations under lock. PostgreSQL checks the relationship
+and release evidence and permits one initial summary per send-out.
+
+Only the reviewed test, ordered performing names and addresses, and local wording are frozen
+with the addendum signature. The outside report number and file stay in protected receipt
+history. A correction explicitly selects the current eligible original or withdrawal on the
+same summary's unreplaced issue. The database checks the source, authorization, chronology and
+printed correction at save or issue. An unrelated amendment leaves the summary on its own
+version. Later replacements of this summary keep its original addition and signature and the
+last correcting issue, signer and time. Signed document reads use their own checksums and
+access checks after a receipt is replaced or withdrawn.
+
+### Printed call logs
+
+Original reports, addenda and amendments each build their own optional call log from current
+eligible communications and the laboratory placement. The signer reviews the exact names
+and text that recipients will see. The review binds both the call history and the setting,
+even when printing is off, so a change followed by a reversal still requires a new review.
+Signing freezes the print fields with the issue. The stored content and PDF remain
+independent of later directory, case history and setting changes.
+
+An amendment can replace the printed conversations or remove the section when its current
+proposal differs from the version it replaces. The newest amendment becomes the source of
+shared findings even if it corrected only the call log. Each version still uses its own
+call log at issue.
+
+### Previous cases in the diagnosis editor
+
+The editor starts from the open case assigned to the pathologist. It intersects the local
+merge history with readable earlier cases, ordered by receipt and accession. The case link
+rechecks the reviewed patient and case state before opening the ordinary case review. That
+destination applies its own case and draft permissions. The editor projects only part groups,
+diagnosis wording and surviving additions from checksummed signed versions, behind the
+patient-information capability and reveal confirmation. A send-out projects its current local
+wording and signed version, with any signed withdrawal indicator. Its receipt, performing
+locations and original identifiers stay outside that projection. A changed patient context
+refuses a draft save and requires a fresh review.
+
+A link or withdrawal records the pair's patient assignment, actor, time and private reason in
+append-only history. It commits with an audit event carrying the two case keys. A manual
+move of either case ends the association for that assignment. A local patient merge preserves
+the link when the pair remains eligible. Closing the case ends writes. The assigned pathologist
+with the grant and any required confirmation can still read eligible entries on the case review.
+Case and version reads carry the patient key on the earlier case at the read. A link-history
+read carries the current case's patient key as recorded when the entry was made.
+
 ## Sign-offs
 
 A sign-off (`core.models.SignOff`, written only by `core.signoffs.sign`) is one person's signature
@@ -700,16 +1058,29 @@ foreign key, so one table serves every feature that asks for a signature. The fe
 may sign, checks the password entered again, holds the acting account and locks its record, then
 calls `sign()` in the transaction of the change the signature makes and its audit event; `sign()`
 refuses to run outside one. `content` is exactly what was signed: the facts the feature passes, the
-record named, the meaning (`approved`, `reviewed`, `acknowledged` or `signed_out`), and the signer's id, name,
+record named, the meaning (`approved`, `reviewed`, `acknowledged`, `signed_out`, `addendum_signed` or `amendment_signed`), and the signer's id, name,
 username and roles as they stood (`roles_label`), with the time by the application's clock, as JSON
 with sorted keys and no spaces. `checksum` is its SHA-256. The signer is kept by id without a
 foreign key constraint, as for access records. Pages show who signed, with which roles and when,
 from the sign-off's own columns, and `intact()` compares those columns with the content and the
 content with the checksum. The trigger `sign_off_immutable` refuses `UPDATE` and `DELETE`, and
-`reset_demo`'s `TRUNCATE` is not seen by row triggers. `reports.services.sign_out` signs with the meaning `signed_out`. The
+`reset_demo`'s `TRUNCATE` is not seen by row triggers. `reports.services.sign_out` uses `signed_out` and `reports.services.sign_addendum` uses `addendum_signed`. Amendments use `amendment_signed`. The
 laboratory director is a third `LabContact` kind; `core.lab_profile.contacts()`, which Security
 settings and the profile's contacts panel list, leaves it out, and `director()` reads it, so that
 signed records can show the name beside a signature. Naming a director gives no one any right.
+
+The report's signer and displayed signing time come from the signed record, including for
+historical reports. Portal queues use the indexed signing timestamp to measure the window
+from midnight 29 dates ago in the laboratory's time zone through calculation time. Opening a report
+through the portal leaves the frozen content, signature and PDF as issued.
+
+Copy selections use active clinician affiliations before sign-out. Sign-out verifies the reviewed
+selections and saves immutable destinations in the same transaction as the signed version and
+its PDF. Addenda and amendments inherit unwithdrawn destinations from the original version, even if a
+directory affiliation changes. A reasoned withdrawal closes a Portal route across all
+versions and pending notices without altering signed records. Manual print and fax deliveries,
+corrections and voids form attributed history for each signed destination. The work list and dashboard count use the same pending-version
+selector. See [report delivery workflow](workflows.md#copy-to-clinicians-and-report-delivery-records).
 
 ## Scheduled jobs and the outbox
 
@@ -745,15 +1116,25 @@ possible ([jobs/locks.py](../jobs/locks.py)), so an attempt never waits while ho
 writer needs. A failed attempt is counted and retried later; delivery is at least once. [The
 outbox](../jobs/outbox.py)
 
-The one notice topic today is `accounts.security`: the compromised mark, the admin console's
-authenticator removal and the person's own two-factor pages record one notice per change, with
-event codes, the actor kind, factor types and the time. allauth's Activate, Generate and Deactivate
+The `accounts.security` topic covers the compromised mark, the admin console's authenticator
+removal and the person's own two-factor pages. It records one notice per change with event codes,
+the actor kind, factor types and the time. allauth's Activate, Generate and Deactivate
 views are served by `accounts.mfa_views` at allauth's paths and names (`accounts/mfa_urls.py`,
 included before allauth's URLs), running allauth's flow in one transaction that locks the account's
 row first and records the audit event and the notice with it. At each attempt the handler holds the
 account's row shared and sends only while it exists, is active and has an email address, worded
 from a fixed allow-list with the security contact read then. [Security
 notices](../accounts/security_notices.py) and [two-factor views](../accounts/mfa_views.py)
+
+The `reports.ready` topic records the eligible recipient and version when a report version is signed. At delivery it resolves the recipient's current mailbox and eligibility
+again and selects the notice wording from the signed version's kind. The outbox stores the
+recipient, original organization and version IDs, case number and fixed event code. Earlier
+notices without an organization use the order's scope. After a send succeeds it keeps a
+keyed marker for the mailbox and version to recognize earlier delivery if addresses converge.
+It keeps no recipient address, message body or report data. The account preference records each
+change with its audit event and refuses a stale toggle. The report and sign-off remain as issued
+even if the notice is not sent. See [`jobs/report_notices.py`](../jobs/report_notices.py) and
+[email operations](operations.md#email).
 
 ## Stored records and files
 

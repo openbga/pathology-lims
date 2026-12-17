@@ -11,11 +11,42 @@
     destructive: "btn btn-outline-danger",
   };
 
+  // Django's static tag supplies the sprite and this script from the same static root.
+  function iconSprite() {
+    var configured = document.body.dataset.vrIcons;
+    if (!configured || !document.currentScript) return null;
+    try {
+      var sprite = new URL(configured, document.baseURI);
+      var directory = new URL("../img/", document.currentScript.src).pathname;
+      if (sprite.origin === window.location.origin && !sprite.username && !sprite.password &&
+          !sprite.search && !sprite.hash && sprite.pathname.startsWith(directory) &&
+          /^icons(?:\.[0-9a-f]{12})?\.svg$/.test(sprite.pathname.slice(directory.length))) {
+        return sprite;
+      }
+    } catch (error) {
+      // Leave decorative icons empty if the configured URL cannot be resolved.
+    }
+    return null;
+  }
+
+  var iconSpriteUrl = iconSprite();
+
   window.vrUi = {
-    // Decorative sprite icon as markup (for innerHTML and Tom Select render strings).
-    icon: function (name) {
-      var sprite = document.body.getAttribute("data-vr-icons") || "";
-      return '<svg class="vr-icon" aria-hidden="true" focusable="false"><use href="' + sprite + "#i-" + name + '"></use></svg>';
+    // Keep the markup form for callers of icon(name). Render controls with the node itself.
+    icon: function (name, format) {
+      var ns = "http://www.w3.org/2000/svg";
+      var svg = document.createElementNS(ns, "svg");
+      svg.setAttribute("class", "vr-icon");
+      svg.setAttribute("aria-hidden", "true");
+      svg.setAttribute("focusable", "false");
+      var use = document.createElementNS(ns, "use");
+      if (iconSpriteUrl && typeof name === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name)) {
+        var reference = new URL(iconSpriteUrl);
+        reference.hash = "i-" + name;
+        use.href.baseVal = reference.href;
+      }
+      svg.append(use);
+      return format === "node" ? svg : svg.outerHTML;
     },
     // <button type="button"> in a standard role; small for table cells, card headers and dialogs.
     button: function (label, role, small) {
@@ -359,7 +390,7 @@
         if (state) {
           var label = (th.getAttribute("data-vr-col-label") || link.textContent).replace(/\s+/g, " ").trim();
           state.append(document.createTextNode(" \u00b7 Sorted by " + label + " "));
-          state.insertAdjacentHTML("beforeend", window.vrUi.icon(direction === "ascending" ? "arrow-up" : "arrow-down"));
+          state.append(window.vrUi.icon(direction === "ascending" ? "arrow-up" : "arrow-down", "node"));
           var spoken = document.createElement("span");
           spoken.className = "visually-hidden";
           spoken.textContent = direction;
@@ -516,80 +547,6 @@
         button.disabled = false;
       });
     });
-  });
-
-  // Revealed patient information (patients/_revealed.html) never outlives the page view, and one
-  // value is shown at a time.
-  // A cell marked [data-vr-forget-cell] keeps the masked content it was loaded with; once it holds
-  // something marked [data-vr-forget], leaving the page puts the masked content back, before the
-  // browser stores the page in its back-forward cache (pagehide), and again if a restored page
-  // still shows it (pageshow with persisted). A cell loaded already revealed (the no-JavaScript
-  // reveal page) falls back to its data-vr-forget-text. Back and Forward restored the
-  // value from the cache with no new reveal or access record. Revealing a value in one cell puts
-  // every other revealed cell back to its masked content.
-  // A block marked [data-vr-forget-content] shows several values at once (Correct details, the
-  // patients a search by name found): leaving the page replaces its whole content with its
-  // data-vr-forget-text, form fields included.
-  var FORGET_CELL = "[data-vr-forget-cell]";
-  var FORGET_CONTENT = "[data-vr-forget-content]";
-
-  function rememberMasked(scope) {
-    var root = scope && scope.querySelectorAll ? scope : document;
-    var cells = Array.prototype.slice.call(root.querySelectorAll(FORGET_CELL));
-    if (root.matches && root.matches(FORGET_CELL)) {
-      cells.push(root);
-    }
-    cells.forEach(function (cell) {
-      if (cell.vrMasked === undefined && !cell.querySelector("[data-vr-forget]")) {
-        cell.vrMasked = cell.innerHTML;
-      }
-    });
-  }
-
-  function forgetCell(cell) {
-    if (!cell.querySelector("[data-vr-forget]")) {
-      return;
-    }
-    if (cell.vrMasked !== undefined) {
-      cell.innerHTML = cell.vrMasked;
-      if (window.htmx) {
-        window.htmx.process(cell);
-      }
-    } else {
-      cell.textContent = cell.getAttribute("data-vr-forget-text") || "";
-    }
-  }
-
-  function forgetContent(block) {
-    var note = document.createElement("p");
-    note.className = "vr-muted";
-    note.textContent = block.getAttribute("data-vr-forget-text") || "";
-    block.replaceChildren(note);
-  }
-
-  function forgetRevealed() {
-    document.querySelectorAll(FORGET_CELL).forEach(forgetCell);
-    document.querySelectorAll(FORGET_CONTENT).forEach(forgetContent);
-  }
-
-  document.addEventListener("DOMContentLoaded", function () { rememberMasked(document); });
-  document.addEventListener("htmx:load", function (event) { rememberMasked(event.detail.elt); });
-  document.addEventListener("htmx:afterSwap", function (event) {
-    var shown = event.detail.target;
-    if (!shown || !shown.matches || !shown.matches(FORGET_CELL) || !shown.querySelector("[data-vr-forget]")) {
-      return;
-    }
-    document.querySelectorAll(FORGET_CELL).forEach(function (cell) {
-      if (cell !== shown) {
-        forgetCell(cell);
-      }
-    });
-  });
-  window.addEventListener("pagehide", forgetRevealed);
-  window.addEventListener("pageshow", function (event) {
-    if (event.persisted) {
-      forgetRevealed();
-    }
   });
 
   // Django formsets: a button[data-formset-add="<prefix>"] appends a copy of

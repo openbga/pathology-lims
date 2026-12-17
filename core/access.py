@@ -82,12 +82,25 @@ def capacity_of(account):
     return AccessCapacity.CLIENT if account.client_id is not None else AccessCapacity.LABORATORY
 
 
-def note(request, kind, *, target, account=None):
+def _patient(target, patient_id):
+    """The internal key from the original reading. Never look up a movable record here or at
+    insert time: either could already see the case on another patient."""
+    if target._meta.label_lower == "patients.patient":
+        return target.pk
+    if patient_id is None and target._meta.label_lower == "cases.case":
+        # A detached Case(pk=..., patient_id=...) can carry the original reading too.
+        # getattr would issue a fresh query on a deferred Case and could see a later move.
+        return vars(target).get("patient_id")
+    return patient_id
+
+
+def note(request, kind, *, target, account=None, patient_id=None):
     """Note that the request read `kind` of `target`, a saved model instance (for a file, the
     Attachment). The record names the account that made the request (ACCOUNT), or `account`
     where a caller without the middleware gives one. Written with the answer the view returns (see
     the module's docstring). The same read noted twice in one request is recorded once. A read an
-    emergency access use gave is never noted: it is recorded at once (record_now)."""
+    emergency access use gave is never noted: it is recorded at once (record_now). Pass the
+    internal `patient_id` the reading saw for a record that can move to another patient."""
     if kind not in AccessKind.values:
         raise ValueError(f"Unknown access kind {kind!r}.")
     if target is None or target.pk is None:
@@ -108,11 +121,12 @@ def note(request, kind, *, target, account=None):
         kind=kind,
         object_type=object_type,
         object_id=object_id,
+        patient_at_read_id=_patient(target, patient_id),
         request_ref=getattr(request, "request_id", "") or "",
     )
 
 
-def record_now(request, kind, *, target, emergency_use, decided_at):
+def record_now(request, kind, *, target, emergency_use, decided_at, patient_id=None):
     """Write the record of a read that an emergency access use let a staff account make: the
     record of the decision, written now, in the transaction that decided it, while the use is held
     FOR SHARE (emergency.access.locked_grant), instead of with the answer (note). Whatever waits
@@ -142,17 +156,18 @@ def record_now(request, kind, *, target, emergency_use, decided_at):
         object_id=str(target.pk),
         request_ref=getattr(request, "request_id", "") or "",
         emergency_use_id=emergency_use,
+        patient_at_read_id=_patient(target, patient_id),
         occurred_at=decided_at,
     )
 
 
-def note_read(request, kind, *, target, emergency_use=None):
+def note_read(request, kind, *, target, emergency_use=None, patient_id=None):
     """A sensitive read. `emergency_use` is the use as its locked decision gave it (emergency.
     access.locked_grant: its `pk`, and `decided_at`, the decision's clock) when one let the read:
     recorded now, in its transaction, dated by that decision (record_now). Otherwise noted to be
     written with the answer (note)."""
     if emergency_use is None:
-        note(request, kind, target=target)
+        note(request, kind, target=target, patient_id=patient_id)
     else:
         record_now(
             request,
@@ -160,6 +175,7 @@ def note_read(request, kind, *, target, emergency_use=None):
             target=target,
             emergency_use=emergency_use.pk,
             decided_at=emergency_use.decided_at,
+            patient_id=patient_id,
         )
 
 

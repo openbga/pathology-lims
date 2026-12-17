@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block page_intro %}
+  <p class="vr-page-intro">{% if scope == "mine" %}Your assigned cases{% else %}Laboratory cases{% endif %} with a significant finding still awaiting a recorded communication.</p>
+{% endblock %}
+{% block content %}
+{% panel title=page_title table=True hidden_title=True %}
+  {% grid_toolbar label="Filter outstanding findings" grid="reports.outstanding_findings" clear_url=clear_url %}
+  {% list_results items=page_obj noun="cases" filtered=active_filters invalid=filter_form.errors clear_url=clear_url empty_title="No outstanding findings" empty_body="No cases in this list are awaiting a recorded communication for a significant finding." %}
+    <div class="vr-table-wrap"><table class="table table-hover vr-table" data-vr-grid="reports.outstanding_findings" data-vr-grid-version="1" aria-label="{{ page_title }}">
+      <thead><tr>
+        {% sort_header label="Case number" asc="number" desc="-number" col="number" locked=True %}
+        {% sort_header label="Oldest flag" asc="flagged" desc="-flagged" col="flagged" %}
+        {% sort_header label="Priority" asc="priority" desc="-priority" col="priority" %}
+      </tr></thead>
+      <tbody>{% for row in page_obj %}<tr>
+        <th scope="row" class="vr-id"><a class="vr-row-link" href="{% url 'reports:call_log' row.pk %}">{{ row.number }}</a>{% if row.is_demonstration %} (demonstration){% endif %}</th>
+        <td class="vr-nowrap"><time datetime="{{ row.oldest_flagged_iso }}">{{ row.oldest_flagged_text }}</time></td>
+        <td>{{ row.priority_name }}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

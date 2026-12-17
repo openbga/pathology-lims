@@ -645,8 +645,8 @@ def reset_portal_access(
 ):
     """Take away every grant of one account's portal access: no contact, no sites, not the whole
     organization, no end, and the access now belongs to the account's current organization (none
-    for an account that is no longer a client account). The account then sees only what it sent
-    itself until staff set its access again. Audited as `portal_access.reset`.
+    for an account that is no longer a client account). A portal account then sees no sites,
+    cases or reports until staff grant access again. Audited as `portal_access.reset`.
 
     Called when an account's organization changes (the account administration, and
     clients.signals for any other save), with `expected_client_id` the organization it moved to.

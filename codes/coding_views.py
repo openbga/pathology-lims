@@ -26,7 +26,7 @@ from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import menu_reading
 from core.lists import list_response
 from core.models import AccessKind
-from signout.permissions import can_read_drafts, can_take
+from signout.permissions import can_read_drafts, can_take, may_diagnose
 from signout.selectors import current_assignment
 
 from . import coding
@@ -89,6 +89,7 @@ def _rights(reader, roles, facts):
         "can_code_diagnoses": open_case
         and read_drafts
         and can_take(reader)
+        and may_diagnose(facts, roles["user_capabilities"])
         and current is not None
         and current.pathologist_pk == reader.pk,
     }
