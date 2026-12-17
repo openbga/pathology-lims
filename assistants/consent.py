@@ -89,7 +89,8 @@ def _return(request, client, params, **answer):
 def _refuse(
     request, client=None, *, params=None, error="invalid_request", recorded=False, account=False
 ):
-    if request.method == "POST" and params:
+    # A refused decision spends its page, whatever the cause.
+    if request.method == "POST":
         request.session.pop(REVIEW, None)
     denied = error == "access_denied"
     if not recorded:

@@ -39,7 +39,7 @@ switched it last.
 | Way to allow an assistant | What the administrator supplies |
 | --- | --- |
 | **Add assistant** | A display name, the exact public client ID and at least one exact return address. A registration takes the place of a metadata document for that ID, even while inactive. The ID is fixed once saved. |
-| **Metadata hosts** | One exact public host name per line. The client ID must then be an HTTPS address with a document path on a listed host, port 443, no query or fragment. The document is fetched when the person approves, over HTTPS, from public addresses only, without redirects, within 64 KiB and five seconds. It must name the same client ID and a public client using the authorization-code flow. |
+| **Metadata hosts** | One exact public host name per line. The client ID must then be an HTTPS address with a document path on a listed host, port 443, no query or fragment. The document is fetched when a person whose account may connect opens or approves the request, over HTTPS, from public addresses only, without redirects, within 64 KiB and five seconds. It must name the same client ID and a public client using the authorization-code flow. |
 
 Return addresses use HTTPS with a host name. A program on the person's own computer may use
 `http://127.0.0.1` or `http://[::1]` with a fixed port; the approval page then warns

@@ -4,7 +4,7 @@
 {% block page_intro %}<p class="vr-page-intro">Approve only a request you started in an assistant you trust.</p>{% endblock %}
 {% block content %}
 {% if account_refused %}
-{% notice tone="danger" blocking=True label="Connection unavailable" %}Your account may not connect an assistant. Your administrator chooses the roles that may connect, and an account that needs a second factor must set one up first.{% endnotice %}
+{% notice tone="danger" blocking=True label="Connection unavailable" %}Your account may not connect an assistant. For example, your administrator chooses the roles that may connect, and an account that needs a second factor must set one up first. Client portal accounts cannot connect.{% endnotice %}
 {% elif not form %}
 {% notice tone="danger" blocking=True label="Connection unavailable" %}This request is invalid or has expired. Start again from your assistant. If the problem continues, contact your administrator.{% endnotice %}
 {% else %}

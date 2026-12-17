@@ -264,3 +264,29 @@ def test_no_metadata_document_is_fetched_for_an_account_that_may_not_connect(
     assert refusal.outcome == Activity.Outcome.DENIED
     # A client registered by hand needs no fetch, so its return address still learns the refusal.
     assert answer(start(client)) == {"error": ["access_denied"]}
+
+
+def test_a_role_removed_while_the_page_is_open_ends_that_page_without_a_fetch(
+    client, person, monkeypatch
+):
+    from assistants import clients
+
+    document = "https://reader.example/client.json"
+    Policy.objects.update(metadata_hosts=["reader.example"])
+    fetch = Mock(return_value=clients.Resolved(document, "Example document reader", (DESTINATION,)))
+    monkeypatch.setattr(clients, "_metadata", fetch)
+    page = start(client, client_id=document)
+    assert page.status_code == 200 and fetch.call_count == 1
+    Policy.objects.update(roles=["billing"])
+    response = decide(client, page)
+    # Nothing is fetched to check the return address, so nothing is sent back to it.
+    assert response.status_code == 400 and "Location" not in response
+    assert fetch.call_count == 1
+    assert "Your account may not connect an assistant" in response.content.decode()
+    assert not Connection.objects.exists()
+    # The refused decision spent its page: approving it again after the role returns is refused.
+    Policy.objects.update(roles=["client_services"])
+    again = decide(client, page)
+    assert again.status_code == 400 and "Location" not in again
+    assert "invalid or has expired" in again.content.decode()
+    assert not Connection.objects.exists()
