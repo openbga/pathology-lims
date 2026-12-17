@@ -8,7 +8,7 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("cases", "0003_corrections"),
+        ("cases", "0002_case_database_rules"),
         ("codes", "0002_database_rules"),
         ("signout", "0005_diagnosis_revision_rules"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
