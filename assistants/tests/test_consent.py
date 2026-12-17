@@ -266,10 +266,19 @@ def test_no_metadata_document_is_fetched_for_an_account_that_may_not_connect(
     assert answer(start(client)) == {"error": ["access_denied"]}
 
 
-def test_a_stale_tab_does_not_spend_the_newest_approval_page(client, person):
+@pytest.mark.parametrize("change", ["older tab", "tampered", "repeated field"])
+def test_a_post_not_from_the_current_page_does_not_spend_it(client, person, change):
     older = start(client)
     newer = start(client)
-    stale = decide(client, older)
+    approval = older.context["form"]["approval"].value()
+    if change == "older tab":
+        stale = decide(client, older)
+    elif change == "tampered":
+        stale = decide(client, newer, approval=approval[:-2] + "xx")
+    else:
+        url = reverse("assistants:authorize")
+        body = {"approval": newer.context["form"]["approval"].value(), "decision": ["approve"] * 2}
+        stale = client.post(url, body, secure=True)
     assert stale.status_code == 400 and "Location" not in stale
     assert not Connection.objects.exists()
     # The person can still approve from the page they opened last.
