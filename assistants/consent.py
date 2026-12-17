@@ -86,7 +86,9 @@ def _return(request, client, params, **answer):
     return HttpResponseRedirect(destination)
 
 
-def _refuse(request, client=None, *, params=None, error="invalid_request", recorded=False):
+def _refuse(
+    request, client=None, *, params=None, error="invalid_request", recorded=False, account=False
+):
     if request.method == "POST" and params:
         request.session.pop(REVIEW, None)
     denied = error == "access_denied"
@@ -100,7 +102,9 @@ def _refuse(request, client=None, *, params=None, error="invalid_request", recor
             )
     if params:
         return _return(request, client, params, error=error)
-    return render(request, "assistants/consent.html", {"page_title": TITLE}, status=400)
+    # account: the person may not connect, so starting again from the assistant cannot help.
+    context = {"page_title": TITLE, "account_refused": account}
+    return render(request, "assistants/consent.html", context, status=400)
 
 
 def _snapshot(client, offer, policy):
@@ -164,7 +168,7 @@ def _authorize(request):
     try:
         # Fetch an assistant's metadata document only for a person who may connect.
         if not base.eligible(request.user, policy) and not clients.registered(client_id, policy):
-            return _refuse(request, error="access_denied")
+            return _refuse(request, error="access_denied", account=True)
         client = clients.resolve(client_id, policy)
     except ValidationError:
         return _refuse(request)

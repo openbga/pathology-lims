@@ -3,7 +3,9 @@
 {% block breadcrumbs %}{% url 'assistants:connections' as account_url %}{% breadcrumbs section="Assistant connections" section_url=account_url %}{% endblock %}
 {% block page_intro %}<p class="vr-page-intro">Approve only a request you started in an assistant you trust.</p>{% endblock %}
 {% block content %}
-{% if not form %}
+{% if account_refused %}
+{% notice tone="danger" blocking=True label="Connection unavailable" %}Your account may not connect an assistant. Your administrator chooses the roles that may connect, and an account that needs a second factor must set one up first.{% endnotice %}
+{% elif not form %}
 {% notice tone="danger" blocking=True label="Connection unavailable" %}This request is invalid or has expired. Start again from your assistant. If the problem continues, contact your administrator.{% endnotice %}
 {% else %}
 {% if local %}{% notice tone="warning" label="Return to this computer" %}A program on this computer will receive your decision. Continue only if you just started the connection in that program.{% endnotice %}{% endif %}

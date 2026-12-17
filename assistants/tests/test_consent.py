@@ -166,6 +166,7 @@ def test_no_redirect_on_unresolved_request(client, person, change):
     response = start(client, **change)
     assert response.status_code == 400 and "Location" not in response
     assert not Connection.objects.exists()
+    assert "invalid or has expired" in response.content.decode()
 
 
 def test_decision_bound_to_page_and_current_offer(client, person):
@@ -255,6 +256,10 @@ def test_no_metadata_document_is_fetched_for_an_account_that_may_not_connect(
     response = start(client, client_id="https://reader.example/client.json")
     assert response.status_code == 400 and "Location" not in response
     fetch.assert_not_called()
+    # Starting again cannot help a person whose account may not connect, so the page says why.
+    page = response.content.decode()
+    assert "Your account may not connect an assistant" in page
+    assert "invalid or has expired" not in page
     refusal = Activity.objects.get(action=Activity.Action.REFUSAL)
     assert refusal.outcome == Activity.Outcome.DENIED
     # A client registered by hand needs no fetch, so its return address still learns the refusal.

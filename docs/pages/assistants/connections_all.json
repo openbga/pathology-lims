@@ -15,7 +15,7 @@
     "Ending a connection is recorded in the assistant activity; your name and reason show on its row here.",
     "A person can connect again only by approving a new connection.",
     "A row can show Due while the account can no longer use it, for example after a role was removed: every call checks the account as it stands.",
-    "After the account is deactivated, given a new password or has its password marked as compromised, its connection stays Due until the assistant next tries to use it, and then shows as ended."
+    "If the account is deactivated, gets a new password or upgraded hash, or has its password marked compromised, the connection shows Due until next used, then ended (Expired if its time runs out first)."
   ],
   "sections": [
     {"title": "Columns and actions", "items": [
