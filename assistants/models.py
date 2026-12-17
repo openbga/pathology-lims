@@ -1,0 +1,185 @@
+"""Assistant access (docs/assistant-access.md): the laboratory's policy, the assistants it allows,
+each person's approved connection, its credentials (digests only) and the content-free history.
+
+In this part an approved connection reads one thing, whom it acts for (assistants.registry). Later
+parts add case look-ups; a connection never gains a tool it was not approved for.
+"""
+
+from django.conf import settings
+from django.contrib.postgres.fields import ArrayField
+from django.db import models
+from django.db.models import Q
+from django.utils import timezone
+
+from core.request_logging import current_request_id
+
+
+def _codes():
+    return ArrayField(models.CharField(max_length=80), default=list, blank=True)
+
+
+class Policy(models.Model):
+    """The absent row has the same effect as a policy that has never been switched on."""
+
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1)
+    is_enabled = models.BooleanField(default=False)
+    roles = _codes()
+    metadata_hosts = ArrayField(models.CharField(max_length=253), default=list, blank=True)
+    lifetime_days = models.PositiveSmallIntegerField(default=30)
+    idle_days = models.PositiveSmallIntegerField(default=7)
+    calls_per_minute = models.PositiveIntegerField(default=60)
+    revision = models.PositiveIntegerField(default=0)
+    changed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    changed_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.CheckConstraint(condition=Q(pk=1), name="assistant_single_policy"),
+            models.CheckConstraint(
+                condition=Q(
+                    lifetime_days__range=(1, 90), idle_days__range=(1, 30), calls_per_minute__gt=0
+                ),
+                name="assistant_positive_limits",
+            ),
+        ]
+
+    def __str__(self):
+        return "Assistant access"
+
+
+class Client(models.Model):
+    """One assistant registered by hand, with its exact return addresses."""
+
+    client_id = models.CharField(max_length=512, unique=True)
+    name = models.CharField(max_length=120)
+    redirect_uris = ArrayField(models.CharField(max_length=2048), default=list)
+    is_active = models.BooleanField(default=True)
+    revision = models.PositiveIntegerField(default=1)
+    changed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    changed_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        default_permissions = ()
+        ordering = ("name", "pk")
+
+    def __str__(self):
+        return self.name
+
+
+class Connection(models.Model):
+    """The signed-in person's approval. Its terms never change and its tools never grow."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    client_id = models.CharField(max_length=512)
+    client_name = models.CharField(max_length=120)
+    registration = models.ForeignKey(Client, on_delete=models.PROTECT, null=True, related_name="+")
+    redirect_uri = models.CharField(max_length=2048)
+    resource = models.CharField(max_length=512)
+    tools = _codes()
+    approved_at = models.DateTimeField(default=timezone.now)
+    expires_at = models.DateTimeField()
+    last_used_at = models.DateTimeField(null=True)
+    window_start = models.DateTimeField(null=True)
+    calls = models.PositiveIntegerField(default=0)
+    ended_at = models.DateTimeField(null=True)
+    ended_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.PROTECT, related_name="+"
+    )
+    end_reason = models.TextField(blank=True)
+
+    class Meta:
+        default_permissions = ()
+        ordering = ("-approved_at", "-pk")
+        indexes = [
+            models.Index(fields=["user", "-approved_at"], name="assistant_owner_connections"),
+            models.Index(
+                fields=["client_id"], condition=Q(ended_at=None), name="assistant_live_clients"
+            ),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(expires_at__gt=models.F("approved_at")),
+                name="assistant_connection_expires",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.client_name} for account {self.user_id}"
+
+
+class Credential(models.Model):
+    class Kind(models.TextChoices):
+        CODE = "code", "Authorization code"
+        ACCESS = "access", "Access token"
+        REFRESH = "refresh", "Refresh token"
+
+    connection = models.ForeignKey(Connection, on_delete=models.PROTECT, related_name="credentials")
+    digest = models.CharField(max_length=64, unique=True)
+    kind = models.CharField(max_length=10, choices=Kind)
+    challenge = models.CharField(max_length=43, blank=True)
+    created_at = models.DateTimeField(default=timezone.now)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(null=True)
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(kind="code") & ~Q(challenge="")
+                | Q(kind__in=["access", "refresh"], challenge=""),
+                name="assistant_code_has_challenge",
+            ),
+        ]
+
+    def __str__(self):
+        return self.get_kind_display()
+
+
+class Activity(models.Model):
+    """One decision, exchange, renewal, ending or call. Never a request's or an answer's content."""
+
+    class Action(models.TextChoices):
+        APPROVAL = "approval", "Connection approved"
+        REFUSAL = "refusal", "Connection refused"
+        TOKEN = "token", "Authorization exchanged"
+        REFRESH = "refresh", "Connection renewed"
+        ENDED = "ended", "Connection ended"
+        CALL = "call", "Assistant request"
+
+    class Outcome(models.TextChoices):
+        ALLOWED = "allowed", "Allowed"
+        DENIED = "denied", "Refused"
+        INVALID = "invalid", "Invalid request"
+        LIMITED = "limited", "Rate limited"
+
+    occurred_at = models.DateTimeField(default=timezone.now)
+    request_ref = models.CharField(max_length=32, blank=True, default=current_request_id)
+    account = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.PROTECT, related_name="+"
+    )
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.PROTECT, related_name="+"
+    )
+    connection = models.ForeignKey(
+        Connection, null=True, on_delete=models.PROTECT, related_name="+"
+    )
+    client_name = models.CharField(max_length=120, blank=True)
+    action = models.CharField(max_length=12, choices=Action)
+    outcome = models.CharField(max_length=12, choices=Outcome)
+    operation = models.CharField(max_length=80, blank=True)
+
+    class Meta:
+        default_permissions = ()
+        ordering = ("-occurred_at", "-pk")
+        indexes = [
+            models.Index(fields=["-occurred_at", "-id"], name="assistant_activity_latest"),
+            models.Index(fields=["account", "-occurred_at"], name="assistant_activity_person"),
+        ]
+
+    def __str__(self):
+        return self.get_action_display()

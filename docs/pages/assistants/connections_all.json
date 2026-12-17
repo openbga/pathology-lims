@@ -1,0 +1,28 @@
+{
+  "id": "assistants-connections-all",
+  "routes": ["assistants:all-connections"],
+  "title": "All assistant connections",
+  "purpose": "See every person's assistant connections and end one with a reason.",
+  "summary": "Administrators see every approval with its account, assistant, last use and end, and can end any open connection with a reason after confirming it is them.",
+  "tasks": [
+    {"title": "End someone's connection", "steps": [
+      "Search by assistant or username, then select [[End connection]] on its row.",
+      "Enter a [[Reason]], confirm it is you and select [[End connection]]."]},
+    {"title": "Stop every connection", "steps": [
+      "Open [[Assistant access]], select [[Edit assistant access]] and clear [[Switch on assistant access]]."]}
+  ],
+  "good_to_know": [
+    "Ending a connection is recorded with your name and reason in the assistant activity.",
+    "A person can connect again only by approving a new connection.",
+    "A row can show Due while the account can no longer use it, for example after a role was removed: every call checks the account as it stands."
+  ],
+  "sections": [
+    {"title": "Columns and actions", "items": [
+      {"label": "Assistant and Account", "description": "The assistant's name and the username it acts for. Search matches either."},
+      {"label": "Approved and Last used", "description": "When the person approved it and when the assistant last made a call."},
+      {"label": "End", "description": "Ended, Due or Expired, with the time."},
+      {"label": "End connection", "description": "Opens a page that takes a reason and asks you to confirm it is you."}
+    ]}
+  ],
+  "sources": ["assistants/connection_views.py", "assistants/templates/assistants/connections.html", "assistants/tests/test_connection_views.py"]
+}

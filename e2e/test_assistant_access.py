@@ -1,0 +1,147 @@
+"""Assistant access in Chromium: the administrator's switch and a registration, a staff member
+approving a synthetic assistant and ending the connection, and an administrator ending one with a
+reason. The assistant returns to the live server's own health address, so nothing leaves it."""
+
+import re
+from datetime import timedelta
+from urllib.parse import urlencode, urlsplit
+
+import pytest
+from django.urls import reverse
+from django.utils import timezone
+from helpers import field
+from playwright.sync_api import Page, expect
+
+from accounts.models import User
+from assistants.models import Activity, Client, Connection, Policy
+
+pytestmark = pytest.mark.django_db(transaction=True)
+
+CLIENT_ID = "example-reader"
+
+
+def fits(page):
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+
+
+@pytest.mark.confirmation
+def test_switch_on_and_register_an_assistant(page: Page, demo, sign_in_as, view):
+    sign_in_as("admin")
+    page.goto(reverse("assistants:settings"))
+    main = page.get_by_role("main")
+    expect(main).to_contain_text("Assistant access is off")
+    expect(main).to_contain_text("No registered assistants")
+    expect(main).to_contain_text("See whose account this is")
+    fits(page)
+
+    page.get_by_role("link", name="Edit assistant access", exact=True).click()
+    form = page.get_by_role("main")
+    field(form, "Switch on assistant access").check()
+    field(form, "Laboratory supervisor").check()
+    field(form, "End after days without use").fill("31")
+    field(form, "Reason").fill("Pilot with the supervisors")
+    field(form, "Your password").fill(demo.password)
+    form.get_by_role("button", name="Save changes").click()
+    # Refused: the limit is 1 to 30. What was typed stays.
+    expect(field(form, "Reason")).to_have_value("Pilot with the supervisors")
+    field(form, "End after days without use").fill("5")
+    if field(form, "Your password").count():
+        field(form, "Your password").fill(demo.password)
+    form.get_by_role("button", name="Save changes").click()
+    expect(page.get_by_text("Assistant access saved.")).to_be_visible()
+    expect(main).to_contain_text("No one can connect")
+    policy = Policy.objects.get()
+    assert policy.is_enabled and policy.roles == ["supervisor"] and policy.idle_days == 5
+
+    main.get_by_role("link", name="Add assistant").click()
+    add = page.get_by_role("main")
+    field(add, "Assistant name").fill("Example reader")
+    field(add, "Client ID").fill(CLIENT_ID)
+    field(add, "Return addresses").fill("https://assistant.example/return")
+    field(add, "Reason").fill("Approved reader")
+    if field(add, "Your password").count():
+        field(add, "Your password").fill(demo.password)
+    add.get_by_role("button", name="Save changes").click()
+    expect(page.get_by_text("Assistant access saved.")).to_be_visible()
+    expect(main.get_by_role("link", name="Example reader")).to_be_visible()
+    expect(main).not_to_contain_text("No one can connect")
+    expect(main).to_contain_text("Assistant registered")
+    assert Client.objects.get().is_active
+    fits(page)
+
+
+@pytest.mark.confirmation
+def test_approve_and_end_a_connection(page, demo, sign_in_as, settings, live_server, view):
+    settings.PUBLIC_URL = "https://lab.example"
+    settings.ASSISTANT_DEMO_CLIENTS = (CLIENT_ID,)
+    settings.CSRF_TRUSTED_ORIGINS = [live_server.url]
+    sign_in_as("supervisor")
+    user = User.objects.get(username="demo_supervisor")
+    Policy.objects.create(changed_by=user, is_enabled=True, roles=["supervisor"])
+    callback = live_server.url.replace("localhost", "127.0.0.1") + reverse("health")
+    Client.objects.create(
+        client_id=CLIENT_ID, name="Example reader", redirect_uris=[callback], changed_by=user
+    )
+    # Stand in for the deployment's HTTPS proxy, on the local application only.
+    page.route(
+        "**/oauth/authorize*",
+        lambda route: route.continue_(
+            headers={**route.request.headers, "X-Forwarded-Proto": "https"}
+        ),
+    )
+    params = {
+        "client_id": CLIENT_ID,
+        "redirect_uri": callback,
+        "resource": settings.PUBLIC_URL + "/mcp",
+        "response_type": "code",
+        "code_challenge_method": "S256",
+        "code_challenge": "b" * 43,
+        "state": "synthetic-state",
+    }
+    page.goto(reverse("assistants:authorize") + "?" + urlencode(params))
+    main = page.get_by_role("main")
+    expect(main.get_by_text("Example reader", exact=True)).to_be_visible()
+    expect(main.get_by_text(urlsplit(callback).netloc, exact=True)).to_be_visible()
+    expect(main).to_contain_text("Return to this computer")
+    expect(main).to_contain_text("It cannot read cases or patients")
+    fits(page)
+    field(page, "Your password").fill(demo.password)
+    page.get_by_role("button", name="Approve connection").click()
+    expect(page).to_have_url(re.compile(re.escape(callback) + r"\?code=.+state=synthetic-state"))
+    row = Connection.objects.get(user=user)
+    assert row.tools == ["whoami"] and row.ended_at is None
+    assert Activity.objects.filter(action="approval", connection=row).exists()
+
+    page.goto(reverse("assistants:connections"))
+    fits(page)
+    page.get_by_role("button", name=re.compile("End connection to Example reader")).click()
+    dialog = page.get_by_role("dialog")
+    dialog.get_by_role("button", name=re.compile("End connection")).click()
+    expect(page.get_by_text("Ended the connection to Example reader.")).to_be_visible()
+    row.refresh_from_db()
+    assert row.ended_by == user and row.ended_at is not None
+
+
+@pytest.mark.confirmation
+def test_administrator_ends_a_connection_with_a_reason(page, demo, sign_in_as, view):
+    sign_in_as("admin")
+    row = Connection.objects.create(
+        user=User.objects.get(username="demo_supervisor"),
+        client_name="Example reader",
+        client_id=CLIENT_ID,
+        redirect_uri="https://assistant.example/return",
+        resource="https://lab.example/mcp",
+        tools=["whoami"],
+        expires_at=timezone.now() + timedelta(days=30),
+    )
+    page.goto(reverse("assistants:all-connections"))
+    fits(page)
+    page.get_by_role("link", name=re.compile("End connection to Example reader")).click()
+    main = page.get_by_role("main")
+    expect(main).to_contain_text("demo_supervisor")
+    field(main, "Reason").fill("Retiring this assistant")
+    field(main, "Your password").fill(demo.password)
+    main.get_by_role("button", name="End connection").click()
+    expect(page.get_by_text("Ended the connection to Example reader.")).to_be_visible()
+    row.refresh_from_db()
+    assert row.ended_by.username == "demo_admin" and row.end_reason == "Retiring this assistant"

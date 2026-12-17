@@ -1,0 +1,31 @@
+{
+  "id": "assistants-policy-client",
+  "routes": ["assistants:client-add", "assistants:client-edit"],
+  "title": "Add or edit an assistant",
+  "purpose": "Register an assistant by hand with its exact client ID and return addresses, or change or block a registration.",
+  "summary": "A registered assistant can connect once access is on and the person holds an allowed role. Renaming it, removing a return address or clearing Active ends the connections it affects.",
+  "tasks": [
+    {"title": "Register an assistant", "steps": [
+      "Enter the [[Assistant name]] people will see and the exact [[Client ID]] the assistant sends.",
+      "Enter each exact [[Return addresses]] entry on its own line, keep [[Active]] checked, give a reason and save."]},
+    {"title": "Block an assistant", "steps": [
+      "Clear [[Active]], give a reason and select [[Save changes]]. Its connections end at once."]}
+  ],
+  "good_to_know": [
+    "The client ID cannot change after saving. To replace it, make the old registration inactive and add a new one.",
+    "Return addresses use HTTPS with a host name, or http://127.0.0.1 or http://[::1] with a fixed port for a program on the person's own computer.",
+    "A registration takes the place of any metadata document for the same client ID, even while inactive.",
+    "Never enter a secret: assistants connect as public clients."
+  ],
+  "sections": [
+    {"title": "Fields", "items": [
+      {"label": "Assistant name", "description": "Up to 120 printable characters, shown on the approval page. Renaming ends the assistant's connections."},
+      {"label": "Client ID", "description": "Up to 512 visible characters without spaces, unique among registrations. Fixed once saved."},
+      {"label": "Return addresses", "description": "At least one exact address per line. An address that carries OAuth answer parameters is refused. Removing an address ends the connections that use it."},
+      {"label": "Active", "description": "Checked allows connections. Cleared blocks this client ID and ends its connections."},
+      {"label": "Reason", "description": "Required. Kept with the change in History."},
+      {"label": "Confirm it is you", "description": "Your password or a code from your authenticator app, unless you confirmed recently in this sign-in."}
+    ]}
+  ],
+  "sources": ["assistants/policy_views.py", "assistants/policy_forms.py", "assistants/policy.py", "assistants/clients.py", "assistants/templates/assistants/policy_form.html", "assistants/tests/test_policy.py"]
+}

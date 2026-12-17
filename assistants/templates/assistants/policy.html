@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Assistant access (assistants.policy_views.settings_page), administrators only. Context: settings
+(assistants.models.Policy), changed_by, resource (the server address, "" when PUBLIC_URL is not an
+HTTPS origin), demo, role_names, registered (Client rows), assistant_allowed, tools (the look-ups a
+connection can use, assistants.registry.TOOLS), history (AuditEvent, newest first).
+{% endcomment %}
+{% block page_meta %}{% page_meta %}
+  <li>{% if settings.is_enabled %}{% status label="On" tone="success" %}{% else %}{% status label="Off" %}{% endif %}</li>
+  {% if changed_by %}<li>Last set by {{ changed_by.get_full_name|default:changed_by.get_username }} on <time datetime="{{ settings.changed_at|date:"c" }}">{{ settings.changed_at|date:"Y-m-d H:i" }}</time></li>{% endif %}
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}
+  <a class="btn btn-outline-secondary" href="{% url 'assistants:all-connections' %}">All assistant connections</a>
+  <a class="btn btn-primary" href="{% url 'assistants:edit' %}">Edit assistant access</a>
+{% endblock %}
+{% block content %}
+{% if demo %}
+  {% notice label="Demonstration" %}Only assistants the deployment operator names in a deployment setting can connect here.{% endnotice %}
+{% endif %}
+{% if settings.is_enabled and not resource %}
+  {% notice tone="warning" label="No server address" %}The deployment operator must set the laboratory's public HTTPS address (PUBLIC_URL) before anyone can connect.{% endnotice %}
+{% endif %}
+{% panel title="Connection settings" heading_id="access-heading" class="mb-3" %}
+  {% if not settings.is_enabled %}
+    <p>Assistant access is off. No one can connect, and the server's addresses answer as not found.</p>
+  {% elif not assistant_allowed or not settings.roles %}
+    {% notice tone="warning" label="No one can connect" %}Allow at least one staff role, and add an active assistant or a metadata host.{% endnotice %}
+  {% endif %}
+  <dl class="vr-facts">
+    {% fact label="Server address" value=resource empty="Not configured" class="vr-break-anywhere" wide=True %}
+    {% fact label="Staff roles" value=role_names|join:", " empty="None" %}
+    {% fact label="Metadata hosts" value=settings.metadata_hosts|join:", " empty="None" class="vr-break-anywhere" wide=True %}
+    {% fact label="Longest life of a connection" %}{{ settings.lifetime_days }} day{{ settings.lifetime_days|pluralize }}{% endfact %}
+    {% fact label="End after days without use" %}{{ settings.idle_days }} day{{ settings.idle_days|pluralize }}{% endfact %}
+    {% fact label="Calls per minute" %}{{ settings.calls_per_minute }} per connection{% endfact %}
+  </dl>
+{% endpanel %}
+{% panel title="Registered assistants" heading_id="assistants-heading" table=True flush=True count=registered|length class="mb-3" %}
+  {% fill actions %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'assistants:client-add' %}">{% icon name="plus-lg" %} Add assistant</a>{% endfill %}
+  {% if registered %}
+  <div class="vr-table-wrap">
+    <table class="table vr-table" aria-labelledby="assistants-heading">
+      <thead><tr>
+        <th scope="col">Assistant</th><th scope="col">Status</th><th scope="col">Client ID</th>
+        <th scope="col">Return addresses</th>
+      </tr></thead>
+      <tbody>
+      {% for client in registered %}
+        <tr>
+          <th scope="row"><a class="vr-row-link vr-break-anywhere" href="{% url 'assistants:client-edit' client.pk %}">{{ client.name }}</a></th>
+          <td>{% if client.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Inactive" plain=True %}{% endif %}</td>
+          <td><span class="vr-verbatim">{{ client.client_id }}</span></td>
+          <td><span class="vr-verbatim">{{ client.redirect_uris|join:", " }}</span></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    {% empty_state kind="empty" title="No registered assistants" body="Add an assistant with its exact client ID and return addresses, or list a metadata host under Edit assistant access." %}
+  {% endif %}
+{% endpanel %}
+{% panel title="What a connection can read" heading_id="lookups-heading" table=True flush=True count=tools|length class="mb-3" %}
+  <div class="vr-table-wrap">
+    <table class="table vr-table" aria-labelledby="lookups-heading">
+      <thead><tr><th scope="col">Look-up</th><th scope="col">What it returns</th></tr></thead>
+      <tbody>
+      {% for tool in tools %}
+        <tr>
+          <th scope="row" class="vr-wrap">{{ tool.title }}<br><code>{{ tool.name }}</code></th>
+          <td class="vr-wrap">{{ tool.description }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% fill footer %}<p class="vr-muted small mb-0">Nothing about a case or a patient reaches an assistant. Case look-ups are planned for a later release, each a setting that starts off.</p>{% endfill %}
+{% endpanel %}
+{% history_panel events=history newest_first=True empty_title="No changes recorded" empty_body="Changes to assistant access and registrations appear here with their reasons." %}
+  {% for event in history %}
+    {% history_item title=event.title at=event.occurred_at actor=event.actor reason=event.reason detail=event.detail %}
+  {% endfor %}
+{% endhistory_panel %}
+{% endblock %}

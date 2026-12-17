@@ -1,0 +1,34 @@
+{
+  "id": "assistants-policy-edit",
+  "routes": ["assistants:edit"],
+  "title": "Edit assistant access",
+  "purpose": "Switch assistant access on or off, choose who may connect and set the limits of each connection.",
+  "summary": "Change the laboratory's assistant access. You confirm it is you and give a reason. Removing a role or host, or shortening a limit, ends the connections it no longer allows.",
+  "tasks": [
+    {"title": "Switch access on", "steps": [
+      "Check [[Switch on assistant access]] and select at least one of the [[Staff roles that may connect]].",
+      "Enter a [[Reason]], confirm it is you and select [[Save changes]]."]},
+    {"title": "Allow assistants by host", "steps": [
+      "Enter one exact public host per line under [[Metadata hosts]], such as assistant.example.",
+      "Enter a [[Reason]] and select [[Save changes]]."]}
+  ],
+  "good_to_know": [
+    "Switching access off ends every connection at once.",
+    "A person must hold a selected role directly. The Administrator role alone does not let an administrator connect.",
+    "If someone else saved the settings while the form was open, nothing is saved and what you typed is kept.",
+    "Saving without a change records nothing."
+  ],
+  "sections": [
+    {"title": "Fields", "items": [
+      {"label": "Switch on assistant access", "description": "On lets eligible people connect allowed assistants. Off ends every connection, and the server's addresses answer as not found."},
+      {"label": "Staff roles that may connect", "description": "The roles whose holders may connect. Removing a role ends the connections of people who no longer hold any selected role."},
+      {"label": "Metadata hosts", "description": "One exact public host name per line, no port or path. Removing a host ends the connections whose assistant was allowed by it."},
+      {"label": "Longest life of a connection", "description": "Days from approval, 1 to 90. Shortening it ends the connections already past the new limit."},
+      {"label": "End after days without use", "description": "Days, 1 to 30. Shortening it ends the connections already idle that long."},
+      {"label": "Calls per minute", "description": "A whole number of at least 1, for each connection."},
+      {"label": "Reason", "description": "Required. Kept with the change in History. Leave out patient information and credentials."},
+      {"label": "Confirm it is you", "description": "Your password or a code from your authenticator app, unless you confirmed recently in this sign-in."}
+    ]}
+  ],
+  "sources": ["assistants/policy_views.py", "assistants/policy_forms.py", "assistants/policy.py", "assistants/templates/assistants/policy_form.html", "assistants/tests/test_policy.py"]
+}

@@ -38,6 +38,8 @@ def admin_login(request, extra_context=None):
 admin.site.login = admin_login
 
 urlpatterns = [
+    # The assistant protocol, OAuth and discovery addresses, and the assistant access pages.
+    path("", include("assistants.urls")),
     path("", views.dashboard, name="dashboard"),
     path("quality-indicators/", quality_views.indicators, name="quality-indicators"),
     path(
