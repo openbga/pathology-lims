@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+A case's Coding page (codes.coding_views.case_coding_page). Context: crumbs, case (CaseFacts),
+parts ([{part: PartRow, codes}]), drafts ([{draft: DraftRow, codes}], or None for a reader who
+does not read drafts), history ([{title, at, by, reason}]), open_case, read_drafts,
+can_code_sites, can_code_diagnoses.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}<li>{% status label=case.status_label tone="info" plain=True %}</li><li>{{ case.priority }}</li>{% if case.is_demonstration %}<li>Demonstration record</li>{% endif %}{% endpage_meta %}{% endblock %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'cases:detail' case.pk %}">Case</a>{% if read_drafts %}<a class="btn btn-outline-secondary" href="{% url 'signout:case' case.pk %}">Pathologist</a>{% endif %}{% endblock %}
+{% block content %}
+<p class="vr-muted">Codes from the code systems the laboratory has loaded, beside the text staff wrote, which stays the record. Each code keeps its code system, version and display text as they were when it was chosen.</p>
+{% if not open_case %}{% notice tone="neutral" label="Signed out" %}This case is signed out: its codes no longer change.{% endnotice %}{% endif %}
+{% panel title="Part sites" %}
+  {% for row in parts %}
+  {% panel_section rule=forloop.counter0 %}
+    <h3>{{ row.part.label }}</h3>
+    <dl class="vr-facts">{% fact label="Site" value=row.part.site_text %}{% if row.part.laterality %}{% fact label="Laterality" value=row.part.laterality %}{% endif %}</dl>
+    {% with what="part "|add:row.part.designator|add:" site" %}{% include "codes/_codes.html" with codes=row.codes case_pk=case.pk can_remove=can_code_sites empty="No code yet." what=what only %}{% endwith %}
+    {% if can_code_sites %}<p class="mb-0"><a class="btn btn-sm btn-outline-secondary" href="{% url 'coding:site-add' case.pk row.part.pk %}">Code the site<span class="visually-hidden"> of part {{ row.part.designator }}</span></a></p>{% endif %}
+  {% endpanel_section %}
+  {% endfor %}
+{% endpanel %}
+{% panel title="Diagnoses" %}
+  {% if drafts is None %}<p class="mb-0">Pathologists, pathologists' assistants and supervisors read the diagnosis and its codes.</p>
+  {% else %}
+    {% for row in drafts %}
+    {% panel_section rule=forloop.counter0 %}
+      <h3>Part{{ row.draft.part_pks|length|pluralize }} {{ row.draft.parts }}</h3>
+      <dl class="vr-facts">{% fact label="Diagnosis" %}{{ row.draft.text|linebreaksbr }}{% endfact %}{% fact label="Draft" %}Revision {{ row.draft.revision }}, saved by {{ row.draft.updated_by }}{% endfact %}</dl>
+      {% with what="the diagnosis of "|add:row.draft.parts_phrase %}{% include "codes/_codes.html" with codes=row.codes case_pk=case.pk can_remove=can_code_diagnoses empty="No code yet." revision=row.draft.revision what=what only %}{% endwith %}
+      {% if can_code_diagnoses %}<p class="mb-0"><a class="btn btn-sm btn-outline-secondary" href="{% url 'coding:diagnosis-add' case.pk row.draft.pk %}">Code the diagnosis<span class="visually-hidden"> of {{ row.draft.parts_phrase }}</span></a></p>{% endif %}
+    {% endpanel_section %}
+    {% empty %}<p class="mb-0">No diagnosis is drafted yet.</p>
+    {% endfor %}
+    {% if open_case and drafts and not can_code_diagnoses %}<p class="vr-muted mt-3 mb-0">Only the case's pathologist codes its diagnosis.</p>{% endif %}
+  {% endif %}
+{% endpanel %}
+{% history_panel title="Code history" events=history empty_title="No code chosen yet" %}{% for entry in history %}{% history_item title=entry.title at=entry.at reason=entry.reason detail="By "|add:entry.by %}{% endfor %}{% endhistory_panel %}
+{% endblock %}

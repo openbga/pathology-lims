@@ -185,9 +185,30 @@ a published terminology.
    and retired, with the load that last changed each.
 
 Loads and the change they made to each concept never change and are never deleted; a code system
-is retired by clearing **Active**, and keeps its concepts and loads. Coding part sites and
-diagnoses with these concepts is [planned](roadmap.md#coded-part-sites-and-diagnoses). The
+is retired by clearing **Active**, and keeps its concepts and loads. Staff then
+[code part sites and diagnoses](#code-part-sites-and-diagnoses) with these concepts. The
 demonstration has one invented code system, Demonstration site codes, loaded twice.
+
+## Code part sites and diagnoses
+
+A case's **Coding** page (from the case's page) shows each part's site and, for pathologists,
+pathologists' assistants and supervisors, each diagnosis draft, with the codes chosen for them.
+The text staff wrote stays the record; a code sits beside it.
+
+1. Accessioning and client services staff, supervisors, administrators and pathologists select
+   **Code the site** under a part and choose an active concept of an active code system by its
+   code, display text or code system's name.
+2. The case's pathologist selects **Code the diagnosis** under a draft. The code names the draft
+   revision it was chosen for; a draft saved again after the form opened refuses it.
+3. **Remove** takes a reason. The code stays in **Code history** with who added and removed it,
+   when and why.
+
+Each code keeps the code system's name and canonical address, the version loaded, the code and the
+display text as they were when it was chosen, so a later load does not change it. Other staff see
+the site codes only. Codes change while the case is open; once it is signed out they stay as they
+were. **Uncoded diagnoses** (under Records, for those who read drafts) lists the drafts of open
+cases with no code yet. In the demonstration, the site of DEMO-REQ-003 is coded and its diagnosis
+is on that list.
 
 ## Client organizations and portal access
 

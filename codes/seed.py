@@ -4,12 +4,14 @@ page shows two loads, a changed display text, a retired concept and a history.
 
 The codes and texts are invented for the demonstration; no published code system is loaded. The
 seed adds the code system only while its address is free, and loads only into the code system it
-added, so a laboratory's own edits stay as they are.
+added, so a laboratory's own edits stay as they are. It then codes the site of one example case,
+through the audited coding service, once.
 """
 
 import hashlib
 
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import transaction
 
 from accounts.models import User
 
@@ -77,5 +79,33 @@ def seed_setup(ctx):
             ctx.stdout.write("Code systems: left out the demonstration site codes.")
 
 
+# The site of part A of the case demo_pathologist takes (signout.seed), coded by accessioning;
+# its diagnosis stays uncoded, so it shows on Uncoded diagnoses.
+SITE_CODES = {"DEMO-REQ-003": "DS-002"}
+SITE_ACTOR = "demo_client_services"
+
+
 def seed_records(ctx):
-    """Code systems are configuration; nothing to add here."""
+    """Code the site of the demonstration's examples, once: a case with a coded value (from an
+    earlier run, or chosen by someone since) is left as it is."""
+    from cases.seed import demo_cases
+
+    from .coding import add_site_code
+    from .models import CodedValue, Concept
+
+    actor = User.objects.filter(username=SITE_ACTOR, is_active=True).first()
+    cases = demo_cases(SITE_CODES)
+    if actor is None or not cases:
+        return
+    for ref, code in SITE_CODES.items():
+        case = cases.get(ref)
+        concept = Concept.objects.filter(system__address=ADDRESS, code=code).first()
+        if case is None or concept is None or CodedValue.objects.filter(case=case).exists():
+            continue
+        part = case.parts.order_by("sequence").first()
+        try:
+            with transaction.atomic():
+                add_site_code(actor=actor, case_id=case.pk, part_id=part.pk, concept_id=concept.pk)
+        except ValidationError, PermissionDenied:
+            if ctx.stdout is not None:
+                ctx.stdout.write(f"Code systems: left the site of {case} uncoded.")

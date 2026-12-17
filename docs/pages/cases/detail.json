@@ -120,6 +120,10 @@
           "description": "In the More menu, for the supervisor role only (Administrators do a supervisor's work), for a case that is not cancelled. The move is recorded by number in the case's and both patients' histories."
         },
         {
+          "label": "Coding",
+          "description": "A link at the top of the page, for every staff role. Opens the case's Coding page: the codes chosen for each part's site and, for pathologists, pathologists' assistants and supervisors, each diagnosis. A cancelled case offers none."
+        },
+        {
           "label": "Cancelled notice",
           "description": "A cancelled case shows Cancelled in the header and a notice with the date and time. The page stays readable, with its requisition, parts, files, reveals and history. It offers no Add files, Correct, Cancel, Move or work-page links."
         },
@@ -172,6 +176,7 @@
     "cases/permissions.py",
     "reports/apps.py",
     "reports/selectors.py",
-    "reports/templates/reports/_versions.html"
+    "reports/templates/reports/_versions.html",
+    "codes/apps.py"
   ]
 }

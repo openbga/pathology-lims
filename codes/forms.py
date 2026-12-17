@@ -1,12 +1,15 @@
 """Forms of the code system pages: add and edit a code system, load its concepts, and filter the
-lists."""
+lists; and of the Coding pages: choose a concept for a part's site or a diagnosis, remove a code
+with a reason, and search the uncoded diagnoses."""
 
 from django import forms
 
-from core.forms import REASON_HELP, ActiveFilter, GroupedForm, StyledForm
+from core.forms import REASON_HELP, ActiveFilter, GroupedForm, SearchFilter, StyledForm
+from core.lookups import RemoteSelect
 
 from .loading import MAX_BYTES, read_concepts
-from .models import VERSION_MAX, CodeSystem
+from .lookups import choosable_concepts, concept_label
+from .models import REASON_MAX, VERSION_MAX, CodeSystem
 
 
 class StatusFilter(ActiveFilter):
@@ -80,3 +83,37 @@ class ConceptLoadForm(GroupedForm, StyledForm, forms.Form):
 
     def clean_file(self):
         return read_concepts(self.cleaned_data["file"])
+
+
+class ConceptChoiceField(forms.ModelChoiceField):
+    def label_from_instance(self, obj):
+        return concept_label(obj)
+
+
+class CodeForm(StyledForm, forms.Form):
+    """A concept for a part's site or a diagnosis draft (codes.coding checks it again)."""
+
+    concept = ConceptChoiceField(
+        queryset=choosable_concepts(),
+        widget=RemoteSelect("active-concepts"),
+        help_text="Type part of the code, its display text or the code system's name. Only active "
+        "concepts of active code systems are offered.",
+        error_messages={"invalid_choice": "Choose an active concept of an active code system."},
+    )
+
+
+class DiagnosisCodeForm(CodeForm):
+    expected_revision = forms.IntegerField(widget=forms.HiddenInput)
+
+
+class CodeRemovalForm(StyledForm, forms.Form):
+    reason = forms.CharField(
+        label="Reason for removal",
+        max_length=REASON_MAX,
+        help_text=REASON_HELP,
+        widget=forms.Textarea(attrs={"rows": 2}),
+    )
+
+
+class UncodedFilter(SearchFilter):
+    """Search by case number."""
