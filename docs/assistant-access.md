@@ -66,7 +66,9 @@ Every call checks the account as it stands: a deactivated account, one that no l
 allowed role, one whose password is marked as compromised or one missing a second factor its rule
 requires gets no answer. A connection ends for good, as the account's sessions do, when the account
 is deactivated, given a new password or has its password marked as compromised after the approval,
-even if it is made active again or the mark is lifted. The application's session cookies are never
+even if it is made active again or the mark is lifted. A password hash the application upgrades
+at sign-in (after an upgrade that strengthens password hashing) also ends it, as it ends the
+account's other sessions; the person then approves a new connection. The application's session cookies are never
 accepted at the machine addresses. **Assistant connections** in the account menu lists a person's connections and ends any
 of them; **All assistant connections** lets an administrator end one with a reason. Signing out of
 the browser does not end a connection.

@@ -99,6 +99,7 @@ def approve(*, user, client, redirect_uri, challenge, tools, expected_revision):
         return None, None
 
     now = timezone.now()
+    deactivated, marked = base.revocation_marks(account)
     connection = Connection.objects.create(
         user=account,
         client_id=client.client_id,
@@ -107,6 +108,8 @@ def approve(*, user, client, redirect_uri, challenge, tools, expected_revision):
         redirect_uri=redirect_uri,
         resource=resource,
         password_digest=base.password_digest(account),
+        deactivation_seen=deactivated,
+        compromised_seen=marked,
         tools=list(tools),
         approved_at=now,
         expires_at=now + timedelta(days=policy.lifetime_days),
@@ -154,12 +157,8 @@ def _active_until(connection, credential, policy, now):
         elif credential.kind == Credential.Kind.CODE:
             base.end(connection, reason="An authorization code was presented again.")
         return None
-    if base.revoked(connection):
-        base.end(
-            connection,
-            reason="The account was deactivated, given a new password or had its password marked "
-            "as compromised after the approval.",
-        )
+    if reason := base.revoked(connection):
+        base.end(connection, reason=reason)
         return None
     until = base.live_until(connection, policy)
     if now >= until:

@@ -4,7 +4,6 @@ OpenBGA Lab Ops, assistants.discovery)."""
 import re
 from urllib.parse import parse_qsl
 
-from django.db import transaction
 from django.http import HttpResponse, HttpResponseNotAllowed, JsonResponse, UnreadablePostError
 from django.urls import reverse
 from django.views.decorators.csrf import csrf_exempt
@@ -12,7 +11,7 @@ from django.views.decorators.debug import sensitive_post_parameters, sensitive_v
 
 from . import authorization
 from .authorization import READ_SCOPE
-from .base import origin, record, resource
+from .base import origin, resource
 from .models import Activity
 
 
@@ -95,9 +94,9 @@ def _token_fields(request):
     return fields
 
 
-@transaction.atomic
 def _refuse(error="invalid_request", *, action=Activity.Action.TOKEN, status=400):
-    record(action, outcome=Activity.Outcome.INVALID)
+    """Refused before any credential is read: it names no account, so only the access log has
+    it (assistants.base.record)."""
     return JsonResponse({"error": error}, status=status)
 
 

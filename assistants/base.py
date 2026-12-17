@@ -99,24 +99,35 @@ def password_digest(user):
     return hashlib.sha256((user.password or "").encode()).hexdigest()
 
 
-def revoked(connection):
-    """Whether something since the approval ends the connection for good, as it ends the account's
-    sessions (accounts.models.User): the account is inactive, was deactivated after the approval
-    (even if active again), has a new password, or had its password marked as compromised after
-    the approval (even if the mark was lifted since). `connection.user` is the held account."""
+def revocation_marks(user):
+    """The newest deactivation and compromised-password records of the account, by id (0 for
+    none): an approval keeps them, and a later one of either ends the connection (revoked). Ids,
+    not times, so a clock difference between the application and the database cannot hide one."""
+    from django.db.models import Max
+
     from accounts.models import CompromisedPassword, Deactivation
 
+    deactivated = Deactivation.objects.filter(user_id=user.pk).aggregate(last=Max("pk"))["last"]
+    marked = CompromisedPassword.objects.filter(user_id=user.pk).aggregate(last=Max("pk"))["last"]
+    return deactivated or 0, marked or 0
+
+
+def revoked(connection):
+    """Why something since the approval ends the connection for good, as it ends the account's
+    sessions (accounts.models.User), or "": the account is inactive or was deactivated after the
+    approval (even if active again), its password was marked as compromised after the approval
+    (even if the mark was lifted since), or its stored password changed (a new password, or a
+    hash the sign-in upgraded, which ends its sessions too). `connection.user` is the held
+    account."""
     user = connection.user
-    return (
-        not user.is_active
-        or connection.password_digest != password_digest(user)
-        or Deactivation.objects.filter(
-            user_id=user.pk, deactivated_at__gte=connection.approved_at
-        ).exists()
-        or CompromisedPassword.objects.filter(
-            user_id=user.pk, marked_at__gte=connection.approved_at
-        ).exists()
-    )
+    deactivated, marked = revocation_marks(user)
+    if not user.is_active or deactivated > connection.deactivation_seen:
+        return "The account was deactivated after the approval."
+    if marked > connection.compromised_seen:
+        return "The account's password was marked as compromised after the approval."
+    if connection.password_digest != password_digest(user):
+        return "The account's stored password changed after the approval."
+    return ""
 
 
 def live_until(connection, policy):

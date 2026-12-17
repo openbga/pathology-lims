@@ -74,6 +74,9 @@ def connect(user, registration=None, **kwargs):
         "expires_at": timezone.now() + timedelta(days=30),
         # As an approval binds it (assistants.authorization.approve): a new password ends it.
         "password_digest": base.password_digest(user),
+        **dict(
+            zip(("deactivation_seen", "compromised_seen"), base.revocation_marks(user), strict=True)
+        ),
     }
     return Connection.objects.create(user=user, registration=registration, **(terms | kwargs))
 

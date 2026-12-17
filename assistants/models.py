@@ -83,6 +83,10 @@ class Connection(models.Model):
     # A digest of the account's stored password hash at approval: a new password ends the
     # connection, as it ends the account's other sessions (assistants.base.revoked).
     password_digest = models.CharField(max_length=64, blank=True)
+    # The newest deactivation and compromised-password records of the account at approval, by id:
+    # a later one ends the connection (assistants.base.revoked).
+    deactivation_seen = models.BigIntegerField(default=0)
+    compromised_seen = models.BigIntegerField(default=0)
     tools = _codes()
     approved_at = models.DateTimeField(default=timezone.now)
     expires_at = models.DateTimeField()

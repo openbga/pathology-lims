@@ -223,8 +223,7 @@ def _dispatch(request, message, connection, policy):
 @sensitive_variables()
 def mcp(request):
     if not discovery.permitted_origin(request):
-        with transaction.atomic():
-            base.record(Activity.Action.CALL, outcome=Activity.Outcome.DENIED)
+        # Refused before any token is read: it names no account, so only the access log has it.
         return HttpResponse(status=403)
     if request.method != "POST":
         return HttpResponseNotAllowed(["POST"])

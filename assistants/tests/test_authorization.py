@@ -424,3 +424,21 @@ def test_a_connection_stays_ended_after_the_account_recovers(issued, change):
     connection.refresh_from_db()
     assert connection.ended_at is not None
     assert renew(tokens) is None
+
+
+def test_a_revocation_is_found_whatever_the_application_clock_says(choice, monkeypatch):
+    """Revocations are compared by record, not by time: an application clock ahead of the
+    database's cannot hide a deactivation made just after the approval."""
+    ahead = timezone.now() + timedelta(seconds=30)
+    monkeypatch.setattr(authorization.timezone, "now", lambda: ahead)
+    connection, code = authorization.approve(**choice)
+    tokens = exchange(code)
+    monkeypatch.undo()
+    user = User.objects.get(pk=connection.user_id)
+    user.is_active = False
+    user.save()
+    user.is_active = True
+    user.save()
+    assert call(tokens)[2] == 401
+    connection.refresh_from_db()
+    assert connection.end_reason == "The account was deactivated after the approval."
