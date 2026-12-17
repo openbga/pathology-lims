@@ -33,7 +33,8 @@ commas; empty allows none.
 In **Setup → Assistant access**, open **Edit assistant access**. Select the staff roles that may
 connect (none at the start; a person must hold a selected role directly, and the Administrator
 role alone does not stand in for another role) and switch access on. Each change asks you to
-confirm it is you and takes a reason. **Security settings** shows whether access is on and who switched it last.
+confirm it is you and takes a reason. **Security settings** shows whether access is on and who
+switched it last.
 
 | Way to allow an assistant | What the administrator supplies |
 | --- | --- |
