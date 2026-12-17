@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Turnaround targets (catalog.turnaround_views.turnaround, drawn from one reading): the working days of
+the week and the holidays (calendar: WorkingCalendar or None before the first save; weekdays, their
+names; holidays, {date, name} in date order), the targets (TurnaroundTarget with case_type and
+priority, active ones first; active_targets, their count), can_keep_catalog, demonstration (the
+sealed demonstration's values), and history (the
+calendar's and the targets' recorded changes, oldest first: title, at, actor, reason, changes,
+detail).
+{% endcomment %}
+{% block title %}Turnaround targets · {{ section }} · OpenBGA Pathology LIMS{% endblock %}
+{% block page_actions %}{% if can_keep_catalog %}<a class="btn btn-outline-secondary" href="{% url 'catalog:working-days-edit' %}">{% if calendar %}Edit working days{% else %}Set working days{% endif %}</a><a class="btn btn-primary" href="{% url 'catalog:turnaround-target-create' %}">{% icon name="plus-lg" %}New target</a>{% endif %}{% endblock %}
+{% block content %}
+{% if demonstration and calendar %}{% notice tone="neutral" label="Demonstration values" %}The working days, holidays and targets here are demonstration values, invented for the synthetic laboratory.{% endnotice %}{% endif %}
+{% if not calendar or not active_targets %}
+{% notice tone="info" label="No due dates yet" %}Cases have due dates once the working days are set and a target is active for their case type and priority. Until then the lists show no due date and the dashboards show no Overdue or Due today counts. No working week or target ships with the software: the laboratory sets its own.{% endnotice %}
+{% endif %}
+{% record_layout %}
+  {% fill lead %}
+  {% panel title="Working days" heading_id="working-days-heading" class="h-100" %}
+    {% if calendar %}
+    <dl class="vr-facts">
+      {% fact label="Working days of the week" value=weekdays %}
+      {% fact label="Holidays" %}{{ holidays|length }} listed{% endfact %}
+    </dl>
+    {% else %}
+    {% empty_state kind="empty" title="Working days not set" body="Set the days of the week the laboratory works, and its holidays. Targets count only working days." %}
+    {% endif %}
+  {% endpanel %}
+  {% endfill %}
+  {% fill aside %}
+  {% panel title="Holidays" heading_id="holidays-heading" count=holidays|length table=True %}
+    {% if holidays %}
+    <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="holidays-heading">
+      <thead><tr><th scope="col">Date</th><th scope="col">Holiday</th></tr></thead>
+      <tbody>{% for holiday in holidays %}<tr><td class="vr-nowrap"><time datetime="{{ holiday.date }}">{{ holiday.date }}</time></td><td>{{ holiday.name }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}
+    {% empty_state kind="empty" title="No holidays" body="Holidays listed with the working days are never counted as working days." %}
+    {% endif %}
+  {% endpanel %}
+  {% endfill %}
+  {% panel title="Targets" heading_id="targets-heading" count=active_targets table=True %}
+    {% if targets %}
+    <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="targets-heading">
+      <thead><tr><th scope="col">Case type</th><th scope="col">Priority</th><th class="text-end" scope="col">Working days</th><th scope="col">Counted from</th><th scope="col">Status</th></tr></thead>
+      <tbody>{% for target in targets %}<tr>
+        <th scope="row">{% if can_keep_catalog %}<a class="vr-row-link" href="{% url 'catalog:turnaround-target-edit' target.pk %}" aria-label="Edit the target for {{ target.name }}">{{ target.case_type.name }}</a>{% else %}{{ target.case_type.name }}{% endif %}</th>
+        <td>{{ target.priority.name }}</td>
+        <td class="text-end">{{ target.working_days }}</td>
+        <td>{{ target.get_starts_from_display }}</td>
+        <td>{% if target.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Retired" tone="neutral" plain=True %}{% endif %}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}
+    {% if can_keep_catalog %}{% url 'catalog:turnaround-target-create' as create_url %}{% endif %}
+    {% empty_state kind="empty" title="No targets yet" body="Add how many working days the laboratory allows for each case type and priority." action_url=create_url action_label="New target" %}
+    {% endif %}
+  {% endpanel %}
+  {% history_panel events=history empty_title="No recorded changes" empty_body="Changes to the working days and the targets are listed here with their reasons." %}
+    {% for entry in history %}{% history_item title=entry.title at=entry.at actor=entry.actor reason=entry.reason changes=entry.changes by=None detail=entry.detail extra=None %}{% endfor %}
+  {% endhistory_panel %}
+{% endrecord_layout %}
+{% endblock %}

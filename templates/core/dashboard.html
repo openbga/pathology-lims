@@ -39,6 +39,7 @@ Counts, case numbers and times only: never a patient's details.
                   <span class="vr-queue-count">{{ figure.count|floatformat:"0g" }}<span class="visually-hidden"> {{ figure.unit }}{{ figure.count|pluralize }}</span></span>
                   {% icon name="chevron-right" class="vr-queue-chevron" %}
                 </a>
+                {% if figure.due %}<p class="vr-queue-due">{% for due in figure.due %}<a href="{{ due.url }}" data-due="{{ due.state }}" aria-label="{{ figure.label }}: {{ due.count|floatformat:'0g' }} {{ due.label }}"{% if due.count and due.state == "overdue" %} class="vr-queue-due-alert"{% endif %}>{{ due.count|floatformat:"0g" }} {{ due.label }}</a>{% if not forloop.last %}<span aria-hidden="true">·</span>{% endif %}{% endfor %}</p>{% endif %}
               </li>
               {% endfor %}
             </ul>{% endif %}

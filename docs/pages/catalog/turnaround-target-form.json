@@ -1,0 +1,95 @@
+{
+  "id": "catalog-turnaround-target-form",
+  "routes": [
+    "catalog:turnaround-target-create",
+    "catalog:turnaround-target-edit"
+  ],
+  "title": "Turnaround target form",
+  "purpose": "Add a turnaround target for a case type and priority, or change its working days, its start or whether it is active.",
+  "summary": "Set how many working days the laboratory allows a case of one case type and priority, counted from receipt or collection. Only supervisors and administrators can open this form.",
+  "tasks": [
+    {
+      "title": "Add a target",
+      "steps": [
+        "Choose the [[Case type]] and the [[Priority]].",
+        "Enter the [[Working days]], choose [[Counted from]] and select [[Create target]]."
+      ]
+    },
+    {
+      "title": "Change a target",
+      "steps": [
+        "Change [[Working days]] or [[Counted from]], write the [[Reason for change]] and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Retire a target",
+      "steps": [
+        "Clear [[Active]], write the [[Reason for change]] and select [[Save changes]]. Its cases then have no due date."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "One active target covers each case type and priority. To change one, edit it instead of adding another.",
+    "A target's case type and priority never change. To cover another, retire this target and add a new one.",
+    "The start day does not count: 1 working day from receipt means the next working day.",
+    "Changing a target moves the due date of every open case it covers."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "paragraphs": [
+        "The new form is grouped as Cases, Target and Change record; the edit form as Target, Status and Change record, and shows no case type or priority field."
+      ],
+      "items": [
+        {
+          "label": "Case type",
+          "description": "New form only, required. The active case types. Fixed once saved."
+        },
+        {
+          "label": "Priority",
+          "description": "New form only, required. The active priorities. Fixed once saved. If an active target already covers this case type and priority, saving is refused with Another active target already covers this case type and priority. Change that target instead."
+        },
+        {
+          "label": "Working days",
+          "description": "Required, a whole number from 1 to 90. The case is due on this working day after the start day; the start day itself does not count. Working days are the days of the week the laboratory works, without its holidays (Turnaround targets)."
+        },
+        {
+          "label": "Counted from",
+          "description": "Receipt (the default): the laboratory date the case was received. Collection: the collection date on the requisition."
+        },
+        {
+          "label": "Active",
+          "description": "Edit only. Clear it to retire the target: it stays in the list and its history, and its cases have no due date. It can be ticked again only while no other active target covers the same case type and priority, and while its case type and priority are active."
+        },
+        {
+          "label": "Reason for change",
+          "description": "Edit only, required (A reason is required). Kept with the change in the history on Turnaround targets. A save that changes nothing is refused with Change at least one detail before saving."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Who",
+          "description": "Laboratory supervisors and administrators. Other staff are refused, and the server checks the role again when saving."
+        },
+        {
+          "label": "Changed meanwhile",
+          "description": "If someone saved the target after the form opened, saving is refused with This target changed. Reload and review the current record. Your typing stays."
+        },
+        {
+          "label": "Retired case type or priority",
+          "description": "A new target needs an active case type and priority; one retired while the form was open is refused with Choose an active one from the list."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "catalog/turnaround_views.py",
+    "catalog/turnaround_forms.py",
+    "catalog/turnaround.py",
+    "catalog/models.py",
+    "templates/core/record_form.html"
+  ]
+}

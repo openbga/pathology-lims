@@ -28,6 +28,12 @@
       ]
     },
     {
+      "title": "Find overdue cases",
+      "steps": [
+        "Open [[More filters]]. Set [[Due]] to Overdue or Due today, then select [[Apply]]."
+      ]
+    },
+    {
       "title": "Accession specimens",
       "steps": [
         "Select [[Accession a case]]. Choose the organization that sent the specimens."
@@ -72,6 +78,10 @@
         {
           "label": "Received from and Received to",
           "description": "Either date can stand alone. The end must be on or after the start."
+        },
+        {
+          "label": "Due",
+          "description": "More filters: Overdue keeps open cases whose due date has passed; Due today keeps open cases due on today's laboratory date (only a working day can be a due date). A case is due on the target's last working day after its start day: the laboratory date of receipt, or the collection date, as the target says. The start day does not count. A working day is a day of the week the laboratory works that is not one of its holidays (Turnaround targets). A case whose case type and priority have no active target has no due date. Signed-out and cancelled cases are never overdue or due today. The Supervisor's dashboard opens the list this way, with a status. Any due date removes the filter."
         }
       ]
     },
@@ -91,6 +101,10 @@
           "description": "The laboratory’s type, sender, assigned priority, count of parts and their current stage. Use Columns to adjust your table."
         },
         {
+          "label": "Due",
+          "description": "An open case's due date with Overdue and the days since it, Due today, or Due in and the days left (calendar days). A dash for a signed-out or cancelled case, a case without an active target for its case type and priority, and every case until the laboratory sets its working days. Due dates follow the targets and holidays as they stand now, so changing a target moves the due date of every open case it covers. The column cannot be sorted."
+        },
+        {
           "label": "No cases yet",
           "description": "Accessioning and client services, supervisors and administrators can open the accession form. A search with no match can be cleared."
         }
@@ -104,6 +118,8 @@
     "cases/selectors.py",
     "cases/status.py",
     "cases/templates/cases/case_list.html",
-    "cases/dashboard.py"
+    "cases/dashboard.py",
+    "cases/turnaround.py",
+    "cases/templates/cases/_due_cell.html"
   ]
 }

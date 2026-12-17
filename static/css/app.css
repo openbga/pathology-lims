@@ -5109,6 +5109,11 @@ details.card:not([open]) > summary.card-header {
   font-weight: var(--vr-font-weight-bold);
 }
 
+/* A stage's name may wrap, so the table keeps its columns inside the section's panel. */
+.vr-dashboard-table > .vr-table > tbody > tr > th[scope="row"]:first-child:not(.vr-wrap) {
+  white-space: normal;
+}
+
 .vr-dashboard-panels .card-header {
   flex-wrap: nowrap;
 }
@@ -5234,6 +5239,36 @@ details.card:not([open]) > summary.card-header {
 .vr-queue-chevron {
   color: var(--vr-text-muted);
   font-size: var(--vr-font-size-1);
+}
+
+/* A figure's due counts (core.dashboards, Figure.due): links to its list with each Due filter,
+   just under the figure's copy, each at least 32px tall, and a full touch target on a phone. */
+.vr-queue-due {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--vr-space-2);
+  margin: calc(-1 * var(--vr-space-2)) 0 0;
+  padding: 0 var(--vr-space-3) var(--vr-space-1) calc(var(--vr-space-3) + var(--vr-space-8) + var(--vr-space-2-5));
+  color: var(--vr-text-muted);
+  font-size: var(--vr-font-size-1);
+}
+
+.vr-queue-due a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--vr-space-8);
+}
+
+@media (max-width: 575.98px) {
+  .vr-queue-due a {
+    min-height: var(--vr-touch-target);
+  }
+}
+
+.vr-queue-due a.vr-queue-due-alert {
+  color: var(--vr-danger-text);
+  font-weight: var(--vr-font-weight-bold);
 }
 
 .vr-dashboard-definitions > div + div,

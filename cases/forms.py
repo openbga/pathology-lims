@@ -32,6 +32,7 @@ from . import status
 from .days import laboratory_zone, wall_time
 from .lookups import clinicians_for, sites_for
 from .models import MAX_PARTS, Case, Laterality, Part, ReceivedVia
+from .turnaround import STATES as DUE_STATES
 from .uploads import RequisitionFiles
 
 DATE = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
@@ -577,6 +578,13 @@ class CaseFilter(SearchFilter):
         required=False,
         choices=[("", "Any priority order"), ("yes", "Ahead of the default priority")],
         label="Priority order",
+    )
+
+    # Open cases past their due date, or due today (cases.turnaround), as the dashboards count.
+    due = forms.ChoiceField(
+        required=False,
+        choices=[("", "Any due date"), *DUE_STATES],
+        label="Due",
     )
 
     def __init__(self, *args, **kwargs):

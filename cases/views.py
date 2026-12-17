@@ -55,7 +55,7 @@ from patients.permissions import NEEDS_PERMISSION, reading_may_see
 from patients.selectors import find_patients, offered_patient, patient_by_number
 from patients.services import DuplicateIdentifier
 
-from . import corrections, status
+from . import corrections, status, turnaround
 from .actions import case_actions, case_panels
 from .days import laboratory_zone
 from .forms import (
@@ -155,6 +155,8 @@ def _refine(queryset, cleaned):
         from catalog.selectors import ahead_of_default
 
         queryset = queryset.filter(ahead_of_default("priority"))
+    if cleaned.get("due"):
+        queryset = turnaround.narrow(queryset, cleaned["due"])
     zone = laboratory_zone()
     if cleaned.get("received_from") and cleaned["received_from"] != datetime.date.min:
         start = datetime.datetime.combine(cleaned["received_from"], datetime.time(), tzinfo=zone)
@@ -219,6 +221,7 @@ def _list(request, reader):
             "received_to",
             "files",
             "clinician",
+            "due",
         ),
         extra={"can_accession": can_accession(reader), **menu_reading(request, reader)},
         present=present_rows,
@@ -652,10 +655,30 @@ def case_detail(request, pk):
             "can_move": not closed_case
             and bool(roles["user_roles"].intersection(corrections.MOVE_ROLES)),
             "history": _history(pk, parts),
+            "due": _due(facts, closed_case),
             **roles,
         }
     access.note(request, AccessKind.RECORD, target=Case(pk=pk))
     return render(request, "cases/case_detail.html", context)
+
+
+def _due(facts, closed_case):
+    """An open case's due date (cases.turnaround), or None: closed, or no active target."""
+    if closed_case:
+        return None
+    from django.utils import timezone
+
+    from .days import laboratory_date
+
+    calendar = turnaround.load()
+    return turnaround.due_of(
+        calendar,
+        laboratory_date(timezone.now()),
+        facts.case_type_pk,
+        facts.priority_pk,
+        facts.received_at,
+        facts.collected_on,
+    )
 
 
 @handles_patient_information

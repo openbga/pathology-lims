@@ -1,19 +1,20 @@
 {% comment %}
 A dashboard figure shown as a small table (core.dashboards): STAGES, a row per case stage, each
-opening its list with that stage; RATE, a share of a period with the period before beside it.
+opening its list with that stage, with an Overdue / Due today column (a link for each count) once due dates are set; RATE, a share of a period with the period before beside it.
 Context: figure (core.dashboards._shown_figure), default_priority.
 {% endcomment %}
 <h4 class="vr-dashboard-table-title" id="figure-{{ figure.key }}">{{ figure.label }}</h4>
 <div class="vr-table-wrap vr-dashboard-table" data-figure="{{ figure.key }}">
 {% if figure.kind == "stages" %}
   <table class="table vr-table" aria-labelledby="figure-{{ figure.key }}">
-    <thead><tr><th scope="col">Stage</th><th class="text-end" scope="col">Cases</th>{% if default_priority %}<th class="text-end" scope="col">Ahead of {{ default_priority }}</th>{% endif %}<th class="text-end" scope="col">Oldest received</th></tr></thead>
+    <thead><tr><th scope="col">Stage</th><th class="text-end" scope="col">Cases</th>{% if default_priority %}<th class="text-end" scope="col">Ahead of {{ default_priority }}</th>{% endif %}<th class="text-end" scope="col">Oldest received</th>{% if figure.due_columns %}<th class="text-end" scope="col">Overdue / Due today</th>{% endif %}</tr></thead>
     <tbody>{% for row in figure.rows %}
       <tr>
         <th scope="row"><a href="{{ row.url }}">{{ row.label }}</a></th>
         <td class="text-end">{{ row.count|floatformat:"0g" }}</td>
         {% if default_priority %}<td class="text-end"><a href="{{ row.ahead_url }}" aria-label="{{ row.ahead|floatformat:'0g' }} {{ row.label }} ahead of {{ default_priority }}">{{ row.ahead|floatformat:"0g" }}</a></td>{% endif %}
         <td class="text-end">{% if row.waited %}<time datetime="{{ row.oldest|date:'c' }}">{{ row.waited }} ago</time>{% else %}—{% endif %}</td>
+        {% if figure.due_columns %}<td class="text-end vr-nowrap">{% for due in row.due %}<a href="{{ due.url }}" data-due="{{ due.state }}" aria-label="{{ due.count|floatformat:'0g' }} {{ row.label }} {{ due.label }}">{{ due.count|floatformat:"0g" }}</a>{% if not forloop.last %}<span aria-hidden="true"> / </span>{% endif %}{% endfor %}</td>{% endif %}
       </tr>
     {% endfor %}</tbody>
   </table>

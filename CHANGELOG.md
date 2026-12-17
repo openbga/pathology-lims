@@ -8,6 +8,26 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
 ### High impact
 
+- **Added:** Due dates from turnaround targets in working days (2026-12-16, Turnaround targets)
+
+  Laboratory supervisors set the laboratory's working days and holidays, and a target in working
+  days for each case type and priority, counted from receipt or collection. Open cases then show
+  their due date on the case page, the case list, the worklist and the unassigned list. A Due filter
+  finds overdue cases and those due today. The Pathologist's dashboard counts overdue and due-today
+  cases beside My cases, and the Laboratory supervisor's Work in progress by stage has an Overdue / Due
+  today column. No working week or target is shipped: until the laboratory sets them, cases
+  have no due date.
+
+  <details><summary>Technical notes</summary>
+
+  Migrations `catalog.0006_turnaround` (the working calendar and turnaround target tables) and
+  `catalog.0007_turnaround_rules` (triggers that keep both from deletion and keep a target's case
+  type and priority fixed). Unapplying 0006 is refused while the calendar, a target or their history
+  exists. Due dates are worked out on each request and never stored. No new setting, dependency or
+  role.
+
+  </details>
+
 - **Added:** A dashboard for each role, starting with the histology bench (2026-12-10, Dashboard)
 
   The dashboard now opens on the page of your role. Staff with several roles switch between their own pages from the role menu in the page header, and the dashboard remembers the choice. Each page has a Work section and an At risk section. Pathologists' assistants and pathologists see Cases to gross and Specimens in fixative too long. Histotechnologists see Blocks to cut, Cases with slides to stain, Cases with slides to check, Cases with slides to cut again and Cases sent back to histology. Each figure shows how many are ahead of the default priority and how long the oldest has waited, and opens its list with the same count. A section that cannot be calculated shows an error and the others still show. The page shows when it was calculated and never shows patient details. The Grossing, Microtomy and Staining and checking queues can be filtered to priorities ahead of the default. Staining and checking and Microtomy can be filtered by what the work is waiting for. Grossing can be filtered to parts in fixative longer than the limit.

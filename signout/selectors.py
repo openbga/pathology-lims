@@ -173,6 +173,10 @@ ROW_COLUMNS = {
     "client_name": F("client__name"),
     "priority_name": F("priority__name"),
     "received": F("received_at"),
+    # What the case's due date is worked out from (cases.turnaround).
+    "due_type_id": F("case_type_id"),
+    "due_priority_id": F("priority_id"),
+    "due_collected_on": F("collected_on"),
 }
 
 
@@ -216,8 +220,9 @@ def _name(first, last, username):
 
 def present_rows(rows):
     """A page of list rows as the templates show them: the age range, the status and group words,
-    the days since receipt (laboratory days), and the case's current assignment: who, and why the
-    case needs a pathologist when it is on the unassigned list. One query for the page."""
+    the days since receipt (laboratory days), the due date (cases.turnaround), and the case's
+    current assignment: who, and why the case needs a pathologist when it is on the unassigned
+    list. One query for the page, and the turnaround calendar's two."""
     rows = list(rows)
     ids = [row["assignment_pk"] for row in rows if row["assignment_pk"]]
     able = pathologists().filter(pk=OuterRef("pathologist_id"))
@@ -268,7 +273,9 @@ def present_rows(rows):
                 "needs": state,
             }
         )
-    return shown
+    from cases.turnaround import with_due
+
+    return with_due(shown)
 
 
 # --- One case -----------------------------------------------------------------------------------

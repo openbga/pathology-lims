@@ -32,6 +32,12 @@
       "steps": [
         "Select [[Unassigned cases]] at the top of the page."
       ]
+    },
+    {
+      "title": "See what is overdue",
+      "steps": [
+        "Open [[More filters]], set [[Due]] to Overdue or Due today, and select [[Apply]]."
+      ]
     }
   ],
   "good_to_know": [
@@ -75,6 +81,10 @@
         {
           "label": "Priority order",
           "description": "Under More filters. Any priority order (the default) or Ahead of the default priority, which keeps only cases whose priority is listed before the laboratory's default priority. The dashboard's ahead counts open this list with it set, and it combines with the other filters."
+        },
+        {
+          "label": "Due",
+          "description": "Under More filters. Overdue keeps the cases whose due date has passed; Due today keeps those due on today's laboratory date (only a working day can be a due date). A case is due on the target's last working day after its start day (the laboratory date of receipt, or the collection date, as its turnaround target says); the start day does not count, and only the laboratory's working days that are not holidays do. A case whose case type and priority have no active target has no due date. Any due date (the default) removes the filter. The Pathologist's dashboard opens the worklist this way."
         }
       ]
     },
@@ -113,6 +123,10 @@
         {
           "label": "Priority",
           "description": "The priority given at accessioning. Sorting by it, the default, puts cases ready for review first, then orders by priority, then oldest receipt."
+        },
+        {
+          "label": "Due",
+          "description": "The case's due date with Overdue and the days since it, Due today, or Due in and the days left (calendar days); a dash when its case type and priority have no active turnaround target, or the laboratory has not set its working days. Worked out from the targets and holidays as they stand now. Not sortable."
         },
         {
           "label": "Received",
@@ -180,6 +194,8 @@
     "signout/templates/signout/_worklist_table.html",
     "signout/templates/signout/_row_cells.html",
     "signout/templates/signout/_head_cells.html",
-    "core/templatetags/navigation.py"
+    "core/templatetags/navigation.py",
+    "cases/turnaround.py",
+    "cases/templates/cases/_due_cell.html"
   ]
 }
