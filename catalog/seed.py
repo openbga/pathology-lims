@@ -58,7 +58,7 @@ EXTRA = (
     (create_procedure, Procedure, {"code": "WEDGE", "name": "Wedge biopsy (old code)"}),
     (create_fixative, Fixative, {"code": "MICHEL", "name": "Michel's transport medium"}),
     (create_fixative, Fixative, {"code": "BOUIN", "name": "Bouin's solution"}),
-    (create_priority, Priority, {"code": "ASAP", "name": "As soon as possible", "position": 15}),
+    (create_priority, Priority, {"code": "ASAP", "name": "As soon as possible", "position": 25}),
     *(
         (
             create_stain,

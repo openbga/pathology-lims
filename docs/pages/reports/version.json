@@ -1,0 +1,80 @@
+{
+  "id": "reports-version",
+  "routes": ["reports:version"],
+  "title": "Report version",
+  "purpose": "Read a signed report version, who signed it and when, and download its PDF.",
+  "summary": "A signed report version of a case. It never changes. Staff who may view patient information read the report as signed and download its PDF; other staff see who signed it and when.",
+  "tasks": [
+    {
+      "title": "Read the report as signed",
+      "steps": [
+        "Read the panels below [[Report version]]. They show the report exactly as it was signed, not the case as it stands now.",
+        "If the page asks you to confirm it is you first, select [[Confirm it is you]] and return."
+      ]
+    },
+    {
+      "title": "Download the PDF",
+      "steps": [
+        "Select [[Download PDF]]. The file is named after the version's number."
+      ]
+    },
+    {
+      "title": "See who signed it and when",
+      "steps": [
+        "Read [[Signed by]] and [[Signed]] under [[Report version]]. Select the case number under [[Case]] to return to the case."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A version never changes. A correction would be a later version; addenda and amendments are planned.",
+    "Only staff with Can view patient information read the content and download the PDF: both hold the patient's identity. Emergency access does not open them. Each reading is recorded.",
+    "Other staff who may open the case see the number, signer and time, and [[Checksums]] reads Checksum recorded. The checksums and the PDF's size go only to those who may read the content.",
+    "If the stored report no longer matches its checksum, the page shows nothing of it and the download sends nothing. Tell your administrator.",
+    "A client portal account cannot open this page yet."
+  ],
+  "sections": [
+    {
+      "title": "Report version",
+      "items": [
+        {"label": "Version", "description": "The number: the case number, R and the sequence, such as S26-000123-R1. It is also the PDF's file name."},
+        {"label": "Kind", "description": "Original for the first report of a case."},
+        {"label": "Case", "description": "The case, linking to its Pathologist page."},
+        {"label": "Meaning", "description": "Signed out."},
+        {"label": "Signed by", "description": "The pathologist who signed."},
+        {"label": "Signed", "description": "The moment of signing as the report recorded it: the laboratory's local time then, with its offset from UTC, as its PDF prints it. A later change of time zone does not change it. The report was released at that moment."},
+        {"label": "Content SHA-256", "description": "The checksum of the report's frozen content. Shown only to staff with Can view patient information: a plain checksum of a document with a patient's name would let someone who knows the patient confirm a guess."},
+        {"label": "PDF SHA-256", "description": "The checksum of the PDF. Shown to the same readers."},
+        {"label": "PDF size", "description": "The size of the PDF. Shown to the same readers."},
+        {"label": "Checksums", "description": "Shown to other staff in place of the values: Checksum recorded."},
+        {"label": "Download PDF", "description": "Shown to staff with Can view patient information. Checks the stored PDF against its checksum, then sends it as a private attachment; the download is an access record."}
+      ]
+    },
+    {
+      "title": "The report as signed",
+      "items": [
+        {"label": "Report", "description": "The laboratory and the address where the work was done, the case, the version, the patient's number, name, identifier, sex and age, the client, the ordering clinician and the collection and receipt times."},
+        {"label": "Diagnosis", "description": "Each diagnosis with the parts it covers, then Microscopic description, Gross description and Clinical history, as signed."},
+        {"label": "As signed", "description": "Says the report is as signed, not the case as it stands now. Opening the page is an access record of the version, and showing the content another, of revealed patient information."},
+        {"label": "Confirm it is you", "description": "Where the laboratory asks for confirmation before the first reveal of patient information in a session, the report is not shown until you confirm."},
+        {"label": "Content not shown", "description": "Shown to staff without Can view patient information, who see the facts above and no content."},
+        {"label": "Not shown", "description": "The stored content does not match its checksum, so it is not shown."}
+      ]
+    },
+    {
+      "title": "Who reads what",
+      "items": [
+        {"label": "Content and PDF", "description": "Laboratory staff who hold Can view patient information, no role implying it."},
+        {"label": "Facts only", "description": "Every other staff role that may open the case, including a person with emergency access on it: number, kind, signer, time and that a checksum is recorded."},
+        {"label": "Portal accounts", "description": "None yet. Reports in the client portal are planned."}
+      ]
+    }
+  ],
+  "sources": [
+    "reports/urls.py",
+    "reports/views.py",
+    "reports/selectors.py",
+    "reports/models.py",
+    "reports/templates/reports/version.html",
+    "reports/templates/reports/_document.html"
+  ]
+}

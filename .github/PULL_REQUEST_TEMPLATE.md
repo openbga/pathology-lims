@@ -4,11 +4,11 @@
 
 ## How it was verified
 
-<!-- Commands you ran and what you checked by hand. -->
+<!-- Tested revision, local commands, results and any manual checks. -->
 
 ## Before / after
 
-<!-- UI changes: before (main) and after (this branch) screenshots, light and dark, at a
+<!-- UI changes: before (base branch) and after (this branch) screenshots, light and dark, at a
 desktop and a phone width. Delete this section when nothing visible changed. -->
 
 ## Checklist

@@ -408,6 +408,9 @@ VENDOR_DIRS = {
         "datatables.net-colreorder",
         "datatables.net-colreorder-bs5",
     },
+    # DejaVu Sans, the PDF renderer's second face: no npm package; its release archive and file
+    # checksums are in the README.
+    "dejavu-2.37": set(),
     "htmx-2.0.11": {"htmx.org"},
     "overpass-5.3.0": {"@fontsource-variable/overpass"},
     "tom-select": {"tom-select"},
@@ -654,7 +657,11 @@ def action(uses, /, **inputs):
     return {"uses": uses, "with": inputs} if inputs else {"uses": uses}
 
 
-CHECKOUT = action("actions/checkout", **{"persist-credentials": False})
+SCHEDULE_REF = "${{ github.event_name == 'schedule' && 'refs/heads/main' || '' }}"
+CHECKOUT = {
+    "id": "source",
+    **action("actions/checkout", ref=SCHEDULE_REF, **{"persist-credentials": False}),
+}
 GRYPE_ENV = {"GRYPE": "${{ steps.grype.outputs.cmd }}"}
 SYFT_ENV = {"SYFT": "${{ steps.syft.outputs.cmd }}"}
 DOWNLOAD_SYFT = {"id": "syft", "uses": "anchore/sbom-action/download-syft"}
@@ -665,7 +672,25 @@ READ_ONLY = {"contents": "read"}
 SECURITY_WORKFLOW = {
     "name": "security",
     "on": {
-        "pull_request": None,
+        "pull_request": {
+            "branches": ["develop", "main"],
+            "paths": [
+                ".github/workflows/**",
+                "**/action.yml",
+                "**/action.yaml",
+                "tools/security/**",
+                ".syft.yaml",
+                ".grype.yaml",
+                "uv.lock",
+                "pyproject.toml",
+                ".python-version",
+                "static/vendor/**",
+                "Dockerfile",
+                ".dockerignore",
+                "Dockerfile.dockerignore",
+                "compose.yaml",
+            ],
+        },
         "schedule": SCHEDULE,
         "workflow_dispatch": None,
         "release": {"types": ["published"]},
@@ -716,6 +741,7 @@ SECURITY_WORKFLOW = {
         },
         "image": {
             "name": "image scan and SBOM",
+            "if": "github.event_name != 'pull_request' || github.base_ref == 'main'",
             "runs-on": "ubuntu-latest",
             "timeout-minutes": 20,
             "outputs": {"sbom-complete": "${{ steps.coverage.outputs.complete }}"},
@@ -725,7 +751,10 @@ SECURITY_WORKFLOW = {
                 DOWNLOAD_GRYPE,
                 {
                     "name": "Build the application image (no push)",
-                    "env": {"REVISION": "${{ github.event.release.tag_name || github.sha }}"},
+                    "env": {
+                        "REVISION": "${{ github.event.release.tag_name || "
+                        "steps.source.outputs.commit }}"
+                    },
                     "run": sh(
                         r"""
                         revision="${REVISION//[^A-Za-z0-9._-]/-}"
@@ -833,7 +862,15 @@ SECRETS_WORKFLOW = {
     "permissions": READ_ONLY,
     "jobs": {
         "secrets": {
-            "name": "secret scan",
+            "name": (
+                "${{ github.event_name == 'pull_request' && "
+                "github.event.pull_request.head.repo.full_name == github.repository "
+                "&& 'covered by push' || 'secret scan' }}"
+            ),
+            "if": (
+                "github.event_name != 'pull_request' || "
+                "github.event.pull_request.head.repo.full_name != github.repository"
+            ),
             "runs-on": "ubuntu-latest",
             "timeout-minutes": 10,
             "env": {
@@ -846,7 +883,11 @@ SECRETS_WORKFLOW = {
                 ),
             },
             "steps": [
-                action("actions/checkout", **{"fetch-depth": 0, "persist-credentials": False}),
+                action(
+                    "actions/checkout",
+                    ref=SCHEDULE_REF,
+                    **{"fetch-depth": 0, "persist-credentials": False},
+                ),
                 {
                     "name": "Install gitleaks",
                     "run": sh(
@@ -926,7 +967,7 @@ CODEQL_WORKFLOW = {
     "name": "codeql",
     "on": {
         "push": {"branches": ["main"]},
-        "pull_request": None,
+        "pull_request": {"branches": ["main"]},
         "schedule": [{"cron": "17 5 * * 1"}],
         "workflow_dispatch": None,
     },
@@ -956,7 +997,13 @@ CODEQL_WORKFLOW = {
                         'paths-ignore:\n  - "**/tests/**"\n  - "e2e/**"\n  - "static/vendor/**"\n'
                     ),
                 ),
-                action("github/codeql-action/analyze", category="/language:${{ matrix.language }}"),
+                action(
+                    "github/codeql-action/analyze",
+                    ref=SCHEDULE_REF,
+                    sha="${{ github.event_name == 'schedule' && "
+                    "steps.source.outputs.commit || '' }}",
+                    category="/language:${{ matrix.language }}",
+                ),
             ],
         },
     },
@@ -2042,8 +2089,8 @@ WORKFLOW_MUTATIONS = {
     ("secrets.yml", "quoted 'if': false on the history scan"): after(
         SCAN_STEP, "        'if': false\n"
     ),
-    ("secrets.yml", "quoted 'if' on the job"): after(
-        "    name: secret scan\n", "    'if': ${{ false }}\n"
+    ("secrets.yml", "quoted 'if' on the job"): replace(
+        "    if: " + SECRETS_WORKFLOW["jobs"]["secrets"]["if"], "    'if': ${{ false }}"
     ),
     ("secrets.yml", "continue-on-error"): after(JOB_FIELDS, "    continue-on-error: true\n"),
     ("secrets.yml", "job can write"): after(JOB_FIELDS, "    permissions: write-all\n"),

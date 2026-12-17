@@ -65,6 +65,10 @@ interrupted the same way (400).
 An account with neither a usable password nor an authenticator cannot confirm, so it cannot make
 these changes until it sets a password.
 
+A signature asks for its factors at the moment of signing, whatever this window says: the
+sign-out of a case (reports.services.sign_out) checks what was typed with verify(), the same
+checks as these forms, and records nothing in the session.
+
 A password or code not accepted is written to the account's sign-in history as a failed
 re-authentication (accounts.adapter, accounts.signin_log), counts toward the failed sign-in
 limit, and refusals by that limit are recorded as for sign-in. Nothing typed is kept, logged or
@@ -81,6 +85,7 @@ from allauth.account import app_settings as account_settings
 from allauth.core import context
 from django import forms
 from django.core.exceptions import ValidationError
+from django.views.decorators.debug import sensitive_variables
 
 PASSWORD_FIELD = "confirm_password"
 CODE_FIELD = "confirm_code"
@@ -282,6 +287,89 @@ def current(request):
     return check(request)[0]
 
 
+TOO_MANY = "Too many attempts to confirm it is you. Wait a minute, then try again."
+INCORRECT_PASSWORD = "Incorrect password."
+
+
+class NotConfirmed(Exception):
+    """What was typed does not confirm it is the account (verify). `kind` names the step that
+    refused it; `error` is what to tell the person (a message, the failed sign-in limit's
+    ValidationError for the password, or the code's messages as a list); `state` is the account's
+    Factors as read again when they changed (CHANGED)."""
+
+    LIMIT = "limit"
+    PASSWORD = "password"
+    CODE = "code"
+    CHANGED = "changed"
+
+    def __init__(self, kind, error, state=None):
+        super().__init__(kind)
+        self.kind = kind
+        self.error = error
+        self.state = state
+
+
+@dataclass(frozen=True)
+class Verified:
+    """Factors accepted by verify: the account's Factors read once they were, the stored hash the
+    password was checked against (None when no password was asked) and the accepted code's form,
+    whose `authenticator` gave it (None when no code was asked)."""
+
+    state: Factors
+    password_hash: str | None
+    code_form: object | None
+
+
+@sensitive_variables("password", "code")
+def verify(request, user, *, password=None, code=None, asked):
+    """Check what was typed for `user`, the signed-in account of `request`, against the factors it
+    was asked for (`asked`: its Factors when it was asked): the password when given, then the code
+    when given. Each attempt counts toward the failed sign-in limit, and a password or code not
+    accepted is written to the account's sign-in history (accounts.adapter, accounts.signin_log).
+    Then the account is read again, and what was given must still stand for what it has: the
+    password checked is its password now, its authenticator apps are those it had when asked, the
+    code came from an authenticator it still has, and it is asked for the same factors.
+
+    Records nothing in the browser's session: the caller decides (ConfirmIdentity records a
+    re-authentication). Returns Verified, or raises NotConfirmed."""
+    from allauth.account.adapter import get_adapter
+    from allauth.core import ratelimit
+
+    if not ratelimit.consume(request, action="reauthenticate", user=user):
+        raise NotConfirmed(NotConfirmed.LIMIT, TOO_MANY)
+    if password is not None:
+        try:
+            accepted = get_adapter(request).reauthenticate(user, password)
+        except ValidationError as error:  # refused by the failed sign-in limit
+            raise NotConfirmed(NotConfirmed.PASSWORD, error) from None
+        if not accepted:
+            raise NotConfirmed(NotConfirmed.PASSWORD, INCORRECT_PASSWORD)
+    code_form = None
+    if code is not None:
+        from .forms import MFAReauthenticateForm
+
+        code_form = MFAReauthenticateForm(data={"code": code}, user=user)
+        if not code_form.is_valid():
+            messages = list(code_form.errors.get("code", ["Incorrect code."]))
+            raise NotConfirmed(NotConfirmed.CODE, messages)
+    state = read(user)
+    given = getattr(request, CHECKED, None) if password is not None else None
+    kept = (
+        # The password checked is the one the account has now,
+        (password is None or given == state.password_hash)
+        # its apps are the ones it had when it was asked,
+        and state.apps == asked.apps
+        # and the code came from an authenticator it still has.
+        and (code_form is None or code_form.authenticator.pk in state.authenticators)
+    )
+    if state.asks() != asked.asks() or not kept:
+        # The account gained or lost a factor since it was asked (an authenticator added in
+        # another tab), or the code came from an authenticator it no longer has: what was given
+        # no longer stands for what it has.
+        raise NotConfirmed(NotConfirmed.CHANGED, AGAIN, state)
+    return Verified(state=state, password_hash=given, code_form=code_form)
+
+
 def mark_sensitive(request):
     """Mark the confirmation's fields as Django's sensitive_post_parameters does, so that an error
     report never shows them: every request, before any view (core.request_logging), so also one
@@ -456,11 +544,9 @@ class ConfirmIdentity:
         super()._post_clean()
 
     def _confirm(self):
-        """Check what was typed, password first; on success record each factor in the session.
-        False, with the errors on the fields, when not accepted."""
-        from allauth.account.adapter import get_adapter
+        """Check what was typed, password first (verify); on success record each factor in the
+        session. False, with the errors on the fields, when not accepted."""
         from allauth.account.internal.flows.reauthentication import reauthenticate_by_password
-        from allauth.core import ratelimit
 
         request = self.confirm_request
         if self.confirm_refused or request is None:
@@ -468,63 +554,22 @@ class ConfirmIdentity:
             return False
         if PASSWORD_FIELD in self.errors or CODE_FIELD in self.errors:
             return False  # a field left empty: its own message says what to enter
-        user = request.user
-        if not ratelimit.consume(request, action="reauthenticate", user=user):
-            self.add_error(
-                None,
-                "Too many attempts to confirm it is you. Wait a minute, then try again.",
+        asks_password, asks_code = PASSWORD_FIELD in self.fields, CODE_FIELD in self.fields
+        try:
+            verified = verify(
+                request,
+                request.user,
+                password=self.cleaned_data[PASSWORD_FIELD] if asks_password else None,
+                code=self.cleaned_data[CODE_FIELD] if asks_code else None,
+                asked=self.confirm_state,
             )
+        except NotConfirmed as refusal:
+            self._not_confirmed(refusal, asks_password)
             return False
-        password_ok = PASSWORD_FIELD not in self.fields
-        if not password_ok:
-            try:
-                password_ok = get_adapter(request).reauthenticate(
-                    user, self.cleaned_data[PASSWORD_FIELD]
-                )
-            except ValidationError as error:  # refused by the failed sign-in limit
-                self.add_error(PASSWORD_FIELD, error)
-                return False
-            if not password_ok:
-                self.add_error(PASSWORD_FIELD, "Incorrect password.")
-                return False
-        code_form = None
-        if CODE_FIELD in self.fields:
-            from .forms import MFAReauthenticateForm
-
-            code_form = MFAReauthenticateForm(
-                data={"code": self.cleaned_data[CODE_FIELD]}, user=user
-            )
-            if not code_form.is_valid():
-                if PASSWORD_FIELD in self.fields:
-                    # Not kept by the page: it is asked for again with the next code.
-                    self.add_error(PASSWORD_FIELD, "Enter your password again with the code.")
-                for message in code_form.errors.get("code", ["Incorrect code."]):
-                    self.add_error(CODE_FIELD, message)
-                return False
-        state = read(user)
-        given = getattr(request, CHECKED, None) if PASSWORD_FIELD in self.fields else None
-        kept = (
-            # The password checked is the one the account has now,
-            (PASSWORD_FIELD not in self.fields or given == state.password_hash)
-            # its apps are the ones it had when the form asked,
-            and state.apps == self.confirm_state.apps
-            # and the code came from an authenticator it still has.
-            and (code_form is None or code_form.authenticator.pk in state.authenticators)
-        )
-        if state.asks() != self.confirm_with or not kept:
-            # The account gained or lost a factor since the form asked (an authenticator added in
-            # another tab), or the code came from an authenticator it no longer has: what was given
-            # no longer stands for what it has, so ask again for what it has.
-            for name in (PASSWORD_FIELD, CODE_FIELD):
-                self.fields.pop(name, None)
-                self._bound_fields_cache.pop(name, None)
-            self._ask(state)
-            self.add_error(None, self.confirm_refused or AGAIN)
-            return False
-        if PASSWORD_FIELD in self.fields:
+        if asks_password:
             reauthenticate_by_password(request)
-        if code_form is not None:
-            code_form.save()
+        if verified.code_form is not None:
+            verified.code_form.save()
         # Written now, not only with the response: a code used here (a recovery code is spent) is
         # already committed outside a transaction, and a response that fails afterwards would not
         # save the session, leaving the code spent and the confirmation unrecorded.
@@ -547,3 +592,23 @@ class ConfirmIdentity:
                 ) from None
         self.confirmed_now = True
         return True
+
+    def _not_confirmed(self, refusal, asks_password):
+        """The errors of a confirmation verify refused, on the fields that were asked for."""
+        if refusal.kind == NotConfirmed.LIMIT:
+            self.add_error(None, refusal.error)
+        elif refusal.kind == NotConfirmed.PASSWORD:
+            self.add_error(PASSWORD_FIELD, refusal.error)
+        elif refusal.kind == NotConfirmed.CODE:
+            if asks_password:
+                # Not kept by the page: it is asked for again with the next code.
+                self.add_error(PASSWORD_FIELD, "Enter your password again with the code.")
+            for message in refusal.error:
+                self.add_error(CODE_FIELD, message)
+        else:
+            # What was given no longer stands for what the account has: ask again for what it has.
+            for name in (PASSWORD_FIELD, CODE_FIELD):
+                self.fields.pop(name, None)
+                self._bound_fields_cache.pop(name, None)
+            self._ask(refusal.state)
+            self.add_error(None, self.confirm_refused or AGAIN)

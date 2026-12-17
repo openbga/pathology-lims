@@ -1,0 +1,75 @@
+{
+  "id": "codes-load-form",
+  "routes": [
+    "codes:concept-load"
+  ],
+  "title": "Load concepts",
+  "purpose": "Load a code system's concepts from the laboratory's CSV file under a version.",
+  "summary": "Load a version of a code system's concepts from a CSV file. The file is the whole version: concepts it leaves out are retired and kept.",
+  "tasks": [
+    {
+      "title": "Load a version",
+      "steps": [
+        "Give the [[Version]] the file holds, such as 2026-09.",
+        "Choose or drop the CSV file in [[Concept file]] and add a [[Note]] if useful.",
+        "Select [[Load concepts]]. The code system's page opens with the new load and its counts."
+      ]
+    },
+    {
+      "title": "Correct a refused file",
+      "steps": [
+        "Read the lines listed under [[Concept file]], correct them in the file and choose it again.",
+        "Select [[Load concepts]]. Nothing is loaded until the whole file is accepted."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only Laboratory supervisors and Administrators can load concepts, and only into an active code system.",
+    "The first row names the columns code and display, in any order; other columns are ignored.",
+    "Active concepts the file leaves out are retired, not deleted. Load the complete list of the version each time.",
+    "A file that changes nothing under the version already loaded is refused. Choose the file again after a refusal."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Version",
+          "description": "Required, up to 60 characters. Filled in with the version loaded now; change it for a new version. It becomes the code system's version loaded."
+        },
+        {
+          "label": "Concept file",
+          "description": "Required. A CSV file in UTF-8 of at most 10 MB and 100,000 concepts. The first row names the columns code and display. Each row needs a code of up to 100 characters and a display text of up to 500, with no control characters or line separators, and no code may appear twice. Spaces around values are removed; blank rows are skipped."
+        },
+        {
+          "label": "Note",
+          "description": "Optional, up to 2,000 characters. Kept with the load and shown in the Loads panel and the history. Do not name a patient here."
+        }
+      ]
+    },
+    {
+      "title": "What a load does",
+      "paragraphs": [
+        "A code that is new is added. A code whose display text differs is changed. A retired code in the file is restored. An active code the file leaves out is retired and kept. Each of these is kept as a change of the load. The load keeps the version, the file's name and SHA-256, its counts, who loaded it and when."
+      ]
+    },
+    {
+      "title": "Refusals",
+      "paragraphs": [
+        "A file that is not UTF-8, lacks the code or display column, has no concepts or has a faulty line is refused whole, and up to 20 faulty lines are listed by their line number in the file (the first row is line 1). A load is also refused when the code system changed after the form opened, when it is retired, and when the file changes nothing under the version already loaded. The file must be chosen again after a refusal."
+      ]
+    }
+  ],
+  "sources": [
+    "codes/urls.py",
+    "codes/views.py",
+    "codes/models.py",
+    "codes/forms.py",
+    "codes/services.py",
+    "codes/permissions.py",
+    "codes/loading.py",
+    "codes/templates/codes/load_form.html",
+    "templates/includes/form_page.html",
+    "templates/django/forms/widgets/file.html"
+  ]
+}

@@ -46,7 +46,7 @@ file names the code that implements them. Reuse it; don't write a second version
   `TIME_ZONE`.
 - **Choices and addresses.** Addresses are international free text (street lines, city, "State,
   province or region", postal code, country): no list of states, provinces or postal formats, and
-  no US-only identifier, payer, code set, date or name format. A field that takes the laboratory's
+  no single country's identifier, payer, code set, date or name format. A field that takes the laboratory's
   own wording from suggestions uses `core.widgets.ListOrOtherField`; a choice a laboratory decides
   (a stain, a specimen type, a code) is data the laboratory enters, not a list in code.
 - **Patient information.** A model field that holds a patient's identifying details (a name, a date

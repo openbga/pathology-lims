@@ -11,7 +11,7 @@ fills the overview's list of the items built next from the roadmap's Next sectio
 roadmap is therefore the one on the branch that was built, and docs/roadmap.md stays the only list
 of planned work. Every local link and fragment in the result is then checked.
 
-The site carries no analytics. A visit counter can be added once this site is registered with one.
+Only the public overview and roadmap load the shared OpenBGA project-site visit counter.
 
 To look at the result: python3 -m http.server --bind 127.0.0.1 --directory build/website
 """
@@ -50,10 +50,10 @@ SHARED = (
 
 # The roadmap's stages, by the slug of their heading, with the title each section shows.
 STAGES = {
-    "built": "What is in place.",
-    "next": "What comes next.",
-    "later": "After that.",
-    "exploring": "Being explored.",
+    "built": "What the laboratory can do today",
+    "next": "What the project plans to build next",
+    "later": "Longer-term plans",
+    "exploring": "Ideas under consideration",
 }
 BOARD_LIMIT = 6  # names listed per stage in the summary; the rest are counted
 
@@ -283,10 +283,13 @@ def render_section(section, tinted):
         heading = f'<p class="status status-{section.slug}">{title}</p>\n{heading}'
     parts = [heading, render_blocks(section.blocks, plain(section.title))]
     if section.items:
+        # A direct link lands below the section heading. Keep its status with the item.
+        label = {"next": "Planned next", "later": "Planned for later"}.get(section.slug)
+        status = f'<a class="status" href="#{section.slug}">{label}</a>' if label else ""
         parts.append(
             '<ul class="items">\n'
             + "\n".join(
-                f'<li id="{item.slug}">\n<h3>{inline(item.title)}</h3>\n'
+                f'<li id="{item.slug}">\n{status}<h3>{inline(item.title)}</h3>\n'
                 f"{render_blocks(item.blocks, plain(item.title))}\n</li>"
                 for item in section.items
             )
@@ -302,19 +305,20 @@ def render_section(section, tinted):
 def _summary(section):
     """What the summary shows for a stage: its items by name, else the first column of its
     first table, else its opening sentence."""
-    names = [(plain(item.title), item.slug) for item in section.items]
+    names = [f'<a href="#{item.slug}">{escape(plain(item.title))}</a>' for item in section.items]
     if not names:
         table = next((block for block in section.blocks if block[0] == "table"), None)
-        names = [(plain(row[0]), None) for row in table[2]] if table else []
+        # Keep the links to the workflow guide in the Built table's row headings.
+        names = [inline(row[0]) for row in table[2]] if table else []
     if not names:
         opening = next((block[1] for block in section.blocks if block[0] == "p"), "")
         return f"<p>{escape(SENTENCE_END.split(plain(opening))[0])}</p>" if opening else ""
-    rows = [
-        f'<li><a href="#{slug}">{escape(name)}</a></li>' if slug else f"<li>{escape(name)}</li>"
-        for name, slug in names[:BOARD_LIMIT]
-    ]
+    rows = [f"<li>{name}</li>" for name in names[:BOARD_LIMIT]]
     if len(names) > BOARD_LIMIT:
-        rows.append(f'<li class="more">and {len(names) - BOARD_LIMIT} more</li>')
+        label = {"built": "areas", "exploring": "ideas"}.get(section.slug, "planned items")
+        rows.append(
+            f'<li class="more"><a href="#{section.slug}">See all {len(names)} {label}</a></li>'
+        )
     return "<ul>\n" + "\n".join(rows) + "\n</ul>"
 
 

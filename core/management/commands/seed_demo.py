@@ -17,7 +17,13 @@ from accounts.passwords import (
     check_published_password,
     laboratory_named,
 )
-from accounts.roles import PATIENT_CAPABILITY, ROLE_LABELS, ROLES
+from accounts.roles import (
+    EMERGENCY_CAPABILITY,
+    PATIENT_CAPABILITY,
+    ROLE_LABELS,
+    ROLES,
+    SIGN_OUT_CAPABILITY,
+)
 from accounts.setup import seed_snapshot
 from clients.services import hold_directory
 from core import demo, lab_profile
@@ -65,6 +71,9 @@ DEMO_LAB_CERTIFICATES = (
     ("Example Accreditation Body", "Anatomic pathology laboratory", "EX-AP-0000", True),
     ("Example State Program", "Clinical laboratory licence", "EX-ST-0000", False),
 )
+# Longest time in fixative before grossing, in hours: a demonstration value, so the grossing
+# dashboards show Specimens in fixative too long. The software ships no default for it.
+DEMO_FIXATIVE_LIMIT_HOURS = 24
 ACCOUNTS_ANNOUNCEMENT = "Demo accounts"
 # Listed on the sign-in page by --announce-accounts. demo_admin manages announcements and
 # accounts, so it is never listed and must not share the published password.
@@ -81,8 +90,8 @@ ANNOUNCED_ACCOUNTS = (
     ),
     (
         "demo_pathologist",
-        "pathologist: reads client organizations, clinicians and patients, sees patient "
-        "information",
+        "pathologist: reads client organizations, clinicians and patients, signs out its cases, "
+        "sees patient information",
     ),
     (
         "demo_pathologists_assistant",
@@ -101,7 +110,8 @@ ANNOUNCED_ACCOUNTS = (
     ),
     (
         "demo_billing",
-        "billing: reads client organizations, clinicians and patients without patient information",
+        "billing: reads client organizations, clinicians and patients without patient "
+        "information; can use emergency access on a case",
     ),
     ("demo_client", "client portal of a dermatology practice, whole organization"),
     ("demo_client_site", "client portal of a community hospital, its surgery center only"),
@@ -110,15 +120,28 @@ ANNOUNCED_ACCOUNTS = (
 # The demonstration grants "Can view patient information" to every staff account but billing's, so
 # both views of a patient can be seen (docs/roadmap.md, Patients and their identifiers).
 PATIENT_INFORMATION_ROLES = tuple(role for role in ROLES if role != "billing")
+# The demonstration grants "Can use emergency access" to billing's account, the one staff account
+# without "Can view patient information", so emergency access can be tried (docs/roadmap.md,
+# Emergency access to a case's patient information). A laboratory decides who holds it.
+EMERGENCY_ROLES = ("billing",)
+# ... and "Can sign out cases" to the pathologist's account, so a visitor can sign out a case. The
+# seed signs nothing: a signature needs the signer's password at a request.
+SIGN_OUT_ROLES = ("pathologist",)
 
 # Every account the seed's steps act as (see each app's seed).
 SEED_ACTORS = ("demo_admin", *(username for username, _summary in ANNOUNCED_ACCOUNTS))
 
 
-def patient_capability():
+def patient_capability(codename=PATIENT_CAPABILITY):
     from django.contrib.auth.models import Permission
 
-    return Permission.objects.get(codename=PATIENT_CAPABILITY, content_type__app_label="accounts")
+    return Permission.objects.get(codename=codename, content_type__app_label="accounts")
+
+
+def sign_out_capability():
+    from django.contrib.auth.models import Permission
+
+    return Permission.objects.get(codename=SIGN_OUT_CAPABILITY, content_type__app_label="accounts")
 
 
 def staff_account_fields(role):
@@ -273,6 +296,10 @@ class Command(BaseCommand):
                 user.groups.add(group)
                 if role in PATIENT_INFORMATION_ROLES:
                     user.user_permissions.add(patient_capability())
+                if role in EMERGENCY_ROLES:
+                    user.user_permissions.add(patient_capability(EMERGENCY_CAPABILITY))
+                if role in SIGN_OUT_ROLES:
+                    user.user_permissions.add(sign_out_capability())
                 # Recorded as the account administration records a new account, less its email
                 # address (seed_snapshot), so the history says who gave the role and when: the
                 # demonstration's administrator, created first.
@@ -355,6 +382,11 @@ class Command(BaseCommand):
                 expected_revision=0,
                 reason="Demonstration contact, invented for the synthetic laboratory.",
             )
+        lab_profile.save_fixative_limit(
+            actor=admin,
+            hours=DEMO_FIXATIVE_LIMIT_HOURS,
+            reason="Demonstration value, invented for the synthetic laboratory.",
+        )
 
     def _announce_accounts(self, password):
         """Lock the accounts DEMO_PASSWORD opens and post them on the sign-in page, once.
@@ -449,7 +481,9 @@ def seeded_authority(username):
 
     Derived from the seed's own definitions, so the announcement can only describe what the seed
     built: the staff role in the account's name (this command), Can view patient information for
-    every staff role but billing (PATIENT_INFORMATION_ROLES), and the portal grant (clients.seed).
+    every staff role but billing (PATIENT_INFORMATION_ROLES), Can use emergency access for billing
+    (EMERGENCY_ROLES), Can sign out cases for the pathologist (SIGN_OUT_ROLES), and the portal grant
+    (clients.seed).
     A portal grant is (account code, linked contact's email, site codes or None for the whole
     organization).
     """
@@ -460,9 +494,14 @@ def seeded_authority(username):
     if grant is not None:
         grant = (grant[0], grant[1], None if grant[2] is None else frozenset(grant[2]))
     roles = {role for role in ROLES if username == f"demo_{role}"}
+    capabilities = {PATIENT_CAPABILITY} if roles & set(PATIENT_INFORMATION_ROLES) else set()
+    if roles & set(EMERGENCY_ROLES):
+        capabilities.add(EMERGENCY_CAPABILITY)
+    if roles & set(SIGN_OUT_ROLES):
+        capabilities.add(SIGN_OUT_CAPABILITY)
     return {
         "roles": roles,
-        "capabilities": {PATIENT_CAPABILITY} if roles & set(PATIENT_INFORMATION_ROLES) else set(),
+        "capabilities": capabilities,
         "portal": grant,
     }
 

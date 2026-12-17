@@ -1,0 +1,152 @@
+{
+  "id": "histology-rejected",
+  "routes": [
+    "histology:rejected"
+  ],
+  "title": "Rejected slides",
+  "purpose": "See every slide rejected at staining and checking, with who rejected it, when and why, and whether it was cut again.",
+  "summary": "Every slide rejected at staining and checking, newest first, with who rejected it, when, why and whether it was cut again. Only histotechnologists, supervisors and administrators can open this list.",
+  "tasks": [
+    {
+      "title": "Review the slides rejected over a period",
+      "steps": [
+        "Set [[Rejected from]] and [[Rejected to]] to the first and last day you want and select [[Apply]].",
+        "Read the [[Reason]] of each row, and select the case number to open the case's Staining and checking page."
+      ]
+    },
+    {
+      "title": "Match the supervisor's Slides rejected figure",
+      "steps": [
+        "On the dashboard, select the period of the Slides rejected table.",
+        "This list opens with the same days, [[Kind]] set to Stained slides and, outside the demonstration, demonstration records left out. Its count is the figure's Rejected count."
+      ]
+    },
+    {
+      "title": "Find the rejected slides of one case",
+      "steps": [
+        "Type part of the case number in [[Case number]] and select [[Apply]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A day starts at midnight in the laboratory's time zone, so Rejected from and Rejected to cover whole laboratory days whatever zone your computer uses.",
+    "A slide stays rejected as recorded: who, when and why never change, and a slide cut again in its place is a new slide.",
+    "The reason is shown here only. The dashboard shows counts, never reasons.",
+    "The list shows no patient information: the case number, the slide's identifier and its stain."
+  ],
+  "sections": [
+    {
+      "title": "Navigation and tabs",
+      "items": [
+        {
+          "label": "Queue",
+          "description": "The Staining and checking queue: the cases with slides to stain, to check or to cut again, or sent back to histology."
+        },
+        {
+          "label": "Rejected slides",
+          "description": "This list. The tabs are shown to histotechnologists, supervisors and administrators, who may open both lists."
+        }
+      ]
+    },
+    {
+      "title": "Search and filters",
+      "items": [
+        {
+          "label": "Case number",
+          "description": "Matches part of a case number. It does not search names, identifiers or reasons."
+        },
+        {
+          "label": "Rejected from",
+          "description": "Keeps slides rejected on this laboratory date or later. The day starts at midnight in the laboratory's time zone."
+        },
+        {
+          "label": "Rejected to",
+          "description": "Keeps slides rejected on this laboratory date or earlier, the whole day included. It must be on or after Rejected from; otherwise the filter is refused and no rows are shown."
+        },
+        {
+          "label": "Kind",
+          "description": "Stained slides keeps every kind of slide but unstained slides (initial, level, deeper, recut, touch preparation and smear). Unstained slides keeps only unstained slides. Any kind keeps both."
+        },
+        {
+          "label": "Demonstration records",
+          "description": "Leave out demonstration records hides the slides of cases marked as demonstration records. By default they are listed and marked (demonstration) beside the case number."
+        }
+      ]
+    },
+    {
+      "title": "Rows and order",
+      "items": [
+        {
+          "label": "Which slides appear",
+          "description": "Every rejected slide of the cases you may read, whatever happened to it afterwards. A slide that was never rejected is not listed."
+        },
+        {
+          "label": "Default order",
+          "description": "Newest rejection first. Sort by Case or Rejected to change it."
+        },
+        {
+          "label": "Empty list",
+          "description": "No rejected slides: a slide appears here once it is rejected on its case's Staining and checking page. With filters set, No rejected slides match these filters; clear them to see every rejected slide."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "items": [
+        {
+          "label": "Case",
+          "description": "The case number, such as S26-000123 (a synthetic example). Selecting it opens the case's Staining and checking page. Demonstration cases are marked (demonstration)."
+        },
+        {
+          "label": "Slide",
+          "description": "The slide's identifier within its case, such as A1-2: part A, block 1, slide 2. A part's own preparation reads A-1."
+        },
+        {
+          "label": "Stain",
+          "description": "The stain as it stood in the catalog when the slide was cut, such as Hematoxylin and eosin (HE), with the kind of slide beneath. An unstained slide reads Unstained slide."
+        },
+        {
+          "label": "Rejected by",
+          "description": "The person who recorded the rejection."
+        },
+        {
+          "label": "Rejected",
+          "description": "When the slide was rejected, in the laboratory's time zone, with the zone's abbreviation."
+        },
+        {
+          "label": "Reason",
+          "description": "The reason given when the slide was rejected, as written. It is never shown on a dashboard."
+        },
+        {
+          "label": "Cut again",
+          "description": "Cut again as A1-3 names the slide cut in its place. Not cut again yet: it was rejected to be cut again and still waits at microtomy. Not to be cut again: it was rejected without asking for another slide."
+        }
+      ]
+    },
+    {
+      "title": "Who can use it",
+      "items": [
+        {
+          "label": "Reading",
+          "description": "Histotechnologists, supervisors and administrators. Every other role and every portal account is refused."
+        },
+        {
+          "label": "Rejecting a slide",
+          "description": "Done from the case's Staining and checking page, not from this list, by histotechnologists and supervisors."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "histology/urls.py",
+    "histology/rejected_views.py",
+    "histology/rejections.py",
+    "histology/selectors.py",
+    "histology/models.py",
+    "histology/checking.py",
+    "histology/templates/histology/rejected_list.html",
+    "histology/dashboard.py",
+    "core/templatetags/navigation.py",
+    "histology/tests/test_rejected_slides.py"
+  ]
+}

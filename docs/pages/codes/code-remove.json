@@ -1,0 +1,75 @@
+{
+  "id": "codes-code-remove",
+  "routes": [
+    "coding:remove"
+  ],
+  "title": "Remove a code",
+  "purpose": "Remove a code from a part's site or a diagnosis, with a reason that stays in the case's code history.",
+  "summary": "Remove a code chosen in error. The code and the reason stay in the case's Code history.",
+  "tasks": [
+    {
+      "title": "Remove the code",
+      "steps": [
+        "Type why in [[Reason for removal]].",
+        "Select the Remove button that names the code."
+      ]
+    },
+    {
+      "title": "Keep the code",
+      "steps": [
+        "Select [[Cancel]] to return to the case's Coding page."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A reason is required. Do not name the patient in it.",
+    "The code is never deleted: Code history keeps who added and removed it, when and why.",
+    "Once removed, the code can be added again from the Coding page."
+  ],
+  "sections": [
+    {
+      "title": "The code",
+      "items": [
+        {
+          "label": "Code, Display, Code system",
+          "description": "The code as it was chosen, with the code system's name and version then."
+        },
+        {
+          "label": "Added",
+          "description": "Who added the code and when."
+        }
+      ]
+    },
+    {
+      "title": "Form",
+      "items": [
+        {
+          "label": "Reason for removal",
+          "description": "Required, up to 1,000 characters. Kept with the removal."
+        },
+        {
+          "label": "Remove",
+          "description": "Removes the code and returns to the Coding page. A code removed meanwhile, or one whose diagnosis draft was removed, answers as missing. On a signed-out case the page returns to the Coding page, saying its codes no longer change."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the case's Coding page without removing anything."
+        }
+      ]
+    },
+    {
+      "title": "Who",
+      "paragraphs": [
+        "A site's code is removed by those who code sites: accessioning and client services staff, supervisors, administrators and pathologists. A diagnosis's code is removed only by the case's pathologist. A code already removed answers as missing. Opening this page leaves an access record."
+      ]
+    }
+  ],
+  "sources": [
+    "codes/coding_urls.py",
+    "codes/coding_views.py",
+    "codes/coding.py",
+    "codes/forms.py",
+    "codes/selectors.py",
+    "codes/templates/codes/code_remove.html"
+  ]
+}

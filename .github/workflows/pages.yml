@@ -30,6 +30,7 @@ concurrency:
 
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -44,7 +45,7 @@ jobs:
         with:
           persist-credentials: false
       # Standard library only. The build stops at a broken link or at roadmap Markdown the page
-      # cannot show. The site carries no analytics.
+      # cannot show.
       - name: Build the website
         run: python3 tools/website/build.py
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0

@@ -9,8 +9,8 @@ report vulnerabilities through the [security policy](SECURITY.md).
 ## Before you start
 
 Search existing issues and pull requests. Discuss new workflows, schema changes and dependencies
-in an issue before starting implementation. Branch from `main` and open your pull request
-against `main`. The [product scope](docs/product.md) and [architecture](docs/architecture.md)
+in an issue before starting implementation. Branch from `develop` and open your pull request
+against `develop`. The [product scope](docs/product.md) and [architecture](docs/architecture.md)
 describe the intended scope and the design constraints; the [roadmap](docs/roadmap.md) lists the
 planned work.
 
@@ -31,14 +31,12 @@ planned work.
 - Do not add licensed content: procedure codes, clinical terminologies, staging manuals, cancer
   reporting protocols or report templates that need a licence. Laboratories enter or load them
   under their own licence.
-- Do not hard-code a US-only identifier, payer, code set, date or name format; the product is
-  also meant for laboratories elsewhere.
+- Do not hard-code one country's identifier, payer, code set, date or name format.
 - Follow the [UI standards](docs/ui-standards.md). Check user-facing changes on a phone and a
   desktop in both light and dark themes. Update the operator help in `docs/pages/` for changes
   to a page, field, action, permission or workflow.
 - For a change visible to users, deployers or integrators, add a release note and regenerate
-  `CHANGELOG.md`. For internal-only changes, explain this in the pull request so a maintainer
-  can apply the `no-changelog` label if needed.
+  `CHANGELOG.md`. Explain internal-only changes in the pull request.
 
 ### Release notes
 
@@ -63,8 +61,9 @@ include the generated file with your entry.
 
 ## Verify your change
 
-Follow [Local development](README.md#local-development). With `DEBUG=true` and the local
-`DATABASE_URL` exported, run:
+For workflow-only changes, run `actionlint` and the affected workflow tests locally.
+For application changes, follow [Local development](README.md#local-development).
+With `DEBUG=true` and your local `DATABASE_URL` exported, select the relevant checks below.
 
 ```sh
 uv run ruff check .
@@ -73,12 +72,25 @@ uv run python manage.py check
 uv run python manage.py makemigrations --check --dry-run
 uv run python manage.py changelog --check
 uv run python manage.py collectstatic --noinput
-uv run pytest
+uv run pytest tests/test_dockerignore.py  # Example for a Docker context change.
 ```
+
+Run the affected tests and browser journeys locally. Include a regression test for each
+behaviour change. Broaden coverage for shared contracts, permissions and migrations.
+Record the tested commit, commands and results on the PR. Use `uv run pytest` when a
+change needs the complete application suite.
 
 PostgreSQL must allow the configured user to create a separate test database. To run concurrent
 test sessions, set `TEST_DATABASE_NAME` to a unique disposable database name beginning with
 `test_`. Collect static assets again after changing templates' assets.
+
+Tests that render a PDF skip where WeasyPrint's system libraries are missing
+([Local development](README.md#local-development)), and tests that read a finished PDF skip where
+Poppler's programs (`pdftotext`, `pdffonts`, `pdftoppm`) are missing: `brew install poppler` on
+macOS, `apt-get install poppler-utils` on Debian. The full CI suite installs both and sets
+`REQUIRE_WEASYPRINT=1`, so that either missing fails instead. Set it too when you change PDF
+output. With Homebrew on macOS, run
+`DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib REQUIRE_WEASYPRINT=1 .venv/bin/python -m pytest`.
 
 ### Browser journeys
 
@@ -93,15 +105,24 @@ uv run --group e2e python manage.py collectstatic --noinput
 uv run --group e2e pytest -c e2e/pytest.ini e2e
 ```
 
-On Linux, add `--with-deps` to the browser installation command. CI runs the application checks,
-browser journeys and a container test for a fresh database migration, sign-in, static assets
-and health endpoints.
+When iterating, replace the final `e2e` argument with the affected journey files.
+On Linux, add `--with-deps` to the browser installation command.
+
+### GitHub checks
+
+On `develop`, GitHub runs security checks only. Review the diff, local results and
+[security checks](SECURITY.md#what-is-checked) for the current revision before merging.
+
+Open a release PR from `develop` to `main`. Once the PR is ready, GitHub checks the
+merge result, including the PostgreSQL suite, browser journeys and a container smoke
+test. Confirm `full-result` succeeded for the current candidate before release. If a
+separate release check is needed, run [the workflow](.github/workflows/checks.yml)
+manually and enter the full reviewed commit SHA. It fails if the ref has moved.
 
 ### Security checks
 
-Every pull request also runs the security checks listed in the
-[security policy](SECURITY.md#what-is-checked): static analysis, a dependency audit, a secret scan
-and a container image scan. To run the last three before pushing, install
+The [security policy](SECURITY.md#what-is-checked) lists when each scan runs.
+To check dependencies, secrets and the container image locally, install
 [gitleaks](https://github.com/gitleaks/gitleaks), [Grype](https://github.com/anchore/grype) and
 [Syft](https://github.com/anchore/syft). The commands write their output under `build/`, which Git
 ignores. The dependency audit lists a copy of the files Git would commit, so that local state such

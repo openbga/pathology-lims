@@ -1,0 +1,90 @@
+{
+  "id": "reports-sign",
+  "routes": ["reports:sign"],
+  "title": "Sign out",
+  "purpose": "Read a case's report as it will be issued and sign the case out with your password.",
+  "summary": "The report as it will be issued, and the place where the case's pathologist signs it out by entering their password again. Signing issues the report at once.",
+  "tasks": [
+    {
+      "title": "Sign out a case",
+      "steps": [
+        "Read the report on this page, top to bottom. It is exactly what the signed version will hold.",
+        "Enter [[Your password]], and [[Authenticator or recovery code]] if the page asks for it.",
+        "Select [[Sign out]]. The report's page opens with its version number."
+      ]
+    },
+    {
+      "title": "Find out why you cannot sign yet",
+      "steps": [
+        "Read the [[Cannot sign yet]] notice above the report. It names each reason, such as a part with no diagnosis.",
+        "Select [[Cancel]], fix what it names on the case, then select [[Sign out]] again."
+      ]
+    },
+    {
+      "title": "Sign again after a change",
+      "steps": [
+        "When the page shows [[Changed]], the case changed after you opened it, even if the change was undone since. Nothing was signed.",
+        "Read the report again as it stands now, enter your password and select [[Sign out]]."
+      ]
+    },
+    {
+      "title": "Check a patient's name or age",
+      "steps": [
+        "Select [[Reveal]] beside the name or the age. Only holders of Can view patient information see the button."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Signing releases the report at once; nothing holds it back. The version never changes afterwards, so read it before you sign.",
+    "Only the case's pathologist signs, for themselves, holding the Pathologist role and Can sign out cases. The case must be Ready for review with every part diagnosed.",
+    "Your password is asked each time and is not kept. A wrong password or code signs nothing, is recorded in your sign-in history and counts toward the failed sign-in limit.",
+    "The patient's name, identifier value and age are not shown here. The signed report and its PDF include them.",
+    "Opening this page is recorded as an access to the case. Other staff roles cannot open it."
+  ],
+  "sections": [
+    {
+      "title": "The page",
+      "items": [
+        {"label": "Report", "description": "The report in the order of its PDF: laboratory, case, report version, patient number, identifier scheme, sex, age range, client, ordering clinician, collection and receipt times. The patient's name, identifier value and age are withheld; holders of Can view patient information reveal the name and the clinical age one at a time with Reveal, and each reveal is recorded."},
+        {"label": "Diagnosis", "description": "Each diagnosis with its parts and any comment, then the Microscopic description, Gross description and Clinical history panels, from the diagnosis drafts and the case as they stand now."},
+        {"label": "Report version", "description": "The number the signature will issue, such as S26-000123-R1: the case number, R and the version's sequence. It is the case's original report."},
+        {"label": "Meaning", "description": "Signed out: what the signature records."},
+        {"label": "Signer", "description": "You, by name. Nobody signs for another account."},
+        {"label": "Your password", "description": "Required each time. It is checked before anything is signed and is not kept, put in a message or drawn back on the page."},
+        {"label": "Authenticator or recovery code", "description": "Shown only where your account has an authenticator app, and then required. A code that is accepted is used up."},
+        {"label": "Sign out", "description": "Signs the case out and issues the report as shown, in one step: the frozen content and its PDF with their checksums, the sign-off with the meaning Signed out, an audit event and the case's new stage Signed out. If any part fails nothing is kept."},
+        {"label": "Cancel", "description": "Returns to the case without signing. It is there also when the case cannot be signed yet."}
+      ]
+    },
+    {
+      "title": "Notices",
+      "items": [
+        {"label": "Cannot sign yet", "description": "Lists why a sign-out would be refused now: the case is not Ready for review (every slide checked, not sent back to histology), a part has no diagnosis, the case is assigned to someone else or to nobody, you lack the Pathologist role or Can sign out cases, your account has no password to sign with, or the laboratory's profile or its address is not recorded (the report names where the work was done). The password fields are not shown."},
+        {"label": "Not signed", "description": "Shown after a refusal. The page is drawn again from the case as it is now: it names a password or code not accepted (here, when the case cannot be signed now and the password fields are not shown), a character the PDF cannot print (by the field that holds it, never the character), a refusal by the database, or a change since you opened the page, and the reasons above say why you cannot sign now. No password is kept."},
+        {"label": "Changed", "description": "Lists what changed after the page was drawn: the case was reassigned, a diagnosis was saved or removed, the case was sent back or marked ready again, its grossing, blocks or slides changed, its record was corrected, a record the report names changed (the patient, any of its identifiers, active or not, the client, its site, the ordering clinician or the laboratory's profile), your name as the report prints it was changed, or the report's details changed. A change undone since still counts. Nothing was signed. Read the report again before you sign."}
+      ]
+    },
+    {
+      "title": "Who can sign, and when",
+      "items": [
+        {"label": "The signer", "description": "The case's pathologist: the assignment's current pathologist, who holds the Pathologist role itself and the capability Can sign out cases. No role implies the capability, the Administrator role included. A pathologist who will not sign has the case reassigned to the one who does."},
+        {"label": "The case", "description": "Exactly Ready for review, with a diagnosis in force for every part, and with no report version yet. Any other status is refused, a cancelled case included. A case signed out already shows its report instead."},
+        {"label": "Who can open the page", "description": "Staff whose role reads diagnosis drafts (pathologists, pathologists' assistants and supervisors) may open the page; others are refused. Only the case's pathologist with the capability can sign."},
+        {"label": "Afterwards", "description": "The case's pages list the version. A signed case leaves the Worklist and Unassigned cases, and its diagnosis and assignment no longer change. Addenda and amendments are planned."},
+        {"label": "Scripts the report prints", "description": "The report prints Latin with its accented letters and extensions, Greek and Cyrillic, with the digits, punctuation, symbols and accents that go with them: only characters proven to print as themselves. A letter typed in parts (a letter and a separate accent) prints when the parts form a single character that the report prints, such as é or ệ. When they form none, or one it does not print (b with a dot above forms ḃ, which is not on its list), signing is refused and the message names the field. On their own, these accents print: ^ ˘ ˙ ˛ ˍ and the Greek ΄ ΅ ͺ ᾽ ᾿ ῀ ῁ ῍ ῎ ῏ ῝ ῞ ῟ ῭ ῾; any other accent typed on its own, such as ` ´ ¨ ˆ ˇ or a combining accent, is refused. Signing is also refused, naming the field, when a field holds another script, such as Chinese, Japanese, Korean, Arabic or Hebrew, an emoji, or an invisible mark pasted from another program (a zero-width space or a soft hyphen). No-break, thin and other special spaces print as spaces. Correct the value if it is mistyped; if it is written correctly, its script or symbol is not supported yet and the case cannot be signed out until it is."}
+      ]
+    }
+  ],
+  "sources": [
+    "reports/urls.py",
+    "reports/views.py",
+    "reports/forms.py",
+    "reports/services.py",
+    "reports/rules.py",
+    "reports/selectors.py",
+    "reports/stage.py",
+    "reports/templates/reports/sign.html",
+    "reports/templates/reports/_document.html",
+    "signout/permissions.py"
+  ]
+}

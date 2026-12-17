@@ -1,0 +1,29 @@
+{% comment %}
+A dashboard figure shown as a small table (core.dashboards): STAGES, a row per case stage, each
+opening its list with that stage; RATE, a share of a period with the period before beside it.
+Context: figure (core.dashboards._shown_figure), default_priority.
+{% endcomment %}
+<h4 class="vr-dashboard-table-title" id="figure-{{ figure.key }}">{{ figure.label }}</h4>
+<div class="vr-table-wrap vr-dashboard-table" data-figure="{{ figure.key }}">
+{% if figure.kind == "stages" %}
+  <table class="table vr-table" aria-labelledby="figure-{{ figure.key }}">
+    <thead><tr><th scope="col">Stage</th><th class="text-end" scope="col">Cases</th>{% if default_priority %}<th class="text-end" scope="col">Ahead of {{ default_priority }}</th>{% endif %}<th class="text-end" scope="col">Oldest received</th></tr></thead>
+    <tbody>{% for row in figure.rows %}
+      <tr>
+        <th scope="row"><a href="{{ row.url }}">{{ row.label }}</a></th>
+        <td class="text-end">{{ row.count|floatformat:"0g" }}</td>
+        {% if default_priority %}<td class="text-end"><a href="{{ row.ahead_url }}" aria-label="{{ row.ahead|floatformat:'0g' }} {{ row.label }} ahead of {{ default_priority }}">{{ row.ahead|floatformat:"0g" }}</a></td>{% endif %}
+        <td class="text-end">{% if row.waited %}<time datetime="{{ row.oldest|date:'c' }}">{{ row.waited }} ago</time>{% else %}—{% endif %}</td>
+      </tr>
+    {% endfor %}</tbody>
+  </table>
+{% elif figure.kind == "rate" %}
+  <table class="table vr-table" aria-labelledby="figure-{{ figure.key }}">
+    <thead><tr><th scope="col">Period</th><th class="text-end" scope="col">Share</th><th class="text-end" scope="col">{{ figure.rate.numerator_label }}</th><th class="text-end" scope="col">{{ figure.rate.denominator_label }}</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><a href="{{ figure.url }}">{{ figure.rate.period }}</a></th><td class="text-end">{{ figure.rate.share|default:"—" }}</td><td class="text-end">{{ figure.rate.count|floatformat:"0g" }}</td><td class="text-end">{{ figure.rate.denominator|floatformat:"0g" }}</td></tr>
+      <tr><th scope="row">{% if figure.rate.previous_url %}<a href="{{ figure.rate.previous_url }}">{{ figure.rate.previous_period }}</a>{% else %}{{ figure.rate.previous_period }}{% endif %}</th><td class="text-end">{{ figure.rate.previous_share|default:"—" }}</td><td class="text-end">{{ figure.rate.previous|floatformat:"0g" }}</td><td class="text-end">{{ figure.rate.previous_denominator|floatformat:"0g" }}</td></tr>
+    </tbody>
+  </table>
+{% endif %}
+</div>

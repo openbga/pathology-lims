@@ -567,8 +567,8 @@ def test_upgrade_adopts_a_django_created_cache_table():
     before = [("core", "0001_initial")]
     graph = MigrationExecutor(connection)
     latest = graph.loader.graph.leaf_nodes()
-    graph.migrate(before)
     try:
+        graph.migrate(before)
         assert TABLE not in connection.introspection.table_names()
         call_command("createcachetable", TABLE, verbosity=0)
         cache.set("review-upgrade-marker", 23, timeout=600)

@@ -23,32 +23,35 @@ from django.db import transaction
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods
 
 from accounts.roles import PATIENT_CAPABILITY, ROLES
 from attachments.services import may_withdraw
+from cases.closing import refuses_closed
 from cases.forms import quiet, quiet_formset
 from cases.models import Case
 from cases.selectors import case_facts, part_rows, readable_cases
+from cases.status import is_closed
 from core import access
 from core.concurrency import one_reading, reading_account
-from core.lab_profile_views import menu_reading
+from core.lab_profile_views import limit_text, menu_reading
 from core.lists import list_response
-from core.models import AccessKind, AuditEvent
+from core.models import AccessKind, AuditEvent, Lab
 
 from .forms import (
     AddBlocksForm,
     CorrectionForm,
     GrossingForm,
     PhotographsForm,
-    QueueFilter,
     WithdrawForm,
     blocks_formset,
     with_added_row,
 )
 from .models import Submission
 from .permissions import GROSS_ROLES, require_grosser
+from .queues import grossing_filters
 from .selectors import (
     case_blocks,
     grossing_queue,
@@ -90,33 +93,31 @@ def _case_url(pk):
 # --- The queue ----------------------------------------------------------------------------------
 
 
-def _refine(queryset, cleaned):
-    text = (cleaned.get("q") or "").strip()
-    if text:
-        queryset = queryset.filter(number__icontains=text)
-    return queryset
-
-
 @transaction.non_atomic_requests  # one_reading opens its own transaction
 @login_required
 def queue(request):
     with one_reading():
         reader = reading_account(request)
         readable_cases(reader)  # a portal or role-less account is refused here
+        lab = Lab.objects.filter(pk=1).first()
+        limit = lab.fixative_limit_hours if lab else None
+        # In fixative longer than the limit is offered once the laboratory has set the limit, and
+        # shown with its error when an address asks for it while there is none.
+        asked = limit is not None or bool(request.GET.get("fixative"))
+        inline = ("case_type", "priority", "ahead", *(("fixative",) if asked else ()))
         return list_response(
             request,
             queryset=grossing_queue(reader),
             columns=QUEUE_COLUMNS,
             default_sort="priority",
-            form_class=QueueFilter,
-            search_fields=(),  # in _refine: the case number
-            filter_fields={"case_type": "case_type", "priority": "priority"},
             template="histology/queue.html",
             title="Grossing",
             placeholder="Case number",
-            inline=("case_type", "priority"),
-            extra=menu_reading(request, reader),
-            refine=_refine,
+            inline=inline,
+            extra={**menu_reading(request, reader), "fixative_limit": limit},
+            **grossing_filters(
+                fixative_limit=limit, now=timezone.now(), limit_text=limit_text(lab)
+            ),
         )
 
 
@@ -207,7 +208,10 @@ def case_grossing(request, pk):
             # A laboratory role and Can view patient information, from the page's one reading.
             "viewer": bool(set(roles["user_roles"]) & set(ROLES))
             and PATIENT_CAPABILITY in roles["user_capabilities"],
-            "can_gross": bool(roles["user_roles"].intersection(GROSS_ROLES)),
+            # A closed case takes no work (cases.services): its page offers none.
+            "closed": is_closed(facts.status),
+            "can_gross": bool(roles["user_roles"].intersection(GROSS_ROLES))
+            and not is_closed(facts.status),
             "can_withdraw_files": may_withdraw(reader),
             "not_submitted": Submission.NONE,
             "history": _history(parts, grossings, blocks),
@@ -267,6 +271,7 @@ def _render_form(request, template, facts, part, title, context):
 
 @require_http_methods(["GET", "POST"])
 @login_required
+@refuses_closed
 def gross(request, pk, part_pk):
     facts, part, grossing, _first = _part_context(request, pk, part_pk)
     if grossing is not None and request.method == "GET":
@@ -316,6 +321,7 @@ def gross(request, pk, part_pk):
 
 @require_http_methods(["GET", "POST"])
 @login_required
+@refuses_closed
 def blocks(request, pk, part_pk):
     facts, part, grossing, first = _part_context(request, pk, part_pk)
     if grossing is None:
@@ -390,6 +396,7 @@ def blocks(request, pk, part_pk):
 
 @require_http_methods(["GET", "POST"])
 @login_required
+@refuses_closed
 def correct(request, pk, part_pk):
     facts, part, grossing, _first = _part_context(request, pk, part_pk)
     if grossing is None:
@@ -435,6 +442,7 @@ def correct(request, pk, part_pk):
 @sensitive_post_parameters()
 @require_http_methods(["GET", "POST"])
 @login_required
+@refuses_closed
 def photographs(request, pk, part_pk):
     facts, part, grossing, _first = _part_context(request, pk, part_pk)
     if grossing is None:
@@ -466,6 +474,7 @@ def photographs(request, pk, part_pk):
 
 @require_http_methods(["GET", "POST"])
 @login_required
+@refuses_closed
 def withdraw(request, pk, block_pk):
     with one_reading():
         reader = reading_account(request)

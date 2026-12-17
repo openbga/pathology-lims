@@ -1,0 +1,63 @@
+{
+  "id": "histology-send-back",
+  "routes": ["histology:send-back"],
+  "title": "Send a case back to histology",
+  "purpose": "Send a case that is ready for review back to histology, with a reason.",
+  "summary": "Send a case that is Ready for review back to histology with a reason. Only pathologists, pathologists' assistants and supervisors can use it.",
+  "tasks": [
+    {
+      "title": "Send a case back",
+      "steps": [
+        "Say what histology is to do in [[Reason for sending it back]].",
+        "Select [[Send back to histology]]."
+      ]
+    },
+    {
+      "title": "Leave the case as it is",
+      "steps": [
+        "Select [[Cancel]] to return to the case."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The case returns to the histology queues and stays there until a histotechnologist or supervisor marks it ready again.",
+    "Marking it ready again is refused while its slides are incomplete.",
+    "Only a case that is Ready for review can be sent back, and only once at a time.",
+    "The reason is kept in the history. Do not put the patient's name or identifiers in it."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {"label": "Reason for sending it back", "description": "Required, up to 1000 characters. What histology is to do, for example a missing or broken slide, or slides that do not match their block. Do not repeat the patient's name or identifiers; it is shown in the case's history."}
+      ]
+    },
+    {
+      "title": "Actions",
+      "items": [
+        {"label": "Send back to histology", "description": "Records who sent the case back, when and why, then returns to the case's Staining and checking page, where the case shows Sent back."},
+        {"label": "Cancel", "description": "Returns to the case and sends nothing."}
+      ]
+    },
+    {
+      "title": "Refusals",
+      "items": [
+        {"label": "Not ready for review", "description": "Opening the page for a case that is not Ready for review returns to the case with a note. A send-back refused because the case has changed meanwhile says what the case is."},
+        {"label": "Already sent back", "description": "Refused, naming who sent it and when."},
+        {"label": "Changed meanwhile", "description": "The case was sent back or marked ready again, or its grossing, gross photographs, blocks or slides changed, after this form was opened. Nothing is saved; the page says what changed, shows the case as it is now and keeps your reason, so you can check the case and send it back again."},
+        {"label": "Reason", "description": "A missing reason is refused (Give the reason)."},
+        {"label": "Role", "description": "Other staff roles are refused, and the button is not shown to them."},
+        {"label": "No longer ready", "description": "When the case is no longer ready for review, or someone else has sent it back, the page says so, keeps your reason and no longer offers the button. Saving that page again, or reloading it, sends nothing back, even once the case is ready again: open the form again to see the case as it is then."},
+        {"label": "Out of date", "description": "A form saved from a page that did not offer the button: nothing is saved. The page shows the case as it is now; when it is ready for review, check it and send it back."}
+      ]
+    }
+  ],
+  "sources": [
+    "histology/urls.py",
+    "histology/staining_views.py",
+    "histology/checking.py",
+    "histology/forms.py",
+    "histology/permissions.py",
+    "histology/templates/histology/send_back_form.html"
+  ]
+}

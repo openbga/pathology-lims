@@ -1308,6 +1308,18 @@ html:hover::-webkit-scrollbar-thumb,
   font-size: var(--vr-font-size-7);
 }
 
+/* A confirmation names its object ("Remove the diagnosis of parts A, B, ..."): its buttons wrap
+   inside the dialog instead of running past its edge. */
+.vr-confirm-dialog .modal-footer {
+  flex-wrap: wrap;
+}
+
+.vr-confirm-dialog .modal-footer .btn {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .offcanvas {
   --bs-offcanvas-bg: var(--vr-topbar-bg);
   --bs-offcanvas-color: var(--vr-topbar-text);
@@ -5075,8 +5087,26 @@ details.card:not([open]) > summary.card-header {
   }
 }
 
-.vr-dashboard-panels > .card {
+.vr-dashboard-panels > .card,
+.vr-dashboard-sections {
   min-width: 0;
+}
+
+/* A role's sections (Work, At risk, Performance) stack in the first column. */
+.vr-dashboard-sections {
+  display: grid;
+  gap: var(--vr-space-4);
+}
+
+.vr-dashboard-role {
+  margin: 0 0 var(--vr-space-3);
+}
+
+/* The title of a figure shown as a small table (templates/core/_dashboard_table.html). */
+.vr-dashboard-table-title {
+  margin: var(--vr-space-2) var(--vr-space-3) var(--vr-space-1);
+  font-size: var(--vr-font-size-3);
+  font-weight: var(--vr-font-weight-bold);
 }
 
 .vr-dashboard-panels .card-header {
@@ -5608,7 +5638,9 @@ details.card:not([open]) > summary.card-header {
     padding-bottom: calc(var(--vr-thumbbar-height) + env(safe-area-inset-bottom) + var(--vr-space-6));
   }
 
-  .vr-app:has(> .vr-thumbbar) .vr-page-actions > .btn-primary {
+  /* The page's primary action, a link or a one-button form (includes/post_button.html). */
+  .vr-app:has(> .vr-thumbbar) .vr-page-actions > .btn-primary,
+  .vr-app:has(> .vr-thumbbar) .vr-page-actions > form > .btn-primary {
     position: fixed;
     right: var(--vr-space-3);
     bottom: calc(var(--vr-space-2) + (var(--vr-thumbbar-height) - var(--vr-space-4) - var(--vr-touch-target)) / 2 + env(safe-area-inset-bottom));

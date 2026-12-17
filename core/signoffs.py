@@ -17,7 +17,7 @@ rule that applies to the laboratory is the laboratory's own question.
 
 import hashlib
 import json
-from datetime import UTC
+from datetime import UTC, datetime
 
 from django.db import connection
 from django.utils import timezone
@@ -56,16 +56,24 @@ def checksum_of(content):
     return hashlib.sha256(content.encode()).hexdigest()
 
 
-def sign(*, signer, meaning, record_type, record_id, facts, request_ref=""):
+def sign(*, signer, meaning, record_type, record_id, facts, request_ref="", signed_at=None):
     """Write `signer`'s sign-off of the record (`record_type`, `record_id`) whose facts are
     `facts` (a JSON-serializable dict: what the signer was shown and signs), with `meaning`
     (SignOffMeaning). `signer` is the account as the caller's transaction holds it; the caller
-    has decided that it may sign and checked its password. Returns the SignOff."""
+    has decided that it may sign and checked its password. `signed_at` is the moment of signing:
+    the application's clock now, unless the caller read the one time of the change it signs
+    already and the record states the same moment (reports.services: the database's clock after
+    its locks, or the case history's latest time where that clock reads earlier, a tie; the
+    database checks a report version's time against both). It is taken as given, an aware
+    instant. Returns the SignOff."""
     if not connection.in_atomic_block:
         raise RuntimeError("A sign-off is written in the transaction of the change it signs.")
     if meaning not in SignOffMeaning.values:
         raise ValueError(f"Unknown meaning {meaning!r}.")
-    signed_at = timezone.now()
+    if signed_at is None:
+        signed_at = timezone.now()
+    elif not isinstance(signed_at, datetime) or timezone.is_naive(signed_at):
+        raise ValueError("A sign-off's time is an aware date and time.")
     who = {
         "id": signer.pk,
         "name": name_of(signer),

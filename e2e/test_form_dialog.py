@@ -6,7 +6,7 @@ import re
 import pytest
 from conftest import NARROW
 from django.urls import reverse
-from helpers import field
+from helpers import field, sign_in
 from PIL import Image
 from playwright.sync_api import Locator, Page, expect
 
@@ -311,6 +311,25 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     certificate = LabCertificate.objects.first()
     site = client.sites.first()
     portal_account = User.objects.get(username="demo_client")
+    from django.contrib.auth.models import Group
+
+    from cases.models import Case
+    from signout.models import Diagnosis
+    from signout.services import assign_case
+
+    admin = User.objects.get(username="demo_admin")
+    admin.groups.add(Group.objects.get(name="pathologist"))
+    open_case = Case.objects.get(submitter_reference="DEMO-REQ-012", is_demonstration=True)
+    # The demonstration's drafted case, handed to the administrator: the draft editors open for the
+    # case's pathologist only.
+    drafted = Diagnosis.objects.get(case__submitter_reference="DEMO-REQ-003")
+    assign_case(
+        actor=User.objects.get(username="demo_supervisor"),
+        case_id=drafted.case_id,
+        pathologist=admin,
+        seen=drafted.case.assignments.get(replaced_by__isnull=True).pk,
+        reason="Synthetic handover for the dialog check.",
+    )
     paths = {
         "clients:client-create": reverse("clients:client-create"),
         "clients:client-edit": reverse("clients:client-edit", args=[client.pk]),
@@ -331,8 +350,35 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         "session-limits-edit": reverse("session-limits-edit", args=["portal"]),
         "second-factor-edit": reverse("second-factor-edit"),
         "reveal-confirmation-edit": reverse("reveal-confirmation-edit"),
+        # A case nobody has: the administrator assigns it, and takes it while holding the
+        # Pathologist role as well (given here: the demonstration's administrator does not).
+        "signout:assign": reverse("signout:assign", args=[open_case.pk]),
+        "signout:take": reverse("signout:take", args=[open_case.pk]),
+        "emergency:settings": reverse("emergency:settings"),
+        "signout:diagnosis-new": reverse("signout:diagnosis-new", args=[drafted.case_id]),
+        "signout:diagnosis-edit": reverse(
+            "signout:diagnosis-edit", args=[drafted.case_id, drafted.pk]
+        ),
+        # A case in work: the administrator does a supervisor's work (correct, cancel). Move to
+        # another patient is a page of its own, with reveals in it (core.form_surfaces;
+        # e2e/test_move_comparison.py).
+        "cases:correct": reverse("cases:correct", args=[open_case.pk]),
+        "cases:correct-part": reverse(
+            "cases:correct-part", args=[open_case.pk, open_case.parts.order_by("pk").first().pk]
+        ),
+        "cases:cancel": reverse("cases:cancel", args=[open_case.pk]),
     }
-    assert set(paths) == set(FORM_SURFACES), "A form route was added or removed: update this test."
+    # Starting emergency access is for an account that may use it: the demonstration's billing
+    # account, on a demonstration case (after the administrator's loop below).
+    from cases.models import Case
+
+    start = reverse(
+        "emergency:start",
+        args=[Case.objects.filter(is_demonstration=True).order_by("pk").first().pk],
+    )
+    assert set(paths) | {"emergency:start"} == set(FORM_SURFACES), (
+        "A form route was added or removed: update this test."
+    )
     dialog = page.locator("#vr-form-dialog")
     for name, path in paths.items():
         page.goto(path)
@@ -341,4 +387,12 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         dialog.get_by_role("link", name="Cancel", exact=True).click()
         expect(dialog, name).to_be_hidden()
         expect(page, name).not_to_have_url(re.compile(re.escape(path) + r"$"))
+    page.context.clear_cookies()
+    sign_in(page, "demo_billing", demo.password)
+    page.goto(start)
+    expect(dialog, "emergency:start").to_be_visible()
+    expect(dialog.get_by_role("heading", level=1), "emergency:start").to_have_count(1)
+    dialog.get_by_role("link", name="Cancel", exact=True).click()
+    expect(dialog, "emergency:start").to_be_hidden()
+    expect(page, "emergency:start").not_to_have_url(re.compile(re.escape(start) + r"$"))
     assert page.console_errors == []

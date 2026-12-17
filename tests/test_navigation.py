@@ -70,13 +70,16 @@ NON_PAGE_ROUTES = {
     "account-sessions-sign-out-others",
     "ready",
     "mfa_download_recovery_codes",
-    # Attachments: a binary download
+    # Attachments and signed report versions: binary downloads
     "attachments:download",
+    "reports:download",
     # Patients: a reveal is a POST answered with one detail (an HTMX fragment, or a small page
     # without JavaScript) on the patient's page
     "patients:reveal",
     "patients:identifier-reveal",
     "patients:correction-reveal",
+    # Emergency access: ending a use is a POST that returns to the case
+    "emergency:end",
 }
 
 # Items whose label is not the title (h1) of the page they open, with the title expected. The
@@ -216,13 +219,15 @@ COMMON_MENU = {
     "cases",
     "lab-profile",
     "reference-data",
+    "code-systems",
 }
 # The roles that keep clinicians also see the identifier schemes they choose from.
 CLINICIAN_KEEPER_MENU = COMMON_MENU | {"identifier-schemes"}
 ROLE_MENUS = {
-    "supervisor": CLINICIAN_KEEPER_MENU | {"grossing", "microtomy"},
-    "histotechnologist": COMMON_MENU | {"microtomy"},
-    "pathologist": COMMON_MENU | {"grossing"},
+    "supervisor": CLINICIAN_KEEPER_MENU
+    | {"grossing", "microtomy", "staining", "worklist", "unassigned", "uncoded"},
+    "histotechnologist": COMMON_MENU | {"microtomy", "staining"},
+    "pathologist": COMMON_MENU | {"grossing", "worklist", "unassigned", "uncoded"},
     "client_services": CLINICIAN_KEEPER_MENU,
     "billing": COMMON_MENU,
     "admin": STAFF_KEYS - {"accounts-roles"},

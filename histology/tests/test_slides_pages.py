@@ -207,7 +207,11 @@ def test_a_withdrawn_blocks_cut_page_redirects(client, histotechnologist, assist
     client.force_login(histotechnologist)
     url = reverse("histology:cut", args=[case.pk, blocks[1].pk])
     assert client.get(url).status_code == 302
-    assert client.post(url, cut_post()).status_code == 302
+    # A form posted for a withdrawn block is drawn retired: the entries kept, no button.
+    answer = client.post(url, cut_post())
+    assert answer.status_code == 200 and answer.context["retired"]
+    assert "was withdrawn by" in answer.content.decode()
+    assert ">Record slides</button>" not in answer.content.decode()
     assert not Slide.objects.exists()
 
 
@@ -322,7 +326,10 @@ def test_cut_case_post_with_a_stale_first_saves_nothing(
     client.force_login(histotechnologist)
     rows = [(blocks[0].pk, 1, 1), (blocks[1].pk, 1, 1)]
     answer = client.post(reverse("histology:cut-case", args=[case.pk]), case_post(rows))
-    assert answer.status_code == 200 and "A1-2" in answer.content.decode()
+    # A1 was cut meanwhile: it is left out and named, A2 is kept with its count.
+    text = answer.content.decode()
+    assert answer.status_code == 200 and "were withdrawn meanwhile: A1." in text
+    assert [row.code for row in answer.context["counts"]] == ["A2"]
     assert Slide.objects.count() == 1
 
 

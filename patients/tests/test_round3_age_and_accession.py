@@ -200,9 +200,8 @@ def test_hold_case_patient_returns_the_collection_year_bound(keeper, adult):
         got = held(keeper, adult, date(2025, 3, 14))
     assert "birth_year_start" in columns and "birth_date" not in columns
     assert isinstance(got, CasePatient)
-    assert (
-        list(vars(got))
-        == "pk number revision sex_id sex age_range_upper_years age_estimated".split()
+    assert list(vars(got)) == (
+        "pk number revision sex_id sex age_range_upper_years age_estimated is_demonstration".split()
     )
     assert (got.pk, got.number, got.revision) == (adult.pk, adult.number, adult.revision)
     assert (got.sex_id, got.sex) == (adult.sex_id, "Female")

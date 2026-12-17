@@ -57,6 +57,7 @@ MARKED = (
     "qqgiven",
     "xxother",
     "1961",
+    "19610417",  # the whole birth date as basic ISO (Ymd) digits
     "zzstreet",
     "zzcity",
     "zzregion",
@@ -222,11 +223,20 @@ def assert_unmarked(response, *, typed=(), allow=()):
     page = whole(response)
     for value in typed:
         page = page.replace(f'value="{value}"', "")
+    # The signed-in account's own id (data-vr-user, on the body tag and the help panel) is a
+    # sequence number, not a patient's: once a run has made enough accounts it can equal a marked
+    # value (an account with id 1961 reads as the birth year 1961).
+    page = re.sub(r'\sdata-vr-user="[^"]*"', "", page)
     page = page.lower()
     for marked in MARKED:
         if marked in allow:
             continue
-        assert marked not in page, f"{marked!r} is in the page"
+        # A marked value as such: one that starts or ends with a digit is not taken from a
+        # longer run of digits (the microseconds of a history time can read ...791961...).
+        before = r"(?<![0-9])" if marked[0].isdigit() else ""
+        after = r"(?![0-9])" if marked[-1].isdigit() else ""
+        found = re.search(f"{before}{re.escape(marked)}{after}", page)
+        assert found is None, f"{marked!r} is in the page"
 
 
 def tag(page, name):

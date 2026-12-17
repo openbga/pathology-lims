@@ -20,6 +20,8 @@ from core.page_docs import (
 NON_PAGE_ROUTES = {
     "attachments:download": "Binary file download of a stored file; the pages that list files "
     "explain it",
+    "reports:download": "Binary PDF download of a signed report version; the case's pages that "
+    "list its versions explain it",
     "health": "JSON process health probe",
     "ready": "JSON database readiness probe",
     "lookup": "JSON option lookup for remote selects (core/lookups.py)",
@@ -48,12 +50,16 @@ NON_PAGE_ROUTES = {
     "lab-certificate-remove": "POST action on the laboratory profile",
     "cases:collection-age": "POST-only reveal documented on the case page.",
     "cases:container-label": "POST-only reveal documented on the case page.",
+    "emergency:end": "POST-only end of a use of emergency access, documented on the case page.",
     "patients:reveal": "POST-only reveal of one identifying detail on a patient's page (its help "
     "explains it)",
     "patients:identifier-reveal": "POST-only reveal of one identifier on a patient's page (its "
     "help explains it)",
     "patients:correction-reveal": "POST-only reveal of what a correction replaced, from a "
     "patient's history (its help explains it)",
+    "signout:take-now": "POST-only Take from the unassigned list (its help explains it)",
+    "signout:diagnosis-remove": "POST-only Remove of a diagnosis draft from the case's review page "
+    "(its help explains it)",
 }
 
 

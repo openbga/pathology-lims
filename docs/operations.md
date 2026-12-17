@@ -293,7 +293,10 @@ patient record or a real pathology report on a demonstration. To display shared 
 run `seed_demo --announce-accounts` with a public `DEMO_PASSWORD` and a different,
 private `DEMO_ADMIN_PASSWORD`. The seed checks that announced accounts have the expected
 permissions, organization and site access. It publishes credentials only when it can verify
-that the demonstration was initialized from an empty database.
+that the demonstration was initialized from an empty database. Run again, the seed continues
+only the example cases it recognizes by their own identity, whatever visitors corrected since; on
+a demonstration whose cases an earlier release seeded, it adds no case and no work until the next
+reset.
 
 For a scheduled reset, set `ALLOW_DEMO_RESET=true` **only on the demonstration reset job**.
 The reset (`reset_demo --noinput --announce-accounts`) erases application records, including

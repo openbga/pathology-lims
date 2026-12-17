@@ -6,6 +6,9 @@ Keys and the values they accept:
   nav.collapsed           true | false, static/js/sidebar.js
   whats_new.seen          {"date": "YYYY-MM-DD", "ids": [entry id, …]}, set by the What's new
                           page (core.views.whats_new) for its unread indicator (core.changelog)
+  dashboard.role          a staff role's name (accounts.roles.ROLES): the dashboard page the
+                          person last chose, set by the dashboard (core.views.dashboard); it is
+                          shown only while they hold that role
 
 Every value is checked when written and again when read: a value that no longer fits (an old
 format, a column that was removed) is ignored and the page falls back to its defaults.
@@ -44,6 +47,7 @@ PAGE_KEY = re.compile(r"^page:[a-z0-9_:-]{1,100}$")
 COLUMN_ID = re.compile(r"^[a-z0-9_-]{1,40}$")
 SORT = re.compile(r"^-?[a-z0-9_]{1,40}$")
 WHATS_NEW_KEY = "whats_new.seen"  # written only by the What's new page, never by /preferences/
+DASHBOARD_KEY = "dashboard.role"  # written only by the dashboard, never by /preferences/
 CLIENT_KEYS = re.compile(r"^(grid:|nav\.)")  # what the page hands to its scripts
 
 
@@ -76,6 +80,10 @@ def clean(key, value):
         return value if isinstance(value, bool) else None
     if key == WHATS_NEW_KEY:
         return value if valid_marker(value) else None
+    if key == DASHBOARD_KEY:
+        from accounts.roles import ROLES
+
+        return value if isinstance(value, str) and value in ROLES else None
     return None
 
 

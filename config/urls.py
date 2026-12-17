@@ -89,6 +89,11 @@ urlpatterns = [
     path("lab/profile/logo/", lab_profile_views.lab_logo_edit, name="lab-logo-edit"),
     path("lab/profile/logo/remove/", lab_profile_views.lab_logo_remove, name="lab-logo-remove"),
     path(
+        "lab/profile/fixative-limit/",
+        lab_profile_views.lab_fixative_limit_edit,
+        name="lab-fixative-limit-edit",
+    ),
+    path(
         "lab/profile/logo/<str:sha256>/",
         lab_profile_views.lab_logo_image,
         name="lab-logo-image",
@@ -146,7 +151,12 @@ urlpatterns = [
     path("patients/", include("patients.urls")),
     path("cases/", include("cases.urls")),
     path("histology/", include("histology.urls")),
+    path("review/", include("signout.urls")),
+    path("emergency-access/", include("emergency.urls")),
+    path("reports/", include("reports.urls")),
     path("portal/", include("clients.portal_urls")),
     path("attachments/", include("attachments.urls")),
     path("reference-data/", include("catalog.urls")),
+    path("code-systems/", include("codes.urls")),
+    path("coding/", include("codes.coding_urls")),
 ]

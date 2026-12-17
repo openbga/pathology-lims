@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Start emergency access on one case (emergency.views.start), for an account that holds Can use
+emergency access. Context: number (the case number, marked for a demonstration record), case_url,
+form (emergency.forms.StartForm, or None when nothing can be started), holds (the reader holds Can
+view patient information), use (the reader's use in force on the case, or None), not_set_up (the
+laboratory has set no time limit), minutes, told and told_count (the settings as read), demonstration_settings
+(they are the demonstration seed's), crumbs, refusal (why a form sent was drawn again without starting), mail_on (the deployment sends
+email), unsaved (the person's own words sent on a form no longer offered, shown once, not kept).
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% if unsaved %}{% panel title="What you wrote, not saved" %}
+  <p class="vr-muted small">Nothing was started. Copy your words if you still need them; they are not kept.</p>
+  {% if unsaved.reason %}<p class="mb-1"><strong>Why you need it:</strong> {{ unsaved.reason }}</p>{% endif %}
+  {% if unsaved.explanation %}<p class="mb-0 vr-wrap">{{ unsaved.explanation|linebreaksbr }}</p>{% endif %}
+{% endpanel %}{% endif %}
+{% if holds %}
+{% notice tone="info" label="Not needed" %}You can see patient information without emergency access. Reveal it on <a href="{{ case_url }}">case {{ number }}</a>.{% endnotice %}
+{% elif use %}
+{% notice tone="info" label="Already in force" %}Your emergency access to case {{ number }} is in force until <time datetime="{{ use.ends_at|date:'c' }}">{{ use.ends_at|date:"Y-m-d H:i T" }}</time>. Reveal its patient information on <a href="{{ case_url }}">case {{ number }}</a>.{% endnotice %}
+{% elif not_set_up %}
+{% notice tone="neutral" label="Not set up" %}Emergency access cannot be started: your laboratory has not set a time limit for it. An administrator sets it on Security settings. <a href="{{ case_url }}">Back to case {{ number }}</a>{% endnotice %}
+{% else %}
+{% if refusal %}{% notice tone="warning" label="Not started" %}{{ refusal }}{% endnotice %}{% endif %}
+{% panel title="What emergency access gives" %}
+  <ul class="mb-0">
+    <li>For {{ minutes }} minutes{% if demonstration_settings %} (a demonstration value){% endif %}, or until you end it, you can reveal this case's patient information on its page: the patient's name, the age at collection, the container labels and the requisition files. Nothing else: not the patient's page, not another case, and no changes.</li>
+    <li>Each reveal is recorded as emergency access. Someone other than you reviews the use afterwards.</li>
+    {% if mail_on %}<li>Staff with the role{{ told_count|pluralize }} {{ told }}{% if demonstration_settings %} (demonstration settings){% endif %} get an email notice that it was used on case {{ number }}, with the case number only.</li>
+    {% else %}<li>This deployment sends no email, so nobody gets a notice when you start it. The use is listed for review all the same.</li>{% endif %}
+    <li>Use it only as your laboratory's emergency access procedure allows.</li>
+  </ul>
+{% endpanel %}
+{% form_page form=form cancel_url=case_url submit_label="Start emergency access" %}
+  {% form_sections form=form %}
+{% endform_page %}
+{% endif %}
+{% endblock %}

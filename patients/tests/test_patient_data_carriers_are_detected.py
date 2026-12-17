@@ -530,6 +530,8 @@ def test_acceptance_json_files_and_fragmented_streams():
         assert any("response.file" in i for i in response_issues(response, markers=SYNTHETIC))
         assert handle.tell() == 3
     finally:
-        response.close()
+        # The handle itself: response.close() sends request_finished, which checks the database
+        # connection an earlier test in the run left open, and this test has no database.
+        handle.close()
     split = StreamingHttpResponse([SYNTHETIC[:5].encode(), SYNTHETIC[5:].encode()])
     assert any("response.body" in i for i in response_issues(split, markers=SYNTHETIC))

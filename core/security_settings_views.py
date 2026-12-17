@@ -31,6 +31,23 @@ from .lab_profile_views import (
 from .models import AuditEvent, Lab, SessionLimit
 
 
+def emergency_panel(reader):
+    """The Emergency access panel's context (emergency/_settings_panel.html), from the page's
+    reading."""
+    from emergency.access import is_set_up, settings_row
+    from emergency.services import may_change_settings, roles_text
+    from jobs.outbox import mail_enabled
+
+    row = settings_row()
+    return {
+        "emergency_settings": row,
+        "emergency_set_up": is_set_up(row),
+        "emergency_told": roles_text(row.notify_roles) if row else "Nobody",
+        "emergency_mail_on": mail_enabled(),
+        "can_edit_emergency": may_change_settings(reader),
+    }
+
+
 @transaction.non_atomic_requests  # one_reading opens its own transaction (ATOMIC_REQUESTS)
 @login_required
 def security_settings_page(request):
@@ -56,6 +73,7 @@ def security_settings_page(request):
             "can_edit_second_factor": second_factor.can_manage(reader),
             "reveal_rule": reveal_confirmation.rule(),
             "can_edit_reveal_rule": reveal_confirmation.can_manage(reader),
+            **emergency_panel(reader),
             # The contact form needs the laboratory row; without it there is nothing to edit.
             "can_edit_contacts": lab is not None and lab_profile.can_manage(reader),
             # The page header names the laboratory from this reading too.
@@ -66,6 +84,7 @@ def security_settings_page(request):
                 ("limits-heading", "Session limits"),
                 ("second-factor-heading", "Second sign-in factor"),
                 ("reveal-confirmation-heading", "Revealing patient information"),
+                ("emergency-access-heading", "Emergency access"),
                 *[(f"security-{group.key}-heading", group.title) for group in groups],
                 ("about-heading", "About this page"),
                 ("history-heading", "History"),
@@ -141,11 +160,50 @@ def reveal_rule_label(event):
     return text
 
 
+def emergency_label(event):
+    """What an emergency_access.settings_changed event set, and what it replaced, from the event
+    alone: "Emergency access: 45 minutes (was 30 minutes); told: Laboratory supervisor (was
+    Administrator); reasons: 3 (was 2, changed)", and the adoption of the demonstration values."""
+    from emergency.services import roles_text
+
+    before, after = event.before or {}, event.after or {}
+
+    def limit(state):
+        minutes = state.get("minutes")
+        return f"{minutes} minutes" if minutes else "no time limit (cannot be started)"
+
+    def told(state):
+        return roles_text(state.get("notify_roles") or [])
+
+    def reasons(state):
+        return str(len(state.get("reasons") or []))
+
+    def part(label, describe):
+        now = describe(after)
+        if not before or describe(before) == now:
+            return f"{label}{now}"
+        return f"{label}{now} (was {describe(before)})"
+
+    parts = [part("", limit), part("told: ", told)]
+    if before and (before.get("reasons") or []) != (after.get("reasons") or []):
+        parts.append(f"reasons: {reasons(after)} (was {reasons(before)}, changed)")
+    else:
+        parts.append(f"reasons: {reasons(after)}")
+    text = "Emergency access: " + "; ".join(parts)
+    if after.get("demonstration"):
+        text += "; demonstration values"
+    elif before.get("demonstration"):
+        text += "; the demonstration values made the laboratory's own"
+    return text
+
+
 def history(limit=HISTORY_LIMIT):
     """The newest changes to the security and privacy contacts, the session limits, the
-    second-factor rule and the confirmation before revealing patient information, newest first,
-    each with `detail` naming what changed. Changes to the laboratory director, a contact listed
-    on the laboratory profile only, are left out."""
+    second-factor rule, the confirmation before revealing patient information and the emergency
+    access settings, newest first, each with `detail` naming what changed. Changes to the
+    laboratory director, a contact listed on the laboratory profile only, are left out."""
+    from emergency.services import SETTINGS_CHANGED
+
     events = list(
         AuditEvent.objects.filter(
             action__in=(
@@ -153,6 +211,7 @@ def history(limit=HISTORY_LIMIT):
                 session_limits.ACTION,
                 second_factor.ACTION,
                 reveal_confirmation.ACTION,
+                SETTINGS_CHANGED,
             )
         )
         .exclude(action=CONTACT_ACTION, after__kind="director")
@@ -166,6 +225,8 @@ def history(limit=HISTORY_LIMIT):
             event.detail = rule_label(event)
         elif event.action == reveal_confirmation.ACTION:
             event.detail = reveal_rule_label(event)
+        elif event.action == SETTINGS_CHANGED:
+            event.detail = emergency_label(event)
         else:
             event.detail = limits_label(event)
     return events

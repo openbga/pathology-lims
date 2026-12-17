@@ -1,0 +1,34 @@
+{% load ui %}{% comment %}
+The "Emergency access" panel on Security settings (the admin role): the laboratory's time limit,
+who is told and the reasons to choose from, as they stand when the page is read
+(emergency.models.EmergencySettings; never saved means emergency access cannot be started).
+Context: emergency_settings (the row or None), emergency_set_up, emergency_told (the roles told,
+as text), emergency_mail_on (the deployment sends email), can_edit_emergency (the admin role: Edit opens emergency/settings_form.html in the form
+dialog).
+{% endcomment %}
+{% panel title="Emergency access" heading_id="emergency-access-heading" table=True flush=True class="mb-3" %}
+  {% fill actions %}{% if can_edit_emergency %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'emergency:settings' %}">Edit<span class="visually-hidden"> emergency access settings</span></a>{% endif %}{% endfill %}
+  <div class="vr-table-wrap">
+    <table class="table vr-table" aria-labelledby="emergency-access-heading">
+      <thead><tr>
+        <th scope="col">Setting</th>
+        <th scope="col">In force</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <th scope="row" class="vr-wrap">Time limit</th>
+          <td class="vr-wrap">{% if emergency_settings.minutes %}{{ emergency_settings.minutes }} minutes{% if emergency_settings.is_demonstration %} (demonstration value){% endif %}{% else %}<span class="vr-muted">Not set: emergency access cannot be started</span>{% endif %}</td>
+        </tr>
+        <tr>
+          <th scope="row" class="vr-wrap">Told by email when it is used</th>
+          <td class="vr-wrap">{{ emergency_told }}{% if emergency_settings.is_demonstration %} (demonstration value){% endif %}{% if not emergency_mail_on %}<br><span class="vr-muted">This deployment sends no email, so nobody is told.</span>{% endif %}</td>
+        </tr>
+        <tr>
+          <th scope="row" class="vr-wrap">Reasons to choose from</th>
+          <td class="vr-wrap">{% if emergency_settings.reasons %}<ul class="list-unstyled mb-0">{% for reason in emergency_settings.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>{% if emergency_settings.is_demonstration %}<span class="vr-muted">Demonstration values</span>{% endif %}{% else %}<span class="vr-muted">None</span>{% endif %}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  {% fill footer %}<p class="vr-muted small mb-0">Staff who hold Can use emergency access, and not Can view patient information, can open one case's patient information for this time limit, with a reason and Confirm it is you. Each reveal is recorded as emergency access, and an administrator other than the person reviews each use on <a href="{% url 'emergency:list' %}">Emergency access</a>. Your laboratory writes its own emergency access procedure; this is the means it uses. Only the admin role changes these settings, with a reason.</p>{% endfill %}
+{% endpanel %}

@@ -149,8 +149,8 @@ def test_the_migration_creates_and_removes_the_table(transactional_db):
     from django.db.migrations.executor import MigrationExecutor
 
     executor = MigrationExecutor(connection)
-    executor.migrate([("core", "0001_initial")])
     try:
+        executor.migrate([("core", "0001_initial")])
         assert TABLE not in connection.introspection.table_names()
     finally:
         executor = MigrationExecutor(connection)

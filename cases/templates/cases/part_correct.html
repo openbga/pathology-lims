@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Correct part: a part's details, with a reason (cases.views.part_correct,
+cases.forms.PartCorrectionForm). Context: page_title, case_label, part_label, holder, form,
+conflicts and unapplied (cases/_changed_meanwhile.html, inside the part cleared on leaving: for a
+holder they may name a container label), crumbs, cancel_url. The container label field is there only for a keeper who may see patient information
+(holder): the form then shows the label, so opening it is recorded as a reveal, and leaving the
+page clears it (data-vr-forget-content, static/js/app.js). Nothing typed is kept at a sign-out.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}<li>{{ part_label }}</li>{% endpage_meta %}{% endblock %}
+{% block content %}
+{% if holder %}<p class="vr-muted">This form shows the container label, so opening it is recorded with your name, as a reveal is. It is cleared when you leave the page.</p>
+<div data-vr-forget-content data-vr-forget-text="Hidden after leaving the page. Open Correct part again to see the container label.">{% endif %}
+{% include "cases/_changed_meanwhile.html" %}
+{% form_page form=form cancel_url=cancel_url submit_label="Save correction" %}
+  <fieldset class="vr-form-section">
+    <legend>Part</legend>
+    <div class="row g-3">{% for field in form.visible_fields %}{% if field.name != "reason" %}<div class="col-md-6">{% field field=field %}</div>{% endif %}{% endfor %}</div>
+  </fieldset>
+  <fieldset class="vr-form-section">
+    <legend>Correction</legend>
+    {% field field=form.reason %}
+    {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+  </fieldset>
+{% endform_page %}
+{% if holder %}</div>{% endif %}
+{% endblock %}

@@ -288,27 +288,40 @@ def _refine(queryset, cleaned):
                 scheme=cleaned["scheme"], is_active=True
             ).values("clinician_id")
         )
+    if cleaned.get("urgent") == "none":
+        queryset = queryset.filter(urgent_contact="")
     return queryset
+
+
+# The list's filters, for the list and for a count of it with the same filters (clients.dashboard).
+CLINICIAN_FILTERS = {
+    "form_class": ClinicianFilter,
+    "search_fields": (),  # search_clinicians, in refine: names and exact identifiers
+    "filter_fields": {},
+    "refine": _refine,
+}
+
+
+def clinician_rows(user):
+    """The clinicians `user` may list: every staff role reads them."""
+    require_staff(user)
+    return Clinician.objects.all()
 
 
 @login_required
 def clinician_list(request):
-    require_staff(request.user)
     return list_response(
         request,
-        queryset=with_details(Clinician.objects.all()),
+        queryset=with_details(clinician_rows(request.user)),
         columns=CLINICIAN_COLUMNS,
         default_sort="name",
-        form_class=ClinicianFilter,
-        search_fields=(),  # search_clinicians, in refine: names and exact identifiers
-        filter_fields={},
         template="clients/clinicians/clinician_list.html",
         title="Clinicians",
         placeholder="Name or exact identifier",
         inline=("active", "client"),
-        more=("scheme",),
+        more=("scheme", "urgent"),
         extra={"can_keep_clinicians": can_keep_clinicians(request.user)},
-        refine=_refine,
+        **CLINICIAN_FILTERS,
     )
 
 

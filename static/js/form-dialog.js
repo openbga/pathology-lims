@@ -551,6 +551,10 @@
     ["input", "change"].forEach(function (name) {
       content.addEventListener(name, function (event) {
         var form = event.target.closest("form");
+        // A control that only presents the form (a choice list's filter box) changes nothing.
+        if (event.target.closest("[data-vr-presentation]")) {
+          return;
+        }
         if (active && form && (form.getAttribute("method") || "get").toLowerCase() !== "get") {
           dirty = true;
         }

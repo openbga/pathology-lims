@@ -376,11 +376,13 @@ def test_only_the_changed_personal_fields_are_listed(keeper, clinic):
 
 
 def test_identifier_events_never_hold_the_identifier_value(keeper, clinic, scheme):
-    clinician = record_clinician(keeper, clinic, identifiers=[(scheme, "Secret-77")])
-    identifier = give(keeper, clinician, scheme, "Secret-78")
+    # Invented endings in letters, which no database id can be or contain: the payloads name the
+    # clinician by its id, and a digit ending (once "77") matched a clinician created as id 77.
+    clinician = record_clinician(keeper, clinic, identifiers=[(scheme, "Secret-Qxw")])
+    identifier = give(keeper, clinician, scheme, "Secret-Zvk")
     set_identifier(keeper, identifier, False)
     text = payload_text(*events(object_type="clients.clinicianidentifier"))
-    assert "Secret" not in text and "77" not in text and "78" not in text
+    assert "Secret" not in text and "Qxw" not in text and "Zvk" not in text
     assert len(events(object_type="clients.clinicianidentifier")) == 3
     assert events("clinician_identifier.added")[0].after["scheme"] == scheme.pk
 

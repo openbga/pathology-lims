@@ -43,7 +43,7 @@
         },
         {
           "label": "Stain",
-          "description": "From the laboratory's stain catalog, shown as name and code, with the default stain filled in. Required."
+          "description": "Choose the stain. A stain no longer offered in the catalog is named, with Choose an active stain from the list. A stain changed in the catalog meanwhile is shown as it is now, said so."
         }
       ]
     },
@@ -73,11 +73,15 @@
         },
         {
           "label": "Limits",
-          "description": "At most 50 at a time, and at most 32767 slides on a part."
+          "description": "At most 50 at a time, and at most 32767 slides on a part, less one number kept for each of its rejected preparations waiting to be cut again. A part with no number left is shown without the button or a number to write on a slide."
         },
         {
           "label": "Role",
           "description": "Your role does not permit this action. Other staff roles see no button."
+        },
+        {
+          "label": "Incomplete form",
+          "description": "A form missing what the page wrote in it is not saved: This form is incomplete or out of date. The page shows the next number as it is now."
         }
       ]
     }

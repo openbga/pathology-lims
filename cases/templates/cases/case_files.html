@@ -2,7 +2,11 @@
 {% load ui %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block content %}
+{% if closed %}
+{% notice tone="neutral" label="Closed" %}<p>{{ closed }}</p><p class="mb-0"><a href="{{ cancel_url }}">Back to the case</a></p>{% endnotice %}
+{% else %}
 <div data-vr-forget-content data-vr-forget-text="Reopen the case to select requisition files.">
 {% form_page form=form multipart=True submit_label=submit_label cancel_url=cancel_url %}{% endform_page %}
 </div>
+{% endif %}
 {% endblock %}

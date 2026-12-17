@@ -57,6 +57,45 @@ def presented_page(page, present):
     return Page(present(page.object_list), page.number, paginator)
 
 
+def apply_filters(
+    queryset, cleaned, *, search_fields=(), filter_fields=None, date_fields=(), refine=None
+):
+    """`queryset` narrowed by a list's valid filters (`cleaned`, its filter form's cleaned data):
+    the search, the plain matches, Active, the date ranges, then `refine`. list_response applies
+    them so, and so does filtered_rows for a count of the same list (a dashboard figure)."""
+    if cleaned.get("q"):
+        condition = Q()
+        for field in search_fields:
+            condition |= Q(**{f"{field}__icontains": cleaned["q"]})
+        queryset = queryset.filter(condition)
+    for param, field in (filter_fields or {}).items():
+        if cleaned.get(param):
+            queryset = queryset.filter(**{field: cleaned[param]})
+    if cleaned.get("active") in {"yes", "no"}:
+        queryset = queryset.filter(is_active=cleaned["active"] == "yes")
+    for prefix, field in date_fields:
+        for suffix, lookup in (("from", "gte"), ("to", "lte")):
+            if value := cleaned.get(f"{prefix}_{suffix}"):
+                queryset = queryset.filter(**{f"{field}__date__{lookup}": value})
+    if refine:
+        queryset = refine(queryset, cleaned)
+    return queryset
+
+
+def filtered_rows(queryset, params, *, form_class, **filters):
+    """The rows a list shows for the filters in `params` (a dict of query-string values), before
+    sorting and paging: `queryset` through `form_class` and apply_filters with the same
+    `filters` the list view gives list_response. Filters that are not valid give no rows, as on
+    the list. A count of these rows is the count the list shows for the same address."""
+    data = QueryDict(mutable=True)
+    for name, value in {"q": "", **params}.items():
+        data[name] = value
+    form = form_class(data)
+    if not form.is_valid():
+        return queryset.none()
+    return apply_filters(queryset, form.cleaned_data, **filters)
+
+
 def list_response(
     request,
     *,
@@ -105,23 +144,14 @@ def list_response(
         page_obj = page_of(form.cleaned_data if valid else None, grid)
         queryset = None
     elif form.is_valid():
-        cleaned = form.cleaned_data
-        if cleaned["q"]:
-            condition = Q()
-            for field in search_fields:
-                condition |= Q(**{f"{field}__icontains": cleaned["q"]})
-            queryset = queryset.filter(condition)
-        for param, field in (filter_fields or {}).items():
-            if cleaned.get(param):
-                queryset = queryset.filter(**{field: cleaned[param]})
-        if cleaned.get("active") in {"yes", "no"}:
-            queryset = queryset.filter(is_active=cleaned["active"] == "yes")
-        for prefix, field in date_fields:
-            for suffix, lookup in (("from", "gte"), ("to", "lte")):
-                if value := cleaned.get(f"{prefix}_{suffix}"):
-                    queryset = queryset.filter(**{f"{field}__date__{lookup}": value})
-        if refine:
-            queryset = refine(queryset, cleaned)
+        queryset = apply_filters(
+            queryset,
+            form.cleaned_data,
+            search_fields=search_fields,
+            filter_fields=filter_fields,
+            date_fields=date_fields,
+            refine=refine,
+        )
         shown(request, grid)  # applied with valid filters: this page size and sort may be saved
     else:
         queryset = queryset.none()

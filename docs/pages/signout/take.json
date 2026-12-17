@@ -1,0 +1,71 @@
+{
+  "id": "signout-take",
+  "routes": ["signout:take"],
+  "title": "Take a case",
+  "purpose": "Take a case as its pathologist, or take it over from a colleague with a reason.",
+  "summary": "Make yourself the pathologist of an open case. Taking a case nobody has needs no reason; taking one over from a colleague needs a reason. Only pathologists can use it.",
+  "tasks": [
+    {
+      "title": "Take a case nobody has",
+      "steps": [
+        "Read the note: it says no pathologist is assigned yet.",
+        "Select [[Take this case]]."
+      ]
+    },
+    {
+      "title": "Take over a colleague's case",
+      "steps": [
+        "Say why in [[Reason for reassigning]].",
+        "Select [[Take over]]."
+      ]
+    },
+    {
+      "title": "Leave the case as it is",
+      "steps": [
+        "Select [[Cancel]] to return to the case."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Taking over replaces the colleague's assignment. They stay in the case's history with your reason.",
+    "Do not put the patient's name or identifiers in the reason; it is shown in the history as written.",
+    "If the case changed hands after you opened the page, nothing is saved and the page shows who has it now.",
+    "A case already assigned to you sends you back to the case with a note, and a case past review cannot be taken."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {"label": "Reason for reassigning", "description": "Shown and required (up to 1000 characters) only when the case has a pathologist. Why the case changes hands, for example leave, a specialty or a balanced workload. Kept as written. Do not repeat the patient's name or identifiers."},
+        {"label": "No fields", "description": "When the case has no pathologist the page asks nothing and says You become the case's pathologist. The note shows the current assignment: who has it and since when."}
+      ]
+    },
+    {
+      "title": "Actions",
+      "items": [
+        {"label": "Take this case", "description": "Assigns the case to you with no reason and returns to the case with You took this case."},
+        {"label": "Take over", "description": "Replaces the current assignment with yours and records the reason; returns with You took over this case."},
+        {"label": "Cancel", "description": "Returns to the case and saves nothing."}
+      ]
+    },
+    {
+      "title": "Refusals",
+      "items": [
+        {"label": "Not a pathologist", "description": "Only accounts that hold the Pathologist role themselves take a case. An administrator without that role is refused."},
+        {"label": "Past review", "description": "A case past Ready for review is not changed here."},
+        {"label": "No reason", "description": "Taking over without a reason is refused."},
+        {"label": "Already yours", "description": "Opening the page for your own case returns to it with a note; saving it is refused as no change."},
+        {"label": "Changed meanwhile", "description": "The case was assigned, reassigned or taken after this page was drawn. Nothing is saved; the message says who has it now and the page keeps what you typed."},
+        {"label": "Who has it now", "description": "If the case's assignment changed after you opened the form, nothing is saved: the message and the note both name who has the case now, and what you typed is kept."}
+      ]
+    }
+  ],
+  "sources": [
+    "signout/urls.py",
+    "signout/views.py",
+    "signout/services.py",
+    "signout/forms.py",
+    "signout/permissions.py",
+    "signout/templates/signout/assignment_form.html"
+  ]
+}

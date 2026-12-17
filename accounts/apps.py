@@ -25,3 +25,8 @@ class AccountsConfig(AppConfig):
         from . import password_command
 
         password_command.install()
+
+        # The Administrator's figures on the dashboards (core.admin_dashboard).
+        from core.admin_dashboard import register_figures
+
+        register_figures()

@@ -1,19 +1,19 @@
 # OpenBGA Pathology LIMS: free, open-source laboratory information management for pathology laboratories
 
-[![Checks](https://github.com/openbga/pathology-lims/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/openbga/pathology-lims/actions/workflows/checks.yml)
+[![Checks](https://github.com/openbga/pathology-lims/actions/workflows/checks.yml/badge.svg?event=pull_request)](https://github.com/openbga/pathology-lims/actions/workflows/checks.yml)
 
 OpenBGA Pathology LIMS is a free, open-source laboratory information management system for
 anatomic pathology laboratories. It is being built for small and medium laboratories: independent
 pathology groups, reference and specialty laboratories, the pathology department of a small
-hospital and in-office histology laboratories. It is designed for the United States first and so
-that a laboratory elsewhere can run it. The aim is to take a case from the client that requested
-it through its specimen parts, blocks, slides and stains to the pathologist's sign-out and a
-versioned report that the client reads in a portal. Each deployment serves one laboratory.
+hospital and in-office histology laboratories. The aim is to take a case from the client that
+requested it through its specimen parts, blocks, slides and stains to the pathologist's sign-out
+and a versioned report that the client reads in a portal. Each deployment serves one laboratory.
 
 The project has its frame and the first records of a pathology laboratory: client organizations,
 the clinicians who order work for them, and patients with their identifiers, whose identifying
 details only staff with an explicit permission reveal, one at a time and each recorded. Staff can
-accession a case with its requisition and specimen parts. Blocks, slides, stains, sign-out and reports are planned. See the
+accession a case with its requisition and specimen parts, gross it into blocks, cut slides, stain
+and check them, see the case become ready for review, assign it to a pathologist, draft its diagnosis, and sign it out to issue its report as a PDF. Reports in the client portal are planned. See the
 [product scope](docs/product.md), the [roadmap](docs/roadmap.md) and the
 [safeguards](docs/safeguards.md).
 
@@ -25,12 +25,13 @@ accession a case with its requisition and specimen parts. Blocks, slides, stains
 | --- | --- |
 | Client organizations | Keep the physician and specialty practices, clinics, surgery centers, hospitals, referring laboratories and other organizations the laboratory serves, with a specialty, parent organizations such as a health system or practice group, sites, contacts and an account owner. Addresses are international free text. Search and filter the list, and read a timeline of every change to an organization. |
 | Ordering clinicians | Keep the clinicians who order work, with credentials, phone, fax, email and how to reach them first about an urgent finding; the organizations and sites each works at; and identifiers stored exactly as written under the laboratory's own schemes (a starter list is added at setup). Find a clinician by name or by an identifier's exact value. A number another clinician already holds under the same scheme is saved only once the person confirms it is a different clinician. |
-| Cases | Accession a case for a new or recorded patient. Record the sending organization, clinician, receipt details and specimen parts. Find the numbered case and its attached requisition in Cases. |
+| Cases | Accession a case for a new or recorded patient. Record the sending organization, clinician, receipt details and specimen parts. Find the numbered case and its attached requisition in Cases. Correct accessioning details and parts with a reason, cancel a case (it keeps its number and leaves every work queue), and, as a supervisor, move a case to another patient; each correction keeps what it replaced. |
 | Patients | Record patients with a number of their own (`PT-000123`), names, date of birth or an age, sex from the laboratory's list, address and phone, and identifiers stored exactly as written under the laboratory's own schemes with who issued them. Every staff role sees a patient's number, sex and age range; staff granted **Can view patient information** reveal each identifying detail on its own, each reveal recorded, and search by name. Anyone finds a patient by number or by an identifier's whole value. A number another patient already holds under the same scheme is saved only once the person confirms it is a different patient. |
+| Sign-out and reports | The case's pathologist drafts the diagnosis by part and, holding **Can sign out cases**, signs the case out with their password entered again. Signing issues the report as a frozen version with its PDF and checksums, which never changes. Staff who may view patient information read and download it, and each download is recorded. |
 | Client portal | Give a client's people portal accounts that see the whole organization or only listed sites, until an optional last day. The portal home shows the organization, the sites and contacts the account may see, and the laboratory. |
 | Laboratory setup | Keep the laboratory profile: address, logo, certificates as recorded, laboratory director, and security and privacy contacts. Publish announcements for staff, clients and the sign-in page. State the laboratory's record retention. |
 | Accounts and security | Staff roles (Administrator, Laboratory supervisor, Pathologist, Pathologists' assistant, Histotechnologist, Cytotechnologist, Accessioning and client services, Billing) and explicit capabilities with end dates. Authenticator apps and recovery codes, a laboratory rule for who must have a second factor, session limits, sign-in history, a list of where an account is signed in, deactivation records, and a password rule that refuses common passwords and any password a superuser marked as compromised. |
-| Patient information safeguards | The capability **Can view patient information**, a second-factor rule for the staff who hold it, an optional confirmation before the first reveal in a session, access records for sensitive reads, answers to signed-in sessions that browsers never store, and patient fields kept out of kept typing, email, logs and audit payloads. [Safeguards](docs/safeguards.md) lists what exists and what arrives later. |
+| Patient information safeguards | The capability **Can view patient information**, a second-factor rule for the staff who hold it, an optional confirmation before the first reveal in a session, access records for sensitive reads, answers to signed-in sessions that browsers never store, and patient fields kept out of kept typing, email, logs and audit payloads. Emergency access: holders of **Can use emergency access** open one case's patient information for the laboratory's time limit, with a reason and Confirm it is you, each reveal recorded and each use reviewed by an administrator. [Safeguards](docs/safeguards.md) lists what exists and what arrives later. |
 | Records and history | Attributed change history that the database refuses to alter, and files stored in the database with content inspection. |
 | Operation | Scheduled jobs and an email outbox with retries, per-page help in the application, What's new, phone layouts in light and dark themes, and a resettable public demonstration with synthetic data. |
 
@@ -48,7 +49,7 @@ With Docker Compose installed, run these commands in Bash or Zsh. The applicatio
 PostgreSQL listen on your machine's loopback interface. This configuration is for evaluation.
 
 ```sh
-git clone https://github.com/openbga/pathology-lims.git
+git clone --branch main https://github.com/openbga/pathology-lims.git
 cd pathology-lims
 docker compose --profile app up --build --wait
 # Type a password of at least 15 characters, not a common or predictable one, and press Enter.
@@ -66,7 +67,8 @@ following accounts. Running it again preserves their passwords and records.
 | `demo_admin` | Laboratory profile, security settings, announcements, scheduled jobs and the admin console (its own password, never listed on the sign-in page) |
 | `demo_supervisor` | Client organizations, sites, contacts, portal access, clinicians and identifier schemes |
 | `demo_client_services` | Client organizations, sites, contacts, portal access and clinicians |
-| `demo_pathologist`, `demo_pathologists_assistant`, `demo_histotechnologist`, `demo_cytotechnologist`, `demo_billing` | Read client organizations, clinicians and the laboratory profile |
+| `demo_pathologist` | Read client organizations, clinicians and the laboratory profile; draft the diagnosis of an assigned case and, with Can sign out cases, sign it out (DEMO-REQ-003 is ready) |
+| `demo_pathologists_assistant`, `demo_histotechnologist`, `demo_cytotechnologist`, `demo_billing` | Read client organizations, clinicians and the laboratory profile |
 | `demo_client` | Portal of Example Dermatology Associates, whole organization |
 | `demo_client_site` | Portal of Example Community Hospital, its surgery center only, until a last day about three months ahead |
 
@@ -79,7 +81,14 @@ whose family names begin "Demo-". Stop the trial with `docker compose --profile 
 ## Local development
 
 Install Python 3.14, uv and PostgreSQL 17, or run PostgreSQL with the included Compose file.
-From a clone of the repository:
+PDFs are rendered by WeasyPrint, which needs Pango and HarfBuzz from the operating system:
+`brew install pango` on macOS, or `apt-get install libpango-1.0-0 libpangoft2-1.0-0
+libharfbuzz-subset0 fonts-dejavu-core` on Debian or Ubuntu. Without them the application still
+runs, and asking for a PDF fails with a message saying so. With Homebrew on macOS, start Python
+directly so that it finds the libraries (`uv run` drops the variable):
+`DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib .venv/bin/python manage.py runserver 127.0.0.1:8000`.
+
+For development, work from the `develop` branch of your clone:
 
 ```sh
 uv sync --frozen
@@ -121,7 +130,8 @@ The eight roles are listed in **Workflows**, with what each does.
 prefixes, procedures, fixatives, priorities and patient sex values). Under **Setup**, review them in
 **Reference data**, enter your laboratory profile and set the security settings. The capability **Can
 view patient information** is granted to a person or a role group in the admin console, and no
-role has it. Add client organizations, sites and contacts, then grant portal access to the
+role has it; so is **Can use emergency access**, which can be used only once Security settings has
+an emergency access time limit, the roles told and your reasons. Add client organizations, sites and contacts, then grant portal access to the
 appropriate organization or sites. Review the starter **Identifier schemes** and record the
 clinicians who order work, then the patients. The help icon on each page explains its fields and permissions.
 

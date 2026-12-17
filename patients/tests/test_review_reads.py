@@ -153,6 +153,7 @@ def test_a_case_keeps_exactly_the_documented_patient_facts(keeper, female):
         "sex",
         "age_estimated",
         "age_range_upper_years",
+        "is_demonstration",
     }
     assert (result.age_estimated, result.age_range_upper_years) == (False, 65)
 

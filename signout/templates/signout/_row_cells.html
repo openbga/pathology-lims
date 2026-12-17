@@ -1,0 +1,14 @@
+{% comment %}
+The cells a worklist row and an unassigned row share, after the case number: the status, priority,
+receipt, days since receipt, the patient's number, the sex and collection-year age range the case
+copied, a Reveal button for the patient's name (holders of Can view patient information only), the
+case type, client and parts. Parameters (include ... with): row (signout.selectors.present_rows),
+viewer, csrf_token.
+{% endcomment %}{% load ui %}<td>{% if row.group == "ready" %}{% status label=row.status_label tone="success" plain=True %}{% else %}{{ row.status_label }}{% endif %}</td>
+<td>{{ row.priority_name }}</td>
+<td class="vr-nowrap"><time datetime="{{ row.received|date:'c' }}">{{ row.received|date:"Y-m-d H:i" }}</time></td>
+<td>{{ row.days }} day{{ row.days|pluralize }}</td>
+<td><span><a href="{% url 'patients:detail' row.patient_pk %}">{{ row.patient_number }}</a>{% if row.patient_is_demonstration %} (demonstration){% endif %}</span></td>
+<td>{{ row.sex_label|default:"Not recorded" }}</td><td>{{ row.age|default:"Unknown" }}</td>
+{% if viewer %}<td>{% url 'patients:reveal' row.patient_pk 'name' as name_url %}{% with cell="patient-name-"|add:row.case_pk_text %}{% include "patients/_reveal_button.html" with url=name_url cell=cell what="the patient name of case "|add:row.case_number masked="" csrf_token=csrf_token only %}{% endwith %}</td>{% endif %}
+<td>{{ row.type_name }}</td><td>{{ row.client_name }}</td><td>{{ row.part_count }}</td>

@@ -1,25 +1,30 @@
 name: checks
 on:
-  push:
-    branches: [main]
   pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, edited]
+  workflow_dispatch:
+    inputs:
+      candidate:
+        description: Full reviewed commit SHA for this release
+        required: true
+        type: string
+
 permissions:
   contents: read
+
 concurrency:
-  group: checks-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Editing a PR description must not cancel a running release check.
+  group: checks-${{ github.event.action == 'edited' && !github.event.changes.base && github.run_id || github.event.pull_request.number || github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  application:
-    # The unit test files are split by name order into jobs (tools/ci/unit_test_files.py lists
-    # the files `pytest` collects), each with its own database and the static checks. Raise the
-    # number of jobs when one takes longer than about half its limit.
-    name: application (${{ matrix.shard }} of 2)
-    timeout-minutes: 60
+  candidate:
+    if: >-
+      github.event_name != 'pull_request' ||
+      (!github.event.pull_request.draft && (github.event.action != 'edited' || github.event.changes.base))
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2]
+    timeout-minutes: 12
     services:
       postgres:
         image: postgres:17
@@ -33,18 +38,62 @@ jobs:
       DEBUG: "true"
       DATABASE_URL: postgresql://pathology_lims:pathology_lims@127.0.0.1:5432/pathology_lims
     steps:
+      - name: Check the reviewed release candidate
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          CANDIDATE: ${{ inputs.candidate }}
+        run: test "$CANDIDATE" = "$GITHUB_SHA"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.7"
-      - run: uv sync --frozen
+      - run: uv sync --locked
       - run: uv run ruff check . && uv run ruff format --check .
       - run: uv run python manage.py check
       - run: uv run python manage.py makemigrations --check --dry-run
-      - name: CHANGELOG.md matches changelog.d/
-        run: uv run python manage.py changelog --check
+      - run: uv run python manage.py changelog --check
+      - run: uv run python manage.py collectstatic --noinput
+      - run: python3 tools/website/build.py
+
+  application:
+    needs: candidate
+    # The unit test files are split by name order into jobs (tools/ci/unit_test_files.py lists
+    # the files `pytest` collects), each with its own database.
+    name: application (${{ matrix.shard }} of 4)
+    timeout-minutes: 120
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        shard: [1, 2, 3, 4]
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: pathology_lims
+          POSTGRES_PASSWORD: pathology_lims
+          POSTGRES_DB: pathology_lims
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U pathology_lims" --health-interval 5s --health-retries 10
+    env:
+      DEBUG: "true"
+      REQUIRE_WEASYPRINT: "1"
+      DATABASE_URL: postgresql://pathology_lims:pathology_lims@127.0.0.1:5432/pathology_lims
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.7"
+      - name: Retry package downloads on transient mirror errors
+        run: printf '%s\n' 'Acquire::Retries "3";' | sudo tee /etc/apt/apt.conf.d/80-retries
+      - name: Install PDF runtime libraries
+        run: sudo apt-get update && sudo apt-get install -y libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-dejavu-core poppler-utils
+      - run: uv sync --frozen
       - run: uv run python manage.py migrate --noinput
       - name: Collect static assets for template-serving tests
         run: uv run python manage.py collectstatic --noinput
@@ -53,19 +102,21 @@ jobs:
         # share is refused: pytest given no files would run the whole suite.
         run: |
           uv run python tools/ci/unit_test_files.py > "$RUNNER_TEMP/unit-test-files"
-          mapfile -t files < <(awk -v s=${{ matrix.shard }} 'NR % 2 == s % 2' "$RUNNER_TEMP/unit-test-files")
+          mapfile -t files < <(awk -v s=${{ matrix.shard }} 'NR % 4 == s % 4' "$RUNNER_TEMP/unit-test-files")
           test ${#files[@]} -gt 0
           uv run pytest "${files[@]}"
 
   browser:
+    needs: candidate
     # The journeys run at several views each, split by file into jobs. Each job has its own
     # database, so the split changes nothing about isolation: one worker and one disposable test
-    # database per job. Raise the number of jobs when one takes longer than about half its limit.
+    # database per job.
     name: browser (${{ matrix.shard }} of 3)
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
       fail-fast: false
+      max-parallel: 3
       matrix:
         shard: [1, 2, 3]
     services:
@@ -79,6 +130,7 @@ jobs:
         options: --health-cmd "pg_isready -U pathology_lims" --health-interval 5s --health-retries 10
     env:
       DEBUG: "true"
+      REQUIRE_WEASYPRINT: "1"
       DATABASE_URL: postgresql://pathology_lims:pathology_lims@127.0.0.1:5432/pathology_lims_browser
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -89,6 +141,8 @@ jobs:
           version: "0.13.7"
       - name: Retry package downloads on transient mirror errors
         run: printf '%s\n' 'Acquire::Retries "3";' | sudo tee /etc/apt/apt.conf.d/80-retries
+      - name: Install PDF runtime libraries
+        run: sudo apt-get update && sudo apt-get install -y libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-dejavu-core
       - run: uv sync --frozen --group e2e
       - name: Install Chromium (full browser and headless shell) and system dependencies
         run: uv run --group e2e playwright install --with-deps chromium
@@ -97,9 +151,11 @@ jobs:
       - name: Isolated browser journeys (one worker, disposable test database)
         run: |
           mapfile -t files < <(printf '%s\n' e2e/test_*.py | awk -v s=${{ matrix.shard }} 'NR % 3 == s % 3')
+          test ${#files[@]} -gt 0
           uv run --group e2e pytest -c e2e/pytest.ini "${files[@]}"
 
   container-smoke:
+    needs: candidate
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
@@ -117,6 +173,10 @@ jobs:
           persist-credentials: false
       - name: Build application image (no push)
         run: docker build --tag pathology-lims:ci .
+      - name: Retry package downloads on transient mirror errors
+        run: printf '%s\n' 'Acquire::Retries "3";' | sudo tee /etc/apt/apt.conf.d/80-retries
+      - name: Install Poppler on the runner to read the image's PDF (not in the image)
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
       - name: Validate the local trial Compose file
         run: docker compose --profile app config --quiet
       - name: Configure disposable smoke environment
@@ -129,10 +189,22 @@ jobs:
           PORT=8000
           WEB_CONCURRENCY=1
           ENV
-      - name: Migrate the empty smoke database and check the deployment
+      - name: Migrate the empty smoke database, check the deployment and render a PDF
         run: |
           docker run --rm --network host --env-file "$RUNNER_TEMP/pathology-lims-smoke.env" pathology-lims:ci python manage.py migrate --noinput
           docker run --rm --network host --env-file "$RUNNER_TEMP/pathology-lims-smoke.env" pathology-lims:ci python manage.py check
+          docker run --rm --env-file "$RUNNER_TEMP/pathology-lims-smoke.env" pathology-lims:ci python -c 'from weasyprint import HTML; pdf=HTML(string="<h1>Synthetic container smoke</h1>").write_pdf(); assert pdf.startswith(b"%PDF-")'
+      - name: Print every character a report accepts in the image and read each back
+        # reports.proof: the image prints the proof, Poppler on the runner reads its text back, and
+        # the image fails on any line that did not come back as itself or was not drawn one glyph
+        # per character, each the character's own.
+        run: |
+          docker run --name pathology-lims-proof --env-file "$RUNNER_TEMP/pathology-lims-smoke.env" pathology-lims:ci python manage.py print_proof /tmp/printing-proof.pdf
+          docker cp pathology-lims-proof:/tmp/printing-proof.pdf "$RUNNER_TEMP/printing-proof.pdf"
+          docker rm pathology-lims-proof
+          pdftotext -raw "$RUNNER_TEMP/printing-proof.pdf" "$RUNNER_TEMP/printing-proof.txt"
+          docker run --rm -i --env-file "$RUNNER_TEMP/pathology-lims-smoke.env" pathology-lims:ci python manage.py print_proof --check - < "$RUNNER_TEMP/printing-proof.txt"
+          docker run --rm -i --env-file "$RUNNER_TEMP/pathology-lims-smoke.env" pathology-lims:ci python manage.py print_proof --glyphs - < "$RUNNER_TEMP/printing-proof.pdf"
       - name: Seed the local trial from the packaged application
         run: |
           DEMO_PASSWORD=$(openssl rand -hex 24)
@@ -156,5 +228,19 @@ jobs:
         if: always()
         run: |
           docker logs pathology-lims-smoke || true
-          docker rm -f pathology-lims-smoke || true
+          docker rm -f pathology-lims-smoke pathology-lims-proof || true
           rm -f "$RUNNER_TEMP/pathology-lims-smoke.env"
+
+  full-result:
+    needs: [candidate, application, browser, container-smoke]
+    name: ${{ needs.candidate.result == 'skipped' && 'deferred checks' || 'full-result' }}
+    if: always() && needs.candidate.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require every release check
+        env:
+          SUCCESS: >-
+            ${{ needs.candidate.result == 'success' && needs.application.result == 'success'
+                && needs.browser.result == 'success' && needs.container-smoke.result == 'success' }}
+        run: test "$SUCCESS" = true

@@ -2,7 +2,7 @@
 
 This guide describes what the application does today: signing in, the dashboard, setting up a
 laboratory, client organizations and their ordering clinicians, the client portal, announcements,
-account administration and the public demonstration. Staff now accession cases with their specimen parts. The
+account administration and the public demonstration. Staff accession cases with their specimen parts, work them through histology, draft the diagnosis and sign the case out. The
 [planned work](#planned-work) section covers the subsequent steps. The Help drawer on each staff and
 portal page lists its fields, actions, permissions and messages. A demonstration installation uses
 synthetic accounts and records.
@@ -19,24 +19,28 @@ more roles. Client portal accounts belong to one organization and hold no role.
 | Role | Group name | What it does today |
 | --- | --- | --- |
 | Administrator | `admin` | Sets up the laboratory (profile, security settings, announcements, scheduled jobs) and does the work of every other role |
-| Laboratory supervisor | `supervisor` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians, patients and the identifier schemes, accessions cases, grosses parts with their blocks, and cuts slides |
+| Laboratory supervisor | `supervisor` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians, patients and the identifier schemes, accessions cases, grosses parts with their blocks, cuts, stains and checks slides, sends a case ready for review back to histology, and assigns cases to pathologists |
 | Accessioning and client services | `client_services` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians and patients, and accessions cases with their parts |
-| Pathologist | `pathologist` | Grosses parts with their blocks; reads client organizations, clinicians, patients, cases and the laboratory profile |
-| Pathologists' assistant | `pathologists_assistant` | Grosses parts with their blocks; reads client organizations, clinicians, patients, cases and the laboratory profile |
-| Histotechnologist | `histotechnologist` | Cuts slides from blocks and makes preparations from parts; reads client organizations, clinicians, patients, cases and the laboratory profile |
+| Pathologist | `pathologist` | Grosses parts with their blocks, takes cases, works from a worklist, drafts diagnoses and, with Can sign out cases, signs out the cases assigned to them, and sends a case ready for review back to histology; reads client organizations, clinicians, patients, cases and the laboratory profile |
+| Pathologists' assistant | `pathologists_assistant` | Grosses parts with their blocks, assigns cases to pathologists and sends a case ready for review back to histology; reads client organizations, clinicians, patients, cases and the laboratory profile |
+| Histotechnologist | `histotechnologist` | Cuts slides from blocks and makes preparations from parts, records them stained and checked, rejects a slide and cuts it again; reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Cytotechnologist | `cytotechnologist` | Reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Billing | `billing` | Reads client organizations, clinicians, patients, cases and the laboratory profile |
 
 Pathologists, pathologists' assistants and supervisors gross; histotechnologists and supervisors
-cut slides. The other clinical work (staining, screening and sign-out) is planned.
+cut, stain and check slides. Supervisors and pathologists' assistants assign cases to
+pathologists; pathologists take cases, draft their diagnoses and, holding Can sign out cases, sign
+them out. The other clinical work (screening) is planned.
 
 Capabilities are explicit permissions for steps that need a named person rather than a role. They
 can be given to a person (with a last day) or to a role group in the admin console, and no role
-implies one. This release defines one, **Can view patient information**, which the frame's
+implies one. This release defines two. **Can view patient information** is the one the frame's
 [patient-information safeguards](safeguards.md) rest on: a second-factor rule for its holders, an
 optional confirmation before the first reveal in a session, and access records. Its holders reveal
 a patient's identifying details one at a time; without it a page shows the patient number, sex and
-age. Staff and Superuser status open only the admin console, which is
+age. **Can use emergency access** lets a person without it open one case's patient information for
+a limited time ([below](#emergency-access-to-a-cases-patient-information)). **Can sign out cases** lets the case's pathologist sign it out and issue its report. Staff and
+Superuser status open only the admin console, which is
 deployment-owner work, and give no role.
 
 ## Signing in and accounts
@@ -61,12 +65,35 @@ after the next sign-in. [Sign-in limits behind a proxy](operations.md#sign-in-li
 
 ## The dashboard
 
-Staff land on the dashboard after signing in. It shows announcements for staff, the work queues of
-the signed-in person's role, and the most recently added client organizations. Today there is one
-queue, **Active organizations without an active contact**, for Laboratory supervisors,
-Accessioning and client services staff and Administrators; it opens the client list already
-filtered. Other roles see the recent organizations only. Client portal accounts are sent to the
-portal home instead. Queues for cases, slides and sign-out arrive with those records.
+Staff land on the dashboard after signing in. It opens the page of the first role the person
+holds (in the order of the roles above) whose page has figures, or the first role when none has;
+someone with several roles chooses another of their own
+pages from the role menu in the page header, and the dashboard opens that page next time. It
+offers only roles the person holds, and a page for a role since taken away falls back to the
+page that opens by default. Each page shows announcements, then **Work** and **At risk**: counts that each open their
+list already filtered to the same records, with how many have a priority ahead of the laboratory's
+default and how long the oldest has waited (hours under a day, then calendar days in the
+laboratory's time zone). The date line says when the page was calculated. A dashboard shows no
+patient details: counts and times only.
+
+| Role | Work | At risk |
+| --- | --- | --- |
+| Pathologist | My cases ready for review; My cases in histology; Unassigned cases ready for review; Cases to gross | Specimens in fixative too long, as for the Pathologists' assistant |
+| Pathologists' assistant | Unassigned cases ready for review; Cases to gross | Specimens in fixative too long, once an administrator sets the longest time in fixative before grossing on the laboratory profile; parts without a recorded time placed in fixative are not counted |
+| Histotechnologist | Blocks to cut; Cases with slides to stain; Cases with slides to check | Cases with slides to cut again; Cases sent back to histology |
+| Laboratory supervisor | Work in progress by stage: open cases at each status, each opening the case list with that status; Unassigned cases ready for review | Cases sent back to histology |
+| Accessioning and client services | Cases without a requisition file; Cases without an ordering clinician; Clinicians without an urgent-findings contact; Active organizations without an active contact | |
+| Administrator | Emergency access uses awaiting review | Scheduled jobs needing attention; Email notices needing attention; Accounts without a required second factor; Laboratory certificates to renew |
+
+The supervisor's page also has **Performance**: the share of slides rejected in the last 28
+laboratory days among the slides checked or rejected in those days, beside the 28 days before,
+leaving out unstained slides. Each period opens **Rejected slides**, a list under **Staining and
+checking** for supervisors and histotechnologists with each rejected slide's case, stain, who
+rejected it, when and why. The laboratory decides what the share means; the page makes no
+compliance claim. Accessioning and client services also lists the most recently added client
+organizations. An administrator can open every role's page. Other roles see a message that their
+page counts no work yet. If a section cannot be calculated, it says so and the others are still
+shown. Client portal accounts are sent to the portal home instead.
 
 ## Setting up a laboratory
 
@@ -77,7 +104,9 @@ portal home instead. Queues for cases, slides and sign-out arrive with those rec
 2. Sign in as that administrator. In **Laboratory profile** enter the address, phone, email and
    website, upload a logo, record the certificates the laboratory holds and the laboratory
    director, and name the security and privacy contacts (also reachable from **Security
-   settings**). Each change to a contact asks for a reason.
+   settings**). Each change to a contact asks for a reason. Set the **Longest time in fixative
+   before grossing** if the laboratory has one: until it is set, the dashboards do not count
+   specimens in fixative too long.
 3. In **Security settings** read what protects sign-in, sessions and patient information in this
    deployment, set the session limits for staff and client portal accounts, choose which accounts
    must have a second sign-in factor (staff who can view patient information can be chosen as a
@@ -105,7 +134,7 @@ patients, blocks and slides choose from, one tab each:
 | Case types | Name, kind (surgical pathology, gynecologic cytology, non-gynecologic cytology or consultation) and the prefix of its case numbers, one to three capital letters such as `S` for `S26-000123` |
 | Procedures | How a specimen was obtained, such as a punch biopsy, an excision or a fine-needle aspiration |
 | Fixatives | What a specimen arrives in, such as 10% neutral buffered formalin |
-| Priorities | How urgently a case is worked, in the laboratory's order; one is the default for a new case |
+| Priorities | How urgently a case is worked, most urgent first (the work queues take a lower order first); one is the default for a new case |
 | Sex values | The values a patient's sex is recorded with, in the laboratory's order; one means unknown |
 | Stains | The stains and procedures the laboratory performs: kind (routine, special stain, immunohistochemistry, in situ hybridization or other procedure), whether each run needs a control slide and a note for staff; one is the default for new blocks |
 
@@ -132,9 +161,54 @@ it with **Edit** on its page, giving a reason that the record's history keeps wi
   default mark writes no revision; the stain's history shows those changes.
 
 `setup_lab` loads a small starter of each list (for example Surgical pathology with prefix `S`,
-Routine as the default priority, and Female, Male, Other and Unknown with the codes F, M, O and U).
+STAT, Rush and Routine in that order with Routine as the default priority, and Female, Male, Other and Unknown with the codes F, M, O and U).
 It adds only codes that are missing and never changes a record that exists, so running it again
 keeps the laboratory's edits. It loads no stains: the laboratory enters the stains it performs.
+
+## Code systems
+
+**Code systems** (under Setup, read by every staff role) holds the code systems the laboratory
+loads under its own licence, such as its own site codes. The product ships none, and no concept of
+a published terminology.
+
+1. A Laboratory supervisor or an Administrator selects **New code system** and records its name,
+   its canonical address (as the publisher writes it, such as `https://example.org/codes` or
+   `urn:oid:1.2.3`) and a licence note saying under which licence the laboratory uses it.
+2. On the code system's page, **Load concepts** takes the version the file holds and a CSV file in
+   UTF-8 whose first row names the columns `code` and `display`; other columns are ignored.
+3. The file is read whole. A faulty file is refused with its faulty lines listed, and nothing is
+   loaded. An accepted file is the complete list of its version: a new code is added, a code with
+   a different display text is changed, a retired code is restored, and an active code the file
+   leaves out is retired and kept.
+4. The **Loads** panel lists each load with its version, who made it and when, the file's name and
+   SHA-256, and what it added, changed, restored and retired. **Concepts** lists the codes, active
+   and retired, with the load that last changed each.
+
+Loads and the change they made to each concept never change and are never deleted; a code system
+is retired by clearing **Active**, and keeps its concepts and loads. Staff then
+[code part sites and diagnoses](#code-part-sites-and-diagnoses) with these concepts. The
+demonstration has one invented code system, Demonstration site codes, loaded twice.
+
+## Code part sites and diagnoses
+
+A case's **Coding** page (from the case's page) shows each part's site and, for pathologists,
+pathologists' assistants and supervisors, each diagnosis draft, with the codes chosen for them.
+The text staff wrote stays the record; a code sits beside it.
+
+1. Accessioning and client services staff, supervisors, administrators and pathologists select
+   **Code the site** under a part and choose an active concept of an active code system by its
+   code, display text or code system's name.
+2. The case's pathologist selects **Code the diagnosis** under a draft. The code names the draft
+   revision it was chosen for; a draft saved again after the form opened refuses it.
+3. **Remove** takes a reason. The code stays in **Code history** with who added and removed it,
+   when and why.
+
+Each code keeps the code system's name and canonical address, the version loaded, the code and the
+display text as they were when it was chosen, so a later load does not change it. Other staff see
+the site codes only. Codes change while the case is open; once it is signed out they stay as they
+were. **Uncoded diagnoses** (under Records, for those who read drafts) lists the drafts of open
+cases with no code yet. In the demonstration, the site of DEMO-REQ-003 is coded and its diagnosis
+is on that list.
 
 ## Client organizations and portal access
 
@@ -247,7 +321,9 @@ organization that sent the specimens. Find an active patient by laboratory numbe
 identifier, or record a new patient on the requisition. Enter the receipt, collection details and
 parts in order. Saving gives the case its number and each part a permanent letter.
 
-Every laboratory role can search **Cases** and read the receipt and specimen parts. The case shows
+Every laboratory role can search **Cases** and read the receipt and specimen parts. Filter the
+list by status, including **Open (before sign-out)**, and to cases with no requisition file or no
+ordering clinician; the clinician list filters to clinicians without an urgent-findings contact. The case shows
 the patient number, sex and collection-year age range. With **Can view patient information**,
 select **Reveal** beside **Age at collection** to see the stored clinical age. Confirm your identity
 if prompted, then select **Reveal** again. The read is recorded against the patient.
@@ -259,7 +335,9 @@ an access record. Select **Add files** on the case to attach a requisition scann
 ## Gross description and blocks submitted
 
 **Grossing** lists the cases with parts not yet grossed, the highest priority first and then the
-oldest receipt. Open a case to see its grossing page: the case number, the patient number, sex and
+oldest receipt. Filter it by case type, priority, priorities ahead of the default, and, once the
+laboratory has set its longest time in fixative before grossing, cases with a part in fixative
+longer than that. Open a case to see its grossing page: the case number, the patient number, sex and
 age, the clinical history and each part. A holder of **Can view patient information** can reveal
 the patient's name there.
 
@@ -284,7 +362,8 @@ as written in the history.
 
 **Microtomy** lists the blocks that have no slide yet, the highest priority first and then the
 oldest receipt, with the case and block identifiers and how long ago the case arrived; it shows no
-patient. Open a block's case to see its **Slides** page: each part with its blocks and the slides
+patient. Filter it by priority, priorities ahead of the default, and what the block waits for
+(first slides, or a slide to cut again). Open a block's case to see its **Slides** page: each part with its blocks and the slides
 cut from them.
 
 A histotechnologist or a supervisor selects **Cut slides** on a block, or **Cut first slides** for
@@ -297,6 +376,223 @@ change to the stain does not change what the slide was made with. If someone rec
 same block or part before you save, nothing is saved and the form shows the new numbers.
 
 A block with a slide can no longer be withdrawn, and a withdrawn block has no slide cut from it.
+
+## Record stained slides and mark the case ready
+
+**Staining and checking** lists the cases with slides to stain, to check or to cut again, and
+those sent back to histology, the highest priority first and then the oldest receipt, with how
+many slides wait at each step; it shows no patient. Filter it by priority, priorities ahead of the
+default, and what the case waits for (staining, checking, cutting again, or sent back). Open a case to see its **Staining and
+checking** page: the slides to stain, the slides to check, and every slide of the case with its
+step and who took each step when.
+
+A histotechnologist or a supervisor ticks the slides that came off the stainer and selects
+**Record stained**, then ticks the slides checked against their block and selects **Record
+checked**. A slide can also be checked by its identifier: type or scan its label
+(`S26-000123-A1-2`, or `A1-2` within the case) into **Slide identifier** and press Enter; the page
+comes back ready for the next slide. Each step is recorded once, with who and when, and never
+undone. Several slides are recorded together or not at all: a slide that was recorded meanwhile,
+was rejected or belongs to another case refuses the whole set with a message, and the ticks are
+kept. An unstained slide is kept in histology: it is neither stained nor checked and does not hold
+the case.
+
+**Reject** records what is wrong with a slide (a folded or torn section, the wrong label, a broken
+slide) and whether it is to be cut again. A slide to cut again holds the case, and its block
+returns to **Microtomy** marked **Slide to cut again**. **Cut again** records one new slide from the
+same block (or part) in its place, numbered next (`A1-3` in place of `A1-1`), as a recut with the
+rejected slide's stain offered. Choose not to cut it again when the block is exhausted, and say so
+in the reason.
+
+The case becomes **Ready for review** when every part is grossed, every block has a slide, every
+slide but an unstained one is checked or rejected, and every slide rejected to be cut again has
+been cut again. Nobody sets the status: it leaves the histology queues by itself. A pathologist, a
+pathologists' assistant or a supervisor can **Send back to histology** a case that is ready, with a
+reason; it stays in histology, whatever its slides, until a histotechnologist or a supervisor
+selects **Mark ready again**, which is refused while its slides are incomplete.
+
+Write no patient name or identifier in a reason: it is kept as written in the history.
+
+## Assign a case to a pathologist
+
+**Unassigned cases** lists the open cases (Ready for review, or a stage before it) that need a
+pathologist: those with none assigned yet, and those whose pathologist can no longer take cases
+because their account is inactive or no longer holds the Pathologist role. **Worklist** lists one
+pathologist's open cases. Both put the cases ready for review first and those still in histology
+after them, each group by priority and then by the oldest receipt, with the case type, the client,
+the parts and the days since receipt. **Stage** narrows either list to one group. Rows show the
+case number, the patient's number, sex and age range; holders of Can view patient information
+reveal a patient's name one row at a time, and each reveal is recorded.
+
+A laboratory supervisor or a pathologists' assistant opens a case's **Pathologist** page (from the
+lists or the case page) and selects **Assign** to give it to a pathologist: an active account that
+holds the Pathologist role. **Reassign** gives it to another pathologist and needs a reason. A
+pathologist selects **Take this case** on a case nobody has (or **Take** on the unassigned list),
+or **Take over** a colleague's case with a reason. A pathologist sees their own worklist; a
+supervisor or pathologists' assistant chooses whose worklist to see.
+
+Each assignment records who has the case, who assigned it and when, and the reason for a change.
+Nothing is overwritten: the case's **Assignment history** keeps every assignment. A pathologist
+who is later deactivated or loses the role keeps the cases assigned to them, and those cases also
+appear on Unassigned cases, marked, until someone reassigns them. If someone assigned or took the
+case after you opened the form, nothing is saved: the page says who has it now and keeps what you
+typed.
+
+Write no patient name or identifier in a reason: it is kept as written in the history.
+
+## Emergency access to a case's patient information
+
+Your laboratory writes its emergency access procedure: when staff who cannot see patient
+information may still need it, and how each use is checked afterwards. The application supplies the
+means. An administrator sets it up on **Security settings**, **Emergency access**, with a reason:
+the time limit of a use (5 to 480 minutes), the roles whose staff are told by email, and the list
+of reasons to choose from. Until a time limit is set, emergency access cannot be started. A
+superuser gives **Can use emergency access** to the people the procedure names, in the admin
+console.
+
+1. On the case's page the holder selects **Use emergency access**. The page says what it gives, for
+   how long and who is told. Choose a reason from the list, explain in your own words without the
+   patient's name, identifiers or date of birth, confirm it is you, and select **Start emergency
+   access**.
+2. Back on the case, reveal what is needed: the patient's name, the age at collection, a container
+   label, or download a requisition file. Each reveal is recorded as emergency access. Nothing else
+   opens: not the patient's page, not another case, and no change.
+3. Select **End emergency access** when done. Otherwise it ends at the time limit, and it stops at
+   once if the permission is taken away, the account is deactivated, or the case is moved to
+   another patient or cancelled.
+4. An administrator other than the person opens **Emergency access** (under Setup), filters
+   **Awaiting review** and **Used by** Someone else (the Administrator's dashboard opens it so,
+   leaving out the administrator's own uses), reads who used it, why, and what each reveal was,
+   and records the outcome and what they checked once the use has ended. Uses and reviews cannot
+   be changed.
+
+The notice names the case number only. Holders of Can view patient information need no emergency
+access and cannot start it.
+
+## Draft the diagnosis by part
+
+The case's pathologist drafts its diagnosis from the case's **Pathologist** page, which shows the
+clinical history and, for each part, its site, side, procedure, gross description, blocks and
+slides. **Add a diagnosis** covers one part, or several parts together when one diagnosis describes
+them, with the diagnosis in the laboratory's own wording, an optional **Microscopic description**
+and an optional **Comment**. The form opens over the case page, with the clinical information and
+each part's site and side, procedure, gross description, blocks and slides beside it. A part is
+covered by one diagnosis at a time. **Change** edits a draft and the parts it covers; **Remove**
+asks for confirmation, then takes the draft away and frees its parts. Each save is kept as a
+revision in the case's **Draft history**, with its diagnosis, microscopic description and comment,
+a removed draft included. **Preview the report** shows how the report would read from the drafts
+now: each part with its site, side and procedure and its own gross description, and which parts
+still have no diagnosis; it is not a report, and nothing is signed or sent. [Sign out a case and issue the report](#sign-out-a-case-and-issue-the-report) issues it.
+
+Only the case's pathologist drafts. A pathologist who will not sign prepares the drafts of a case
+assigned to them, and the case is then reassigned to the pathologist who signs. Pathologists,
+pathologists' assistants and supervisors read drafts; other staff see that a diagnosis is being
+drafted, and their pages read nothing of its wording.
+
+A refused save keeps what you typed. If the draft was saved from another page after you opened
+it, nothing is saved: the page shows the draft as saved now, under **Saved meanwhile**, and saving
+again saves over it. If it was removed meanwhile, it stays removed, and what you typed can be saved
+as a new diagnosis of the parts that are free. If the case was reassigned, passed review or was
+cancelled meanwhile, nothing can be saved, and the page shows what you typed so you can copy it.
+
+Write no patient name or identifier in a diagnosis, description or comment: they are kept as
+written in the history.
+
+## Sign out a case and issue the report
+
+The case's pathologist signs a case out from its **Pathologist** page. **Sign out** is the main
+action only when the case may be signed out now; otherwise the page shows **Not ready to sign out**
+with each reason: the case is not Ready for review (every slide checked, not sent back to
+histology), a part has no diagnosis, the case is assigned to someone else or to nobody, or the
+signer lacks the role or the capability. Signing needs the Pathologist role together with **Can
+sign out cases**, which no role implies, and the case must be assigned to the person signing:
+nobody signs for another account. A pathologist who will not sign has the case reassigned to the
+one who does.
+
+**Sign out** opens the sign page: the report as it will be issued, laid out as the PDF will be, and
+the version number it will carry (`S26-000123-R1`). The patient's name, identifier value and age
+are not shown there; holders of Can view patient information reveal the name and the clinical age
+one at a time. Below the report, the signer enters **Your password** again, and **Authenticator or
+recovery code** where the account has an authenticator app, and selects **Sign out**. A password or
+code that is not accepted signs nothing, stays in the account's sign-in history and counts toward
+the failed sign-in limit. If a slide, a draft or the assignment changed after the page was drawn,
+or a record the report names (the patient, an identifier, the client, its site, the ordering
+clinician, the laboratory's profile) or the signer's name, nothing is signed, even when the change
+was undone: the page is drawn again from the case as it is now, marked **Changed**, to read again
+before signing. The laboratory's profile and its address must be recorded first: the report names
+where the work was done. A character the PDF cannot print refuses the signing with a message that
+names the field holding it: the report prints Latin with its accented letters and extensions, Greek
+and Cyrillic, with their digits, punctuation, symbols and accents, each proven to print as itself;
+no-break, thin and other special spaces print as spaces. A letter typed in parts (a letter and a
+separate accent) prints when the parts form a single character that the report prints, such as é or
+ệ. When they form none, or one it does not print (b with a dot above forms ḃ, which is not on its
+list), the signing is refused. On their own, these accents print: ^ ˘ ˙ ˛ ˍ and the Greek ΄ ΅ ͺ ᾽ ᾿
+῀ ῁ ῍ ῎ ῏ ῝ ῞ ῟ ῭ ῾; any other accent typed on its own, such as ` ´ ¨ ˆ ˇ or a combining accent, is
+refused. Other scripts (Chinese, Japanese, Korean, Arabic and Hebrew among them), emoji and
+invisible marks (a zero-width space, a soft hyphen) are not supported yet.
+
+Signing issues the report at once; nothing holds it back. In one step the application freezes the
+report's content, renders its PDF, keeps both with SHA-256 checksums, records the sign-off with the
+meaning Signed out and an audit event, and moves the case to Signed out. A signed case is closed:
+it leaves the worklist, Unassigned cases and the dashboards' open work, and its diagnosis drafts,
+assignment and histology no longer change: no grossing, block, photograph, slide, preparation,
+staining, check, rejection, send-back or ready-again is recorded on it, and a form opened before
+it closed is refused as out of date. If any step fails, none is kept. The report names the laboratory
+and the address where the work was done, the case number, the patient, an identifier, sex and age,
+the client and ordering clinician, the collection and receipt dates, the clinical history and, for
+each part, its gross description, diagnosis, microscopic description and comment, and the signer
+and the signing time.
+
+A report version never changes. Its page, reached from **Report versions** on the case's
+**Pathologist** page and on the case's own page, shows the number, kind, signer, time and, to
+readers of the content, the checksums and the report exactly as signed, with **Download PDF**.
+Only staff with Can view patient information read the content and download the PDF, because both
+hold the patient's identity; opening the content and each download is an access record. Other
+staff who may open the case see the version's number, signer and time, and that a checksum is
+recorded, but no content and no checksum value. If the stored content or PDF no longer matches its
+checksum, the application shows or sends nothing and says so. A client portal account reads no
+report yet.
+
+Addenda and amendments, which issue later versions of a signed case, and reports in the client
+portal come later ([roadmap](roadmap.md#next)). Write no patient name or identifier in a diagnosis,
+description or comment: the report prints them as written.
+
+## Correct, move or cancel a case
+
+Accessioning and client services staff and supervisors correct what was recorded at accessioning,
+each time with a reason; the correction keeps what it replaced, who made it and when, and the case's
+history lists it with the values before and after.
+
+1. On the case's page select **Correct details** to correct the site, the ordering clinician, the
+   submitter's reference, the priority, the collection date and time, the receipt or the clinical
+   information. A new collection date copies the patient's sex and age on that day again. The
+   client organization is not corrected: a case accessioned for the wrong organization is cancelled
+   and accessioned again.
+2. Select **Correct** beside a part to correct its site, laterality, procedure, fixative, containers,
+   pieces or times. Its container label is shown and corrected only by staff who hold **Can view
+   patient information**, and opening the form with it is a recorded reveal.
+3. **Cancel case**, with a reason, keeps the case's number, parts and history and takes it out of
+   the grossing, microtomy and staining queues, the worklists and every other list of work; no
+   diagnosis is drafted on it any more. Its page says Cancelled; it is not reopened. Any emergency
+   access in force on it ends, and the use still awaits its review.
+4. A supervisor selects **Move to another patient**, finds the patient by number or identifier,
+   checks both patients (holders of Can view patient information reveal each name and date of birth,
+   each reveal recorded), gives a reason and confirms. The case takes the new patient's sex and age
+   on its collection day, and the case's history and both patients' histories record the move by
+   their numbers, never a name. Any emergency access in force on the case ends: it was started for
+   the other patient.
+
+A page opened before someone else's change saves nothing: it is drawn again with the case as it is
+now and the details you changed applied, and a detail someone else changed too is shown with both
+values for you to decide. A case moved to another patient meanwhile is named by that patient's
+number before anything you typed is offered again. Each page carries a signed record of what it
+showed you, which the server checks when you save: for you, for that case or part, and for at most
+12 hours. That includes how each choice it showed read when it opened (the case's site, clinician,
+priority and receiver, a part's procedure and fixative, the priorities, procedures and fixatives
+offered, and on a move each patient's sex): one renamed before you save, or a list offered that
+changed, is shown as it reads now before anything is saved.
+A case that is closed, cancelled or signed out, takes no correction, move or cancellation; a
+signed-out case will be corrected by an amendment, which is planned. Write no patient name or
+identifier in a reason: it is kept as written.
 
 ## What a portal account sees
 
@@ -356,7 +652,7 @@ Eight invented patients (family names beginning "Demo-", identifiers beginning D
 Demonstration beside its number) show
 identifiers from two issuers, a corrected identifier, an estimated date of birth, a patient named by
 an identifier alone and an inactive patient. Every staff account except `demo_billing` holds Can
-view patient information, so both views of a patient can be seen. The sign-in page lists the shared accounts and their password;
+view patient information, so both views of a patient can be seen. `demo_pathologist` also holds Can sign out cases. The seed signs nothing, because a signature needs the signer's password at a request: DEMO-REQ-003 has a diagnosis draft and is ready to be signed out by a visitor signed in as `demo_pathologist`, who enters the shared password again. The sign-in page lists the shared accounts and their password;
 `demo_admin` keeps a private password. A daily job erases the database and seeds it again, so
 nothing entered there lasts ([Public demonstration](operations.md#public-demonstration)). Use
 synthetic data only.
@@ -364,7 +660,7 @@ synthetic data only.
 ## Planned work
 
 Planned journeys include setting up the laboratory's stains, embedding,
-staining slides, screening, the pathologist's sign-out, and versioned reports with
-addenda and amendments that the client reads in the portal. The [product scope](product.md)
+staining slides, screening, and versioned reports with addenda and amendments
+that the client reads in the portal. The [product scope](product.md)
 describes them and the [roadmap](roadmap.md) lists them in order; this guide will describe each
 one when it is built.

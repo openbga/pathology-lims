@@ -381,6 +381,11 @@ class ClinicianFilter(ActiveFilter):
         label="Identifier scheme",
         empty_label="Any or none",
     )
+    urgent = forms.ChoiceField(
+        required=False,
+        choices=[("", "Recorded or not"), ("none", "Not recorded")],
+        label="Urgent contact",
+    )
 
 
 class SchemeFilter(ActiveFilter):

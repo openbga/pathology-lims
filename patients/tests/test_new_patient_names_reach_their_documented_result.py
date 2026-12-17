@@ -52,8 +52,77 @@ def test_hold_case_patient_gives_a_keeper_the_case_facts_and_refuses_others(requ
         "sex",
         "age_estimated",
         "age_range_upper_years",
+        "is_demonstration",
     }
     safe(held, "case patient")
+
+
+@pytest.mark.parametrize(
+    "who", ["billing", "portal", "histotechnologist", "keeper_without_grant", "keeper"]
+)
+def test_hold_patients_for_move_gives_a_keeper_both_patients_and_refuses_others(
+    request, who, sample, keeper, female
+):
+    from django.db import transaction
+
+    from .support import record_patient
+
+    other = record_patient(keeper, female, family_name="Zzsecond")
+    actor = request.getfixturevalue(who)
+    move = {
+        "left_id": sample.pk,
+        "joined_id": other.pk,
+        "collected_on": date(2025, 3, 14),
+        "left_revision": sample.revision,
+        "joined_revision": other.revision,
+        "demonstration": False,
+    }
+    with transaction.atomic():
+        if who in {"billing", "portal", "histotechnologist"}:
+            with pytest.raises(PermissionDenied) as refusal:
+                services.hold_patients_for_move(actor=actor, **move)
+            safe(refusal.value, "refusal")
+            return
+        left, joined = services.hold_patients_for_move(actor=actor, **move)
+    assert isinstance(left, selectors.CasePatient) and isinstance(joined, selectors.CasePatient)
+    assert (left.pk, joined.pk) == (sample.pk, other.pk)
+    safe(left, "patient left")
+    safe(joined, "patient joined")
+
+
+def test_record_case_move_names_the_case_and_both_patients_by_number_only(keeper, female, sample):
+    from django.db import transaction
+
+    from core.models import AuditEvent
+
+    from .support import record_patient
+
+    other = record_patient(keeper, female, family_name="Zzsecond")
+    facts = [
+        selectors.CasePatient(p.pk, p.number, p.revision, female.pk, female.name, None, False)
+        for p in (sample, other)
+    ]
+    with transaction.atomic():
+        done = services.record_case_move(
+            actor=keeper,
+            case_number="S26-000001",
+            case_demonstration=False,
+            left=facts[0],
+            joined=facts[1],
+            reason="Moved by mistake",
+        )
+    assert done is None
+    for action, patient in (
+        ("patient.case_moved_away", sample),
+        ("patient.case_moved_here", other),
+    ):
+        event = AuditEvent.objects.get(action=action, object_id=str(patient.pk))
+        assert event.after["case"] == "S26-000001"
+        assert (event.after["from_patient"], event.after["to_patient"]) == (
+            sample.number,
+            other.number,
+        )
+        safe(event.after, action)
 
 
 @pytest.mark.parametrize("who", ["billing", "portal", "keeper_without_grant"])

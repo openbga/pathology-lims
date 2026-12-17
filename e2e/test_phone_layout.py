@@ -146,6 +146,8 @@ LISTS = [
             "stains",
         )
     ),
+    "/code-systems/",
+    "/coding/uncoded/",
 ]
 THUMBBAR = 64  # the phone bottom bar, --vr-thumbbar-height
 SHEET = "Filter and sort"

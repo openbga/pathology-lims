@@ -6,6 +6,26 @@ browser uses ordinary URLs and forms, with HTMX for partial updates. The applica
 online access. Python dependencies are pinned in [uv.lock](../uv.lock) and browser assets are
 served locally. [Browser dependency versions and licenses](../static/vendor/README.md)
 
+PDFs are rendered on the server by WeasyPrint through one helper, `core.pdf`: a feature passes in
+the HTML of its document, and the renderer loads only the vendored fonts (Overpass, and DejaVu Sans
+for what it lacks, one family name of their own per file: the same files on every host) and the
+resources the feature hands it under private URL schemes. It refuses every other URL (network,
+`file:` and `data:`), so rendering makes no outbound request. What can be printed is a declared
+list, decided before rendering: the feature passes every value it prints by field, each character
+must be on the list and held by the font that draws it, and any other is refused with the field's
+name, never the value. No glyph-substitution feature of the fonts is on, so a character is drawn by
+its own glyph. Every character on the list, and a sample of the sequences a substitution rule of the
+fonts names (every admitted character at every position of each rule), is proven in a printed PDF,
+on Linux in the unit tests and in the built image (`reports.proof`): each painted by a page with its
+font's own outline at each weight a report prints a value in, read from the font program the file
+embeds, and its text read back with Poppler as itself (a special space as a blank or nothing between
+its neighbours). A page the check cannot read fails it. The proof establishes the characters, not
+the layout: whether a stylesheet leaves a glyph visible is tested on the report itself
+(`reports/tests/test_render.py`, `test_review_round1_printing.py`, `test_review_round2_printing.py`). After rendering, a PDF that embeds any other face, or drew a character as a box, fails. The
+renderer's own log messages can repeat the document's text, so a log record factory makes them
+harmless as they are created: no handler, wherever it is attached, receives their text, and a render
+logs codes and counts only. [PDF rendering](../core/pdf.py)
+
 This repository holds the frame: what every laboratory workflow needs before it has records of its
 own. The domain (blocks, slides, stains, pathologist sign-out and versioned
 reports) is planned work that registers its pieces with the frame ([roadmap](roadmap.md)); this
@@ -19,13 +39,15 @@ safeguards ([safeguards](safeguards.md)).
 | --- | --- |
 | `config` | Runtime settings, URL configuration, logging and the digests the security settings compare |
 | `accounts` | User identities, roles, explicit capabilities and their end dates, authentication and its limits, sessions, sign-in history, the second-factor rule's enforcement, compromised passwords, Confirm it is you (before a change to access or security settings), deactivation records, kept typing, the account administration console and the initial setup command |
-| `core` | Laboratory profile (logo, certificates, privacy, security and laboratory director contacts), the security settings facts (patient information among them), session limits, the second-factor rule and the rule for confirming before the first reveal of patient information, the marking of fields that hold patient information, audit events, access records, sign-offs, record retention statement, navigation, preferences, page help, lists and grids, announcements, What's new and the changelog, shared controls, request logging and limits, security headers, error pages and the demonstration commands |
+| `core` | Laboratory profile (logo, certificates, privacy, security and laboratory director contacts), the security settings facts (patient information among them), session limits, the second-factor rule and the rule for confirming before the first reveal of patient information, the marking of fields that hold patient information, audit events, access records, sign-offs, record retention statement, navigation, preferences, page help, lists and grids, announcements, What's new and the changelog, PDF rendering, shared controls, request logging and limits, security headers, error pages and the demonstration commands |
 | `clients` | Client organizations with parent organizations, sites, contacts, portal accounts and portal access, the staff timeline of an organization's changes, the portal home page, ordering clinicians with their identifiers and organization links, and the laboratory's identifier schemes |
 | `attachments` | Upload inspection, file metadata and bytes, withdrawal, authorized downloads and the download answer every file download uses, for the record kinds that feature work registers |
 | `jobs` | The notification outbox, the scheduled jobs command and its registry, and the account the jobs act as |
 | `catalog` | The laboratory's reference lists (case types with their case number prefixes, procedures, fixatives, priorities with one default, patient sex values with one meaning unknown), the stain and procedure catalog with its frozen revisions (`catalog.revisions`, format `pl.stain-revision/1`), the starter for `setup_lab`, and the selectors the records that use them read |
 | `cases` | Staff accession, numbered cases and parts, requisition attachments, case status and scope for later case work |
-| `histology` | Grossing records of parts, blocks numbered within their part, gross photographs, slides cut from blocks or made from parts with their stain's catalog revision, the grossing and microtomy queues and the case stages At grossing and In histology |
+| `histology` | Grossing records of parts, blocks numbered within their part, gross photographs, slides cut from blocks or made from parts with their stain's catalog revision, slides stained, checked, rejected and cut again, cases sent back to histology, the grossing, microtomy and staining queues and the case stages At grossing, In histology and Ready for review |
+| `signout` | A case's assignments to a pathologist (a chain, the latest current), the Worklist, Unassigned cases, a case's review page, diagnosis drafts by part with their revisions and the report preview |
+| `reports` | Sign-out of a case, report versions with their frozen content, PDF and checksums, the sign page, a version's page and PDF download, who reads a version, and the case stage Signed out |
 | `patients` | Patients and their identifiers, numbered from a counter (`core.numbering`), their reveal views, searches by number, exact identifier and name, and the starter patient identifier schemes |
 
 Views and forms handle HTTP input, display and validation. Domain services use the Django ORM,
@@ -36,8 +58,13 @@ A form posted with an earlier revision of its record is shown again, to anyone w
 the record, with what was typed and the reason it cannot be saved: nothing is written. After its
 last lock a change reads the acting account and its scope again before it writes. A page whose
 parts must agree is read and drawn in one snapshot of the database (`core.concurrency.one_reading`,
-the signed-in account included); what drawing writes is saved after the snapshot
-(`core.concurrency.after_reading`). The deployment's `TIME_ZONE` defines local input and display;
+the signed-in account included; one exception for now: Correct part drawn for a holder of Can view
+patient information reads at READ COMMITTED, where its label reveal is decided); what drawing
+writes is saved after the snapshot
+(`core.concurrency.after_reading`). A form posted and not saved is drawn again from one reading
+taken after the attempt: what it shows, the claims it carries and its messages about the records
+come from that reading, the service's refusal adding only its errors about the entries; a form
+whose step is no longer possible is drawn without its button (`histology/redraw.py`). The deployment's `TIME_ZONE` defines local input and display;
 no request activates another zone. The laboratory profile records the zone selected at setup.
 
 Feature apps extend the frame through registries rather than by editing it: attachment owners
@@ -294,11 +321,21 @@ A later app can call `cases.actions.register_case_action(route, label, visible_t
 in its app configuration. The route takes the case id. The predicate receives the reader and
 case facts. The destination enforces its own permissions.
 
-`cases.selectors.readable_cases(user)` yields the primary keys within case scope. Use `case_facts(user, case_id)` and
-`part_rows(user, case_id)` for display. `cases.status.with_status` annotates a scoped queryset.
-For mutations, hold the acting account and check the operation’s role in the transaction. Where
-needed, lock patients before the case. `cases.services.lock_case_parts` locks the case, then its
-parts in designator order and refuses a part of another case. It returns a LockedCase (pk,
+`cases.selectors.readable_cases(user)` yields the primary keys of the cases in work: a cancelled
+case is left out, so every queue, worklist, count and change built on it drops a cancelled case
+without knowing about cancellation. `cases.selectors.case_records(user)` includes cancelled cases,
+for the case's own record (the Cases list, its page, files and reveals). Use `case_facts(user,
+case_id)` and `part_rows(user, case_id)` for display (`records=True` on the case's own page).
+`cases.status.with_status` annotates a scoped queryset; a cancelled case's status is Cancelled
+whatever stage it reached (it is registered with `first=True`, tested before every other stage), and
+a stage registered with `closed=True` (sign-out) closes the case to corrections, moves and
+cancellation. For mutations, hold the acting account and check the operation’s role in the
+transaction. Where needed, lock patients before the case (a move, `cases.corrections`, locks both
+patients FOR UPDATE by id). A correction is the only way to change a case's or a part's
+correctable detail: the database refuses the change unless a correction naming that detail was
+recorded in the same transaction (cases migration 0003), and a part's correction must name a part
+of its own case. `cases.services.lock_case_parts` locks the case, refuses a cancelled
+one, then locks its parts in designator order and refuses a part of another case. It returns a LockedCase (pk,
 revision, status) and LockedPart values (pk, case_id, sequence, designator, revision). Use
 `part_id=part.pk` when writing a related record. Later records lock blocks, slides,
 work orders and report rows in that order. Number counters come last.
@@ -311,8 +348,34 @@ its part's next, and blocks are never deleted, so a number is never given twice.
 makes something from a block registers a check with `histology.usage.register_block_use`, which
 keeps that block from being withdrawn; slides register one. `histology.microtomy` cuts slides under
 the same order, then takes every stain the change names in one `jobs.locks.share_lock` call and
-reads each stain's current revision under that lock. Read blocks and slides through
-`histology.selectors` (`readable_blocks`, `case_blocks`, `case_slides`).
+reads each stain's current revision under that lock. `histology.checking` records slides stained
+and checked, rejects a slide, sends a ready case back to histology and marks it ready again, each
+under the case lock then the slides by id; `histology.microtomy.cut_again` cuts a rejected slide
+again in its place. Every change of a case's slides takes the case row first, so the Ready for
+review stage (`histology.status`) is decided under that lock from what is committed. Read blocks
+and slides through `histology.selectors` (`readable_blocks`, `case_blocks`, `case_slides`).
+
+`signout.services` assigns, reassigns and takes a case: it holds the acting account and the named
+pathologist (`accounts.acting.hold_actors`), so a role removal or a deactivation waits for it, then
+locks the case (`lock_case_parts` with no parts) and the case's assignments, and compares the
+assignment the form showed with the current one under that lock. Assignments are never changed:
+a reassignment is a new row that replaces the one before. The lists read through
+`signout.selectors` (`worklist_cases`, `unassigned_cases`), built on `readable_cases` and the
+status stages; a figure that counts them uses the same selectors and links to the list with the
+same filter (`group`, and `pathologist` for another pathologist's worklist).
+`signout.diagnosis` drafts, changes and removes a case's diagnoses: it holds the acting account,
+locks the case and the parts named, reads the current assignment under the case lock (the writer
+must be the case's pathologist), then locks the case's drafts by id and their part links. A draft
+names the revision the page showed; every save writes a `DiagnosisRevision`, and part links are
+released, never deleted, so a part has one link in force. The database keeps every rule of a draft
+whatever writes the rows (`signout.models.Diagnosis` states them; migrations 0004 and 0005): rows
+are kept as written, and at commit each change agrees with its revision and the links it left. A
+change takes one time, read once from the database's clock under the case lock; times may tie, so
+a draft's changes are ordered by revision number (links name the changes that made and released
+them) and a case's draft history by `DiagnosisRevision.case_sequence`. The service checks the
+deferred rules before a change returns, so a refusal is an ordinary message, not a server error.
+Draft wording is read only by `DRAFT_READERS` (`signout.selectors.case_drafts`, `draft_history`);
+other readers get `draft_coverage`, which reads no wording.
 
 ## Patient information
 
@@ -347,8 +410,36 @@ under way and a reveal that starts during a save reads the rule as saved. Client
 are never asked: what they see is shown without a reveal. The reveal then notes its read as an
 access record (below) and answers `no-store`.
 
-Arriving with their own roadmap items: emergency access (`use_emergency_access`) and access review.
-The [safeguards reference](safeguards.md) names what each brings over.
+Emergency access (`emergency/`) is the one other way to a case's patient information. A staff
+account holding **Can use emergency access** (`use_emergency_access`) and not the patient capability
+starts a use on one case (`emergency.services.start`: held account, the person's start lock, the
+settings lock shared, the case FOR SHARE), with a reason from the laboratory's list, its own words
+and Confirm it is you, for the laboratory's time limit (`EmergencySettings`; none set means none can
+start). Every reveal on a case's page decides through `emergency.access.locked_grant`, inside its
+transaction after the acting account is held: the capability, or the person's use in force on that
+case, held FOR SHARE and read again under that lock, while the account may still use emergency
+access (active, a laboratory role, the capability). Ending a use takes it FOR UPDATE, so reveals
+under way finish first. Pages decide what they offer from their one reading
+(`emergency.access.page_grant`). The record of a read a use gives is the record of the decision
+(`core.access.record_now`, through `note_read`): written in the deciding transaction while the use
+is held, marked with the use (`AccessRecord.emergency_use_id`, staff capacity only), dated by the
+decision's own clock (`decided_at`, the one reading of the clock after the use's lock, not the
+insert's), and the view produces its answer inside that same transaction on all four routes (the
+name, the age at collection, a container label, a requisition file), so a failure producing it
+rolls the record back. What remains, by design: a failure after the view returned its answer (the
+session or the transport replacing it) leaves the read recorded, so the history may show a read
+the browser did not receive, never the reverse. Uses, early ends and reviews are append-only rows
+the database guards; an administrator other than the person reviews each once it has ended.
+Moving a case to another patient or cancelling it ends every use in force on it
+(`cases.corrections.when_case_left`, which `emergency` registers: `emergency.services.end_for_case`,
+after the patients' and the case's locks, then the uses' FOR UPDATE). The
+review form carries what its page showed that reviewer, as the service issued it
+(`emergency.services.review_evidence`: signed with `django.core.signing` under its own salt, valid
+for 8 hours, holding the use's id, the reviewer's id, a digest of the listed reads' access-record ids
+and whether and how the use had ended); `emergency.services.record_review` verifies it (signature,
+age, this use, this reviewer), then compares it with the use under the use's lock at the review's
+clock, and records nothing, an authority end included, when it does not verify or changed. Access review arrives with its own roadmap item. The
+[safeguards reference](safeguards.md) describes both.
 
 ## Access records
 
@@ -368,7 +459,10 @@ inside the request log middleware and outside the session middleware, writes in 
 the answer it is about to send carries, so a page drawn in `one_reading` writes after its reading
 has ended, and an answer another layer put in the view's place carries nothing. A HEAD request and
 an answer of 500 or more record nothing; when the write fails, the middleware raises and the answer
-becomes a server error, so nothing read is sent without its record. `access.keep` hands the same
+becomes a server error, so nothing read is sent without its record. One exception, a read that a
+use of emergency access gave: its record is the record of the decision, written in the deciding
+transaction with the answer produced inside it (described above), so a failure after the
+view returned leaves it recorded. `access.keep` hands the same
 middleware a row of another append-only table, written on the same terms. The table is kept apart
 from `AuditEvent`, so a record's history lists its changes only; a trigger
 (`prevent_record_mutation`, core migration 0002) refuses `UPDATE` and `DELETE`, and the model has
@@ -563,6 +657,41 @@ that has no cookie yet, answers of two different sign-ins arriving in either ord
 sign-in's value; and if the cookie is deleted while two pages of an ended session send their
 typing, only one copy comes back.
 
+`reports.services.sign_out` signs a case out and issues its original report version. The password
+and the authenticator code are checked first, in a transaction of their own that commits whatever
+the answer (`accounts.confirmation.verify`), so a failed attempt stays in the sign-in history and
+counts toward the limit. The signing transaction then locks in this order: the signer
+(`accounts.acting.hold_actors`); the patients' identifier lock in shared mode, then the rows
+outside the case that the report names (the patient and its identifiers, read after that lock, the
+client organization and site, the ordering clinician, the laboratory), `FOR SHARE`; the case and
+its parts (`lock_case_parts`), then the gross photographs `FOR SHARE`; the
+case's assignments, drafts and part links; and last the case's report row. The sign page carries a
+claim the server signs (`reports.seen`): the reader, the case's revision, its assignment, the case
+sequence of its draft history's latest revision, its histology handoffs and work, and keyed
+digests of the revisions of the rows outside the case that the report names (the laboratory's by
+its row version), of the signer's printed name and of the content. The sign-out reads each again
+under its locks and builds the content again from the rows it holds; any difference, a change
+undone included, means nothing is signed. A missing laboratory profile or a blank address refuses
+the sign-out, since the report names where the work was done. It then
+reads one time (the database's clock, or a tie with the case's latest draft change where the clock
+reads earlier) and writes the version with its content, PDF (`core.pdf`) and checksums, the
+sign-off meaning Signed out (`core.signoffs`) and the audit event, all stating that time, in one
+transaction; a rule of the database that refuses them is an ordinary refusal. Neither the
+sign-off's facts nor the audit event holds the patient or the content; the audit event holds no
+checksum either. Versions are immutable: the database refuses to change or delete a version, its
+content or its PDF, a version dated before its case's latest draft change, and any draft change of
+a signed-out case. Whatever path writes a release, the database also checks that the version's
+sign-off is intact as `core.signoffs.intact()` defines it (decided in SQL, at least as strictly)
+and that the content names its own version, its case's and patient's numbers and the sign-off's
+signer, time and meaning. The case stage Signed out (`reports.stage`) is registered with
+`cases.status` and closes the case to the services of open cases: `cases.services.lock_case_parts`,
+which every histology, assignment and draft change passes, refuses a case that has reached a closed
+stage (`cases.status.closed()`), and the histology pages (`cases.closing`) refuse it too. The content and the PDF hold the
+patient's identity, so `reports.selectors` is the only reader: staff with Can view patient
+information read them, after the first-reveal confirmation and each against its checksum, with an
+access record; any other reader gets the version's facts, with no content and no checksum value.
+The case pages show the versions through `cases.actions.register_case_panel`.
+
 ## Sign-offs
 
 A sign-off (`core.models.SignOff`, written only by `core.signoffs.sign`) is one person's signature
@@ -571,13 +700,13 @@ foreign key, so one table serves every feature that asks for a signature. The fe
 may sign, checks the password entered again, holds the acting account and locks its record, then
 calls `sign()` in the transaction of the change the signature makes and its audit event; `sign()`
 refuses to run outside one. `content` is exactly what was signed: the facts the feature passes, the
-record named, the meaning (`approved`, `reviewed` or `acknowledged`), and the signer's id, name,
+record named, the meaning (`approved`, `reviewed`, `acknowledged` or `signed_out`), and the signer's id, name,
 username and roles as they stood (`roles_label`), with the time by the application's clock, as JSON
 with sorted keys and no spaces. `checksum` is its SHA-256. The signer is kept by id without a
 foreign key constraint, as for access records. Pages show who signed, with which roles and when,
 from the sign-off's own columns, and `intact()` compares those columns with the content and the
 content with the checksum. The trigger `sign_off_immutable` refuses `UPDATE` and `DELETE`, and
-`reset_demo`'s `TRUNCATE` is not seen by row triggers. The frame has no feature that signs yet. The
+`reset_demo`'s `TRUNCATE` is not seen by row triggers. `reports.services.sign_out` signs with the meaning `signed_out`. The
 laboratory director is a third `LabContact` kind; `core.lab_profile.contacts()`, which Security
 settings and the profile's contacts panel list, leaves it out, and `director()` reads it, so that
 signed records can show the name beside a signature. Naming a director gives no one any right.
@@ -685,8 +814,9 @@ changelog read the same entries from `changelog.d/`. [Release notes](../CHANGELO
 
 ## Deployment and recovery
 
-The Docker image runs Gunicorn and serves static assets through WhiteNoise. PostgreSQL holds the
-persistent data. Migrate once before serving a new release, and keep migrations compatible with any
+The Docker image runs Gunicorn and serves static assets through WhiteNoise. It adds Debian's Pango,
+HarfBuzz and DejaVu font packages, the system libraries WeasyPrint renders PDFs with. PostgreSQL
+holds the persistent data. Migrate once before serving a new release, and keep migrations compatible with any
 older instances still serving traffic. Publish subsequent schema changes as new migrations. A code
 rollback does not reverse a migration.
 
@@ -703,9 +833,6 @@ Run server tests with PostgreSQL, collect static files before testing templates,
 and portal journeys at desktop and phone widths. Use a separate database for restore checks. The
 contributor guide lists the test commands. [Contributing](../CONTRIBUTING.md)
 
-Pull requests and a weekly run on `main` also go through static analysis, a dependency audit, a
-secret scan and a scan of the container image, and build a software bill of materials. The audit
-and the image scan do not run on pushes to `main`, so an advisory published for a dependency does
-not stop an unrelated fix from deploying. Static analysis and the secret scan do run on those
-pushes: an alert never fails static analysis, and the secret scan depends only on the commits
-pushed. [Security policy](../SECURITY.md#what-is-checked)
+GitHub runs security checks during development and verifies the full application on
+release PRs into `main`. The [security policy](../SECURITY.md#what-is-checked) lists
+the scans and the events that trigger each one.

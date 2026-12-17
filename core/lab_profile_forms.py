@@ -5,8 +5,9 @@ from django import forms
 from accounts.confirmation import ConfirmIdentity
 from accounts.roles import ROLE_LABELS, ROLES
 
-from .lab_profile import IDENTITY_FIELDS, MAX_LOGO_SIDE, MIN_LOGO_SIDE
-from .models import MAX_LOGO_BYTES, Lab, LabCertificate
+from .forms import REASON_HELP
+from .lab_profile import FIXATIVE_LIMIT_RANGE, IDENTITY_FIELDS, MAX_LOGO_SIDE, MIN_LOGO_SIDE
+from .models import FIXATIVE_LIMIT_MAX_HOURS, MAX_LOGO_BYTES, Lab, LabCertificate
 from .widgets import TelInput
 
 DATE = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
@@ -119,6 +120,35 @@ class LabContactForm(GroupedForm, forms.Form):
     )
     expected_revision = forms.IntegerField(widget=forms.HiddenInput, min_value=0)
     groups = ((None, ["name", "title", "email", "phone", "reason"]),)
+
+
+class FixativeLimitForm(GroupedForm, forms.Form):
+    """Set or clear the longest time in fixative before grossing
+    (core.lab_profile.save_fixative_limit), with a reason. Empty clears it."""
+
+    fixative_limit_hours = forms.IntegerField(
+        label=Lab._meta.get_field("fixative_limit_hours").verbose_name,
+        required=False,
+        min_value=1,
+        max_value=FIXATIVE_LIMIT_MAX_HOURS,
+        help_text=Lab._meta.get_field("fixative_limit_hours").help_text,
+        error_messages={
+            "invalid": FIXATIVE_LIMIT_RANGE,
+            "min_value": FIXATIVE_LIMIT_RANGE,
+            "max_value": FIXATIVE_LIMIT_RANGE,
+        },
+        widget=forms.NumberInput(attrs={"inputmode": "numeric", "unit": "hours"}),
+    )
+    reason = forms.CharField(
+        label="Reason",
+        max_length=2000,
+        help_text=REASON_HELP,
+        widget=forms.Textarea(attrs={"rows": 2, "class": "form-control"}),
+    )
+    groups = (
+        ("Time limit", ["fixative_limit_hours"]),
+        ("Reason for the change", ["reason"]),
+    )
 
 
 class SessionLimitsForm(ConfirmIdentity, GroupedForm, forms.Form):

@@ -9,7 +9,8 @@ Context: toc
 (anchor, label pairs), contacts and can_edit_contacts (for core/_contacts_panel.html), limits and
 can_edit_limits (for core/_session_limits_panel.html), second_factor, second_factor_covered,
 second_factor_missing and can_edit_second_factor (for core/_second_factor_panel.html), reveal_rule
-and can_edit_reveal_rule (for core/_reveal_confirmation_panel.html), groups
+and can_edit_reveal_rule (for core/_reveal_confirmation_panel.html), emergency_settings,
+emergency_set_up, emergency_told and can_edit_emergency (for emergency/_settings_panel.html), groups
 (core.security_settings.in_force(): each with key, title and facts of label, value, source_label, setting, note), history
 (lab.contact_changed, lab.session_limits_changed, lab.second_factor_rule_changed and
 lab.reveal_confirmation_changed AuditEvents, newest first, at most 20, each
@@ -22,6 +23,7 @@ with detail naming what changed).
 {% include "core/_session_limits_panel.html" %}
 {% include "core/_second_factor_panel.html" %}
 {% include "core/_reveal_confirmation_panel.html" %}
+{% include "emergency/_settings_panel.html" %}
 
 {% for group in groups %}
 {% with heading_id="security-"|add:group.key|add:"-heading" %}

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+One use of emergency access (the Administrator role): who used it, on which case, when, why, what
+kinds of reads it gave, and its review or the form to record one. Context: use (emergency.models.
+EmergencyUse read through emergency.selectors.uses: in_force, ended_at, ended_early,
+authority_lost, reviewed, case_number, case_is_demonstration, and its end when it has one),
+case (its number, marked for a demonstration record), status, review (or None), own (the reader
+used it), form (emergency.forms.ReviewForm, or None when the use cannot be reviewed now), refusal
+(why a sent review was refused, where the form is no longer offered), unsaved_note (the
+reviewer's own note then, shown once, not kept), reveals ((time, kind, what)
+of the access records marked with the use), list_url.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs section="Emergency access" section_url=list_url current=use.number %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% if use.in_force %}{% status label=status tone="warning" plain=True %}{% else %}{% status label=status tone="info" plain=True %}{% endif %}</li>
+  {% if use.is_demonstration %}<li>Demonstration record</li>{% endif %}
+{% endpage_meta %}{% endblock %}
+{% block content %}
+{% for message in refusal %}{% notice tone="warning" label="Not recorded" %}{{ message }}{% endnotice %}{% endfor %}
+{% record_layout %}
+  {% fill lead %}{% panel title="The use" %}
+    <dl class="vr-facts">
+      {% fact label="Case" %}<a href="{% url 'cases:detail' use.case_id %}">{{ case }}</a>{% endfact %}
+      {% fact label="Person" %}{{ use.user_name }} <span class="vr-muted">({{ use.user_username }})</span>{% endfact %}
+      {% fact label="Roles when used" value=use.user_roles %}
+      {% fact label="Reason" value=use.reason %}
+      {% fact label="In their own words" wide=True %}<span class="vr-wrap">{{ use.explanation|linebreaksbr }}</span>{% endfact %}
+    </dl>
+  {% endpanel %}{% endfill %}
+  {% fill aside %}{% panel title="When" %}
+    <dl class="vr-facts">
+      {% fact label="Started" %}<time datetime="{{ use.started_at|date:'c' }}">{{ use.started_at|date:"Y-m-d H:i:s T" }}</time>{% endfact %}
+      {% fact label="Time limit" %}{{ use.minutes }} minutes{% endfact %}
+      {% if use.in_force %}{% fact label="In force until" %}<time datetime="{{ use.ends_at|date:'c' }}">{{ use.ends_at|date:"Y-m-d H:i:s T" }}</time>{% endfact %}
+      {% elif use.ended_early %}{% fact label=use.end.get_cause_display %}<time datetime="{{ use.ended_at|date:'c' }}">{{ use.ended_at|date:"Y-m-d H:i:s T" }}</time>{% endfact %}
+      {% elif use.authority_lost %}{% fact label="Gives nothing" %}The account can no longer use emergency access, so the use has ended; recording a review records that end.{% endfact %}
+      {% else %}{% fact label="Time limit reached" %}<time datetime="{{ use.ends_at|date:'c' }}">{{ use.ends_at|date:"Y-m-d H:i:s T" }}</time>{% endfact %}{% endif %}
+      {% fact label="Request ID" value=use.request_ref|default:"Not recorded" %}
+    </dl>
+  {% endpanel %}{% endfill %}
+  {% panel title="What it gave" %}
+    {% if reveals %}<div class="vr-table-wrap"><table class="table vr-table" aria-label="Reads recorded under this use">
+      <thead><tr><th scope="col">When</th><th scope="col">Read</th><th scope="col">What</th></tr></thead>
+      <tbody>{% for at, kind, what in reveals %}<tr>
+        <td class="vr-nowrap"><time datetime="{{ at|date:'c' }}">{{ at|date:"Y-m-d H:i:s" }}</time></td><td>{{ kind }}</td><td>{{ what }}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}<p class="mb-0">No reveal was recorded under this use.</p>{% endif %}
+  {% endpanel %}
+  {% panel title="Review" heading_id="review-heading" %}
+    {% if unsaved_note %}<div class="mb-3">
+      <p class="vr-muted small mb-1">Your note was not recorded. Copy it if you still need it; it is not kept.</p>
+      <p class="mb-0 vr-wrap">{{ unsaved_note|linebreaksbr }}</p>
+    </div>{% endif %}
+    {% if review %}
+      <dl class="vr-facts">
+        {% fact label="Outcome" value=review.get_outcome_display %}
+        {% fact label="Reviewed by" %}{{ review.reviewer_name }} <span class="vr-muted">({{ review.reviewer_username }}, {{ review.reviewer_roles }})</span>{% endfact %}
+        {% fact label="Reviewed" %}<time datetime="{{ review.reviewed_at|date:'c' }}">{{ review.reviewed_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+        {% fact label="What they checked and found" wide=True %}<span class="vr-wrap">{{ review.note|linebreaksbr }}</span>{% endfact %}
+      </dl>
+    {% elif use.in_force %}<p class="mb-0">This use is still in force. Review it once it has ended.</p>
+    {% elif own %}<p class="mb-0">You used emergency access here, so someone else reviews it.</p>
+    {% elif form %}
+      {% form_page form=form submit_label="Record review" %}{% form_sections form=form %}{% endform_page %}
+    {% endif %}
+  {% endpanel %}
+{% endrecord_layout %}
+{% endblock %}

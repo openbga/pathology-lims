@@ -1,0 +1,12 @@
+{% load ui %}{% comment %}
+One specimen part's facts, as the review page and the diagnosis draft page show them: its site,
+side and procedure, its gross description, its blocks with their contents and its slides with
+their stain and step. Included with row: a part of the page's reading ("part", a PartRow;
+"grossing", a GrossingRow or None; "blocks" and "slides", its BlockRow and SlideRow rows).
+{% endcomment %}<dl class="vr-facts">
+  {% fact label="Site" value=row.part.site_text %}{% fact label="Laterality" value=row.part.laterality %}{% fact label="Procedure" value=row.part.procedure %}
+  {% fact label="Gross description" %}{% if row.grossing %}{{ row.grossing.description|linebreaksbr }}{% else %}Not grossed yet{% endif %}{% endfact %}
+  {% if row.grossing %}{% fact label="Submitted" value=row.grossing.submission_label %}{% endif %}
+  {% fact label="Blocks" %}{% for block in row.blocks %}{{ block.code }}{% if block.content_note %}: {{ block.content_note }}{% endif %}{% if block.withdrawn %} (withdrawn){% endif %}{% if not forloop.last %}<br>{% endif %}{% empty %}None{% endfor %}{% endfact %}
+  {% fact label="Slides" %}{% for slide in row.slides %}{{ slide.code }} · {{ slide.stain|default:slide.kind_label }} · {{ slide.step }}{% if not forloop.last %}<br>{% endif %}{% empty %}None{% endfor %}{% endfact %}
+</dl>

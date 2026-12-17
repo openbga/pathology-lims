@@ -83,23 +83,34 @@ def _refine(queryset, cleaned):
     return queryset
 
 
+# The list's filters, for the list and for a count of it with the same filters (clients.dashboard).
+LIST_FILTERS = {
+    "form_class": ClientFilter,
+    "search_fields": ("name", "account_number", "specialty", "email", "phone", "city", "region"),
+    "filter_fields": {"region": "region__iexact", "organization_type": "organization_type"},
+    "refine": _refine,
+}
+
+
+def client_rows(user):
+    """The organizations `user` may list: every staff role reads them."""
+    require_staff(user)
+    return Client.objects.select_related("parent")
+
+
 @login_required
 def client_list(request):
-    require_staff(request.user)
     return list_response(
         request,
-        queryset=Client.objects.select_related("parent"),
+        queryset=client_rows(request.user),
         columns=CLIENT_COLUMNS,
         default_sort="name",
-        form_class=ClientFilter,
-        search_fields=("name", "account_number", "specialty", "email", "phone", "city", "region"),
-        filter_fields={"region": "region__iexact", "organization_type": "organization_type"},
         template="clients/client_list.html",
         title="Client organizations",
         placeholder="Organization, account code, specialty, email, phone or place",
         inline=("active",),
         more=("organization_type", "region", "contacts"),
-        refine=_refine,
+        **LIST_FILTERS,
     )
 
 

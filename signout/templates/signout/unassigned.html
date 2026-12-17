@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'signout:worklist' %}">Worklist</a>{% endblock %}
+{% block content %}
+{% panel title="Unassigned cases" table=True hidden_title=True %}
+  {% grid_toolbar label="Filter the unassigned cases" grid="signout.unassigned" invalid=filter_form.errors chips=active_filters sort=sort %}
+  {% list_results items=page_obj noun="cases" filtered=active_filters invalid=filter_form.errors clear_url=request.path no_results_title="No matching cases" empty_title="Every open case has a pathologist" empty_body="Cases appear here from accessioning until a pathologist is assigned, and again if their pathologist can no longer take cases." %}
+    <div class="vr-table-wrap"><table class="table table-hover vr-table" data-vr-grid="signout.unassigned" data-vr-grid-version="1" aria-label="Unassigned cases">
+      <thead><tr>
+        {% sort_header label="Case number" asc="number" desc="-number" col="number" locked=True %}
+        {% include "signout/_head_cells.html" %}
+        <th scope="col" data-vr-col="pathologist" data-vr-col-label="Pathologist">Pathologist</th>
+        {% if can_take %}<th scope="col" data-vr-col="actions" data-vr-col-label="Actions" data-vr-col-locked><span class="visually-hidden">Actions</span></th>{% endif %}
+      </tr></thead>
+      <tbody>{% for row in page_obj %}<tr>
+        <th scope="row" class="vr-id"><a class="vr-row-link" href="{% url 'signout:case' row.case_pk %}">{{ row.case_number }}</a>{% if row.case_is_demonstration %} (demonstration){% endif %}</th>
+        {% include "signout/_row_cells.html" with row=row viewer=viewer csrf_token=csrf_token only %}
+        <td>{% if row.needs == "none" %}Not assigned{% elif row.needs == "inactive" %}{{ row.pathologist }}: account inactive{% else %}{{ row.pathologist }}: no longer holds the Pathologist role{% endif %}</td>
+        {% if can_take %}<td>{% if row.needs == "none" %}{% url 'signout:take-now' row.case_pk as take_url %}{% post_button action=take_url label="Take" small=True name="seen" value="0" %}{% else %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'signout:take' row.case_pk %}">Take over</a>{% endif %}</td>{% endif %}
+      </tr>{% endfor %}</tbody>
+    </table></div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

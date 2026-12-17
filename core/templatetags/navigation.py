@@ -94,6 +94,15 @@ STAFF_NAV = (
             "cases:files",
             "cases:collection-age",
             "cases:container-label",
+            "emergency:start",
+            "cases:correct",
+            "cases:correct-part",
+            "cases:cancel",
+            "cases:move",
+            "coding:case",
+            "coding:site-add",
+            "coding:diagnosis-add",
+            "coding:remove",
         ),
     ),
     NavItem(
@@ -115,8 +124,49 @@ STAFF_NAV = (
         "Microtomy",
         "histology:microtomy",
         "layers",
-        ("histology:slides", "histology:cut", "histology:cut-case", "histology:prepare"),
+        (
+            "histology:slides",
+            "histology:cut",
+            "histology:cut-case",
+            "histology:prepare",
+            "histology:cut-again",
+        ),
     ),
+    NavItem(
+        "staining",
+        "Staining and checking",
+        "histology:staining",
+        "eyedropper",
+        (
+            "histology:staining-case",
+            "histology:rejected",
+            "histology:stained",
+            "histology:checked",
+            "histology:scan",
+            "histology:reject",
+            "histology:send-back",
+            "histology:ready-again",
+        ),
+    ),
+    NavItem(
+        "worklist",
+        "Worklist",
+        "signout:worklist",
+        "list-check",
+        (
+            "signout:case",
+            "signout:assign",
+            "signout:take",
+            "signout:diagnosis-new",
+            "signout:diagnosis-edit",
+            "signout:diagnosis-remove",
+            "signout:preview",
+            "reports:sign",
+            "reports:version",
+        ),
+    ),
+    NavItem("unassigned", "Unassigned cases", "signout:unassigned", "inbox", ("signout:take-now",)),
+    NavItem("uncoded", "Uncoded diagnoses", "coding:uncoded", "tag"),
     NavItem(
         "patients",
         "Patients",
@@ -145,6 +195,7 @@ STAFF_NAV = (
             "lab-certificate-create",
             "lab-certificate-edit",
             "lab-contact-edit",
+            "lab-fixative-limit-edit",
         ),
     ),
     NavItem(
@@ -152,7 +203,15 @@ STAFF_NAV = (
         "Security settings",
         "security-settings",
         "shield-lock",
-        ("session-limits-edit", "second-factor-edit", "reveal-confirmation-edit"),
+        (
+            "session-limits-edit",
+            "second-factor-edit",
+            "reveal-confirmation-edit",
+            "emergency:settings",
+        ),
+    ),
+    NavItem(
+        "emergency-access", "Emergency access", "emergency:list", "shield-lock", ("emergency:use",)
     ),
     NavItem(
         "reference-data",
@@ -166,6 +225,19 @@ STAFF_NAV = (
             if (kind, page) != ("case-type", "list")
         )
         + ("catalog:stain-revision",),
+    ),
+    NavItem(
+        "code-systems",
+        "Code systems",
+        "codes:system-list",
+        "tag",
+        (
+            "codes:system-create",
+            "codes:system-detail",
+            "codes:system-edit",
+            "codes:concept-load",
+            "codes:concept-list",
+        ),
     ),
     NavItem(
         "identifier-schemes",
@@ -196,14 +268,29 @@ PORTAL_NAV = (NavItem("portal-home", "Home", "portal:home"),)
 STAFF_SECTIONS = (
     ("home", "", ("dashboard",)),
     ("clients", "Clients", ("clients", "clinicians")),
-    ("records", "Records", ("cases", "grossing", "microtomy", "patients")),
+    (
+        "records",
+        "Records",
+        (
+            "cases",
+            "grossing",
+            "microtomy",
+            "staining",
+            "worklist",
+            "unassigned",
+            "uncoded",
+            "patients",
+        ),
+    ),
     (
         "setup",
         "Setup",
         (
             "lab-profile",
             "security-settings",
+            "emergency-access",
             "reference-data",
+            "code-systems",
             "identifier-schemes",
             "record-retention",
             "scheduled-jobs",
@@ -221,10 +308,20 @@ STAFF_MENU_ROLES = {
     "grossing": ("supervisor", "pathologist", "pathologists_assistant"),
     # histology.permissions.CUT_ROLES cut; every staff role reads a case's slides page.
     "microtomy": ("supervisor", "histotechnologist"),
+    # histology.permissions.CUT_ROLES stain and check; every staff role reads a case's page, and
+    # SEND_BACK_ROLES send a ready case back from it.
+    "staining": ("supervisor", "histotechnologist"),
+    # signout.permissions.LIST_ROLES: those who assign cases and those who take them.
+    "worklist": ("supervisor", "pathologists_assistant", "pathologist"),
+    "unassigned": ("supervisor", "pathologists_assistant", "pathologist"),
+    # signout.permissions.DRAFT_READERS read diagnosis drafts and the codes chosen for them.
+    "uncoded": ("supervisor", "pathologists_assistant", "pathologist"),
     "patients": ROLES,  # every staff role reads patients; KEEPER_ROLES (patients.permissions) keep
     "lab-profile": ROLES,  # every staff role reads it; the admin role changes it
     "security-settings": ("admin",),  # core.security_settings.SECURITY_ROLES
+    "emergency-access": ("admin",),  # emergency.services.REVIEW_ROLES review the uses
     "reference-data": ROLES,  # every staff role reads the lists; catalog.permissions keeps them
+    "code-systems": ROLES,  # every staff role reads them; codes.permissions keeps them
     # Every staff role reads the list; the supervisor keeps it, and client services use it most.
     "identifier-schemes": ("supervisor", "client_services"),
     "record-retention": ("admin",),
@@ -307,6 +404,13 @@ SECTION_TABS = {
             Tab("Priorities", "catalog:priority-list"),
             Tab("Sex values", "catalog:sex-value-list"),
             Tab("Stains", "catalog:stain-list"),
+        ),
+    ),
+    "staining": TabSet(
+        "Staining and checking lists",
+        (
+            Tab("Queue", "histology:staining"),
+            Tab("Rejected slides", "histology:rejected"),
         ),
     ),
 }

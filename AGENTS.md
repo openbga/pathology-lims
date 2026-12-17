@@ -27,9 +27,9 @@ tests for the change. One deployment serves one laboratory and its client organi
 6. Do not ship licensed content: procedure codes, clinical terminologies, staging manuals,
    cancer reporting protocols and report templates that need a licence. The product stores codes
    a laboratory enters or loads under its own licence and ships only what a licence allows.
-7. Build for laboratories in the United States and elsewhere. Do not hard-code a US-only
-   identifier, payer, code set, date or name format. Addresses are free text with a state,
-   province or region.
+7. Build for laboratories wherever they are, and name no first or target market (set by the
+   owner on 2026-12-13). Do not hard-code one country's identifier, payer, code set, date or name
+   format. Addresses are free text with a state, province or region.
 8. Follow the [interface standards](docs/ui-standards.md) for accessible pages at phone and
    desktop widths. Preserve input and keyboard focus, and handle validation and empty states.
 9. Everything committed is public. Keep secrets, operational logs, uploads, dumps, real
@@ -56,30 +56,19 @@ Python 3.14 through uv, Django 5.2 and PostgreSQL 17. Export `DEBUG=true` and a 
 | Load the synthetic demo | `uv run python manage.py seed_demo` (with a private `DEMO_PASSWORD`) |
 | Release notes | `uv run python manage.py changelog`, and `changelog --check` |
 
-## Checks
-
-Run these before a pull request. CONTRIBUTING.md has the full list, the browser journeys and the
-security scans.
-
-```sh
-uv run ruff check .
-uv run ruff format --check .
-uv run python manage.py check
-uv run python manage.py makemigrations --check --dry-run
-uv run python manage.py changelog --check
-uv run python manage.py collectstatic --noinput
-uv run pytest
-```
-
-Use PostgreSQL for authorization, concurrency and history tests. Collect static assets before
-template and browser tests. Iterate with a single test file or name, and run the whole suite
-before you hand work over.
-
 ## Delivery
 
-`main` is the only long-lived branch and Render deploys it. Branch from `main`, keep a change
-focused and open a pull request against `main`. There is no `develop` or release branch. A change
-that users, deployers or integrators can observe adds a `changelog.d/` entry.
+1. Start from the latest `develop`. Keep the change focused and add regression coverage
+   for changed behaviour. Follow [Contributing](CONTRIBUTING.md#verify-your-change).
+2. Run the affected checks locally. Use PostgreSQL for authorization, concurrency and
+   history tests. Collect static assets before template and browser tests. Exercise the
+   changed journey. Include affected callers for shared code or data migrations.
+3. Open a PR into `develop` with the tested revision, commands and results. Review the
+   diff and verify security checks on the current revision before merging. Reuse passing
+   results for unchanged inputs. Never dispatch full suites for routine changes.
+
+Reserve `main` for releases from `develop`. Follow the
+[release checks](CONTRIBUTING.md#github-checks) for the candidate.
 
 ## Extending the frame
 

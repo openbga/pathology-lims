@@ -1,0 +1,10 @@
+<div class="vr-table-wrap"><table class="table table-hover vr-table" data-vr-grid="signout.worklist" data-vr-grid-version="1" aria-label="Worklist">
+  <thead><tr>
+    {% load ui %}{% sort_header label="Case number" asc="number" desc="-number" col="number" locked=True %}
+    {% include "signout/_head_cells.html" %}
+  </tr></thead>
+  <tbody>{% for row in page_obj %}<tr>
+    <th scope="row" class="vr-id"><a class="vr-row-link" href="{% url 'signout:case' row.case_pk %}">{{ row.case_number }}</a>{% if row.case_is_demonstration %} (demonstration){% endif %}</th>
+    {% include "signout/_row_cells.html" with row=row viewer=viewer csrf_token=csrf_token only %}
+  </tr>{% endfor %}</tbody>
+</table></div>

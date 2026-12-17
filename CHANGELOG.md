@@ -4,9 +4,79 @@
 
 Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
-## December 2026 (2026-12-08 to 2026-12-09)
+## December 2026 (2026-12-08 to 2026-12-16)
 
 ### High impact
+
+- **Added:** A dashboard for each role, starting with the histology bench (2026-12-10, Dashboard)
+
+  The dashboard now opens on the page of your role. Staff with several roles switch between their own pages from the role menu in the page header, and the dashboard remembers the choice. Each page has a Work section and an At risk section. Pathologists' assistants and pathologists see Cases to gross and Specimens in fixative too long. Histotechnologists see Blocks to cut, Cases with slides to stain, Cases with slides to check, Cases with slides to cut again and Cases sent back to histology. Each figure shows how many are ahead of the default priority and how long the oldest has waited, and opens its list with the same count. A section that cannot be calculated shows an error and the others still show. The page shows when it was calculated and never shows patient details. The Grossing, Microtomy and Staining and checking queues can be filtered to priorities ahead of the default. Staining and checking and Microtomy can be filtered by what the work is waiting for. Grossing can be filtered to parts in fixative longer than the limit.
+
+  <details><summary>Technical notes</summary>
+
+  Run migrations before serving requests. Migration `core.0004` adds the laboratory's Longest time in fixative before grossing (hours, empty by default) with a database check of 1 to 720; unapplying it is refused while a limit is set or a change of it is recorded. Only an administrator sets it on the laboratory profile, with a reason, and the profile's history records the change. The Specimens in fixative too long figure and the grossing filter stay hidden until it is set, and parts without a recorded time placed in fixative are not counted. The chosen dashboard page is saved per person as the `dashboard.role` preference, and the page checks the person's roles on every request.
+
+  </details>
+
+- **Added:** Assign cases to pathologists and work from a worklist (2026-12-10, Worklist)
+
+  Laboratory supervisors and pathologists' assistants assign a case to a pathologist from the case's Pathologist page, and reassign it with a reason. Pathologists take a case from Unassigned cases, or take over a colleague's case with a reason. Each pathologist's Worklist shows the cases ready for review first, then those still in histology, by priority and receipt, with the case type, client, parts and days since receipt. Unassigned cases lists the open cases with no pathologist, and those whose pathologist's account is inactive or no longer holds the Pathologist role. Every assignment is kept in the case's assignment history with who, by whom, when and why. Holders of Can view patient information reveal a patient's name one row at a time.
+
+  <details><summary>Technical notes</summary>
+
+  Run migrations before serving requests. A new app, `signout`, adds one table of assignments: each row names the case, the pathologist, who assigned it and when, and from the second on the assignment it replaces and the reason. The database refuses any change or deletion of an assignment and keeps each case's assignments as one chain. Unapplying the two migrations is refused while any assignment exists. Cases are assigned only to accounts that hold the Pathologist role group themselves; the Administrator role assigns but is not assigned. The demonstration shows the worklists once it is seeded from empty (the hosted demonstration's daily reset).
+
+  </details>
+
+- **Added:** Correct, move or cancel a case (2026-12-10, Cases)
+
+  Accessioning and client services staff and supervisors can correct a case's accessioning details and a part's details with a reason; each correction keeps what it replaced and the case's history shows the values before and after. A container label is shown and corrected only by staff who can view patient information. A case can be cancelled with a reason: it keeps its number and records, shows as Cancelled and leaves the grossing, microtomy and staining queues, the worklists, the unassigned list and every dashboard figure that counts cases; no diagnosis is drafted on it any more, and a diagnosis form posted after the cancellation gives back what was typed. A supervisor can move a case to another patient with a reason; the move is recorded in the case's and both patients' histories by their numbers, never a name. Moving or cancelling a case ends any emergency access in force on it. A page opened before someone else's change refuses to save over it, and a case moved meanwhile is named by its new patient's number before anything typed is offered again.
+
+  <details><summary>Technical notes</summary>
+
+  Run migrations before serving requests. A demonstration seeded by an earlier release keeps its cases as they are when `seed_demo` runs again: it adds no case and no work to them until the demonstration is reset, after which each example case carries its own identity. Cases gain when they were cancelled, and a new table keeps every correction; the database refuses to change or delete a correction, and refuses a change of a case's patient, collection day or copied sex and age, or its cancellation, without the correction recorded in the same transaction. Unapplying the migration is refused while any correction or cancelled case exists. For integrators: the four services in `cases.corrections` take the evidence their page was issued with (`issue`: signed, valid 12 hours, for one form, record and operator, with the revisions, the patient, a keyed digest of each value shown and of each choice as the form draws it (its record's id and label, and every option of a list drawn whole), and a move's destination and the patients' sex as compared), never revision or patient arguments; each verifies it and compares it with the records before writing. `cases.selectors.readable_cases` now leaves cancelled cases out; `case_records` includes them, as does `signout.selectors.assignment_history(..., records=True)`. `signout.diagnosis` refuses a cancelled case with `cases.services.CANCELLED` (code `cancelled`). Cancelled is registered with `cases.status.register_stage(..., closed=True, first=True)`: `first` stages are tested before every other stage and kept out of the ordered `STAGES`; a stage registered with `closed=True` also closes a case to corrections, moves and cancellation. Emergency access ends gain a third cause (migration `emergency.0003`), recorded when a case is moved or cancelled; apps register what ends with a case through `cases.corrections.when_case_left`: a hook locks what it ends and returns the function that ends it at the move's or cancellation's one time, which the correction and the cancellation carry too.
+
+  </details>
+
+- **Added:** Dashboards for supervisors, accessioning and administrators (2026-12-10, Dashboard)
+
+  The Laboratory supervisor's page shows work in progress by stage, cases sent back to histology and the share of slides rejected in the last 28 laboratory days beside the 28 days before. Supervisors and histotechnologists can list rejected slides by date under Staining and checking. Accessioning and client services sees open cases without a requisition file or an ordering clinician and clinicians without an urgent-findings contact, with the organizations without an active contact and the recently added organizations, which now appear on this page alone. Administrators see scheduled jobs and email notices that need attention, accounts without a required second factor and laboratory certificates to renew. The case list gains the Open status, a filter for priorities ahead of the default (each dashboard's ahead count opens it) and filters for cases without a requisition file or an ordering clinician, and the clinician list a filter for clinicians without an urgent-findings contact.
+
+  <details><summary>Technical notes</summary>
+
+  Run migrations before serving requests. Migration `histology.0007` adds indexes on when slides were rejected and checked, which the Slides rejected figure counts by period. A stage that a later feature registers with `cases.status.register_stage(..., closed=True)` is left out of the case list's Open choice and of the supervisor's work in progress.
+
+  </details>
+
+- **Added:** Draft the diagnosis by part (2026-12-10, Worklist)
+
+  The case's pathologist drafts its diagnosis from the case's Pathologist page, in a form beside the clinical history and each part's site and side, gross description, blocks and slides: one diagnosis for a part, or one covering several parts, with an optional microscopic description and comment. Drafts can be changed, and removed after a confirmation, until sign-out; every save is kept in the case's draft history with all three texts. Preview the report shows how the report would read from the drafts, each part with its own source and gross description, and which parts still need a diagnosis; nothing is signed or sent yet. Pathologists, pathologists' assistants and supervisors read drafts; other staff see that a diagnosis is being drafted. A save refused because the draft or the case changed meanwhile keeps what was typed.
+
+  <details><summary>Technical notes</summary>
+
+  Run migrations before serving requests. Three tables are added to `signout`: diagnosis drafts, the parts each covers, and every revision of a draft. The database keeps a draft's case and author, links a draft only to parts of its own case with one link in force per part, and refuses any change or deletion of a revision and any deletion of a draft or link. At commit it also checks that every change of a draft is saved with the revision of its next number, holding the draft's texts, author, time, removal and the parts it covers, that the first revision is the draft's creation, and that part links change only with their draft's changes, which they name by revision number; these checks refuse writes at an isolation stricter than READ COMMITTED, and the drafting pages show such a refusal as an ordinary message. A change takes one time from the database's clock; times never go backwards and may be equal, and the case's draft history is in the order the saves were made. Unapplying the three migrations is refused while any draft exists. The demonstration shows a draft on the case its pathologist took once it is seeded from empty.
+
+  </details>
+
+- **Added:** Emergency access to a case's patient information (2026-12-10, Patient information)
+
+  Staff your laboratory names with the new permission Can use emergency access can open one case's patient information when they do not hold Can view patient information. On the case's page they select Use emergency access, choose a reason from your laboratory's list, explain in their own words and confirm it is them. For your laboratory's time limit, or until they end it, they can reveal that case's patient name, age at collection and container labels and download its requisition files; nothing else opens. Each reveal is recorded as emergency access, the roles you choose are told by email with the case number only, and an administrator other than the person reviews each use on the new Emergency access page. Nobody holds the permission and emergency access cannot be started until an administrator sets the time limit, who is told and the reasons on Security settings.
+
+  <details><summary>Technical notes</summary>
+
+  Run migrations before serving requests. A new permission, Can use emergency access, is granted to nobody. Access records gain the emergency access use that let a staff member read, and the database refuses that mark on a client portal read. New tables keep each use, its early end and its review; the database refuses to change or delete them, refuses an end outside the use and a review by the person who used it or of a use still in force. Unapplying these migrations is refused while any of these records, the settings or their history exist. The demonstration gives the billing account the permission, sets 60 minutes, the Administrator role and four reasons as marked demonstration values when no settings exist, and adds two past uses once it is seeded from empty (the hosted demonstration's daily reset).
+
+  </details>
+
+- **Added:** Sign out a case and issue the report (2026-12-10, Worklist)
+
+  The case's pathologist signs a case out from its Pathologist page once it is Ready for review, every part has a diagnosis and every slide is checked. Signing needs the Can sign out cases permission and the signer's password entered again, with the authenticator code where the account has one. It issues the case's report at once as version `S26-000123-R1`: the report's content and its PDF are kept as signed, with SHA-256 checksums, and never change. The case becomes Signed out and leaves the worklists. The case's pages list its report versions. Staff with Can view patient information read a version and download its PDF, and each download is recorded; other staff, and a person using emergency access on the case, see the version's number, signer and time, and that a checksum is recorded. A sign page that is out of date signs nothing, even when the change was undone since (a corrected patient, identifier, client, site, clinician or laboratory profile, or the signer's renamed account, included): it is drawn again from the case as it is now, saying what changed. The laboratory's profile and its address must be recorded before a case is signed. The report prints Latin with its accented letters and extensions, Greek and Cyrillic, with their digits, punctuation, symbols and accents, each proven to print as itself, and no-break, thin and other special spaces print as spaces. A letter typed in parts (a letter and a separate accent) prints when the parts form a single character that the report prints, such as é or ệ. When they form none, or one it does not print (b with a dot above forms ḃ, which is not on its list), the signing is refused, naming the field. On their own, these accents print: ^ ˘ ˙ ˛ ˍ and the Greek ΄ ΅ ͺ ᾽ ᾿ ῀ ῁ ῍ ῎ ῏ ῝ ῞ ῟ ῭ ῾; any other accent typed on its own, such as ` ´ ¨ ˆ ˇ or a combining accent, is refused. Any other character, such as another script, an emoji or an invisible mark, refuses the signing, naming the field that holds it. A closed case, signed out or cancelled, takes no more histology work, assignment, diagnosis change or file, and gives no file up: its pages offer none and refuse a form opened earlier, and the bench queues, the worklists, the case list's Open choice and the dashboards' open work leave it out. A signed case's sign page leads to its report, and a report's times read as it was signed, whatever the time zone later. Addenda, amendments and reports in the client portal come later. In the demonstration, `demo_pathologist` can sign out DEMO-REQ-003.
+
+  <details><summary>Technical notes</summary>
+
+  Run migrations before serving requests. `accounts` 0005 adds the capability Can sign out cases (`sign_out_cases`); no role implies it, so grant it to the pathologists who sign. `core` 0006 adds the sign-off meaning Signed out, and unapplying it is refused while any sign-off has that meaning. `reports` 0001 and 0002 add the report, its versions, their content and PDFs, and the database rules that refuse any change or deletion of a report, version or PDF and check each version's number, checksums and sign-off as it is written; `reports` 0003 checks that a version is signed at or after its case's latest draft change and not after the database's clock unless it ties that change, that a report, its version, its PDF and its sign-off are written together, and that a signed-out case's diagnosis drafts no longer change, whatever writes them; `reports` 0004 checks, whatever writes a version, that its sign-off is intact and that its content names its own version, its case's and patient's numbers and the sign-off's signer, time and meaning; these rules refuse to run above READ COMMITTED. Unapplying any of them is refused while any report, version or PDF, or any audit event or access record of one, exists. The sign-out's audit event no longer carries the checksums or the PDF's size. The case stage Signed out is closed: a signed case leaves the worklist and the open-work counts, and its diagnosis drafts and assignment no longer change. The renderer's own log messages, which can repeat a report's text, no longer reach the application's log: a render logs codes and counts. The PDF is rendered by WeasyPrint, which needs the Pango, HarfBuzz and DejaVu font libraries described in the PDF rendering note; the PDF tests run with `REQUIRE_WEASYPRINT=1`. Each served font file has a family of its own: on Linux, Pango drew Latin Extended letters as other letters when the two Overpass files shared one. `manage.py print_proof PATH` prints every character the report accepts in each weight it prints values in, and `manage.py print_proof --check` checks the text Poppler's `pdftotext -raw` reads back from it; continuous integration runs that round trip in the unit tests and in the built image, with Poppler on the runner only. The demonstration seed now grants `demo_pathologist` the capability and signs nothing.
+
+  </details>
 
 - **Added:** Accession cases with their specimen parts (2026-12-09, Cases)
 
@@ -64,6 +134,16 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+- **Added:** Record stained slides and mark the case ready (2026-12-09, Staining and checking)
+
+  Histotechnologists and supervisors record slides stained and checked against their block on a case's Staining and checking page, several at a time or one slide by its label typed or scanned. A slide can be rejected with a reason and cut again from the same block in its place. A case becomes Ready for review by itself once every block has a slide and every stained slide is checked, and it leaves the histology queues. Pathologists, pathologists' assistants and supervisors can send a ready case back to histology with a reason; histology marks it ready again.
+
+  <details><summary>Technical notes</summary>
+
+  Run migrations before serving requests. Slides gain who stained, checked and rejected them, and when; each step is kept once recorded, a rejected slide has no further step, and a slide cut again names the rejected slide it replaces. A new table records cases sent back to histology; it refuses deletion and keeps who sent a case back, when and why. Unapplying the two migrations is refused while any of these records exist. The demonstration shows the case ready for review once it is seeded from empty (the hosted demonstration's daily reset); seeding an existing demonstration again adds the staining of its first case only.
+
+  </details>
+
 - **Added:** Stain and procedure catalog with revisions (2026-12-09)
 
   A **Stains** tab under **Reference data** holds the stains and procedures the laboratory performs: routine stains, special stains, immunohistochemistry, in situ hybridization and other procedures, each with whether every run needs a control slide and a note for staff. One stain is the default for new blocks, normally the routine stain. The list filters by kind and status and searches by code or name. Every saved change of what a stain is becomes a numbered revision that never changes, shown on the stain's page with who saved it, when, why and its checksum, so slides and orders made later keep what they were made against. Stains are retired, not deleted, and every staff role can read the catalog; a Laboratory supervisor or an Administrator keeps it.
@@ -98,7 +178,87 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+### Medium impact
+
+- **Added:** Code part sites and diagnoses with the laboratory's code systems (2026-12-16, Code systems)
+
+  A case's new Coding page shows each part's site and diagnosis with the codes chosen for them from
+  the code systems the laboratory has loaded. The text staff wrote stays the record. Accessioning
+  staff, supervisors and pathologists code a part's site, and the case's pathologist codes each
+  diagnosis draft. Each code keeps the code system, version, code and display text as they were when
+  chosen, so a later load does not change it. Removing a code needs a reason, and the code stays in
+  the case's code history. Codes stop changing once the case is signed out. Uncoded diagnoses lists
+  the drafts of open cases that have no code yet.
+
+  <details><summary>Technical notes</summary>
+
+  Adds `codes.CodedValue` with migrations `codes.0003_coded_values` and
+  `codes.0004_coded_value_rules` (triggers that keep coded values from deletion and from any change
+  but one removal, and check that a value names a part or draft of its own case and its concept's
+  code). The pages are mounted at `/coding/`. The demonstration seed now runs the code systems after
+  the sign-out seed and codes one example case's site. No new setting, dependency, role or
+  capability.
+
+  </details>
+
+- **Added:** Record code systems and load their concepts from a CSV file (2026-12-16, Code systems)
+
+  Laboratory supervisors can record each code system the laboratory uses under its own licence, with
+  its canonical address and a licence note, and load its concepts from a CSV file under a version.
+  A faulty file is refused with its lines listed. Concepts a later version leaves out are retired and
+  kept, and every load records who made it, the file's checksum and what changed. Every staff role
+  can look up the concepts. No code system is shipped with the product.
+
+  <details><summary>Technical notes</summary>
+
+  Adds the `codes` app and its migrations `codes.0001_code_systems` and `codes.0002_database_rules`
+  (triggers that keep code systems and concepts from deletion and keep loads and concept changes
+  append-only). No new setting, dependency or role.
+
+  </details>
+
+- **Changed:** Use the release branch for installations (2026-12-15)
+
+  New clones open on the development branch. Use main for released versions.
+
+  <details><summary>Technical notes</summary>
+
+  The Docker trial instructions and both deployment templates select main explicitly.
+  If your installer clones the repository without specifying a branch, add --branch main.
+
+  </details>
+
+- **Changed:** The application can render PDF documents (2026-12-10)
+
+  The application can now render PDF documents on the server, for the signed-out case reports and the labels that are planned. Nothing in the workspace changes yet.
+
+  <details><summary>Technical notes</summary>
+
+  The container image gains Debian's Pango, HarfBuzz and DejaVu font packages (`libpango-1.0-0`, `libpangoft2-1.0-0`, `libharfbuzz-subset0`, `fonts-dejavu-core`), which the new WeasyPrint dependency needs, so the image is larger. An installation built from the Dockerfile needs nothing more. One that runs the application outside that image must install these libraries before PDFs are used: without them the application starts, and a PDF fails with a message saying so. The renderer loads only the fonts and images the application hands it and makes no outbound request.
+
+  </details>
+
+- **Added:** The Pathologist's dashboard (2026-12-10, Dashboard)
+
+  Pathologists now open their own dashboard page. It shows their cases ready for review and their cases still in histology, the cases ready for review that need a pathologist (none is assigned, or the one assigned can no longer take cases), and the grossing figures. Pathologists' assistants and supervisors see the unassigned cases ready for review too. Each count opens the worklist or the unassigned list with the same cases, and both lists can be filtered to priorities ahead of the default. Waiting time is counted from receipt.
+
 ### Low impact
+
+- **Changed:** See who can open a signed pathology report (2026-12-12)
+
+  The project site explains how staff track slides through sign-out and which reports they can read.
+
+- **Added:** Emergency access uses awaiting review on the Administrator's dashboard (2026-12-11, Dashboard)
+
+  The Administrator's dashboard counts the uses of emergency access by other people that nobody has reviewed yet, with how long ago the oldest started. It opens the Emergency access list filtered to Awaiting review and the new Used by Someone else, which leaves out your own uses: another administrator reviews those.
+
+- **Fixed:** Starter priorities are listed most urgent first (2026-12-10, Reference data)
+
+  The work queues take the priority with the lowest order first. The starter list loaded at setup now orders STAT, then Rush, then Routine, so STAT cases come first in the queues. A laboratory that is already set up keeps its own order, which a supervisor can change on Reference data.
+
+- **Fixed:** Cutting forms show the case as it is after a save that did not go through (2026-12-09, Microtomy)
+
+  When a Cut slides, Make preparations or Cut the first slides form is not saved, because a field needs correcting or someone else changed the case meanwhile, the form is drawn again from the case as it is then. It shows the next slide numbers, the stain as the catalog now holds it, and the blocks still without slides with the counts you typed. Every message about what changed agrees with what the page shows. A block withdrawn before you save keeps what you typed, with no button and no number to write on a slide. A block added meanwhile is listed with no slide to cut until you give a count, and a block left at 0 is still checked, so a save is refused when that block was cut or withdrawn meanwhile. Cut the first slides lists at most 500 blocks at a time and says so when a case has more. A stain no longer offered in the catalog is named on the stain field. A block or part keeps a slide number for each of its slides waiting to be cut again, and one with no number left is shown without the button. A Cut the first slides form whose rows are incomplete is not saved. Each notice of these pages names its case.
 
 - **Changed:** Expand the synthetic demonstration data to 20 cases (2026-12-09, Cases)
 

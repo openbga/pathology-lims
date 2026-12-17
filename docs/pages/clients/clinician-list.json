@@ -28,6 +28,12 @@
       ]
     },
     {
+      "title": "Find clinicians with no urgent-findings contact",
+      "steps": [
+        "Select [[More filters]], set [[Urgent contact]] to Not recorded and select [[Apply]]."
+      ]
+    },
+    {
       "title": "Record a new clinician",
       "steps": [
         "Select [[New clinician]], fill in the details and select [[Record clinician]]."
@@ -59,6 +65,10 @@
         {
           "label": "Identifier scheme",
           "description": "More filters: keeps the clinicians who hold an active identifier of the chosen scheme. Any or none removes the filter. Retired schemes are listed too."
+        },
+        {
+          "label": "Urgent contact",
+          "description": "More filters: Not recorded keeps the clinicians with no preferred contact for urgent findings recorded. It combines with Status. Recorded or not removes the filter. The dashboard's Clinicians without an urgent-findings contact opens this list with Status set to Active and this filter."
         },
         {
           "label": "New clinician",
@@ -144,6 +154,7 @@
     "clients/permissions.py",
     "clients/models.py",
     "core/lists.py",
-    "clients/templates/clients/clinicians/clinician_list.html"
+    "clients/templates/clients/clinicians/clinician_list.html",
+    "clients/dashboard.py"
   ]
 }
