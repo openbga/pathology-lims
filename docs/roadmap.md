@@ -947,7 +947,7 @@ moving an idea to [Later](#later). Reviewed 2026-12-12.
 | Dictation and speech recognition | Other tools do this |
 | Document control, training, competency, proficiency testing, internal audits and corrective action | OpenBGA Lab Ops keeps quality records for a laboratory |
 | A patient portal | Portal reports are for authorized clients. The laboratory handles patients' requests through its own process |
-| AI features inside the application, where it would call a model to draft, summarize, sort or decide | Not asked for by evidence, and they would add a data processor the laboratory did not choose. [Assistant access](#assistant-access-mcp-part-1-connections) differs: the application calls no model, and the laboratory chooses which assistant, if any, connects |
+| AI features inside the application, where it would call a model to draft, summarize, sort or decide | Not asked for by evidence, and they would add a data processor the laboratory did not choose. [Assistant access](assistant-access.md) differs: the application calls no model, and the laboratory chooses which assistant, if any, connects |
 | Diagnosing, signing out, reviewing or releasing through an assistant | A diagnosis and a sign-out are a pathologist's acts in the application; an assistant changes nothing |
 | Several laboratories in one installation | One laboratory per installation |
 | Hosting, backups, network controls and physical safeguards | They belong to whoever deploys. See [operations](operations.md) |

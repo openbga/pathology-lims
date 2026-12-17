@@ -11,6 +11,7 @@
 !README.md
 !accounts/**/*.py
 !access_review/**/*.py
+!assistants/**/*.py
 !attachments/**/*.py
 !catalog/**/*.py
 !cases/**/*.py
