@@ -64,8 +64,10 @@ name, client ID and return host, confirm it is them and select **Approve connect
 
 Every call checks the account as it stands: a deactivated account, one that no longer holds an
 allowed role, one whose password is marked as compromised or one missing a second factor its rule
-requires gets no answer. The application's session cookies are never accepted at the machine
-addresses. **Assistant connections** in the account menu lists a person's connections and ends any
+requires gets no answer. A connection ends for good, as the account's sessions do, when the account
+is deactivated, given a new password or has its password marked as compromised after the approval,
+even if it is made active again or the mark is lifted. The application's session cookies are never
+accepted at the machine addresses. **Assistant connections** in the account menu lists a person's connections and ends any
 of them; **All assistant connections** lets an administrator end one with a reason. Signing out of
 the browser does not end a connection.
 
@@ -81,7 +83,8 @@ the browser does not end a connection.
 
 Credentials are kept only as SHA-256 digests. A code is good once, for five minutes. An access
 token lasts at most 15 minutes and never past the connection's end. Each renewal replaces the
-refresh token; presenting a replaced one again ends the connection. There is no registration of
+refresh token; presenting a replaced refresh token or a used code again ends the connection and
+every token it issued. There is no registration of
 clients by the clients themselves, no client secret and no revocation address.
 
 The server speaks revision 2026-07-28 with one JSON answer to each request, no session and no
@@ -93,5 +96,6 @@ release).
 
 **Access review → Assistants** lists, append-only, each approval, refusal, token exchange,
 renewal, ending and call, with the time, the request ID, the outcome and, where known, the
-account, the assistant and the connection. It never holds a request's or an answer's content, a
+account, the assistant and the connection. A request that names no known connection or account,
+such as one without a valid token, leaves only its line in the access log. It never holds a request's or an answer's content, a
 credential, a case or a patient. See the [safeguards](safeguards.md).

@@ -57,7 +57,7 @@ def _list(request, *, admin):
             shown(request, grid)
         else:
             rows = rows.none()
-        page = grid.page(rows.select_related("user") if admin else rows, columns)
+        page = grid.page(rows.select_related("user", "ended_by") if admin else rows, columns)
         policy = base.current_policy()
         now = timezone.now()
         for row in page:

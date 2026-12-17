@@ -11,6 +11,7 @@ from django.test import Client as Browser
 from django.utils import timezone
 
 from accounts.models import User
+from assistants import base
 from assistants.models import Activity, Client, Connection, Credential, Policy
 from core.models import Lab
 
@@ -44,6 +45,7 @@ def reader(db, settings):
         resource=ISSUER + "/mcp",
         tools=["whoami"],
         expires_at=timezone.now() + timedelta(days=1),
+        password_digest=base.password_digest(owner),
     )
     return bearer(connection)
 
@@ -89,13 +91,14 @@ def test_requires_https_and_bearer_even_with_a_signed_in_browser(reader):
         f'Bearer resource_metadata="{ISSUER}/.well-known/oauth-protected-resource/mcp", '
         'scope="mcp:read"'
     )
-    assert Activity.objects.get().account is None
+    # A browser's session is no credential here, and a request naming no account is not recorded.
+    assert not Activity.objects.exists()
     assert _send(reader, {}, {"Origin": ISSUER + ".invalid"}).status_code == 403
     assert _send(reader, {}, secure=False).status_code == 403
     assert _send(reader, {}, {"Authorization": "Bearer incorrect"}).status_code == 401
     for method in (reader.get, reader.delete):
         assert method("/mcp", secure=True).status_code == 405
-    assert Activity.objects.filter(outcome=Activity.Outcome.DENIED).count() == 4
+    assert not Activity.objects.exists()
 
 
 def test_direct_tool_calls_and_content_free_history(reader, caplog):
@@ -160,6 +163,7 @@ def test_a_tool_the_connection_was_not_approved_for_is_unknown(reader):
             resource=plain.resource,
             tools=[],
             expires_at=plain.expires_at,
+            password_digest=plain.password_digest,
         )
     )
     reply = _modern(empty, "tools/call", params={"name": "whoami"}, headers={"Mcp-Name": "whoami"})

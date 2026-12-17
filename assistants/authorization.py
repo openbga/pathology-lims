@@ -106,6 +106,7 @@ def approve(*, user, client, redirect_uri, challenge, tools, expected_revision):
         registration_id=client.registration_id,
         redirect_uri=redirect_uri,
         resource=resource,
+        password_digest=base.password_digest(account),
         tools=list(tools),
         approved_at=now,
         expires_at=now + timedelta(days=policy.lifetime_days),
@@ -146,9 +147,19 @@ def _active_until(connection, credential, policy, now):
     if credential is None or connection.ended_at is not None:
         return None
     if credential.used_at is not None:
+        # A replayed code or refresh token ends the connection with every token it issued
+        # (OAuth 2.1, section 4.1.3). Return normally so the refusal and the ending both commit.
         if credential.kind == Credential.Kind.REFRESH:
-            # Return normally so the refusal and the ending both commit.
             base.end(connection, reason="A replaced refresh token was presented again.")
+        elif credential.kind == Credential.Kind.CODE:
+            base.end(connection, reason="An authorization code was presented again.")
+        return None
+    if base.revoked(connection):
+        base.end(
+            connection,
+            reason="The account was deactivated, given a new password or had its password marked "
+            "as compromised after the approval.",
+        )
         return None
     until = base.live_until(connection, policy)
     if now >= until:

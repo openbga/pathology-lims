@@ -12,6 +12,7 @@ from django.test import Client as Browser
 from django.test import RequestFactory
 from django.utils import timezone
 
+from assistants import base
 from assistants.middleware import AUTHORIZE, MACHINE_PATHS, ProtocolBoundaryMiddleware
 from assistants.models import Activity, Client, Connection, Credential, Policy
 
@@ -182,6 +183,7 @@ def test_code_exchange_and_refresh_are_bound_to_the_approved_request(browser, en
         resource=RESOURCE,
         tools=["whoami"],
         expires_at=timezone.now() + timedelta(days=1),
+        password_digest=base.password_digest(enabled),
     )
     code, verifier = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
     Credential.objects.create(
@@ -223,7 +225,6 @@ def test_code_exchange_and_refresh_are_bound_to_the_approved_request(browser, en
     assert tokens["scope"] == "mcp:read"
     assert tokens["token_type"] == "Bearer"
     assert 0 < tokens["expires_in"] <= 900
-    assert send(approval) == {"error": "invalid_grant"}
     refresh = {
         "client_id": client.client_id,
         "grant_type": "refresh_token",
@@ -239,6 +240,8 @@ def test_code_exchange_and_refresh_are_bound_to_the_approved_request(browser, en
     assert send(refresh) == {"error": "invalid_grant"}
     connection.refresh_from_db()
     assert connection.ended_at
+    # The used code stays refused once the connection has ended.
+    assert send(approval) == {"error": "invalid_grant"}
     history = str(list(Activity.objects.values()))
     for secret in (code, verifier, tokens["access_token"], tokens["refresh_token"]):
         assert secret not in history

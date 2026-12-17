@@ -22,7 +22,7 @@
           {% if admin %}<td><span class="vr-break-anywhere">{{ row.user.get_username }}</span></td>{% endif %}
           <td class="vr-nowrap"><time datetime="{{ row.approved_at|date:"c" }}">{{ row.approved_at|date:"Y-m-d H:i" }}</time></td>
           <td class="vr-nowrap">{% if row.last_used_at %}<time datetime="{{ row.last_used_at|date:"c" }}">{{ row.last_used_at|date:"Y-m-d H:i" }}</time>{% else %}<span class="vr-muted">Never</span>{% endif %}</td>
-          <td><span>{% if row.ended_at %}Ended{% elif row.open %}Due{% else %}Expired{% endif %} <time class="vr-nowrap" datetime="{{ row.until|date:"c" }}">{{ row.until|date:"Y-m-d H:i" }}</time></span></td>
+          <td><span>{% if row.ended_at %}Ended{% elif row.open %}Due{% else %}Expired{% endif %} <time class="vr-nowrap" datetime="{{ row.until|date:"c" }}">{{ row.until|date:"Y-m-d H:i" }}</time></span>{% if admin and row.ended_at %}<br><span class="vr-muted vr-wrap">{% if row.ended_by %}By {{ row.ended_by.get_username }}: {% endif %}{{ row.end_reason }}</span>{% endif %}</td>
           <td class="text-end">
             {% if not row.open %}<span class="vr-muted">Ended</span>
             {% elif admin %}<a class="btn btn-sm btn-outline-danger" href="{% url 'assistants:end' row.pk %}">End connection<span class="visually-hidden"> to {{ row.client_name }} for {{ row.user.get_username }}</span></a>

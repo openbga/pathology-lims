@@ -26,7 +26,7 @@
     {"title": "Columns", "items": [
       {"label": "Time", "description": "When it happened, by the database's clock."},
       {"label": "Event", "description": "What happened, and who ended a connection when that was not the account holder."},
-      {"label": "Account, Assistant and Connection", "description": "Where known. A request with an unknown or missing token has none."},
+      {"label": "Account, Assistant and Connection", "description": "Always the account; the assistant and connection where known. A request without a valid token names no account and is not listed: it leaves only its access-log line."},
       {"label": "Asked for", "description": "The protocol method or the look-up's name, for example whoami. Never its arguments."},
       {"label": "Request ID", "description": "The server's identifier of the request, as the access log records it."}
     ]}

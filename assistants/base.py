@@ -4,6 +4,7 @@ Ported from OpenBGA Lab Ops (assistants.base). Staff accounts only: connections 
 accounts are being explored (docs/roadmap.md).
 """
 
+import hashlib
 from datetime import timedelta
 from urllib.parse import urlsplit
 
@@ -93,6 +94,31 @@ def eligible(user, policy):
     return user.groups.filter(name__in=set(ROLES).intersection(policy.roles)).exists()
 
 
+def password_digest(user):
+    """A digest of the account's stored password hash (itself a salted hash), never the password."""
+    return hashlib.sha256((user.password or "").encode()).hexdigest()
+
+
+def revoked(connection):
+    """Whether something since the approval ends the connection for good, as it ends the account's
+    sessions (accounts.models.User): the account is inactive, was deactivated after the approval
+    (even if active again), has a new password, or had its password marked as compromised after
+    the approval (even if the mark was lifted since). `connection.user` is the held account."""
+    from accounts.models import CompromisedPassword, Deactivation
+
+    user = connection.user
+    return (
+        not user.is_active
+        or connection.password_digest != password_digest(user)
+        or Deactivation.objects.filter(
+            user_id=user.pk, deactivated_at__gte=connection.approved_at
+        ).exists()
+        or CompromisedPassword.objects.filter(
+            user_id=user.pk, marked_at__gte=connection.approved_at
+        ).exists()
+    )
+
+
 def live_until(connection, policy):
     return min(
         connection.expires_at,
@@ -117,6 +143,10 @@ def record(
     if connection is not None:
         account = connection.user
         client_name = connection.client_name
+    if account is None and actor is None:
+        # Nothing to attribute it to: an unauthenticated request leaves only its access-log line
+        # (core.request_logging), so anyone on the network cannot fill this append-only history.
+        return None
     return Activity.objects.create(
         connection=connection,
         account=account,

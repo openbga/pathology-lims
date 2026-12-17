@@ -80,6 +80,9 @@ class Connection(models.Model):
     registration = models.ForeignKey(Client, on_delete=models.PROTECT, null=True, related_name="+")
     redirect_uri = models.CharField(max_length=2048)
     resource = models.CharField(max_length=512)
+    # A digest of the account's stored password hash at approval: a new password ends the
+    # connection, as it ends the account's other sessions (assistants.base.revoked).
+    password_digest = models.CharField(max_length=64, blank=True)
     tools = _codes()
     approved_at = models.DateTimeField(default=timezone.now)
     expires_at = models.DateTimeField()

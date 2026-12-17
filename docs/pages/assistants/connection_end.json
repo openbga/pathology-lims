@@ -11,7 +11,7 @@
       "Select [[Cancel]] to return to All assistant connections."]}
   ],
   "good_to_know": [
-    "The reason is kept with the ending. Leave out patient information.",
+    "The reason is kept with the connection and shown on All assistant connections. Leave out patient information.",
     "A connection that has already ended or expired cannot be ended again.",
     "Administrators only."
   ],

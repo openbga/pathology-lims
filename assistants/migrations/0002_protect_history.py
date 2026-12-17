@@ -14,10 +14,10 @@ CREATE FUNCTION keep_assistant_approval() RETURNS trigger AS $$
 BEGIN
     IF OLD.ended_at IS NOT NULL OR
         (NEW.id, NEW.user_id, NEW.client_id, NEW.client_name, NEW.registration_id,
-         NEW.redirect_uri, NEW.resource, NEW.tools, NEW.approved_at, NEW.expires_at)
+         NEW.redirect_uri, NEW.resource, NEW.password_digest, NEW.tools, NEW.approved_at, NEW.expires_at)
         IS DISTINCT FROM
         (OLD.id, OLD.user_id, OLD.client_id, OLD.client_name, OLD.registration_id,
-         OLD.redirect_uri, OLD.resource, OLD.tools, OLD.approved_at, OLD.expires_at) THEN
+         OLD.redirect_uri, OLD.resource, OLD.password_digest, OLD.tools, OLD.approved_at, OLD.expires_at) THEN
         RAISE EXCEPTION 'An approval cannot be changed or revived';
     END IF;
     IF (NEW.ended_at IS NULL AND (NEW.ended_by_id IS NOT NULL OR NEW.end_reason <> ''))

@@ -19,6 +19,7 @@ class EndConnectionForm(ConfirmIdentity, GroupedForm, StyledForm, forms.Form):
         label="Reason",
         max_length=1000,
         widget=forms.Textarea(attrs={"rows": 3}),
-        help_text="Kept with the ending in the assistant activity. Leave out patient information.",
+        help_text="Kept with the connection and shown on All assistant connections. Leave out "
+        "patient information.",
     )
     groups = (("End access", ["reason"]),)

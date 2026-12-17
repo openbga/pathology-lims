@@ -286,10 +286,9 @@ def test_malformed_and_unknown_inputs_are_never_recorded_as_actor_or_operation(c
     for value in ["", None, "z" * 43]:
         assert exchange(value) is None
         assert authorization.authorize_call(value) == (None, Policy.objects.get(), 401)
-    assert Activity.objects.count() == 3
-    assert not Activity.objects.exclude(
-        action="token", outcome="denied", account=None, client_name="", operation=""
-    ).exists()
+    # Nothing names an account: the requests leave only their access-log lines, so nobody on the
+    # network can fill the append-only history.
+    assert not Activity.objects.exists()
 
 
 @pytest.mark.parametrize("change", ["inactive", "role", "marked", "second_factor", "issuer"])
@@ -385,3 +384,43 @@ def test_call_queued_behind_role_removal_observes_the_committed_change(issued):
             worker = waiting(pool, call, tokens)
             connection.user.groups.clear()
         assert worker.result(10)[2] == 401
+
+
+def test_a_replayed_code_ends_the_connection_and_the_tokens_it_issued(choice):
+    connection, code = authorization.approve(**choice)
+    tokens = exchange(code)
+    assert call(tokens)[2] == 0
+    assert exchange(code) is None
+    connection.refresh_from_db()
+    assert connection.ended_at and "code was presented again" in connection.end_reason
+    assert call(tokens)[2] == 401
+    assert renew(tokens) is None
+
+
+@pytest.mark.parametrize("change", ["reactivated", "new_password", "mark_lifted"])
+def test_a_connection_stays_ended_after_the_account_recovers(issued, change):
+    """As an ended session never comes back (accounts.models.User), a connection ends for good
+    when its account is deactivated, given a new password or has its password marked as
+    compromised after the approval, even with no call in between and the account restored."""
+    from accounts.models import CompromisedPassword, Deactivation
+
+    connection, tokens = issued
+    user = User.objects.get(pk=connection.user_id)
+    if change == "reactivated":
+        user.is_active = False
+        user.save()
+        assert Deactivation.objects.filter(user_id=user.pk).exists()
+        user.is_active = True
+        user.save()
+    elif change == "new_password":
+        user.set_password("another-test-password-418!")
+        user.save()
+    else:
+        mark = CompromisedPassword.objects.create(
+            user=user, marked_by=user, reason="Seen in a breach", password=user.password
+        )
+        CompromisedPassword.objects.filter(pk=mark.pk).update(lifted_at=timezone.now())
+    assert call(tokens)[2] == 401
+    connection.refresh_from_db()
+    assert connection.ended_at is not None
+    assert renew(tokens) is None
