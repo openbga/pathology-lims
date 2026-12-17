@@ -145,3 +145,27 @@ def test_administrator_ends_a_connection_with_a_reason(page, demo, sign_in_as, v
     expect(page.get_by_text("Ended the connection to Example reader.")).to_be_visible()
     row.refresh_from_db()
     assert row.ended_by.username == "demo_admin" and row.end_reason == "Retiring this assistant"
+
+
+def test_an_account_that_may_not_connect_is_told_why(page, demo, sign_in_as, settings, view):
+    settings.PUBLIC_URL = "https://lab.example"
+    # The seeded demonstration is sealed, so only the listed client IDs get past the request check.
+    settings.ASSISTANT_DEMO_CLIENTS = ("https://reader.example/client.json",)
+    sign_in_as("billing")
+    user = User.objects.get(username="demo_billing")
+    Policy.objects.create(
+        changed_by=user, is_enabled=True, roles=["supervisor"], metadata_hosts=["reader.example"]
+    )
+    page.route(
+        "**/oauth/authorize*",
+        lambda route: route.continue_(
+            headers={**route.request.headers, "X-Forwarded-Proto": "https"}
+        ),
+    )
+    params = {"client_id": "https://reader.example/client.json", "response_type": "code"}
+    page.goto(reverse("assistants:authorize") + "?" + urlencode(params))
+    main = page.get_by_role("main")
+    expect(main).to_contain_text("Your account may not connect an assistant")
+    expect(main).not_to_contain_text("invalid or has expired")
+    fits(page)
+    page.screenshot(path=f"/tmp/pl-assist-refused-{view.viewport['width']}-{view.theme}.png")

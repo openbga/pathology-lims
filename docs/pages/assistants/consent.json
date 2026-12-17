@@ -23,7 +23,7 @@
       {"label": "Return to", "description": "The host your decision is sent back to, matched exactly to an allowed return address."},
       {"label": "Connection limits", "description": "The longest life of the connection and the days without use after which it ends."},
       {"label": "What the assistant can read", "description": "See whose account this is: your name and roles, the laboratory's name and the kinds of look-up the connection may use. Nothing about a case or a patient."},
-      {"label": "Connection unavailable", "description": "Shown when the request is invalid, the assistant is not allowed or the page expired. Nothing is sent back to an address that is not allowed. When the cause is your account (its roles may not connect, or it needs a second factor you have not set up), the page says so: ask your administrator rather than starting again."}
+      {"label": "Connection unavailable", "description": "Shown when the request is invalid, the assistant is not allowed or the page expired. Nothing is sent back to an address that is not allowed. When the cause is your account (its roles may not connect, or it needs a second factor you have not set up), the page says so: ask your administrator rather than starting again. An assistant registered by hand is sent the refusal instead."}
     ]}
   ],
   "sources": ["assistants/consent.py", "assistants/connection_forms.py", "assistants/templates/assistants/consent.html", "assistants/templates/assistants/consent_return.html", "assistants/tests/test_consent.py"]
