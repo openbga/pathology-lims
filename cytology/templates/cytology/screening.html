@@ -1,19 +1,22 @@
 {% extends "base.html" %}
 {% load tz ui %}
 {% block content %}
+{% if queues %}{% include "includes/section_tabs.html" with tabs=queues label="Screening queues" only %}{% endif %}
 {% panel title="Screening" table=True hidden_title=True %}
-  {% grid_toolbar label="Filter the screening queue" grid="cytology.screening" invalid=filter_form.errors chips=active_filters sort=sort %}
-  {% list_results items=page_obj noun="cases" filtered=active_filters invalid=filter_form.errors clear_url=request.path no_results_title="No matching cases" empty_title="Nothing to screen" empty_body="Non-gynecologic cytology cases appear here while an active preparation needs screening." %}
-    <div class="vr-table-wrap"><table class="table table-hover vr-table" data-vr-grid="cytology.screening" data-vr-grid-version="1" aria-label="Screening">
+  {% grid_toolbar label="Filter the screening queue" grid=grid invalid=filter_form.errors chips=active_filters sort=sort clear_url=clear_url hidden=hidden %}
+  {% list_results items=page_obj noun=page_obj.paginator.count|pluralize:"case,cases" filtered=active_filters invalid=filter_form.errors clear_url=clear_url no_results_title="No matching cases" empty_title=empty_title empty_body=empty_body %}
+    <div class="vr-table-wrap"><table class="table table-hover vr-table" data-vr-grid="{{ grid }}" data-vr-grid-version="1" aria-label="Screening">
       <thead><tr>
         {% sort_header label="Case number" asc="number" desc="-number" col="number" locked=True %}
         {% sort_header label="Priority" asc="priority" desc="-priority" col="priority" %}
         {% sort_header label="Received" asc="received" desc="-received" col="received" %}
+        {% if show_screened_at %}{% sort_header label="Screened" asc="screened" desc="-screened" col="screened" %}{% endif %}
       </tr></thead>
       <tbody>{% for row in page_obj %}<tr>
-        <th scope="row" class="vr-id"><a class="vr-row-link" href="{% url 'cytology:case' row.pk %}">{{ row.number }}</a>{% if row.is_demonstration %} (demonstration){% endif %}</th>
+        <th scope="row" class="vr-id"><a class="vr-row-link" href="{% url row_route row.pk %}">{{ row.number }}</a>{% if row.is_demonstration %} (demonstration){% endif %}</th>
         <td>{{ row.priority_name }}</td>
         <td class="vr-nowrap">{% timezone laboratory_zone %}<time datetime="{{ row.received_at|date:'c' }}">{{ row.received_at|date:"Y-m-d H:i" }}</time>{% endtimezone %}</td>
+        {% if show_screened_at %}<td class="vr-nowrap">{% timezone laboratory_zone %}<time datetime="{{ row.screened_at|date:'c' }}">{{ row.screened_at|date:"Y-m-d H:i" }}</time>{% endtimezone %}</td>{% endif %}
       </tr>{% endfor %}</tbody>
     </table></div>
   {% endlist_results %}

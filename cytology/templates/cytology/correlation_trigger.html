@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load tz ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}
+  {% page_meta %}
+    <li>{% if reading.current %}{% status tone="progress" label="Current finding" %}{% else %}{% status tone="neutral" label="Earlier finding" %}{% endif %}</li>
+    {% if reading.trigger.is_demonstration %}<li>Demonstration</li>{% endif %}
+  {% endpage_meta %}
+{% endblock %}
+{% block content %}
+  <div data-vr-forget-content data-vr-forget-text="Reopen the case to read its correlations and look-back reviews.">
+    {% timezone laboratory_zone %}
+      {% record_layout %}
+        {% fill lead %}
+          {% panel title="Finding that opened review" %}
+            {% include "cytology/_correlation_side.html" with side=reading.trigger may_read_reports=may_read_reports only %}
+          {% endpanel %}
+        {% endfill %}
+        {% if reading.current %}
+          {% include "cytology/_correlation_peers.html" with rows=histology title="Histology correlations" empty_title="No local histology available" empty_body="Signed local surgical cases appear here for you to assess their association." only %}
+          {% include "cytology/_correlation_peers.html" with rows=lookback title="Five-year reviews" empty_title="No prior cases available for five-year review" show_received=True only %}
+        {% endif %}
+        {% include "cytology/_correlation_peers.html" with rows=retired title="Earlier comparisons" empty_title="No earlier comparisons recorded" show_kind=True only %}
+      {% endrecord_layout %}
+    {% endtimezone %}
+  </div>
+{% endblock %}

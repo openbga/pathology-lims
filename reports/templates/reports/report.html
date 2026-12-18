@@ -74,7 +74,7 @@ table.facts td { padding: 0.6mm 0; vertical-align: top; overflow-wrap: anywhere;
 .entry { break-inside: avoid; margin: 0 0 3mm; }
 .label { font-weight: 600; }
 .text { white-space: pre-line; overflow-wrap: anywhere; }
-{% if amendment or addition.original.amended %}.text, .identity, h3 { white-space: pre-wrap; }
+{% if amendment or addition.original.amended or consultation %}.text, .identity, h3 { white-space: pre-wrap; }
 /* Keep preserved spaces and tabs from widening the facts columns beyond the page. */
 table.facts { table-layout: fixed; }
 {% endif %}{% if amendment %}.changes { margin: 0 0 2mm; padding-left: 5mm; }
@@ -92,6 +92,15 @@ table.facts { table-layout: fixed; }
 .report-call-log dd { display: inline; }
 .report-call-log .vr-verbatim { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
 .report-call-log .vr-fact-wide dt { display: block; break-after: avoid; }
+{% endif %}{% if intraoperative %}.report-intraoperative dl, .report-intraoperative dd { margin: 0; }
+.report-intraoperative .vr-facts > div { margin-bottom: 0.6mm; }
+.report-intraoperative .vr-facts > div:not(.vr-fact-wide) { break-inside: avoid; }
+.report-intraoperative dt { display: inline; font-weight: 600; margin-right: 2mm; }
+.report-intraoperative dd { display: inline; overflow-wrap: anywhere; }
+.report-intraoperative .vr-verbatim { white-space: pre-wrap; }
+.report-intraoperative .vr-fact-wide dt { display: block; break-after: avoid; }
+.report-intraoperative .vr-fact-wide dd { display: block; }
+.report-intraoperative ul { margin: 0; padding-left: 0; list-style: none; }
 {% endif %}{% if markers or addition.markers or amendment.markers %}.report-markers dl, .report-markers dd { margin: 0; }
 .report-markers .vr-facts > div { margin-bottom: 0.6mm; }
 .report-markers .vr-facts > div:not(.vr-fact-wide) { break-inside: avoid; }
@@ -99,7 +108,11 @@ table.facts { table-layout: fixed; }
 .report-markers dd { display: inline; white-space: pre-wrap; overflow-wrap: anywhere; }
 .report-markers .vr-fact-wide dt { display: block; break-after: avoid; }
 .report-markers .vr-fact-wide dd { display: block; }
-{% endif %}{% if cytology %}.report-cytology dl { margin: 0 0 1mm; }
+{% endif %}{% if consultation %}.report-consultation dl { margin: 0; }
+.report-consultation dt { display: inline; font-weight: 600; margin-right: 2mm; }
+.report-consultation dd { display: inline; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.report-consultation .vr-fact-wide { break-inside: avoid; }
+{% endif %}{% if cytology or gynecology %}.report-cytology dl { margin: 0 0 1mm; }
 .report-cytology dt { display: inline; font-weight: 600; margin-right: 2mm; }
 .report-cytology dd { display: inline; margin: 0; }
 .report-cytology .vr-verbatim { white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -144,13 +157,13 @@ table.facts { table-layout: fixed; }
   <tr><th scope="row">Age at collection</th><td>{% if age %}{{ age }}{% else %}Not recorded{% endif %}</td></tr>
   <tr><th scope="row">Case</th><td>{{ case_label }}</td></tr>
   <tr><th scope="row">Report version</th><td>{{ number }} ({{ kind }})</td></tr>
-  <tr><th scope="row">Client</th><td>{{ client }}</td></tr>
-  <tr><th scope="row">Ordering clinician</th><td>{% if clinician %}{{ clinician }}{% else %}None named{% endif %}</td></tr>
+  <tr><th scope="row">{% if consultation %}Referring laboratory{% else %}Client{% endif %}</th><td>{{ client }}</td></tr>
+  <tr><th scope="row">{% if consultation %}Referring pathologist{% else %}Ordering clinician{% endif %}</th><td>{% if clinician %}{{ clinician }}{% else %}None named{% endif %}</td></tr>
   <tr><th scope="row">Collected</th><td>{{ collected }}</td></tr>
   <tr><th scope="row">Received</th><td>{{ received }}</td></tr>
 </table>
 
-{% if amendment %}<section aria-labelledby="amendment-heading">
+{% if consultation %}{% include "reports/_consultation.html" with consultation=consultation only %}{% endif %}{% if amendment %}<section aria-labelledby="amendment-heading">
   <h2 id="amendment-heading">Replaces {{ amendment.target }}</h2>
   <p><span class="label">Source report</span> {{ amendment.source }}</p>
   <h3>Category</h3>
@@ -187,7 +200,7 @@ table.facts { table-layout: fixed; }
 {% endif %}{% if addition.original %}<h2 class="original-heading">{{ addition.original.heading }}</h2>
 <p class="original-intro">{% if addition.original.amended %}The findings below come from this amended report.{% else %}The original findings remain current.{% endif %}</p>
 
-{% endif %}<h2>Diagnosis</h2>
+{% endif %}{% if gynecology %}{% include "reports/_gynecology.html" with gynecology=gynecology only %}{% else %}<h2>Diagnosis</h2>
 {% for entry in diagnoses %}
 <div class="entry">
   <h3>{{ entry.heading }}</h3>
@@ -196,7 +209,7 @@ table.facts { table-layout: fixed; }
 </div>
 {% endfor %}
 
-{% if call_log.placement == "after_diagnoses" %}{% include "reports/_call_log.html" with call_log=call_log only %}{% endif %}{% if markers %}{% include "reports/_marker_results.html" with title="Marker results" markers=markers only %}{% endif %}{% if microscopic %}
+{% endif %}{% if call_log.placement == "after_diagnoses" %}{% include "reports/_call_log.html" with call_log=call_log only %}{% endif %}{% if intraoperative %}{% include "reports/_intraoperative.html" with rows=intraoperative only %}{% endif %}{% if markers %}{% include "reports/_marker_results.html" with title="Marker results" markers=markers only %}{% endif %}{% if microscopic %}
 <h2>Microscopic description</h2>
 {% for entry in microscopic %}
 <div class="entry">
@@ -206,7 +219,7 @@ table.facts { table-layout: fixed; }
 {% endfor %}
 {% endif %}
 
-{% if cytology %}{% include "reports/_cytology.html" with cytology=cytology only %}{% endif %}{% if gross_parts or not cytology_workflow %}<h2>Gross description</h2>
+{% if cytology %}{% include "reports/_cytology.html" with cytology=cytology only %}{% endif %}{% if gross_parts or not cytology_workflow and not consultation %}<h2>Gross description</h2>
 {% for part in gross_parts %}
 <div class="entry">
   <h3>{{ part.heading }}</h3>

@@ -28,6 +28,7 @@
           {% fact label="Source" value=part.site_text wide=True %}
           {% fact label="Adequacy" value=part.current.adequacy empty="Not recorded" class="vr-verbatim" wide=True %}
         </dl>
+        {% if can_screen %}<p><a href="{% url 'cytology:workload' %}?view=rolling#rolling">My workload</a></p>{% endif %}
         {% if bench_links %}
           <div class="d-flex flex-wrap gap-2">
             <a class="btn btn-outline-secondary" href="{% url 'histology:slides' case_id %}{% if preparation.block_id %}#block-{{ preparation.block_id }}{% else %}#slide-{{ preparation.slide_id }}{% endif %}">Slides</a>

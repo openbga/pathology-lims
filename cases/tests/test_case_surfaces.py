@@ -156,7 +156,7 @@ def test_lock_status_and_revisions_include_changes_committed_while_waiting(
 def test_demonstration_cases_use_only_the_patient_ids_the_seed_supplies(monkeypatch):
     from django.core.management import call_command
 
-    from cases.seed import DEMO_CASES, seed_records
+    from cases.seed import DEMO_CASES, DEMO_SCREENING_CASES, seed_records
     from clients.models import Client
     from core.seeding import SeedContext
     from patients.models import Patient
@@ -174,6 +174,8 @@ def test_demonstration_cases_use_only_the_patient_ids_the_seed_supplies(monkeypa
 
     expected = [eligible[spec.patient_index] for spec in DEMO_CASES]
     assert len(expected) == 20
+    expected.extend(eligible[spec.patient_index] for spec in DEMO_SCREENING_CASES.values())
+    assert len(expected) == 24
     assert case_patients() == expected
     ctx = SeedContext(
         password="",

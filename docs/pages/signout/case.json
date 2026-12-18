@@ -10,7 +10,8 @@
     {
       "title": "Sign out a case",
       "steps": [
-        "As the case's pathologist, with the case ready, select [[Sign out]] to open the sign page.",
+        "For an outside consultation, review [[Outside diagnosis for staff review]] and open the local numbers under [[Received items]] as needed.",
+        "As the assigned Pathologist, check each active entry in [[Intraoperative consultations]] when shown. With the case ready, select [[Sign out]].",
         "Read the report there, enter your password and select [[Sign out]]. If the page says [[Not ready to sign out]], it names what is missing."
       ]
     },
@@ -48,7 +49,7 @@
   ],
   "good_to_know": [
     "The assigned pathologist needs Can sign out cases to sign. On the non-gynecologic cytology workflow, the same permission is required to add, change or remove a diagnosis.",
-    "Only pathologists, pathologists' assistants and supervisors read draft text. Other roles see that a draft is being prepared.",
+    "Pathologists, pathologists' assistants, supervisors and administrators read draft text. Other staff see that a draft is being prepared.",
     "Once signed out, the case is closed: its diagnosis and assignment no longer change and Preview the report is gone. The report version never changes.",
     "The page shows the patient's number. Holders of Can view patient information reveal the name with [[Reveal]]; each reveal is recorded. Do not put names or identifiers in drafts or reasons.",
     "Everyone who opens the case sees each version's facts and links. Staff with Can view patient information can open the report and read its checksums."
@@ -87,7 +88,7 @@
         },
         {
           "label": "Slides",
-          "description": "Opens the case's Slides page. On the non-gynecologic cytology workflow this is available from accession. Other cases need to have passed the Accessioned stage."
+          "description": "Opens the case's Slides page. On either cytology workflow this is available from accession. Cases on the original workflow need to have passed the Accessioned stage."
         },
         {
           "label": "Missing buttons",
@@ -193,12 +194,32 @@
         },
         {
           "label": "Not ready to sign out",
-          "description": "Shown to a pathologist on an open case that is not signed out, naming each reason a sign-out would be refused now: the case is not Ready for review, a part has no diagnosis, it is assigned to someone else or to nobody, or you lack Can sign out cases. Other roles never see it."
+          "description": "For gynecologic cytology the notice points to Gynecologic screening for review and report release. For other open cases the notice tells pathologists what still prevents sign-out, such as the stage, diagnosis coverage, assignment or signing permission."
         },
         {
           "label": "Signed out",
           "description": "Shown once the case is signed out. Names the original signer, signing time and report, with a link to that version. The signing time is the laboratory's time and offset then, as printed in its PDF."
         }
+      ]
+    },
+    {
+      "title": "Gynecologic cytology",
+      "items": [
+        {"label": "Assignment", "description": "You can still assign, reassign or take an open case if your role and the current assignment allow it. The case appears under Still in histology, including after the slides are checked."},
+        {"label": "Slides", "description": "Open slide work or return to Case for Gynecologic history and any corrections."},
+        {"label": "Gynecologic screening", "description": "Opens the dedicated screening and signing pathway for Cytotechnologists and staff who can read drafts. A current screening requiring independent confirmation can be signed by a different assigned Pathologist who has both Can sign out cases and Can supervise cytology. Both are explicit capabilities."},
+        {"label": "Diagnosis, Preview the report and Sign out", "description": "These actions are unavailable for cases accessioned into the gynecologic cytology workflow. Diagnosis and Draft history are hidden. Earlier gynecologic cases can still use the original review and release workflow."}
+      ]
+    },
+    {
+      "title": "Outside diagnosis for staff review",
+      "items": [
+        {"label": "Who can read", "description": "Pathologists, pathologists’ assistants, laboratory supervisors and administrators can review the outside source on cases accessioned into the outside consultation workflow. Earlier cases keep their original review workflow. Reopen the case review after leaving it to read the source again."},
+        {"label": "Referring laboratory, Site, Referring pathologist and Outside case number", "description": "The referring organization is the ordering organization. These are the current recorded order and outside case reference. No site named means the order has no site."},
+        {"label": "Original outside diagnosis and Current corrected transcription", "description": "Staff review shows the referring laboratory’s original wording and the latest transcription if corrected. Each displayed revision leaves a separate access record. The pathologist drafts the local diagnosis separately."},
+        {"label": "Outside source", "description": "Opens the full source history. On an open case, authorized staff can select Correct outside source and give a reason. An earlier transcription stays in the history."},
+        {"label": "Received items", "description": "Each link uses the local number and shows the kind and current receipt revision. Unmarked means no outside mark was recorded. Open the number for the item’s receipt history and corrections. Staff with Can view patient information can reveal an outside marking separately."},
+        {"label": "Remove", "description": "The assigned pathologist can remove a draft. On an outside consultation, review the current outside source and material before confirming. If they changed after you opened the case or confirmation page, review the refreshed case and try again."}
       ]
     },
     {
@@ -347,7 +368,7 @@
       "items": [
         {
           "label": "Further work",
-          "description": "The order number opens its record with the source, output and history. Order further work is shown to the assigned pathologist on an eligible surgical case or to an authorized addendum signer on a signed surgical case. An open order holds sign-out. Signed-case completions awaiting a report appear under Awaiting addendum."
+          "description": "The order number opens its record with the source, output and history. Order further work is shown to the assigned pathologist on an eligible open case or to an authorized addendum signer on an eligible signed case. For an outside consultation the action also requires an eligible block or slide. An open order holds sign-out. Signed-case completions awaiting a report appear under Awaiting addendum."
         },
         {
           "label": "Kind of work",
@@ -359,7 +380,7 @@
         },
         {
           "label": "Gross description",
-          "description": "Submitted shows how the part was submitted once grossed. An empty gross description is omitted for rejected parts and on the non-gynecologic cytology workflow, where grossing is optional. Other parts show when grossing is still pending."
+          "description": "Submitted shows how the part was submitted once grossed. An empty gross description is omitted for rejected parts and on both cytology workflows, where grossing is optional for non-gynecologic cytology and unavailable for gynecologic cytology. The outside consultation workflow also omits gross descriptions when no local grossing was recorded. Other parts show when grossing is still pending."
         },
         {
           "label": "Blocks",
@@ -417,9 +438,42 @@
           "description": "Accounts that hold the Pathologist role themselves."
         }
       ]
+    },
+    {
+      "title": "Intraoperative consultations",
+      "items": [
+        {
+          "label": "Intraoperative consultations",
+          "description": "In Specimen parts, open the numbered receipt, preliminary result and correlation history if it exists. Use Record preliminary result or Correct preliminary result for the recorded exchange, and Record correlation or Review correlation again to record the comparison. Draft and call details depend on separate permissions."
+        },
+        {
+          "label": "Record consultation receipt",
+          "description": "In Specimen parts, starts a numbered receipt on an eligible local surgical case, for the assigned Pathologist or staff with accession authority. A part may have several numbered entries."
+        },
+        {
+          "label": "Frozen",
+          "description": "An owning block shows Frozen while linked to a current Frozen section preliminary result in the current case context. The label leaves the block and slide identifiers intact and can disappear after receipt correction, a void or a change of case context. Authorized staff can review earlier links in consultation history."
+        },
+        {
+          "label": "Draft history",
+          "description": "Correlation cites the specific draft revision and the parts it covered. Changing or removing a covering draft can require a new review of every affected consultation, including earlier groups of parts. Older draft and comparison records keep their recorded versions."
+        },
+        {
+          "label": "Not ready to sign out",
+          "description": "Each active receipt needs a current result with an eligible communication and a current correlation by the signing Pathologist. An authorized void resolves a mistaken or obsolete receipt. A receipt, result or call change, an updated covering diagnosis, or changes to case, part, assignment, hold, handoff or material can require a new comparison. Open Intraoperative consultations and review the current evidence before signing."
+        }
+      ]
     }
   ],
   "sources": [
+    "intraoperative/selectors.py",
+    "intraoperative/views.py",
+    "intraoperative/templates/intraoperative/history.html",
+    "intraoperative/templates/intraoperative/_case_actions.html",
+    "intraoperative/templates/intraoperative/_frozen.html",
+    "intraoperative/reporting.py",
+    "cytology/primary_views.py",
+    "reports/gynecology_release.py",
     "further_work/presentation.py",
     "further_work/templates/further_work/_case_orders.html",
     "signout/urls.py",
@@ -428,6 +482,11 @@
     "signout/permissions.py",
     "signout/models.py",
     "signout/templates/signout/case.html",
+    "signout/templates/signout/_consultation_review.html",
+    "signout/templates/signout/diagnosis_remove.html",
+    "consultations/views.py",
+    "further_work/selectors.py",
+    "reports/tests/test_consultation_release.py",
     "signout/templates/signout/_cytology_review.html",
     "cytology/permissions.py",
     "cytology/parts.py",
@@ -464,6 +523,7 @@
     "signout/marker_selectors.py",
     "signout/templates/signout/_marker_results.html",
     "signout/templates/signout/_marker_history.html",
-    "signout/tests/test_marker_pages.py"
+    "signout/tests/test_marker_pages.py",
+    "reports/tests/test_gynecology_gates.py"
   ]
 }

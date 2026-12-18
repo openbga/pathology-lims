@@ -37,7 +37,7 @@
               {% endif %}
             </td>
             <td class="text-break"><span>{{ case.patient_name|default:"Name not recorded" }}{% if case.patient_is_demonstration %}<span class="vr-sub">Demonstration</span>{% endif %}</span></td>
-            <td class="text-break">{{ case.reference|default:"—" }}</td>
+            <td class="text-break">{% if case.reference %}<span class="vr-verbatim">{{ case.reference }}</span>{% else %}—{% endif %}</td>
             <td><time datetime="{{ case.collected_on|date:'Y-m-d' }}">{{ case.collected_on|date:"Y-m-d" }}</time></td>
             <td>
               {% if reports %}<div><span class="vr-sub"><span class="vr-id">{{ case.current }}</span> · {{ case.report_kind }} · <time datetime="{{ case.signed_at|date:'c' }}">{{ case.signed_display }}</time></span>{% endif %}

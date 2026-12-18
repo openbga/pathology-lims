@@ -1,0 +1,21 @@
+{% comment %}
+The signed outside case reference and local inventory. The same section is
+used in the draft, sign-out review, frozen report and PDF. Pass only consultation.
+{% endcomment %}{% load ui %}
+{% panel title="Consultation on outside material" heading_id="report-consultation-heading" class="report-consultation" flush=True %}
+  {% panel_section %}
+    <dl class="vr-facts">
+      {% fact label="Outside case number" value=consultation.reference class="vr-verbatim" wide=True %}
+    </dl>
+  {% endpanel_section %}
+  {% for group in consultation.parts %}
+    {% panel_section rule=True %}
+      <h3>Part {{ group.designator }}</h3>
+      <dl class="vr-facts">
+        {% for item in group.items %}
+          {% fact label=item.kind wide=True %}{{ item.identifier }}{% if item.status != "Received" %} · {{ item.status }}{% endif %}{% endfact %}
+        {% endfor %}
+      </dl>
+    {% endpanel_section %}
+  {% endfor %}
+{% endpanel %}

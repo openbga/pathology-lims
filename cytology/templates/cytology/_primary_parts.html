@@ -1,0 +1,21 @@
+{% load ui %}
+{% for part, method in part_rows %}
+  {% panel_section rule=forloop.counter0 %}
+    <h3 class="h6">Part {{ part.designator }}{% if part.rejected %} · Rejected{% endif %}</h3>
+    <dl class="vr-facts">
+      {% fact label="Source (part site)" value=part.site_text empty="Not recorded" class="vr-verbatim" %}
+      {% fact label="Preparation" value=method empty="Not recorded" %}
+      {% if not part.rejected %}
+        {% fact label="Slides" wide=True %}
+          {% if part.slides %}
+            <ul class="list-unstyled mb-0">{% for slide in part.slides %}
+              <li><span class="vr-id">{{ slide.code }}</span> · {% if slide.checked %}Checked{% else %}Check outstanding{% endif %}</li>
+            {% endfor %}</ul>
+          {% else %}No active slides recorded{% endif %}
+        {% endfact %}
+      {% endif %}
+    </dl>
+  {% endpanel_section %}
+{% empty %}
+  {% panel_section %}<p>No parts recorded.</p>{% endpanel_section %}
+{% endfor %}

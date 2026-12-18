@@ -37,8 +37,8 @@
   "good_to_know": [
     "Every staff role can read the reference lists. Only Laboratory supervisors and Administrators add and change records.",
     "A case type's code never changes. A retired case type stays on the records that use it and is not offered for new ones.",
-    "A case number prefix cannot be changed once a case uses it.",
-    "If this type has been used, create a new case type to switch to or from Non-gynecologic cytology. You can still rename or retire this one.",
+    "The first case fixes the case number prefix and prevents switching to or from either cytology kind.",
+    "The kind stays fixed once any case of this type has a signed report, a consultation with outside material or an intraoperative consultation receipt. This includes a receipt that was later voided.",
     "The History panel lists every recorded change, oldest first, each with its reason."
   ],
   "sections": [
@@ -79,7 +79,7 @@
         },
         {
           "label": "Kind",
-          "description": "Surgical pathology, Gynecologic cytology, Non-gynecologic cytology or Consultation. You can change the kind to or from Non-gynecologic cytology only before the first case uses this type. Cases accessioned before the cytology workflow became available keep their original workflow, even if still open."
+          "description": "Surgical pathology, Gynecologic cytology, Non-gynecologic cytology or Consultation. Changes to or from either cytology kind are possible only before the first case uses the type. You can switch between Surgical pathology and Consultation only until any case of this type has a signed report, a consultation with outside material or an intraoperative consultation receipt. The first intraoperative consultation receipt fixes the surgical kind even before a report is signed. Voiding it leaves the kind fixed. For cases signed before the upgrade that introduced correlation, the system uses the kind in effect at that upgrade. You can still rename or retire the type. Earlier cytology and consultation cases keep their original workflow, even if still open."
         },
         {
           "label": "Case number prefix",
@@ -118,7 +118,16 @@
     "templates/includes/record_foot.html",
     "core/concurrency.py",
     "cytology/migrations/0001_initial.py",
+    "cytology/migrations/0004_gynecology.py",
+    "cytology/migrations/0009_correlation.py",
+    "consultations/migrations/0002_intake_rules.py",
+    "intraoperative/migrations/0002_guards.py",
+    "intraoperative/tests/test_review.py",
+    "catalog/tests/test_signed_case_kind.py",
+    "cytology/tests/test_correlation_upgrade.py",
     "cytology/tests/test_workflow.py",
-    "cytology/tests/test_workflow_storage.py"
+    "cytology/tests/test_workflow_storage.py",
+    "cases/services.py",
+    "cytology/models.py"
   ]
 }

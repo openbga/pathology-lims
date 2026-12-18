@@ -1,0 +1,16 @@
+{% load ui %}
+{% notice tone="info" label="Gynecologic cytology" %}
+  {% if show_slides %}<p>Find the direct preparations on the <a href="{% url 'histology:slides' case_id %}">Slides page</a>.</p>{% endif %}
+  <p>
+    {% if "slides" in blockers or "unchecked" in blockers or "replacement" in blockers %}
+      Screening and sign-out are unavailable until every remaining part has matching, checked slides and no replacement is due.
+    {% elif "no_parts" in blockers %}
+      No parts remain for screening.
+    {% elif blockers %}
+      Slide checks are complete. Resolve the remaining case requirements before screening.
+    {% else %}
+      The checked slides are available for gynecologic review.
+    {% endif %}
+    {% if can_review %}<a href="{% url 'cytology:gynecology' case_id %}">Gynecologic screening</a> shows the case's current work.{% endif %}
+  </p>
+{% endnotice %}

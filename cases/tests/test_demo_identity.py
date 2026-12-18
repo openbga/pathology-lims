@@ -9,11 +9,13 @@ from io import StringIO
 
 import pytest
 from django.core.management import call_command
+from django.urls import reverse
 
 from accounts.models import User
 from cases.models import Case
-from cases.seed import demo_cases, demo_submission
+from cases.seed import DEMO_OUTSIDE_MIXED, DEMO_RELEASE, demo_cases, demo_submission
 from cases.tests import issued
+from codes.models import CodedValue
 from emergency.models import EmergencyUse
 from histology.models import Grossing, Slide
 from signout.models import Assignment
@@ -77,16 +79,36 @@ def test_reseed_preserves_work_after_two_clients_correct_their_reference():
     # Each example is still found as itself, whatever its reference reads now.
     again = demo_cases(["DEMO-REQ-003", "DEMO-REQ-006"])
     assert again["DEMO-REQ-003"].pk == ready.pk and again["DEMO-REQ-006"].pk == waiting.pk
-    assert Case.objects.filter(is_demonstration=True).count() == 20
+    assert Case.objects.filter(is_demonstration=True).count() == 24
 
 
 def test_every_demonstration_case_carries_its_own_identity():
     seed()
-    keys = [f"DEMO-REQ-{index:03d}" for index in range(1, 21)]
+    keys = [f"DEMO-REQ-{index:03d}" for index in range(1, 25)]
     found = demo_cases(keys)
     assert set(found) == set(keys)
     for key, case in found.items():
         assert case.submission_id == demo_submission(key)
+
+
+def test_seeded_workflows_keep_their_turnaround_targets_and_site_codes(client):
+    seed()
+    client.force_login(User.objects.get(username="demo_supervisor"))
+    examples = demo_cases(("DEMO-REQ-003", DEMO_OUTSIDE_MIXED, DEMO_RELEASE))
+    for key, expected in (
+        ("DEMO-REQ-003", "2 working days from receipt"),
+        (DEMO_OUTSIDE_MIXED, "3 working days from receipt"),
+        (DEMO_RELEASE, "5 working days from collection"),
+    ):
+        case = examples[key]
+        page = client.get(reverse("cases:detail", args=[case.pk]))
+        assert page.status_code == 200
+        facts = page.context["case"]
+        assert facts.consultation_workflow == (key == DEMO_OUTSIDE_MIXED)
+        assert facts.gynecology_workflow == (key == DEMO_RELEASE)
+        assert page.context["due"].target.text == expected
+    site = CodedValue.objects.get(case=examples["DEMO-REQ-003"], part__designator="A")
+    assert site.code == "DS-002" and site.removed_at is None
 
 
 def test_a_case_seeded_by_an_earlier_release_is_no_example(accessioner, accession_args):
@@ -118,6 +140,9 @@ def test_a_demonstration_an_earlier_release_seeded_gets_no_case_and_no_work(monk
         earlier.setattr(case_seed, "accession_receipt", earlier_accession)
         earlier.setattr(case_seed, "_seed_corrections", lambda ctx, actor: None)
         earlier.setattr("histology.seed.seed_records", lambda ctx: None)
+        earlier.setattr("cytology.seed.seed_setup", lambda ctx: None)
+        earlier.setattr("core.management.commands.seed_demo.SUPERVISE_CYTOLOGY_ROLES", ())
+        earlier.setattr("core.management.commands.seed_demo.RESCREEN_CYTOLOGY_ROLES", ())
         earlier.setattr("signout.seed.seed_records", lambda ctx: None)
         earlier.setattr("emergency.seed.seed_records", lambda ctx: None)
         seed()

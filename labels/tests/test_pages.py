@@ -7,14 +7,21 @@ from django.test import Client
 from django.urls import reverse
 
 from cases.tests.conftest import PASSWORD
+from cases.tests.test_correction_services import cancel
 from core import reveal_confirmation
 from core.models import AccessKind, AccessRecord
 from core.signoffs import name_of
+from cytology.tests.conftest import screener as screener
+from cytology.tests.test_gynecology_history import gynecology_case as gynecology_case
+from histology.cytology import record_direct
 from histology.tests.helpers import accession_case
-from labels.models import LabelIssue, LabelLayout
+from histology.tests.test_cytology import direct_args
+from histology.tests.test_gynecology_slides import recorded_parts as recorded_parts
+from labels.models import LabelIssue, LabelKind, LabelLayout
 from labels.render import MAX_PAGES
 from labels.tests.helpers import configure
 from labels.tests.test_services import pdf_text
+from tests.test_navigation import region, sidebar_current
 
 pytestmark = pytest.mark.django_db
 
@@ -86,6 +93,125 @@ def test_either_bench_discovers_labels_but_only_supervisor_sees_layouts(
         account=plain_assistant, kind=AccessKind.RECORD, object_id=str(case.pk)
     ).exists()
     assert not LabelIssue.objects.exists()
+
+
+def assert_bench_return(client, page, *, section, list_url, bench_url, bench_label, number):
+    assert page.status_code == 200
+    header = page.content.decode().split("</main>")[0]
+    crumbs = region(page.content, '<nav aria-label="Breadcrumb">')
+    assert f'href="{list_url}">{section}</a>' in crumbs
+    assert f'href="{bench_url}">{number}</a>' in crumbs
+    assert f'href="{bench_url}">{bench_label}</a>' in header
+    assert sidebar_current(page) == [section]
+    assert client.get(list_url).status_code == 200
+    assert client.get(bench_url).status_code == 200
+
+
+def test_grossing_only_assistant_can_print_a_gynecologic_slide_and_return_to_slides(
+    client, plain_assistant, supervisor, screener, recorded_parts, he, renderer
+):
+    part, _ = recorded_parts
+    case = part.case
+    record_direct(**direct_args(screener, part, he, "smear"))
+    configure(supervisor, LabelKind.SLIDE)
+    client.force_login(plain_assistant)
+
+    slides = reverse("histology:slides", args=[case.pk])
+    label = reverse("labels:print", args=[case.pk, LabelKind.SLIDE])
+    assert f'href="{label}">Print labels</a>'.encode() in client.get(slides).content
+    page = client.get(label)
+    assert_bench_return(
+        client,
+        page,
+        section="Cases",
+        list_url=reverse("cases:list"),
+        bench_url=slides,
+        bench_label="Slides page",
+        number=case.number,
+    )
+    issued = client.post(label, data_from(page, 0))
+    assert issued.status_code == 200 and issued["Content-Type"] == "application/pdf"
+    assert "no-store" in issued["Cache-Control"]
+    assert f"{case.number}-A-1" in pdf_text(issued.content)
+    assert LabelIssue.objects.get().actor == plain_assistant
+    assert client.get(reverse("histology:case", args=[case.pk])).status_code == 404
+
+
+def test_supervisor_uses_the_case_slides_return_on_every_gynecologic_label_tab(
+    client, supervisor, gynecology_case
+):
+    case = gynecology_case
+    client.force_login(supervisor)
+    label = reverse("labels:print", args=[case.pk, LabelKind.SLIDE])
+    page = client.get(label)
+    for kind in LabelKind:
+        label = reverse("labels:print", args=[case.pk, kind])
+        tabs = region(page.content, '<nav class="vr-section-tabs" aria-label="Label types">')
+        assert f'href="{label}"' in tabs
+        page = client.get(label)
+        tabs = region(page.content, '<nav class="vr-section-tabs" aria-label="Label types">')
+        assert f'href="{label}" aria-current="page">{kind.label} labels</a>' in tabs
+        assert_bench_return(
+            client,
+            page,
+            section="Cases",
+            list_url=reverse("cases:list"),
+            bench_url=reverse("histology:slides", args=[case.pk]),
+            bench_label="Slides page",
+            number=case.number,
+        )
+
+
+def test_closed_gynecologic_label_post_links_to_the_readable_case(
+    client, supervisor, plain_assistant, gynecology_case
+):
+    case = gynecology_case
+    configure(supervisor)
+    client.force_login(plain_assistant)
+    label_url = bench_url(case)
+    slides_url = reverse("histology:slides", args=[case.pk])
+    case_url = reverse("cases:detail", args=[case.pk])
+    opened = client.get(label_url)
+    assert opened.status_code == 200
+    assert f'href="{slides_url}">{case.number}</a>' in region(
+        opened.content, '<nav aria-label="Breadcrumb">'
+    )
+
+    cancel(supervisor, case)
+
+    closed = client.post(label_url, data_from(opened, 0))
+    assert closed.status_code == 200
+    assert b"This case closed before the PDF could open." in closed.content
+    assert f'href="{case_url}">{case.number}</a>' in region(
+        closed.content, '<nav aria-label="Breadcrumb">'
+    )
+    assert f'href="{case_url}">Case page</a>'.encode() in closed.content
+    assert client.get(case_url).status_code == 200
+    assert client.get(slides_url).status_code == 404
+    assert client.get(label_url).status_code == 404
+    assert not LabelIssue.objects.exists()
+
+
+@pytest.mark.parametrize(
+    ("kind", "section", "list_route", "bench_route", "bench_label"),
+    [
+        (LabelKind.CONTAINER, "Grossing", "queue", "case", "Grossing page"),
+        (LabelKind.SLIDE, "Microtomy", "microtomy", "slides", "Slides page"),
+    ],
+)
+def test_ordinary_labels_keep_their_bench_return(
+    client, case, supervisor, kind, section, list_route, bench_route, bench_label
+):
+    client.force_login(supervisor)
+    assert_bench_return(
+        client,
+        client.get(reverse("labels:print", args=[case.pk, kind])),
+        section=section,
+        list_url=reverse(f"histology:{list_route}"),
+        bench_url=reverse(f"histology:{bench_route}", args=[case.pk]),
+        bench_label=bench_label,
+        number=case.number,
+    )
 
 
 def test_layout_form_saves_and_refuses_stale_state_with_input_kept(client, supervisor):

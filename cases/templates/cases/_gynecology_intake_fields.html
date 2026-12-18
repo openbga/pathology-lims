@@ -1,0 +1,22 @@
+{% comment %}
+Gynecologic accession fields, placed before the numbered specimen parts.
+Parameters: form, other_history (the label/answer rows), show_gynecology and can_add_history.
+{% endcomment %}
+{% load ui %}
+<fieldset class="vr-form-section" data-gynecology-fields{% if not show_gynecology %} hidden{% endif %}>
+  <legend>Gynecologic history</legend>
+  <p>Enter the answers as supplied. Leave unanswered fields blank. Use each part’s Site for the specimen source.</p>
+  <p>{{ form.gynecology_narrative_help }}</p>
+  <p data-gynecology-conflict hidden>Choose a gynecologic case type or clear the gynecologic history and preparations.</p>
+  <div class="row g-3">
+    {% for field in form.gynecology_fields %}<div class="col-md-6">{% field field=field %}</div>{% endfor %}
+  </div>
+  {{ other_history.management_form }}
+  {% for error in other_history.non_form_errors %}<p role="alert">{{ error }}</p>{% endfor %}
+  <div class="vstack gap-3 mt-3">
+    {% for row in other_history %}
+      {% include "cytology/_gynecology_history_row.html" with row=row number=forloop.counter only %}
+    {% endfor %}
+  </div>
+  {% if can_add_history %}<button type="submit" name="add_history" value="1" class="btn btn-outline-secondary" formnovalidate>{% icon name="plus-lg" %}Add history field</button>{% endif %}
+</fieldset>

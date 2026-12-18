@@ -1,0 +1,13 @@
+{% comment %}
+A frozen choice and its latest signed correction. Pass label and choice from _gynecology.html.
+{% endcomment %}{% load ui %}
+<dl class="vr-facts">
+  {% fact label=label value=choice.wording wide=True class="vr-verbatim" %}
+</dl>
+{% if choice.corrected_in %}
+<dl class="vr-facts correction">
+  {% fact label="Corrected in" value=choice.corrected_in class="vr-id vr-id-wrap" %}
+  {% fact label="Corrected by" value=choice.recorder class="vr-verbatim" %}
+  {% fact label="Corrected at" wide=True %}<time datetime="{{ choice.recorded_datetime }}" data-vr-exact-instant="{{ choice.recorded_at }}">{{ choice.recorded_display }}</time>{% endfact %}
+</dl>
+{% endif %}

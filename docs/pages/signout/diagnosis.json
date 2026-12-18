@@ -8,9 +8,9 @@
     {
       "title": "Draft a diagnosis",
       "steps": [
-        "If you see [[Cytology screening]], review each preparation and check for missing or changed screening.",
+        "Check [[Specimen parts]] for [[Frozen]] blocks. If [[Cytology screening]] appears, review each preparation and check for missing or changed screening.",
         "Under [[Parts]], tick every part this diagnosis covers. Each shows its letter, site and side.",
-        "Write the [[Diagnosis]]. Add a [[Microscopic description]] or [[Comment]] if you need them.",
+        "Write your local [[Diagnosis]]. Add a [[Microscopic description]] or [[Comment]] if you need them.",
         "Select [[Save the diagnosis]]."
       ]
     },
@@ -26,6 +26,7 @@
       "title": "Change a draft",
       "steps": [
         "On the case review page, select [[Change]] beside the draft.",
+        "For an outside consultation, read [[Outside diagnosis for staff review]]. Open [[Outside source]] if you need the full transcription history.",
         "Edit the parts or the text and select [[Save the diagnosis]]."
       ]
     },
@@ -75,11 +76,21 @@
         {"label": "Screened", "description": "Recorded by, Recorded at and Screening notes describe the current screening. These staff notes stay separate from the draft and report. Reopen the editor to read them after leaving the page."},
         {"label": "Screening pending, Screening voided and Screening out of date", "description": "The panel counts preparations that still need screening and lists any missing work beside each one. A void or a change to the reviewed material or part details can leave a preparation without current screening. Earlier notes are hidden."},
         {"label": "Excluded preparations", "description": "Rejected material and withdrawn blocks stay separate from current screening. A replacement has its own code. A send-back also keeps the case from reaching Ready for review until histology marks it ready again."},
-        {"label": "Specimen parts", "description": "Each remaining part shows its label, site, laterality, procedure, blocks, slides and any gross description and submission. Grossing is optional on the non-gynecologic cytology workflow. Rejected parts are named separately and link to the case's requisition deficiencies."},
+        {"label": "Specimen parts", "description": "Each remaining part shows its label, site, laterality, procedure, blocks, slides and any gross description and submission. Grossing is optional on the non-gynecologic cytology workflow. On an outside consultation, descriptions appear only where local grossing was recorded. Rejected parts are named separately and link to the case's requisition deficiencies."},
+        {"label": "Frozen", "description": "A block shows Frozen beside its code while linked to a current frozen section preliminary result in the current case context. A receipt correction, a void or a change of case context can remove the marker."},
         {"label": "Checking blocked", "description": "An open run or a missing or unacceptable required control prevents checking a slide. The slide shows the latest run that counted it and was not abandoned. No recorded control result means the slide needs a control and has no such run."},
         {"label": "Other runs", "description": "Expand this to see earlier runs and reasons for abandonment. Each entry shows the run number, stainer, who started or ended it and when, the control status and any control slide reference and reaction results. These details are read-only."},
         {"label": "Saved meanwhile", "description": "Shown only when the draft was saved again after you opened the page. It shows the draft as saved now: its revision, who saved it and when, its parts, and its Diagnosis, Microscopic description and Comment. Your save was refused; the form now carries that revision, so saving again saves over it."},
         {"label": "In a dialog", "description": "Add a diagnosis and Change open in the form dialog over the case page, with the side panels beside the form on a wide screen and below it on a narrow one. The page's own address opens the same dialog; without JavaScript it is a page."}
+      ]
+    },
+    {
+      "title": "Outside diagnosis for staff review",
+      "items": [
+        {"label": "Referring laboratory, Site, Referring pathologist and Outside case number", "description": "The referring organization is the ordering organization. These are the current recorded order and outside case reference. No site named means the order has no site."},
+        {"label": "Original outside diagnosis and Current corrected transcription", "description": "Staff review shows the referring laboratory’s original wording and the latest transcription if corrected. Each displayed revision leaves a separate access record. The pathologist drafts the local diagnosis separately."},
+        {"label": "Outside source", "description": "Opens the full source history. On an open case, authorized staff can select Correct outside source and give a reason. An earlier transcription stays in the history."},
+        {"label": "Received items", "description": "Each link uses the local number and shows the kind and current receipt revision. Unmarked means no outside mark was recorded. Open the number for the item’s receipt history and corrections. Staff with Can view patient information can reveal an outside marking separately."}
       ]
     },
     {
@@ -101,8 +112,9 @@
       "title": "Who and when",
       "items": [
         {"label": "Who drafts", "description": "Only the current assignee with the Pathologist role can draft. On the non-gynecologic cytology workflow they must also hold Can sign out cases. An Administrator, Laboratory supervisor or Cytotechnologist role alone gives no drafting authority."},
-        {"label": "Pathologists who will not sign", "description": "On other workflows an assigned pathologist without Can sign out cases can still draft. The case can then be reassigned for sign-out."},
+        {"label": "Pathologists who will not sign", "description": "On other workflows an assigned pathologist without Can sign out cases can still draft. The case can then be reassigned for sign-out. Cases on the gynecologic cytology workflow have no diagnosis editor. Cases accessioned earlier keep their original route."},
         {"label": "Review the current preparations", "description": "On the cytology workflow, changes to the case, assignment, drafts, part details, requisition decisions, material, send-backs or screening can stop a save, even after a change is reversed. Compare your draft with the refreshed details before saving again. Losing Can sign out cases also stops a save."},
+        {"label": "Review the current outside source and material", "description": "On the outside consultation workflow, a change to the case, assignment, drafts, part details, requisition decisions, material or referring party can stop a save or removal. A change counts even if it was undone. Review the refreshed evidence before trying again."},
         {"label": "Open cases only", "description": "Drafting stops once the case is past review or cancelled: the case is no longer drafted here. A cancelled case's pages here answer as missing; its own case page keeps it."},
         {"label": "Revisions", "description": "Each save is numbered and kept. A draft is changed against the revision the page showed; a later save refuses yours instead of overwriting it. A removed draft cannot be changed. The database refuses any other write that would leave a draft and its revisions or parts disagreeing."},
         {"label": "Changed meanwhile", "description": "For a patient context that is still current, a refused save uses the latest case details and keeps what you typed if you still have access to the draft. Another save shows Saved meanwhile. A part you chose that another diagnosis took meanwhile is unchecked and named; a part freed meanwhile stays chosen. A draft removed meanwhile stays removed: the form then adds a new diagnosis of the parts that are free, or, if none is, shows your text to copy. A case reassigned, past review or cancelled, or a Pathologist role removed, leaves nothing to save: if you still read drafts, the page shows your text to copy; otherwise the page is refused. If the case changed and changed back while you saved, the page says so and you save again. A form whose revision the page never wrote says it is out of date. If a selected part was rejected meanwhile, the form removes it from your choices, names it and keeps your wording."},
@@ -134,9 +146,31 @@
           "description": "Keep patient names, identifiers and case details out of reusable text."
         }
       ]
+    },
+    {
+      "title": "Intraoperative consultations",
+      "items": [
+        {
+          "label": "Parts",
+          "description": "A consultation comparison records the exact covering diagnosis revision and its complete group of parts. Changing Diagnosis, Microscopic description, Comment or the part grouping can make every affected comparison stale. The older diagnosis and group remain in Draft history and the prior comparison remains in the consultation’s revisions."
+        },
+        {
+          "label": "Save the diagnosis",
+          "description": "Once the case has a receipt, even one later voided, draft editing binds the case and consultation history you opened. If the case changed, review the refreshed facts and any retained wording before saving. If the patient context changed, reopen from the case and enter the wording in the current context."
+        },
+        {
+          "label": "Review correlation again",
+          "description": "After a draft change, go back to case review and open Intraoperative consultations. The assigned Pathologist with Can sign out cases checks the current preliminary result, exact receipt and covering draft before saving a fresh comparison."
+        }
+      ]
     }
   ],
   "sources": [
+    "intraoperative/selectors.py",
+    "intraoperative/views.py",
+    "intraoperative/templates/intraoperative/_frozen.html",
+    "intraoperative/templates/intraoperative/history.html",
+    "intraoperative/reporting.py",
     "further_work/presentation.py",
     "further_work/templates/further_work/_case_orders.html",
     "further_work/templates/further_work/_order_table.html",
@@ -149,6 +183,10 @@
     "signout/selectors.py",
     "core/form_surfaces.py",
     "signout/templates/signout/diagnosis_form.html",
+    "signout/templates/signout/_consultation_review.html",
+    "consultations/reporting.py",
+    "consultations/views.py",
+    "reports/tests/test_consultation_release.py",
     "signout/templates/signout/_cytology_review.html",
     "cytology/parts.py",
     "cytology/screening.py",
@@ -165,6 +203,7 @@
     "snippets/selectors.py",
     "snippets/templates/snippets/_editor_field.html",
     "static/js/text-snippets.js",
-    "signout/tests/test_previous_cases.py"
+    "signout/tests/test_previous_cases.py",
+    "reports/tests/test_gynecology_gates.py"
   ]
 }

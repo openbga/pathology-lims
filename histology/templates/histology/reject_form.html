@@ -11,15 +11,18 @@
 {% panel title="Slide "|add:target.label class="mb-3" %}
   <dl class="vr-facts">
     {% fact label="Step" %}{% status label=target.step tone=target.step_tone plain=True %}{% endfact %}
-    {% fact label="Stain" %}{% if target.stain %}{{ target.stain }}{% else %}None{% endif %} · {{ target.kind_label }}{% endfact %}
+    {% fact label="Stain" %}{% if target.outside %}No local request{% elif target.stain %}{{ target.stain }}{% else %}None{% endif %} · {{ target.kind_label }}{% endfact %}
     {% if target.control %}{% fact label="Control" %}{% include "histology/_slide_control.html" with slide=target control_run_ids=control_run_ids show_history=True only %}{% endfact %}{% endif %}
-    {% fact label="Cut" %}{{ target.cut_by }} · <time datetime="{{ target.cut_at|date:'c' }}">{{ target.cut_at|date:"Y-m-d H:i" }}</time>{% endfact %}
-    {% if target.stained_at %}{% fact label="Stained" %}{{ target.stained_by }} · <time datetime="{{ target.stained_at|date:'c' }}">{{ target.stained_at|date:"Y-m-d H:i" }}</time>{% endfact %}{% endif %}
+    {% if target.cut_at %}{% fact label="Cut" %}{{ target.cut_by }} · <time datetime="{{ target.cut_at|date:'c' }}">{{ target.cut_at|date:"Y-m-d H:i" }}</time>{% endfact %}
+    {% endif %}{% if target.stained_at %}{% fact label="Stained" %}{{ target.stained_by }} · <time datetime="{{ target.stained_at|date:'c' }}">{{ target.stained_at|date:"Y-m-d H:i" }}</time>{% endfact %}{% endif %}
     {% if target.checked_at %}{% fact label="Checked" %}{{ target.checked_by }} · <time datetime="{{ target.checked_at|date:'c' }}">{{ target.checked_at|date:"Y-m-d H:i" }}</time>{% endfact %}{% endif %}
   </dl>
 {% endpanel %}
 {% if target.out %}
   {% notice tone="warning" label="Out on a send-out" blocking=True %}Record the slide’s return before rejecting it.{% endnotice %}
+  {% form_actions cancel_url=cancel_url no_submit=True %}{% endform_actions %}
+{% elif target.order_source_returned %}
+  {% notice tone="warning" label="Order source returned" blocking=True %}Rejecting this slide would reopen an order whose source was returned to the referring laboratory.{% endnotice %}
   {% form_actions cancel_url=cancel_url no_submit=True %}{% endform_actions %}
 {% elif target.order_source_out %}
   {% notice tone="warning" label="Order source out on a send-out" blocking=True %}Record the return of the order’s source before rejecting this slide.{% endnotice %}

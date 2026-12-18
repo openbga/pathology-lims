@@ -1,0 +1,69 @@
+{
+  "id": "consultations-receipt-correct",
+  "routes": [
+    "cases:consultation-correct-receipt"
+  ],
+  "title": "Correct received wording",
+  "purpose": "Append a reasoned correction of one received item's wording.",
+  "summary": "Enter the complete wording for a new version of this item's receipt. The item, kind, group, parent block and custody stay fixed.",
+  "tasks": [
+    {
+      "title": "Compare the latest version",
+      "steps": [
+        "Open the received item link and [[Reveal]] individual fields you need."
+      ]
+    },
+    {
+      "title": "Correct the recorded wording",
+      "steps": [
+        "Enter the received marking or select [[No marking was present]].",
+        "Enter the other supplied wording and correction reason, then select [[Save received wording correction]]."
+      ]
+    },
+    {
+      "title": "Check a newer revision",
+      "steps": [
+        "Select [[Review current version]]. Compare your completed entry with the version now recorded before saving."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The form starts with empty wording fields. Include any wording you need to carry forward.",
+    "A previous version remains available through the received item history.",
+    "You need both accessioning authority and Can view patient information. The case must be open."
+  ],
+  "sections": [
+    {
+      "title": "Correction fields and actions",
+      "items": [
+        {
+          "label": "Outside part designation, Received marking and Outside item description",
+          "description": "Enter exactly the received wording, preserving spaces. The designation and marking allow up to 120 characters each, and the description allows up to 1,000."
+        },
+        {
+          "label": "No marking was present",
+          "description": "Select this when the item came without a marking. Leave Received marking empty in that case. Otherwise a marking is required."
+        },
+        {
+          "label": "Reason for the correction",
+          "description": "Required, up to 2,000 characters. Leave patient names and identifiers out."
+        },
+        {
+          "label": "Review current version",
+          "description": "Shows the current version and its marking status while retaining the words you entered. Use the received item link to reveal any current wording separately."
+        },
+        {
+          "label": "Save received wording correction and Cancel",
+          "description": "Saving checks the case, current evidence and capability again, then appends a new version. Cancel returns to the received item."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "cases/urls.py",
+    "consultations/views.py",
+    "consultations/forms.py",
+    "consultations/services.py",
+    "consultations/templates/consultations/receipt_correct.html"
+  ]
+}

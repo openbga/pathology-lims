@@ -17,6 +17,7 @@
     {
       "title": "Record a screening",
       "steps": [
+        "Check your allowance in [[My workload]] and return to this preparation.",
         "When offered, select [[Record screening]] or [[Record another screening]]. Review the slides in the form before saving."
       ]
     },
@@ -64,6 +65,10 @@
       "title": "Actions and history",
       "items": [
         {
+          "label": "My workload",
+          "description": "Opens today’s Slides in 24 hours in My workload. Cytotechnologists and Administrators see their own declared hours and counts across both screening workflows. Return here or open the link in a separate tab so you can continue to the screening form."
+        },
+        {
           "label": "Record screening and Record another screening",
           "description": "Cytotechnologists and Administrators can screen an eligible preparation. If an earlier record exists or another screener has current coverage, the new screening needs a reason. The form starts with empty notes."
         },
@@ -83,6 +88,7 @@
     }
   ],
   "sources": [
+    "cytology/workload_views.py",
     "cytology/urls.py",
     "cytology/views.py",
     "cytology/templates/cytology/preparation.html",

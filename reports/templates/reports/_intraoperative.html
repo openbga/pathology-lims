@@ -1,0 +1,35 @@
+{% comment %}
+The shared report-facing history of intraoperative consultations.
+Pass rows=reports.render.display_intraoperative(section) only.
+{% endcomment %}{% load ui %}
+{% panel title="Intraoperative consultations" heading_id="report-intraoperative-heading" class="report-intraoperative" flush=True %}
+  {% for row in rows %}
+  {% panel_section rule=forloop.counter0 %}
+    <h3>{{ row.heading }}</h3>
+    <dl class="vr-facts">
+      {% fact label="Type" value=row.kind %}
+      {% fact label="Material" wide=True %}
+        {% if row.materials %}
+        <ul class="list-unstyled mb-0">{% for item in row.materials %}<li>{{ item.identifier }} · {{ item.status }}</li>{% endfor %}</ul>
+        {% else %}None recorded{% endif %}
+      {% endfact %}
+      {% fact label="Received at" wide=True %}{% include "reports/_call_time.html" with clock=row.received only %}{% endfact %}
+      {% fact label="Preliminary diagnosis" value=row.preliminary wide=True class="vr-verbatim" %}
+      {% fact label="Preliminary deferral" value=row.deferred|yesno:"Yes,No" %}
+      {% fact label="Reported by" value=row.speaker class="vr-verbatim" %}
+      {% fact label="Reported at" wide=True %}{% include "reports/_call_time.html" with clock=row.reported only %}{% endfact %}
+      {% fact label="Correlation" value=row.outcome wide=True %}
+      {% if row.correction %}
+        {% fact label="Corrected in" value=row.correction.version class="vr-id vr-id-wrap" %}
+        {% fact label="Corrected by" value=row.correction.recorder class="vr-verbatim" %}
+        {% fact label="Corrected at" wide=True %}{% include "reports/_call_time.html" with clock=row.correction.recorded only %}{% endfact %}
+        {% fact label="Original reviewer" value=row.reviewer class="vr-verbatim" %}
+        {% fact label="Original review time" wide=True %}{% include "reports/_call_time.html" with clock=row.reviewed only %}{% endfact %}
+      {% else %}
+        {% fact label="Reviewed by" value=row.reviewer class="vr-verbatim" %}
+        {% fact label="Reviewed at" wide=True %}{% include "reports/_call_time.html" with clock=row.reviewed only %}{% endfact %}
+      {% endif %}
+    </dl>
+  {% endpanel_section %}
+  {% endfor %}
+{% endpanel %}

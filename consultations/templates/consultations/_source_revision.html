@@ -1,0 +1,13 @@
+{% load ui %}
+<dl class="vr-facts">
+  {% fact label="Version" %}{{ revision.sequence }}{% if current %} · Current{% endif %}{% endfact %}
+  {% fact label="Outside case number" %}<span class="vr-verbatim">{{ revision.reference }}</span>{% endfact %}
+  {% fact label="Referring laboratory in current directory" %}{{ revision.client.name }} · Recorded revision {{ revision.client_revision }}{% endfact %}
+  {% fact label="Site in current directory" %}{% if revision.site %}{{ revision.site.name }} · Recorded revision {{ revision.site_revision }}{% else %}No site named{% endif %}{% endfact %}
+  {% fact label="Referring pathologist in current directory" %}{{ revision.clinician.sort_name }} · Recorded revision {{ revision.clinician_revision }}{% endfact %}
+  {% fact label="Recorded affiliation revision" value=revision.affiliation_revision %}
+  {% fact label="Recorded by" %}{{ revision.actor.get_full_name|default:revision.actor.get_username }}{% endfact %}
+  {% fact label="Recorded" %}<time datetime="{{ revision.recorded_at|date:'c' }}">{{ revision.recorded_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+  {% if revision.reason %}{% fact label="Reason for the correction" wide=True %}<span class="vr-verbatim">{{ revision.reason }}</span>{% endfact %}{% endif %}
+  {% fact label="Outside diagnosis as supplied" wide=True %}<span class="vr-verbatim">{{ revision.diagnosis }}</span>{% endfact %}
+</dl>

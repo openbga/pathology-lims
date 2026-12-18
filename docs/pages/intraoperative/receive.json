@@ -1,0 +1,109 @@
+{
+  "id": "intraoperative-receive",
+  "routes": [
+    "intraoperative:receive"
+  ],
+  "title": "Record consultation receipt",
+  "purpose": "Record when an intraoperative consultation specimen arrived and who received it.",
+  "summary": "Start a numbered consultation on an eligible part of an open local surgical case. Record the actual receipt time and receiving staff member.",
+  "tasks": [
+    {
+      "title": "Record the receipt",
+      "steps": [
+        "Choose [[Specimen part]] and [[Consultation type]].",
+        "Enter the actual laboratory date and time in [[Received at]].",
+        "Choose the staff member in [[Received by]].",
+        "Select [[Record consultation receipt]]."
+      ]
+    },
+    {
+      "title": "Find the receiver without search",
+      "steps": [
+        "Open [[Received by]] to see the available names.",
+        "If needed, use [[Next page]] in [[Receivers pages]] and open [[Received by]] again."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The receipt records who received the specimen and who entered the record as two separate facts.",
+    "A part can have more than one consultation. Check the part letter before saving because it stays with the entry.",
+    "A receipt is the first step. The assigned Pathologist records the preliminary result separately.",
+    "If the clock showed the same time twice, answer [[Which occurrence?]] before saving."
+  ],
+  "sections": [
+    {
+      "title": "Consultation context",
+      "items": [
+        {
+          "label": "Case",
+          "description": "The local surgical case number, with Demonstration record on synthetic training cases when applicable."
+        },
+        {
+          "label": "Case received",
+          "description": "The actual case receipt in laboratory time, with recorded seconds and UTC offset. Use it to check the earliest possible consultation receipt."
+        }
+      ]
+    },
+    {
+      "title": "Receipt fields and action",
+      "items": [
+        {
+          "label": "Specimen part",
+          "description": "Required. Choose an available case part by letter. Rejected parts and parts with a case or part requisition hold are unavailable."
+        },
+        {
+          "label": "Consultation type",
+          "description": "Required. Choose Frozen section, Touch preparation or Gross only for the consultation being recorded."
+        },
+        {
+          "label": "Received at",
+          "description": "Required. Use the actual receipt date and laboratory clock time, including seconds. Enter a time between the case receipt and now."
+        },
+        {
+          "label": "Which occurrence?",
+          "description": "Appears when the laboratory clock showed the same local time twice. Choose the occurrence using its UTC offset. Correct a nonexistent local time before saving."
+        },
+        {
+          "label": "Received by",
+          "description": "Select the active laboratory staff member who actually received the specimen. The picker searches staff names, account names and email addresses. With JavaScript off, use the Received by list and Receivers pages. Each page shows up to 20 options plus any current selection from another page. First page, Previous page, Next page and Last page redraw the form, preserve its answers and focus Received by."
+        },
+        {
+          "label": "Record consultation receipt",
+          "description": "Available to the assigned Pathologist or staff with accession authority. The accession roles are Laboratory supervisor, Accessioning and client services, and Administrator. Saves a new receipt for the selected part and assigns the next consultation number. The recorder and entry time are recorded separately."
+        }
+      ]
+    },
+    {
+      "title": "Navigation and validation",
+      "items": [
+        {
+          "label": "Cancel",
+          "description": "On the full page, returns to Intraoperative consultations. In a dialog, Cancel or Escape closes the dialog and returns focus to the opening control when it is still available. Press Enter to activate the focused button or link."
+        },
+        {
+          "label": "Review again",
+          "description": "Someone changed the case or its related records while the form was open. Read the current facts shown with your submitted entries. Cancel and reopen the action to submit against the current evidence. If the action lost eligibility, the page returns to history with a warning."
+        },
+        {
+          "label": "Validation messages",
+          "description": "When the page marks an answer in error, keep the other entries and fix the answer identified. A valid save returns to history at the saved consultation."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "intraoperative/urls.py",
+    "intraoperative/views.py",
+    "intraoperative/permissions.py",
+    "intraoperative/selectors.py",
+    "intraoperative/forms.py",
+    "intraoperative/services.py",
+    "intraoperative/templates/intraoperative/action.html",
+    "intraoperative/templates/intraoperative/_receipt.html",
+    "intraoperative/tests/test_pages.py",
+    "e2e/test_intraoperative.py",
+    "core/lookups.py",
+    "templates/includes/pagination.html",
+    "reports/observation_time.py"
+  ]
+}

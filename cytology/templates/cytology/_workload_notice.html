@@ -1,0 +1,21 @@
+{% load ui %}
+{% if state.maximum is None %}
+  {% notice tone="warning" label="Workload limits not set" %}
+    The laboratory administrator can set a maximum and reassessment period in Workload policy. Enforcement starts when the first policy is saved.
+  {% endnotice %}
+{% elif not state.zone_matches %}
+  {% notice tone="warning" label="Workload dates need review" blocking=True %}
+    The workload policy uses a different time zone from the laboratory. Capacity is unavailable for calculations using that policy. Ask an administrator to reconcile the workload dates{% if can_declare %} before entering hours or recording new screening{% endif %}.
+  {% endnotice %}
+{% elif state.personal_limit is None or state.hours is None %}
+  {% notice tone="warning" label="New screening needs workload information" blocking=True %}
+    <ul class="mb-0">
+      {% if state.personal_limit is None %}<li>Ask a cytology supervisor to assess the personal limit in Workload limits.</li>{% endif %}
+      {% if state.hours is None %}<li>{% if can_declare %}<a href="{{ declaration_url }}">Enter today’s screening hours</a>.{% else %}The screener needs to enter today’s screening hours in My workload.{% endif %}</li>{% endif %}
+    </ul>
+  {% endnotice %}
+{% elif state.remaining == 0 %}
+  {% notice tone="warning" label="No slides remaining" blocking=True %}
+    The current 24-hour count has reached or exceeded the prorated limit. Previous screening leaves the count after 24 hours. Review the hours and limits if a correction is needed.
+  {% endnotice %}
+{% endif %}

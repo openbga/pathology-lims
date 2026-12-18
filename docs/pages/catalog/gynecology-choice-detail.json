@@ -1,0 +1,118 @@
+{
+  "id": "catalog-gynecology-choice-detail",
+  "routes": [
+    "catalog:gynecology-choice-detail"
+  ],
+  "title": "Gynecologic choice",
+  "purpose": "See the current wording, status and settings of one gynecologic choice.",
+  "summary": "See the current wording and status of this choice. For an interpretation, you can also see its classification and release setting.",
+  "tasks": [
+    {
+      "title": "Read a choice",
+      "steps": [
+        "Check [[List]], [[Wording]] and the status under the heading."
+      ]
+    },
+    {
+      "title": "Check interpretation settings",
+      "steps": [
+        "For an interpretation, check [[Negative]], [[Allow cytotechnologist release]] and [[High-grade or malignant]].",
+        "Read [[Unsatisfactory]] to see how the laboratory classifies this interpretation for annual statistics."
+      ]
+    },
+    {
+      "title": "Change the choice",
+      "steps": [
+        "Select [[Edit gynecologic choice]], make the change and give a reason."
+      ]
+    },
+    {
+      "title": "Review earlier revisions",
+      "steps": [
+        "Select [[Revision history]] to see the earlier wording and settings."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The laboratory sets the classification and release flags. The application does not infer them from the wording.",
+    "The issued interpretation determines whether the case opens review. Later catalog edits leave earlier releases unchanged.",
+    "Unclassified means the laboratory has recorded neither Yes nor No for [[Unsatisfactory]]. Part adequacy cannot supply this classification.",
+    "A retired choice stays in the record and is unavailable for new screening selections.",
+    "Every staff role can read this page. Supervisors and administrators can edit the choice or read its revision history."
+  ],
+  "sections": [
+    {
+      "title": "Choice",
+      "items": [
+        {
+          "label": "List",
+          "description": "The fixed list that owns the choice, either Adequacy or Interpretation."
+        },
+        {
+          "label": "Code",
+          "description": "The fixed code within the list."
+        },
+        {
+          "label": "Wording",
+          "description": "The current text staff see during screening. The selected wording can appear on reports."
+        },
+        {
+          "label": "Order",
+          "description": "A lower order places a choice earlier in its list."
+        },
+        {
+          "label": "Active and Retired",
+          "description": "The status under the heading says whether the choice is offered for new work."
+        },
+        {
+          "label": "Negative",
+          "description": "Shown only for interpretations. The laboratory marks interpretations it classifies as negative."
+        },
+        {
+          "label": "Allow cytotechnologist release",
+          "description": "Shown only for interpretations. An active negative interpretation may allow direct release. The screener needs personal authority and the case must meet the release checks."
+        },
+        {
+          "label": "High-grade or malignant",
+          "description": "Shown only for interpretations. Yes means the laboratory marks this revision for correlation. It cannot also be negative or allow cytotechnologist release. Later edits leave earlier releases unchanged."
+        },
+        {
+          "label": "Unsatisfactory",
+          "description": "Shown only for interpretations. Yes counts the issued case as unsatisfactory. No excludes the case from that count. Unclassified leaves its status unknown. A Yes cannot accompany Negative, Allow cytotechnologist release or High-grade or malignant. Annual statistics use the revision issued for the case."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "items": [
+        {
+          "label": "Edit gynecologic choice",
+          "description": "Opens the edit form for supervisors and administrators."
+        },
+        {
+          "label": "Revision history",
+          "description": "Opens the attributed revisions and reasons for supervisors and administrators."
+        },
+        {
+          "label": "Gynecologic choices",
+          "description": "The breadcrumb returns to the choice list with the filters, sort and page used to reach this record."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "cytology/migrations/0009_correlation.py",
+    "catalog/urls.py",
+    "catalog/gynecology_views.py",
+    "catalog/models.py",
+    "catalog/forms.py",
+    "catalog/permissions.py",
+    "catalog/gynecology.py",
+    "catalog/migrations/0008_gynecology_correlation.py",
+    "catalog/migrations/0009_gynecology_unsatisfactory.py",
+    "catalog/tests/test_gynecology_correlation_release.py",
+    "catalog/tests/test_gynecology_settings.py",
+    "catalog/tests/test_gynecology_setup_views.py",
+    "catalog/templates/catalog/gynecology_choice_detail.html"
+  ]
+}

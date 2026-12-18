@@ -65,20 +65,23 @@ from accounts.roles import SIGN_OUT_CAPABILITY, effective_roles, has_capability
 from cases.models import Case, Part, case_label
 from cases.selectors import readable_cases
 from cases.status import with_status
+from consultations import material, reporting
 from core.concurrency import one_reading
 from core.models import Lab
 from core.patient_information import may_view
 from core.signoffs import name_of
+from cytology import gynecology
 from further_work.links import issued_orders
 from further_work.models import Order, order_number
 from further_work.selectors import Reference
 from histology.checking import handoffs, histology_work
+from intraoperative import reporting as operative
 from requisitions.status import holds, issue_sequence
 from signout import marker_projection
 from signout.models import Assignment, DiagnosisPart, DiagnosisRevision
-from signout.permissions import can_read_drafts, own_roles
+from signout.permissions import GYNECOLOGY_UNAVAILABLE, can_read_drafts, own_roles
 
-from . import call_selectors, copies
+from . import call_selectors, copies, gynecology_release
 from . import content as document
 from . import seen as claims
 from .models import ReportFile, ReportVersion, VersionKind, version_number
@@ -427,7 +430,12 @@ def version_content(user, number):
     )
     if document.checksum(text) != facts.content_sha256:
         raise Damaged(f"Report version {facts.number}'s content does not match its checksum.")
-    return json.loads(text)
+    try:
+        body = json.loads(text)
+        reporting.check_document(body, facts.case_pk)
+    except LookupError, AttributeError, TypeError, ValueError:
+        raise Damaged from None
+    return body
 
 
 @sensitive_variables()
@@ -501,7 +509,15 @@ def _reading(user, case_id):
     case_id = _case_id(case_id)
     case = (
         with_status(Case.objects.filter(pk__in=readable_cases(user), pk=case_id))
-        .values("pk", "number", "status", "revision")
+        .values(
+            "pk",
+            "number",
+            "status",
+            "revision",
+            gynecology=gynecology.workflow(),
+            consultation_workflow=material.workflow(),
+            intraoperative_ready=operative.ready_for(user.pk),
+        )
         .first()
     )
     if case is None:
@@ -547,10 +563,19 @@ def _blockers(user, case, assignment, uncovered, signed_number, destinations):
         signed_number=signed_number,
         laboratory=laboratory_address(),
         password=confirmation.read(user).password,
+        consultation=case["consultation_workflow"],
     )
     messages = [message_of(problem) for problem in problems]
+    if (
+        case["consultation_workflow"]
+        and not signed_number
+        and not reporting.valid_party(case["pk"])
+    ):
+        messages.append(reporting.INVALID_PARTY)
     if any(not row.valid for row in destinations):
         messages.append(copies.INVALID_COPY)
+    if not signed_number and not case["intraoperative_ready"]:
+        messages.append(operative.PENDING)
     return messages
 
 
@@ -559,7 +584,10 @@ def signing_blockers(user, case_id):
     they may. The rules of a sign-out (reports.rules) without building the content, for a page that
     offers Sign out or says why not; call it inside the page's reading. Raises Case.DoesNotExist
     for a case the reader may not open."""
-    return tuple(_blockers(user, *_reading(user, case_id), copies.for_signing(case_id)))
+    case, assignment, uncovered, number = _reading(user, case_id)
+    if case["gynecology"]:
+        return (GYNECOLOGY_UNAVAILABLE,)
+    return tuple(_blockers(user, case, assignment, uncovered, number, copies.for_signing(case_id)))
 
 
 @sensitive_variables()
@@ -574,6 +602,8 @@ def preview_content(user, case_id, *, reveal=False):
         raise TypeError("reveal is True or False.")
     with one_reading():
         case, assignment, uncovered, signed_number = _reading(user, case_id)
+        if case["gynecology"]:
+            raise Case.DoesNotExist
         if not can_read_drafts(effective_roles(user)):
             raise PermissionDenied(NO_DRAFTS)
         if reveal and not may_view(user):
@@ -599,7 +629,9 @@ def preview_content(user, case_id, *, reveal=False):
                 handoffs=handoffs(case["pk"]),
                 work=histology_work(case["pk"]),
                 sources=document.sources_claim(
-                    document.directory_revisions(case["pk"], calls=calls, markers=markers),
+                    document.directory_revisions(
+                        case["pk"], calls=calls, markers=markers, reader=user
+                    ),
                     destinations,
                 ),
                 signer=document.signer_claim(user.pk, name_of(user)),
@@ -624,4 +656,29 @@ def preview_content(user, case_id, *, reveal=False):
         blockers=blockers,
         asks_code=asks_code,
         destinations=destinations,
+    )
+
+
+@one_reading()
+@sensitive_variables()
+def preview_gynecology(user, case_id):
+    """An eligible signer's masked review. The page notes this case access."""
+    case_id = _case_id(case_id)
+    reading = gynecology_release.read(user, case_id)
+    review = gynecology_release.review(
+        reading.user,
+        reading.case,
+        reading.assignment,
+        reading.state,
+        history=draft_history(case_id),
+        work=histology_work(case_id),
+    )
+    return Preview(
+        number=version_number(reading.case.number, 1),
+        seen=claims.issue(review.claim) if review.claim else "",
+        content=document.withheld(review.body) if review.body else None,
+        revealed=False,
+        blockers=tuple(message_of(problem) for problem in review.problems),
+        asks_code=review.asks_code,
+        destinations=review.destinations,
     )

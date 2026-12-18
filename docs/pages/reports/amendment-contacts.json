@@ -37,6 +37,7 @@
       {"label": "Report delivery", "description": "Opens the separate destinations and delivery history for this same signed issue."}
     ]},
     {"title": "Current contacts", "items": [
+      {"label": "Reviews and physician notification", "description": "This page records contact with the ordering client about this issued amendment. For a discrepancy affecting current care recorded in a histology correlation or five-year review, follow the laboratory's process to notify the physician and record the communication separately from saving the review or signing the amendment."},
       {"label": "Record client contact", "description": "Add a separate record of someone already told about the error. This action sends nothing."},
       {"label": "No active contacts for this order", "description": "A directory contact must be active and cover this site or the whole ordering organization. Use the organization link to check the directory before recording or correcting. An existing entry can still be voided."},
       {"label": "Client contact and Told by", "description": "The person reached and the staff member who told them. Use the directory record number to tell identical names apart."},
@@ -46,6 +47,8 @@
     ]}
   ],
   "sources": [
+    "cytology/templates/cytology/_correlation_history.html",
+    "cytology/tests/test_correlation_pages.py",
     "reports/urls.py", "reports/contact_views.py", "reports/contact_selectors.py", "reports/contacts.py",
     "reports/templates/reports/amendment_contacts.html", "reports/templates/reports/_contact_facts.html",
     "reports/templates/reports/_contact_event.html", "reports/templates/reports/_directory_name.html",

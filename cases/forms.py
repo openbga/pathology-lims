@@ -9,11 +9,15 @@ hide them from error reports (sensitive_post_parameters).
 
 import datetime
 import uuid
+from copy import copy
+from functools import cached_property
 
 from django import forms
+from django.core import signing
 from django.forms.utils import ErrorDict, ErrorList
 from django.utils import timezone
 
+from catalog.models import CaseKind
 from catalog.selectors import (
     default_priority,
     offered_case_types,
@@ -26,12 +30,16 @@ from catalog.selectors import (
 from clients.models import Client, ClientSite, Clinician
 from core.forms import GroupedForm, SearchFilter, StaffChoiceField, StyledForm
 from core.lookups import RemoteSelect, role_holders
+from cytology.gynecology import PREPARATION_CHOICES
+from cytology.gynecology import TEXT_FIELDS as GYNECOLOGY_FIELDS
+from cytology.gynecology_forms import GynecologicAnswers
 from patients.selectors import offered_schemes
 
 from . import status
 from .days import laboratory_zone, wall_time
 from .lookups import clinicians_for, sites_for
-from .models import MAX_PARTS, Case, Laterality, Part, ReceivedVia
+from .models import MAX_PARTS, NARRATIVE_HELP, Case, Laterality, Part, ReceivedVia
+from .services import GYNECOLOGY_ONLY, GYNECOLOGY_ROUTE_CHANGED
 from .turnaround import STATES as DUE_STATES
 from .uploads import RequisitionFiles
 
@@ -39,6 +47,7 @@ DATE = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
 DATETIME = forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M")
 DATETIME_FORMATS = ["%Y-%m-%dT%H:%M", "%Y-%m-%dT%H:%M:%S"]
 MAX_FORM_PARTS = MAX_PARTS
+GYNECOLOGY_TYPES_SALT = "cases.accession.gynecology_types"
 
 
 def quiet(form):
@@ -147,7 +156,7 @@ class ClinicianChoiceField(forms.ModelChoiceField):
         return clinician.sort_name
 
 
-class CaseForm(GroupedForm, StyledForm, forms.Form):
+class CaseForm(GroupedForm, StyledForm, GynecologicAnswers):
     """The case's details as the requisition and the receipt give them, and its patient: one
     found by patient number or an identifier's exact value (`found`: the choices the page offers,
     (id, label) pairs), or a new one recorded with the case."""
@@ -160,6 +169,7 @@ class CaseForm(GroupedForm, StyledForm, forms.Form):
         "birth_date",
         "identifier_issuer",
         "identifier_value",
+        *GYNECOLOGY_FIELDS,
     )
     PATIENT_FIELDS = (
         "patient_mode",
@@ -213,6 +223,7 @@ class CaseForm(GroupedForm, StyledForm, forms.Form):
         label="Case type",
         help_text="Its prefix starts the case number, which is given when the case is saved.",
     )
+    gynecology_types_shown = forms.CharField(required=False, widget=forms.HiddenInput)
     priority = forms.ModelChoiceField(queryset=offered_priorities())
     site = forms.ModelChoiceField(
         queryset=ClientSite.objects.none(), required=False, widget=RemoteSelect("case-sites")
@@ -358,8 +369,40 @@ class CaseForm(GroupedForm, StyledForm, forms.Form):
         shown = self.data.get(self.add_prefix("received_shown")) if self.is_bound else None
         self.fields["received_at"].stored = _instant(shown) if shown else None
 
+    @cached_property
+    def gynecology_types(self):
+        types = self.fields["case_type"].queryset.filter(kind=CaseKind.GYN_CYTOLOGY)
+        return [str(pk) for pk in types.values_list("pk", flat=True)]
+
+    gynecology_narrative_help = NARRATIVE_HELP
+
+    @property
+    def gynecology_selected(self):
+        return str(self["case_type"].value()) in self.gynecology_types
+
+    @property
+    def has_gynecology_answers(self):
+        return any((field.value() or "").strip() for field in self.gynecology_fields)
+
+    def show_gynecology_choices(self):
+        evidence = signing.dumps(self.gynecology_types, salt=GYNECOLOGY_TYPES_SALT)
+        if self.is_bound:
+            self.data = self.data.copy()
+            self.data[self.add_prefix("gynecology_types_shown")] = evidence
+        else:
+            self.initial["gynecology_types_shown"] = evidence
+
     def clean(self):
         data = super().clean()
+        case_type = data.get("case_type")
+        if case_type and (evidence := data.get("gynecology_types_shown")):
+            try:
+                shown = signing.loads(evidence, salt=GYNECOLOGY_TYPES_SALT)
+            except signing.BadSignature:
+                self.add_error("case_type", "Review the case type and save again.")
+            else:
+                if (str(case_type.pk) in shown) != (case_type.kind == CaseKind.GYN_CYTOLOGY):
+                    self.add_error("case_type", GYNECOLOGY_ROUTE_CHANGED)
         mode = data.get("patient_mode")
         if mode == "existing":
             if not data.get("patient"):
@@ -504,6 +547,28 @@ class PartForm(StyledForm, forms.Form):
         }
 
 
+class AccessionPartForm(PartForm):
+    preparation = forms.ChoiceField(
+        label="Preparation",
+        choices=[("", "Choose a preparation"), *PREPARATION_CHOICES],
+        required=False,
+        help_text="Required for each gynecologic part.",
+    )
+
+    @property
+    def specimen_fields(self):
+        return [field for field in self.visible_fields() if field.name != "preparation"]
+
+    @property
+    def gynecologic_preparation(self):
+        # The gynecologic section shows the requirement. Validation also considers the case
+        # type and whether this row is used.
+        bound = copy(self["preparation"])
+        bound.field = copy(bound.field)
+        bound.field.required = True
+        return bound
+
+
 class BaseParts(forms.BaseFormSet):
     def clean(self):
         super().clean()
@@ -518,7 +583,7 @@ class BaseParts(forms.BaseFormSet):
 
 
 Parts = forms.formset_factory(
-    PartForm,
+    AccessionPartForm,
     formset=BaseParts,
     extra=0,
     min_num=1,
@@ -527,6 +592,33 @@ Parts = forms.formset_factory(
     absolute_max=MAX_FORM_PARTS,
 )
 PARTS_PREFIX = "part"
+
+
+def gynecology_values(form, parts, other):
+    """Collect the answers and the preparations for the parts being accessioned."""
+    case_type = form.cleaned_data.get("case_type")
+    if case_type is None:
+        return None
+    if case_type.kind != CaseKind.GYN_CYTOLOGY:
+        if (
+            form.has_gynecology_answers
+            or other.has_answers()
+            or any(part["preparation"].value() for part in parts)
+        ):
+            form.add_error("case_type", GYNECOLOGY_ONLY)
+        return None
+    for part in parts:
+        if not part.cleaned_data.get("preparation") and "preparation" not in part.errors:
+            part.add_error("preparation", "Choose a preparation for this part.")
+    if not other.is_bound or not other.is_valid() or any(part.errors for part in parts):
+        other_answers = []
+    else:
+        other_answers = other.answers()
+    return {
+        **{name: form.cleaned_data.get(name, "") for name in GYNECOLOGY_FIELDS},
+        "other_history": other_answers,
+        "preparations": [part.cleaned_data.get("preparation", "") for part in parts],
+    }
 
 
 # --- Files after accessioning -------------------------------------------------------------------
@@ -693,7 +785,7 @@ class CaseCorrectionForm(GroupedForm, StyledForm, forms.Form):
     expected_revision = _revision_field()
     shown = _shown_field()
 
-    def __init__(self, *args, client_id, current, **kwargs):
+    def __init__(self, *args, client_id, current, outside=False, **kwargs):
         """`current`: the ids the case names now (site_id, ordering_clinician_id, priority_id,
         received_by_id)."""
         from accounts.models import User
@@ -718,6 +810,20 @@ class CaseCorrectionForm(GroupedForm, StyledForm, forms.Form):
             shown = self.initial.get("received_shown")
         self.fields["received_at"].stored = _instant(shown) if shown else None
 
+        if outside:
+            for name in (
+                "site",
+                "ordering_clinician",
+                "submitter_reference",
+                "received_at",
+                "received_by",
+            ):
+                self.fields[name].disabled = True
+            self.fields["ordering_clinician"].label = "Referring pathologist"
+            self.fields["ordering_clinician"].help_text = ""
+            self.fields["submitter_reference"].label = "Outside case number"
+            self.fields["submitter_reference"].help_text = ""
+
     def details(self):
         """The case details for cases.corrections.correct_case."""
         data = self.cleaned_data
@@ -730,7 +836,11 @@ class CaseCorrectionForm(GroupedForm, StyledForm, forms.Form):
             "priority": data["priority"].pk,
             "collected_on": data["collected_on"],
             "collected_time": data.get("collected_time"),
-            "received_at": data["received_at"],
+            "received_at": (
+                self.initial["received_at"]
+                if self.fields["received_at"].disabled
+                else data["received_at"]
+            ),
             "received_by": data["received_by"].pk,
             "received_via": data["received_via"],
             "clinical_history": data["clinical_history"],
@@ -772,11 +882,11 @@ class PartCorrectionForm(PartForm):
     expected_revision = _revision_field()
     shown = _shown_field()
 
-    def __init__(self, *args, holder, current, **kwargs):
+    def __init__(self, *args, holder, current, outside=False, grouping=False, **kwargs):
         """`current`: the part's procedure_id and fixative_id now (a retired one stays
         selectable)."""
         super().__init__(*args, **kwargs)
-        if not holder:
+        if not holder or outside:
             del self.fields["container_label"]
         self.fields["procedure"].queryset = offered_procedures(current["procedure_id"])
         self.fields["fixative"].queryset = offered_fixatives(current["fixative_id"])
@@ -786,6 +896,13 @@ class PartCorrectionForm(PartForm):
             else:
                 shown = self.initial.get(f"{name}_shown")
             self.fields[f"{name}_at"].stored = _instant(shown) if shown else None
+        if outside:
+            for name in ("site_text", "procedure", "fixative"):
+                self.fields[name].required = False
+            del self.fields["containers"]
+        if grouping:
+            for name in ("pieces", "removed_at", "fixed_at", "removed_shown", "fixed_shown"):
+                del self.fields[name]
 
     def row(self):
         """The part details for cases.corrections.correct_part: the container label only from a
@@ -794,15 +911,12 @@ class PartCorrectionForm(PartForm):
         row = {
             "site_text": data["site_text"],
             "laterality": data["laterality"],
-            "procedure": data["procedure"].pk,
-            "fixative": data["fixative"].pk,
-            "containers": data["containers"],
-            "pieces": data.get("pieces"),
-            "removed_at": data.get("removed_at"),
-            "fixed_at": data.get("fixed_at"),
+            "procedure": data["procedure"].pk if data.get("procedure") else None,
+            "fixative": data["fixative"].pk if data.get("fixative") else None,
         }
-        if "container_label" in self.fields:
-            row["container_label"] = data["container_label"]
+        for name in ("container_label", "containers", "pieces", "removed_at", "fixed_at"):
+            if name in self.fields:
+                row[name] = data.get(name)
         return row
 
 

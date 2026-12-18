@@ -1,6 +1,12 @@
 from django.urls import path
 
-from . import turnaround_views, views
+from . import (
+    gynecology_views,
+    report_template_editor,
+    report_template_views,
+    turnaround_views,
+    views,
+)
 
 app_name = "catalog"
 urlpatterns = []
@@ -47,5 +53,73 @@ urlpatterns += [
         "turnaround/targets/<int:pk>/edit/",
         turnaround_views.target_edit,
         name="turnaround-target-edit",
+    ),
+]
+urlpatterns += [
+    path("gynecology-choices/", gynecology_views.choice_list, name="gynecology-choice-list"),
+    path("gynecology-choices/new/", gynecology_views.choice_form, name="gynecology-choice-create"),
+    path(
+        "gynecology-choices/<int:pk>/",
+        gynecology_views.choice_detail,
+        name="gynecology-choice-detail",
+    ),
+    path(
+        "gynecology-choices/<int:pk>/edit/",
+        gynecology_views.choice_form,
+        name="gynecology-choice-edit",
+    ),
+    path(
+        "gynecology-choices/<int:pk>/history/",
+        gynecology_views.choice_history,
+        name="gynecology-choice-history",
+    ),
+    path(
+        "gynecology-authority/", gynecology_views.authority_list, name="gynecology-authority-list"
+    ),
+    path(
+        "gynecology-authority/<int:pk>/",
+        gynecology_views.authority_detail,
+        name="gynecology-authority-detail",
+    ),
+    path(
+        "gynecology-authority/<int:pk>/grant/",
+        gynecology_views.authority_form,
+        {"granted": True},
+        name="gynecology-authority-grant",
+    ),
+    path(
+        "gynecology-authority/<int:pk>/withdraw/",
+        gynecology_views.authority_form,
+        {"granted": False},
+        name="gynecology-authority-withdraw",
+    ),
+]
+urlpatterns += [
+    path("report-templates/", report_template_views.template_list, name="report-template-list"),
+    path("report-templates/new/", report_template_editor.form, name="report-template-create"),
+    path(
+        "report-templates/<int:pk>/edit/",
+        report_template_editor.form,
+        name="report-template-edit",
+    ),
+    path(
+        "report-templates/<int:pk>/retire/",
+        report_template_editor.retire,
+        name="report-template-retire",
+    ),
+    path(
+        "report-templates/<int:pk>/",
+        report_template_views.template_detail,
+        name="report-template-detail",
+    ),
+    path(
+        "report-templates/<int:pk>/history/",
+        report_template_views.template_history,
+        name="report-template-history",
+    ),
+    path(
+        "report-templates/<int:pk>/versions/<int:sequence>/",
+        report_template_views.template_version,
+        name="report-template-version",
     ),
 ]

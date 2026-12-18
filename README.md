@@ -31,6 +31,8 @@ the [roadmap](docs/roadmap.md) and the
 | Client organizations | Keep the physician and specialty practices, clinics, surgery centers, hospitals, referring laboratories and other organizations the laboratory serves, with a specialty, parent organizations such as a health system or practice group, sites, contacts and an account owner. Addresses are international free text. Search and filter the list, and read a timeline of every change to an organization. |
 | Ordering clinicians | Keep the clinicians who order work, with credentials, phone, fax, email and how to reach them first about an urgent finding; the organizations and sites each works at; and identifiers stored exactly as written under the laboratory's own schemes (a starter list is added at setup). Find a clinician by name or by an identifier's exact value. A number another clinician already holds under the same scheme is saved only once the person confirms it is a different clinician. |
 | Cases | Accession a case for a new or recorded patient. Record the sending organization, clinician, receipt details and specimen parts. Find the numbered case and its attached requisition in Cases. Correct accessioning details and parts with a reason, cancel a case (it keeps its number and leaves every work queue), and, as a supervisor, move a case to another patient; each correction keeps what it replaced. |
+| [Consultation cases on outside material](docs/workflows.md#record-a-consultation-on-outside-material) | Record the referring order and each received tissue container, block or slide. Print local labels, record local work and sign a consultation report for authorized portal accounts. Track each original item's custody and return to the referrer. |
+| [Intraoperative consultations](docs/workflows.md#record-intraoperative-consultations) | Record frozen section, touch preparation or gross only consultations on eligible surgical cases. Link the preliminary result to its clinician communication, compare it with the final diagnosis and include the signed comparison in the issued report. |
 | Requisition follow-up | Record problems on a case or part, contact the referring practice and document a decision to accept, relabel with client confirmation or reject material. Holds prevent affected grossing and case sign-out. Record and track written authorization for oral requests, including follow-up after sign-out. [Requisition workflow](docs/workflows.md#record-requisition-deficiencies-and-oral-requests) |
 | Patients | Record patients with a number of their own (`PT-000123`), names, date of birth or an age, sex from the laboratory's list, address and phone, and identifiers stored exactly as written under the laboratory's own schemes with who issued them. Every staff role sees a patient's number, sex and age range; staff granted **Can view patient information** reveal each identifying detail on its own, each reveal recorded, and search by name. Anyone finds a patient by number or by an identifier's whole value. A number another patient already holds under the same scheme is saved only once the person confirms it is a different patient. |
 | Duplicate patients | Staff with **Can view patient information** can review possible matches, with an access record for each patient shown. Supervisors with the same grant can [merge duplicate records](docs/workflows.md#duplicate-patients-and-merging) with a reason. Both histories stay readable. Open cases move to the patient kept, and closed cases and issued reports stay with their original patient. |
@@ -45,14 +47,21 @@ the [roadmap](docs/roadmap.md) and the
 | [Further work ordered from the microscope](docs/workflows.md#order-and-complete-further-work) | Pathologists order one new output from a block or slide. Histology completes open orders before first sign-out. After sign-out, bench staff record separate outputs and authorized pathologists report the results in an addendum. The dashboard figures link to waiting cases, open orders by request and cases at Further work. |
 | [Marker panel ordering](docs/workflows.md#order-a-marker-panel) | Supervisors and administrators set up ordered IHC and ISH panels. Pathologists can order a panel from one source before or after sign-out and follow each member through its own order. |
 | [Marker results](docs/workflows.md#record-marker-results) | Pathologists record optional results by checked IHC or ISH output and review them for first sign-out or a linked addendum. Corrections retain earlier values and attribution. |
+| [Gynecologic intake](docs/workflows.md#record-gynecologic-history-and-slides) | Accession new gynecologic cases with requisition history and a preparation for each part. Keep reasoned corrections and record numbered direct slides for staining and checking. |
+| [Gynecologic screening and release](docs/workflows.md#record-and-release-gynecologic-screening) | Record the laboratory's adequacy and interpretation choices against checked slides. An eligible screener releases their own work, or a different assigned pathologist with signing and supervision authority confirms and signs. |
+| [Gynecologic rescreening](docs/workflows.md#rescreen-negative-gynecologic-cases) | Hold selected negative cases before signature, record independent rescreens and send changed categories for a supervisory decision and pathologist confirmation. |
+| [Correlation and look-back](docs/workflows.md#correlate-gynecologic-findings-and-review-prior-cases) | After a gynecologic report is issued with a finding the laboratory marked **High-grade or malignant**, staff with **Can supervise cytology** review signed local histology and eligible prior negative cases. An authorized pathologist can open an amendment draft for a discrepancy that affects care. |
+| [Annual cytology statistics](docs/workflows.md#review-annual-cytology-statistics) | Staff with **Can supervise cytology** compare each screener's recorded work and first-report outcomes with distinct laboratory counts. The page and CSV show the laboratory year and gaps in coverage. |
 | [Non-gynecologic cytology](docs/workflows.md#record-and-review-non-gynecologic-cytology) | On newly accessioned cases, cytotechnologists record part volume and adequacy, direct slides and cell blocks, and screening linked to checked slides. The assigned pathologist with **Can sign out cases** reviews the preparations and signs the report with its recorded adequacy. |
+| [Screening workload](docs/workflows.md#record-and-review-screening-workload) | Screeners and rescreeners enter their own hours and see their slides in the current 24 hours. Administrators set the laboratory policy, and staff with **Can supervise cytology** assess personal limits. Once the policy is active, new screening and rescreens must fit the allowance. |
 | Sign-out and reports | The case's pathologist drafts the diagnosis by part and, holding **Can sign out cases**, signs the case out with their password and an authenticator or recovery code if configured. A pathologist with the same permission can [sign an addendum](docs/workflows.md#sign-an-addendum) to a version they can access. The same permission lets a pathologist [amend a signed report](docs/workflows.md#amend-a-signed-report) with a reason. Each signed version and its PDF stay as issued. Staff with **Can view patient information** can read and download them, and each download is recorded. |
 | [Significant findings and the call log](docs/workflows.md#record-significant-findings-and-communications) | Pathologists flag findings. Staff with case access and an eligible role record completed phone or in-person communications, including who spoke, who received the message and whether it was read back. Pathologists and supervisors can open outstanding cases from their dashboards. Printing starts off and can be enabled for future report issues. |
 | Previous cases | The assigned pathologist can open earlier cases while drafting. With **Can view patient information**, they can review signed findings and link or withdraw a relevant histology or cytology case with a reason. [Previous-case workflow](docs/workflows.md#review-and-link-previous-cases) |
 | [Text snippets](docs/workflows.md#text-snippets-for-gross-and-diagnosis) | Insert reusable wording by short code in a gross description, diagnosis, microscopic description or comment. Pathologists keep personal snippets. Supervisors and administrators maintain shared snippets, including gross text for a procedure. |
+| [Structured report templates](docs/workflows.md#set-up-report-templates) | Supervisors and administrators create, preview and version laboratory-authored definitions for selected case types and optional procedures. Staff can read saved previews and history. [Recording answers and signing structured findings](docs/roadmap.md#structured-findings-on-cases-and-reports) are planned. |
 | Report delivery | Choose copy recipients by clinician, organization, exact site and method. Portal copies share the case immediately with eligible accounts. Track print and fax deliveries against each signed version and [record who was told about an amendment](docs/workflows.md#record-who-was-told-about-an-amendment). [Report delivery workflow](docs/workflows.md#copy-to-clinicians-and-report-delivery-records) |
 | Client portal | Give referring practices whole-organization or selected-site access, with an optional last day. Clients can find cases, download signed PDFs and open new reports, recent addenda and amendments, cases in progress or cases on hold from Home. With email configured, eligible recipients receive a case number and portal link. Portal users can turn report notices off on Home. |
-| [Quality indicators](docs/workflows.md#review-monthly-quality-indicators) | Supervisors and administrators can compare monthly case delays, requisition deficiencies, slide rejections, report amendment rates and recorded communications about significant findings. Select any count to see the records behind it. The laboratory chooses whether to set a case delay limit. |
+| [Quality indicators](docs/workflows.md#review-monthly-quality-indicators) | Supervisors and administrators can compare monthly case delays, requisition deficiencies, slide rejections, report amendment rates, communications about significant findings and intraoperative correlation outcomes. Select a count to see the records behind it. The case delay limit and intraoperative reporting target are optional laboratory settings. |
 | Laboratory setup | Keep the laboratory profile: address, logo, certificates as recorded, laboratory director, and security and privacy contacts. Publish announcements for staff, clients and the sign-in page. State the laboratory's record retention. |
 | Accounts and security | Staff roles (Administrator, Laboratory supervisor, Pathologist, Pathologists' assistant, Histotechnologist, Cytotechnologist, Accessioning and client services, Billing) and explicit capabilities with end dates. Authenticator apps and recovery codes, a laboratory rule for who must have a second factor, session limits, sign-in history, a list of where an account is signed in, deactivation records, and a password rule that refuses common passwords and any password a superuser marked as compromised. |
 | Access review | Staff with **Can review access records** can [review activity and sign findings](docs/workflows.md#review-access-and-sign-findings) for recorded reads, emergency uses and changes. Revealing a patient's name requires a separate grant. |
@@ -80,7 +89,27 @@ after sign-out on `DEMO-REQ-003`. [Further-work demonstration](docs/workflows.md
 [record a marker result](docs/workflows.md#try-marker-results-in-the-demonstration) on `DEMO-REQ-017`
 or use the submitter reference `DEMO-REQ-020` to [try a send-out return](docs/workflows.md#try-a-send-out-return-in-the-demonstration), [open an original report](docs/workflows.md#try-an-original-send-out-report-in-the-demonstration) and [sign a local summary](docs/workflows.md#try-a-signed-send-out-summary-in-the-demonstration).
 On a fresh demo, [record screening and sign out](docs/workflows.md#try-non-gynecologic-cytology-in-the-demonstration)
-on `DEMO-REQ-018`. The demo resets daily.
+on `DEMO-REQ-018`, or [review gynecologic history and record a first slide](docs/workflows.md#try-gynecologic-intake-in-the-demonstration)
+on `DEMO-REQ-006`. A fresh demonstration also has [gynecologic cases for confirmation
+and direct release](docs/workflows.md#try-gynecologic-screening-and-release-in-the-demonstration)
+at `DEMO-REQ-021` and `DEMO-REQ-022`. Try [both rescreening dashboard actions and confirmation
+after a decision](docs/workflows.md#try-rescreening-in-the-demonstration) on `DEMO-REQ-023` and
+`DEMO-REQ-024`. On a fresh demonstration, [issue the examples and review a pair](docs/workflows.md#try-correlation-and-look-back-in-the-demonstration)
+using `DEMO-REQ-022`, `DEMO-REQ-024` and the later surgical case `DEMO-REQ-015`.
+On a fresh or reset sealed demonstration, [try outside consultation](docs/workflows.md#try-outside-consultation-in-the-demonstration)
+with `DEMO-REQ-007` for mixed received material or `DEMO-REQ-020` for received tissue and
+a separate outbound send-out. The examples start unsigned. Example Reference Laboratory's
+ordering portal requires a synthetic account and explicit grant in an isolated demo.
+Use a fresh or reset demo to [try intraoperative consultations](docs/workflows.md#try-intraoperative-consultations-in-the-demonstration)
+on `DEMO-REQ-003`, from three separate receipts to signed outcomes and monthly counts.
+On a fresh or reset sealed demonstration, sign in as `demo_supervisor` and
+[preview the invented Paper shapes template](docs/workflows.md#try-report-templates-in-the-demonstration).
+As `demo_cytotechnologist`, see five example screening slides in
+[My workload](docs/workflows.md#try-screening-workload-in-the-demonstration). The public
+demonstration's independent rescreener, `demo_supervisor`, starts with two.
+As `demo_pathologist`, [compare the synthetic screeners' annual counts and download the CSV](docs/workflows.md#try-annual-cytology-statistics-in-the-demonstration).
+The public demo resets daily. Between midnight in the laboratory's time zone and the reset,
+enter today's hours before saving new screening.
 [Open the demo](https://openbga-pathology-lims.onrender.com/) or follow the [snippet demo journey](docs/workflows.md#the-public-demonstration).
 
 ## Try it with Docker
@@ -105,11 +134,11 @@ following accounts. Running it again preserves their passwords and records.
 | Account | Where to start |
 | --- | --- |
 | `demo_admin` | Laboratory profile, security settings, announcements, scheduled jobs and the admin console (its own password, never listed on the sign-in page) |
-| `demo_supervisor` | Quality indicators, delayed cases by stage, client organizations, sites, contacts, portal access, clinicians, identifier schemes, deficiency reasons and Access review |
+| `demo_supervisor` | Quality indicators, delayed cases by stage, client organizations, sites, contacts, portal access, clinicians, identifier schemes, deficiency reasons and Access review. Open `DEMO-REQ-023` from **Negative cases to rescreen** on a fresh demonstration. |
 | `demo_client_services` | Client organizations, sites, contacts, portal access, clinicians and requisition follow-up |
-| `demo_pathologist` | Read client organizations, clinicians and the laboratory profile. Draft diagnoses and sign out assigned cases with Can sign out cases. In a fresh demo, open the one case marked Ready for review on Worklist. |
+| `demo_pathologist` | Read client organizations, clinicians and the laboratory profile. Draft diagnoses and sign out assigned cases with Can sign out cases. In a fresh demo, take `DEMO-REQ-021` from **Gynecologic cases to confirm** or decide `DEMO-REQ-024` from **Rescreens that changed the category**. |
 | `demo_histotechnologist` | Open **Processing runs** and search for Demo processor B to see an open run with a missing cassette, a repeat and an embedding entry. |
-| `demo_cytotechnologist` | Open **Non-gynecologic cases to screen** from dashboard **Work**. In **Screening**, open the single case to review a screened smear and a cell block awaiting screening. |
+| `demo_cytotechnologist` | Open **Non-gynecologic cases to screen** from dashboard **Work**. In **Screening**, open the single case to review a screened smear and a cell block awaiting screening. From **Cases**, open `DEMO-REQ-006` and choose **Slides** to record a gynecologic direct slide. On a fresh demo, find `DEMO-REQ-022` in **My pending releases**. |
 | `demo_pathologists_assistant`, `demo_billing` | Read client organizations, clinicians and the laboratory profile |
 | `demo_client` | Portal of Example Dermatology Associates, whole organization |
 | `demo_client_site` | Portal of Example Community Hospital, its surgery center only, until a last day about three months ahead |
@@ -180,6 +209,8 @@ reports, addenda and amendments. It starts at **Do not print**.
 Add the laboratory's bench and storage places under **Locations** before recording material
 moves. Supervisors and administrators can also [register referral laboratories](docs/workflows.md#set-up-referral-laboratories)
 by outside location under **Setup**.
+Under **Reference data > Report templates**, supervisors and administrators can
+[set up report templates](docs/workflows.md#set-up-report-templates). The list starts empty.
 
 **Can view patient information** is granted to a person or a role group in the admin console, and no
 role has it; so is **Can use emergency access**, which can be used only once Security settings has
@@ -214,9 +245,17 @@ notices and remove kept typing on time, run
 are `/health/` and `/ready/`. Back up PostgreSQL and test a restore before storing laboratory
 or patient records. See [Upgrade for patient merges](docs/operations.md#upgrade-for-patient-merges),
 [upgrade steps for requisition follow-up](docs/operations.md#upgrade-for-requisition-follow-up),
-[upgrade steps for copy recipients and delivery](docs/operations.md#upgrade-for-copy-recipients-and-report-delivery)
-and [Upgrade for access review](docs/operations.md#upgrade-for-access-review) for migration and
-rollback behavior. For the separate, destructive demo reset job, see
+[upgrade steps for copy recipients and delivery](docs/operations.md#upgrade-for-copy-recipients-and-report-delivery),
+[Upgrade for access review](docs/operations.md#upgrade-for-access-review),
+[Upgrade for gynecologic cytology](docs/operations.md#upgrade-for-gynecologic-cytology),
+[Upgrade for gynecologic screening and release](docs/operations.md#upgrade-for-gynecologic-screening-and-release),
+[Upgrade for screening workload](docs/operations.md#upgrade-for-screening-workload),
+[Upgrade for rescreening](docs/operations.md#upgrade-for-rescreening),
+[Upgrade for correlation and look-back](docs/operations.md#upgrade-for-correlation-and-look-back),
+[Upgrade for outside consultations](docs/operations.md#upgrade-for-outside-consultations),
+[Upgrade for intraoperative consultations](docs/operations.md#upgrade-for-intraoperative-consultations) and
+[Upgrade for report templates](docs/operations.md#upgrade-for-report-templates)
+for migration and rollback behavior. For the separate, destructive demo reset job, see
 [Public demonstration](docs/operations.md#public-demonstration).
 
 ## Documentation

@@ -1,4 +1,4 @@
-"""Cytotechnologists use both dashboard links with keyboard and touch layouts."""
+"""Cytotechnologists follow screening and workload links with keyboard and touch layouts."""
 
 import re
 
@@ -28,6 +28,7 @@ def test_screening_dashboard_links_and_status(page, sign_in_as, view):
     sign_in_as("cytotechnologist")
     dashboard = reverse("dashboard")
     queue = reverse("cytology:screening")
+    workload = reverse("cytology:workload")
     detail_url = reverse("cytology:case", args=[case.pk])
     problems = []
     if view.phone:
@@ -38,7 +39,17 @@ def test_screening_dashboard_links_and_status(page, sign_in_as, view):
 
     expect(page.locator("html")).to_have_attribute("data-bs-theme", view.theme)
     expect(page.locator(".vr-dashboard")).to_have_attribute("data-role", "cytotechnologist")
-    expect(page.get_by_role("region", name="At risk", exact=True)).to_have_count(0)
+    at_risk = page.get_by_role("region", name="At risk", exact=True)
+    expect(at_risk).to_have_count(1)
+    rolling = at_risk.get_by_role("link", name="My slides in the current 24 hours")
+    missing = at_risk.get_by_role("link", name="My days without hours entered")
+    expect(rolling).to_be_visible()
+    expect(rolling).to_contain_text("Limit 48 slides (demonstration)")
+    assert figure_count(rolling) == 5
+    expect(missing).to_be_visible()
+    assert figure_count(missing) == 0
+    expect(rolling).to_have_attribute("href", f"{workload}?view=rolling#rolling")
+    expect(missing).to_have_attribute("href", f"{workload}?view=missing#missing-hours")
     expect(figure()).to_have_attribute("href", queue)
     expect(figure()).to_contain_text("Oldest received")
     expect(figure()).to_contain_text("demonstration record")
@@ -47,11 +58,30 @@ def test_screening_dashboard_links_and_status(page, sign_in_as, view):
     if view.phone:
         check(page, "Screening dashboard", problems)
 
+    rolling.press("Enter")
+    expect(page).to_have_url(re.compile(r"/workload/\?view=rolling#rolling$"))
+    rolling_region = page.get_by_role("region", name="Slides in 24 hours", exact=True)
+    expect(rolling_region).to_have_attribute("id", "rolling")
+    facts = rolling_region.locator(".vr-facts > div")
+    slides = facts.filter(has=page.get_by_text("Slides screened", exact=True))
+    allowance = facts.filter(has=page.get_by_text("Prorated limit", exact=True))
+    expect(slides.locator("dd")).to_have_text("5")
+    expect(allowance.locator("dd")).to_have_text("48")
+
+    page.goto(dashboard)
+    missing.press("Enter")
+    expect(page).to_have_url(re.compile(r"/workload/\?view=missing#missing-hours$"))
+    missing_region = page.get_by_role("region", name="Days without hours", exact=True)
+    expect(missing_region).to_have_attribute("id", "missing-hours")
+    expect(missing_region.get_by_text("No days with missing hours")).to_be_visible()
+
+    page.goto(dashboard)
     definitions = page.get_by_role("button", name="Queue definitions", exact=True)
     definitions.press("Enter")
     sheet = page.get_by_role("dialog", name="Queue definitions")
-    expect(sheet.get_by_text("Each case counts once.", exact=False)).to_be_visible()
-    ahead = sheet.get_by_role("link", name=re.compile(r"\d+ ahead of"))
+    definition = sheet.locator("dl > div").filter(has=page.get_by_text(LABEL, exact=True))
+    expect(definition.get_by_text("Each case counts once.", exact=False)).to_be_visible()
+    ahead = definition.get_by_role("link", name=re.compile(r"\d+ ahead of"))
     before_ahead = int(ahead.inner_text().split()[0].replace(",", ""))
     assert before_ahead >= 1
     await_url = re.compile(r"/cytology/screening/\?ahead=yes$")
@@ -96,6 +126,7 @@ def test_screening_dashboard_links_and_status(page, sign_in_as, view):
     page.goto(dashboard)
     expect(figure()).to_be_visible()
     assert figure_count(figure()) == before - 1
+    assert figure_count(rolling) == 6
     figure().press("Enter")
     assert list_total(page) == before - 1
     expect(page.get_by_role("link", name=case.number, exact=True)).to_have_count(0)

@@ -1,0 +1,113 @@
+{
+  "id": "cytology-rescreen-record",
+  "routes": [
+    "cytology:rescreen-action"
+  ],
+  "match": {
+    "action": "rescreen"
+  },
+  "title": "Record rescreen",
+  "purpose": "Record an independent result for the current primary screening and its checked slides.",
+  "summary": "Record an independent result for the current primary screening and its checked slides.",
+  "tasks": [
+    {
+      "title": "Record your review",
+      "steps": [
+        "Review [[My workload]] and resolve any workload notice before entering the result.",
+        "Check [[Primary screening and checked slides]].",
+        "Choose the [[Interpretation]], enter a [[Reason]] if shown and select [[Record rescreen]]."
+      ]
+    },
+    {
+      "title": "Return to the current case",
+      "steps": [
+        "Select [[Cancel]] to discard the open action, or [[Return to Gynecologic rescreening]] if the form is unavailable."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "New rescreens count every slide in the covered primary entry for the staff member recording the rescreen. Corrections and voids add zero slides.",
+    "A different category holds release for a supervisory decision. A matching result still needs a decision when an earlier change remains unresolved.",
+    "An active rescreening grant is required. The first negative screener and the current primary screener cannot perform the independent review.",
+    "Reasons stay in staff history. Leave out patient names and identifying numbers.",
+    "If the case, entries or choices change while this page is open, reopen the action from Gynecologic rescreening and read the current evidence."
+  ],
+  "sections": [
+    {
+      "title": "Review and save",
+      "items": [
+        {
+          "label": "Primary screening and checked slides",
+          "description": "Shows the attributed primary entry, interpretation, parts, adequacy and exact checked slide numbers and revisions. A changed primary or incompatible choice can require a new review."
+        },
+        {
+          "label": "My workload",
+          "description": "Opens today's rolling allowance and recorded work. Check before entering the result, or open in a separate tab."
+        },
+        {
+          "label": "Workload limits not set",
+          "description": "New work counts before a policy is set. Enforcement starts when the Administrator saves the first workload policy."
+        },
+        {
+          "label": "Workload dates need review",
+          "description": "Ask an Administrator to reconcile a laboratory time zone mismatch before entering hours or recording a new rescreen."
+        },
+        {
+          "label": "New screening needs workload information",
+          "description": "Ask a holder of Can supervise cytology to assess a missing personal limit. Use Enter today’s screening hours for a missing declaration, then return to the action before entering your result."
+        },
+        {
+          "label": "No slides remaining and Too few slides remaining",
+          "description": "Review the allowed and counted slides in My workload. Correct inaccurate hours or ask about an inaccurate assessed limit. Otherwise wait for counted work to leave the 24-hour window. Saving rechecks capacity and rejects the whole entry if any slide would exceed it."
+        },
+        {
+          "label": "Interpretation",
+          "description": "Required. Choose an active laboratory interpretation for the whole case."
+        },
+        {
+          "label": "Reason",
+          "description": "Shown and required when a previous rescreen entry exists. Explain why the fresh result is being recorded, in up to 1,000 characters. Leave out patient names and identifying numbers."
+        },
+        {
+          "label": "Recorded as",
+          "description": "The saved entry uses your signed-in account name."
+        },
+        {
+          "label": "Record rescreen",
+          "description": "Saves the rescreen and its counted work together and returns to Gynecologic rescreening. When you have no new examination, use a correction if eligible."
+        }
+      ]
+    },
+    {
+      "title": "Navigation and recovery",
+      "items": [
+        {
+          "label": "Case number, status and Demonstration record",
+          "description": "Identify the case and its current status. The demonstration marker appears for synthetic cases."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to Gynecologic rescreening without saving."
+        },
+        {
+          "label": "Action unavailable",
+          "description": "If the evidence changed, the action is no longer available or the submission was incomplete, the form is cleared. Use Return to Gynecologic rescreening, review the current entries and reopen the action if available. When no interpretations are offered, ask a laboratory supervisor or administrator to set up an active choice."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "cytology/urls.py",
+    "cytology/rescreen_views.py",
+    "cytology/rescreen.py",
+    "cytology/rescreen_forms.py",
+    "cytology/permissions.py",
+    "cytology/templates/cytology/rescreen_action.html",
+    "cytology/templates/cytology/_case_meta.html",
+    "cytology/tests/test_rescreen.py",
+    "cytology/templates/cytology/_primary_entry.html",
+    "cytology/templates/cytology/_workload_notice.html",
+    "cytology/workload.py",
+    "cytology/tests/test_rescreen_concurrency.py"
+  ]
+}

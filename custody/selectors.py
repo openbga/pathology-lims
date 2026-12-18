@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from cases.status import is_closed
+from consultations import return_guards
 from core.signoffs import name_of
 from referrals import guards
 from stations.identifiers import Item
@@ -38,7 +39,7 @@ def _person_fields(*roles):
 
 def _latest(case_id):
     return (
-        guards.custody_heads(evidence.heads(case_id))
+        return_guards.custody_heads(guards.custody_heads(evidence.heads(case_id)))
         .select_related("destination__location", "handler")
         .only(
             "item_id",
@@ -57,6 +58,8 @@ def _latest(case_id):
 
 def _row(record, latest, allowed):
     status = guards.OUT if latest and latest.out else record.status
+    if latest and latest.returned:
+        status = return_guards.RETURNED
     return Row(
         record.item,
         status,
@@ -206,6 +209,7 @@ class History:
     locations: tuple[Location, ...]
     token: str
     correction_token: str
+    received: bool
 
 
 def history(user, *, case_id, kind, item_id):
@@ -217,9 +221,9 @@ def history(user, *, case_id, kind, item_id):
     places = ()
     token = correction = ""
     if row.can_move:
-        places = evidence.offered()
+        places = evidence.offered(internal=record.received)
         token = evidence.issue(user, record, latest, places)
-        if latest and not latest.resolved:
+        if latest and not latest.resolved and not latest.restored:
             correction = evidence.issue(user, record, latest, places, correction=True)
     return History(
         case.pk,
@@ -232,4 +236,5 @@ def history(user, *, case_id, kind, item_id):
         places,
         token,
         correction,
+        record.received,
     )

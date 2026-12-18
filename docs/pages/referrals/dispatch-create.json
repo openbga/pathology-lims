@@ -27,7 +27,8 @@
     "The form shows whether this case is signed. A signature, material change or refreshed destination can require a new review.",
     "Use the test wording as written. Leave patient names and identifiers out of every field.",
     "For a large case, the entire list stays available and you enter one full item identifier per line.",
-    "If no laboratory is available, a supervisor can review the register and its linked outside location under Setup."
+    "If no laboratory is available, a supervisor can review the register and its linked outside location under Setup.",
+    "Use the case’s consultation return to send received items back to the referring laboratory."
   ],
   "sections": [
     {
@@ -56,7 +57,7 @@
       "items": [
         {
           "label": "Blocks and slides",
-          "description": "Choose only the available items for this case. The current location is shown with each identifier. Unknown means no location is recorded."
+          "description": "Choose only the available items for this case. The current location is shown with each identifier. Unknown means no location is recorded. The roster excludes items received for a consultation. Local descendants can qualify separately. Return received items from the consultation record."
         },
         {
           "label": "Unavailable blocks and slides",
@@ -90,6 +91,7 @@
     }
   ],
   "sources": [
+    "consultations/tests/test_return_eligibility.py",
     "referrals/urls.py",
     "referrals/dispatch_views.py",
     "referrals/dispatch_selectors.py",

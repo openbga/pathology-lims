@@ -1,0 +1,152 @@
+{
+  "id": "catalog-report-template-list",
+  "routes": [
+    "catalog:report-template-list"
+  ],
+  "title": "Report templates",
+  "purpose": "Find the laboratory’s report templates and open their saved definitions and version histories.",
+  "summary": "Find a report template by name or code. Open it to see its scope and questions. Laboratory supervisors and administrators can add templates here.",
+  "tasks": [
+    {
+      "title": "Find a report template",
+      "steps": [
+        "Enter part of its name or code in [[Search]] and select [[Apply]].",
+        "Open the template by selecting its name."
+      ]
+    },
+    {
+      "title": "Find a retired template",
+      "steps": [
+        "Set [[Status]] to [[Retired]] and select [[Apply]].",
+        "Open the template to see its saved definition and [[Version history]]."
+      ]
+    },
+    {
+      "title": "Start a template",
+      "steps": [
+        "If you maintain reference data, select [[New report template]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every staff role can read the list. Only Laboratory supervisors and Administrators can add or change templates.",
+    "The list includes retired templates unless you filter them out.",
+    "[[Scope needs review]] means a saved case type or procedure changed or was retired. Check the scope before using the template for new work.",
+    "On a fresh demonstration, search for DEMO-PAPER to see Demonstration — Paper shapes."
+  ],
+  "sections": [
+    {
+      "title": "Reference data tabs",
+      "paragraphs": [
+        "Reference data is under Setup in the side menu. Its tabs are Case types, Procedures, Fixatives, Priorities, Sex values, Stains, Marker result choices, Marker panels, Gynecologic choices and Report templates.",
+        "Every staff role can read report templates. Client portal accounts cannot open them."
+      ]
+    },
+    {
+      "title": "Search and actions",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Enter up to 200 characters. Matches whole or partial text in the current template name or code, ignoring case."
+        },
+        {
+          "label": "Status",
+          "description": "All statuses and All include active and retired templates. Active and Retired each show only templates with that saved status. Scope needs review can appear in either group."
+        },
+        {
+          "label": "Apply",
+          "description": "Applies search and status to the whole list and returns to page 1."
+        },
+        {
+          "label": "Clear all",
+          "description": "Resets search and status. Remove one filter chip to clear only that criterion."
+        },
+        {
+          "label": "Filter and sort",
+          "description": "On phones, opens the search, status and sort controls in a sheet when scripts are available. With scripts off, use the inline filters and table sort controls."
+        },
+        {
+          "label": "New report template",
+          "description": "Opens the editor. Available only to Laboratory supervisors and Administrators, including from the empty list."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "items": [
+        {
+          "label": "Name",
+          "description": "Current template name. Follow it to open the current saved version. This column stays visible. The initial sort is by name, A to Z."
+        },
+        {
+          "label": "Code",
+          "description": "The laboratory’s permanent template code."
+        },
+        {
+          "label": "Status",
+          "description": "Active or Retired as saved on the current version. Scope needs review is a separate notice about the current state of the referenced catalog entries."
+        },
+        {
+          "label": "Scope needs review",
+          "description": "A saved case type or procedure has a newer revision or has been retired. The template still shows the reviewed labels and its saved status. A supervisor or administrator can open the editor, confirm changed entries and remove retired ones before saving a fresh version."
+        },
+        {
+          "label": "Version",
+          "description": "The latest saved version number. It starts at 1 and advances on each recorded edit, retirement or restoration."
+        }
+      ]
+    },
+    {
+      "title": "Table controls",
+      "items": [
+        {
+          "label": "Column headings",
+          "description": "Sort all matching templates by name, code, status or version. Select the other direction to reverse the sort."
+        },
+        {
+          "label": "Columns",
+          "description": "Show, hide or reorder columns for your account. Reset columns restores the defaults."
+        },
+        {
+          "label": "Rows per page",
+          "description": "Choose 25, 50 or 100 rows. The default is 25. Changing the size returns to page 1."
+        },
+        {
+          "label": "Pagination",
+          "description": "The footer shows the current range and total. Use First page, Previous page, Next page and Last page to move while keeping the filters and sort."
+        },
+        {
+          "label": "No report templates yet",
+          "description": "The unfiltered list has no templates. Staff who can add one can select New report template."
+        },
+        {
+          "label": "No report templates match these filters",
+          "description": "Check the search text and status or select Clear filters."
+        },
+        {
+          "label": "These filters cannot be applied",
+          "description": "Correct the highlighted filter or select Clear filters. The page hides rows until the filters are valid."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "catalog/urls.py",
+    "catalog/report_template_views.py",
+    "catalog/permissions.py",
+    "accounts/roles.py",
+    "catalog/report_templates.py",
+    "catalog/forms.py",
+    "catalog/seed.py",
+    "core/templatetags/navigation.py",
+    "core/forms.py",
+    "core/grids.py",
+    "core/lists.py",
+    "catalog/templates/catalog/report_template_list.html",
+    "templates/includes/grid_toolbar.html",
+    "templates/includes/list_results.html",
+    "templates/includes/sort_header.html",
+    "templates/includes/pagination.html",
+    "catalog/tests/test_report_template_views.py"
+  ]
+}

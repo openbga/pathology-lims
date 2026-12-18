@@ -52,7 +52,7 @@
       "title": "Refusals",
       "items": [
         {"label": "Not a pathologist", "description": "Only accounts that hold the Pathologist role themselves take a case. An administrator without that role is refused."},
-        {"label": "Past review", "description": "You can take a case in Ready for review, Further work or a stage before review. A signed or cancelled case is closed to assignment changes."},
+        {"label": "Past review", "description": "You can take a case in Ready for review, Further work or a stage before review. A signed or cancelled case is closed to assignment changes. To confirm gynecologic screening after you take the case, open Gynecologic screening. The review requires both explicit capabilities Can sign out cases and Can supervise cytology and a different screener."},
         {"label": "No reason", "description": "Taking over without a reason is refused."},
         {"label": "Already yours", "description": "Opening the page for your own case returns to it with a note; saving it is refused as no change."},
         {"label": "Changed meanwhile", "description": "The case was assigned, reassigned or taken after this page was drawn. Nothing is saved; the message says who has it now and the page keeps what you typed."},
@@ -61,6 +61,8 @@
     }
   ],
   "sources": [
+    "cytology/primary_views.py",
+    "reports/gynecology_release.py",
     "signout/urls.py",
     "signout/views.py",
     "signout/services.py",

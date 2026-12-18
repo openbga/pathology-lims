@@ -4,7 +4,7 @@
     "quality-indicators"
   ],
   "title": "Quality indicators",
-  "purpose": "Review monthly case delays, requisition deficiencies, slide rejections, amended reports and calls about significant findings.",
+  "purpose": "Review monthly case delays, requisition deficiencies, slide rejections, amended reports, calls about significant findings and intraoperative consultations.",
   "summary": "Laboratory supervisors and administrators can compare this month to date with the previous 12 calendar months. Select any count to see the records it includes.",
   "tasks": [
     {
@@ -51,8 +51,8 @@
     "The laboratory chooses the case delay limit. Changing it, correcting a receipt or cancelling a case can change earlier figures.",
     "One case can have several deficiencies or amendments. Each counts in the month the issue was raised or the amendment was signed.",
     "A slide checked and rejected in one month counts once in that month's total. A later rejection counts in its own month.",
-    "The calculation uses recorded events only. A zero opens an empty list. With no records to divide by, the rate is [[Unavailable]].",
-    "In a fresh demo, open [[Worklist]] as the pathologist and sign the one case marked [[Ready for review]]. Return as supervisor and select the count under [[All first sign-outs]]."
+    "The calculation uses recorded events only. Select a zero to check the list. With no records to divide by, the rate is [[Unavailable]].",
+    "Intraoperative figures use the month of consultation receipt. Later signatures and corrections can change that month's next calculation."
   ],
   "sections": [
     {
@@ -68,7 +68,7 @@
         },
         {
           "label": "Records included",
-          "description": "Only cases you may open count. Cancelling a case removes it from all months. Demonstration cases count only in the demonstration laboratory and are marked on the lists. Each visit checks access and the source records again. The laboratory sets its own objectives and interprets these figures."
+          "description": "Only cases you may open count. Cancelling a case removes it from all months. Demonstration cases count only in the demonstration laboratory and are marked on the lists. Each visit checks access and the source records again. If the consultations, report times or signed outcomes differ from the calculation, the intraoperative list shows List changed. Select Calculate again for fresh figures. The laboratory sets its own objectives and interprets these figures."
         },
         {
           "label": "Unavailable",
@@ -207,6 +207,51 @@
           "description": "For each flag under Call recorded, measure elapsed hours from flagging until staff first recorded a linked call that still counted at the cutoff. Use the time of entry even if the conversation happened earlier. Sort those times from shortest to longest and take the middle one, or average the two middle times for an even count. Round once to one decimal place, with a tie rounded up. With no qualifying calls the median is Unavailable."
         }
       ]
+    },
+    {
+      "title": "Intraoperative reporting time",
+      "paragraphs": [
+        "An administrator sets Minutes for an intraoperative report under Time limits on Laboratory profile. The timing table is hidden until the target is set. If set on the demonstration laboratory, the target is marked as a demonstration value.",
+        "The current target applies to all 13 months. Counts use the month of actual consultation receipt in the laboratory's time zone. A void consultation is excluded."
+      ],
+      "items": [
+        {
+          "label": "All",
+          "description": "All qualifying consultations received in the month. Separate consultations on the same part each count once."
+        },
+        {
+          "label": "Reported",
+          "description": "Consultations with an effective result and linked communication at calculation time. Once signed, the report or amendment supplies the actual report time."
+        },
+        {
+          "label": "Pending",
+          "description": "Consultations without an effective report at calculation time. Before signing, this can include consultations whose conversation was corrected or voided and still needs confirmation."
+        },
+        {
+          "label": "Within target",
+          "description": "Consultations reported in the target number of minutes or less. Measure actual elapsed time, including weekends and clock changes, from receipt to reporting. Compare before rounding."
+        },
+        {
+          "label": "Share within",
+          "description": "Consultations reported within the target divided by all qualifying consultations received that month, including those still pending. The rate is a dash when there were no qualifying consultations."
+        }
+      ]
+    },
+    {
+      "title": "Intraoperative correlation outcomes",
+      "paragraphs": [
+        "Each consultation counts in its receipt month. The latest original report or amendment signed at calculation time supplies the outcome. Later signings and corrections can change the next calculation for earlier receipt months."
+      ],
+      "items": [
+        {
+          "label": "Agreement, Deferred, Minor, Major",
+          "description": "Signed correlation outcomes. Minor and Major count minor and major discrepancies respectively. A signed deferred outcome counts under Deferred."
+        },
+        {
+          "label": "Pending",
+          "description": "Consultations with no signed correlation outcome at calculation time, even if a review is recorded on the case."
+        }
+      ]
     }
   ],
   "sources": [
@@ -224,12 +269,15 @@
     "requisitions/models.py",
     "core/demo.py",
     "templates/core/quality_indicators.html",
+    "templates/core/quality_records.html",
     "templates/core/_quality_reason.html",
     "cases/seed.py",
     "signout/seed.py",
     "signout/templates/signout/_worklist_table.html",
     "signout/templates/signout/_row_cells.html",
     "tests/test_quality_indicators.py",
-    "tests/test_quality_findings.py"
+    "tests/test_quality_findings.py",
+    "intraoperative/quality.py",
+    "intraoperative/tests/test_quality.py"
   ]
 }

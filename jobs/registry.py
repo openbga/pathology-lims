@@ -36,6 +36,12 @@ JOBS = (
         "the sign-out.",
         "accounts.kept.remove_expired",
     ),
+    Job(
+        "draw_rescreens",
+        "Draw rescreens",
+        "Selects cases for rescreening when a group has waited an hour.",
+        "cytology.rescreen.draw_due",
+    ),
 )
 JOBS_BY_NAME = {job.name: job for job in JOBS}
 

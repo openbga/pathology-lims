@@ -69,30 +69,31 @@ from django.views.decorators.http import require_GET, require_http_methods
 
 from accounts.acting import holding
 from accounts.confirmation import CODE_FIELD, PASSWORD_FIELD
-from accounts.roles import effective_roles, has_role
+from accounts.roles import SUPERVISE_CYTOLOGY_CAPABILITY, effective_roles, has_capability, has_role
 from attachments.downloads import file_response
 from cases.models import Case
 from cases.permissions import can_accession
 from cases.selectors import case_facts, readable_cases
-from catalog.models import CaseKind
 from core import access, reveal_confirmation, reveal_confirmation_views
 from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import menu_reading
 from core.models import AccessKind
 from core.patient_information import handles_patient_information
 from core.signoffs import name_of
+from cytology.permissions import require_reviewer
 from further_work import selectors as work
 from histology.status import READY_FOR_REVIEW
 from patients.permissions import reading_may_see
 from signout.permissions import LIST_ROLES, can_read_drafts
-from signout.selectors import cytology_review
+from signout.selectors import consultation_review, cytology_review
 
 from . import referrals
 from . import seen as claims
-from .amendment_queues import has_saved_send_out_correction
+from .amendment_queues import has_saved_gynecology_correction, has_saved_send_out_correction
 from .amendments import can_amend
 from .call_selectors import can_log
 from .forms import FACTOR_FIELDS, SignForm
+from .gynecology_release import NEEDS_SCREEN, NOT_AUTHORIZED
 from .models import ReportVersion
 from .render import presentation
 from .rules import ALREADY, HELD
@@ -100,6 +101,7 @@ from .selectors import (
     Damaged,
     may_read_content,
     preview_content,
+    preview_gynecology,
     readable_version,
     version_additions,
     version_content,
@@ -108,7 +110,7 @@ from .selectors import (
     version_pdf,
     version_summary_correction,
 )
-from .services import CHANGED, can_add_addendum, sign_out
+from .services import CHANGED, can_add_addendum, sign_gynecology, sign_out
 
 logger = logging.getLogger(__name__)
 
@@ -177,7 +179,7 @@ def _case_reading(request, pk):
     a role that does not read diagnosis drafts 403."""
     reader = reading_account(request)
     facts = case_facts(reader, pk)
-    if facts is None:
+    if facts is None or facts.gynecology_workflow:
         raise Http404("No such case.")
     if not can_read_drafts(effective_roles(reader)):
         raise PermissionDenied(NOT_A_DRAFT_READER)
@@ -212,6 +214,7 @@ def _sign_context(request, pk):
         preview = preview_content(reader, pk)
     except Case.DoesNotExist as exc:
         raise Http404("No such case.") from exc
+    has_intraoperative_history = bool(facts.intraoperative_count)
     return None, {
         "page_title": f"Sign out {facts.number}",
         "crumbs": [_section(reader), (facts.number, _case_url(pk)), ("Sign out", None)],
@@ -220,8 +223,13 @@ def _sign_context(request, pk):
         "preview": preview,
         "can_manage_copies": can_accession(reader),
         "call_log_url": _call_log_url(reader, pk),
+        "has_intraoperative_history": has_intraoperative_history,
         "holding": HELD in preview.blockers,
         "cytology_review": cytology_review(reader, facts),
+        "consultation_review": consultation_review(request, reader, facts),
+        "reviewed_material": (
+            facts.cytology_workflow or facts.consultation_workflow or has_intraoperative_history
+        ),
         "doc": presentation(preview.content, cytology_workflow=facts.cytology_workflow)
         if preview.content is not None
         else None,
@@ -256,6 +264,12 @@ CYTOLOGY_CHANGES = CHANGES | {
         "and any dispatches or returns of cytology material. A change still counts if undone."
     ),
 }
+CONSULTATION_CHANGES = CHANGES | {
+    "sources": (
+        "Check the outside source, receipt revisions, referring party, other report details "
+        "and copy recipients. A change still counts if undone."
+    ),
+}
 OUT_OF_DATE = "This page is out of date. Nothing was signed: read the report again, then sign."
 CHANGED_BACK = (
     "Nothing was signed: the case or your permissions changed while you were signing. Read the "
@@ -265,7 +279,7 @@ CHANGED_BACK = (
 ATTEMPT_CODES = {"limit", "factors", "not_rendered", "unprintable", "refused", "clock"}
 
 
-def _changes(posted, preview, *, cytology_workflow):
+def _changes(posted, preview, *, cytology_workflow, has_intraoperative_history):
     """What differs between the claim the refused post carried and this reading's preview, in
     words: [] when nothing, [OUT_OF_DATE] when the post carried no claim this page issued for this
     reader and case."""
@@ -276,6 +290,13 @@ def _changes(posted, preview, *, cytology_workflow):
         return [OUT_OF_DATE]
     found = shown.differences(now)
     messages = CYTOLOGY_CHANGES if cytology_workflow else CHANGES
+    if preview.content and "consultation" in preview.content:
+        messages = CONSULTATION_CHANGES
+    if has_intraoperative_history:
+        messages = {
+            **messages,
+            "sources": f"{messages['sources']} Review the history in Intraoperative consultations.",
+        }
     named = [messages[name] for name in found if name != "content"]
     if not named and "content" in found:
         named.append(CHANGES["content"])
@@ -310,6 +331,33 @@ def _redrawn_form(context, refusal):
     return form, kept
 
 
+def _sign_refusal(context, refusal, posted, *, cytology_workflow):
+    """Use the fresh review's claim and blockers, plus errors specific to this attempt."""
+    form, said = _redrawn_form(context, refusal)
+    preview = context["preview"]
+    changes = _changes(
+        posted,
+        preview,
+        cytology_workflow=cytology_workflow,
+        has_intraoperative_history=context.get("has_intraoperative_history", False),
+    )
+    stale = changes == [OUT_OF_DATE]
+    if changes:
+        said.insert(0, OUT_OF_DATE if stale else CHANGED)
+    if preview.blockers:
+        # The form is hidden while blocked, so show any rejected factors in the notice.
+        for field in FACTOR_FIELDS.values():
+            said.extend(form.errors.get(field, []))
+    if not (said or form.errors or preview.blockers):
+        said.append(CHANGED_BACK)
+    return {
+        "form": form,
+        "refusal": said,
+        "changed": bool(changes),
+        "changes": [] if stale else changes,
+    }
+
+
 @handles_patient_information
 @require_http_methods(["GET", "POST"])
 @transaction.non_atomic_requests  # one_reading opens its own transaction; sign_out its own
@@ -340,31 +388,14 @@ def sign(request, pk):
         # Drawn again from one reading taken now, which says why (the module docstring).
         with one_reading():
             issued, context = _sign_context(request, pk)
-            if issued is None:
-                form, said = _redrawn_form(context, refusal)
-                changes = _changes(
-                    request.POST.get("seen", ""),
-                    context["preview"],
-                    cytology_workflow=context["case"].cytology_workflow,
-                )
-                stale = changes == [OUT_OF_DATE]
-                if changes:
-                    said.insert(0, OUT_OF_DATE if stale else CHANGED)
-                if context["preview"].blockers:
-                    # The form is not drawn while the case cannot be signed: a password or code
-                    # the attempt was told is wrong is said with the refusal instead.
-                    for field in FACTOR_FIELDS.values():
-                        said.extend(form.errors.get(field, []))
-                if not (said or form.errors or context["preview"].blockers):
-                    said.append(CHANGED_BACK)
         if issued is not None:
             return _to_issued(request, issued)  # signed meanwhile, by another attempt
-        context |= {
-            "form": form,
-            "refusal": said,
-            "changed": bool(changes),
-            "changes": [] if stale else changes,
-        }
+        context |= _sign_refusal(
+            context,
+            refusal,
+            request.POST.get("seen", ""),
+            cytology_workflow=context["case"].cytology_workflow,
+        )
     else:
         with one_reading():
             issued, context = _sign_context(request, pk)
@@ -376,6 +407,99 @@ def sign(request, pk):
         request, AccessKind.RECORD, target=Case(pk=pk), patient_id=context["case"].patient_pk
     )
     return render(request, "reports/sign.html", context)
+
+
+GYNECOLOGY_TITLE = "Review gynecologic report"
+
+
+def _gynecology_case_reading(request, pk):
+    reader = reading_account(request)
+    require_reviewer(reader)
+    facts = case_facts(reader, pk)
+    if facts is None or not facts.gynecology_workflow:
+        raise Http404("No such case.")
+    return reader, facts
+
+
+@sensitive_variables()
+def _gynecology_review(request, pk, refusal):
+    with one_reading():
+        reader, facts = _gynecology_case_reading(request, pk)
+        if issued := _issued(pk):
+            return _to_issued(request, issued)
+        screening = reverse("cytology:gynecology", args=[pk])
+        context = {
+            "page_title": GYNECOLOGY_TITLE,
+            "crumbs": [("Screening", screening), (GYNECOLOGY_TITLE, None)],
+            "screening_url": screening,
+            **menu_reading(request, reader),
+        }
+        try:
+            preview = preview_gynecology(reader, pk)
+        except Case.DoesNotExist as exc:
+            raise Http404("No such case.") from exc
+        except PermissionDenied:
+            context["unavailable"] = NOT_AUTHORIZED
+            status = 403
+        except ValidationError:
+            context["unavailable"] = NEEDS_SCREEN
+            status = 409
+        else:
+            doc = presentation(preview.content) if preview.content is not None else None
+            context |= {
+                "case": facts,
+                "preview": preview,
+                "doc": doc,
+                "direct": bool(
+                    preview.content and preview.content["gynecology"]["route"] == "direct"
+                ),
+                "can_manage_copies": can_accession(reader),
+                "call_log_url": _call_log_url(reader, pk),
+                "signer": name_of(reader),
+            }
+            status = 200
+    if status == 200:
+        if refusal is None:
+            context["form"] = SignForm.review(preview)
+        else:
+            context |= _sign_refusal(
+                context, refusal, request.POST.get("seen", ""), cytology_workflow=True
+            )
+            for field in context["form"].visible_fields():
+                if field.errors:
+                    field.field.widget.attrs["autofocus"] = True
+                    break
+        access.note(request, AccessKind.RECORD, target=Case(pk=pk), patient_id=facts.patient_pk)
+    return render(request, "reports/gynecology_sign.html", context, status=status)
+
+
+@handles_patient_information
+@require_http_methods(["GET", "POST"])
+@transaction.non_atomic_requests
+@login_required
+def gynecology_sign(request, pk):
+    """Review the masked original and sign it on the route decided by the release service."""
+    if request.method == "GET":
+        return _gynecology_review(request, pk, None)
+    with one_reading():
+        _gynecology_case_reading(request, pk)
+        issued = _issued(pk)
+    if issued is not None:
+        return _to_issued(request, issued)
+    try:
+        made = sign_gynecology(
+            actor=request.user,
+            case_id=pk,
+            seen=request.POST.get("seen", ""),
+            password=request.POST.get(PASSWORD_FIELD, ""),
+            otp=request.POST.get(CODE_FIELD, "") or None,
+        )
+    except Case.DoesNotExist as exc:
+        raise Http404("No such case.") from exc
+    except (ValidationError, PermissionDenied) as refusal:
+        return _gynecology_review(request, pk, refusal)
+    messages.success(request, f"Case {made.case_label} signed out. Report {made.number} is issued.")
+    return redirect("reports:version", number=made.number)
 
 
 # --- A version's page ---------------------------------------------------------------------------
@@ -394,6 +518,10 @@ def _may_amend_version(reader, facts, referral_link, *, holder):
             referral_link
             and not holder
             and (referral_link.review_required or has_saved_send_out_correction(reader, facts.pk))
+        )
+        and (
+            has_capability(reader, SUPERVISE_CYTOLOGY_CAPABILITY)
+            or not has_saved_gynecology_correction(reader, facts.pk)
         )
     )
 
@@ -424,15 +552,10 @@ def version(request, number):
         holder = may_read_content(reader)
         can_manage_copies = can_accession(reader)
         may_add = not facts.replaced_by_number and can_add_addendum(reader)
-        may_order = (
-            may_add
-            and readable_cases(reader)
-            .filter(pk=facts.case_pk, case_type__kind=CaseKind.SURGICAL)
-            .exists()
-        )
-        # A send-out amendment follows the held authorization when the grant is rechecked below.
+        may_order = may_add and work.orderable_case(reader, facts.case_pk)
+        # A content reader's amendment access follows the held authorization below.
         may_amend = False
-        if referral_link is None or not holder:
+        if not holder:
             may_amend = _may_amend_version(reader, facts, referral_link, holder=holder)
         section = _section(reader)
     content = None
@@ -456,8 +579,7 @@ def version(request, number):
             except Damaged:
                 logger.error("Report version content does not match its checksum.")
                 damaged = True
-            if referral_link:
-                may_amend = _may_amend_version(current, facts, referral_link, holder=holder)
+            may_amend = _may_amend_version(current, facts, referral_link, holder=holder)
     if not holder:
         facts = facts.restricted()
     target = ReportVersion(pk=facts.pk)

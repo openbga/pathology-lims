@@ -1,0 +1,75 @@
+{
+  "id": "consultations-receipt",
+  "routes": [
+    "cases:consultation-receipt"
+  ],
+  "title": "Received item",
+  "purpose": "Read a received item's local identity, placement and wording history.",
+  "summary": "Find the item's local identity, receipt and recorded placement. Follow custody history or read the original and later versions of its received wording.",
+  "tasks": [
+    {
+      "title": "Find the item's location",
+      "steps": [
+        "Read [[Initial location]] and [[Current location]] under [[Receipt]].",
+        "Select [[Custody history]] for later handling."
+      ]
+    },
+    {
+      "title": "See the outside wording",
+      "steps": [
+        "Under [[Received wording]], find a version and use [[Reveal]] beside the needed field."
+      ]
+    },
+    {
+      "title": "Correct the transcription",
+      "steps": [
+        "Select [[Correct received wording]] to append the next version with a reason."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "No marking means the item arrived without a marking.",
+    "The local identifier always names the same item.",
+    "Only staff with Can view patient information can reveal a value. Each reveal is recorded."
+  ],
+  "sections": [
+    {
+      "title": "Receipt and wording",
+      "items": [
+        {
+          "label": "Group, Parent block and Disposition",
+          "description": "The group links back to the case part. A linked slide shows its parent block. A rejected or withdrawn item retains its receipt evidence."
+        },
+        {
+          "label": "Received, Received by, Recorded by and Recorded",
+          "description": "Shows when the item reached the laboratory and who received it, followed by who recorded the accession and when."
+        },
+        {
+          "label": "Initial location and Current location",
+          "description": "The first placement identifies where the item was put at intake. The current location follows the latest custody handling."
+        },
+        {
+          "label": "Version",
+          "description": "Versions are listed in order, with the original and current versions identified. Corrections carry the author, time and reason."
+        },
+        {
+          "label": "Reveal",
+          "description": "Opens one field of the chosen version. Staff with the capability can reveal an outside part designation, recorded marking or outside item description. The laboratory can require session confirmation first."
+        },
+        {
+          "label": "Correct received wording",
+          "description": "Available on open cases to staff who can accession and also have Can view patient information. Closed cases retain the recorded versions."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "cases/urls.py",
+    "consultations/views.py",
+    "consultations/selectors.py",
+    "consultations/presentation.py",
+    "consultations/templates/consultations/receipt.html",
+    "custody/selectors.py",
+    "patients/templates/patients/_reveal_button.html"
+  ]
+}

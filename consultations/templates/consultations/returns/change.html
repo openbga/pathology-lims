@@ -1,0 +1,30 @@
+{% extends "consultations/returns/base.html" %}
+{% load ui %}
+{% block content %}
+  {% if blocked %}
+    {% notice tone="warning" label=blocked blocking=True %}<a href="{{ inventory_url }}#return-{{ batch.pk }}">Review return history</a>{% endnotice %}
+  {% elif void %}
+    {% notice tone="warning" label="Use only for a mistaken entry" %}Voiding restores every item in this entry to its recorded origin and makes those items still owed. Record a reason explaining the mistake. Use this action only if the documented shipment did not occur.{% endnotice %}
+  {% else %}
+    {% notice tone="info" label="Correct the recorded date or carrier" %}The original entry and custody events stay in history.{% endnotice %}
+  {% endif %}
+  {% panel title="Recorded return" class="mb-3" %}
+    <dl class="vr-facts">
+      {% fact label="Referring laboratory" value=batch.client %}
+      {% if batch.site %}{% fact label="Site" value=batch.site %}{% endif %}
+      {% fact label="Outside location" value=batch.location %}
+      {% fact label="Return date" %}<time datetime="{{ batch.current.returned_on|date:'Y-m-d' }}">{{ batch.current.returned_on|date:"DATE_FORMAT" }}</time>{% endfact %}
+      {% fact label="Carrier" value=batch.current.carrier %}
+      {% fact label="Items" wide=True %}
+        {% for item in batch.items %}<a href="{% url 'custody:history' page.case_id item.kind item.item_id %}">{{ item.identifier }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}
+      {% endfact %}
+    </dl>
+  {% endpanel %}
+  {% form_page form=form cancel_url=inventory_url submit_label=submit_label destructive=void no_submit=blocked %}
+    <fieldset class="vr-form-section">
+      {% if not void %}{{ form.returned_on.as_field_group }}{{ form.carrier.as_field_group }}{% endif %}
+      {{ form.reason.as_field_group }}
+      {{ form.token }}
+    </fieldset>
+  {% endform_page %}
+{% endblock %}

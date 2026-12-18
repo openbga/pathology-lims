@@ -1,0 +1,112 @@
+{
+  "id": "cytology-workload-policy",
+  "routes": [
+    "cytology:workload-policy"
+  ],
+  "title": "Workload policy",
+  "purpose": "Set the laboratory-wide maximum for screening and the calendar-month reassessment period.",
+  "summary": "Administrators set the laboratory maximum and reassessment period here. Saving the first policy starts workload checks for new screening and independent rescreening.",
+  "tasks": [
+    {
+      "title": "Set the laboratory’s first policy",
+      "steps": [
+        "Read [[Saving activates workload limits]].",
+        "Enter the [[Laboratory maximum]] and [[Reassessment period]].",
+        "Select [[Save policy]]."
+      ]
+    },
+    {
+      "title": "Change the active policy",
+      "steps": [
+        "Check the latest entry in [[History]].",
+        "Change the [[Laboratory maximum]] or [[Reassessment period]].",
+        "Enter the [[Reason]] and select [[Save policy]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The laboratory chooses its own values. A freshly set up or reset demonstration is the only environment with example workload settings and hours.",
+    "The first save counts work already recorded in the preceding 24 hours. New screening and independent rescreening then require a personal limit and today’s hours.",
+    "A lower maximum can immediately leave a screener with zero slides remaining. Changes preserve earlier entries.",
+    "Setting the laboratory policy and assessing a screener require separate permissions. Personal assessments need Can supervise cytology."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Workload policy",
+          "description": "Administrators open this form from Setup. A person who also has Can supervise cytology can open it from Workload limits."
+        },
+        {
+          "label": "Laboratory maximum",
+          "description": "Required positive whole slide count, up to 2,147,483,647. The calculation starts from the lower of this maximum and each screener’s personal limit. Hours can reduce that value further. The new maximum applies at save time."
+        },
+        {
+          "label": "Reassessment period",
+          "description": "Required positive whole number of calendar months, up to 32,767. The current period is added to the latest assessment date for reminders. When the target month lacks that day, the due date is the final day of that month."
+        },
+        {
+          "label": "Reason",
+          "description": "Optional on the first entry and required for a change. Enter up to 1,000 characters and leave out patient information. The reason stays with this entry in the protected history."
+        },
+        {
+          "label": "Save policy",
+          "description": "Saves both values together under the signed-in Administrator and returns to Laboratory profile. After activation, both values are required on every revision."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to Laboratory profile without saving."
+        },
+        {
+          "label": "Saving activates workload limits",
+          "description": "Before the first save, screening work is counted with enforcement inactive. On activation, existing work in the preceding 24 hours counts immediately. New screening and independent rescreening need a personal limit and today’s declared hours, and the full roster must fit. Corrections, voids and supervisory rescreen decisions count zero slides. Signing follows its own eligibility checks."
+        },
+        {
+          "label": "Current screening checks",
+          "description": "After activation, a replacement policy takes effect at once. Changing the period changes when reminders appear. Reminder dates do not expire personal limits."
+        },
+        {
+          "label": "Refused save",
+          "description": "Correct the highlighted fields and try again. If another save changed the record, reopen the form and compare your intended change with the newest entry before saving. A revision must change at least one recorded value. If the laboratory time zone changed, ask an administrator to reconcile the workload dates."
+        }
+      ]
+    },
+    {
+      "title": "History",
+      "items": [
+        {
+          "label": "Entry, Laboratory maximum, Reassessment period and Reason",
+          "description": "Expand the panel, when present, to see numbered entries newest first. Each retains its values and any reason."
+        },
+        {
+          "label": "Recorded by and Recorded at",
+          "description": "The Administrator who saved the entry and the recording time in the laboratory’s time zone with its UTC offset."
+        },
+        {
+          "label": "Demonstration",
+          "description": "A fresh or reset demonstration starts with example settings and example assessments and hours for a primary screener and an independent rescreener. Upgrading an existing demonstration adds no example workload entries. New and upgraded ordinary laboratories start with workload enforcement inactive."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "cytology/tests/test_rescreen_storage.py",
+    "cytology/tests/test_rescreen_concurrency.py",
+    "cytology/urls.py",
+    "cytology/workload_views.py",
+    "cytology/workload_selectors.py",
+    "cytology/permissions.py",
+    "cytology/workload_forms.py",
+    "cytology/workload.py",
+    "cytology/workload_models.py",
+    "cytology/templates/cytology/workload_editor.html",
+    "cytology/templates/cytology/_workload_history.html",
+    "templates/includes/form_page.html",
+    "cytology/tests/test_workload_services.py",
+    "core/lab_profile.py",
+    "core/templatetags/navigation.py",
+    "cytology/seed.py",
+    "cytology/tests/test_workload_upgrade.py"
+  ]
+}

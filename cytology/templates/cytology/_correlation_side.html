@@ -1,0 +1,17 @@
+{% load ui %}
+<dl class="vr-facts">
+  {% fact label="Case number" %}<a href="{% url 'cases:detail' side.case_id %}">{{ side.number }}</a>{% if side.is_demonstration %} (demonstration){% endif %}{% endfact %}
+  {% if show_received %}
+    {% fact label="Case received" %}<time datetime="{{ side.received_at|date:'c' }}">{{ side.received_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+  {% endif %}
+  {% if side.origin.pk == side.source.pk %}
+    {% fact label="Finding and shared version" %}{% include "cytology/_correlation_version.html" with version=side.origin may_read_reports=may_read_reports only %}{% endfact %}
+  {% else %}
+    {% fact label="Finding version" %}{% include "cytology/_correlation_version.html" with version=side.origin may_read_reports=may_read_reports only %}{% endfact %}
+    {% fact label="Current shared version" %}{% include "cytology/_correlation_version.html" with version=side.source may_read_reports=may_read_reports only %}{% endfact %}
+  {% endif %}
+  {% fact label="Finding signed" %}<time datetime="{{ side.origin.signed_at|date:'c' }}">{{ side.origin.signed_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+  {% if side.latest.pk != side.source.pk %}
+    {% fact label="Latest issue" %}{% include "cytology/_correlation_version.html" with version=side.latest may_read_reports=may_read_reports only %}{% endfact %}
+  {% endif %}
+</dl>

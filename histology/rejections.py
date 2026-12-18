@@ -33,7 +33,7 @@ from .models import Slide, SlideKind, slide_code
 from .selectors import _person, _stain_text, control_links
 
 READ_ROLES = ("supervisor", "histotechnologist")
-STAINED, UNSTAINED = "stained", "unstained"
+STAINED, UNSTAINED, NO_REQUEST = "stained", "unstained", "no_request"
 LEAVE_OUT = "leave_out"
 PERIOD_DAYS = 28
 DATE = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
@@ -102,7 +102,8 @@ def present_rows(rows, *, reader):
             "case_number": row["part__case__number"],
             "case_is_demonstration": row["part__case__is_demonstration"],
             "code": slide_code(row["part__designator"], row["block__number"], row["number"]),
-            "stain": _stain_text(row["stain_revision__data"]) or "Unstained slide",
+            "stain": _stain_text(row["stain_revision__data"])
+            or ("No local request" if row["kind"] == SlideKind.RECEIVED else "Unstained slide"),
             "kind_label": SlideKind(row["kind"]).label,
             "rejected_at": row["rejected_at"],
             "rejected_text": laboratory_time(row["rejected_at"]),
@@ -129,7 +130,12 @@ class RejectedFilter(SearchFilter):
     kind = forms.ChoiceField(
         label="Kind",
         required=False,
-        choices=(("", "Any kind"), (STAINED, "Stained slides"), (UNSTAINED, "Unstained slides")),
+        choices=(
+            ("", "Any kind"),
+            (STAINED, "Stained slides"),
+            (UNSTAINED, "Unstained slides"),
+            (NO_REQUEST, "Received without a local stain request"),
+        ),
     )
     demonstration = forms.ChoiceField(
         label="Demonstration records",
@@ -166,8 +172,8 @@ def checked_on_days(first=None, last=None):
 
 
 def stained_kinds():
-    """On Slide: every kind but an unstained slide."""
-    return ~Q(kind=SlideKind.UNSTAINED)
+    """Slides with an actual local request, even if rejected before staining."""
+    return Q(stain_revision__isnull=False)
 
 
 def not_demonstration():
@@ -185,6 +191,8 @@ def _refine(queryset, cleaned):
         queryset = queryset.filter(stained_kinds())
     elif cleaned.get("kind") == UNSTAINED:
         queryset = queryset.filter(kind=SlideKind.UNSTAINED)
+    elif cleaned.get("kind") == NO_REQUEST:
+        queryset = queryset.filter(kind=SlideKind.RECEIVED, stain_revision=None)
     if cleaned.get("demonstration") == LEAVE_OUT:
         queryset = queryset.filter(not_demonstration())
     return queryset
@@ -268,7 +276,8 @@ SLIDES_REJECTED_DEFINITION = (
     f"{PERIOD_DAYS - 1} days before, by when each slide was rejected) as a share of the slides "
     "checked or rejected in those days (by when each was checked or rejected; a slide both checked "
     f"and rejected in them counts once), beside the {PERIOD_DAYS} days before. Days are calendar "
-    "days in the laboratory's time zone. Unstained slides are left out, and so are demonstration "
+    "days in the laboratory's time zone. Slides received without a local stain request are "
+    "excluded. Unstained slides are left out, and so are demonstration "
     "records unless this is the sealed demonstration database, and slides of cancelled cases are "
     "left out. The laboratory interprets this figure; it makes no compliance "
     "claim."

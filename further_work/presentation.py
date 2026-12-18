@@ -17,8 +17,11 @@ def review_history(request, reader, case, *, may_order):
         selectors.note(request, reader, case.pk)
     return {
         "may_order_further_work": may_order
-        and case.case_kind == CaseKind.SURGICAL
-        and case.status in (READY_FOR_REVIEW, FURTHER_WORK, SIGNED_OUT),
+        and case.status in (READY_FOR_REVIEW, FURTHER_WORK, SIGNED_OUT)
+        and (
+            case.case_kind == CaseKind.SURGICAL
+            or (case.consultation_workflow and selectors.orderable_case(reader, case.pk))
+        ),
         "further_work_history": tuple(row for row in rows if not row.completion_id),
         "further_work_awaiting": tuple(row for row in rows if row.completion_id),
     }

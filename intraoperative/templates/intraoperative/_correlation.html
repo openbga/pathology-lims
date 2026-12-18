@@ -1,0 +1,6 @@
+{% load ui %}
+{% fact label="Correlation outcome" value=correlation.outcome_label %}
+{% fact label="Correlation record" %}Revision {{ correlation.revision }} · {{ correlation.recorded_by_name }} · {% include "reports/_call_time.html" with clock=correlation.recorded_clock only %}{% endfact %}
+{% if correlation.reason %}{% fact label="Reason" %}{{ correlation.reason|linebreaksbr }}{% endfact %}{% endif %}
+{% fact label="Revisions compared" %}Receipt {{ correlation.receipt_revision }} · Preliminary result {{ correlation.result_revision }}{% endfact %}
+{% if correlation.draft %}{% fact label="Final draft compared" %}Revision {{ correlation.draft.number }} · {{ correlation.draft.parts }}{% endfact %}{% endif %}

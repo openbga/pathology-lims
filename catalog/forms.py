@@ -17,6 +17,8 @@ from .models import (
     CaseKind,
     CaseType,
     Fixative,
+    GynecologyChoice,
+    GynecologyKind,
     MarkerChoice,
     MarkerPanel,
     Priority,
@@ -84,6 +86,12 @@ class CaseTypeForm(GroupedForm, StyledForm, forms.ModelForm):
         model = CaseType
         fields = ["name", "code", "kind", "prefix"]
         field_classes = {"code": CodeField, "prefix": CodeField}
+        help_texts = {
+            "kind": "Change to or from cytology only before the first case. Switch between "
+            "Surgical pathology and Consultation only before the first signed report, "
+            "consultation with outside material or intraoperative consultation receipt on any "
+            "case of this type. A voided receipt still counts."
+        }
 
 
 class CaseTypeEditForm(CaseTypeForm):
@@ -92,7 +100,7 @@ class CaseTypeEditForm(CaseTypeForm):
 
     class Meta(CaseTypeForm.Meta):
         fields = ["name", "kind", "prefix", "is_active"]
-        help_texts = {"is_active": _retire_help("case type")}
+        help_texts = {**CaseTypeForm.Meta.help_texts, "is_active": _retire_help("case type")}
 
 
 class ProcedureForm(GroupedForm, StyledForm, forms.ModelForm):
@@ -502,3 +510,156 @@ class AmendmentCategoryEditForm(AmendmentCategoryForm):
         help_texts = {
             "is_active": "Clear to retire this category. Signed reports keep their wording.",
         }
+
+
+class GynecologyChoiceFilter(StatusFilter):
+    kind = forms.ChoiceField(
+        required=False, choices=[("", "Either list"), *GynecologyKind.choices], label="List"
+    )
+
+
+class GynecologyChoiceForm(GroupedForm, StyledForm, forms.ModelForm):
+    is_unsatisfactory = forms.TypedChoiceField(
+        label="Unsatisfactory",
+        required=False,
+        choices=(("", "Unclassified"), ("yes", "Yes"), ("no", "No")),
+        coerce=lambda value: value == "yes",
+        empty_value=None,
+        error_messages={"invalid_choice": "Choose Unclassified, Yes or No."},
+        help_text="For interpretations only. Yes counts the case as unsatisfactory in annual "
+        "statistics. No excludes it from that count. Unclassified leaves the status unknown.",
+    )
+
+    groups = (
+        (
+            "Gynecologic choice",
+            (
+                ("kind", "col-md-4"),
+                ("code", "col-md-4"),
+                ("position", "col-md-4"),
+                ("wording", "col-12"),
+            ),
+        ),
+        (
+            "Interpretation settings",
+            (
+                ("is_negative", "col-12"),
+                ("allow_release", "col-12"),
+                ("requires_correlation", "col-12"),
+                ("is_unsatisfactory", "col-12"),
+            ),
+        ),
+        ("Status", (("is_active", "col-12"),)),
+        ("Change record", (("reason", "col-12"),)),
+    )
+
+    class Meta:
+        model = GynecologyChoice
+        fields = [
+            "kind",
+            "code",
+            "position",
+            "wording",
+            "is_negative",
+            "allow_release",
+            "requires_correlation",
+            "is_unsatisfactory",
+        ]
+        field_classes = {"code": CodeField}
+        labels = {"kind": "List"}
+        help_texts = {
+            "kind": "Adequacy is selected for each part. Interpretation is selected for the case.",
+            "is_negative": "For interpretations only. Mark this when the laboratory classifies "
+            "the interpretation as negative.",
+            "allow_release": "For negative interpretations only. The cytotechnologist also "
+            "needs personal release authority.",
+            "requires_correlation": "Mark only interpretations the laboratory classifies as "
+            "high-grade or malignant. The issued interpretation determines whether the case "
+            "opens review. Later catalog edits leave earlier releases unchanged.",
+        }
+
+    def clean(self):
+        data = super().clean()
+        kind = data.get("kind", self.instance.kind)
+        negative = data.get("is_negative")
+        release = data.get("allow_release")
+        correlation = data.get("requires_correlation")
+        unsatisfactory = data.get("is_unsatisfactory")
+        if kind == GynecologyKind.ADEQUACY:
+            if negative:
+                self.add_error("is_negative", "Only an interpretation can be marked negative.")
+            if release:
+                self.add_error("allow_release", "Only an interpretation can allow release.")
+            if correlation:
+                self.add_error(
+                    "requires_correlation",
+                    "Only an interpretation can be marked high-grade or malignant.",
+                )
+            if unsatisfactory is not None:
+                self.add_error(
+                    "is_unsatisfactory", "Leave Unsatisfactory set to Unclassified for adequacy."
+                )
+            return data
+        if correlation and (negative or release):
+            self.add_error(
+                "requires_correlation",
+                "Clear Negative and Allow cytotechnologist release to mark this interpretation "
+                "high-grade or malignant.",
+            )
+        elif release and not negative:
+            self.add_error("allow_release", "Mark the interpretation Negative to allow release.")
+        if unsatisfactory and (negative or release or correlation):
+            self.add_error(
+                "is_unsatisfactory",
+                "To choose Yes for Unsatisfactory, clear Negative, Allow cytotechnologist "
+                "release and High-grade or malignant.",
+            )
+        return data
+
+
+class GynecologyChoiceEditForm(GynecologyChoiceForm):
+    expected_revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
+    reason = _reason_field()
+    reason.help_text = f"{REASON_HELP} Leave out patient details."
+    reason.widget.attrs["autocomplete"] = "off"
+
+    class Meta(GynecologyChoiceForm.Meta):
+        fields = [
+            "position",
+            "wording",
+            "is_negative",
+            "allow_release",
+            "requires_correlation",
+            "is_unsatisfactory",
+            "is_active",
+        ]
+        help_texts = {
+            **GynecologyChoiceForm.Meta.help_texts,
+            "is_active": _retire_help("choice"),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.kind == GynecologyKind.ADEQUACY:
+            del (
+                self.fields["is_negative"],
+                self.fields["allow_release"],
+                self.fields["requires_correlation"],
+                self.fields["is_unsatisfactory"],
+            )
+        elif self.instance.is_unsatisfactory is not None:
+            value = "yes" if self.instance.is_unsatisfactory else "no"
+            self.initial["is_unsatisfactory"] = value
+            # A form from before the upgrade omits the control. Only an explicit
+            # selection of Unclassified clears an existing Yes or No.
+            key = self.add_prefix("is_unsatisfactory")
+            if self.is_bound and key not in self.data:
+                self.data = self.data.copy()
+                self.data[key] = value
+
+
+class GynecologyAuthorityForm(StyledForm, forms.Form):
+    expected_revision = forms.IntegerField(min_value=0, widget=forms.HiddenInput)
+    reason = _reason_field()
+    reason.help_text = f"{REASON_HELP} Leave out patient details."
+    reason.widget.attrs["autocomplete"] = "off"

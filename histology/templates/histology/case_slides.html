@@ -1,14 +1,16 @@
 {% extends "base.html" %}
 {% load ui %}
-{% block breadcrumbs %}{% breadcrumbs section="Microtomy" section_url=list_url current=case.number %}{% endblock %}
+{% block breadcrumbs %}{% if case.gynecology_workflow %}{% url 'cases:list' as cases_url %}{% breadcrumbs section="Cases" section_url=cases_url current=case.number %}{% else %}{% breadcrumbs section="Microtomy" section_url=list_url current=case.number %}{% endif %}{% endblock %}
 {% block page_meta %}{% page_meta %}
-  <li>{% status label=case.status_label tone="info" plain=True %}</li><li>{{ case.priority }}</li><li>{% if uncut %}{{ uncut|length }} block{{ uncut|length|pluralize }} without slides{% elif has_rejection or case.cytology_workflow %}No blocks awaiting first slides{% else %}Every block has slides{% endif %}</li>
+  <li>{% status label=case.status_label tone="info" plain=True %}</li><li>{{ case.priority }}</li>{% if case.gynecology_workflow %}<li>Gynecologic cytology</li>{% else %}<li>{% if uncut %}{{ uncut|length }} block{{ uncut|length|pluralize }} without slides{% elif has_rejection or case.cytology_workflow or case.consultation_workflow %}No blocks awaiting first slides{% else %}Every block has slides{% endif %}</li>{% endif %}
   {% if case.is_demonstration %}<li>Demonstration record</li>{% endif %}
 {% endpage_meta %}{% endblock %}
-{% block page_actions %}{% if can_print_labels %}<a class="btn btn-outline-secondary" href="{% url 'labels:print' case.pk 'slide' %}">Print labels</a>{% endif %}{% if can_cut and cuttable %}<a class="btn btn-primary" href="{% url 'histology:cut-case' case.pk %}">Cut first slides</a>{% endif %}<a class="btn btn-outline-secondary" href="{% url 'histology:staining-case' case.pk %}">Staining and checking</a><a class="btn btn-outline-secondary" href="{% url 'histology:case' case.pk %}">Grossing page</a>{% endblock %}
+{% block page_actions %}{% if can_print_labels %}<a class="btn btn-outline-secondary" href="{% url 'labels:print' case.pk 'slide' %}">Print labels</a>{% endif %}{% if can_cut and cuttable and not case.gynecology_workflow %}<a class="btn btn-primary" href="{% url 'histology:cut-case' case.pk %}">Cut first slides</a>{% endif %}<a class="btn btn-outline-secondary" href="{% url 'histology:staining-case' case.pk %}">Staining and checking</a>{% if not case.gynecology_workflow %}<a class="btn btn-outline-secondary" href="{% url 'histology:case' case.pk %}">Grossing page</a>{% endif %}{% endblock %}
 {% block content %}
 {% if closed %}{% notice tone="neutral" label="Closed" %}This case is closed: it is {{ case.status_label }}, so it takes no more work.{% endnotice %}{% endif %}
-{% if case.cytology_workflow and not closed %}
+{% if case.gynecology_workflow and not closed %}
+  {% include "histology/_gynecology_screening_notice.html" with case_id=case.pk blockers=gynecology_blockers can_review=can_review_cytology only %}
+{% elif case.cytology_workflow and not closed %}
 {% notice tone="info" label="Non-gynecologic cytology" %}Each remaining part needs a direct preparation or a cell block. Each active cell block needs a slide for review. A slide set aside unstained does not count. Open Staining and checking to see what remains.{% endnotice %}
 {% endif %}
 {% if holding %}{% include "histology/_signout_hold.html" with case_pk=case.pk only %}{% endif %}
@@ -16,31 +18,40 @@
 {% panel title=part.label heading_id="slides-part-"|add:part.designator|add:"-heading" class="mb-3" %}
   {% fill title %}Part <span class="vr-id">{{ part.label }}</span>{% endfill %}
   {% fill count %}{% if row.status.rejected %}{% status label="Part rejected" tone="neutral" plain=True %}{% elif row.status.holding %}{% status label="On hold" tone="hold" plain=True %}{% endif %}{% endfill %}
-  {% fill actions %}{% if can_cut and not row.status.rejected %}
+  {% fill actions %}{% if case.gynecology_workflow %}
+    {% if row.can_record %}
+      {% if row.slide_blocked %}<button type="button" class="btn btn-sm btn-outline-secondary" disabled>Record slide<span class="visually-hidden"> for part {{ part.designator }}</span></button>
+      {% else %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'histology:gynecology-slide' case.pk part.pk %}">Record slide<span class="visually-hidden"> for part {{ part.designator }}</span></a>{% endif %}
+    {% endif %}
+  {% elif can_cut and part.containers and not row.status.rejected %}
     <a class="btn btn-sm btn-outline-secondary" href="{% url 'stations:check' case.pk 'microtomy' 'part' part.pk %}">Scan preparations<span class="visually-hidden"> from part {{ part.designator }}</span></a>
     <a class="btn btn-sm btn-outline-secondary" href="{% url 'histology:prepare' case.pk part.pk %}">Make preparations<span class="visually-hidden"> from part {{ part.designator }}</span></a>{% endif %}{% endfill %}
   {% if row.status.rejected %}<p>{% include "histology/_requisition_link.html" with case_pk=case.pk only %}</p>{% endif %}
-  <p class="vr-muted">{{ part.site_text }} · {{ part.procedure }}</p>
+  {% if case.gynecology_workflow %}
+    {% include "histology/_gynecology_part_slides.html" with row=row case_pk=case.pk closed=closed can_cut=can_cut control_run_ids=control_run_ids can_start_run=can_start_run only %}
+  {% else %}
+  <p class="vr-muted">{{ part.site_text|default:"Site not supplied" }} · {{ part.procedure|default:"Procedure not supplied" }}</p>
   {% if row.blocks or row.preparations %}
   <div class="vr-table-wrap"><table class="table vr-table" aria-label="Blocks and slides of part {{ part.designator }}">
     <thead><tr><th scope="col">Block</th><th scope="col">Slides</th>{% if can_cut and not row.status.rejected %}<th scope="col"><span class="visually-hidden">Microtomy</span></th>{% endif %}<th scope="col"><span class="visually-hidden">Action</span></th><th scope="col">Processing</th></tr></thead>
     <tbody>
-    {% if row.preparations %}<tr><th scope="row">From the part</th><td><ul class="list-unstyled mb-0">{% for slide in row.preparations %}<li id="slide-{{ slide.pk }}" tabindex="-1"><span class="vr-id">{{ slide.code }}</span> · {{ slide.kind_label }}{% if slide.stain %} · {{ slide.stain }}{% endif %} · {{ slide.cut_by }} · <time datetime="{{ slide.cut_at|date:'c' }}">{{ slide.cut_at|date:"Y-m-d H:i" }}</time>{% if slide.rejected or slide.stained_at %} · {% status label=slide.step tone=slide.step_tone plain=True %}{% endif %}{% if can_cut and slide.awaiting_cut_again and not slide.block_out %} <a class="btn btn-sm btn-outline-secondary" href="{% url 'histology:cut-again' case.pk slide.pk %}">Cut again<span class="visually-hidden"> slide {{ slide.code }}</span></a>{% endif %}{% include "histology/_slide_availability.html" with slide=slide only %}{% if slide.control %}{% include "histology/_slide_control.html" with slide=slide control_run_ids=control_run_ids can_start_run=can_start_run show_history=True only %}{% endif %}</li>{% endfor %}</ul></td>{% if can_cut and not row.status.rejected %}<td></td>{% endif %}<td></td><td></td></tr>{% endif %}
+    {% if row.preparations %}<tr><th scope="row">{% if case.consultation_workflow %}Without a block{% else %}From the part{% endif %}</th><td><ul class="list-unstyled mb-0">{% for slide in row.preparations %}<li id="slide-{{ slide.pk }}" tabindex="-1"><span class="vr-id">{{ slide.code }}</span> · {{ slide.kind_label }}{% if slide.stain %} · {{ slide.stain }}{% endif %}{% if slide.cut_at %} · {{ slide.cut_by }} · <time datetime="{{ slide.cut_at|date:'c' }}">{{ slide.cut_at|date:"Y-m-d H:i" }}</time>{% endif %}{% if slide.rejected or slide.stained_at %} · {% status label=slide.step tone=slide.step_tone plain=True %}{% endif %}{% if can_cut and slide.awaiting_cut_again and not slide.block_out %} <a class="btn btn-sm btn-outline-secondary" href="{% url 'histology:cut-again' case.pk slide.pk %}">Cut again<span class="visually-hidden"> slide {{ slide.code }}</span></a>{% endif %}{% include "histology/_slide_availability.html" with slide=slide only %}{% if slide.control %}{% include "histology/_slide_control.html" with slide=slide control_run_ids=control_run_ids can_start_run=can_start_run show_history=True only %}{% endif %}</li>{% endfor %}</ul></td>{% if can_cut and not row.status.rejected %}<td></td>{% endif %}<td></td><td></td></tr>{% endif %}
     {% for item in row.blocks %}{% with target=item.block %}<tr id="block-{{ target.pk }}" tabindex="-1">
-      <th scope="row" class="vr-id">{{ target.code }}<span class="d-block vr-muted">{{ target.content_note }}</span>{% if target.out %}<span class="vr-sub">{% status label="Out on a send-out" tone="warning" plain=True %} Record its return before cutting from it or verifying its identifier.</span>{% endif %}</th>
-      <td>{% if target.withdrawn %}{% status label="Withdrawn" tone="neutral" plain=True %}{% elif item.slides %}<ul class="list-unstyled mb-0">{% for slide in item.slides %}<li id="slide-{{ slide.pk }}" tabindex="-1"><span class="vr-id">{{ slide.code }}</span> · {{ slide.kind_label }}{% if slide.stain %} · {{ slide.stain }}{% endif %} · {{ slide.cut_by }} · <time datetime="{{ slide.cut_at|date:'c' }}">{{ slide.cut_at|date:"Y-m-d H:i" }}</time>{% if slide.rejected or slide.stained_at %} · {% status label=slide.step tone=slide.step_tone plain=True %}{% endif %}{% if can_cut and slide.awaiting_cut_again and not slide.block_out %} <a class="btn btn-sm btn-outline-secondary" href="{% url 'histology:cut-again' case.pk slide.pk %}">Cut again<span class="visually-hidden"> slide {{ slide.code }}</span></a>{% endif %}{% include "histology/_slide_availability.html" with slide=slide only %}{% if slide.control %}{% include "histology/_slide_control.html" with slide=slide control_run_ids=control_run_ids can_start_run=can_start_run show_history=True only %}{% endif %}</li>{% endfor %}</ul>{% elif target.part_rejected %}No slides recorded{% else %}No slides yet{% endif %}</td>
+      <th scope="row" class="vr-id">{{ target.code }} {% include "intraoperative/_frozen.html" with block_id=target.pk frozen_blocks=frozen_blocks only %}<span class="d-block vr-muted">{% if target.received %}Received block{% else %}{{ target.content_note }}{% endif %}</span>{% if target.out %}<span class="vr-sub">{% status label="Out on a send-out" tone="warning" plain=True %} Record its return before cutting from it or verifying its identifier.</span>{% endif %}</th>
+      <td>{% if target.withdrawn %}{% status label="Withdrawn" tone="neutral" plain=True %}{% elif item.slides %}<ul class="list-unstyled mb-0">{% for slide in item.slides %}<li id="slide-{{ slide.pk }}" tabindex="-1"><span class="vr-id">{{ slide.code }}</span> · {{ slide.kind_label }}{% if slide.stain %} · {{ slide.stain }}{% endif %}{% if slide.cut_at %} · {{ slide.cut_by }} · <time datetime="{{ slide.cut_at|date:'c' }}">{{ slide.cut_at|date:"Y-m-d H:i" }}</time>{% endif %}{% if slide.rejected or slide.stained_at %} · {% status label=slide.step tone=slide.step_tone plain=True %}{% endif %}{% if can_cut and slide.awaiting_cut_again and not slide.block_out %} <a class="btn btn-sm btn-outline-secondary" href="{% url 'histology:cut-again' case.pk slide.pk %}">Cut again<span class="visually-hidden"> slide {{ slide.code }}</span></a>{% endif %}{% include "histology/_slide_availability.html" with slide=slide only %}{% if slide.control %}{% include "histology/_slide_control.html" with slide=slide control_run_ids=control_run_ids can_start_run=can_start_run show_history=True only %}{% endif %}</li>{% endfor %}</ul>{% elif target.part_rejected %}No slides recorded{% else %}No slides yet{% endif %}</td>
       {% if can_cut and not row.status.rejected %}<td>{% if not target.withdrawn and not target.out %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'stations:check' case.pk 'microtomy' 'block' target.pk %}">Scan at microtomy<span class="visually-hidden"> for block {{ target.code }}</span></a>{% endif %}</td>{% endif %}
       <td>
         {% if can_cut and not target.withdrawn and not target.part_rejected and not target.out %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'histology:cut' case.pk target.pk %}">Cut slides<span class="visually-hidden"> from block {{ target.code }}</span></a>{% endif %}
       </td>
       <td>
-        {% url 'cases:detail' case.pk as case_url %}
-        <a class="btn btn-sm btn-outline-secondary" href="{{ case_url }}#processing-block-{{ target.pk }}">Processing and embedding<span class="visually-hidden"> for block {{ target.code }}</span></a>
+        {% if target.received %}Received block{% else %}{% url 'cases:detail' case.pk as case_url %}
+        <a class="btn btn-sm btn-outline-secondary" href="{{ case_url }}#processing-block-{{ target.pk }}">Processing and embedding<span class="visually-hidden"> for block {{ target.code }}</span></a>{% endif %}
       </td>
     </tr>{% endwith %}{% endfor %}
     </tbody>
   </table></div>
   {% elif row.status.rejected or case.cytology_workflow %}<p>No blocks or slides recorded.</p>{% else %}<p>No blocks.</p>{% endif %}
+  {% endif %}
 {% endpanel %}
 {% endwith %}{% endfor %}
 {% endblock %}

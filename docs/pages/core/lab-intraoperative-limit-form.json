@@ -1,0 +1,75 @@
+{
+  "id": "core-lab-intraoperative-limit-form",
+  "routes": ["lab-intraoperative-limit-edit"],
+  "title": "Edit intraoperative report limit",
+  "purpose": "Set or clear the timing target for reporting intraoperative consultations on Quality indicators.",
+  "summary": "Administrators can set or clear the target used to measure intraoperative reporting on Quality indicators. The same target applies to every month shown.",
+  "tasks": [
+    {
+      "title": "Set the reporting target",
+      "steps": [
+        "Enter a whole number in [[Minutes for an intraoperative report]].",
+        "Explain the change in [[Reason]] and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Hide the timing figure",
+      "steps": [
+        "Empty [[Minutes for an intraoperative report]].",
+        "Enter the [[Reason]] and select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The live and demonstration laboratories start with the target unset.",
+    "The timing figure uses actual elapsed time from consultation receipt to reporting. A report exactly at the target counts as within it.",
+    "Clearing the target hides the timing figure. You can still review final correlation outcomes.",
+    "If someone changes the profile while you work, reload and check the current value before trying again."
+  ],
+  "sections": [
+    {
+      "title": "Time limit",
+      "items": [
+        {
+          "label": "Minutes for an intraoperative report",
+          "description": "Optional. Enter from 1 to 32767 whole minutes, or leave the field blank. The Quality indicators page compares the current target to exact elapsed time before rounding. The timing denominator includes consultations still awaiting a report."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, including when clearing the target. Explain the change in up to 2000 characters. Staff can read the reason in the profile history. Leave out patient information."
+        }
+      ]
+    },
+    {
+      "title": "Saving",
+      "items": [
+        {
+          "label": "Save changes",
+          "description": "Returns to Laboratory profile and confirms the new target or that it was cleared. History records the previous and new values, who made the change, when and why."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to Laboratory profile without saving."
+        },
+        {
+          "label": "Unchanged or outdated values",
+          "description": "An unchanged target or a change to the profile since you opened the form prevents saving. Your entries stay on the form. Review the current profile before trying again."
+        },
+        {
+          "label": "No laboratory configured",
+          "description": "There are no fields to edit until the laboratory is set up. Only administrators can open this form."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "config/urls.py",
+    "core/lab_profile_views.py",
+    "core/lab_profile_forms.py",
+    "core/lab_profile.py",
+    "core/models.py",
+    "core/concurrency.py",
+    "templates/core/lab_profile_form.html",
+    "tests/test_lab_intraoperative_limit.py"
+  ]
+}

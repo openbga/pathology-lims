@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}<li>{{ case.number }}</li><li>{{ source.client.name }}</li>{% endpage_meta %}{% endblock %}
+{% block content %}
+<div data-vr-forget-content data-vr-forget-text="Reopen Correct outside source to enter the transcription.">
+  {% panel title="Current source" class="mb-3" %}
+    {% include "consultations/_source_revision.html" with revision=source current=True only %}
+  {% endpanel %}
+  {% form_page form=form cancel_url=cancel_url submit_label="Save outside source correction" %}
+    <fieldset class="vr-form-section">
+      <legend>Corrected source</legend>
+      <div class="row g-3">
+        <div class="col-md-6">{% field field=form.site %}</div>
+        <div class="col-md-6">{% field field=form.ordering_clinician %}</div>
+        <div class="col-12"><button class="btn btn-outline-secondary" type="submit" name="show_referrers" value="1" formnovalidate>Show referring pathologists</button></div>
+        <div class="col-md-6">{% field field=form.submitter_reference %}</div>
+        <div class="col-12">{% field field=form.diagnosis %}</div>
+        <div class="col-12">{% field field=form.reason %}</div>
+      </div>
+      {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+    </fieldset>
+    {% fill actions %}<button class="btn btn-outline-secondary" type="submit" name="review_current" value="1" formnovalidate>Review current source</button>{% endfill %}
+  {% endform_page %}
+</div>
+{% endblock %}

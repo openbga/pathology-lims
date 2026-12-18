@@ -1,0 +1,105 @@
+{
+  "id": "cytology-workload-assessment",
+  "routes": [
+    "cytology:workload-assessment"
+  ],
+  "title": "Record assessment",
+  "purpose": "Set or revise the selected screener’s personal slide limit and assessment date.",
+  "summary": "Record an assessment or update the personal limit of the active screener shown. This requires Can supervise cytology and an active laboratory workload policy.",
+  "tasks": [
+    {
+      "title": "Set the first personal limit",
+      "steps": [
+        "Enter the [[Personal limit]] and [[Assessment date]].",
+        "Select [[Record assessment]]."
+      ]
+    },
+    {
+      "title": "Record a reassessment or correct an entry",
+      "steps": [
+        "Review the latest entry in [[History]].",
+        "Update the [[Assessment date]] or [[Personal limit]] as needed.",
+        "Enter the [[Reason]] and select [[Update assessment]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "An assessment can keep the same limit if it records a later assessment date.",
+    "A backdated assessment applies from the time it was saved. It cannot authorize earlier screening.",
+    "Staff need Can supervise cytology. Assessments cover active Cytotechnologists, Administrators and staff with Can rescreen gynecologic cytology.",
+    "The reassessment date drives reminders. A due or overdue reminder does not expire the limit."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Screener and Recorded by",
+          "description": "Check the selected screener and the signed-in recorder. Only staff with the explicit Can supervise cytology capability can record assessments. If the screener becomes ineligible, reopen Workload limits to see the active list."
+        },
+        {
+          "label": "Laboratory maximum and reassessment period",
+          "description": "The policy summary gives the current ceiling in slides and the calendar months added to an assessment date for reminders. Demonstration marks example settings."
+        },
+        {
+          "label": "Personal limit",
+          "description": "Required whole slide count, from one through the current laboratory maximum. The effective limit uses the lower of the personal and laboratory values and is then adjusted for the screener’s declared hours."
+        },
+        {
+          "label": "Assessment date",
+          "description": "Required. Use the laboratory date of the assessment. Choose today or an earlier existing date, on or after the date of the latest saved assessment. A new assessment date can move the next reminder even at the same limit."
+        },
+        {
+          "label": "Reason",
+          "description": "Optional on the first entry and required for a change. Enter up to 1,000 characters and leave out patient information. The reason stays with this entry in the protected history."
+        },
+        {
+          "label": "Record assessment and Update assessment",
+          "description": "Save under your signed-in account and return to the unfiltered Workload limits list. A change adds a new entry without revising the earlier record."
+        },
+        {
+          "label": "Cancel and Workload limits",
+          "description": "Return to the unfiltered Workload limits list. Cancel leaves the form unsaved."
+        },
+        {
+          "label": "Workload limits not set",
+          "description": "The fields and save action are unavailable until the laboratory has a policy. If you are also an Administrator, use Set the workload policy. Otherwise ask an Administrator to set it. Return to Workload limits takes you back to the list."
+        },
+        {
+          "label": "Refused save",
+          "description": "Correct the highlighted fields and try again. If another save changed the record, reopen the form and compare your intended change with the newest entry before saving. A revision must change at least one recorded value. If the laboratory time zone changed, ask an administrator to reconcile the workload dates."
+        }
+      ]
+    },
+    {
+      "title": "History",
+      "items": [
+        {
+          "label": "Entry, Personal limit, Assessment date and Reason",
+          "description": "Expand the panel, when present, to see the numbered entries newest first, with their values and any reason."
+        },
+        {
+          "label": "Recorded by and Recorded at",
+          "description": "The recorder and the time the entry was saved, displayed in the laboratory time zone with its UTC offset. This timestamp can be later than Assessment date."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "cytology/tests/test_rescreen_storage.py",
+    "cytology/urls.py",
+    "cytology/workload_views.py",
+    "cytology/workload_selectors.py",
+    "cytology/permissions.py",
+    "cytology/workload_forms.py",
+    "cytology/workload.py",
+    "cytology/workload_models.py",
+    "cytology/templates/cytology/workload_editor.html",
+    "cytology/templates/cytology/_workload_history.html",
+    "templates/includes/form_page.html",
+    "cytology/tests/test_workload_services.py",
+    "accounts/roles.py",
+    "core/due.py",
+    "cytology/tests/test_workload_selectors.py"
+  ]
+}

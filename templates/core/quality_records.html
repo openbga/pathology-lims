@@ -7,14 +7,22 @@
   <p class="vr-page-intro">
     {% if stage %}
       <a href="{{ return_url }}">Work in progress by stage</a> · {{ stage }} · Received before <time datetime="{{ before|date:'Y-m-d' }}">{{ before|date:"Y-m-d" }}</time> · Limit {{ limit }}
+    {% elif kind == "intraoperative" %}
+      <a href="{{ return_url }}">Quality indicators</a> · Received in {{ month.first|date:"F Y" }} · Calculated <time datetime="{{ cutoff|date:'c' }}">{{ cutoff_text }}</time>{% if minutes %} · Target {{ minutes }} minute{{ minutes|pluralize }}{% if sealed %} (demonstration value){% endif %}{% endif %}
     {% else %}
       <a href="{{ return_url }}">Quality indicators</a> · {{ month.first|date:"F Y" }}{% if month.partial %} before <time class="vr-nowrap" datetime="{{ month.end|date:'c' }}">{{ end_text }}</time>{% endif %}{% if days %} · Limit {{ days }} calendar day{{ days|pluralize }}{% if sealed %} (demonstration value){% endif %}{% endif %}
     {% endif %}
   </p>
 {% endblock %}
 {% block content %}
+{% if reading_changed %}
+  {% notice tone="warning" label="List changed" id="quality-reading-changed" %}
+    The consultations or their details have changed since calculation. The original count may differ. <a href="{{ return_url }}">Calculate again</a>
+  {% endnotice %}
+{% endif %}
 {% panel title=page_title table=True hidden_title=True %}
   {% grid_toolbar label=filter_label grid=grid invalid=filter_form.errors chips=active_filters sort=sort hidden=hidden clear_url=clear_url %}
+  {% if kind == "intraoperative" %}{% firstof page_obj.paginator.count|pluralize:"consultation,consultations" as noun %}{% endif %}
   {% list_results items=page_obj noun=noun filtered=active_filters invalid=filter_form.errors clear_url=clear_url empty_title="No records in this count" empty_body="No records currently meet these conditions." %}
     <div class="vr-table-wrap"><table class="table table-hover vr-table" data-vr-grid="{{ grid }}" data-vr-grid-version="1" aria-label="{{ page_title }}">
       <thead><tr>
@@ -39,6 +47,10 @@
           <th scope="col" data-vr-col="sequence" data-vr-col-label="Call log">Call log</th>
           {% sort_header label="Flagged" asc="flagged" desc="-flagged" col="flagged" %}
           {% sort_header label="First call recorded" asc="call" desc="-call" col="call" %}
+        {% elif kind == "intraoperative" %}
+          {% sort_header label="Received" asc="received" desc="-received" col="received" %}
+          {% sort_header label="Reported" asc="reported" desc="-reported" col="reported" %}
+          <th scope="col" data-vr-col="outcome" data-vr-col-label="Correlation">Correlation</th>
         {% else %}
           {% sort_header label="Received" asc="received" desc="-received" col="received" %}
           {% if kind == "signed" %}{% sort_header label="First signed" asc="signed" desc="-signed" col="signed" %}{% endif %}
@@ -53,6 +65,7 @@
             {% else %}
               <a class="vr-row-link" href="{% url 'cases:detail' row.case_pk %}{% if kind == 'deficiencies' %}#requisition-deficiencies{% endif %}">{{ row.case_number }}</a>
             {% endif %}
+            {% if kind == "intraoperative" %}<span class="vr-sub">Consultation {{ row.consultation_number }} · Part {{ row.part }}</span>{% endif %}
             {% if row.demonstration %}<span class="vr-sub">Demonstration</span>{% endif %}
           </th>
           {% if report_rows %}
@@ -73,6 +86,10 @@
             <td class="vr-id">Finding {{ row.sequence }}</td>
             <td><time datetime="{{ row.recorded_at|date:'c' }}">{{ row.flagged_text }}</time></td>
             <td>{% if row.first_call %}<time datetime="{{ row.first_call|date:'c' }}">{{ row.first_call_text }}</time>{% else %}—{% endif %}</td>
+          {% elif kind == "intraoperative" %}
+            <td><time class="vr-break-anywhere" datetime="{{ row.received_at|date:'c' }}">{{ row.received_text }}</time></td>
+            <td>{% if row.reported_at %}<time class="vr-break-anywhere" datetime="{{ row.reported_at|date:'c' }}">{{ row.reported_text }}</time>{% else %}—{% endif %}</td>
+            <td class="vr-wrap">{{ row.outcome_label }}</td>
           {% else %}
             <td class="vr-nowrap"><time datetime="{{ row.received_at|date:'c' }}">{{ row.received_at|date:"Y-m-d H:i T" }}</time></td>
             {% if kind == "signed" %}<td class="vr-nowrap"><time datetime="{{ row.signed_at|date:'c' }}">{{ row.signed_at|date:"Y-m-d H:i T" }}</time></td>{% endif %}
@@ -83,7 +100,7 @@
     </table></div>
   {% endlist_results %}
   {% fill footer %}
-    <p class="vr-muted small mb-0">Times use {{ zone }}. Each visit checks current access and records.{% if kind == "open" %} Ages use {{ month.day|date:"Y-m-d" }}. A case may have since signed out.{% elif kind == "slides" %} Only events in this period are shown.{% elif kind == "findings" %} Each row is one flag. A dash means no linked call remained on record at the cutoff.{% endif %}</p>
+    <p class="vr-muted small mb-0">Times use {{ zone }}. Each visit checks current access and records.{% if kind == "open" %} Ages use {{ month.day|date:"Y-m-d" }}. A case may have since signed out.{% elif kind == "slides" %} Only events in this period are shown.{% elif kind == "findings" %} Each row is one flag. A dash means no linked call remained on record at the cutoff.{% elif kind == "intraoperative" %} Each row is one consultation. A dash means it had no effective recorded report at calculation time. Correlation uses signed records.{% endif %}</p>
   {% endfill %}
 {% endpanel %}
 {% endblock %}

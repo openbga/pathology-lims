@@ -44,7 +44,7 @@
     {
       "title": "Reference data tabs",
       "paragraphs": [
-        "Reference data is in the Setup group of the side menu, shown to every staff role. Its tabs are Case types, Procedures, Fixatives, Priorities, Sex values, Stains, Marker result choices and Marker panels; each is its own list, and this page is the Stains tab. Each record has a code, a name and a status, and some have more."
+        "Reference data is in the Setup group of the side menu, shown to every staff role. Its tabs are Case types, Procedures, Fixatives, Priorities, Sex values, Stains, Marker result choices, Marker panels, Gynecologic choices and Report templates. This page is the Stains tab. Choose Gynecologic choices to find the laboratory's adequacy and interpretation options. Each record has a code, a name and a status, and some have more."
       ]
     },
     {

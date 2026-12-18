@@ -20,10 +20,12 @@ from accounts.passwords import (
 from accounts.roles import (
     EMERGENCY_CAPABILITY,
     PATIENT_CAPABILITY,
+    RESCREEN_CYTOLOGY_CAPABILITY,
     REVIEW_ACCESS_CAPABILITY,
     ROLE_LABELS,
     ROLES,
     SIGN_OUT_CAPABILITY,
+    SUPERVISE_CYTOLOGY_CAPABILITY,
 )
 from accounts.setup import seed_snapshot
 from clients.services import hold_directory
@@ -84,7 +86,8 @@ ANNOUNCED_ACCOUNTS = (
     (
         "demo_supervisor",
         "laboratory supervisor: client organizations, portal access, reference data, "
-        "clinicians, identifier schemes, patients, sees patient information, reviews access",
+        "clinicians, identifier schemes, patients, sees patient information, reviews access, "
+        "rescreens selected gynecologic cases",
     ),
     (
         "demo_client_services",
@@ -94,7 +97,7 @@ ANNOUNCED_ACCOUNTS = (
     (
         "demo_pathologist",
         "pathologist: reads client organizations, clinicians and patients, signs out its cases, "
-        "sees patient information",
+        "confirms and signs gynecologic cases, sees patient information",
     ),
     (
         "demo_pathologists_assistant",
@@ -108,7 +111,8 @@ ANNOUNCED_ACCOUNTS = (
     ),
     (
         "demo_cytotechnologist",
-        "cytotechnologist: records non-gynecologic cytology screening, reads client "
+        "cytotechnologist: records cytology screening, may release eligible negative "
+        "gynecologic cases, reads client "
         "organizations, clinicians and patients, sees patient information",
     ),
     (
@@ -130,6 +134,8 @@ EMERGENCY_ROLES = ("billing",)
 # ... and "Can sign out cases" to the pathologist's account, so a visitor can sign out a case. The
 # seed signs nothing: a signature needs the signer's password at a request.
 SIGN_OUT_ROLES = ("pathologist",)
+SUPERVISE_CYTOLOGY_ROLES = ("pathologist",)
+RESCREEN_CYTOLOGY_ROLES = ("supervisor",)
 # Only the demonstration supervisor reviews access. The seed signs no findings.
 REVIEW_ACCESS_ROLES = ("supervisor",)
 
@@ -291,6 +297,8 @@ class Command(BaseCommand):
                 "will refuse to publish DEMO_PASSWORD. For a public demonstration, start from an "
                 "empty database."
             )
+        fresh = created and not leftovers
+        staff = {}
         for role in ROLES:
             group, _ = Group.objects.get_or_create(name=role)
             fields = staff_account_fields(role)
@@ -305,8 +313,13 @@ class Command(BaseCommand):
                     user.user_permissions.add(patient_capability(EMERGENCY_CAPABILITY))
                 if role in SIGN_OUT_ROLES:
                     user.user_permissions.add(sign_out_capability())
+                if fresh and role in SUPERVISE_CYTOLOGY_ROLES:
+                    user.user_permissions.add(patient_capability(SUPERVISE_CYTOLOGY_CAPABILITY))
+                if fresh and role in RESCREEN_CYTOLOGY_ROLES:
+                    user.user_permissions.add(patient_capability(RESCREEN_CYTOLOGY_CAPABILITY))
                 if role in REVIEW_ACCESS_ROLES:
                     user.user_permissions.add(patient_capability(REVIEW_ACCESS_CAPABILITY))
+                staff[role] = user
                 # Recorded as the account administration records a new account, less its email
                 # address (seed_snapshot), so the history says who gave the role and when: the
                 # demonstration's administrator, created first.
@@ -317,7 +330,8 @@ class Command(BaseCommand):
                     after=seed_snapshot(user),
                     reason="Demonstration seed",
                 )
-        if created and not leftovers:
+        ctx = SeedContext(password=password, stdout=self.stdout, day=later_today())
+        if fresh:
             # The seal that makes this database the demonstration's for reset_demo (core.demo).
             # Only for a laboratory this seed created in an empty database: a laboratory set up
             # with setup_lab, even under the same name, or a database that already held
@@ -330,8 +344,10 @@ class Command(BaseCommand):
                 after={"seal": demo.seal_for(lab, admin)},
                 reason="Demonstration laboratory created by seed_demo",
             )
+            # Only a newly sealed laboratory can receive personal demonstration grants.
+            ctx.created["staff"] = staff
         self._seed_profile()
-        run_seed(SeedContext(password=password, stdout=self.stdout, day=later_today()))
+        run_seed(ctx)
         if options.get("announce_accounts"):
             posted = self._announce_accounts(password)
             self.stdout.write(
@@ -502,7 +518,9 @@ def seeded_authority(username):
     Derived from the seed's own definitions, so the announcement can only describe what the seed
     built: the staff role in the account's name (this command), Can view patient information for
     every staff role but billing (PATIENT_INFORMATION_ROLES), Can use emergency access for billing
-    (EMERGENCY_ROLES), Can sign out cases for the pathologist (SIGN_OUT_ROLES), and the portal grant
+    (EMERGENCY_ROLES), signing and cytology supervision for the pathologist, rescreening for the
+    laboratory supervisor,
+    personal release authority for the cytotechnologist, and the portal grant
     (clients.seed).
     A portal grant is (account code, linked contact's email, site codes or None for the whole
     organization).
@@ -519,11 +537,16 @@ def seeded_authority(username):
         capabilities.add(EMERGENCY_CAPABILITY)
     if roles & set(SIGN_OUT_ROLES):
         capabilities.add(SIGN_OUT_CAPABILITY)
+    if roles & set(SUPERVISE_CYTOLOGY_ROLES):
+        capabilities.add(SUPERVISE_CYTOLOGY_CAPABILITY)
+    if roles & set(RESCREEN_CYTOLOGY_ROLES):
+        capabilities.add(RESCREEN_CYTOLOGY_CAPABILITY)
     if roles & set(REVIEW_ACCESS_ROLES):
         capabilities.add(REVIEW_ACCESS_CAPABILITY)
     return {
         "roles": roles,
         "capabilities": capabilities,
+        "gynecologic release": "cytotechnologist" in roles,
         "portal": grant,
     }
 
@@ -531,6 +554,7 @@ def seeded_authority(username):
 def held_authority(user):
     """The same facts as seeded_authority, read from the account as it is now."""
     from accounts.roles import CAPABILITIES, has_capability
+    from catalog.gynecology import authority_for
     from clients.models import PortalAccess
 
     access = PortalAccess.objects.filter(user=user).select_related("client", "contact").first()
@@ -553,9 +577,11 @@ def held_authority(user):
     # permission the account holds directly: either differs from the seed's when access changed.
     held = {code for code in CAPABILITIES if has_capability(user, code)}
     others = set(user.user_permissions.values_list("codename", flat=True)) - set(CAPABILITIES)
+    decision = authority_for(user.pk)
     return {
         "roles": set(user.groups.values_list("name", flat=True)),
         "capabilities": held | others,
+        "gynecologic release": bool(decision and decision.granted),
         "portal": grant,
     }
 
@@ -603,7 +629,9 @@ def _authority_problems(user):
     expected = seeded_authority(user.username)
     held = held_authority(user)
     problems = [
-        f"{user.username}: {fact} are {_show(held[fact])}, not {_show(expected[fact])}."
+        f"{user.username} has different {fact} privileges."
+        if fact == "gynecologic release"
+        else f"{user.username}: {fact} are {_show(held[fact])}, not {_show(expected[fact])}."
         for fact in expected
         if held[fact] != expected[fact]
     ]

@@ -1,0 +1,101 @@
+{
+  "id": "cytology-rescreening",
+  "routes": [
+    "cytology:rescreening"
+  ],
+  "title": "Rescreening",
+  "purpose": "Find selected gynecologic cases you can rescreen and rescreens that need a supervisory decision.",
+  "summary": "Find selected gynecologic cases you can rescreen and rescreens that need a supervisory decision.",
+  "tasks": [
+    {
+      "title": "Find a case to rescreen",
+      "steps": [
+        "Open [[Waiting]] and select the [[Case number]] to read the case's rescreening record."
+      ]
+    },
+    {
+      "title": "Find a result that needs a decision",
+      "steps": [
+        "Open [[Changed]] and select the [[Case number]] to review the rescreen."
+      ]
+    },
+    {
+      "title": "Narrow the current list",
+      "steps": [
+        "Enter a case number in [[Search]] or choose [[Priority]], then select [[Apply]].",
+        "Use [[Clear all]] to return to the unfiltered queue."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "[[Waiting]] leaves out cases where you recorded the first negative screening or the current primary screening.",
+    "[[Changed]] can include a matching current rescreen if an earlier change still needs a decision.",
+    "Cases awaiting policy setup, selection or a new primary screening are outside these queues."
+  ],
+  "sections": [
+    {
+      "title": "Queues",
+      "items": [
+        {
+          "label": "Waiting",
+          "description": "Staff with Can rescreen gynecologic cytology see open selected cases in their case scope with a current primary and a rescreen still due. Cases are excluded if the reader recorded the first negative screening or the current primary screening. Opens by default if available."
+        },
+        {
+          "label": "Changed",
+          "description": "Staff with Can supervise cytology see open cases in their case scope with a current rescreen and an unresolved category change. Opens by default when only this queue is available."
+        },
+        {
+          "label": "No cases waiting for you to rescreen",
+          "description": "No cases currently meet your eligibility in Waiting."
+        },
+        {
+          "label": "No rescreens awaiting a decision",
+          "description": "No current rescreens in your scope need a decision."
+        },
+        {
+          "label": "No matching cases",
+          "description": "Clear the filters to see the full current queue. A case can leave the list when its screening, rescreen or decision changes."
+        }
+      ]
+    },
+    {
+      "title": "Search and columns",
+      "items": [
+        {
+          "label": "Case number",
+          "description": "Use Search to find a case by number. The Case number column opens Gynecologic rescreening and marks demonstration cases."
+        },
+        {
+          "label": "Priority",
+          "description": "Filter by or sort on the priority recorded on the case."
+        },
+        {
+          "label": "Priority order",
+          "description": "Choose Ahead of the default priority to show cases with a priority ahead of the laboratory's default. Dashboard ahead links open the corresponding queue with this filter active."
+        },
+        {
+          "label": "Apply and Clear all",
+          "description": "Apply changes the list. Clear all removes filters within the current queue."
+        },
+        {
+          "label": "Selected and Rescreened",
+          "description": "Waiting shows the selection time. Changed shows the current rescreen time. Times use the laboratory time zone. The default is oldest first, with case record order breaking ties."
+        },
+        {
+          "label": "Table controls",
+          "description": "Select a column heading to sort. Use the page size, paging controls and column layout to change the view."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "cytology/urls.py",
+    "cytology/rescreen_list_views.py",
+    "cytology/rescreen_queues.py",
+    "cytology/queues.py",
+    "histology/forms.py",
+    "templates/includes/grid_toolbar.html",
+    "cytology/templates/cytology/rescreening.html",
+    "cytology/tests/test_rescreen_queues.py"
+  ]
+}

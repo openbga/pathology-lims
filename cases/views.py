@@ -25,6 +25,8 @@ marked with it. The page offers the reveals, the use's end and the start of emer
 its one reading (emergency.access.page_grant).
 """
 
+from collections.abc import Mapping
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -42,13 +44,27 @@ from django.views.decorators.http import require_http_methods, require_POST
 from accounts.acting import holding
 from attachments.models import Attachment
 from attachments.services import may_withdraw
+from catalog.models import CaseKind
+from catalog.selectors import offered_case_types
 from clients.models import Clinician
+from consultations import accession as outside
+from consultations.forms import (
+    GROUPS_PREFIX,
+    ITEMS_PREFIX,
+    ConsultationCaseForm,
+    ReferringStartForm,
+)
+from consultations.presentation import case_panel as outside_panel
+from consultations.services import ItemError
 from core import access, reveal_confirmation, reveal_confirmation_views
 from core.concurrency import one_reading, reading_account
+from core.ids import whole_number
 from core.lab_profile_views import menu_reading
 from core.lists import list_response, return_list_params
 from core.models import AccessKind, AuditEvent
 from core.patient_information import handles_patient_information, may_view
+from cytology.gynecology_forms import OTHER_HISTORY_PREFIX, OtherHistory
+from intraoperative.selectors import summary_in_reading as intraoperative_summary
 from patients.ages import Age
 from patients.models import Patient
 from patients.permissions import NEEDS_PERMISSION, reading_may_see
@@ -76,6 +92,7 @@ from .forms import (
     PartCorrectionForm,
     Parts,
     StartForm,
+    gynecology_values,
     initial_case,
     initial_correction,
     initial_part,
@@ -98,6 +115,7 @@ from .selectors import (
     case_records,
     case_references,
     list_rows,
+    open_cases,
     part_rows,
     present_rows,
     readable_cases,
@@ -292,17 +310,25 @@ def _confirmation(form):
     return {}
 
 
-def _start(request, form):
+def _start(request, form, *, referring=False):
     return render(
         request,
         "cases/case_start.html",
         {
             "page_title": "Accession a case",
             "form": form,
+            "referring": referring,
+            "referring_start_url": reverse("cases:new", query={"referring": "1"}),
             "crumbs": [("Cases", reverse("cases:list")), ("Accession a case", None)],
             "cancel_url": reverse("cases:list"),
         },
     )
+
+
+def _other_history(data=None):
+    if data is not None and not any(key.startswith(f"{OTHER_HISTORY_PREFIX}-") for key in data):
+        data = None
+    return OtherHistory(data, prefix=OTHER_HISTORY_PREFIX)
 
 
 @handles_patient_information
@@ -311,6 +337,8 @@ def _start(request, form):
 def case_new(request):
     require_accessioner(request.user)
     chosen = request.GET.get("client")
+    if request.method == "GET" and not chosen and request.GET.get("referring") == "1":
+        return _start(request, ReferringStartForm(user=request.user), referring=True)
     # A post reads the organization whatever its status: one deactivated since the page was drawn
     # is refused by the service, with what was typed kept.
     start = StartForm(request.GET if chosen else None, any_status=request.method == "POST")
@@ -322,13 +350,42 @@ def case_new(request):
     holders = []
     found_none = False
     found = None
+    added_history = None
+    outside_rows = outside_items = review = outside_focus = None
+    consultation_types = set(
+        offered_case_types().filter(kind=CaseKind.CONSULTATION).values_list("pk", flat=True)
+    )
+    use_outside = whole_number(request.POST.get("case_type")) in consultation_types
+    drawn_outside = f"{GROUPS_PREFIX}-TOTAL_FORMS" in request.POST
+    switching = request.method == "POST" and use_outside != drawn_outside
+    switch_blocked = (
+        switching
+        and "discard_case_type_fields" not in request.POST
+        and outside.has_branch_entries(request.POST, drawn_outside)
+    )
+    is_outside = drawn_outside if switch_blocked else use_outside
+    form_class = ConsultationCaseForm if is_outside else IntakeForm
+    intake_args = {"user": request.user} if is_outside else {}
     if request.method == "POST":
         data = request.POST.copy()
+        redraw = switching or any(
+            action in data
+            for action in (
+                "find_patient",
+                "add_part",
+                "show_case_type_fields",
+                "add_history",
+                "show_referrers",
+                "add_outside_group",
+                "remove_outside_group",
+                "add_outside_item",
+            )
+        )
         # Only the selected path decides the case. Switching modes can leave the other
         # path's controls populated, including a radio button from an earlier search.
         if data.get("patient_mode") == "new" and "find_patient" not in data:
             data.pop("patient", None)
-        elif data.get("patient_mode") == "existing" and "add_part" not in data:
+        elif data.get("patient_mode") == "existing" and not (redraw and "find_patient" not in data):
             for field in CaseForm.PATIENT_FIELDS[3:]:
                 data.pop(field, None)
         choices = []
@@ -336,50 +393,98 @@ def case_new(request):
             query = data.get("patient_lookup", "").strip()
             if len(query) <= CaseForm.base_fields["patient_lookup"].max_length:
                 choices, found = _found_choices(request, query)
-        if "find_patient" in data or "add_part" in data:
-            data = data.copy()
+        if is_outside:
+            if redraw:
+                outside_focus = outside.redraw_rows(data)
+            outside_data = data if drawn_outside else None
+            formset, outside_items = outside.formsets(outside_data, quietly=redraw)
+        if redraw:
             if "find_patient" in data:
                 found_none = not choices
                 data["patient_mode"] = "existing"
                 data.pop("patient", None)
                 if len(choices) == 1 and not found.more:
                     data["patient"] = choices[0][0]
-            else:
+            elif "add_part" in data and not is_outside:
                 total = Parts(data, prefix=PARTS_PREFIX).total_form_count()
                 if 0 <= total < MAX_FORM_PARTS:
                     data[f"{PARTS_PREFIX}-TOTAL_FORMS"] = str(total + 1)
                     data[f"{PARTS_PREFIX}-{total}-containers"] = "1"
-            formset = quiet_formset(Parts(data, prefix=PARTS_PREFIX))
+            elif "add_history" in data:
+                total = _other_history(data).total_form_count()
+                if 0 <= total < OtherHistory.max_num:
+                    added_history = total
+                    data[f"{OTHER_HISTORY_PREFIX}-TOTAL_FORMS"] = str(total + 1)
+                    data.setdefault(f"{OTHER_HISTORY_PREFIX}-INITIAL_FORMS", "0")
+            other_history = quiet_formset(_other_history(data))
+            if not is_outside:
+                part_data = data if f"{PARTS_PREFIX}-TOTAL_FORMS" in data else None
+                formset = quiet_formset(Parts(part_data, prefix=PARTS_PREFIX))
             form = quiet(
-                IntakeForm(
+                form_class(
                     data,
                     request.FILES,
                     client=client,
                     found=choices,
                     reasons=reasons,
                     part_count=formset.total_form_count(),
+                    **intake_args,
                 )
             )
         else:
-            formset = Parts(data, prefix=PARTS_PREFIX)
+            if not is_outside:
+                formset = Parts(data, prefix=PARTS_PREFIX)
             form_args = {
                 "client": client,
                 "found": choices,
                 "reasons": reasons,
                 "part_count": formset.total_form_count(),
+                **intake_args,
             }
-            form = IntakeForm(data, request.FILES, **form_args)
-            case_valid = form.is_valid()
-            parts_valid = formset.is_valid()
-            if case_valid and parts_valid:
-                rows = [row for row in formset.forms if row.has_changed()]
+            form = form_class(data, request.FILES, **form_args)
+            other_history = _other_history(data)
+            other_valid = not other_history.is_bound or other_history.is_valid()
+            form.is_valid()
+            formset.is_valid()
+            rows = (
+                list(formset.forms)
+                if is_outside
+                else [row for row in formset.forms if row.has_changed()]
+            )
+            gynecology = gynecology_values(form, [] if is_outside else rows, other_history)
+            if not is_outside and f"{ITEMS_PREFIX}-TOTAL_FORMS" in data:
+                form.add_error("case_type", "Select Show fields for case type before saving.")
+            if not other_valid:
+                if not form.errors:
+                    first = next(
+                        (field for row in other_history for field in row if field.errors), None
+                    )
+                    if first is not None:
+                        first.field.widget.attrs["autofocus"] = True
+                form.add_error(None, "Check the history fields below.")
+            consultation = None
+            if is_outside:
+                outside_rows, consultation, review = outside.values(
+                    request.user, form, formset, outside_items, _errors
+                )
+            if (
+                form.is_valid()
+                and formset.is_valid()
+                and other_valid
+                and (not is_outside or consultation)
+            ):
                 try:
                     case, created = accession_receipt(
                         actor=request.user,
                         client=client.pk,
                         case_type=form.cleaned_data["case_type"].pk,
-                        parts=[row.row() for row in rows],
+                        parts=outside_rows if is_outside else [row.row() for row in rows],
+                        consultation=consultation,
                         submission_id=form.cleaned_data["submission_id"],
+                        gynecology=gynecology,
+                        expected_gynecologic=(
+                            form.cleaned_data["case_type"].kind == CaseKind.GYN_CYTOLOGY
+                        ),
                         files=form.cleaned_data.get("files") or [],
                         **form.patient_choice(),
                         **_confirmation(form),
@@ -388,8 +493,9 @@ def case_new(request):
                 except DuplicateIdentifier as exc:
                     holders = _holders(request, exc)
                     data = _offered(data, exc)
-                    form = IntakeForm(data, request.FILES, **form_args)
-                    formset = Parts(data, prefix=PARTS_PREFIX)
+                    form = form_class(data, request.FILES, **form_args)
+                    if not is_outside:
+                        formset = Parts(data, prefix=PARTS_PREFIX)
                     form.is_valid()  # cleaned again; the notice above the form says why it waits
                     formset.is_valid()
                     if request.FILES:
@@ -399,6 +505,8 @@ def case_new(request):
                         )
                 except PartError as exc:
                     _errors(rows[exc.index], exc.error)
+                except ItemError as exc:
+                    outside.item_error(outside_items, exc, _errors)
                 except ValidationError as exc:
                     _errors(form, exc)
                 else:
@@ -412,6 +520,7 @@ def case_new(request):
                     return redirect("cases:detail", pk=case.pk)
     else:
         formset = Parts(prefix=PARTS_PREFIX)
+        other_history = _other_history()
         form = IntakeForm(
             initial=initial_case(request.user),
             client=client,
@@ -424,14 +533,36 @@ def case_new(request):
                 access.note(request, AccessKind.FOUND, target=Patient(pk=row.pk))
     for position, part_form in enumerate(formset, start=1):
         part_form.designator = designator_for(position)
+    if added_history is not None:
+        other_history.forms[added_history].fields["label"].widget.attrs["autofocus"] = True
+    if is_outside and "show_referrers" in request.POST:
+        outside.add_focus(form, "ordering_clinician")
+    form.show_gynecology_choices()
+    show_gynecology = (
+        form.gynecology_selected
+        or form.has_gynecology_answers
+        or other_history.has_changed()
+        or other_history.total_error_count()
+        or (not is_outside and any(row["preparation"].value() for row in formset))
+    )
     return render(
         request,
         "cases/case_form.html",
         {
             "page_title": "Accession a case",
-            "submit_label": "Accession case",
+            "submit_label": "Review outside receipt"
+            if is_outside and review is None
+            else "Accession case",
+            "outside_review": review,
+            "outside_receipt": is_outside,
+            "switch_blocked": switch_blocked,
+            "has_consultation_types": bool(consultation_types),
+            **(outside.draw(formset, outside_items, outside_focus) if is_outside else {}),
             "form": form,
             "formset": formset,
+            "other_history": other_history,
+            "can_add_history": other_history.total_form_count() < OtherHistory.max_num,
+            "show_gynecology": show_gynecology,
             "client": client,
             "action": action,
             "holders": holders,
@@ -679,6 +810,14 @@ def case_detail(request, pk):
         ]
         if intake:
             toc.append(("oral-request", "Oral request"))
+        consultation = outside_panel(reader, facts, requisition_parts)
+        if consultation:
+            toc.append(("outside-consultation-heading", "Outside consultation"))
+        extra_panels = case_panels(reader, facts)
+        for extra in extra_panels:
+            panel = extra["panel"]
+            if isinstance(panel, Mapping) and (item := panel.get("toc")):
+                toc.append(item)
         toc.extend(
             (("requisition-files-heading", "Requisition files"), ("history-heading", "History"))
         )
@@ -694,7 +833,13 @@ def case_detail(request, pk):
             "cancelled": cancelled,
             "case_actions": case_actions(reader, facts),
             "can_read_calls": can_log(reader),
-            "case_panels": case_panels(reader, facts),
+            "case_panels": extra_panels,
+            "consultation": consultation,
+            "intraoperative": intraoperative_summary(
+                reader, facts, roles["user_roles"], requisition_parts
+            )
+            if facts.case_kind == CaseKind.SURGICAL and not consultation
+            else None,
             "parts": parts,
             "files": _files(pk),
             # Reveals are offered by the capability or by a use of emergency access in force.
@@ -875,7 +1020,7 @@ def container_label(request, pk, part_pk):
             raise Http404
         use = _reveal_grant(request, reader, pk)
         case = get_object_or_404(case_references(reader), pk=pk)
-        parts = Part.objects.filter(case_id=case.pk)
+        parts = Part.objects.filter(case_id=case.pk, case__consultation__isnull=True)
         if not parts.filter(pk=part_pk).exists():
             raise Http404
         if not reveal_confirmation.may_reveal(request):
@@ -966,9 +1111,12 @@ def _keeper_case(request, pk):
     case is not corrected: 404) and the menu's reading."""
     reader = reading_account(request)
     require_accessioner(reader)
-    row = Case.objects.filter(pk__in=readable_cases(reader).filter(pk=pk)).values(*CASE_READ)
-    row = row.first()
-    if row is None:
+    row = (
+        Case.objects.filter(pk__in=readable_cases(reader).filter(pk=pk))
+        .values(*CASE_READ, outside=Q(consultation__isnull=False))
+        .first()
+    )
+    if row is None or (row["outside"] and not open_cases(reader).filter(pk=pk).exists()):
         raise Http404("No such case.")
     return reader, row, menu_reading(request, reader)
 
@@ -1120,6 +1268,8 @@ def _changed_page(posted, current, fields, *, shown, label=None):
     data = posted.data.copy()
     conflicts, unapplied = [], []
     for name in fields:
+        if name not in posted.fields or posted.fields[name].disabled:
+            continue
         typed = posted.cleaned_data.get(name)
         now = current.initial.get(name)
         typed_text = posted.data.get(name, "")
@@ -1160,9 +1310,12 @@ def _changed_page(posted, current, fields, *, shown, label=None):
 
 
 def _correction_form(row, data=None, **kwargs):
+    if row["outside"]:
+        kwargs.setdefault("initial", initial_correction(row))
     return CaseCorrectionForm(
         data,
         client_id=row["client_id"],
+        outside=row["outside"],
         current={
             "site_id": row["site_id"],
             "ordering_clinician_id": row["ordering_clinician_id"],
@@ -1275,6 +1428,8 @@ def case_correct(request, pk):
                 "case_label": label,
                 "client_name": row["client__name"],
                 "case_pk": pk,
+                "outside": row["outside"],
+                "keep_form": None if row["outside"] else "case-correct",
                 "form": form,
                 "conflicts": conflicts,
                 "unapplied": unapplied,
@@ -1376,10 +1531,12 @@ def _part_row(reader, pk, part_pk, label=False):
     columns = (*PART_READ, "container_label") if label else PART_READ
     row = (
         Part.objects.filter(pk=part_pk, case__in=readable_cases(reader).filter(pk=pk))
-        .values(*columns, has_label=~Q(container_label=""))
+        .values(
+            *columns, has_label=~Q(container_label=""), outside=Q(case__consultation__isnull=False)
+        )
         .first()
     )
-    if row is None:
+    if row is None or (row["outside"] and not open_cases(reader).filter(pk=pk).exists()):
         raise Http404("No such part in this case.")
     return row
 
@@ -1390,6 +1547,8 @@ def _part_form(row, holder, data=None, offered=None, **kwargs):
     form = PartCorrectionForm(
         data,
         holder=holder,
+        outside=row["outside"],
+        grouping=row["outside"] and row["containers"] is None,
         current={"procedure_id": row["procedure_id"], "fixative_id": row["fixative_id"]},
         **kwargs,
     )
@@ -1472,14 +1631,13 @@ def _part_page(request, reader, roles, pk, part_pk, posted, refused, shown, *, h
     # served) in the same statement, so the label and the revision the form claims are of one
     # version of the part: a person who must confirm first is asked when that reading has a label,
     # and is otherwise drawn the part as that reading has it, with none.
+    row = _part_row(reader, pk, part_pk)
+    holder = holder and not row["outside"]
     wants_label = holder and (posted is None or changed)
-    if wants_label and not reveal_confirmation.may_reveal(request):
-        row = _part_row(reader, pk, part_pk)
-        if row["has_label"]:
+    if wants_label and row["has_label"]:
+        if not reveal_confirmation.may_reveal(request):
             return reveal_confirmation_views.ask(request)
-        wants_label = False
-    else:
-        row = _part_row(reader, pk, part_pk, wants_label)
+        row = _part_row(reader, pk, part_pk, label=True)
     serves_label = wants_label and row["has_label"]
     stored_label = row["container_label"] if serves_label else ""
     choices, offered = corrections.part_choices(
@@ -1541,6 +1699,8 @@ def _part_page(request, reader, roles, pk, part_pk, posted, refused, shown, *, h
             "case_label": case,
             "part_label": part,
             "holder": holder,
+            "outside": row["outside"],
+            "grouping": row["outside"] and row["containers"] is None,
             "form": form,
             "conflicts": conflicts,
             "unapplied": unapplied,

@@ -6,10 +6,10 @@ ticked for a step, a slide by its identifier, rejecting a slide, sending a case 
 import re
 
 from django import forms
-from django.db.models import Max
+from django.db.models import Max, OuterRef, Subquery
 
 from cases.uploads import RequisitionFiles
-from catalog.models import MARKER_KINDS, CaseType, Priority
+from catalog.models import MARKER_KINDS, CaseType, Priority, StainRevision
 from core.forms import REASON_HELP, SearchFilter, StyledForm
 from core.ids import whole_number
 
@@ -23,7 +23,7 @@ TISSUE_KEPT = (("yes", "Yes, tissue is kept"), ("no", "No, none is kept"))
 class GrossingForm(StyledForm, forms.Form):
     """What a part's grossing record says (gross a part; correct it with a reason)."""
 
-    expected_procedure_id = forms.IntegerField(widget=forms.HiddenInput, min_value=1)
+    expected_procedure_id = forms.IntegerField(widget=forms.HiddenInput, min_value=0)
     # Older forms always started at 1. A part can now have cell blocks before grossing.
     first_number = forms.IntegerField(
         widget=forms.HiddenInput, required=False, min_value=1, max_value=MAX_BLOCK_NUMBER + 1
@@ -262,6 +262,34 @@ def stain_choices():
     return choices
 
 
+def stain_revision_choices():
+    """Current revision IDs and labels for a direct slide's stain choice."""
+    from catalog.selectors import offered_stains
+
+    latest = StainRevision.objects.filter(stain_id=OuterRef("pk")).order_by("-sequence")
+    rows = offered_stains().annotate(
+        revision_id=Subquery(latest.values("pk")[:1]),
+        sequence=Subquery(latest.values("sequence")[:1]),
+    )
+    return tuple(
+        (pk, f"{name} ({code}), revision {sequence}")
+        for pk, name, code, sequence in rows.values_list("revision_id", "name", "code", "sequence")
+        if pk is not None
+    )
+
+
+NO_STAINS = "The stain catalog offers no stain."
+
+
+class GynecologicSlideForm(StyledForm, forms.Form):
+    evidence = forms.RegexField(r"\A[0-9a-f]{64}\Z", widget=forms.HiddenInput)
+    stain_revision_id = forms.TypedChoiceField(label="Stain revision", coerce=int)
+
+    def __init__(self, *args, stains, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["stain_revision_id"].choices = [("", "Select a stain revision"), *stains]
+
+
 class StainField(forms.ChoiceField):
     """A stain and the revision the form showed for it, cleaned to (stain id, sequence). Any
     well-formed value is accepted here: whether the stain is still active and still at that
@@ -425,7 +453,7 @@ class MicrotomyFilter(SearchFilter):
         required=False,
         choices=(
             ("", "Any step"),
-            (FIRST_SLIDES, "First slides"),
+            (FIRST_SLIDES, "New slides"),
             (CUTTING_AGAIN, "Cutting again"),
         ),
     )
@@ -557,6 +585,14 @@ CUT_AGAIN = (("yes", "Yes, cut it again"), ("no", "No, do not cut it again"))
 
 
 class RejectForm(StyledForm, forms.Form):
+    def __init__(self, *args, recut=True, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not recut:
+            field = self.fields["to_cut_again"]
+            field.initial = "no"
+            field.choices = [CUT_AGAIN[1]]
+            field.help_text = "This received slide has no source block for a local recut."
+
     expected_revision = forms.IntegerField(
         widget=forms.HiddenInput, min_value=1, max_value=2**31 - 1
     )

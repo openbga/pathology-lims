@@ -92,10 +92,24 @@ def test_never_run_notice_and_every_job_listed(signed_in):
     text = page_text(signed_in.get(reverse(OVERVIEW)))
     assert NEVER in text and "python manage.py run_scheduled_jobs" in text
     assert STALE_NOTICE not in text
-    for label in ("Send email notices", "Remove kept typing"):
+    for label in ("Send email notices", "Remove kept typing", "Draw rescreens"):
         assert label in text
-    assert [job.label for job in JOBS] == ["Send email notices", "Remove kept typing"]
+    assert [job.label for job in JOBS] == [
+        "Send email notices",
+        "Remove kept typing",
+        "Draw rescreens",
+    ]
     assert text.count("Never") >= len(JOBS)
+
+
+def test_draw_count_is_visible_to_the_administrator(signed_in):
+    state(
+        "draw_rescreens",
+        timezone.now(),
+        last_outcome=JobOutcome.SUCCEEDED,
+        last_counts={"draws": 1},
+    )
+    assert "1 rescreening group drawn" in page_text(signed_in.get(reverse(OVERVIEW)))
 
 
 def test_stale_notice_when_no_run_in_the_last_30_minutes(signed_in):

@@ -1,0 +1,73 @@
+{
+  "id": "catalog-gynecology-authority-form",
+  "routes": [
+    "catalog:gynecology-authority-grant",
+    "catalog:gynecology-authority-withdraw"
+  ],
+  "title": "Grant or withdraw release authority",
+  "purpose": "Record the reason for granting or withdrawing a person's release authority.",
+  "summary": "Supervisors and administrators record a reason for each decision about a person's authority to release gynecologic cases directly.",
+  "tasks": [
+    {
+      "title": "Record a grant",
+      "steps": [
+        "Confirm the person's account and enter a [[Reason for change]].",
+        "Select [[Grant release authority]]."
+      ]
+    },
+    {
+      "title": "Record a withdrawal",
+      "steps": [
+        "Confirm the person's account and enter a [[Reason for change]].",
+        "Select [[Withdraw release authority]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The account must be active and have the direct Cytotechnologist role when a grant is saved.",
+    "A withdrawal can be recorded for an existing grant even after the person becomes ineligible.",
+    "If the latest decision changed while the form was open, review the person’s current setting and reopen the form before saving.",
+    "Keep patient details out of the reason."
+  ],
+  "sections": [
+    {
+      "title": "Decision",
+      "paragraphs": [
+        "The application refuses repeated, outdated or ineligible decisions. It shows the reason you entered so you can review it. Reasons are never kept for a new sign-in."
+      ],
+      "items": [
+        {
+          "label": "Name and username",
+          "description": "Identify the account that will receive or lose the grant."
+        },
+        {
+          "label": "Reason for change",
+          "description": "Required for either action. The reason is part of the person's authority history, visible to supervisors and administrators."
+        },
+        {
+          "label": "Grant release authority",
+          "description": "Records a new personal grant and returns to the person's release setting. The account must be eligible and have no current grant."
+        },
+        {
+          "label": "Withdraw release authority",
+          "description": "Records a withdrawal of the current grant and returns to the person's release setting."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns without saving. If the person is no longer available, Cancel returns to the authority list."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "catalog/urls.py",
+    "catalog/gynecology_views.py",
+    "catalog/models.py",
+    "catalog/forms.py",
+    "catalog/permissions.py",
+    "catalog/gynecology.py",
+    "catalog/tests/test_gynecology_setup_views.py",
+    "catalog/selectors.py",
+    "catalog/templates/catalog/gynecology_authority_form.html"
+  ]
+}

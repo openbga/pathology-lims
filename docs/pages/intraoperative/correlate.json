@@ -1,0 +1,127 @@
+{
+  "id": "intraoperative-correlate",
+  "routes": [
+    "intraoperative:correlate"
+  ],
+  "title": "Record correlation",
+  "purpose": "Record or renew a comparison of the exact preliminary result with the covering final draft or rejected part disposition.",
+  "summary": "The assigned Pathologist with Can sign out cases records how the preliminary result compares with the covering final diagnosis draft. A rejected part without a covering draft offers Deferred.",
+  "tasks": [
+    {
+      "title": "Compare the two records",
+      "steps": [
+        "Read [[Recorded preliminary result]] and [[Final diagnosis under review]].",
+        "Confirm the exact [[Draft under review]] and its [[Parts covered]], or review the rejected part details.",
+        "Choose [[Correlation outcome]] and select [[Record correlation]]."
+      ]
+    },
+    {
+      "title": "Renew a comparison",
+      "steps": [
+        "Check the prior [[Revisions compared]] and the current receipt, result and draft evidence.",
+        "Choose the outcome, enter a [[Reason]] and select [[Review correlation again]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A grouped draft can cover several parts. Record a comparison for every active consultation, including repeated entries on one part.",
+    "An updated receipt, result, communication, diagnosis or other case work can require a new comparison and reason.",
+    "A stale comparison can keep the same outcome after re-review. Replacing a still-current comparison requires a different outcome.",
+    "The reviewer’s recorded identity, time and the exact reviewed revisions stay in history."
+  ],
+  "sections": [
+    {
+      "title": "Consultation context",
+      "items": [
+        {
+          "label": "Case",
+          "description": "The local surgical case number, with Demonstration record on synthetic training cases when applicable."
+        },
+        {
+          "label": "Case received",
+          "description": "The actual case receipt in laboratory time, with recorded seconds and UTC offset. It bounds the consultation receipt."
+        },
+        {
+          "label": "Consultation",
+          "description": "The fixed consultation number and part letter on an existing record."
+        },
+        {
+          "label": "Consultation type, Received at and Received by",
+          "description": "The current type, actual receipt time and recorded receiving staff member."
+        },
+        {
+          "label": "Receipt record and Reason",
+          "description": "The receipt revision and who entered it, with the entry time and the saved correction reason when shown."
+        }
+      ]
+    },
+    {
+      "title": "Evidence for the comparison",
+      "items": [
+        {
+          "label": "Recorded preliminary result",
+          "description": "Shows the recorded preliminary wording and deferral, measured reporting time and speaker, elapsed time, materials and statuses, and exact result and receipt revisions. Conversation details are shown when authorized."
+        },
+        {
+          "label": "Final diagnosis under review",
+          "description": "Draft under review identifies the exact diagnosis revision. Parts covered identifies its single part or group. Review the saved Diagnosis, Microscopic description and Comment. A rejected part without a covering draft shows Specimen part, Condition and Disposition."
+        },
+        {
+          "label": "Correlation outcome, Correlation record and Revisions compared",
+          "description": "Prior outcome, reviewer, revision and entry time, and the exact receipt and preliminary result revisions compared. Final draft compared states the prior draft revision and group where one exists. Earlier comparison records stay in the numbered consultation history."
+        }
+      ]
+    },
+    {
+      "title": "Outcome and saving",
+      "items": [
+        {
+          "label": "Correlation outcome",
+          "description": "Required. Choose Agreement, Deferred, Minor discrepancy or Major discrepancy. If a rejected part has no covering draft, choose Deferred, the available outcome. The preliminary deferral answer is a separate fact."
+        },
+        {
+          "label": "Reason",
+          "description": "Review correlation again requires a reason of up to 2,000 characters. The first Record correlation form has no Reason field. Earlier reasons remain in history. Leave patient identifiers out."
+        },
+        {
+          "label": "Record correlation and Review correlation again",
+          "description": "Only the assigned Pathologist with Can sign out cases can save. The action requires current receipt, result, eligible communication and case evidence, including a covering draft or an eligible rejected disposition. A later draft, assignment, case or material change can make the comparison stale. An active consultation needs a current comparison by the signing Pathologist before first issue."
+        }
+      ]
+    },
+    {
+      "title": "Navigation and validation",
+      "items": [
+        {
+          "label": "Cancel",
+          "description": "On the full page, returns to Intraoperative consultations. In a dialog, Cancel or Escape closes the dialog and returns focus to the opening control when it is still available. Press Enter to activate the focused button or link."
+        },
+        {
+          "label": "Review again",
+          "description": "Someone changed the case or its related records while the form was open. Read the current facts shown with your submitted entries. Cancel and reopen the action to submit against the current evidence. If the action lost eligibility, the page returns to history with a warning."
+        },
+        {
+          "label": "Validation messages",
+          "description": "When the page marks an answer in error, keep the other entries and fix the answer identified. A valid save returns to history at the saved consultation."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "intraoperative/urls.py",
+    "intraoperative/views.py",
+    "intraoperative/permissions.py",
+    "intraoperative/selectors.py",
+    "intraoperative/forms.py",
+    "intraoperative/services.py",
+    "intraoperative/templates/intraoperative/action.html",
+    "intraoperative/templates/intraoperative/_receipt.html",
+    "intraoperative/tests/test_pages.py",
+    "e2e/test_intraoperative.py",
+    "intraoperative/models.py",
+    "intraoperative/templates/intraoperative/_result.html",
+    "intraoperative/templates/intraoperative/_correlation.html",
+    "intraoperative/reporting.py",
+    "intraoperative/tests/test_review.py"
+  ]
+}

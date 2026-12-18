@@ -9,7 +9,8 @@ it)), can_manage, lab_token (stale-edit token for removing the logo), contacts (
 and privacy contacts, for core/_contacts_panel.html; their names link to the contact form for can_manage),
 directors (the laboratory director contact, alone in a list, for the same panel),
 fixative_limit (the longest time in fixative before grossing, "48 hours", or blank when not set),
-oral_limit and case_delay (calendar days from receipt or blank), call_log_print_help,
+oral_limit and case_delay (calendar days from receipt or blank), intraoperative_report_limit
+(whole minutes or blank), call_log_print_help,
 history (AuditEvent newest first, each with title; certificate, contact, time limit and
 call log placement events carry detail).
 {% endcomment %}
@@ -100,6 +101,10 @@ call log placement events carry detail).
       {% fact label="Oral authorization limit" %}
         {{ oral_limit|default:"Not set" }}
         {% if can_manage %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'lab-oral-limit-edit' %}">Edit<span class="visually-hidden"> oral authorization limit</span></a>{% endif %}
+      {% endfact %}
+      {% fact label="Minutes for an intraoperative report" %}
+        {{ intraoperative_report_limit|default:"Not set" }}
+        {% if can_manage %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'lab-intraoperative-limit-edit' %}">Edit<span class="visually-hidden"> intraoperative report limit</span></a>{% endif %}
       {% endfact %}
     </dl>
 {% endpanel %}

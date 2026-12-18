@@ -16,18 +16,32 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import User
+from accounts.roles import SUPERVISE_CYTOLOGY_CAPABILITY, has_capability
 from accounts.tests.conftest import PASSWORD
 from cases import corrections
+from cases import seed as case_seed
 from cases import status as case_status
 from cases.models import Case, Part
 from cases.services import accession_case
 from cases.status import with_status
-from catalog.models import CaseType, Fixative, Priority, Procedure, SexValue, Stain
+from catalog.models import (
+    CaseKind,
+    CaseType,
+    Fixative,
+    GynecologyAuthority,
+    GynecologyChoice,
+    Priority,
+    Procedure,
+    SexValue,
+    Stain,
+)
 from clients.models import Client
+from consultations import material, reporting
+from consultations.models import Consultation, ReceiptLine, ReturnLine
 from core import demo, seeding
 from core.models import AccessKind, AccessRecord, AuditEvent, Lab
-from cytology import coverage
-from cytology.models import Screening, Workflow
+from cytology import coverage, gynecology
+from cytology.models import GynecologyHistory, GynecologyWorkflow, Screening, Workflow
 from emergency import services as emergency
 from further_work import links
 from further_work.models import Order
@@ -35,6 +49,7 @@ from further_work.status import FURTHER_WORK
 from histology import status as histology_status
 from histology.microtomy import Cut, cut_slides
 from histology.models import Block, Grossing, Slide
+from intraoperative.models import Entry
 from patients.models import Patient
 from patients.services import create_patient
 from referrals import guards
@@ -100,38 +115,77 @@ def schema_at(target):
 
 
 @contextmanager
-def historical_case_stages(*excluded):
+def historical_case_stages(*excluded, draft_case=None):
     """Django keeps its current stage registrations in memory across schema rollback."""
     stage_tables = {FURTHER_WORK: Order._meta.db_table, SIGNED_OUT: Report._meta.db_table}
     tables = connection.introspection.table_names()
     assert not {stage_tables[code] for code in excluded}.intersection(tables)
     assert Screening._meta.db_table not in tables
+    assert GynecologyWorkflow._meta.db_table not in tables
     workflow_installed = Workflow._meta.db_table in tables
     assert not workflow_installed or not Workflow.objects.exists()
 
-    # Neither historical schema can have a case on the cytology route. Rebuild
+    assert Consultation._meta.db_table not in tables or not Consultation.objects.exists()
+    if draft_case is not None:
+        assert Consultation._meta.db_table not in tables
+        assert Entry._meta.db_table not in tables
+        assert Case.objects.filter(pk=draft_case.pk, number=draft_case.number).exists()
+
+    def historical_draft_route(case_id):
+        assert case_id == draft_case.pk
+        return False
+
+    # Neither historical schema has a cytology or received-material case. Rebuild
     # the registered predicates with the original grossing and slide rules only.
-    def no_cytology():
+    def no_route():
         return Q(pk__in=[])
 
     current = case_status.STAGES
     has_workflow = report_cytology.has_workflow
+    consultation_marked = reporting.marked
+    entries = Entry.objects
+    gyn_hooks = (gynecology.workflow, gynecology.is_gynecologic)
+    material_hooks = (material.workflow, material.in_histology, material.material_complete)
     for code in excluded:
         assert [stage.code for stage in current].count(code) == 1
     with (
         patch.object(case_status, "STAGES", [s for s in current if s.code not in excluded]),
         patch.multiple(
-            coverage, workflow=no_cytology, in_histology=no_cytology, ready_for_review=no_cytology
+            coverage, workflow=no_route, in_histology=no_route, ready_for_review=no_route
         ),
+        patch.multiple(
+            material, workflow=no_route, in_histology=no_route, material_complete=no_route
+        ),
+        # Bench services still use the current custody checks on a rolled-back schema.
+        # Keep the real querysets for each table that is already present.
+        nullcontext()
+        if ReceiptLine._meta.db_table in tables
+        else patch.object(ReceiptLine, "objects", ReceiptLine.objects.none()),
+        nullcontext()
+        if ReturnLine._meta.db_table in tables
+        else patch.object(ReturnLine, "objects", ReturnLine.objects.none()),
+        # Current case type changes and draft saves check for consultation entries.
+        nullcontext()
+        if Entry._meta.db_table in tables
+        else patch.object(Entry, "objects", entries.none()),
+        patch.object(gynecology, "workflow", no_route),
+        patch.object(gynecology, "is_gynecologic", return_value=False),
         # Draft saves also check the route directly. Keep that lookup when its table exists.
         nullcontext()
         if workflow_installed
         else patch.object(report_cytology, "has_workflow", return_value=False),
+        nullcontext()
+        if draft_case is None
+        else patch.object(reporting, "marked", historical_draft_route),
     ):
         histology_status.register()
         yield
     assert case_status.STAGES is current
     assert report_cytology.has_workflow is has_workflow
+    assert reporting.marked is consultation_marked
+    assert Entry.objects is entries
+    assert (gynecology.workflow, gynecology.is_gynecologic) == gyn_hooks
+    assert (material.workflow, material.in_histology, material.material_complete) == material_hooks
 
 
 def setup():
@@ -169,6 +223,38 @@ def ordinary_case():
     return Case.objects.get(pk=receipt.pk)
 
 
+@contextmanager
+def earlier_block_columns():
+    """Use the columns before histology.0010, including on INSERT RETURNING."""
+    options = Block._meta
+    field = options.get_field("received")
+    with connection.cursor() as cursor:
+        columns = connection.introspection.get_table_description(cursor, options.db_table)
+    assert field.column not in {column.name for column in columns}
+    try:
+        with (
+            patch.object(options, "local_fields", [f for f in options.local_fields if f != field]),
+            patch.object(
+                options,
+                "db_returning_fields",
+                [f for f in options.db_returning_fields if f != field],
+            ),
+        ):
+            options._expire_cache()
+            yield
+    finally:
+        options._expire_cache()
+
+
+def earlier_snapshot():
+    with earlier_block_columns():
+        original = record_snapshot()
+    # Compare every historical column, plus the only valid upgraded origin.
+    for block in original[Block._meta.label]:
+        block["received"] = False
+    return original
+
+
 def record_snapshot():
     models = (
         Lab,
@@ -191,7 +277,7 @@ def test_existing_laboratory_survives_upgrade_rollback_and_repeated_setup(client
         assert Assignment._meta.db_table not in connection.introspection.table_names()
         setup()
         case = ordinary_case()
-        before = record_snapshot()
+        before = earlier_snapshot()
         migrate_to(LATEST)
         assert not Assignment.objects.exists()
         assert record_snapshot() == before
@@ -206,7 +292,7 @@ def test_existing_laboratory_survives_upgrade_rollback_and_repeated_setup(client
         # No assignment or assignment-targeted history yet, despite populated case and audit tables.
         migrate_to(None)
         assert Assignment._meta.db_table not in connection.introspection.table_names()
-        assert record_snapshot() == before
+        assert earlier_snapshot() == before
     assert not Assignment.objects.exists()
     client.force_login(reviewer)
     page = client.get(reverse("signout:case", args=[case.pk]))
@@ -219,7 +305,7 @@ def demo_case(ref):
     return Case.objects.get(submitter_reference=f"DEMO-REQ-{ref:03d}", is_demonstration=True)
 
 
-def seed_layout(*, further_work=True):
+def seed_layout(*, further_work=True, screening=True):
     reviewer = User.objects.get(username="demo_pathologist")
     expected = {
         ("DEMO-REQ-003", "demo_pathologist", "demo_pathologist"),
@@ -245,15 +331,27 @@ def seed_layout(*, further_work=True):
         worklist.add(("DEMO-REQ-017", FURTHER_WORK))
     assert set(mine.values_list("submitter_reference", "status")) == worklist
     waiting = unassigned_cases(reviewer)
-    # Twenty cases, less the assigned cases and the cancelled DEMO-REQ-008.
-    assert waiting.count() == 19 - len(expected)
+    expected_count = 24 if screening else 20
+    # Every example except the assigned cases and the cancelled DEMO-REQ-008.
+    assert waiting.count() == expected_count - 1 - len(expected)
+    assert set(
+        waiting.filter(
+            submitter_reference__in=[f"DEMO-REQ-{index:03d}" for index in range(21, 25)]
+        ).values_list("submitter_reference", "status")
+    ) == (
+        {(f"DEMO-REQ-{index:03d}", "in_histology") for index in range(21, 25)}
+        if screening
+        else set()
+    )
     assert not waiting.filter(submitter_reference="DEMO-REQ-008").exists()
     # The signout seed takes no histology step; the histology seed brings DEMO-REQ-016 to ready
     # for review and leaves it unassigned (the dashboards' Unassigned cases ready for review).
     assert set(
         waiting.filter(status="ready_for_review").values_list("submitter_reference", flat=True)
     ) == {"DEMO-REQ-016"}
-    assert Case.objects.count() == Case.objects.filter(is_demonstration=True).count() == 20
+    assert (
+        Case.objects.count() == Case.objects.filter(is_demonstration=True).count() == expected_count
+    )
     events = AuditEvent.objects.filter(object_type="signout.assignment")
     assert sorted(events.values_list("action", flat=True)) == ["case.assigned"] * 2 + [
         "case.taken"
@@ -268,13 +366,42 @@ def test_upgrading_a_previous_demonstration_keeps_its_cases_and_seed_seal(monkey
     current_stages = case_status.STAGES
     current_slide_links = (links.checked_locked, links.rejected_locked, links.replaced_locked)
     current_pinned_revision = links.pinned_revision
+    accession = case_seed.accession_receipt
+    seed_cases = case_seed.seed_records
+
+    def historical_accession(**values):
+        # The earlier seed accessioned the GYN example before history could be supplied.
+        values.pop("gynecology", None)
+        return accession(**values)
+
+    def historical_cases(ctx):
+        # The earlier demo had ordinary cases under CONSULT. Use the supported
+        # unsigned type change so the seed keeps its original ids and numbers.
+        from catalog.tests.kinds import CASE_TYPE
+
+        keeper = User.objects.get(username="demo_supervisor")
+        kind = CaseType.objects.get(code="CONSULT")
+        original = CASE_TYPE.change(keeper, kind, kind=CaseKind.SURGICAL)
+        seed_cases(ctx)
+        CASE_TYPE.change(keeper, original, kind=CaseKind.CONSULTATION)
+
     with schema_at(None):
         assert CopyRecipient._meta.db_table not in connection.introspection.table_names()
         assert Order._meta.db_table not in connection.introspection.table_names()
         assert DispatchLine._meta.db_table not in connection.introspection.table_names()
-        with historical_case_stages(FURTHER_WORK), monkeypatch.context() as previous:
+        assert GynecologyHistory._meta.db_table not in connection.introspection.table_names()
+        assert Entry._meta.db_table not in connection.introspection.table_names()
+        with (
+            historical_case_stages(FURTHER_WORK),
+            earlier_block_columns(),
+            monkeypatch.context() as previous,
+        ):
             previous.setattr(guards, "outstanding", DispatchLine.objects.none)
             previous.setattr(seeding, "SEED_APPS", OLD_SEED_APPS)
+            previous.setattr("core.management.commands.seed_demo.SUPERVISE_CYTOLOGY_ROLES", ())
+            previous.setattr("core.management.commands.seed_demo.RESCREEN_CYTOLOGY_ROLES", ())
+            previous.setattr(case_seed, "accession_receipt", historical_accession)
+            previous.setattr(case_seed, "seed_records", historical_cases)
             # Run the historical seed on the historical schema. Rollback leaves startup
             # registrations and the current histology-to-order links in memory.
             previous.setattr(
@@ -293,10 +420,13 @@ def test_upgrading_a_previous_demonstration_keeps_its_cases_and_seed_seal(monkey
         assert demo.is_sealed(Lab.objects.get())
         assert Case.objects.count() == 20
         assert demo_case(8).cancelled_at is not None
-        before = record_snapshot()
+        assert demo_case(7).case_type.kind == demo_case(20).case_type.kind == CaseKind.CONSULTATION
+        before = earlier_snapshot()
+        assert before[Block._meta.label]
         migrate_to(LATEST)
         assert CopyRecipient._meta.db_table in connection.introspection.table_names()
         assert Order._meta.db_table in connection.introspection.table_names()
+        assert Entry._meta.db_table in connection.introspection.table_names()
         assert corrections.CASE_LEFT_HOOKS is current_hooks
         assert current_hooks.count(delivery.end_for_case) == 1
         assert current_hooks.count(emergency.end_for_case) == 1
@@ -310,12 +440,24 @@ def test_upgrading_a_previous_demonstration_keeps_its_cases_and_seed_seal(monkey
         assert links.pinned_revision is current_pinned_revision
         assert with_status(Case.objects.all()).get(pk=case.pk).status == "in_histology"
         assert record_snapshot() == before
+        assert not Block.objects.filter(received=True).exists()
+        assert not Entry.objects.exists()
+        assert not Consultation.objects.exists()
+        assert not GynecologyWorkflow.objects.exists() and not GynecologyHistory.objects.exists()
         assert not Assignment.objects.exists()
         # Every case but DEMO-REQ-008, which the seed cancels: in no list of work.
         assert unassigned_cases(User.objects.get(username="demo_pathologist")).count() == 19
         command("seed_demo")
-        seed_layout(further_work=False)
+        seed_layout(further_work=False, screening=False)
+        assert not Entry.objects.exists()
+        assert not Consultation.objects.exists()
+        assert demo_case(6).case_type.code == "GYN"
+        assert not GynecologyAuthority.objects.exists() and not GynecologyChoice.objects.exists()
+        assert not has_capability(
+            User.objects.get(username="demo_pathologist"), SUPERVISE_CYTOLOGY_CAPABILITY
+        )
         assert not Order.objects.exists()
+        assert not GynecologyWorkflow.objects.exists() and not GynecologyHistory.objects.exists()
         assert demo.is_sealed(Lab.objects.get())
         for model in (Case, Part, Patient):
             assert list(model.objects.order_by("pk").values()) == before[model._meta.label]

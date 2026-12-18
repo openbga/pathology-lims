@@ -14,6 +14,7 @@ page clears it (data-vr-forget-content, static/js/forget-on-leave.js). Nothing t
 {% if holder %}<p class="vr-muted">This form shows the container label, so opening it is recorded with your name, as a reveal is. It is cleared when you leave the page.</p>
 <div data-vr-forget-content data-vr-forget-text="Hidden after leaving the page. Open Correct part again to see the container label.">{% endif %}
 {% include "cases/_changed_meanwhile.html" %}
+{% if grouping %}<p>This part groups outside material. Correct its recorded details here.</p>{% elif outside %}<p>Correct the tissue details here. Update the container's wording from its received item record.</p>{% endif %}
 {% form_page form=form cancel_url=cancel_url submit_label="Save correction" %}
   <fieldset class="vr-form-section">
     <legend>Part</legend>

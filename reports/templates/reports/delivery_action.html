@@ -19,6 +19,9 @@
       {% fact label="Delivery method" value=party.method_label %}
     {% endif %}
   </dl>
+  {% if case.consultation_workflow and not destructive and not case_changed %}
+    <p>Every authorized copy includes the outside case number and the local inventory.</p>
+  {% endif %}
   {% if case_changed %}
     {% notice tone="warning" label="Check the case again" blocking=True %}
       This page is out of date. The case may have moved to another patient. No recipient was added. Check the patient and order before starting again.

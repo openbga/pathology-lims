@@ -1,0 +1,78 @@
+{
+  "id": "consultations-source-correct",
+  "routes": [
+    "cases:consultation-correct-source"
+  ],
+  "title": "Correct outside source",
+  "purpose": "Append a reasoned version of the outside order and its diagnosis.",
+  "summary": "Correct the outside case number, current referring site or linked pathologist, or the transcribed diagnosis. Saving adds a version and keeps the original.",
+  "tasks": [
+    {
+      "title": "Correct the outside wording",
+      "steps": [
+        "Compare [[Current source]] with the supplied order.",
+        "Enter the exact [[Outside case number]] and [[Outside diagnosis as supplied]], give the reason and select [[Save outside source correction]]."
+      ]
+    },
+    {
+      "title": "Change the referring site or pathologist",
+      "steps": [
+        "Select the [[Site]] and use [[Show referring pathologists]].",
+        "Choose the [[Referring pathologist]] for that site, then review the selected party and save."
+      ]
+    },
+    {
+      "title": "Review a changed order",
+      "steps": [
+        "Select [[Review current source]]. Compare the current values against your entries before saving again."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The referring laboratory stays fixed.",
+    "Leave patient names and identifiers out of the diagnosis and correction reason.",
+    "A signed or cancelled case retains the source and its history. A correction is only available while the case is open."
+  ],
+  "sections": [
+    {
+      "title": "Correction fields and actions",
+      "items": [
+        {
+          "label": "Current source",
+          "description": "Shows the latest accepted revision and the diagnosis, author, time and reviewed directory revisions. Opening it records staff access."
+        },
+        {
+          "label": "Site and Referring pathologist",
+          "description": "The site is optional. Choose an active linked pathologist. For no named site, choose an organization-wide affiliation. After changing the site, show the referring pathologists to update the list."
+        },
+        {
+          "label": "Outside case number",
+          "description": "Required, up to 60 characters. Preserve its internal spaces and punctuation. Remove spaces at the ends."
+        },
+        {
+          "label": "Outside diagnosis as supplied",
+          "description": "Required, up to 10,000 characters. Transcribe the wording without changing internal spaces or line breaks."
+        },
+        {
+          "label": "Reason for the correction",
+          "description": "Required. Explain the correction in up to 2,000 characters."
+        },
+        {
+          "label": "Review current source",
+          "description": "Refreshes the comparison and keeps the entered fields. Check them against the latest version before saving."
+        },
+        {
+          "label": "Save outside source correction and Cancel",
+          "description": "Saving appends the new version and updates the case's order reference and party if changed. The service rechecks current authority, the version and the directory before writing. Cancel returns to Outside source."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "cases/urls.py",
+    "consultations/views.py",
+    "consultations/forms.py",
+    "consultations/services.py",
+    "consultations/templates/consultations/source_correct.html"
+  ]
+}

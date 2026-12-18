@@ -1,0 +1,35 @@
+{% comment %}
+Shared by the staff document and PDF. Pass only gynecology from reports.render.presentation.
+An original preview shows the route without implying that anyone has signed.
+{% endcomment %}{% load ui %}
+{% panel title="Gynecologic screening" heading_id="report-gynecology-heading" class="report-cytology" flush=True %}
+  {% panel_section %}
+    {% include "reports/_gynecology_choice.html" with label="Interpretation" choice=gynecology.interpretation only %}
+  {% endpanel_section %}
+  {% for part in gynecology.parts %}
+  {% panel_section rule=True %}
+    <h3 class="vr-verbatim">{{ part.heading }}</h3>
+    <dl class="vr-facts">
+      {% fact label="Preparation" value=part.preparation %}
+      {% fact label="Checked slides" value=part.slides wide=True %}
+    </dl>
+    {% include "reports/_gynecology_choice.html" with label="Adequacy" choice=part.adequacy only %}
+  {% endpanel_section %}
+  {% endfor %}
+  {% panel_section class="review" rule=True %}
+    <h3>Primary screening</h3>
+    <dl class="vr-facts">
+      {% fact label="Screened by" value=gynecology.screener class="vr-verbatim" %}
+      {% fact label="Screened at" wide=True %}<time datetime="{{ gynecology.screened_datetime }}" data-vr-exact-instant="{{ gynecology.screened_at }}">{{ gynecology.screened_display }}</time>{% endfact %}
+      {% fact label="Release route" value=gynecology.route %}
+    </dl>
+    {% if gynecology.review %}
+    <h3>Original release</h3>
+    <dl class="vr-facts">
+      {% fact label="Report version" value=gynecology.review.version class="vr-id vr-id-wrap" %}
+      {% fact label=gynecology.signer_label value=gynecology.review.signer class="vr-verbatim" %}
+      {% fact label="Signed at" wide=True %}<time datetime="{{ gynecology.review.signed_datetime }}" data-vr-exact-instant="{{ gynecology.review.signed_at }}">{{ gynecology.review.signed_display }}</time>{% endfact %}
+    </dl>
+    {% endif %}
+  {% endpanel_section %}
+{% endpanel %}

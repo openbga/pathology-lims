@@ -24,8 +24,8 @@
     }
   ],
   "good_to_know": [
-    "Use the laboratory's printed code. The original container label, patient number and patient identifiers do not work here.",
-    "The hyphen matters. A1 is a block, A-1 is a slide made directly from part A, and A1-1 is a slide from block A1. Include the case number each time.",
+    "Use the laboratory’s printed identifier, including for received items. Outside markings, patient numbers and patient identifiers do not work here.",
+    "The hyphen matters. A1 is a block, A-1 is a slide without a block and A1-1 is a slide linked to block A1. Include the case number each time.",
     "Looking up an item leaves the work and any slide inventory unchanged."
   ],
   "sections": [
@@ -34,11 +34,11 @@
       "items": [
         {
           "label": "Open record",
-          "description": "Every active staff role can use Scan. A client portal account cannot. Enter a case number such as S26-000123 for the case or S26-000123-A for its part. The part opens at its heading."
+          "description": "Every active staff role can use Scan. A client portal account cannot. Enter a case number such as S26-000123 for the case or S26-000123-A for its part. The part opens at its heading. A consultation group without a tissue container cannot be scanned using the part number alone. Use the identifier of an actual block or slide."
         },
         {
           "label": "Blocks and slides",
-          "description": "A block such as S26-000123-A1 opens at its row on Grossing. A slide such as S26-000123-A1-1 or S26-000123-A-1 opens on Slides. You can still look up withdrawn blocks, rejected slides, slides set aside unstained and material from rejected parts."
+          "description": "A block such as S26-000123-A1 opens at its row on Grossing. A slide such as S26-000123-A1-1 or S26-000123-A-1 opens on Slides. You can still look up withdrawn blocks, rejected slides, slides set aside unstained and material from rejected parts. This lookup also works with local identifiers on received or returned items. Custody history remains available for each physical item."
         },
         {
           "label": "Closed cases",
@@ -77,6 +77,7 @@
     }
   ],
   "sources": [
+    "consultations/tests/test_return_eligibility.py",
     "stations/urls.py",
     "stations/views.py",
     "stations/forms.py",

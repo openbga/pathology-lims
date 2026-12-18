@@ -70,6 +70,7 @@ EXPECTED = {
         "jobs_needing_attention",
         "notices_needing_attention",
         "emergency_uses_awaiting_review",
+        "my_workload_missing_days",
     ],
     "supervisor": [
         "work_by_stage",
@@ -89,7 +90,7 @@ EXPECTED = {
     ],
     "pathologists_assistant": ["unassigned_ready_for_review", *GROSSING],
     "histotechnologist": BENCH,
-    "cytotechnologist": ["nongyn_to_screen"],
+    "cytotechnologist": ["nongyn_to_screen", "gynecology_to_screen", "my_workload_missing_days"],
     "client_services": [
         "organizations_without_contact",
         "clinicians_without_urgent_contact",

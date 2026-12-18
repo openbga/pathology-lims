@@ -52,7 +52,7 @@
         },
         {
           "label": "Last handling entry",
-          "description": "The kind of the latest entry that set the current handling details, which can be a correction."
+          "description": "The kind of the latest entry that set the current handling details, which can be a correction. After a consultation return it shows the send. A reasoned void of a mistaken return appends a correction that restores the prior internal location and the outstanding return."
         }
       ]
     },
@@ -61,7 +61,7 @@
       "items": [
         {
           "label": "Recorded events",
-          "description": "Oldest first. Each event lists what happened and when, the recorder, the time recorded, and the source and destination with their names as recorded. A station event also shows its station and outcome. Location not recorded at this scan identifies a scan from before locations were recorded."
+          "description": "Oldest first. Each event lists what happened and when, the recorder, the time recorded, and the source and destination with their names as recorded. A station event also shows its station and outcome. Location not recorded at this scan identifies a scan from before locations were recorded. A received item starts with its recorded placement. Its return and any corrective custody entry stay visible. A group without a tissue container has no physical history of its own."
         },
         {
           "label": "Handovers and corrections",
@@ -78,11 +78,11 @@
       "items": [
         {
           "label": "Record handling",
-          "description": "Opens the form for an eligible staff member on an open case with active material. At least one active location is required."
+          "description": "Opens the form for an eligible staff member on an open case with active material. At least one active location is required. Received items need an active internal location. Use the consultation return to send one back to the referring laboratory."
         },
         {
           "label": "Correct handling",
-          "description": "Opens the correction form when an eligible staff member can correct an existing handling entry."
+          "description": "Opens the correction form when an eligible staff member can correct an existing handling entry. Use consultation return history to correct the date or carrier, or to review a mistaken return entry for voiding. A supervisor or administrator can void the entry when its original internal location is active."
         },
         {
           "label": "Part rejected",
@@ -90,7 +90,7 @@
         },
         {
           "label": "Case closed, Withdrawn or Rejected",
-          "description": "Handling and corrections also stop when a case closes, a block is withdrawn or a slide is rejected. You can still review earlier entries."
+          "description": "Handling and corrections also stop when a case closes, a block is withdrawn or a slide is rejected. You can still review earlier entries. A received item remains in history after return. An outstanding return stays on the consultation record after rejection, withdrawal or case closure."
         },
         {
           "label": "No active locations",
@@ -100,6 +100,8 @@
     }
   ],
   "sources": [
+    "consultations/return_selectors.py",
+    "consultations/tests/test_return_eligibility.py",
     "custody/urls.py",
     "custody/views.py",
     "custody/selectors.py",

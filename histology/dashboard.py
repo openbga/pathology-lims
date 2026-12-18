@@ -13,6 +13,7 @@ and checking. Counts, case numbers and times only: no patient.
 """
 
 from django.db.models import F, OuterRef, Subquery
+from django.db.models.functions import Coalesce
 
 from core.dashboards import AT_RISK, PERFORMANCE, RATE, WORK, Figure, register
 from stain_runs.selectors import to_repeat
@@ -106,10 +107,15 @@ def _oldest_send_back():
     return _earliest(open_send_backs(), "sent_at")
 
 
-def _waiting_for_staining():
+def _oldest_to_stain():
+    from .models import Slide
     from .status import waiting_for_staining
 
-    return waiting_for_staining()
+    waiting = Slide.objects.filter(waiting_for_staining(), part__case_id=OuterRef("pk"))
+    return _earliest(
+        waiting.annotate(waiting_since=Coalesce("cut_at", "part__case__received_at")),
+        "waiting_since",
+    )
 
 
 def _waiting_for_check():
@@ -137,8 +143,8 @@ def register_figures():
             area="grossing",
             icon="scissors",
             unit="case",
-            definition="Cases with a part still to gross. Cases on the non-gynecologic cytology "
-            "workflow do not require grossing. The oldest is by when the case was received.",
+            definition="Cases with a part still to gross. Neither cytology workflow requires "
+            "grossing. The oldest is by when the case was received.",
             rows=_grossing_rows({}),
             url="histology:queue",
             oldest=lambda: F("received_at"),
@@ -157,8 +163,8 @@ def register_figures():
             icon="clock-history",
             unit="case",
             definition="Cases with a part still to gross that was placed in fixative longer ago "
-            f"than the laboratory's {FIXATIVE_SETTING.lower()}. This excludes cases on the "
-            "non-gynecologic cytology workflow and parts without a recorded time placed in "
+            f"than the laboratory's {FIXATIVE_SETTING.lower()}. This excludes cases on either "
+            "cytology workflow and parts without a recorded time placed in "
             "fixative. The oldest is by the earliest time placed in fixative.",
             rows=_grossing_rows({"fixative": OVER_LIMIT}),
             url="histology:queue",
@@ -183,14 +189,15 @@ def register_figures():
             area="microtomy",
             icon="layers",
             unit="block",
-            definition="Blocks not withdrawn that have no slide yet. Blocks with a slide to cut "
-            "again are counted under Cases with slides to cut again. The oldest is by when the "
-            "block was created.",
+            definition="Active blocks without slides and received blocks that still need a linked "
+            "slide for review. Blocks with a requested recut due are counted under Cases with "
+            "slides to cut again. The oldest uses creation time for local blocks and receipt "
+            "time for received blocks.",
             rows=_microtomy_rows({"waiting": FIRST_SLIDES}),
             url="histology:microtomy",
             params={"waiting": FIRST_SLIDES},
-            oldest=lambda: F("created_at"),
-            oldest_word="created",
+            oldest=lambda: Coalesce("receipt_line__received_at", "created_at"),
+            oldest_word="created or received",
             ahead="part__case__priority",
             demonstration="part__case__is_demonstration",
         )
@@ -204,13 +211,13 @@ def register_figures():
             area="staining",
             icon="eyedropper",
             unit="case",
-            definition="Cases with a slide neither stained nor rejected, unstained slides aside. "
-            "The oldest is by when that slide was cut.",
+            definition="Cases with a slide awaiting a local stain. The oldest is by when "
+            "the slide was cut here or received from the referring laboratory.",
             rows=_staining_rows({"waiting": STAINING}),
             url="histology:staining",
             params={"waiting": STAINING},
-            oldest=_oldest_slide(_waiting_for_staining, "cut_at"),
-            oldest_word="cut",
+            oldest=_oldest_to_stain,
+            oldest_word="cut or received",
             ahead="priority",
             demonstration="is_demonstration",
         )

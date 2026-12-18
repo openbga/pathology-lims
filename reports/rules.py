@@ -70,6 +70,7 @@ def refusals(
     signed_number,
     laboratory,
     password=True,
+    consultation=False,
 ):
     """Why account `signer_pk` may not sign out a case now, from one reading: a list of exceptions,
     the one a sign-out raises first (empty: it may). `roles` are the account's own role names (not
@@ -93,6 +94,11 @@ def refusals(
         found.append(ValidationError(HELD, code="held"))
     if status != READY_FOR_REVIEW:
         why = NOT_READY.format(status=label_of(status))
+        if consultation:
+            why = (
+                f"This consultation is {label_of(status)}. Check the remaining material and any "
+                "open send-back. The case must be Ready for review."
+            )
         if status == FURTHER_WORK:
             why = (
                 "Further work is open. Complete or cancel each open order before signing out. "

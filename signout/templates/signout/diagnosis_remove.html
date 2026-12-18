@@ -7,8 +7,10 @@ cannot open (no JavaScript), its Remove link leads here. Context: crumbs, case (
 address), cancel_url and the same cytology_review as on the case page.
 The revision travels with the confirmation: a save in between refuses it (signout.diagnosis).
 {% endcomment %}
+{% block form_surface_attributes %}{{ block.super }}{% if consultation_review %} data-vr-forget-content data-vr-forget-text="Reopen the consultation to review the outside source."{% endif %}{% endblock %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block content %}
+  {% include "signout/_consultation_review.html" with review=consultation_review case_id=case.pk only %}
 {% if cytology_review %}<div class="vr-narrow">{% include "signout/_cytology_review.html" with cytology_review=cytology_review only %}</div>{% endif %}
 {% panel title="Remove the diagnosis of "|add:draft.parts_phrase|add:"?" class="vr-narrow" %}
   {% form_page form=form action=action cancel_url=cancel_url submit_label="Remove the diagnosis of "|add:draft.parts_phrase destructive=True no_required_note=True %}

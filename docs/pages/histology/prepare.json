@@ -24,7 +24,7 @@
     }
   ],
   "good_to_know": [
-    "Preparations follow the part (A-1, A-2) and are numbered apart from the slides of the part's blocks (A1-1).",
+    "Work from the tissue container. Direct preparations and independently received slides use the part’s numbering, such as A-1. Block slides use their block’s numbering, such as A1-1.",
     "If someone records preparations on this part before you save, nothing is saved and the form shows the new numbers.",
     "A stale stain selection is refused. If the stain is still active, the form names its current revision. Check that revision under Stains in Reference data before saving again.",
     "Each preparation keeps the stain's catalog revision, who made it and when: record only the preparations you made."
@@ -65,7 +65,7 @@
       "items": [
         {
           "label": "Part rejected",
-          "description": "The part takes no further work. Open Requisition deficiencies on the case page to review its status. The page has no save action."
+          "description": "The part takes no further work. Open Requisition deficiencies on the case page to review its status. The page has no save action. On a consultation the form requires a part with a tissue container. Its grouping-only parts cannot take direct preparations. A tissue container already returned is unavailable for new work."
         },
         {
           "label": "Numbers moved",
@@ -91,6 +91,9 @@
     }
   ],
   "sources": [
+    "consultations/material.py",
+    "consultations/return_guards.py",
+    "consultations/tests/test_material.py",
     "histology/selectors.py",
     "further_work/status.py",
     "histology/tests/test_further_work.py",

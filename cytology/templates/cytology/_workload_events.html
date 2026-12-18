@@ -1,0 +1,15 @@
+{% load tz ui %}
+{% list_results items=events paginate=False empty_title="No screening recorded" %}
+  <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="{{ heading }}">
+    <thead><tr><th scope="col">Case number</th><th scope="col">Recorded at</th><th scope="col">Slides</th></tr></thead>
+    <tbody>
+      {% for event in events %}
+        <tr>
+          <th scope="row">{{ event.case_number|default_if_none:"Case number unavailable" }}{% if event.is_demonstration %} (demonstration){% endif %}</th>
+          <td data-vr-label="Recorded at">{% timezone laboratory_zone %}<time datetime="{{ event.recorded_at|date:'c' }}">{{ event.recorded_at|date:"Y-m-d H:i:s O" }}</time>{% endtimezone %}</td>
+          <td data-vr-label="Slides">{{ event.slide_count }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+{% endlist_results %}

@@ -41,6 +41,7 @@ from .parts import hold_patient_key
 from .permissions import can_screen, require_reviewer, require_screener
 from .screen_models import NOTES_MAX, REASON_MAX, ScreeningAction
 from .workflow import require_workflow
+from .workload import hold_workload, workload_error
 
 STALE = "The case or screening changed. Reopen the case and review the preparation again."
 EVENTS = {
@@ -429,6 +430,8 @@ def record_screening(
         raise ValidationError("Choose one preparation on this case.")
     if action not in ScreeningAction.values:
         raise ValidationError("Choose a screening action.")
+    if action == ScreeningAction.SCREEN:
+        hold_workload(current.pk)
     case, item = _locked(current, case_id, slide_id, block_id)
     expected = _token(_context(current, case), item, action)
     if (
@@ -460,6 +463,7 @@ def record_screening(
         return _append(current, case, item, prior, action, notes, reason)
     except IntegrityError as exc:
         constraint = getattr(getattr(exc.__cause__, "diag", None), "constraint_name", None)
+        workload_error(constraint)
         if constraint == "cytology_screen_time":
             raise ValidationError(
                 "The server clock is behind the recorded work. Try again later.", code="time_order"

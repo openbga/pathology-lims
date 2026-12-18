@@ -4,10 +4,16 @@ import re
 
 import pytest
 from conftest import View
+from django.urls import reverse
 from helpers import field, make_user, pick, sign_in
 from playwright.sync_api import Page, expect
 
 pytestmark = pytest.mark.django_db(transaction=True)
+
+WORKLOAD_DUE = "Workload limits due for reassessment"
+WAITING_RESCREENS = "Negative cases to rescreen"
+CHANGED_RESCREENS = "Rescreens that changed the category"
+OPEN_CORRELATIONS = "Correlations and look-back reviews open"
 
 # role -> (the sections, in order, and the figure labels each shows).
 PAGES = {
@@ -18,6 +24,10 @@ PAGES = {
             "My amendments not signed",
             "Unassigned cases ready for review",
             "My cases waiting for further work",
+            "Gynecologic cases to confirm",
+            CHANGED_RESCREENS,
+            OPEN_CORRELATIONS,
+            WORKLOAD_DUE,
             "Cases to gross",
         ],
         "At risk": ["Specimens in fixative too long", "My significant findings without a call"],
@@ -35,11 +45,13 @@ PAGES = {
         ],
     },
     "supervisor": {
-        "Work": ["Unassigned cases ready for review"],
+        "Work": ["Unassigned cases ready for review", WAITING_RESCREENS],
         "At risk": [
             "Cases sent back to histology",
             "Requisition holds",
             "Significant findings without a call",
+            "My slides in the current 24 hours",
+            "My days without hours entered",
         ],
         "Performance": [],
     },
@@ -140,6 +152,10 @@ def test_each_role_page_and_one_link_from_each_section(page: Page, demo, role):
     dated = re.sub(r"\d+ days to \d{4}-\d\d-\d\d", "", page.locator(".vr-dashboard").inner_text())
     assert not re.search(r"\b(19|20)\d\d-\d\d-\d\d\b", dated)
 
+    workload_due = page.get_by_role("link", name=WORKLOAD_DUE)
+    if role != "pathologist":
+        expect(workload_due).to_have_count(0)
+
     dashboard_url = page.url
     for name in expected:
         if not section(page, name).locator(".vr-queue-link").count():
@@ -153,6 +169,25 @@ def test_each_role_page_and_one_link_from_each_section(page: Page, demo, role):
         assert list_total(page) == count, f"{label}: the list does not match the figure"
         page.go_back()
         expect(page.get_by_role("heading", level=1, name="Dashboard")).to_be_visible()
+
+    if role == "pathologist":
+        workload = reverse("cytology:workload-limits")
+        expect(workload_due).to_have_attribute("href", f"{workload}?due=yes")
+        expect(workload_due).to_contain_text("Limit 6 calendar months (demonstration)")
+        assert figure_count(workload_due) == 0
+        workload_due.press("Enter")
+        expect(page).to_have_url(re.compile(r"/workload/limits/\?due=yes$"))
+        expect(page.get_by_role("heading", level=1, name="Workload limits")).to_be_visible()
+        expect(page.get_by_role("link", name="Due for reassessment (0)")).to_have_attribute(
+            "aria-current", "page"
+        )
+        expect(page.get_by_text("No matching screeners")).to_be_visible()
+
+        page.get_by_role("link", name="Unassessed (1)").press("Enter")
+        expect(page).to_have_url(re.compile(r"/workload/limits/\?unassessed=yes$"))
+        active_screeners = page.get_by_role("table", name="Active screeners")
+        expect(active_screeners.get_by_role("rowheader")).to_have_text("Demo Administrator")
+        expect(active_screeners.get_by_role("cell", name="Not assessed")).to_be_visible()
 
 
 def test_supervisor_follows_a_stage_row_and_the_rejected_slides_period(page: Page, demo):
@@ -238,6 +273,7 @@ def test_administrator_at_risk_figures_and_one_link(page: Page, demo):
     sign_in(page, "e2e_admin", password)
     expect(page.get_by_role("heading", level=1, name="Dashboard")).to_be_visible()
     expect(page.locator(".vr-dashboard")).to_have_attribute("data-role", "admin")
+    expect(page.get_by_role("link", name=WORKLOAD_DUE)).to_have_count(0)
     expect(page.get_by_role("region", name="Recently added organizations")).to_have_count(0)
     at_risk = section(page, "At risk")
     expect(at_risk).to_be_visible()

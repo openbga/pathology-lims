@@ -1,0 +1,115 @@
+{
+  "id": "intraoperative-void",
+  "routes": [
+    "intraoperative:void"
+  ],
+  "title": "Void consultation",
+  "purpose": "Retire a consultation recorded in error or in an earlier case context and keep its history.",
+  "summary": "Close a numbered consultation on an open case with a reason. The receipt and any earlier result or correlation remain in history.",
+  "tasks": [
+    {
+      "title": "Void the mistaken record",
+      "steps": [
+        "Confirm the number and part in [[Consultation context]].",
+        "Enter a [[Reason]] and select [[Void consultation]]."
+      ]
+    },
+    {
+      "title": "Record a replacement receipt",
+      "steps": [
+        "Return to history and verify that the entry is [[Voided]].",
+        "Select [[Record consultation receipt]] for a new entry on the correct part, if needed."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A void is permanent. A replacement receives a new consultation number.",
+    "Use a void and a new receipt to fix a wrong part or resolve a receipt from an earlier patient or order context.",
+    "Only the assigned Pathologist can void an entry that already has a preliminary result.",
+    "A voided entry is omitted from the first issued report. Its number is kept in case history."
+  ],
+  "sections": [
+    {
+      "title": "Consultation context",
+      "items": [
+        {
+          "label": "Case",
+          "description": "The local surgical case number, with Demonstration record on synthetic training cases when applicable."
+        },
+        {
+          "label": "Case received",
+          "description": "The actual case receipt in laboratory time, with recorded seconds and UTC offset. It bounds the consultation receipt."
+        },
+        {
+          "label": "Consultation",
+          "description": "The fixed consultation number and part letter on an existing record."
+        },
+        {
+          "label": "Consultation type, Received at and Received by",
+          "description": "The current type, actual receipt time and recorded receiving staff member."
+        },
+        {
+          "label": "Receipt record and Reason",
+          "description": "The receipt revision and who entered it, with the entry time and the saved correction reason when shown."
+        }
+      ]
+    },
+    {
+      "title": "Void and history",
+      "items": [
+        {
+          "label": "Case context",
+          "description": "Earlier patient or order appears when the current patient or ordering context differs from the receipt’s original context, including after a move away and back."
+        },
+        {
+          "label": "Void this consultation",
+          "description": "Review the warning before saving. The receipt facts, result and correlation stay in the revisions panel, subject to ordinary reading permissions."
+        },
+        {
+          "label": "Reason",
+          "description": "Required to void the entry, up to 2,000 characters. The history keeps the reason as entered. Leave patient identifiers out."
+        },
+        {
+          "label": "Void consultation",
+          "description": "The assigned Pathologist can void an entry on an open case. Laboratory supervisors, Accessioning and client services staff and Administrators can void before any result is recorded. This is the available resolution for a receipt in earlier context. A signed or cancelled case is read-only."
+        },
+        {
+          "label": "Voided",
+          "description": "The consultation number and earlier history remain. A separate receipt records any replacement. The void clears this entry from active correlation and first report readiness."
+        }
+      ]
+    },
+    {
+      "title": "Navigation and validation",
+      "items": [
+        {
+          "label": "Cancel",
+          "description": "On the full page, returns to Intraoperative consultations. In a dialog, Cancel or Escape closes the dialog and returns focus to the opening control when it is still available. Press Enter to activate the focused button or link."
+        },
+        {
+          "label": "Review again",
+          "description": "Someone changed the case or its related records while the form was open. Read the current facts shown with your submitted entries. Cancel and reopen the action to submit against the current evidence. If the action lost eligibility, the page returns to history with a warning."
+        },
+        {
+          "label": "Validation messages",
+          "description": "When the page marks an answer in error, keep the other entries and fix the answer identified. A valid save returns to history at the saved consultation."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "intraoperative/urls.py",
+    "intraoperative/views.py",
+    "intraoperative/permissions.py",
+    "intraoperative/selectors.py",
+    "intraoperative/forms.py",
+    "intraoperative/services.py",
+    "intraoperative/templates/intraoperative/action.html",
+    "intraoperative/templates/intraoperative/_receipt.html",
+    "intraoperative/tests/test_pages.py",
+    "e2e/test_intraoperative.py",
+    "intraoperative/templates/intraoperative/history.html",
+    "intraoperative/templates/intraoperative/_revisions.html",
+    "intraoperative/reporting.py"
+  ]
+}

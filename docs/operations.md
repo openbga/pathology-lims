@@ -64,6 +64,8 @@ The [monthly figures](workflows.md#review-monthly-quality-indicators) use the la
 time zone. The delay figures apply the current limit to every month. Set up your own
 [amendment categories](workflows.md#set-amendment-categories-for-your-laboratory) and decide
 who records contact with the ordering client about an amended report.
+Choose the laboratory time zone before recording screening hours, and plan when to activate
+the laboratory's [screening workload policy](#upgrade-for-screening-workload).
 Write the laboratory's record retention statement (Setup > Record retention). The application
 never deletes records by itself, and the statement schedules nothing.
 
@@ -476,6 +478,333 @@ Before the first new accession on this workflow, preview reversal with writers s
 Once a new accession enters Cytology, keep the migrations applied and roll forward.
 See [Recover production](#recover-production).
 
+## Upgrade for gynecologic cytology
+
+1. Pause web traffic, scheduled jobs, importers and the demonstration reset. Let active writes
+   finish, stop older application instances and [back up PostgreSQL](#take-a-backup).
+2. With PostgreSQL at **READ COMMITTED**, run `python manage.py migrate --noinput` with the new
+   release. Apply the entire plan before starting any updated readers or writers. The four
+   migrations below build on [non-gynecologic cytology](#upgrade-for-non-gynecologic-cytology).
+3. Start the updated application and resume work. New gynecologic accessions take the new route.
+   Earlier cases keep their original workflow, material and reports. The upgrade needs no
+   backfill, package change or new access grant. A case type already in use keeps its route.
+   Create a new type with a distinct prefix if future accessions need a different route.
+   Try the [intake and first slide](workflows.md#try-gynecologic-intake-in-the-demonstration)
+   in an isolated fresh demonstration.
+
+The application accepts up to 7,500 request fields to fit all 702 parts, up to 50 additional
+history rows, and the intake controls. Keep this capacity when overriding Django settings.
+The existing request-body and file-upload limits still apply.
+
+| Migration | What it adds | When reversal is refused |
+| --- | --- | --- |
+| `cytology.0004_gynecology` | Accession-time routing after `cytology.0003_screening` | A case uses the new route, even without history or material |
+| `cytology.0005_gynecology_history` | Attributed history and preparations after `cytology.0004_gynecology` and `reports.0018_cytology_review` | A history revision or its audit or access records exist |
+| `histology.0009_gynecology_slides` | Direct slide and material guards after `histology.0008_cytology_preparations` and `cytology.0005_gynecology_history` | A case uses the new route |
+| `reports.0019_gynecology_gates` | Diagnosis, send-back and report guards after `reports.0018_cytology_review` and `cytology.0004_gynecology` | A case uses the new route |
+
+With traffic and jobs paused, preview reversal using
+`python manage.py migrate cytology 0003 --plan` and review any additional dependent migrations.
+An allowed reversal removes the new route and history tables and their guards, and restores
+the prior slide guard. Restart the earlier application after the schema reversal is complete.
+After the new route is in use, keep all four migrations applied and roll forward.
+See [Recover production](#recover-production).
+
+## Upgrade for gynecologic screening and release
+
+1. Pause web traffic, scheduled jobs, importers and any demonstration reset. Allow active
+   writes to finish, stop older application instances and [back up PostgreSQL](#take-a-backup).
+2. With PostgreSQL at **READ COMMITTED**, inspect `python manage.py migrate --plan`, then run
+   `python manage.py migrate --noinput` from the new release. Apply the complete plan before
+   starting any updated readers or writers. The release depends on the existing
+   [gynecologic intake migrations](#upgrade-for-gynecologic-cytology).
+3. Resume on the updated release. Cases on the gynecologic workflow can be screened when they
+   meet the current checks. Older cases outside that workflow keep their original route and
+   signed versions. The upgrade requires no backfill, new package or new runtime setting.
+4. Review the laboratory's setup before staff begin screening. A normal installation starts
+   with empty adequacy and interpretation lists, no personal release authority and no new
+   account or group grants. A laboratory supervisor or administrator records the choices and
+   names authorized screeners. The laboratory assigns the new supervision capability explicitly
+   to eligible pathologists. Rehearse both routes with
+   [a fresh isolated demonstration](workflows.md#try-gynecologic-screening-and-release-in-the-demonstration).
+
+| Migration | Dependencies and change | Reversal |
+| --- | --- | --- |
+| `accounts.0007_supervise_cytology` | Adds the capability after `accounts.0006_review_access_records`. | Removes the permission and any account or group grants for it. |
+| `catalog.0007_gynecology_settings` | Adds revisioned lists and personal release decisions after `catalog.0006_marker_catalog` and the user model. | Refused if gynecologic choices, revisions, authority or their audit history exist. |
+| `cytology.0006_primary` | Adds checked-slide screening after both new settings migrations, `cytology.0005_gynecology_history`, `histology.0009_gynecology_slides` and the patient merge and case correction migrations. | Refused if screening, its linked slide history or screening audit or access records exist. |
+| `reports.0020_gynecology_release` | Adds signed release after the new capability, settings and screening migrations and `reports.0019_gynecology_gates`. | Refused if release links or versions with gynecologic content exist. |
+| `reports.0021_gynecology_amendments` | Adds signed findings corrections after `reports.0020_gynecology_release`. | Refused if a gynecologic finding correction has been saved on an amendment revision. |
+
+Keep all five migrations applied and roll forward once the laboratory uses the feature.
+For an unused installation, inspect the full dependent plan before considering reversal.
+For example, `python manage.py migrate reports 0019 --plan` shows the report rollback.
+Check the plans for screening, settings and accounts separately in dependency order. Pause
+all traffic and jobs, keep PostgreSQL at **READ COMMITTED**, and restart earlier application
+code only after any authorized schema reversal completes. See [Recover production](#recover-production).
+
+## Upgrade for screening workload
+
+1. Pause web traffic, scheduled jobs, importers and any demonstration reset. Allow active
+   writes to finish, stop older application instances and [back up PostgreSQL](#take-a-backup).
+2. Verify the deployment's `TIME_ZONE`. With PostgreSQL at **READ COMMITTED**, inspect
+   `python manage.py migrate --plan`, then run `python manage.py migrate --noinput` from
+   the new release. `cytology.0007_workload` depends on `cytology.0006_primary` and
+   `reports.0021_gynecology_amendments`. Apply the complete plan before starting updated
+   readers or writers.
+3. Resume on the updated release. The migration adds policy, assessment and hours histories
+   and counts existing screening in place. It requires no backfill, new capability grant or
+   new runtime setting. Existing screening work and report versions remain available.
+4. Coordinate activation with the people who record and supervise screening. Screeners can
+   record their own hours before activation. The first save in **Setup > Workload policy**
+   turns on workload checks and makes it possible for staff with **Can supervise cytology**
+   to record personal limits. Screening saved before activation counts if it falls within
+   the current 24 elapsed hours. See [Record and review screening workload](workflows.md#record-and-review-screening-workload)
+   for setup, blocked work and the supervision lists.
+
+Recorded workload dates bind to the deployment's time zone. A declaration can establish that
+zone before the policy is saved. After the policy is saved, a different `TIME_ZONE` blocks
+new screening and workload edits. An earlier declaration in a different zone can also block
+policy setup. Keep the recorded zone in the deployment configuration. The application has no
+editor to convert previously recorded workload dates.
+
+Keep the migration applied and roll forward once any policy, assessment, hours entry or related
+audit event exists. PostgreSQL refuses reversal in those cases, including when a screener has
+only entered hours before activation. For an unused installation, inspect the dependent plan
+with `python manage.py migrate cytology 0006 --plan`. Reversal of the unused workload migration
+preserves prior screenings. Pause readers, writers and jobs and keep PostgreSQL at
+**READ COMMITTED** for a schema reversal. See [Recover production](#recover-production).
+
+## Upgrade for rescreening
+
+1. Pause web traffic, scheduled jobs, importers and demonstration resets. Allow active writes
+   to finish, stop older application instances and [back up PostgreSQL](#take-a-backup).
+2. Keep PostgreSQL at **READ COMMITTED** and preserve the recorded workload `TIME_ZONE`.
+   Inspect `python manage.py migrate --plan`, then run `python manage.py migrate --noinput`
+   from the new release. Apply the whole plan before resuming updated readers or writers.
+3. Resume the web service and [scheduled jobs](#scheduled-jobs) from the same release. In
+   **Setup > Scheduled jobs**, check that **Draw rescreens** runs. The first negative cases
+   on a workflow without a policy wait for setup. The upgrade creates no selections, reviews,
+   grants or policy values. Existing access, case routes, issued versions and PDFs retain
+   their recorded state.
+4. When the laboratory is ready to enable draws, assign the explicit rescreening capability
+   to the intended staff. If its workload policy is active, eligible staff need current
+   assessments and today's declared hours to record new rescreens. An administrator saves
+   the first percentage in **Setup > Rescreening policy**. This selects open gynecologic
+   workflow cases with any recorded negative for independent review, including those with a
+   superseded negative. It preserves the first negative, actual marks and existing coverage
+   requirements. See [Rescreen negative gynecologic cases](workflows.md#rescreen-negative-gynecologic-cases).
+
+| Migration | Dependencies and change | Reversal |
+| --- | --- | --- |
+| `accounts.0008_rescreen_gynecologic_cytology` | Adds the explicit permission after `accounts.0007_supervise_cytology`. | Removes the permission and its account and group grants. |
+| `cytology.0008_rescreen` | Adds append-only selection and review records and extends workload after `cytology.0007_workload`, `accounts.0008_rescreen_gynecologic_cytology` and `jobs.0003_report_notice_organization`. | Refused while selection, policy or review data or related audit or access records exist. |
+| `reports.0022_rescreen_release` | Adds nullable result and decision links to the original release after `reports.0021_gynecology_amendments` and `cytology.0008_rescreen`. | Refused while a release links to a rescreen result or decision. |
+
+Once selection or review history exists, keep all three migrations applied and roll forward.
+For an unused installation, inspect the rollback dependency plans, beginning with
+`python manage.py migrate reports 0021 --plan`, then `python manage.py migrate cytology 0007 --plan`
+and `python manage.py migrate accounts 0007 --plan`. Pause readers, writers and jobs for
+reversal. Start earlier application code after the authorized schema reversal completes.
+See [Recover production](#recover-production).
+
+A previously sealed demonstration preserves its records and settings. Use a fresh isolated
+demonstration or its next eligible reset for the [synthetic rescreening exercise](workflows.md#try-rescreening-in-the-demonstration).
+
+## Upgrade for correlation and look-back
+
+1. In **Reference data > Case types**, review the kind of each type already used on signed
+   reports. For earlier reports, correlation uses the kind in effect at upgrade. Earlier
+   reports have no reliable record of whether the type was **Surgical pathology** or
+   **Consultation** when signed. Check any known historical changes against the laboratory's
+   records before relying on those cases for correlation.
+2. Pause web traffic, scheduled jobs, importers and demonstration resets. Allow active writes
+   to finish, stop older application instances and [back up PostgreSQL](#take-a-backup).
+3. Use PostgreSQL at **READ COMMITTED** and preserve the deployment's laboratory `TIME_ZONE`.
+   This zone determines the five-year receipt boundary. From the new release, inspect
+   `python manage.py migrate --plan` and run `python manage.py migrate --noinput`. Apply the
+   full plan before resuming readers, writers and scheduled jobs on the new release.
+4. Review the intended staff's existing **Can supervise cytology** grants and case access.
+   A reviewer who opens or resumes an amendment also needs direct Pathologist membership
+   and **Can sign out cases**. A laboratory supervisor or administrator sets interpretation
+   marks in **Reference data > Gynecologic choices**. If a classification change ends
+   coverage for an unsigned case, an eligible screener uses **Record new screening** with
+   current choices and a reason. The new examination counts toward the screener's workload.
+   See [correlation and look-back](workflows.md#correlate-gynecologic-findings-and-review-prior-cases).
+
+| Migration | Dependencies and change | Reversal |
+| --- | --- | --- |
+| `catalog.0008_gynecology_correlation` | After `catalog.0007_gynecology_settings`, adds the default-off interpretation flag to choices and revisions and checks catalog history and compatibility. | Refused if any choice or revision is flagged or any catalog choice audit snapshot explicitly records `requires_correlation`, even as false. |
+| `cytology.0009_correlation` | After `catalog.0008_gynecology_correlation`, `cytology.0008_rescreen` and `reports.0022_rescreen_release`, with existing account, case, patient merge and audit dependencies. Adds the signed-case projection, append-only review history and database guard on switching between **Surgical pathology** and **Consultation** after the first report of the type is signed. | Refused if any review or correlation audit or access record exists. When reversal is allowed, it removes the database guard even if signed reports already exist. The catalog service enforces the restriction until earlier application code is running. |
+
+An empty installation gets an empty review history and queues. On upgrade, existing choice
+revisions default to unmarked. Earlier issued reports and PDFs, audit records and grants
+are preserved. Earlier issued structured negatives can qualify as prior cases once a
+flagged finding is issued. The upgrade creates no reviews, classification marks, grants,
+new job or extra configuration.
+
+After upgrade, use a new case type with its own prefix to change between **Surgical
+pathology** and **Consultation** for future cases once a report of the existing type is
+signed. Renaming and retiring a type remain available. The existing restrictions on
+switching into or out of cytology after accession still apply.
+
+Both reversal checks must allow a full rollback. If either check refuses reversal, roll
+forward. For an unused installation, pause readers, writers and jobs and inspect the
+dependency plan with
+`python manage.py migrate cytology 0008 --plan`, then `python manage.py migrate catalog 0007 --plan`.
+Use **READ COMMITTED** and resume earlier application code only after authorized reversal
+completes. See [Recover production](#recover-production).
+
+A previously sealed demonstration keeps its choices, grants, existing cases and versions.
+Its older example findings remain unmarked, even after an ordinary seed rerun. The
+[synthetic correlation exercise](workflows.md#try-correlation-and-look-back-in-the-demonstration)
+uses a fresh isolated seed or eligible reset. Seeding prepares the examples through screening
+and rescreening and leaves sign-out to the person following the exercise.
+
+## Upgrade for annual cytology statistics
+
+1. Pause web traffic, scheduled jobs, importers and demonstration resets. Let active
+   requests finish, stop older application instances and [back up PostgreSQL](#take-a-backup).
+2. At **READ COMMITTED**, inspect `python manage.py migrate --plan` and apply the full
+   plan with `python manage.py migrate --noinput` before starting the updated application.
+   Preserve the laboratory `TIME_ZONE` used for year boundaries.
+3. Review the existing **Can supervise cytology** grants. Eligible staff can read the
+   page and download as soon as the upgrade is live. There is no activation setting,
+   grant migration, new scheduled job or dependency to install. On a sealed
+   demonstration, the [exercise](workflows.md#try-annual-cytology-statistics-in-the-demonstration)
+   uses the fresh seed's existing grant and unsigned examples. A previously seeded
+   demonstration keeps its settings and records.
+4. A laboratory supervisor or administrator sets **Unsatisfactory** on the applicable
+   interpretations in **Reference data > Gynecologic choices**. New choices without a
+   classification and all existing revisions start **Unclassified**. This cutover
+   supplies neither historical classifications nor case-level marks derived from part
+   adequacy. Earlier signed text, PDFs and classifications stay as issued. If a choice
+   change ends coverage on an unsigned case, the original author or another eligible
+   screener uses **Record new screening**. Select the current choices and give a reason.
+   The new examination counts toward the screener's workload. If a pending amendment
+   uses the changed interpretation, reopen it, select the current choice and review
+   again before signing. Check any linked rescreen and decision that used a changed
+   interpretation.
+   [Screening and release](workflows.md#record-and-release-gynecologic-screening).
+
+| Migration | Change | Reversal |
+| --- | --- | --- |
+| `catalog.0009_gynecology_unsatisfactory` | Follows `catalog.0008_gynecology_correlation` and extends its choice revision and release compatibility checks with a nullable laboratory designation on choices and revisions. Audit history from older writers remains readable. | Refused if any choice or revision has a recorded Yes or No, or any choice audit snapshot contains `is_unsatisfactory`, including an explicit null. |
+
+A newer writer can record the key as null during a catalog edit even when the field is
+left **Unclassified**. Keep the migration applied and roll forward once the reversal
+guard applies. If reversal is allowed, pause readers and writers, inspect
+`python manage.py migrate catalog 0008 --plan`, and reverse at **READ COMMITTED** before
+restarting earlier application code. See [Recover production](#recover-production).
+
+## Upgrade for outside consultations
+
+1. Schedule an interruption. Pause web traffic, scheduled jobs, importers and demonstration
+   resets. Drain active writes and stop instances running the earlier release.
+   [Back up PostgreSQL](#take-a-backup) while writes are paused.
+2. From the updated release, at PostgreSQL **READ COMMITTED**, inspect
+   `python manage.py migrate --plan` and run `python manage.py migrate --noinput`.
+   Apply the full plan before starting the updated application or jobs and resuming traffic.
+   Keep earlier application instances stopped after cutover. The trigger that marks new
+   consultation cases requires the source and inventory in the same accession transaction.
+3. Review the active **Consultation** case types, their prefixes, **Referring laboratory**
+   client records, the sites they order for and the current clinician affiliations. Check
+   the authorized staff and designated internal and external custody locations. Use
+   [an isolated synthetic demonstration](workflows.md#try-outside-consultation-in-the-demonstration)
+   to verify receipt, local labels, signature, site access and material return.
+
+| Migration | Change | Reversal |
+| --- | --- | --- |
+| `consultations.0001_initial` | Adds the marker, source and item receipt history. | Refused if a marker or a consultation audit or access record exists. |
+| `cases.0006_consultation_parts`, `histology.0010_received_material` | Support groups without a physical container, and received blocks and slides with no invented local processing or cutting. | Depend on reversing the consultation rules first. |
+| `consultations.0002_intake_rules`, `consultations.0003_material_rules` | Mark new consultation cases at accession, enforce complete receipts and protect the boundaries of local work and readiness. | Refused once any case has a consultation marker. |
+| `requisitions.0004_receipt_confirmation` | Binds new relabelling confirmations to the receipt corrections recorded on that case. Existing conversations and decisions keep their data. | Refused if a client confirmation exists on a marked consultation, even when no item was corrected. |
+| `consultations.0004_returns` | Protects original received inventory, return history, custody and availability for new work. | Refused when a return batch or its audit history exists, including a voided return. |
+| `reports.0023_consultation_release` | Checks the current consultation evidence and freezes its signed section with the original referring party. | Refused if any signed version belongs to a marked consultation. |
+| `reports.0024_consultation_amendment_site` | Allows an amendment to clear the optional printed site of a part when the source report has the frozen consultation section. | Refused once any saved amendment revision clears a part site, even if it is unsigned or a later report restores the value. |
+
+Only newly accessioned cases take the outside-material route. Earlier cases of the
+**Consultation** kind remain unmarked and continue through their previous workflow,
+whether open or closed. Their numbers, receipt and work history, signatures and PDFs are
+preserved. The upgrade creates no earlier receipts, work, shipments or portal grants.
+
+Following a received item's wording correction, use fresh client confirmation on the
+same deficiency before relabelling. An unversioned confirmation recorded before this
+migration on a corrected receipt cannot authorize relabelling. Conversations and decisions
+already recorded remain readable, including the original times of attempts and reached
+contacts. After cutover, a confirmation recorded before the correction is stale even
+if the recorded times match.
+
+For an unused installation with readers, writers and jobs stopped, inspect the dependency
+plan with `python manage.py migrate consultations zero --plan` and check that each dependent
+reversal can complete before running the plan. Resume the earlier release only after an
+authorized full reversal. Once there is consultation history, keep the migrations and
+roll forward. See [Recover production](#recover-production) for database recovery.
+
+A sealed demonstration keeps its earlier records on upgrade or reseeding. A fresh
+isolated installation or an eligible reset creates the new synthetic receipts with no
+signed reports or recorded deliveries. See
+[Try outside consultation in the demonstration](workflows.md#try-outside-consultation-in-the-demonstration).
+
+## Upgrade for intraoperative consultations
+
+1. Schedule an interruption. Pause web traffic, scheduled jobs, importers and demonstration
+   resets. Drain active writes and stop earlier application instances.
+   [Back up PostgreSQL](#take-a-backup) while writes are paused.
+2. At PostgreSQL **READ COMMITTED**, inspect `python manage.py migrate --plan` and run
+   `python manage.py migrate --noinput` from the updated release. The release registers the
+   `intraoperative` app. Apply the entire plan, including the report guards, before starting the
+   updated application and jobs or restoring traffic. Keep earlier writers stopped after cutover.
+3. Verify access and sign-out in an isolated deployment using
+   [the synthetic walkthrough](workflows.md#try-intraoperative-consultations-in-the-demonstration).
+   Review the existing staff roles, assignments, sign-out grants and clinician affiliations.
+   This release adds no role or grant. The administrator can set the optional intraoperative
+   reporting target in **Laboratory profile > Time limits**. It starts blank and is independent
+   of both the case delay limit and the Call log placement.
+
+| Migration | Change | Reversal |
+| --- | --- | --- |
+| `intraoperative.0001_initial` | Adds numbered consultations and their receipt, result, material and correlation history after the existing case, material and outside-consultation release schema. | Refused if a consultation entry or matching audit or access history exists. |
+| `intraoperative.0002_guards` | Adds the PostgreSQL history, eligibility, revision, material and audit guards. | Refused under the same history conditions. |
+| `reports.0025_intraoperative_release` | Requires current consultation evidence before first issue, protects the signed section and validates corrections. Depends on `intraoperative.0002_guards` and `reports.0024_consultation_amendment_site`. | Refused under the consultation history guards, including when entries have been voided. |
+| `core.0015_lab_intraoperative_report_limit` | Adds the initially blank reporting target and its range constraint after `core.0014_lab_call_log_placement`. | Refused if a target is set or an audited target change exists, even after clearing the setting. |
+
+Existing cases retain their workflow and history. The migrations infer no past consultations
+from calls, material or reports. Eligible open surgical cases can record new entries after
+cutover. Earlier signed content, signatures and PDFs retain their issued data.
+
+For an unused installation, stop readers and writers and inspect the reversal plans with
+`python manage.py migrate intraoperative zero --plan` and
+`python manage.py migrate core 0014_lab_call_log_placement --plan`. Review each dependent
+reversal before proceeding. Once protected consultation or target history exists, keep the
+migrations and roll forward. See [Recover production](#recover-production) for database recovery.
+
+In a fresh or reset synthetic demonstration, `DEMO-REQ-003` supplies a ready case and draft.
+The consultations, calls and timing target are set separately during the exercise.
+
+## Upgrade for report templates
+
+1. Schedule a cutover. Pause writes, including scheduled jobs and demonstration resets, and
+   [take an encrypted PostgreSQL backup](#take-a-backup). Keep the deployment configuration
+   and secrets in their separate backup.
+2. Review `python manage.py migrate --plan` and apply the full plan with
+   `python manage.py migrate --noinput` before the updated application serves requests.
+   `catalog.0010_report_templates` adds the template and version tables with database guards
+   for permanent codes, attributed versions and immutable history.
+3. Open **Reference data > Report templates** on the updated installation. The list starts
+   empty. Existing staff roles already control access. Check authoring, preview and history in
+   an isolated installation using [the synthetic walkthrough](workflows.md#try-report-templates-in-the-demonstration).
+
+The migration adds no starter templates or case data. Earlier cases, drafts, signatures and
+issued reports keep their existing content. Back up the complete database after the laboratory
+starts using templates so the backup includes both definitions and attributed history.
+
+On an unused installation, stop readers and writers and inspect the reversal with
+`python manage.py migrate catalog 0009_gynecology_unsatisfactory --plan`. PostgreSQL refuses to
+reverse the migration once a template, version or associated audit event exists, including after
+retirement. Keep the schema and roll forward once it holds history. See
+[Recover production](#recover-production) if database recovery is needed.
+
 ## Security settings
 
 Setup > Security settings shows administrators the values this deployment runs with, among them
@@ -706,7 +1035,11 @@ procedure](#recover-production) if a restore is needed.
 Run `python manage.py run_scheduled_jobs` every five minutes from the host's scheduler, with the
 same image, settings and database as the web service. One run sends waiting email notices and
 retries those that could not be sent (`send_notices`), and removes typing kept across a sign-out
-once 24 hours have passed since that sign-out (`remove_kept_typing`). Without it, notices are
+once 24 hours have passed since that sign-out (`remove_kept_typing`). It also runs
+**Draw rescreens** (`draw_rescreens`), which closes a pending group after one elapsed hour
+under the scheduled-job account. A busy or delayed run leaves the case on hold. The next
+eligible run can close the due group, as can a qualifying case entry or an authorized
+**Draw now**. Without the schedule, notices are
 still sent once right after each change, and kept typing is no longer given back after its 24
 hours but stays in the database until a run removes it. Feature work adds its periodic jobs to
 `jobs/registry.py`.
@@ -773,6 +1106,20 @@ invented patients marked as demonstration records; every staff account but `demo
 Can view patient information. Never put a real
 patient record or a real pathology report on a demonstration. The demo starts with no signed
 reports. A fresh `DEMO-REQ-018` has [one screened preparation and one awaiting screening](workflows.md#try-non-gynecologic-cytology-in-the-demonstration).
+A fresh `DEMO-REQ-006` has [gynecologic history and a liquid-based part awaiting its first slide](workflows.md#try-gynecologic-intake-in-the-demonstration).
+A fresh sealed seed also adds [gynecologic screening examples](workflows.md#try-gynecologic-screening-and-release-in-the-demonstration)
+at `DEMO-REQ-021` for pathologist confirmation and `DEMO-REQ-022` for release by the original
+screener. The examples include demonstration-only choices and grants. Upgrading or rerunning
+the seed preserves existing accounts, choices and release decisions. The examples are available
+in a fresh demonstration or after an eligible demonstration reset.
+A fresh sealed seed also creates [example screening workload settings and hours](workflows.md#try-screening-workload-in-the-demonstration).
+An in-place upgrade preserves existing rights and adds no example policy. The seed enters
+hours for its own laboratory date. Visitors between local midnight and the daily reset
+must enter hours for the new date before saving new screening.
+A fresh sealed demonstration or eligible reset creates the invented
+[Paper shapes template](workflows.md#try-report-templates-in-the-demonstration).
+An upgrade or repeat seed on an earlier demonstration leaves the example absent until reset.
+Repeat seeds keep visitor edits and retirement.
 The first seed also adds example case and part holds, administrative follow-up, oral requests
 and two manual copy destinations for the ready-to-sign case. The sealed demo also
 seeds example amendment categories. Use the [demo workflow](workflows.md#the-public-demonstration)

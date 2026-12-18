@@ -184,13 +184,15 @@ def _placement(
         if any(getattr(saved, key) != value for key, value in values.items()):
             _changed()
         return None
-    if case.case_type__kind != CaseKind.SURGICAL or case.status not in (
+    if (
+        case.case_type__kind != CaseKind.SURGICAL and not case.consultation_workflow
+    ) or case.status not in (
         READY_FOR_REVIEW,
         FURTHER_WORK,
         SIGNED_OUT,
     ):
         _changed()
-    review = selectors._order_review(case, sources)
+    review = selectors._order_review(current, case, sources)
     if signed and target_id not in {row.pk for row in review.targets}:
         _changed()
     latest = Order.objects.filter(case_id=case_id).aggregate(number=Max("sequence"))["number"]
@@ -273,7 +275,7 @@ def place_panel(*, actor, case_id, token, panel_revision_id, source, reason, tar
             # Discover the procedure before taking the case lock, then compare the source
             # under that lock. A correction may have changed the part in between.
             proposed = _selected(selectors._sources(subject), source)
-            if not share_lock(Procedure, [proposed.procedure_id]):
+            if not proposed.procedure_id or not share_lock(Procedure, [proposed.procedure_id]):
                 _changed()
             panel, stains = hold_marker_panel(panel_revision_id)
         placement = _placement(
