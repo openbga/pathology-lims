@@ -672,7 +672,6 @@ def test_only_a_pathologist_is_offered_or_given_the_worklist(
         headers={"Mcp-Name": "read_worklist"},
     )
     assert reply.json()["error"]["code"] == -32602
-    # The handler checks again.
     # The handler checks again: a role that reads the lists but holds no worklist of its own, and
     # a role that does not read them.
     for account in (supervisor, desk):
