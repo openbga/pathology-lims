@@ -2092,6 +2092,9 @@ change asks the administrator to confirm it is them and takes a reason. The
    cases and open one as you, with the patient number, sex and age range but no name, identifier
    or narrative. Each case it opens appears in Access review as your read, **Read through
    assistant**. Leave it clear to connect without case work.
+   Where the laboratory also allows clinical text, **Also allow clinical text for this
+   connection** lets the assistant read, with case work, one case's clinical history, clinical
+   diagnosis, part sites and gross descriptions. Each case it reads is also your read.
 5. To stop, open **Assistant connections** in the account menu and select **End connection**.
    Administrators end anyone's connection with a reason under **All assistant connections**.
 

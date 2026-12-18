@@ -1,7 +1,7 @@
-"""Case work: find cases, open one, and read the grossing queue, the microtomy queue and the
-person's own worklist. Patient information, with or without a name, so these reach only a
-connection the person approved for case work, through a registered assistant the laboratory
-switched case work on for (assistants.registry).
+"""Case work: find cases, open one, read one case's clinical text, and read the grossing queue,
+the microtomy queue and the person's own worklist. Patient information, with or without a name, so
+these reach only a connection the person approved for case work, through a registered assistant
+the laboratory switched case work on for (assistants.registry).
 
 Each applies the rule of the page that shows the same records: every staff role reads every case
 (cases.selectors.case_records), a cancelled one too, and a portal account none. The queues read the
@@ -12,10 +12,15 @@ that holds the Pathologist role itself has one (signout.permissions.can_take), a
 A case the person may not open answers as no such case. The patient is shown as the pages show it
 to every reader: the patient number, sex and the collection-year age range. No marked value,
 clinical age, container label or narrative field (clinical history, a part's site, a block's note,
-a reason) is returned, and no look-up searches by a name or an identifier. Each case opened is an
-access record in the person's capacity, marked with the assistant's connection
-(core.access.record_assistant_read); a list is recorded by its count with the call
-(assistants.models.Activity).
+a reason) is returned by these, and no look-up searches by a name or an identifier.
+
+Clinical text (read_case_text) is the narrative of one case at a time, never a list: the
+requisition's clinical history and diagnosis, each part's site and its gross description, as the
+case's page and its grossing page show them to every staff role. It reaches only a connection the
+person also approved for clinical text, through an assistant the laboratory switched it on for
+(assistants.registry). Each case opened or read is an access record in the person's capacity,
+marked with the assistant's connection (core.access.record_assistant_read); a list is recorded by
+its count with the call (assistants.models.Activity).
 """
 
 from datetime import datetime, time, timedelta
@@ -37,6 +42,7 @@ from .models import Disclosure
 from .schema import NESTED_LIMIT, Field, Refusal, Result, Tool, page
 
 CASE = Disclosure.CASE_WORK
+TEXT = Disclosure.CLINICAL_TEXT
 NUMBER = {
     "type": "string",
     "maxLength": 20,
@@ -278,6 +284,54 @@ def _open(context, arguments):
                     "url": context.url("reports:version", version.number),
                 }
                 for version in versions
+            ],
+            "url": context.url("cases:detail", pk),
+        }
+    )
+
+
+def _text(context, arguments):
+    """One case's clinical text, as its pages show it to every staff role: the requisition's
+    clinical history and diagnosis and each part's site on the case's page (case_records, a
+    cancelled case too), and each grossed part's description on its grossing page
+    (histology.selectors.part_grossings, readable_cases: none for a cancelled case)."""
+    from histology.selectors import part_grossings
+
+    user = context.user
+    pk = (
+        Case.objects.filter(pk__in=case_records(user), number=arguments["case_number"].upper())
+        .values_list("pk", flat=True)
+        .first()
+    )
+    facts = case_facts(user, pk, records=True) if pk else None
+    if facts is None:
+        raise Refusal(NOT_FOUND)
+    parts = part_rows(user, pk, records=True)
+    if len(parts) > NESTED_LIMIT:
+        raise Refusal(TOO_LARGE)
+    grossings = part_grossings(user, pk)
+    # Recorded before the answer is built, in the call's transaction (the module's docstring).
+    record_assistant_read(
+        AccessKind.RECORD,
+        target=Case(pk=pk),
+        account=user,
+        connection_id=context.connection_id,
+        patient_id=facts.patient_pk,
+    )
+    return Result(
+        {
+            "number": facts.number,
+            "clinical_history": facts.clinical_history,
+            "clinical_diagnosis": facts.clinical_diagnosis,
+            "parts": [
+                {
+                    "letter": part.designator,
+                    "site": part.site_text,
+                    "gross_description": (
+                        grossings[part.pk].description if part.pk in grossings else None
+                    ),
+                }
+                for part in parts
             ],
             "url": context.url("cases:detail", pk),
         }
@@ -602,5 +656,34 @@ TOOLS = (
         order="group, then priority, then oldest received first",
         case_work=True,
         allowed=_may_read_worklist,
+    ),
+    Tool(
+        "read_case_text",
+        "Read a case's clinical text",
+        "Read the clinical text of one case by its number: the clinical history and clinical "
+        "diagnosis from the requisition, and each part's site and gross description. Only one "
+        "case at a time, never in a list. A cancelled case comes without gross descriptions, as "
+        "in the application. Patient information; reading it is recorded as a read of the case.",
+        {"case_number": NUMBER},
+        {
+            "number": Field("Case number", CASE),
+            "clinical_history": Field("Clinical history", TEXT),
+            "clinical_diagnosis": Field("Clinical diagnosis", TEXT),
+            "parts": Field(
+                "Parts",
+                TEXT,
+                "rows",
+                fields={
+                    "letter": Field("Letter", TEXT),
+                    "site": Field("Site", TEXT),
+                    "gross_description": Field("Gross description", TEXT, nullable=True),
+                },
+            ),
+            "url": Field("Page in the application", CASE),
+        },
+        _text,
+        required=("case_number",),
+        case_work=True,
+        clinical_text=True,
     ),
 )

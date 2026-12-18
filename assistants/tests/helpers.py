@@ -29,6 +29,7 @@ REGISTRATION = {
     "is_active": True,
     "agreement": "",
     "case_work": False,
+    "clinical_text": False,
 }
 
 

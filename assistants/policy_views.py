@@ -57,6 +57,9 @@ def settings_page(request):
             "case_work_assistants": [
                 client.name for client in registered if client.allows_case_work
             ],
+            "clinical_text_assistants": [
+                client.name for client in registered if client.allows_clinical_text
+            ],
             "history": history,
         }
     return render(request, "assistants/policy.html", context)

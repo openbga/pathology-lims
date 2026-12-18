@@ -744,9 +744,10 @@ frame, audit and access records, page help, release notes in What's new and the 
 scheduled jobs, attachments and the demonstration.
 
 Also built, outside the first version's list: [assistant access](assistant-access.md) through the
-Model Context Protocol, parts 1 and 2. Staff connect an AI assistant that acts as them and can
+Model Context Protocol, parts 1 and 2 and the clinical text half of part 3. Staff connect an AI assistant that acts as them and can
 ask whom it acts for and list the laboratory's case types, procedures, fixatives, priorities,
 stains and client organizations. Where the laboratory records an agreement for a registered
 assistant and switches case work on, a person may also let it find and open cases, each case
 opened recorded as their read, and read the grossing queue, the microtomy queue and, for a
-pathologist, their own worklist.
+pathologist, their own worklist. Where the laboratory also switches clinical text on, a person may
+let it read one case's clinical history, clinical diagnosis, part sites and gross descriptions.

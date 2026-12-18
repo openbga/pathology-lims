@@ -5,7 +5,8 @@ Assistant access (assistants.policy_views.settings_page), administrators only. C
 (assistants.models.Policy), changed_by, resource (the server address, "" when PUBLIC_URL is not an
 HTTPS origin), demo, role_names, registered (Client rows), assistant_allowed, tools (the look-ups a
 connection can use with the fields each returns, assistants.registry.catalog), case_work_assistants
-(names of the registered assistants that allow case work now), history (AuditEvent, newest first).
+(names of the registered assistants that allow case work now), clinical_text_assistants (those
+that allow clinical text too), history (AuditEvent, newest first).
 {% endcomment %}
 {% block page_meta %}{% page_meta %}
   <li>{% if settings.is_enabled %}{% status label="On" tone="success" %}{% else %}{% status label="Off" %}{% endif %}</li>
@@ -51,7 +52,7 @@ connection can use with the fields each returns, assistants.registry.catalog), c
         <tr>
           <th scope="row"><a class="vr-row-link vr-break-anywhere" href="{% url 'assistants:client-edit' client.pk %}">{{ client.name }}</a></th>
           <td>{% if client.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Inactive" plain=True %}{% endif %}</td>
-          <td class="vr-wrap"><div>{% if client.allows_case_work %}{% status label="On" tone="warning" plain=True %}{% else %}{% status label="Off" plain=True %}{% endif %}{% if client.agreement %}<span class="vr-sub">Agreement recorded by {{ client.agreed_by.get_full_name|default:client.agreed_by.get_username }} on <time datetime="{{ client.agreed_at|date:"c" }}">{{ client.agreed_at|date:"Y-m-d" }}</time></span>{% endif %}</div></td>
+          <td class="vr-wrap"><div>{% if client.allows_case_work %}{% status label="On" tone="warning" plain=True %}{% else %}{% status label="Off" plain=True %}{% endif %}{% if client.allows_clinical_text %}<span class="vr-sub">With clinical text</span>{% endif %}{% if client.agreement %}<span class="vr-sub">Agreement recorded by {{ client.agreed_by.get_full_name|default:client.agreed_by.get_username }} on <time datetime="{{ client.agreed_at|date:"c" }}">{{ client.agreed_at|date:"Y-m-d" }}</time></span>{% endif %}</div></td>
           <td><span class="vr-verbatim">{{ client.client_id }}</span></td>
           <td><span class="vr-verbatim">{{ client.redirect_uris|join:", " }}</span></td>
         </tr>
@@ -71,14 +72,14 @@ connection can use with the fields each returns, assistants.registry.catalog), c
       {% for tool in tools %}
         <tr>
           <th scope="row" class="vr-wrap">{{ tool.title }}<br><code>{{ tool.name }}</code></th>
-          <td class="vr-wrap"><div>{{ tool.description }}{% if tool.case_work %}<span class="vr-sub">{% if case_work_assistants %}Case work: only connections a person approved for it, through {{ case_work_assistants|join:", " }}.{% else %}Case work: off. No assistant has case work switched on.{% endif %}</span>{% endif %}</div></td>
+          <td class="vr-wrap"><div>{{ tool.description }}{% if tool.clinical_text %}<span class="vr-sub">{% if clinical_text_assistants %}Clinical text: only connections a person approved for it with case work, through {{ clinical_text_assistants|join:", " }}.{% else %}Clinical text: off. No assistant has clinical text switched on.{% endif %}</span>{% elif tool.case_work %}<span class="vr-sub">{% if case_work_assistants %}Case work: only connections a person approved for it, through {{ case_work_assistants|join:", " }}.{% else %}Case work: off. No assistant has case work switched on.{% endif %}</span>{% endif %}</div></td>
           <td class="vr-wrap">{% for disclosure, labels in tool.fields %}<p class="mb-0"><span class="vr-muted">{{ disclosure }}:</span> {{ labels|join:", " }}</p>{% endfor %}</td>
         </tr>
       {% endfor %}
       </tbody>
     </table>
   </div>
-  {% fill footer %}<p class="vr-muted small mb-0">A connection approved from now on can use every look-up listed here that is not case work; an earlier one keeps the look-ups it was approved for. Case work reaches only a registered assistant you switch it on for, after recording the laboratory's agreement, and only connections a person approved for it. Lists come in pages of at most 50 rows. Clinical text and patient identity never reach an assistant.</p>{% endfill %}
+  {% fill footer %}<p class="vr-muted small mb-0">A connection approved from now on can use every look-up listed here that is not case work; an earlier one keeps the look-ups it was approved for. Case work reaches only a registered assistant you switch it on for, after recording the laboratory's agreement, and only connections a person approved for it. Clinical text reaches only an assistant you also switch it on for, one case at a time, and only connections a person approved for it. Lists come in pages of at most 50 rows. Patient identity never reaches an assistant.</p>{% endfill %}
 {% endpanel %}
 {% history_panel events=history newest_first=True empty_title="No changes recorded" empty_body="Changes to assistant access and registrations appear here with their reasons." %}
   {% for event in history %}

@@ -8,7 +8,9 @@ A connection keeps the tools it was approved for and never gains another.
 
 Case work (assistants.case_lookups) is patient information. It is offered only for a registered
 assistant whose registration has case work on (Client.allows_case_work), approved separately by the
-person, and used only while that registration still allows it: each call checks it again.
+person, and used only while that registration still allows it: each call checks it again. Clinical
+text, one case's narrative, is a further step on the same terms (Client.allows_clinical_text): it is
+offered only with case work and used only by a connection approved for both.
 """
 
 import json
@@ -36,13 +38,16 @@ class UnknownTool(Exception):
 
 @dataclass(frozen=True)
 class Offer:
-    """What the approval page offers: the tools, and the sentence describing each; and the
-    case-work tools the person may also approve, with theirs (none unless the assistant allows)."""
+    """What the approval page offers: the tools, and the sentence describing each; the case-work
+    tools the person may also approve, with theirs; and the clinical-text tools they may approve
+    on top of case work, with theirs (none unless the assistant allows each)."""
 
     tools: tuple[str, ...]
     descriptions: tuple[str, ...]
     case_tools: tuple[str, ...] = ()
     case_descriptions: tuple[str, ...] = ()
+    text_tools: tuple[str, ...] = ()
+    text_descriptions: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -82,39 +87,51 @@ IDENTITY = Tool(
     _whoami,
 )
 TOOLS = {tool.name: tool for tool in (IDENTITY, *setup_lookups.TOOLS, *case_lookups.TOOLS)}
-# Offered to every eligible account; case work only where the assistant allows it.
+# Offered to every eligible account; case work, and clinical text on top of it, only where the
+# assistant allows each.
 BASE_TOOLS = tuple(name for name, tool in TOOLS.items() if not tool.case_work)
-CASE_TOOLS = tuple(name for name, tool in TOOLS.items() if tool.case_work)
+CASE_TOOLS = tuple(
+    name for name, tool in TOOLS.items() if tool.case_work and not tool.clinical_text
+)
+TEXT_TOOLS = tuple(name for name, tool in TOOLS.items() if tool.clinical_text)
 
 
-def _case_work_allowed(registration_id, client_id):
-    """Whether the registered assistant allows case work now (Client.allows_case_work)."""
-    return (
-        registration_id is not None
-        and Client.objects.filter(
+def _allowed(registration_id, client_id):
+    """What the registered assistant allows now: (case work, clinical text), from
+    Client.allows_case_work and Client.allows_clinical_text."""
+    if registration_id is None:
+        return False, False
+    row = (
+        Client.objects.filter(
             pk=registration_id, client_id=client_id, is_active=True, case_work=True
         )
         .exclude(agreement="")
-        .exists()
+        .values_list("clinical_text", flat=True)
+        .first()
     )
+    return row is not None, bool(row)
 
 
 def offer(user, policy, client):
     """The tools the approval page offers an eligible staff account: whoami and the set-up
-    look-ups, which carry no patient information; and, through a registered assistant with case
-    work on, the case-work look-ups to approve separately. A look-up the account may not use
+    look-ups, which carry no patient information; through a registered assistant with case work
+    on, the case-work look-ups to approve separately; and, where it allows clinical text too, the
+    clinical-text look-ups to approve on top of case work. A look-up the account may not use
     (Tool.allowed) is not offered, so the connection never gains it."""
-    tools = [TOOLS[name] for name in BASE_TOOLS if TOOLS[name].usable_by(user)]
-    cases = (
-        [TOOLS[name] for name in CASE_TOOLS if TOOLS[name].usable_by(user)]
-        if _case_work_allowed(client.registration_id, client.client_id)
-        else []
-    )
+    case_work, clinical_text = _allowed(client.registration_id, client.client_id)
+
+    def usable(names, allowed=True):
+        return [TOOLS[name] for name in names if allowed and TOOLS[name].usable_by(user)]
+
+    tools, cases = usable(BASE_TOOLS), usable(CASE_TOOLS, case_work)
+    texts = usable(TEXT_TOOLS, clinical_text)
     return Offer(
         tuple(tool.name for tool in tools),
         tuple(tool.title for tool in tools),
         tuple(tool.name for tool in cases),
         tuple(tool.title for tool in cases),
+        tuple(tool.name for tool in texts),
+        tuple(tool.title for tool in texts),
     )
 
 
@@ -128,6 +145,7 @@ def catalog():
             "description": tool.description,
             "fields": tool.fields_listed(),
             "case_work": tool.case_work,
+            "clinical_text": tool.clinical_text,
         }
         for tool in TOOLS.values()
     ]
@@ -142,11 +160,11 @@ def _effective(connection):
         for name, tool in TOOLS.items()
         if name in connection.tools and tool.usable_by(connection.user)
     }
-    if not (
-        connection.case_work
-        and _case_work_allowed(connection.registration_id, connection.client_id)
-    ):
-        approved = {name: tool for name, tool in approved.items() if not tool.case_work}
+    case_work, clinical_text = _allowed(connection.registration_id, connection.client_id)
+    if not (connection.case_work and case_work):
+        return {name: tool for name, tool in approved.items() if not tool.case_work}
+    if not (connection.clinical_text and clinical_text):
+        return {name: tool for name, tool in approved.items() if not tool.clinical_text}
     return approved
 
 

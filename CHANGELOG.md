@@ -8,6 +8,24 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
 ### High impact
 
+- **Added:** Let an allowed assistant read one case's clinical text (2026-12-18, Assistant access)
+
+  An administrator can switch clinical text on for a registered assistant that already has case
+  work. A person can then allow clinical text, with case work, when approving a connection, so the
+  assistant can read one case's clinical history, clinical diagnosis and each part's site and gross
+  description. It is patient information, read one case at a time and never in a list. Each case
+  read appears in **Access review** as **Read through assistant**. Clearing the setting ends the
+  connections approved for it.
+
+  <details><summary>Technical notes</summary>
+
+  Migration `assistants.0005_clinical_text` adds the clinical text setting to a registration and
+  whether a connection was approved for it, kept among the approved terms the database protects.
+  Every existing registration and connection starts without clinical text. No new setting or
+  dependency.
+
+  </details>
+
 - **Added:** Connect an AI assistant to your account (2026-12-17, Assistant access)
 
   Administrators can let staff connect an AI assistant through the Model Context Protocol. Assistant

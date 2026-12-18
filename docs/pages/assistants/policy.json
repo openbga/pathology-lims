@@ -17,11 +17,12 @@
       "Change its name, return addresses or [[Active]], give a reason and save."]},
     {"title": "Allow case work for an assistant", "steps": [
       "In [[Registered assistants]], select the assistant's name.",
-      "Record the laboratory's agreement statement, check Allow case work, give a reason and save. People then choose case work for their own connections."]}
+      "Record the laboratory's agreement statement, check Allow case work, give a reason and save. People then choose case work for their own connections.",
+      "To let the assistant read one case's clinical text too, also check Allow clinical text. People choose it, with case work, for their own connections."]}
   ],
   "good_to_know": [
     "Switching access off ends every connection. Switching it on again needs new approvals.",
-    "An assistant reads whom it acts for and the laboratory's set-up. Case work (patient information) needs a registered assistant with case work on and a person who approved it.",
+    "An assistant reads whom it acts for and the laboratory's set-up. Case work (patient information) needs a registered assistant with case work on and a person who approved it. Clinical text needs the same for clinical text, on top of case work.",
     "A connection keeps the look-ups it was approved for. One approved before a look-up was added never gains it; the person approves a new connection.",
     "Each change asks you to confirm it is you and takes a reason, kept in History.",
     "Removing a role, a host, an assistant or one of its return addresses ends the connections it no longer allows."
@@ -41,9 +42,9 @@
     {"title": "Registered assistants and look-ups", "items": [
       {"label": "Add assistant", "description": "Registers an assistant by hand: its name, exact client ID and exact return addresses. A registration takes the place of any metadata document for that client ID, even while inactive."},
       {"label": "Assistant and Status", "description": "Select the name to change the registration. Active allows connections; Inactive blocks that client ID, even on a listed metadata host."},
-      {"label": "Case work", "description": "On when the assistant allows case work, with who recorded its agreement statement and when. Off at the start."},
+      {"label": "Case work", "description": "On when the assistant allows case work, with who recorded its agreement statement and when, and With clinical text when it allows clinical text too. Off at the start."},
       {"label": "Client ID and Return addresses", "description": "The public identifier the assistant sends, and the exact addresses it may be sent back to."},
-      {"label": "What a connection can read", "description": "Every look-up: See whose account this is, lists of case types, procedures, fixatives, priorities, stains and client organizations, and the case-work look-ups Find cases, Open a case, Read the grossing queue, Read the microtomy queue and Read your worklist (offered only to a pathologist), which say whether case work is on and through which assistants. Each list comes in pages of at most 50 rows, in a stated order, and each row carries the address of its page here."},
+      {"label": "What a connection can read", "description": "Every look-up: See whose account this is, lists of case types, procedures, fixatives, priorities, stains and client organizations, and the case-work look-ups Find cases, Open a case, Read the grossing queue, Read the microtomy queue and Read your worklist (offered only to a pathologist), which say whether case work is on and through which assistants, and the clinical-text look-up Read a case's clinical text, which says whether clinical text is on and through which assistants. Each list comes in pages of at most 50 rows, in a stated order, and each row carries the address of its page here."},
       {"label": "Fields and their class", "description": "Every field the look-up can return, with its class: Your account, Laboratory set-up or Case work (patient information). The list comes from the same declarations the server uses to build each answer, and a field with no class is never returned. A stain's notes and marker details, a client's contacts, addresses and notes, and a case's names, identifiers and narrative are not returned."},
       {"label": "History", "description": "Up to 20 recent changes to access and registrations, with the administrator, time and reason. Empty until the first change."}
     ]}

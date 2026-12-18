@@ -1,8 +1,9 @@
 """Assistant access (docs/assistant-access.md): the laboratory's policy, the assistants it allows,
 each person's approved connection, its credentials (digests only) and the content-free history.
 
-An approved connection reads whom it acts for and the laboratory's set-up (assistants.registry).
-Later parts add case look-ups; a connection never gains a tool it was not approved for.
+An approved connection reads whom it acts for and the laboratory's set-up (assistants.registry)
+and, where the laboratory and the person allowed them, case work and one case's clinical text; a
+connection never gains a tool it was not approved for.
 """
 
 from django.conf import settings
@@ -21,12 +22,14 @@ def _codes():
 class Disclosure(models.TextChoices):
     """The class of every field a look-up can return (assistants.schema.Field). A field with no
     class is never returned. Case work is patient information, behind a setting for one assistant
-    at a time that starts off (Client.case_work); clinical text and patient identity arrive as
-    further classes, each behind its own setting."""
+    at a time that starts off (Client.case_work). Clinical text, the narrative of one case, is a
+    further setting on top of case work (Client.clinical_text). Patient identity arrives as a
+    further class behind its own setting."""
 
     ACCOUNT = "account", "Your account"
     SETUP = "setup", "Laboratory set-up"
     CASE_WORK = "case_work", "Case work (patient information)"
+    CLINICAL_TEXT = "clinical_text", "Clinical text (patient information)"
 
 
 class Policy(models.Model):
@@ -68,7 +71,8 @@ class Client(models.Model):
     metadata document, and only while `case_work` is on: an administrator switches it on after
     recording, with a reason, that the laboratory has a written agreement covering patient
     information sent to the service behind it (`agreement`, who recorded it and when). The
-    application records the statement and judges nothing."""
+    application records the statement and judges nothing. Clinical text, the narrative of one case
+    at a time, reaches it only while `clinical_text` is on too, which needs case work."""
 
     client_id = models.CharField(max_length=512, unique=True)
     name = models.CharField(max_length=120)
@@ -84,6 +88,7 @@ class Client(models.Model):
     )
     agreed_at = models.DateTimeField(null=True, blank=True)
     case_work = models.BooleanField(default=False, db_default=False)
+    clinical_text = models.BooleanField(default=False, db_default=False)
     revision = models.PositiveIntegerField(default=1)
     changed_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
@@ -103,6 +108,10 @@ class Client(models.Model):
                 condition=Q(case_work=False) | (Q(is_active=True) & ~Q(agreement="")),
                 name="assistant_case_work_agreement",
             ),
+            models.CheckConstraint(
+                condition=Q(clinical_text=False) | Q(case_work=True),
+                name="assistant_clinical_text_case_work",
+            ),
         ]
 
     def __str__(self):
@@ -111,6 +120,10 @@ class Client(models.Model):
     @property
     def allows_case_work(self):
         return self.is_active and self.case_work and bool(self.agreement)
+
+    @property
+    def allows_clinical_text(self):
+        return self.allows_case_work and self.clinical_text
 
 
 class Connection(models.Model):
@@ -133,6 +146,9 @@ class Connection(models.Model):
     # Whether the person approved case work for this connection, on a page that said it is
     # patient information. Only for a registered assistant with case work on at the approval.
     case_work = models.BooleanField(default=False, db_default=False)
+    # Whether the person also approved one case's clinical text, on a page that said so. Only with
+    # case work, for a registered assistant with clinical text on at the approval.
+    clinical_text = models.BooleanField(default=False, db_default=False)
     approved_at = models.DateTimeField(default=timezone.now)
     expires_at = models.DateTimeField()
     last_used_at = models.DateTimeField(null=True)
@@ -161,6 +177,10 @@ class Connection(models.Model):
             models.CheckConstraint(
                 condition=Q(case_work=False) | Q(registration__isnull=False),
                 name="assistant_case_work_registered",
+            ),
+            models.CheckConstraint(
+                condition=Q(clinical_text=False) | Q(case_work=True),
+                name="assistant_connection_clinical_text",
             ),
         ]
 
