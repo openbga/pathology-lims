@@ -32,7 +32,7 @@
       {"label": "Reprint reason", "description": "Required if any selected item appears in an earlier PDF, up to 1,000 characters. Only reprinted items receive the reason in history. Leave out patient information."},
       {"label": "Open label PDF / Open PDF with patient name", "description": "Issues one PDF and records each selected item's issue. For named labels, opening a PDF requires the patient information capability and confirmation when the laboratory asks for it. Confirmation returns here for a fresh selection."},
       {"label": "Layout required / Permission required / Case closed", "description": "A supervisor must set the layout before issuance. A named PDF is limited to holders of Can view patient information. A closed case takes no new issue."},
-      {"label": "No eligible labels", "description": "You can print replacement labels during a requisition hold. Rejected parts and their descendants, withdrawn blocks and their slides, rejected slides and returned items are unavailable for printing."},
+      {"label": "No eligible labels", "description": "You can print replacement labels during a requisition hold. Once staff reject a part, you can no longer print labels for that part or any of its blocks or slides. You also cannot print labels for withdrawn blocks and their slides, rejected slides or returned items."},
       {"label": "The labels changed", "description": "If a selected item becomes unavailable or its details, count or layout change, the entire selection clears. A correction to the outside consultation record also requires a fresh selection. Check the refreshed counts and select all the items for the new PDF."}
     ]},
     {"title": "Print history", "items": [
