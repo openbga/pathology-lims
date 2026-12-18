@@ -1,4 +1,5 @@
-"""Keep application verification on release candidates and security checks on development."""
+"""Keep application verification on release candidates, and on development only security checks
+and the demonstration's deploy check."""
 
 import subprocess
 from pathlib import Path
@@ -22,8 +23,9 @@ def test_changelog_runs_only_on_release_pull_requests():
 def test_only_release_candidates_run_application_checks():
     workflow = load_workflow("checks.yml")
     events = workflow["on"]
-    assert set(events) == {"pull_request", "workflow_dispatch"}
+    assert set(events) == {"pull_request", "push", "workflow_dispatch"}
     assert events["pull_request"]["branches"] == ["main"]
+    assert events["push"] == {"branches": ["develop"]}
     assert set(events["pull_request"]["types"]) >= {
         "opened",
         "synchronize",
@@ -35,6 +37,7 @@ def test_only_release_candidates_run_application_checks():
     assert "pull_request" in workflow["concurrency"]["cancel-in-progress"]
     jobs = workflow["jobs"]
     assert "!github.event.pull_request.draft" in jobs["candidate"]["if"]
+    assert "github.event_name == 'pull_request' &&" in jobs["candidate"]["if"]
     assert "github.event.changes.base" in jobs["candidate"]["if"]
     gate = jobs["full-result"]
     assert set(gate["needs"]) == {"candidate", "application", "browser", "container-smoke"}
@@ -45,9 +48,48 @@ def test_only_release_candidates_run_application_checks():
         assert f"needs.{job}.result == 'success'" in gate["steps"][0]["env"]["SUCCESS"]
     for job in ("application", "browser", "container-smoke"):
         assert jobs[job]["needs"] == "candidate"
+    for job in ("application", "browser"):
         assert "if" not in jobs[job]
     for suite in ("application", "browser"):
         assert int(jobs[suite]["strategy"]["max-parallel"]) <= 3
+
+
+def test_a_push_to_develop_runs_only_the_deploy_check():
+    """The demonstration deploys develop once the commit's checks pass: on that push the container
+    smoke runs alone, named `deploy check`, and adds the reset the Render reset job runs."""
+    workflow = load_workflow("checks.yml")
+    jobs = workflow["jobs"]
+    # The candidate is skipped on a push, so the suites that need it are skipped too.
+    assert "github.event_name == 'push'" not in jobs["candidate"]["if"]
+    smoke = jobs["container-smoke"]
+    assert smoke["name"] == (
+        "${{ github.event_name == 'push' && 'deploy check' || 'container-smoke' }}"
+    )
+    assert " ".join(smoke["if"].split()) == (
+        "!cancelled() && (needs.candidate.result == 'success' || "
+        "(github.event_name == 'push' && needs.candidate.result == 'skipped'))"
+    )
+    steps = {step.get("name", ""): step for step in smoke["steps"]}
+    runs = "\n".join(
+        step.get("run", "")
+        for step in smoke["steps"]
+        if step.get("if") != "github.event_name != 'push'"
+    )
+    for command in (
+        "docker build",
+        "manage.py migrate --noinput",
+        "manage.py makemigrations --check --dry-run",
+        "manage.py reset_demo --noinput --announce-accounts",
+        "/health/",
+        "/ready/",
+    ):
+        assert command in runs, command
+    reset = steps["Reset the seeded demonstration as the Render reset job does"]
+    assert reset["if"] == "github.event_name == 'push'"
+    assert "ALLOW_DEMO_RESET=true" in reset["run"] and "openssl rand" in reset["run"]
+    assert "ALLOW_DEMO_RESET" not in "".join(
+        step.get("run", "") for step in smoke["steps"] if step is not reset
+    )
 
 
 def test_manual_run_refuses_a_stale_candidate():

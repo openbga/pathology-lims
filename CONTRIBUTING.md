@@ -110,10 +110,14 @@ On Linux, add `--with-deps` to the browser installation command.
 
 ### GitHub checks
 
-On `develop`, GitHub runs security checks only. Review the diff, local results and
+On `develop`, GitHub runs the security checks and, on each push, a `deploy check`: the
+[workflow](.github/workflows/checks.yml)'s container smoke builds the image, migrates an empty
+database, checks for missing migrations, seeds and resets the synthetic demonstration as its reset
+job does, and starts the server. It runs no tests. Review the diff, local results and
 [security checks](SECURITY.md#what-is-checked) for the current revision before merging.
 The [public demonstration](docs/operations.md#public-demonstration) deploys each push to
-`develop` once those checks pass, so testers see a merge without waiting for a release.
+`develop` once those checks pass, so testers see a merge without waiting for a release. A failed
+or cancelled deploy check leaves the demonstration on its last good commit.
 
 Open a release PR from `develop` to `main`. Once the PR is ready, GitHub checks the
 merge result, including the PostgreSQL suite, browser journeys and a container smoke

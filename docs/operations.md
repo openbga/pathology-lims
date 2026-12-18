@@ -812,7 +812,10 @@ point both services at the same branch and enable deployment after CI passes. A 
 applies migrations. Seed changes take effect on the next demonstration reset.
 
 The project's public demonstration follows `develop` on both services. Render deploys each push to
-`develop` once the commit's GitHub checks pass. That branch and deploy trigger are set on the two
+`develop` once the commit's GitHub checks pass: the secret scan and the `deploy check`, which
+builds the image, migrates, resets the demonstration and starts the server
+([Contributing](../CONTRIBUTING.md#github-checks)). If either fails or is cancelled, the
+demonstration stays on its last good commit. That branch and deploy trigger are set on the two
 Render services, not in `render.yaml` or `render.demo.yaml`: those Blueprints are what a laboratory
 deploys from, so they stay on `main` with automatic deployment off. Keep the web service and the
 reset job on the same branch and trigger; the reset refuses a schema from another release.

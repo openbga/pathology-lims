@@ -71,7 +71,8 @@ Reserve `main` for releases from `develop`. Follow the
 [release checks](CONTRIBUTING.md#github-checks) for the candidate.
 
 The public demonstration's web service and reset job follow `develop` and deploy automatically
-once a commit's GitHub checks pass. This is set on the Render services; `render.yaml` and
+once a commit's GitHub checks pass, including the `deploy check` that runs on each push to
+`develop`. This is set on the Render services; `render.yaml` and
 `render.demo.yaml` stay on `main` for laboratories.
 [Public demonstration](docs/operations.md#public-demonstration)
 
