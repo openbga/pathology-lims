@@ -126,8 +126,9 @@ class Field:
         return [(self.disclosure, f"{self.label} ({labels})")]
 
     def sent(self, value):
-        """The classes this value sent: a list of rows sends its fields' classes when not empty."""
-        if self.kind != "rows":
+        """The classes this value sent: a list of values, or of rows, sends its class only when not
+        empty."""
+        if self.kind != "rows" and not self.many:
             return {self.disclosure}
         return {self.disclosure} if value else set()
 

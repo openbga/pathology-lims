@@ -13,8 +13,9 @@ reveals the name). The laboratory's confirmation before the first reveal of a se
 (core.reveal_confirmation) is the one the person gave when approving the connection. Each value sent
 is recorded before the answer is built, in the call's transaction, marked with the assistant's
 connection (core.access.record_assistant_read): the reveal of the patient, or of each identifier,
-as the page records it, and the case as a read of it. The call's own record names no value
-(assistants.models.Activity).
+as the page records it, and the case as a read of it. A detail with nothing recorded sends no
+value and records no reveal, as the page offers no reveal for it. The call's own record names no
+value (assistants.models.Activity).
 
 Not here: finding a patient by number or identifier, the clinical age at collection, a container's
 label, and several patients in one answer (docs/roadmap.md).
@@ -117,7 +118,7 @@ def _reveal(context, arguments):
                 connection_id=context.connection_id,
                 patient_id=patient_pk,
             )
-    else:
+    elif lines:
         record_assistant_read(
             AccessKind.REVEALED,
             target=Patient(pk=patient_pk),

@@ -272,6 +272,14 @@ def test_the_date_of_birth_comes_with_the_age_today(revealer, case):  # noqa: F4
     assert data["identifiers"] == []
 
 
+def test_a_detail_with_nothing_recorded_sends_and_records_no_value(revealer, case):  # noqa: F405
+    data = reveal(revealer, case, "phone")["structuredContent"]
+    assert data["detail"] == "Phone" and data["lines"] == [] and data["identifiers"] == []
+    assert list(AccessRecord.objects.values_list("kind", flat=True)) == [AccessKind.RECORD]
+    recorded = Activity.objects.get(operation="read_case_patient")
+    assert recorded.classes == [Disclosure.CASE_WORK]
+
+
 def test_each_identifier_revealed_is_recorded_against_it(
     revealer,
     case,  # noqa: F405
@@ -358,6 +366,29 @@ def test_patient_identity_stops_once_the_person_no_longer_holds_the_capability(
     tool = registry.TOOLS["read_case_patient"]
     with pytest.raises(PermissionDenied):
         tool.handler(Context(viewer_signer, (), 1), {"case_number": case.number, "detail": "name"})
+
+
+def test_patient_identity_stops_once_the_grant_has_ended(
+    revealer,
+    viewer_signer,  # noqa: F405
+    case,  # noqa: F405
+):
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from accounts.models import CapabilityEnd
+
+    CapabilityEnd.objects.create(
+        user=viewer_signer,
+        permission=Permission.objects.get(
+            codename=PATIENT_CAPABILITY, content_type__app_label="accounts"
+        ),
+        ends_at=timezone.now() - timedelta(days=1),
+    )
+    assert "read_case_patient" not in names(revealer)
+    assert refused_by_protocol(revealer, case)
+    assert not AccessRecord.objects.exists()
 
 
 # --- Declarations and the settings page ---------------------------------------------------------
