@@ -116,6 +116,8 @@ def test_the_person_approves_clinical_text_with_case_work(client, texting, signe
     client.force_login(signer)
     page = start(client)
     assert 'name="clinical_text"' in page.text and "It also allows clinical text." in page.text
+    # Typed text is not promised to be free of names (unlike case work's fields).
+    assert "The text is as staff typed it and can contain a name." in page.text
 
     returned = decide(client, page, case_work="on")
     assert returned.status_code == 302

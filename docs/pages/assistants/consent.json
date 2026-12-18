@@ -17,7 +17,7 @@
     "Return to this computer means a program on your own computer receives the decision. Continue only if you just started it there.",
     "The assistant acts as you and as nobody else. It reads your name, your roles, the laboratory's name and the laboratory's set-up, and only what your roles let you read in the application.",
     "The page lasts ten minutes, and only the page you opened last in this browser works. After a decision, or if the page expired or the settings changed, start again from the assistant.",
-    "Case work, and clinical text on top of it, appear only where your laboratory allows them for this assistant. They send patient information but no name or identifier. Each case opened is your read.",
+    "Case work and clinical text appear only where your laboratory allows them. Case work sends no name or identifier; clinical text is typed and can contain anything. Each case read is yours.",
     "End a connection any time under Assistant connections in your account menu."
   ],
   "sections": [

@@ -27,8 +27,9 @@ class ConsentForm(ConfirmIdentity, GroupedForm, StyledForm, forms.Form):
         required=False,
         help_text="This is patient information too, and needs case work. The assistant can read "
         "as you the clinical history and clinical diagnosis from the requisition and each part's "
-        "site and gross description, for one case at a time. Each case it reads is recorded as a "
-        "read by you through this assistant. Leave this clear to connect without clinical text.",
+        "site and gross description, for one case at a time. The text is as staff typed it and can "
+        "contain a name. Each case it reads is recorded as a read by you through this assistant. "
+        "Leave this clear to connect without clinical text.",
     )
     groups = ()
 
