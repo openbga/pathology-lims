@@ -3,6 +3,10 @@ on:
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, edited]
+  # A push to develop runs only the deploy check (container-smoke): the public demonstration
+  # deploys each develop commit once its checks pass, so a failure keeps the last good commit.
+  push:
+    branches: [develop]
   workflow_dispatch:
     inputs:
       candidate:
@@ -21,8 +25,9 @@ concurrency:
 jobs:
   candidate:
     if: >-
-      github.event_name != 'pull_request' ||
-      (!github.event.pull_request.draft && (github.event.action != 'edited' || github.event.changes.base))
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request' && !github.event.pull_request.draft &&
+       (github.event.action != 'edited' || github.event.changes.base))
     runs-on: ubuntu-latest
     timeout-minutes: 12
     services:
@@ -160,6 +165,12 @@ jobs:
 
   container-smoke:
     needs: candidate
+    # On a push to develop the candidate job is skipped and this job runs alone as the
+    # demonstration's deploy check: build, migrate, reset the demonstration, start.
+    name: ${{ github.event_name == 'push' && 'deploy check' || 'container-smoke' }}
+    if: >-
+      !cancelled() && (needs.candidate.result == 'success' ||
+      (github.event_name == 'push' && needs.candidate.result == 'skipped'))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
@@ -180,6 +191,7 @@ jobs:
       - name: Retry package downloads on transient mirror errors
         run: printf '%s\n' 'Acquire::Retries "3";' | sudo tee /etc/apt/apt.conf.d/80-retries
       - name: Install Poppler on the runner to read the image's PDF (not in the image)
+        if: github.event_name != 'push'
         run: sudo apt-get update && sudo apt-get install -y poppler-utils
       - name: Validate the local trial Compose file
         run: docker compose --profile app config --quiet
@@ -199,6 +211,7 @@ jobs:
           docker run --rm --network host --env-file "$RUNNER_TEMP/pathology-lims-smoke.env" pathology-lims:ci python manage.py check
           docker run --rm --env-file "$RUNNER_TEMP/pathology-lims-smoke.env" pathology-lims:ci python -c 'from weasyprint import HTML; pdf=HTML(string="<h1>Synthetic container smoke</h1>").write_pdf(); assert pdf.startswith(b"%PDF-")'
       - name: Print every character a report accepts in the image and read each back
+        if: github.event_name != 'push'
         # reports.proof: the image prints the proof, Poppler on the runner reads its text back, and
         # the image fails on any line that did not come back as itself or was not drawn one glyph
         # per character, each the character's own.
@@ -214,6 +227,17 @@ jobs:
           DEMO_PASSWORD=$(openssl rand -hex 24)
           export DEMO_PASSWORD
           docker run --rm --network host --env-file "$RUNNER_TEMP/pathology-lims-smoke.env" -e DEMO_PASSWORD pathology-lims:ci python manage.py seed_demo
+      - name: Check for missing migrations in the packaged application
+        if: github.event_name == 'push'
+        run: docker run --rm --network host --env-file "$RUNNER_TEMP/pathology-lims-smoke.env" pathology-lims:ci python manage.py makemigrations --check --dry-run
+      - name: Reset the seeded demonstration as the Render reset job does
+        # The reset job's command and opt-in, with disposable passwords; synthetic records only.
+        if: github.event_name == 'push'
+        run: |
+          DEMO_PASSWORD=$(openssl rand -hex 24)
+          DEMO_ADMIN_PASSWORD=$(openssl rand -hex 24)
+          export DEMO_PASSWORD DEMO_ADMIN_PASSWORD
+          docker run --rm --network host --env-file "$RUNNER_TEMP/pathology-lims-smoke.env" -e DEMO_PASSWORD -e DEMO_ADMIN_PASSWORD -e ALLOW_DEMO_RESET=true pathology-lims:ci python manage.py reset_demo --noinput --announce-accounts
       - name: Verify non-root Render SSH prerequisites
         run: |
           docker run --rm pathology-lims:ci python -c 'import os, pwd, stat; from pathlib import Path; user=pwd.getpwuid(os.getuid()); home=Path.home(); ssh=home/".ssh"; assert os.getuid()==10001; assert str(home)==user.pw_dir=="/home/app" and os.access(home, os.W_OK); assert user.pw_shell=="/bin/bash" and os.access(user.pw_shell, os.X_OK); assert ssh.is_dir() and ssh.stat().st_uid==os.getuid(); assert stat.S_IMODE(ssh.stat().st_mode)==0o700; assert os.access(ssh, os.W_OK)'

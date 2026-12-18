@@ -1232,6 +1232,7 @@ Run server tests with PostgreSQL, collect static files before testing templates,
 and portal journeys at desktop and phone widths. Use a separate database for restore checks. The
 contributor guide lists the test commands. [Contributing](../CONTRIBUTING.md)
 
-GitHub runs security checks during development and verifies the full application on
+GitHub runs security checks during development, plus a short deploy check on each push to
+`develop` that gates the public demonstration, and verifies the full application on
 release PRs into `main`. The [security policy](../SECURITY.md#what-is-checked) lists
 the scans and the events that trigger each one.
