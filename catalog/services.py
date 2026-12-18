@@ -30,11 +30,11 @@ here holds no row the caller takes later, the two never deadlock.
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, connection, transaction
 
-from accounts.acting import hold_actor
+from accounts.acting import INT4, hold_actor
 from core.audit import record_event, snapshot
 from core.preferences import WRITABLE_ISOLATION
 from jobs.locks import share_lock
-from reports.models import AmendmentCategory
+from reports.models import AmendmentCategory, ReportVersion
 from requisitions.models import DeficiencyReason
 
 from .models import (
@@ -42,6 +42,8 @@ from .models import (
     CaseKind,
     CaseType,
     Fixative,
+    GynecologyChoice,
+    GynecologyChoiceRevision,
     MarkerChoice,
     MarkerChoiceRevision,
     MarkerPanel,
@@ -67,6 +69,16 @@ FIELDS = {
     Priority: ("name", "position", "is_default", "is_active"),
     SexValue: ("name", "position", "means_unknown", "is_active"),
     Stain: ("name", "kind", "needs_control", "note", *MARKER_FIELDS, "is_default", "is_active"),
+    GynecologyChoice: (
+        "kind",
+        "wording",
+        "position",
+        "is_active",
+        "is_negative",
+        "allow_release",
+        "requires_correlation",
+        "is_unsatisfactory",
+    ),
     MarkerChoice: ("name", "position", "is_active"),
     MarkerPanel: ("name", "is_active"),
 }
@@ -80,6 +92,7 @@ STRIPPED = {
     Priority: ("name",),
     SexValue: ("name",),
     Stain: ("name", "note", *MARKER_FIELDS),
+    GynecologyChoice: ("wording",),
     MarkerChoice: ("name",),
     MarkerPanel: ("name",),
 }
@@ -117,6 +130,7 @@ NOUNS = {
     Priority: "priority",
     SexValue: "sex value",
     Stain: "stain",
+    GynecologyChoice: "gynecologic choice",
     MarkerChoice: "marker result",
     MarkerPanel: "marker panel",
 }
@@ -127,9 +141,19 @@ CHANGED = {
 NO_CHANGE = "Change at least one detail before saving."
 CODE_FIXED = "A code never changes once saved."
 PREFIX_FIXED = "This prefix is on cases already, so it never changes now."
+SIGNED_KIND_FIXED = (
+    "A case of this type has a signed report. Create a new case type to switch between "
+    "Surgical pathology and Consultation."
+)
+CONSULTATION_FIXED = (
+    "This type has a consultation with outside material. Create a new type for Surgical pathology."
+)
 CYTOLOGY_FIXED = (
     "Cases already use this type. Create a new case type to switch to or from "
     "non-gynecologic cytology."
+)
+GYNECOLOGY_FIXED = (
+    "Cases already use this type. Create a new case type to switch to or from gynecologic cytology."
 )
 CHANGED_MEANWHILE = "Another change was saved meanwhile. Review the record and save again."
 
@@ -273,23 +297,36 @@ def _record_change(actor, obj, reason, *, before=None, members=None):
         after=after,
         reason=reason,
     )
-    if isinstance(obj, (MarkerChoice, MarkerPanel)):
+    if isinstance(obj, (GynecologyChoice, MarkerChoice, MarkerPanel)):
         # Use the audit's database time so history and the immutable selection agree exactly.
         fields = {
             "sequence": obj.revision,
             "code": obj.code,
-            "name": obj.name,
             "is_active": obj.is_active,
             "created_by": actor,
             "created_at": event.occurred_at,
             "reason": reason,
             "audit_event": event,
         }
-        if isinstance(obj, MarkerChoice):
-            MarkerChoiceRevision.objects.create(choice=obj, position=obj.position, **fields)
+        if isinstance(obj, GynecologyChoice):
+            GynecologyChoiceRevision.objects.create(
+                choice=obj,
+                kind=obj.kind,
+                wording=obj.wording,
+                position=obj.position,
+                is_negative=obj.is_negative,
+                allow_release=obj.allow_release,
+                requires_correlation=obj.requires_correlation,
+                is_unsatisfactory=obj.is_unsatisfactory,
+                **fields,
+            )
+        elif isinstance(obj, MarkerChoice):
+            MarkerChoiceRevision.objects.create(
+                choice=obj, name=obj.name, position=obj.position, **fields
+            )
         else:
             revision = MarkerPanelRevision.objects.create(
-                panel=obj, member_count=len(members), **fields
+                panel=obj, name=obj.name, member_count=len(members), **fields
             )
             MarkerPanelMember.objects.bulk_create(
                 MarkerPanelMember(panel_revision=revision, position=position, **member)
@@ -422,7 +459,7 @@ def _position(value):
     return value
 
 
-TEXT = ("code", "name", "kind", "prefix", "note", *MARKER_FIELDS)
+TEXT = ("code", "name", "wording", "kind", "prefix", "note", *MARKER_FIELDS)
 
 
 def _typed(model, data):
@@ -431,7 +468,15 @@ def _typed(model, data):
     for name in TEXT:
         if name in data:
             _text(name, data[name])
-    for name in ("is_active", "is_default", "means_unknown", "needs_control"):
+    for name in (
+        "is_active",
+        "is_default",
+        "means_unknown",
+        "needs_control",
+        "is_negative",
+        "allow_release",
+        "requires_correlation",
+    ):
         if name in data:
             _flag(data[name], name)
     if "position" in data:
@@ -445,6 +490,16 @@ def _typed(model, data):
 # Case types
 
 
+def _has_signed_case(case_type_id):
+    # Pair with the shared lock on original issue in cytology.0009. Read after
+    # waiting, without taking any case or report row locks from the catalog.
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT pg_advisory_xact_lock(19628, %s)", [case_type_id % INT4])
+    return ReportVersion.objects.filter(
+        report__case__case_type_id=case_type_id, sequence=1
+    ).exists()
+
+
 @transaction.atomic
 def create_case_type(*, actor, code, name, kind, prefix, reason=""):
     actor = _held_keeper(actor)
@@ -454,7 +509,10 @@ def create_case_type(*, actor, code, name, kind, prefix, reason=""):
 
 @transaction.atomic
 def update_case_type(*, actor, case_type_id, expected_revision, reason, **data):
-    """A used type keeps its prefix and cannot switch to or from non-gynecologic cytology."""
+    """Keep the type's recorded route and the kind of every signed case."""
+    from consultations.models import Consultation
+    from intraoperative.models import Entry
+
     require_catalog_keeper(actor)  # who asks, before the reason and before anything is locked
     reason = _reason(reason)
     actor = _held_keeper(actor)
@@ -462,12 +520,24 @@ def update_case_type(*, actor, case_type_id, expected_revision, reason, **data):
 
     def check(case_type, before):
         changes_prefix = case_type.prefix != before["prefix"]
-        nongyn = CaseKind.NONGYN_CYTOLOGY
-        changes_route = (case_type.kind == nongyn) != (before["kind"] == nongyn)
+        kinds = {before["kind"], case_type.kind}
+        changes_route = len(kinds) > 1 and (
+            CaseKind.NONGYN_CYTOLOGY in kinds or CaseKind.GYN_CYTOLOGY in kinds
+        )
         if (changes_prefix or changes_route) and prefix_in_use(case_type.pk):
             if changes_prefix:
                 raise ValidationError({"prefix": PREFIX_FIXED})
-            raise ValidationError({"kind": CYTOLOGY_FIXED})
+            message = GYNECOLOGY_FIXED if CaseKind.GYN_CYTOLOGY in kinds else CYTOLOGY_FIXED
+            raise ValidationError({"kind": message})
+        if kinds == {CaseKind.SURGICAL, CaseKind.CONSULTATION}:
+            if _has_signed_case(case_type.pk):
+                raise ValidationError({"kind": SIGNED_KIND_FIXED})
+            if Consultation.objects.filter(case__case_type_id=case_type.pk).exists():
+                raise ValidationError({"kind": CONSULTATION_FIXED})
+            if Entry.objects.filter(case__case_type_id=case_type.pk).exists():
+                raise ValidationError(
+                    {"kind": "This type has an intraoperative consultation. Create a new type."}
+                )
 
     return _update(CaseType, actor, case_type_id, expected_revision, data, reason, check)
 

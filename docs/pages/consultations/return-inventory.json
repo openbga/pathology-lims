@@ -1,0 +1,73 @@
+{
+  "id": "consultations-return-inventory",
+  "routes": ["consultation_returns:inventory"],
+  "title": "Outside material returns",
+  "purpose": "Find the original physical items on a consultation, see which are still owed and read their return history.",
+  "summary": "See the outside material this case received, where each item is and which items are still owed to the referring laboratory.",
+  "tasks": [
+    {
+      "title": "Check what is still owed",
+      "steps": [
+        "Look for [[Still owed]] under [[Return status]].",
+        "Select a [[Local identifier]] to open the item's custody history."
+      ]
+    },
+    {
+      "title": "Record a shipment",
+      "steps": [
+        "Select [[Record outside material return]].",
+        "Choose the received items and outside location, then select [[Review outside material return]]."
+      ]
+    },
+    {
+      "title": "Check a recorded shipment",
+      "steps": [
+        "Select [[Returned]] for an item to jump to that shipment.",
+        "Read the entries under [[Return history]] for the dates, carriers, people and reasons recorded."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "An item can be still owed after the report is signed, the case is cancelled or the item is rejected or withdrawn.",
+    "The inventory includes the original physical receipts. Groupings and items made locally are outside the return obligation.",
+    "If a supervisor voids a mistaken entry, every item in that entry is still owed again."
+  ],
+  "sections": [
+    {
+      "title": "Case and referring laboratory",
+      "items": [
+        {"label": "Case number", "description": "The breadcrumb opens the Outside consultation section of the staff case. The page marks open, signed and cancelled cases and identifies demonstration records."},
+        {"label": "Organization and Site", "description": "The current directory names for this case's referring organization and its site, where recorded."},
+        {"label": "Still owed", "description": "The number of physical receipts without an effective recorded return. An exclusion from case work does not remove the obligation."}
+      ]
+    },
+    {
+      "title": "Received material",
+      "items": [
+        {"label": "Local identifier", "description": "The original item's local case, part, block or slide identifier. Select it to see the custody record, including the initial receipt and later movements."},
+        {"label": "Kind", "description": "Tissue container, block or slide. Only original physical receipts appear."},
+        {"label": "Current location", "description": "The latest location recorded for the item, or Unknown when there is no recorded location."},
+        {"label": "Last staff handler", "description": "The staff member shown as the current handler in custody history. For a recorded shipment this is the staff member who recorded the outgoing handling."},
+        {"label": "Disposition", "description": "Any rejection of the item or its part, or withdrawal of its block, is shown separately from the return status."},
+        {"label": "Return status", "description": "Still owed means no effective return. An unavailable item shows the current reason where one applies. Returned links to the effective recorded return."}
+      ]
+    },
+    {
+      "title": "Actions and return history",
+      "items": [
+        {"label": "Record outside material return", "description": "Requires accessioning and custody handover authority for a received item. Available for a signed or cancelled case, or for an excluded item before closure, when the item has a recorded internal location and no open work needs it. Choose an active outside location. The page explains when there is nothing available or no outside destination. Staff with read-only access see the inventory and history."},
+        {"label": "Recorded return", "description": "Shows the current status, referring organization and site, recorded outside location, return date, carrier and exact items. The item links open custody history. Earlier return records stay visible, including voided entries."},
+        {"label": "Return history", "description": "Shows the original entry and each correction in order. Each entry keeps its recorded time, author, date, carrier and any reason. An empty history means the case has no recorded return."},
+        {"label": "Correct return details", "description": "Staff with accessioning and custody handover authority for every item in the return can correct its date or carrier, with a reason. The earlier entry and original custody records are retained."},
+        {"label": "Void mistaken return", "description": "A laboratory supervisor or administrator can void an entire return recorded by mistake. Its original internal locations must be active before custody can be restored. The void and its reason stay in history."}
+      ]
+    }
+  ],
+  "sources": [
+    "consultations/return_views.py",
+    "consultations/return_selectors.py",
+    "consultations/returns.py",
+    "consultations/templates/consultations/returns/inventory.html",
+    "custody/selectors.py"
+  ]
+}

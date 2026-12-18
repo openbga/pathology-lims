@@ -106,7 +106,7 @@ def test_admin_finds_quality_and_changes_the_delay_limit(page: Page, demo: Lab, 
     expect(dialog).to_be_hidden()
     expect(page.locator("main")).to_contain_text("Case delay limit cleared")
     open_quality(page, view)
-    expect(page.get_by_role("table")).to_have_count(4)
+    expect(page.get_by_role("table")).to_have_count(5)
     expect(page.get_by_role("table", name="Open cases")).to_have_count(0)
     expect(page.get_by_role("table", name="Amended reports")).to_be_visible()
     expect(page.get_by_role("table", name="Significant findings communicated")).to_be_visible()
@@ -405,3 +405,92 @@ def test_supervisor_follows_exact_versions_behind_monthly_amendments(
     page.locator("main .vr-row-link").filter(has_text=first.number).press("Enter")
     expect(page.get_by_role("heading", level=1, name=first.number, exact=True)).to_be_visible()
     assert not page.console_errors
+
+
+def test_admin_sets_and_clears_intraoperative_target(page: Page, demo: Lab, view: View):
+    from accounts.models import User
+    from cases.days import laboratory_date
+    from cases.seed import demo_cases
+    from intraoperative.tests.factories import receipt, result
+
+    case = demo_cases(["DEMO-REQ-003"])["DEMO-REQ-003"]
+    pathologist = User.objects.get(username="demo_pathologist")
+    reported = result(pathologist, receipt(pathologist, case))
+    receipt(pathologist, case)
+    month = laboratory_date(case.received_at).strftime("%Y-%m")
+
+    sign_in(page, "demo_admin", demo.password)
+    open_quality(page, view)
+    timing = page.get_by_role("table", name="Intraoperative reporting time")
+    outcomes = page.get_by_role("table", name="Intraoperative correlation outcomes")
+    expect(timing).to_have_count(0)
+    expect(outcomes).to_be_visible()
+
+    def edit_target():
+        page.goto(reverse("lab-profile"))
+        limits = page.get_by_role("region", name="Time limits")
+        trigger = limits.get_by_role("link", name="Edit intraoperative report limit")
+        trigger.press("Enter")
+        dialog = page.get_by_role("dialog", name="Edit intraoperative report limit")
+        expect(dialog.locator("#vr-form-content")).to_have_attribute("aria-busy", "false")
+        return dialog
+
+    dialog = edit_target()
+    minutes = field(dialog, "Minutes for an intraoperative report")
+    expect(minutes).to_have_value("")
+    expect(minutes).to_be_focused()
+    help_button = dialog.get_by_role("button", name="Help", exact=True)
+    help_button.press("Enter")
+    help_panel = page.get_by_role("dialog", name="Page documentation")
+    expect(help_panel.get_by_role("heading", name="Set the reporting target")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(help_button).to_be_focused()
+    minutes.fill("0")
+    reason = field(dialog, "Reason")
+    reason.fill("Synthetic report target.")
+    save = dialog.get_by_role("button", name="Save changes", exact=True)
+    save.press("Enter")
+    expect(minutes).to_be_focused()
+    expect(reason).to_have_value("Synthetic report target.")
+    minutes.fill("10")
+    save.press("Enter")
+    expect(dialog).to_be_hidden()
+    open_quality(page, view)
+    expect(page.locator("main")).to_contain_text("10 minutes (demonstration value)")
+    expect(timing.locator("tbody tr")).to_have_count(13)
+    expect(outcomes.locator("tbody tr")).to_have_count(13)
+    fits(page, view)
+
+    within = timing.locator(f'a[href*="/{month}/intraoperative-timing/within/"]')
+    expect(within).to_have_text("1")
+    expect(within.locator("xpath=../..")).to_contain_text("50.0%")
+    within.press("Enter")
+    expect(
+        page.get_by_role(
+            "heading", level=1, name="Intraoperative consultations reported within target"
+        )
+    ).to_be_visible()
+    expect(page.locator("main tbody tr")).to_have_count(1)
+    expect(page.locator("main tbody tr")).to_contain_text("Consultation 1 · Part A")
+    expect(page.locator("main")).not_to_contain_text(reported.preliminary)
+    fits(page, view)
+    stale_url = page.url
+    page.locator("main").get_by_role("link", name="Quality indicators", exact=True).press("Enter")
+    outcomes.locator(f'a[href*="/{month}/intraoperative-outcomes/awaiting-correlation/"]').press(
+        "Enter"
+    )
+    expect(page.locator("main tbody tr")).to_have_count(2)
+    expect(page.locator("main tbody tr").filter(has_text="Consultation 2")).to_contain_text("—")
+    fits(page, view)
+
+    dialog = edit_target()
+    minutes.press("ControlOrMeta+a")
+    minutes.press("Backspace")
+    reason.fill("Clear the synthetic target.")
+    save.press("Enter")
+    expect(dialog).to_be_hidden()
+    open_quality(page, view)
+    expect(timing).to_have_count(0)
+    expect(outcomes).to_be_visible()
+    assert page.goto(stale_url).status == 409
+    expect(page.locator("main")).to_contain_text("List unavailable")

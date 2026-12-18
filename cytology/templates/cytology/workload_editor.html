@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}
+  {% page_meta %}
+    {% if person %}<li>{{ person }}</li>{% endif %}
+    {% if date %}<li><time datetime="{{ date|date:'Y-m-d' }}">{{ date|date:"Y-m-d" }}</time></li>{% endif %}
+    {% if demonstration %}<li>Demonstration</li>{% endif %}
+  {% endpage_meta %}
+{% endblock %}
+{% block content %}
+  {% if kind == "policy" %}
+    {% if history %}
+      {% notice tone="info" label="Current screening checks" %}
+        The maximum applies immediately after saving. A lower maximum can leave a screener with no slides remaining in the current 24 hours. The reassessment period controls when reminders appear.
+      {% endnotice %}
+    {% else %}
+      {% notice tone="warning" label="Saving activates workload limits" %}
+        New screening will require a personal limit and today’s screening hours. Slides already recorded in the previous 24 hours count immediately. Screening corrections, voids and signing remain available under their usual rules.
+      {% endnotice %}
+    {% endif %}
+  {% elif kind == "assessment" %}
+    {% if policy %}
+      <p>The laboratory maximum is {{ policy.maximum }} slides. Reassessment reminders use {{ policy.review_months }} calendar month{{ policy.review_months|pluralize }} from the assessment date.</p>
+    {% else %}
+      {% notice tone="warning" label="Workload limits not set" blocking=True %}
+        {% if can_manage_policy %}<a href="{% url 'cytology:workload-policy' %}">Set the workload policy</a> before recording an assessment.{% else %}Ask a laboratory administrator to set the workload policy before recording an assessment.{% endif %}
+      {% endnotice %}
+      <p><a href="{{ cancel_url }}">Return to Workload limits</a></p>
+    {% endif %}
+  {% endif %}
+  {% if form %}
+    {% firstof submit_label page_title as save_label %}
+    {% form_page form=form action=action_url cancel_url=cancel_url submit_label=save_label %}
+      {% fill note %}
+        {% if person %}{{ person }}{% if date %} · {{ date|date:"Y-m-d" }}{% endif %}. {% endif %}Recorded by {{ recorder }}.
+      {% endfill %}
+    {% endform_page %}
+  {% endif %}
+  {% if history %}
+    {% include "cytology/_workload_history.html" with title="History" kind=kind history=history laboratory_zone=laboratory_zone only %}
+  {% endif %}
+{% endblock %}

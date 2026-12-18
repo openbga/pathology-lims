@@ -1,0 +1,127 @@
+{
+  "id": "intraoperative-correct",
+  "routes": [
+    "intraoperative:correct"
+  ],
+  "title": "Correct consultation receipt",
+  "purpose": "Correct a numbered consultation’s type, receipt time or receiving staff member with a reason.",
+  "summary": "Correct receiving facts for a consultation while the case is open. The consultation number and part stay fixed, and any saved result needs confirmation against the new receipt.",
+  "tasks": [
+    {
+      "title": "Correct a receiving detail",
+      "steps": [
+        "Review [[Consultation context]] and confirm the consultation number and part.",
+        "Change [[Consultation type]], [[Received at]] or [[Received by]].",
+        "Enter a [[Reason]] and select [[Correct consultation receipt]]."
+      ]
+    },
+    {
+      "title": "Put a receipt on the right part",
+      "steps": [
+        "Check the part in [[Consultation context]].",
+        "Select [[Cancel]] and use [[Void consultation]] on the wrong entry if you have access.",
+        "Use [[Record consultation receipt]] to create the entry on the correct part."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The form starts with the current receiving facts. Change at least one of them to save.",
+    "When correcting the type or time, you can keep the recorded receiver even if they have changed their name or left the laboratory.",
+    "The corrected time must be within the case receipt and first recording times, and at or before any still-current recorded report.",
+    "After saving, the assigned Pathologist confirms any existing result against the corrected receipt and selects the communication again.",
+    "The original receipt and correction reason remain available in history to authorized staff."
+  ],
+  "sections": [
+    {
+      "title": "Consultation context",
+      "items": [
+        {
+          "label": "Case",
+          "description": "The local surgical case number, with Demonstration record on synthetic training cases when applicable."
+        },
+        {
+          "label": "Case received",
+          "description": "The actual case receipt in laboratory time, with recorded seconds and UTC offset. It bounds the consultation receipt."
+        },
+        {
+          "label": "Consultation",
+          "description": "The fixed consultation number and part letter on an existing record."
+        },
+        {
+          "label": "Consultation type, Received at and Received by",
+          "description": "The current type, actual receipt time and recorded receiving staff member."
+        },
+        {
+          "label": "Receipt record and Reason",
+          "description": "The receipt revision and who entered it, with the entry time and the saved correction reason when shown."
+        }
+      ]
+    },
+    {
+      "title": "Receipt correction",
+      "items": [
+        {
+          "label": "Consultation type",
+          "description": "Required. The recorded type can be changed to Frozen section, Touch preparation or Gross only."
+        },
+        {
+          "label": "Received at",
+          "description": "Required. Use the actual laboratory date and clock time including seconds. Use a time at or after both the current and original case receipt, through the first consultation entry. The time must also be at or before the report time of a linked communication that is still current."
+        },
+        {
+          "label": "Which occurrence?",
+          "description": "Appears when the laboratory clock showed the same local time twice. Choose the occurrence using its UTC offset. Correct a nonexistent local time before saving."
+        },
+        {
+          "label": "Received by",
+          "description": "Required. The recorded receiver keeps the name saved on this receipt, even if their account is inactive or no longer has a staff role. To change the receiver, choose an active laboratory staff member. Search by name, account name or email address. With JavaScript off, use Receivers pages to browse up to 20 active staff per page. The recorded receiver and your selection stay available across pages. First page, Previous page, Next page and Last page preserve your answers and focus Received by."
+        },
+        {
+          "label": "Reason",
+          "description": "Required when correcting, up to 2,000 characters. The history keeps the reason as entered. Leave patient identifiers out."
+        },
+        {
+          "label": "Correct consultation receipt",
+          "description": "The assigned Pathologist or staff with accession authority may correct a current receipt on an open case, with an available part and matching patient and order context. This saves a new revision and keeps the earlier receipt. When an existing result used the earlier revision, its evidence needs confirming again."
+        },
+        {
+          "label": "Wrong part or earlier context",
+          "description": "The part is fixed. Return to history and use Void consultation if available, then record on the correct part or current context if needed. Held and rejected parts are unavailable for correction."
+        }
+      ]
+    },
+    {
+      "title": "Navigation and validation",
+      "items": [
+        {
+          "label": "Cancel",
+          "description": "On the full page, returns to Intraoperative consultations. In a dialog, Cancel or Escape closes the dialog and returns focus to the opening control when it is still available. Press Enter to activate the focused button or link."
+        },
+        {
+          "label": "Review again",
+          "description": "Someone changed the case or its related records while the form was open. Read the current facts shown with your submitted entries. Cancel and reopen the action to submit against the current evidence. If the action lost eligibility, the page returns to history with a warning."
+        },
+        {
+          "label": "Validation messages",
+          "description": "When the page marks an answer in error, keep the other entries and fix the answer identified. A valid save returns to history at the saved consultation."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "intraoperative/urls.py",
+    "intraoperative/views.py",
+    "intraoperative/permissions.py",
+    "intraoperative/selectors.py",
+    "intraoperative/forms.py",
+    "intraoperative/services.py",
+    "intraoperative/templates/intraoperative/action.html",
+    "intraoperative/templates/intraoperative/_receipt.html",
+    "intraoperative/tests/test_pages.py",
+    "e2e/test_intraoperative.py",
+    "e2e/test_intraoperative_corrections.py",
+    "core/lookups.py",
+    "templates/includes/pagination.html",
+    "reports/observation_time.py"
+  ]
+}

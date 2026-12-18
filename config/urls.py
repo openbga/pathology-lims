@@ -113,6 +113,11 @@ urlpatterns = [
         lab_profile_views.lab_case_delay_edit,
         name="lab-case-delay-edit",
     ),
+    path(
+        "lab/profile/intraoperative-report-limit/",
+        lab_profile_views.lab_intraoperative_limit_edit,
+        name="lab-intraoperative-limit-edit",
+    ),
     path("lab/profile/call-log/", lab_profile_views.lab_call_log_edit, name="lab-call-log-edit"),
     path(
         "lab/profile/logo/<str:sha256>/",
@@ -171,6 +176,8 @@ urlpatterns = [
     path("clinicians/", include("clients.clinician_urls")),
     path("patients/", include("patients.urls")),
     path("cases/", include("requisitions.urls")),
+    path("cases/<int:pk>/outside-material-returns/", include("consultations.return_urls")),
+    path("cases/<int:pk>/intraoperative/", include("intraoperative.urls")),
     path("cases/", include("cases.urls")),
     path("histology/", include("histology.urls")),
     path("cytology/", include("cytology.urls")),

@@ -1,0 +1,94 @@
+{% extends "consultations/returns/base.html" %}
+{% load ui %}
+{% block page_actions %}
+  {% if may_select %}
+    {% if page.token %}<a class="btn btn-primary" href="{{ select_url }}">Record outside material return</a>
+    {% else %}<button class="btn btn-primary" type="button" disabled>Record outside material return</button>{% endif %}
+  {% endif %}
+{% endblock %}
+{% block content %}
+  {% if may_select and not page.token %}
+    {% if no_destinations %}
+      {% notice tone="warning" label="No active outside locations" %}{{ no_destinations }}{% endnotice %}
+    {% elif page.owed %}
+      {% notice tone="neutral" label="No items available to return" %}See Still owed in the inventory for each item's reason.{% endnotice %}
+    {% else %}
+      {% notice tone="neutral" label="All received items returned" %}{% endnotice %}
+    {% endif %}
+  {% endif %}
+  {% record_layout %}
+    {% fill lead %}
+      {% panel title="Referring laboratory" %}
+        <dl class="vr-facts">
+          {% fact label="Organization" value=page.client %}
+          {% if page.site %}{% fact label="Site" value=page.site %}{% endif %}
+          {% fact label="Still owed" value=page.owed|length %}
+        </dl>
+      {% endpanel %}
+    {% endfill %}
+    {% panel title="Received material" count=items|length table=True %}
+      {% if items %}
+        <div class="vr-table-wrap">
+          <table class="table vr-table" aria-labelledby="received-material-heading">
+            <thead><tr><th scope="col">Local identifier</th><th scope="col">Kind</th><th scope="col">Current location</th><th scope="col">Last staff handler</th><th scope="col">Disposition</th><th scope="col">Return status</th></tr></thead>
+            <tbody>{% for item, row in items %}
+              <tr>
+                {% include "consultations/returns/item_link.html" with item=item case_id=page.case_id only %}
+                <td data-vr-label="Kind">{% if item.kind == "part" %}Tissue container{% else %}{{ item.kind.label }}{% endif %}</td>
+                <td data-vr-label="Current location">{{ item.location }}</td>
+                <td data-vr-label="Last staff handler">{{ row.handler|default:"—" }}</td>
+                <td data-vr-label="Disposition">{{ item.status|default:"—" }}</td>
+                <td data-vr-label="Return status">
+                  {% if item.batch_id %}<a href="#return-{{ item.batch_id }}" aria-label="Returned {{ item.identifier }}">Returned</a>
+                  {% else %}{% status label="Still owed" tone="warning" %}{% if item.unavailable %}<div class="vr-muted">{{ item.unavailable }}</div>{% endif %}{% endif %}
+                </td>
+              </tr>
+            {% endfor %}</tbody>
+          </table>
+        </div>
+      {% else %}{% empty_state kind="empty" title="No outside material recorded" %}{% endif %}
+    {% endpanel %}
+    {% if not page.batches %}
+      {% history_panel title="Return history" events=page.batches empty_title="No returns recorded" %}
+      {% endhistory_panel %}
+    {% endif %}
+    {% for batch in page.batches %}
+      {% with batch_key=batch.pk|stringformat:"s" ordinal=forloop.revcounter|stringformat:"s" %}
+      {% panel title="Recorded return "|add:ordinal heading_id="return-"|add:batch_key flush=True %}
+        {% panel_section %}
+        <dl class="vr-facts">
+          {% fact label="Status" %}{% if batch.voided %}{% status label="Voided" tone="neutral" %}{% else %}{% status label="Returned" tone="success" %}{% endif %}{% endfact %}
+          {% fact label="Referring laboratory" value=batch.client %}
+          {% if batch.site %}{% fact label="Site" value=batch.site %}{% endif %}
+          {% fact label="Outside location" value=batch.location %}
+          {% fact label="Return date" %}<time datetime="{{ batch.current.returned_on|date:'Y-m-d' }}">{{ batch.current.returned_on|date:"DATE_FORMAT" }}</time>{% endfact %}
+          {% fact label="Carrier" value=batch.current.carrier %}
+          {% fact label="Items" wide=True %}
+            {% for item in batch.items %}<a href="{% url 'custody:history' page.case_id item.kind item.item_id %}">{{ item.identifier }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}
+          {% endfact %}
+        </dl>
+        {% if batch.void_unavailable %}{% notice tone="warning" label="Void unavailable" %}{{ batch.void_unavailable }}{% endnotice %}{% endif %}
+        {% if batch.correct_token or batch.void_token or batch.void_unavailable %}
+          <div class="d-flex flex-wrap gap-2">
+            {% if batch.void_token %}
+              <a class="btn btn-outline-danger" href="{% url 'consultation_returns:void' page.case_id batch.pk %}" aria-label="Void mistaken return {{ ordinal }}">Void mistaken return</a>
+            {% elif batch.void_unavailable %}
+              <button class="btn btn-outline-danger" type="button" disabled>Void mistaken return</button>
+            {% endif %}
+            {% if batch.correct_token %}<a class="btn btn-outline-secondary" href="{% url 'consultation_returns:correct' page.case_id batch.pk %}" aria-label="Correct return details for return {{ ordinal }}">Correct return details</a>{% endif %}
+          </div>
+        {% endif %}
+        {% endpanel_section %}
+        {% panel_section rule=True %}
+          <h3>Return history</h3>
+          {% history_panel events=batch.revisions embedded=True %}
+            {% for revision in batch.revisions %}
+              {% history_item title=revision.action.label at=revision.recorded_at reason=revision.reason extra="consultations/returns/revision.html" %}
+            {% endfor %}
+          {% endhistory_panel %}
+        {% endpanel_section %}
+      {% endpanel %}
+      {% endwith %}
+    {% endfor %}
+  {% endrecord_layout %}
+{% endblock %}

@@ -109,10 +109,10 @@ def resolve(user, identifier):
         part = (
             Part.objects.filter(case_id=case.pk, designator=key.designator)
             .select_related("case")
-            .only("designator", "case__number")
+            .only("designator", "containers", "case__number")
             .first()
         )
-        if not part:
+        if not part or (part.containers is None and not key.block and not key.slide):
             return None
     if key.block:
         block = Block.objects.filter(part=part, number=key.block).only("number").first()

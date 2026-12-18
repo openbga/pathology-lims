@@ -1,0 +1,99 @@
+{
+  "id": "cytology-rescreen-policy",
+  "routes": [
+    "cytology:rescreen-policy"
+  ],
+  "title": "Rescreening policy",
+  "purpose": "Administrators set the laboratory's random selection percentage and review previous versions.",
+  "summary": "Administrators set the laboratory's random selection percentage and review previous versions.",
+  "tasks": [
+    {
+      "title": "Set or change the percentage",
+      "steps": [
+        "Enter the whole [[Random selection percentage]].",
+        "Enter a [[Reason]] and select [[Save policy]]."
+      ]
+    },
+    {
+      "title": "Check a previous setting",
+      "steps": [
+        "In [[Policy history]], find the policy by version and [[Recorded at]].",
+        "Read its [[Random selection percentage]] and [[Reason]]."
+      ]
+    },
+    {
+      "title": "Recover from a policy change",
+      "steps": [
+        "Select [[Reopen Rescreening policy]], then review the current percentage before entering your change again."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The first policy selects all still-open cases that have had a negative primary screening, even if that entry was later corrected or voided.",
+    "Saving a changed percentage closes any pending group at its existing percentage. The next group uses the new percentage.",
+    "Each group's random selection rounds up. Higher-risk cases are included in addition to random selection among other cases."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Random selection percentage",
+          "description": "Required. Enter a whole percentage from 10 to 100. The first policy starts blank. A current percentage fills the field after setup. A new version needs a different percentage."
+        },
+        {
+          "label": "Reason",
+          "description": "Required for setup and each change. Explain the laboratory's decision in up to 1,000 characters. Leave out names and identifying numbers."
+        },
+        {
+          "label": "Recorded as",
+          "description": "The new version keeps the signed-in account's name."
+        },
+        {
+          "label": "Save policy",
+          "description": "An Administrator appends a new version and returns to Laboratory profile. Find this page again under Setup or from the rescreening policy hold notice."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to Laboratory profile and discards the edit."
+        },
+        {
+          "label": "Policy changed",
+          "description": "If another change or an incomplete submission prevents saving, the form clears. Use Reopen Rescreening policy and review the current version before trying again."
+        }
+      ]
+    },
+    {
+      "title": "Selection and history",
+      "items": [
+        {
+          "label": "No rescreening policy set",
+          "description": "Until setup, a case with any earlier negative primary entry waits. The first save selects the entire outstanding set. Cases needing a new primary screening still need it before a rescreen."
+        },
+        {
+          "label": "Applies to the next group",
+          "description": "New groups enroll cases once, at their first negative primary screening, across screeners and sites. A group closes at ten entries, on a percentage change, or when the scheduled job runs at or after one elapsed hour from the first entry. Draw now can close it early."
+        },
+        {
+          "label": "Random selection",
+          "description": "Each group rounds its calculated number of randomly selected cases up to a whole case. A group with one case therefore selects that case. Every higher-risk case is included alongside the random quota among other cases, up to the number of other cases available."
+        },
+        {
+          "label": "Policy history",
+          "description": "The newest version comes first and is marked current. Each numbered entry keeps the Random selection percentage, Recorded by, Recorded at in laboratory time and Reason. No policy recorded appears before setup."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "cytology/urls.py",
+    "cytology/rescreen_views.py",
+    "cytology/rescreen.py",
+    "cytology/rescreen_forms.py",
+    "cytology/permissions.py",
+    "cytology/templates/cytology/rescreen_policy.html",
+    "cytology/tests/test_rescreen_selection.py",
+    "cytology/tests/test_rescreen_upgrade.py",
+    "core/templatetags/navigation.py"
+  ]
+}

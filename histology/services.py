@@ -45,8 +45,11 @@ from attachments.services import attach
 from cases.days import laboratory_zone
 from cases.models import Case, Part
 from cases.services import lock_case_parts
+from consultations.material import require_container
+from consultations.return_guards import require_available
 from core.audit import record_event, snapshot
 from core.concurrency import at_read_committed
+from cytology import gynecology
 from referrals.guards import require_internal
 from requisitions.status import require_material
 
@@ -102,6 +105,7 @@ HAS_BLOCKS = "Part {part} has blocks. Withdraw them before recording it as not s
 ALREADY_WITHDRAWN = "Block {block} was withdrawn already."
 BLOCK_IN_USE = "Block {block} has slides cut from it and cannot be withdrawn."
 NO_FILES = "Choose at least one file."
+DIRECT_ONLY = "Record direct slides on the gynecologic cytology case."
 
 GROSSING_TEXT = ("description", "inking", "decalcification")
 GROSSING_FIELDS = ("description", "submission", "tissue_kept", "inking", "decalcification")
@@ -206,6 +210,12 @@ def _hold(actor):
     return current, readings
 
 
+def require_ordinary_material(case_id):
+    """A new gynecologic case takes only the direct slides specified in its history."""
+    if gynecology.is_gynecologic(case_id):
+        raise ValidationError(DIRECT_ONLY, code="workflow")
+
+
 def _lock_part(current, case_id, part_id, *, grossing=False):
     """Lock the case and the one part, refusing a part of another case."""
     try:
@@ -220,6 +230,10 @@ def _lock_part(current, case_id, part_id, *, grossing=False):
             raise ValidationError(NO_CASE) from exc
         raise
     require_material(case.pk, [part_id], grossing=grossing)
+    if grossing:
+        require_ordinary_material(case.pk)
+        require_container(part_id)
+        require_available(parts=[part_id])
     return case, parts[0]
 
 
@@ -233,7 +247,8 @@ def _check_procedure(part, expected_procedure_id):
         return
     expected = _number("expected_procedure_id", expected_procedure_id)
     current = Part.objects.values_list("procedure_id", flat=True).get(pk=part.pk)
-    if current != expected:
+    # Zero is the editor’s explicit claim that the part had no procedure.
+    if (current or 0) != expected:
         raise ValidationError(
             f"{PROCEDURE_CHANGED} {REVIEW_PROCEDURE}", code=PROCEDURE_CHANGED_CODE
         )
@@ -263,7 +278,9 @@ def _check_submission(part, submission, *, new_blocks=None):
     """A prior cell block can account for a submission, but never for gross-only work."""
     if submission != Submission.NONE and new_blocks is not False:
         return
-    active = Block.objects.filter(part_id=part.pk, withdrawn_at__isnull=True).exists()
+    active = Block.objects.filter(
+        part_id=part.pk, received=False, withdrawn_at__isnull=True
+    ).exists()
     if submission == Submission.NONE and active:
         raise ValidationError({"submission": HAS_BLOCKS.format(part=part.designator)})
     if submission != Submission.NONE and not active:
@@ -488,6 +505,8 @@ def withdraw_block(*, actor, case_id, block_id, expected_revision, reason):
             raise ValidationError(STALE)
         if block.is_withdrawn:
             raise ValidationError(ALREADY_WITHDRAWN.format(block=code))
+        if block.received:
+            require_available(blocks=[block.pk])
         if block.pk in blocks_in_use([block.pk]):
             # A send-out alone can keep an uncut block in use.
             require_internal(blocks=[block.pk])

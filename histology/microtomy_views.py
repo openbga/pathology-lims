@@ -33,18 +33,25 @@ from core.ids import whole_number
 from core.lab_profile_views import menu_reading
 from core.lists import list_response
 from core.models import AccessKind
+from cytology.gynecology import PREPARATION_CHOICES, latest_preparations
+from cytology.permissions import REVIEW_ROLES, SCREEN_ROLES
+from cytology.primary import primary_state
 from further_work.status import FURTHER_WORK
+from intraoperative.selectors import frozen_block_ids
 from labels.permissions import can_print
 from referrals.guards import RETURN_FIRST
 from requisitions.selectors import part_statuses
 
+from .cytology import NO_METHOD, preparation_options
 from .forms import (
+    NO_STAINS,
     BlockCountForm,
     BlockCounts,
     CaseCutForm,
     CutForm,
     PreparationForm,
     stain_choices,
+    stain_revision_choices,
 )
 from .microtomy import (
     BLOCK_NOT_IN_CASE,
@@ -133,12 +140,31 @@ def case_slides_page(request, pk):
         reader, facts, parts, blocks, slides = _reading(request, pk)
         roles = menu_reading(request, reader)
         statuses = part_statuses(reader, pk)
+        closed = is_closed(facts.status)
+        methods, options, stains = {}, {}, ()
+        if facts.gynecology_workflow:
+            if roles["user_roles"].intersection(SCREEN_ROLES) and not closed:
+                options = preparation_options(reader, pk)
+                methods = {part_pk: option.direct_kind for part_pk, option in options.items()}
+                if any(option.direct_evidence for option in options.values()):
+                    stains = stain_revision_choices()
+            else:
+                _history_id, methods = latest_preparations(pk)
+        method_labels = dict(PREPARATION_CHOICES)
         rows = []
         for part in parts:
+            option = options.get(part.pk)
+            blocked = ""
+            if option:
+                blocked = option.slide_reason or (NO_STAINS if not stains else "")
             rows.append(
                 {
                     "part": part,
                     "status": statuses[part.pk],
+                    "method": method_labels.get(methods.get(part.pk)),
+                    "can_record": option is not None,
+                    "slide_blocked": blocked,
+                    "missing_method": blocked == NO_METHOD,
                     "preparations": [
                         slide
                         for slide in slides
@@ -155,20 +181,26 @@ def case_slides_page(request, pk):
                 }
             )
         uncut = uncut_blocks(blocks, slides)
+        gynecology = primary_state(pk) if facts.gynecology_workflow and not closed else None
         context = {
+            "gynecology_blockers": gynecology.blockers if gynecology else (),
+            "can_review_cytology": bool(roles["user_roles"].intersection(REVIEW_ROLES)),
             "page_title": f"Slides · {facts.number}",
+            "nav_item": "cases" if facts.gynecology_workflow else None,
             "list_url": reverse("histology:microtomy"),
             "case": facts,
             "rows": rows,
             "uncut": uncut,
+            "frozen_blocks": frozen_block_ids(reader, pk)
+            if blocks and facts.intraoperative_count
+            else (),
             "cuttable": any(not block.out for block in uncut),
             "holding": any(row.holding for row in statuses.values()),
             "has_rejection": any(row.rejected for row in statuses.values()),
             # A closed case takes no work (cases.services): its page offers none.
-            "closed": is_closed(facts.status),
-            "can_print_labels": can_print(reader) and not is_closed(facts.status),
-            "can_cut": bool(roles["user_roles"].intersection(CUT_ROLES))
-            and not is_closed(facts.status),
+            "closed": closed,
+            "can_print_labels": can_print(reader) and not closed,
+            "can_cut": bool(roles["user_roles"].intersection(CUT_ROLES)) and not closed,
             **control_links(reader, (slide.control for slide in slides)),
             **roles,
         }
@@ -285,6 +317,8 @@ def cut_block(request, pk, block_pk):
     on a slide."""
     with one_reading():
         reader, facts, _parts, blocks, slides = _reading(request, pk)
+        if facts.gynecology_workflow:
+            raise Http404("No such microtomy work.")
         require_cutter(reader)
         block = next((row for row in blocks if row.pk == block_pk), None)
         if block is None:
@@ -440,9 +474,11 @@ def prepare_part(request, pk, part_pk):
     retired."""
     with one_reading():
         reader, facts, parts, _blocks, slides = _reading(request, pk)
+        if facts.gynecology_workflow:
+            raise Http404("No such microtomy work.")
         require_cutter(reader)
         part = next((row for row in parts if row.pk == part_pk), None)
-        if part is None:
+        if part is None or part.containers is None:
             raise Http404("No such part in this case.")
         rejected = part_statuses(reader, pk)[part.pk].rejected
         first = _next(slides, part=part.pk)
@@ -852,6 +888,8 @@ def cut_case(request, pk):
     and not saved is drawn again from one reading taken after the attempt (_case_redraw)."""
     with one_reading():
         reader, facts, _parts, blocks, slides = _reading(request, pk)
+        if facts.gynecology_workflow:
+            raise Http404("No such microtomy work.")
         require_cutter(reader)
         waiting = uncut_blocks(blocks, slides)
         uncut = [block for block in waiting if not block.out]

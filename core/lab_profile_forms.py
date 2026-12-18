@@ -11,6 +11,7 @@ from .lab_profile import (
     CASE_DELAY_RANGE,
     FIXATIVE_LIMIT_RANGE,
     IDENTITY_FIELDS,
+    INTRAOPERATIVE_REPORT_RANGE,
     MAX_LOGO_SIDE,
     MIN_LOGO_SIDE,
     ORAL_LIMIT_RANGE,
@@ -18,6 +19,7 @@ from .lab_profile import (
 from .models import (
     CASE_DELAY_MAX_DAYS,
     FIXATIVE_LIMIT_MAX_HOURS,
+    INTRAOPERATIVE_REPORT_MAX_MINUTES,
     MAX_LOGO_BYTES,
     ORAL_LIMIT_MAX_DAYS,
     CallLogPlacement,
@@ -184,6 +186,19 @@ class CaseDelayForm(TimeLimitForm):
     case_delay_days = _limit_field("case_delay_days", CASE_DELAY_MAX_DAYS, "days", CASE_DELAY_RANGE)
     groups = (
         ("Time limit", ["case_delay_days"]),
+        ("Reason for the change", ["reason"]),
+    )
+
+
+class IntraoperativeReportLimitForm(TimeLimitForm):
+    intraoperative_report_minutes = _limit_field(
+        "intraoperative_report_minutes",
+        INTRAOPERATIVE_REPORT_MAX_MINUTES,
+        "minutes",
+        INTRAOPERATIVE_REPORT_RANGE,
+    )
+    groups = (
+        ("Time limit", ["intraoperative_report_minutes"]),
         ("Reason for the change", ["reason"]),
     )
 

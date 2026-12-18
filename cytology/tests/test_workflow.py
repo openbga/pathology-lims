@@ -33,11 +33,11 @@ def change_type(actor, case_type, **changes):
 
 
 @pytest.mark.parametrize("kind", CaseKind.values)
-def test_the_locked_kind_decides_even_with_a_misleading_code(accessioner, accession_args, kind):
+def test_the_locked_kind_decides_even_with_a_misleading_code(accessioner, route_args, kind):
     case_type = CaseType.objects.create(
         code="CUSTOM" if kind == NONGYN else "NONGYN", name="Local type", kind=kind, prefix="X"
     )
-    args = accession_args(case_type=case_type, submission_id=uuid4())
+    args = route_args(case_type=case_type, submission_id=uuid4())
     case = accession_case(actor=accessioner, **args)
     assert accession_case(actor=accessioner, **args) == case
     assert has_workflow(case.pk) is (kind == NONGYN)

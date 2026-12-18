@@ -125,9 +125,27 @@
           "description": "The case, assignment, latest issue, call log, or relevant directory entries changed. Cancel and reopen the action. Nothing was saved."
         }
       ]
+    },
+    {
+      "title": "Intraoperative consultations",
+      "items": [
+        {
+          "label": "Communication time and Read back",
+          "description": "For an exchange about a consultation, enter the actual time at or after its receipt and the actual read-back answer. Choose the reporting Pathologist and clinician serving the current case."
+        },
+        {
+          "label": "Record communication",
+          "description": "Saves the exchange in Call log. The assigned Pathologist then reopens Record preliminary result from Intraoperative consultations and selects this numbered exchange in Communication."
+        }
+      ]
     }
   ],
   "sources": [
+    "intraoperative/selectors.py",
+    "intraoperative/views.py",
+    "intraoperative/templates/intraoperative/history.html",
+    "intraoperative/forms.py",
+    "intraoperative/services.py",
     "reports/urls.py",
     "reports/call_views.py",
     "reports/call_selectors.py",

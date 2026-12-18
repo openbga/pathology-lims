@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+<div data-vr-forget-content data-vr-forget-text="Consultation form hidden after leaving this page. Open the action again from its history.">
+  {% panel title="Consultation context" class="mb-3" %}
+    <dl class="vr-facts">
+      {% fact label="Case" %}{{ case.number }}{% if case.is_demonstration %} · Demonstration record{% endif %}{% endfact %}
+      {% fact label="Case received" %}{% include "reports/_call_time.html" with clock=received_clock only %}{% endfact %}
+      {% if entry %}
+        {% fact label="Consultation" %}{{ entry.number }} · Part {{ entry.designator }}{% endfact %}
+        {% include "intraoperative/_receipt.html" with receipt=entry.receipt only %}
+        {% if entry.earlier_scope %}{% fact label="Case context" value="Earlier patient or order" %}{% endif %}
+      {% endif %}
+    </dl>
+  {% endpanel %}
+  {% if action == "void" %}
+    {% notice tone="warning" label="Void this consultation" %}Its receipt and any result or correlation stay in history. To record another receipt, start a new consultation.{% endnotice %}
+  {% endif %}
+  {% if entry.result and action == "result" or action == "correlate" %}
+    {% panel title="Recorded preliminary result" class="mb-3" %}
+      <dl class="vr-facts">{% include "intraoperative/_result.html" with result=entry.result only %}</dl>
+    {% endpanel %}
+  {% endif %}
+  {% if action == "correlate" %}
+    {% panel title="Final diagnosis under review" class="mb-3" %}
+      <dl class="vr-facts">
+        {% if diagnosis %}
+          {% fact label="Draft under review" %}Revision {{ diagnosis.number }}{% endfact %}
+          {% fact label="Parts covered" value=diagnosis.parts %}
+          {% fact label="Diagnosis" %}{{ diagnosis.text|linebreaksbr }}{% endfact %}
+          {% fact label="Microscopic description" %}{{ diagnosis.microscopic|default:"None recorded"|linebreaksbr }}{% endfact %}
+          {% fact label="Comment" %}{{ diagnosis.comment|default:"None recorded"|linebreaksbr }}{% endfact %}
+        {% else %}
+          {% fact label="Specimen part" %}Part {{ entry.designator }} · Rejected{% endfact %}
+          {% fact label="Condition" %}{{ entry.condition|linebreaksbr }}{% endfact %}
+          {% fact label="Disposition" %}{{ entry.disposition|linebreaksbr }}{% endfact %}
+        {% endif %}
+        {% if entry.correlation %}{% include "intraoperative/_correlation.html" with correlation=entry.correlation only %}{% endif %}
+      </dl>
+      {% if not diagnosis %}<p>There is no final draft for this rejected part. Deferred is the available outcome.</p>{% endif %}
+    {% endpanel %}
+  {% endif %}
+  {% panel title=page_title class="vr-narrow" %}
+    {% if stale %}
+      {% notice tone="warning" label="Review again" blocking=True %}Cancel and reopen the action from the current consultation history before submitting.{% endnotice %}
+    {% endif %}
+    {% if action == "result" %}
+      {% if form.material_blocked %}
+        {% notice tone="warning" label="Reported material must stay linked" blocking=True %}A rejected part must keep its reported material. The current consultation type cannot keep all these links, so the earlier result stays unchanged. Select Cancel to review the consultation history.{% endnotice %}
+      {% elif entry.result and entry.result.receipt_id != entry.receipt.pk %}
+        {% notice tone="warning" label="Receipt corrected" %}Confirm the preliminary result against the corrected receipt and select its communication again.{% endnotice %}
+      {% endif %}
+      {% if no_calls %}
+        {% notice tone="warning" label="No eligible communication" blocking=True %}Record the exchange with the ordering organization’s clinician in the call log. Then reopen this action to select it.{% endnotice %}
+      {% endif %}
+      {% if case.can_log %}
+        <p><a href="{% url 'reports:call_record' case.pk %}">Record communication</a> · <a href="{% url 'reports:call_log' case.pk %}">Call log</a></p>
+      {% endif %}
+    {% endif %}
+    {% form_page form=form times=form.received_at cancel_url=cancel_url submit_label=page_title destructive=destructive no_submit=form.material_blocked|default:no_submit %}
+      {% fill actions %}
+        {% if form.receiver_page.has_other_pages and not stale %}
+          <noscript>{% pagination page_obj=form.receiver_page noun="receivers" post_name="receiver_page" %}</noscript>
+        {% endif %}
+      {% endfill %}
+    {% endform_page %}
+  {% endpanel %}
+</div>
+{% endblock %}

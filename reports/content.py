@@ -69,9 +69,11 @@ from django.views.decorators.debug import sensitive_variables
 from cases.days import laboratory_zone
 from cases.models import Case, Laterality, Part
 from clients.models import Client, ClientSite, Clinician, IdentifierScheme
+from consultations import material, reporting
 from core.concurrency import one_reading
 from core.models import CallLogPlacement, Lab, SignOffMeaning
 from histology.models import Grossing
+from intraoperative import reporting as operative
 from jobs.locks import share_lock
 from patients.models import Patient, PatientIdentifier
 from patients.services import IDENTIFIERS_LOCK
@@ -80,6 +82,7 @@ from signout import marker_projection
 from signout.models import Diagnosis, DiagnosisPart
 
 from . import call_selectors, copies, cytology
+from . import gynecology as gynecologic
 from .call_models import CallMethod
 from .models import REFERRAL_SUMMARY, VersionKind, version_number
 
@@ -100,6 +103,7 @@ class Sources:
     client_id: int
     site_id: int | None
     clinician_id: int | None
+    affiliation_id: int | None
     # The patient's active identifiers and their schemes, read under the identifier lock.
     identifier_ids: tuple
     scheme_ids: tuple
@@ -110,10 +114,17 @@ class Sources:
         return self == other
 
 
-def _case_rows(case_id):
+def _case_rows(case_id, *extra):
     return (
         Case.objects.filter(pk=case_id)
-        .values_list("patient_id", "client_id", "site_id", "ordering_clinician_id")
+        .values_list(
+            "patient_id",
+            "client_id",
+            "site_id",
+            "ordering_clinician_id",
+            reporting.affiliation(),
+            *extra,
+        )
         .first()
     )
 
@@ -132,13 +143,14 @@ def sources_of(case_id):
     row = _case_rows(case_id)
     if row is None:
         return None
-    patient_id, client_id, site_id, clinician_id = row
+    patient_id, client_id, site_id, clinician_id, affiliation_id = row
     held = _identifiers(patient_id)
     return Sources(
         patient_id=patient_id,
         client_id=client_id,
         site_id=site_id,
         clinician_id=clinician_id,
+        affiliation_id=affiliation_id,
         identifier_ids=tuple(pk for pk, _ in held),
         scheme_ids=tuple(sorted({scheme for _, scheme in held})),
         copy_rows=copies.references(case_id),
@@ -152,7 +164,7 @@ def _hold_identifier_lock():
         cursor.execute("SELECT pg_advisory_xact_lock_shared(%s, %s)", list(IDENTIFIERS_LOCK))
 
 
-def hold_sources(case_id):
+def hold_sources(case_id, *, conversations=()):
     """Inside the sign-out's transaction, before the case lock: hold, in the lock order of case
     work, the rows outside the case tree that the content of case `case_id` names (the module
     docstring). The identifier lock is taken first and the patient's active identifiers are read
@@ -166,7 +178,7 @@ def hold_sources(case_id):
     row = _case_rows(case_id)
     if row is None:
         return None
-    patient_id, client_id, site_id, clinician_id = row
+    patient_id, client_id, site_id, clinician_id, affiliation_id = row
     _hold_identifier_lock()
     held = _identifiers(patient_id)  # a new statement, after the lock: what is committed
     found = Sources(
@@ -174,6 +186,7 @@ def hold_sources(case_id):
         client_id=client_id,
         site_id=site_id,
         clinician_id=clinician_id,
+        affiliation_id=affiliation_id,
         identifier_ids=tuple(pk for pk, _ in held),
         scheme_ids=tuple(sorted({scheme for _, scheme in held})),
         copy_rows=copies.references(case_id),
@@ -181,7 +194,7 @@ def hold_sources(case_id):
     share_lock(IdentifierScheme, found.scheme_ids)
     share_lock(Patient, [found.patient_id])
     share_lock(PatientIdentifier, found.identifier_ids)
-    copies.hold_directory((client_id, site_id, clinician_id), found.copy_rows)
+    copies.hold_directory(row[1:], (*found.copy_rows, *conversations))
     share_lock(Lab, [1])
     return found
 
@@ -220,14 +233,14 @@ def laboratory_version():
     )
 
 
-def directory_revisions(case_id, *, calls=None, markers=None):
+def directory_revisions(case_id, *, calls=None, markers=None, reader=None):
     """The revisions of every row outside the case tree that case `case_id`'s report prints from
     (the module docstring), read now: under the sign-out's locks, or in the sign page's reading.
     None for no such case."""
-    row = _case_rows(case_id)
+    row = _case_rows(case_id, operative.has_history())
     if row is None:
         return None
-    patient_id, client_id, site_id, clinician_id = row
+    patient_id, client_id, site_id, clinician_id, affiliation_id, intraoperative = row
     # Every identifier the patient has, active or not, with its revision: one added and then
     # deactivated, or reactivated and deactivated again, is a change, though the active ones read
     # the same again.
@@ -256,6 +269,8 @@ def directory_revisions(case_id, *, calls=None, markers=None):
         **({"call_log": calls.evidence} if calls is not None else {}),
         "copies": copies.revisions(case_id),
         **cytology.material_history(case_id),
+        **({"consultation": reporting.evidence(reader, case_id)} if affiliation_id else {}),
+        **({"intraoperative": operative.evidence(case_id)} if intraoperative else {}),
     }
 
 
@@ -415,16 +430,14 @@ def seen_claim(document):
     holds the patient's name, identifier and age, and a plain SHA-256 of it lets someone who
     already knows a patient confirm a guess; without the key nobody can."""
     body = {key: value for key, value in document.items() if key != "signature"}
-    if (
-        "signature" in document
-        and "cytology" in body
-        and body["version"]["kind"] == VersionKind.ORIGINAL
-    ):
+    if "signature" in document and body["version"]["kind"] == VersionKind.ORIGINAL:
         # Original review is part of this signature. A later preview includes
         # that already signed review in the body its signer confirms.
-        section = body["cytology"].copy()
-        section.pop("review", None)
-        body["cytology"] = section
+        for key in ("cytology", "gynecology"):
+            if key in body:
+                section = body[key].copy()
+                section.pop("review", None)
+                body[key] = section
     return salted_hmac(SEEN_SALT, canonical(body), algorithm="sha256").hexdigest()
 
 
@@ -530,7 +543,7 @@ def part_dispositions(case_id):
     return by_letter
 
 
-def _parts_and_diagnoses(case_id):
+def _parts_and_diagnoses(case_id, gynecology):
     dispositions = part_dispositions(case_id)
     parts = list(
         Part.objects.filter(case_id=case_id)
@@ -541,6 +554,18 @@ def _parts_and_diagnoses(case_id):
         Grossing.objects.filter(part__case_id=case_id).values_list("part_id", "description")
     )
     sides = dict(Laterality.choices)
+    roster = [
+        {
+            "designator": part["designator"],
+            "site": part["site_text"],
+            "laterality": sides.get(part["laterality"], ""),
+            "gross": gross.get(part["pk"], ""),
+            **dispositions.get(part["designator"], {}),
+        }
+        for part in parts
+    ]
+    if gynecology is not None:
+        return roster, gynecologic.diagnoses(gynecology)
     letters = {part["pk"]: (part["sequence"], part["designator"]) for part in parts}
     covered = {}
     for diagnosis_id, part_id in DiagnosisPart.objects.filter(
@@ -566,19 +591,7 @@ def _parts_and_diagnoses(case_id):
         ),
         key=lambda item: item[:2],
     )
-    return (
-        [
-            {
-                "designator": part["designator"],
-                "site": part["site_text"],
-                "laterality": sides.get(part["laterality"], ""),
-                "gross": gross.get(part["pk"], ""),
-                **dispositions.get(part["designator"], {}),
-            }
-            for part in parts
-        ],
-        [entry for _, _, entry in diagnoses],
-    )
+    return roster, [entry for _, _, entry in diagnoses]
 
 
 def _version(case_number, sequence, kind):
@@ -587,13 +600,20 @@ def _version(case_number, sequence, kind):
 
 @one_reading()
 @sensitive_variables()
-def build(case_id, *, sequence=1, kind=VersionKind.ORIGINAL, calls=None, markers=None):
+def build(
+    case_id, *, sequence=1, kind=VersionKind.ORIGINAL, calls=None, markers=None, gynecology=None
+):
     """The body of version `sequence` (`kind`) of case `case_id`'s report, read now: in a
     sign-out, from the rows it holds (hold_sources, then the case tree's locks); in a preview,
     from one reading. None for no such case. Raises Lab.DoesNotExist when the laboratory's
-    profile is not recorded."""
+    profile is not recorded. A gynecologic release supplies the reviewed primary
+    screening projection instead of diagnosis drafts."""
     case = (
         Case.objects.filter(pk=case_id)
+        .annotate(
+            consultation_workflow=material.workflow(),
+            has_intraoperative_history=operative.has_history(),
+        )
         .only(
             "number",
             "is_demonstration",
@@ -632,8 +652,9 @@ def build(case_id, *, sequence=1, kind=VersionKind.ORIGINAL, calls=None, markers
         if case.ordering_clinician_id
         else None
     )
-    parts, diagnoses = _parts_and_diagnoses(case.pk)
-    review = cytology.project(case.pk)
+    parts, diagnoses = _parts_and_diagnoses(case.pk, gynecology)
+    review = cytology.project(case.pk) if gynecology is None else None
+    consultations = operative.project(case.pk) if case.has_intraoperative_history else None
     return {
         "format": FORMAT,
         "version": _version(case.number, sequence, kind),
@@ -653,7 +674,10 @@ def build(case_id, *, sequence=1, kind=VersionKind.ORIGINAL, calls=None, markers
         "clinician": clinician.display_name if clinician is not None else None,
         "parts": parts,
         "diagnoses": diagnoses,
+        **({"gynecology": gynecology} if gynecology is not None else {}),
         **({"cytology": review} if review else {}),
+        **({"consultation": reporting.project(case.pk)} if case.consultation_workflow else {}),
+        **({"intraoperative": consultations} if consultations else {}),
         **({"markers": markers.markers} if markers.markers else {}),
         **({"call_log": calls.section} if calls.section else {}),
     }
@@ -730,7 +754,7 @@ def amendment(target, *, source, sequence, corrected, category, reason, changes,
 
 
 @sensitive_variables()
-def signed(body, *, signer_id, signer_name, signed_at):
+def signed(body, *, signer_id, signer_name, signed_at, signer_has_name=False):
     """The body with this version's signature, as its sign-off records it."""
     kind = body["version"]["kind"]
     signature = {
@@ -738,10 +762,14 @@ def signed(body, *, signer_id, signer_name, signed_at):
         "signer": {"id": signer_id, "name": signer_name},
         "signed_at": local_instant(signed_at),
     }
-    if kind == VersionKind.ORIGINAL and "cytology" in body:
-        review = cytology.review(body["version"]["number"], signature)
-        body = {**body, "cytology": body["cytology"] | {"review": review}}
+    if kind == VersionKind.ORIGINAL:
+        for key in ("cytology", "gynecology"):
+            if key in body:
+                review = cytology.review(body["version"]["number"], signature)
+                body = {**body, key: body[key] | {"review": review}}
     if kind == VersionKind.AMENDMENT:
+        from . import intraoperative_fields
+
         # Each new correction gets its own signer. Unchanged corrections keep theirs.
         attribution = {
             "recorder": signer_name,
@@ -766,6 +794,23 @@ def signed(body, *, signer_id, signer_name, signed_at):
         if "cytology" in body:
             body["cytology"] = cytology.attribute(
                 body["cytology"], body["amendment"]["changes"], attribution
+            )
+        if "gynecology" in body:
+            body["gynecology"] = gynecologic.attribute(
+                body["gynecology"], body["amendment"]["changes"], attribution
+            )
+        if "intraoperative" in body:
+            # Keep the exact laboratory clock and offset printed on this signature.
+            # As for the speaker, never repeat a login or email in a consultation.
+            recorder = (
+                signer_name
+                if signer_has_name and "@" not in signer_name
+                else "Laboratory staff member"
+            )
+            body["intraoperative"] = intraoperative_fields.attribute(
+                body["intraoperative"],
+                body["amendment"]["changes"],
+                attribution | {"recorder": recorder, "recorded_at": signature["signed_at"]},
             )
     return {**body, "signature": signature}
 

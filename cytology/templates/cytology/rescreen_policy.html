@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load tz ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+  {% if blocked %}
+    {% notice tone="warning" label="Policy changed" blocking=True hook="vr-form-input-cleared" %}{{ blocked }}{% endnotice %}
+    <p><a href="{% url 'cytology:rescreen-policy' %}">Reopen Rescreening policy</a></p>
+  {% elif current %}
+    {% notice tone="info" label="Applies to the next group" %}
+      Saving a new percentage closes any pending group at its existing percentage.
+      Each group’s random selection rounds up. Higher-risk cases are included in addition to the random selection of other cases.
+    {% endnotice %}
+  {% else %}
+    {% notice tone="warning" label="No rescreening policy set" %}
+      Saving the first policy selects all open cases that have had a negative primary screening.
+      Subsequent groups use the percentage below and also include higher-risk cases.
+    {% endnotice %}
+  {% endif %}
+  {% if form %}
+    {% form_page form=form cancel_url=cancel_url submit_label="Save policy" %}
+      {% fill note %}Recorded as {{ recorder }}.{% endfill %}
+    {% endform_page %}
+  {% endif %}
+  <div data-vr-forget-content data-vr-forget-text="Reopen the policy to read its history.">
+    {% timezone laboratory_zone %}
+      {% panel title="Policy history" flush=True class="mb-3" %}
+        {% for entry in history %}
+          {% panel_section rule=forloop.counter0 %}
+            <h3 class="h6">Policy {{ entry.sequence }}{% if forloop.first %} (current){% endif %}</h3>
+            <dl class="vr-facts">
+              {% fact label="Random selection percentage" %}{{ entry.percent }}%{% endfact %}
+              {% fact label="Recorded by" value=entry.recorder %}
+              {% fact label="Recorded at" %}<time datetime="{{ entry.recorded_at|date:'c' }}">{{ entry.recorded_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+              {% fact label="Reason" value=entry.reason wide=True class="vr-verbatim" %}
+            </dl>
+          {% endpanel_section %}
+        {% empty %}
+          {% panel_section %}<p>No policy recorded.</p>{% endpanel_section %}
+        {% endfor %}
+      {% endpanel %}
+    {% endtimezone %}
+  </div>
+{% endblock %}

@@ -10,15 +10,19 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from django.core.exceptions import ValidationError
-from django.db.models import Max
+from django.db.models import Max, Q
 from django.utils.crypto import salted_hmac
 
 from cases.models import Case, Part
 from cases.selectors import open_cases
 from catalog.selectors import stain_as_frozen
+from consultations.material import workflow
+from consultations.return_guards import is_received, is_returned
+from consultations.selectors import intake_evidence
 from core.patient_information import may_view
 from core.signoffs import name_of
-from histology.models import Block, Slide, block_label, slide_label
+from histology.models import Block, Slide, SlideKind, block_label, slide_label
+from stations.models import Kind
 
 from .models import LabelIssue, LabelKind, LabelLayout
 from .permissions import require_manager, require_printer
@@ -120,6 +124,7 @@ def case_for_labels(user, case_id):
         raise Case.DoesNotExist
     return (
         open_cases(user)
+        .annotate(consultation_workflow=workflow())
         .values(
             "pk",
             "number",
@@ -128,6 +133,7 @@ def case_for_labels(user, case_id):
             "patient_id",
             "patient__revision",
             "patient__is_demonstration",
+            "consultation_workflow",
         )
         .get(pk=case_id)
     )
@@ -176,7 +182,12 @@ def _sources(case, kind):
     """Eligible items in part order. The slide's catalog revision is immutable."""
     # A hold can require new labels. A rejection ends work on the part and all its items.
     parts = Part.objects.filter(case_id=case["pk"], rejection__isnull=True)
+    consultation = case["consultation_workflow"]
     if kind == LabelKind.CONTAINER:
+        if consultation:
+            parts = parts.filter(
+                is_received(Kind.PART), ~is_returned(Kind.PART), containers__isnull=False
+            )
         for part in (
             parts.select_related("case")
             .only(
@@ -195,6 +206,10 @@ def _sources(case, kind):
             .only("part__designator", "part__revision", "number", "revision")
             .order_by("part__sequence", "number")
         )
+        if consultation:
+            blocks = blocks.filter(
+                Q(received=False) | Q(is_received(Kind.BLOCK)), ~is_returned(Kind.BLOCK)
+            )
         for block in blocks:
             label = block_label(case["number"], block.part.designator, block.number)
             yield block.pk, label, "", 1, (block.part.revision, block.revision)
@@ -214,17 +229,22 @@ def _sources(case, kind):
                 "stain_revision__data",
                 "number",
                 "revision",
+                "kind",
             )
             .order_by("part__sequence", "block__number", "number")
         )
+        if consultation:
+            slides = slides.filter(
+                ~Q(kind=SlideKind.RECEIVED) | Q(is_received(Kind.SLIDE)),
+                ~is_returned(Kind.SLIDE),
+            )
         for slide in slides:
             block = slide.block.number if slide.block_id else None
             label = slide_label(case["number"], slide.part.designator, block, slide.number)
-            stain = (
-                stain_as_frozen(slide.stain_revision).code
-                if slide.stain_revision_id
-                else "Unstained"
-            )
+            if slide.stain_revision_id:
+                stain = stain_as_frozen(slide.stain_revision).code
+            else:
+                stain = "External" if slide.kind == SlideKind.RECEIVED else "Unstained"
             yield slide.pk, label, stain, 1, (slide.part.revision, slide.revision)
 
 
@@ -246,6 +266,11 @@ def _items(user, case, layout):
         str(kind),
         layout.revision,
     )
+    if case["consultation_workflow"]:
+        evidence = intake_evidence(user, case["pk"])
+        if evidence is None:
+            return
+        context += (evidence,)
     for pk, identifier, stain, pages, revision in _sources(case, kind):
         issued = counts.get(pk, 0)
         evidence = (context, pk, revision, pages, issued)

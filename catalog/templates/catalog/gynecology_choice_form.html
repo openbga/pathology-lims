@@ -1,0 +1,5 @@
+{% extends "core/record_form.html" %}
+{% block content %}
+{% if object %}<p class="vr-muted">{{ object.get_kind_display }} · Code <span class="vr-id">{{ object.code }}</span>. The list and code stay fixed after creation.</p>{% endif %}
+{{ block.super }}
+{% endblock %}

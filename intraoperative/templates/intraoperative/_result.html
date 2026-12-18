@@ -1,0 +1,19 @@
+{% load ui %}
+{% fact label="Preliminary diagnosis" %}{{ result.preliminary|linebreaksbr }}{% endfact %}
+{% fact label="Preliminary diagnosis deferred" %}{{ result.deferred|yesno:"Yes,No" }}{% endfact %}
+{% fact label="Reported at" %}{% include "reports/_call_time.html" with clock=result.reported_clock only %}{% endfact %}
+{% fact label="Reported by" value=result.speaker_name %}
+{% fact label="Receipt to report" value=result.elapsed %}
+{% if result.call %}
+  {% fact label="Communication" %}{{ result.call.sequence }} · {{ result.call.method_label }}{% if not result.call_current %} · Superseded{% endif %}{% endfact %}
+  {% fact label="Clinician told" value=result.call.recipient_name %}
+  {% fact label="Read back" %}{{ result.call.read_back|yesno:"Yes,No" }}{% endfact %}
+  {% fact label="What was communicated" %}{{ result.call.message|linebreaksbr }}{% endfact %}
+{% endif %}
+{% fact label="Reported material" %}
+  {% if result.materials %}
+    <ul class="list-unstyled mb-0">{% for item in result.materials %}<li>{{ item.identifier }} · {{ item.status }}</li>{% endfor %}</ul>
+  {% else %}None selected{% endif %}
+{% endfact %}
+{% fact label="Result record" %}Revision {{ result.revision }} · {{ result.recorded_by_name }} · {% include "reports/_call_time.html" with clock=result.recorded_clock only %} · Receipt revision {{ result.receipt_revision }}{% endfact %}
+{% if result.reason %}{% fact label="Reason" %}{{ result.reason|linebreaksbr }}{% endfact %}{% endif %}

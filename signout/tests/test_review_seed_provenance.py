@@ -8,10 +8,11 @@ import pytest
 from django.contrib.auth.models import Group
 
 from accounts.tests.conftest import PASSWORD
+from cases.seed import DEMO_OUTSIDE_MIXED
 from catalog.models import Stain
 from histology.checking import record_checked, record_stained
 from histology.microtomy import prepare_from_part
-from histology.models import Grossing, Slide
+from histology.models import Grossing, Slide, SlideKind
 from signout.tests import test_review_existing_demo as visitor
 from signout.tests.test_review_round1_upgrade import (  # noqa: F401 - isolated_settings is autouse
     User,
@@ -48,7 +49,11 @@ def test_unavailable_cutter_skips_slides_without_losing_the_seed():
     output = command("seed_demo")
     assert "Skipped the demonstration slides: no active demo_histotechnologist" in output
     assert Grossing.objects.filter(part__case=demo_case(16)).exists()
-    assert not Slide.objects.exists()
+    # The two slides received at intake need no local cutter.
+    received = (DEMO_OUTSIDE_MIXED, SlideKind.RECEIVED, None, None)
+    assert list(
+        Slide.objects.values_list("part__case__submitter_reference", "kind", "cut_at", "cut_by_id")
+    ) == [received, received]
 
 
 def test_existing_part_preparation_excludes_case_from_the_new_finishing_step():

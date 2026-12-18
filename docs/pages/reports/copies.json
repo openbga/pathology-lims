@@ -7,7 +7,7 @@
   "tasks": [
     {"title": "Choose another recipient", "steps": [
       "Check the case number and [[Order]]. Look for the intended clinician, site and method in [[Current selections]].",
-      "Select [[Add copy recipient]] and review where the copy will go."
+      "Select [[Add copy recipient]] and review where the copy will go. Every authorized copy of an outside consultation includes the outside case number and local inventory."
     ]},
     {"title": "Replace a selection before signing", "steps": [
       "Find the selection under [[Current selections]] and select [[Withdraw copy recipient]].",
@@ -29,7 +29,8 @@
   "sections": [
     {"title": "Order and selections", "items": [
       {"label": "Case", "description": "The heading identifies the case, status and demonstration records. The case number under Order returns to the case."},
-      {"label": "Ordering clinician, Client organization and Site", "description": "The original request for this case. Additional copies leave the order unchanged. Correcting the order leaves the copies in place."},
+      {"label": "Ordering clinician, Client organization and Site", "description": "The original request for this case. Additional copies leave the order unchanged. On an outside consultation, the referring laboratory is the ordering organization. Portal accounts need current access covering the order or a selected Portal copy. Correcting the order leaves the copies in place."},
+      {"label": "Outside consultation copies", "description": "Every authorized copy of a given signed version includes the outside case number, local inventory and local findings, regardless of delivery method. The referring diagnosis and outside item markings stay in staff records."},
       {"label": "Current selections", "description": "One row per selection still in force, in addition order. Clinician, Organization and Site show the names as selected. Use the directory record numbers to tell matching names apart. Whole organization means no site was specified. Method is Portal, Print or Fax. With no selections only the order remains."},
       {"label": "Status", "description": "Selected means the link remains available before signing. Unavailable means the link ended, was restored or a directory record became inactive. Check the Cannot sign yet notice. At sign-out identifies instructions fixed with the signature. Open Report delivery to see names as signed."},
       {"label": "Add copy recipient", "description": "Opens the selection and review steps for an open case. If the case changed after this page opened, check it again before choosing a recipient. Disabled after signing."},
@@ -40,5 +41,5 @@
       "Only Accessioning and client services staff, Laboratory supervisors and Administrators can open this page. Each opening records access to the case. Cancelled cases leave this workflow."
     ]}
   ],
-  "sources": ["reports/urls.py", "reports/apps.py", "reports/delivery_views.py", "reports/delivery_selectors.py", "reports/delivery.py", "reports/copies.py", "reports/amendments.py", "clients/portal_cases.py", "reports/templates/reports/copies.html", "reports/templates/reports/_party_cells.html", "reports/templates/reports/_directory_name.html", "reports/templates/reports/_copy_event.html", "cases/permissions.py", "cases/selectors.py", "cases/corrections.py", "reports/tests/test_delivery_merges.py"]
+  "sources": ["reports/urls.py", "reports/apps.py", "reports/delivery_views.py", "reports/delivery_selectors.py", "reports/delivery.py", "reports/copies.py", "reports/amendments.py", "clients/portal_cases.py", "reports/templates/reports/copies.html", "reports/templates/reports/_party_cells.html", "reports/templates/reports/_directory_name.html", "reports/templates/reports/_copy_event.html", "cases/permissions.py", "cases/selectors.py", "cases/corrections.py", "reports/templates/reports/_consultation.html", "clients/tests/test_consultation_distribution_portal.py", "reports/tests/test_delivery_merges.py"]
 }

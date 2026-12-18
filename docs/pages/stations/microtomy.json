@@ -35,7 +35,7 @@
     }
   ],
   "good_to_know": [
-    "A preparation made directly from a part has a code such as S26-000123-A-1. The slide S26-000123-A1-1 belongs to a block.",
+    "A slide numbered A-1 has no block. It may be an independently received slide or a local preparation. A1-1 belongs to block A1. Include the case number when scanning.",
     "The selection stays in place after each slide. Use [[Check source again]] to return to the first step.",
     "A match leaves the slide record and the number of slides cut unchanged."
   ],
@@ -54,7 +54,7 @@
       "items": [
         {
           "label": "Case number",
-          "description": "Histotechnologists, laboratory supervisors and administrators can use this station on an open case. The number links to the case. Demonstration record identifies synthetic work. Cancelled and signed-out cases take no new checks."
+          "description": "Histotechnologists, laboratory supervisors and administrators can use this station on an open case. The number links to the case. Demonstration record identifies synthetic work. Cancelled and signed-out cases take no new checks. Cases on the gynecologic cytology workflow use the case’s Slides page for new slide records and the Staining and Assembly stations for eligible slides."
         },
         {
           "label": "Slides page",
@@ -62,7 +62,7 @@
         },
         {
           "label": "Block or Part",
-          "description": "For a block, Expected starts with the cassette identifier, such as S26-000123-A1. For direct preparations, start with the part, such as S26-000123-A. A requisition hold allows checks. Rejection stops checks for that part and all its blocks and slides."
+          "description": "For a block, Expected starts with the cassette identifier, such as S26-000123-A1. For direct preparations, start with the part, such as S26-000123-A. A requisition hold allows checks. Rejection stops checks for that part and all its blocks and slides. An available received block can be the source of a local cut. A grouping without a tissue container cannot be checked as a part."
         },
         {
           "label": "Source verified",
@@ -70,7 +70,7 @@
         },
         {
           "label": "Expected slides",
-          "description": "Expected shows the first identifier. When several slides can match, select the number of others to see the full list below the field. You can scan them in any order."
+          "description": "Expected shows the first identifier. When several slides can match, select the number of others to see the full list below the field. You can scan them in any order. Only locally cut slides or locally made preparations can match here. Received slides can be looked up on the general Scan page."
         },
         {
           "label": "Check source again",
@@ -138,6 +138,8 @@
     }
   ],
   "sources": [
+    "consultations/tests/test_material.py",
+    "consultations/tests/test_returned_material.py",
     "stations/urls.py",
     "stations/views.py",
     "stations/forms.py",
@@ -156,6 +158,7 @@
     "histology/permissions.py",
     "cases/closing.py",
     "custody/station.py",
-    "custody/evidence.py"
+    "custody/evidence.py",
+    "histology/tests/test_gynecology_slide_pages.py"
   ]
 }

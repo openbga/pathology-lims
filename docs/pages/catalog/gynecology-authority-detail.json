@@ -1,0 +1,89 @@
+{
+  "id": "catalog-gynecology-authority-detail",
+  "routes": [
+    "catalog:gynecology-authority-detail"
+  ],
+  "title": "Release setting",
+  "purpose": "Review or change a person's authority to release gynecologic cases.",
+  "summary": "Supervisors and administrators can see a person's latest decision, current eligibility and history. Choose whether to grant or withdraw authority where the current setting allows it.",
+  "tasks": [
+    {
+      "title": "Check a person's release setting",
+      "steps": [
+        "Read the saved status next to the username and check [[Eligible for a grant]]."
+      ]
+    },
+    {
+      "title": "Grant authority",
+      "steps": [
+        "Select [[Grant release authority]] and record a reason."
+      ]
+    },
+    {
+      "title": "Withdraw authority",
+      "steps": [
+        "Select [[Withdraw release authority]] and record a reason."
+      ]
+    },
+    {
+      "title": "Read earlier decisions",
+      "steps": [
+        "Review the dated decisions under [[Authority history]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Someone who loses eligibility is blocked from direct release even while the saved decision still shows Granted.",
+    "You can withdraw an existing grant after the person loses the role or the account becomes inactive.",
+    "The grant applies only to cases and interpretations that meet the workflow's direct-release checks."
+  ],
+  "sections": [
+    {
+      "title": "Release setting",
+      "items": [
+        {
+          "label": "Username",
+          "description": "Identifies the person's account when people share a name."
+        },
+        {
+          "label": "Granted, Withdrawn or No decision",
+          "description": "The latest saved grant status appears under the heading. No decision means no personal grant has ever been recorded."
+        },
+        {
+          "label": "Eligible for a grant",
+          "description": "Requires active, internal status and direct Cytotechnologist membership. Ineligible for release explains when these requirements are no longer met."
+        },
+        {
+          "label": "Grant release authority",
+          "description": "Opens the reason form when the person is eligible and has no current grant."
+        },
+        {
+          "label": "Withdraw release authority",
+          "description": "Opens the reason form when a grant is recorded, including for someone who is currently ineligible."
+        },
+        {
+          "label": "Cytotechnologist release authority",
+          "description": "Returns to the people list with the search, sort and page used to reach this record."
+        }
+      ]
+    },
+    {
+      "title": "Authority history",
+      "paragraphs": [
+        "When no decision has been recorded, the history is empty. Each grant or withdrawal adds its date and time, the person who recorded it and their reason. Oldest decisions are shown first."
+      ]
+    }
+  ],
+  "sources": [
+    "catalog/urls.py",
+    "catalog/gynecology_views.py",
+    "catalog/models.py",
+    "catalog/forms.py",
+    "catalog/permissions.py",
+    "catalog/gynecology.py",
+    "catalog/tests/test_gynecology_setup_views.py",
+    "catalog/selectors.py",
+    "catalog/templates/catalog/gynecology_authority_detail.html",
+    "catalog/templates/catalog/_gynecology_authority_status.html"
+  ]
+}

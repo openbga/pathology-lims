@@ -39,6 +39,8 @@
 {% if not has_categories %}{% notice tone="warning" label="No active categories" blocking=True %}Ask a supervisor to set up an amendment category before you continue.{% if editor %} Your saved draft is still available.{% endif %}{% endnotice %}{% endif %}
 {% if editor.source_changed %}{% notice tone="warning" label="Source report changed" blocking=True %}Your changes were saved against <a href="{% url 'reports:version' editor.saved_source_number %}">{{ editor.saved_source_number }}</a>. Check the corrected details in <a href="{% url 'reports:version' source.number %}">{{ source.number }}</a> and apply your changes again before review.{% endnotice %}{% endif %}
 {% if editor.category_changed %}{% notice tone="warning" label="Category changed" blocking=True %}The saved category, {{ editor.category_name }} ({{ editor.category_code }}), changed or is no longer active. Choose an active category and save again.{% endnotice %}{% endif %}
+{% if unavailable_findings %}{% notice tone="warning" label="Gynecologic choices changed" blocking=True %}Check the saved changes to {{ unavailable_findings|join:", " }}. Choose a current result or select Leave unchanged for each one, then save again.{% endnotice %}{% endif %}
+{% if unavailable_consultations %}{% notice tone="warning" label="Consultation choices changed" blocking=True %}Check the saved changes to {{ unavailable_consultations|join:", " }}. Choose an available replacement or select Leave unchanged for each one, then save again.{% endnotice %}{% endif %}
 {% if editor.referral_changed or editor.referral_required and not editor.referral_selected %}
   {% notice tone="warning" label="Send-out review required" blocking=True %}
     {% if editor.referral %}
@@ -96,6 +98,8 @@
       {% endif %}
       {% if date_changed %}{% notice tone="warning" label="Age at collection" %}The collection date changes. The age at collection stays as signed. Check that it still applies before signing.{% endnotice %}{% endif %}
       {% if adequacy_changed %}<p>Each corrected adequacy will show this report version, your name and the signing time. The original preparation review stays as signed.</p>{% endif %}
+      {% if findings_changed %}<p>Each corrected finding will show this report version, your name and the signing time. The original screening and review stay as signed.</p>{% endif %}
+      {% if consultations_changed %}<p>Each corrected consultation will show this report version, the signer's public name or Laboratory staff member, and the signing time alongside the original review attribution.</p>{% endif %}
     {% endpanel %}
     {% if preview.referral %}
       {% panel title="Review send-out correction" %}
@@ -132,6 +136,7 @@
     {% panel title="Edit draft" %}
       <p>Enter only the replacements. Leave a field blank to keep its signed value. To remove an optional detail, leave it blank and select Clear. Save before reviewing.</p>
       {% if not may_identify %}<p>Correcting patient identification requires Can view patient information.</p>{% endif %}
+      {% if editor.gynecologic and "Gynecologic findings" not in form.sections %}<p>Correcting the interpretation or adequacy requires Can supervise cytology.</p>{% endif %}
       {% form_page form=form id="amendment-form" action=amend_url cancel_url=cancel_url no_submit=True %}
         {{ form.draft }}{{ form.revision }}{{ form.source }}
         <fieldset class="vr-form-section">
@@ -154,6 +159,7 @@
             <legend>{{ section }}</legend>
             {% if section == "Patient identification" %}<p>Enter only the printed details to correct. The patient record and case links stay unchanged.</p>{% endif %}
             {% if section == "Cytology adequacy" %}<p>Enter the full replacement for each part you need to correct. Leave a field blank to keep the adequacy in {{ source.number }}. Preparations and screening records stay unchanged.</p>{% endif %}
+            {% if section == "Gynecologic findings" %}<p>Choose a replacement only for a finding you need to correct. The interpretation covers all remaining parts. Each adequacy applies to the part shown. The original screening and review stay as signed.</p>{% endif %}
             {% if section == "Send-out summary" %}
               {% if editor.referral %}
                 {% include "reports/_referral_review.html" with choice=editor.referral case_id=target.case_pk only %}
@@ -188,6 +194,18 @@
             {% endfor %}
           </fieldset>
         {% endfor %}
+        {% if form.consultations %}
+          <fieldset class="vr-form-section">
+            <legend>Intraoperative consultations</legend>
+            <p>Enter replacements for the consultation number and part shown. If you change preliminary details, the communication or the covering diagnosis or comment, choose a correlation for each affected consultation, even if its outcome is the same. A new correlation needs a current communication.</p>
+            {% for number, entries in form.consultations.items %}
+              <fieldset>
+                <legend class="form-label">Consultation {{ number }}</legend>
+                {% for entry in entries %}{% field field=entry %}{% endfor %}
+              </fieldset>
+            {% endfor %}
+          </fieldset>
+        {% endif %}
       {% endform_page %}
     {% endpanel %}
   {% elif form and has_categories %}

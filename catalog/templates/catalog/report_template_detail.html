@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{{ page_title }} · Report templates · OpenBGA Pathology LIMS{% endblock %}
+{% block page_heading %}<span class="vr-break-anywhere">{{ page_title }}</span>{% endblock %}
+{% block breadcrumbs %}
+  {% if is_version %}
+    {% breadcrumbs section="Reference data" tab="Report templates" tab_url=list_url record=template_record.name record_url=detail_url child="Version history" child_url=history_url current=version_label %}
+  {% else %}
+    {% breadcrumbs section="Reference data" tab="Report templates" tab_url=list_url current=definition.name %}
+  {% endif %}
+{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% if definition.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Retired" tone="neutral" plain=True %}{% endif %}</li>
+  <li>Code <span class="vr-id">{{ definition.code }}</span></li>
+  {% if not is_version %}<li>{{ version_label }}</li>{% endif %}
+  <li>{% if is_current %}Current version{% else %}Earlier version{% endif %}</li>
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}
+  {% if retire_url %}<a class="btn btn-outline-danger" href="{{ retire_url }}">Retire report template</a>{% endif %}
+  <a class="btn btn-outline-secondary" href="{{ history_url }}">Version history</a>
+  {% if edit_url %}<a class="btn btn-primary" href="{{ edit_url }}">{% if definition.is_active %}Edit{% else %}Restore report template{% endif %}</a>{% endif %}
+{% endblock %}
+{% block content %}
+{% if is_current and not template_record.scope_current %}
+  {% notice tone="warning" label="Scope needs review" %}One or more case types or procedures changed or were retired after their review for this version.{% endnotice %}
+{% endif %}
+{% record_layout %}
+  {% fill lead %}
+    {% panel title="Template details" %}
+      <dl class="vr-facts">
+        {% fact label="Protocol name" value=definition.protocol_name wide=True %}
+        {% fact label="Edition" value=definition.edition %}
+        {% fact label="Case types" wide=True %}
+          <ul class="list-unstyled mb-0">
+            {% for reference in definition.case_types %}
+              <li>{{ reference.name }} ({{ reference.code }}, revision {{ reference.revision }})</li>
+            {% endfor %}
+          </ul>
+        {% endfact %}
+        {% fact label="Procedures" wide=True %}
+          {% if definition.procedures %}
+            <ul class="list-unstyled mb-0">
+              {% for reference in definition.procedures %}
+                <li>{{ reference.name }} ({{ reference.code }}, revision {{ reference.revision }})</li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            Any procedure, including when none is recorded
+          {% endif %}
+        {% endfact %}
+        {% fact label="Saved" %}<time datetime="{{ revision.created_at|date:'c' }}">{{ revision.created_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+        {% fact label="Saved by" value=revision.created_by.get_full_name|default:revision.created_by.get_username %}
+        {% if revision.reason %}{% fact label="Reason" wide=True %}{{ revision.reason|linebreaksbr }}{% endfact %}{% endif %}
+      </dl>
+    {% endpanel %}
+  {% endfill %}
+  {% include "catalog/_report_template_definition.html" with definition=definition only %}
+{% endrecord_layout %}
+{% endblock %}
+{% block record_foot %}{% record_foot identifier=definition.code %}{% endblock %}

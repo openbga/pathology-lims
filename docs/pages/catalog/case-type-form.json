@@ -32,8 +32,8 @@
   ],
   "good_to_know": [
     "Only Laboratory supervisors and Administrators can open this form. Other staff can read the lists.",
-    "A code stays fixed once saved. Each type has its own case number prefix, which stays fixed after the first case.",
-    "Once a case uses this type, create a new type to switch to or from Non-gynecologic cytology. You can still change between the other kinds.",
+    "A code stays fixed once saved. The first case fixes the case number prefix and prevents a switch to or from either cytology kind.",
+    "A signed report, a consultation with outside material or an intraoperative consultation receipt on any case of this type fixes its kind. A voided receipt still counts.",
     "Retiring a case type keeps it on existing cases. Select [[Active]] to offer it again.",
     "If someone else changed the record after you opened the form, saving is refused and your typing stays. Reload and review first."
   ],
@@ -54,7 +54,7 @@
         },
         {
           "label": "Kind",
-          "description": "Required. Choose Surgical pathology, Gynecologic cytology, Non-gynecologic cytology or Consultation. New cases of the Non-gynecologic cytology kind follow the cytology workflow regardless of the code. Cases accessioned before that workflow became available keep their original workflow, including open cases."
+          "description": "Required. Choose Surgical pathology, Gynecologic cytology, Non-gynecologic cytology or Consultation. The kind determines how staff record new cases, regardless of the code. For Consultation, staff record the referring laboratory, pathologist, outside case number, diagnosis and items received. Cases accessioned before their workflow became available keep their original workflow, including open cases. See Change of kind below for when a kind can be edited."
         },
         {
           "label": "Case number prefix",
@@ -79,7 +79,7 @@
         },
         {
           "label": "Change of kind",
-          "description": "Once any case uses this type, saving a change to or from Non-gynecologic cytology is refused. This includes cases accessioned while the form was open. Create a new type with an unused code and prefix for future cases. You can still change between the other kinds, rename the type or retire it."
+          "description": "You can change to or from either cytology kind only before the first case uses the type. You can switch between Surgical pathology and Consultation only until any case of this type has a signed report, a consultation with outside material or an intraoperative consultation receipt. The first intraoperative consultation receipt fixes the kind even before a report is signed, and a void leaves it fixed. Saving checks the current records, including any cases, signed reports or receipts added while the form was open. If the kind is fixed, create a new type with an unused code and prefix for future cases. You can still rename or retire this type."
         },
         {
           "label": "No change",
@@ -102,6 +102,10 @@
           "description": "While the stored case type is retired, the edit form shows a notice that it stays on the records that use it and is not offered for new ones."
         },
         {
+          "label": "Report templates",
+          "description": "When this case type changes or is retired, templates that use its earlier revision show Scope needs review on the Report templates tab. In the template editor, review the earlier and current entries and select Use current revision if the entry is still active. Remove retired entries and choose active replacements where needed. Earlier saved template versions keep the scope that was reviewed for them."
+        },
+        {
           "label": "Typing kept at a sign-out",
           "description": "The new case type form keeps what you typed when a session limit signs you out, and gives it back when you sign in again. The edit form does not keep typing."
         }
@@ -121,7 +125,20 @@
     "core/forms.py",
     "catalog/usage.py",
     "cytology/migrations/0001_initial.py",
+    "cytology/migrations/0004_gynecology.py",
+    "cytology/migrations/0009_correlation.py",
+    "consultations/migrations/0002_intake_rules.py",
+    "intraoperative/migrations/0002_guards.py",
+    "intraoperative/tests/test_review.py",
+    "catalog/tests/test_signed_case_kind.py",
+    "catalog/tests/test_views.py",
     "cytology/tests/test_workflow.py",
-    "cytology/tests/test_workflow_storage.py"
+    "cytology/tests/test_workflow_storage.py",
+    "cases/services.py",
+    "cytology/models.py",
+    "catalog/report_templates.py",
+    "catalog/report_template_scope.py",
+    "catalog/templates/catalog/_report_template_picker.html",
+    "catalog/tests/test_report_template_editor.py"
   ]
 }

@@ -112,7 +112,7 @@ def _describe(row, people, patients, emergencies, assistants):
     elif source == "read":
         action = AccessKind(kind).label
     else:
-        action = kind.replace("_", " ").replace(".", " ").capitalize()
+        action = row["change_activity"] or kind.replace("_", " ").replace(".", " ").capitalize()
     person = emergency["username"] if emergency else (account.username if account else "")
     capacity = row["capacity"]
     if not capacity and account:
@@ -122,6 +122,7 @@ def _describe(row, people, patients, emergencies, assistants):
     patient = patients.get(row["patient_id"])
     other = patients.get(row["other_id"])
     related = row.get("prior_case_number")
+    peer = row.get("peer_case_number")
     relation = (
         {
             "prior_case_number": related,
@@ -129,6 +130,20 @@ def _describe(row, people, patients, emergencies, assistants):
             "prior_case_patient": other,
         }
         if related
+        else {}
+    )
+    if peer:
+        relation.update(
+            peer_case_number=peer,
+            peer_case_demo=row["peer_demo_case"],
+            peer_case_patient=other,
+        )
+    consultation = (
+        {
+            "consultation_number": row["consultation_number"],
+            "consultation_revision": row["consultation_revision"],
+        }
+        if row["consultation_number"] is not None
         else {}
     )
     return {
@@ -146,7 +161,7 @@ def _describe(row, people, patients, emergencies, assistants):
         "case_number": row["case_number"],
         "case_demo": row["demo_case"],
         "patient": patient,
-        "previous": None if related or kind == IDENTIFIER_RETIRED else other,
+        "previous": None if related or peer or kind == IDENTIFIER_RETIRED else other,
         "also_held": other if kind == IDENTIFIER_RETIRED else None,
         "inferred": row["inferred"],
         "use_id": use_id,
@@ -156,6 +171,7 @@ def _describe(row, people, patients, emergencies, assistants):
         "assistant": assistants.get(row["marked_assistant"], ""),
         "request_ref": row["request_ref"],
         **relation,
+        **consultation,
     }
 
 

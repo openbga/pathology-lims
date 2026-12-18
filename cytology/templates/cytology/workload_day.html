@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% load tz ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}
+  {% page_meta %}
+    <li>{{ reading.user_name }}</li>
+    <li><time datetime="{{ reading.day|date:'Y-m-d' }}">{{ reading.day|date:"Y-m-d" }}</time></li>
+    <li>{{ laboratory_zone }}</li>
+    {% if demonstration %}<li>Demonstration</li>{% endif %}
+  {% endpage_meta %}
+{% endblock %}
+{% block page_actions %}
+  {% if declaration_url %}
+    <a class="btn btn-outline-secondary" href="#missing-hours">Days without hours</a>
+    {% if reading.current.zone_matches %}
+      <a class="btn btn-primary" href="{{ declaration_url }}">{% if reading.declarations %}Correct hours{% else %}Record hours{% endif %}</a>
+    {% endif %}
+  {% endif %}
+{% endblock %}
+{% block content %}
+  {% if reading.is_today or not reading.current.zone_matches %}
+    {% include "cytology/_workload_notice.html" with state=reading.current can_declare=own_page declaration_url=declaration_url only %}
+  {% elif not reading.state.zone_matches %}
+    {% include "cytology/_workload_notice.html" with state=reading.state only %}
+  {% endif %}
+  {% panel title="Screening hours" class="mb-3" %}
+    {% with entry=reading.declarations.0 %}
+      <dl class="vr-facts">
+        {% fact label="Hours" value=reading.current.hours empty="Not entered" %}
+        {% if entry %}
+          {% fact label="Recorded by" value=entry.recorded_by %}
+          {% fact label="Recorded at" %}{% timezone laboratory_zone %}<time datetime="{{ entry.recorded_at|date:'c' }}">{{ entry.recorded_at|date:"Y-m-d H:i:s O" }}</time>{% endtimezone %}{% endfact %}
+          {% if entry.note %}{% fact label="Note" value=entry.note wide=True class="vr-verbatim" %}{% endif %}
+          {% if entry.reason %}{% fact label="Reason" value=entry.reason wide=True class="vr-verbatim" %}{% endif %}
+        {% endif %}
+      </dl>
+    {% endwith %}
+  {% endpanel %}
+  {% panel title="Choose a laboratory date" class="mb-3" %}
+    {% form_page form=date_form action=today_url method="get" submit_label="Show date" secondary=True no_required_note=True %}{% endform_page %}
+    {% if not reading.is_today %}<p><a href="{{ today_url }}">Show today</a></p>{% endif %}
+  {% endpanel %}
+  {% panel title="Slides screened on this date" heading_id="slides-screened-on-this-date-heading" table=True class="mb-3" %}
+    {% include "cytology/_workload_events.html" with events=reading.events heading="slides-screened-on-this-date-heading" laboratory_zone=laboratory_zone only %}
+  {% endpanel %}
+  {% panel title="Slides in 24 hours" heading_id="slides-in-24-hours-heading" id="rolling" class="mb-3" %}
+    {% timezone laboratory_zone %}
+      <p>24 hours ending <time datetime="{{ reading.at|date:'c' }}">{{ reading.at|date:"Y-m-d H:i:s O" }}</time>.</p>
+    {% endtimezone %}
+    {% if reading.is_today %}
+      {% include "cytology/_workload_calculation.html" with state=reading.state only %}
+    {% else %}
+      {% panel_section %}
+        <h3 class="h6">Recorded by the end of this date</h3>
+        {% include "cytology/_workload_calculation.html" with state=reading.state only %}
+      {% endpanel_section %}
+      {% if reading.current != reading.state %}
+        {% panel_section %}
+          <h3 class="h6">Recalculated with current settings and hours</h3>
+          {% include "cytology/_workload_calculation.html" with state=reading.current only %}
+        {% endpanel_section %}
+      {% endif %}
+    {% endif %}
+    <p>The daily hours apply to the entire 24-hour count. The lower of the personal limit and the laboratory maximum is multiplied by the entered hours, up to eight, then divided by eight and rounded down to a whole slide. Previous screening leaves the count 24 hours after it was recorded.</p>
+    <p>Counts cover screening and rescreening recorded in this laboratory, including entries that were later corrected or voided.</p>
+    {% if reading.rolling_events %}
+      {% include "cytology/_workload_events.html" with events=reading.rolling_events heading="slides-in-24-hours-heading" laboratory_zone=laboratory_zone only %}
+    {% endif %}
+  {% endpanel %}
+  {% if own_page %}
+    {% panel title="Days without hours" heading_id="days-without-hours-heading" id="missing-hours" table=True class="mb-3" %}
+      {% list_results items=missing paginate=False empty_title="No days with missing hours" empty_body="All dates with screening in the last 14 laboratory dates have hours entered." %}
+        <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="days-without-hours-heading">
+          <thead><tr><th scope="col">Laboratory date</th><th scope="col">Slides screened</th></tr></thead>
+          <tbody>
+            {% for item in missing %}
+              <tr>
+                <th scope="row"><a class="vr-row-link" href="{% url 'cytology:workload' %}?day={{ item.day|date:'Y-m-d' }}">{{ item.day|date:"Y-m-d" }}</a>{% if item.demonstration %} (demonstration){% endif %}</th>
+                <td data-vr-label="Slides screened">{{ item.slide_count }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table></div>
+      {% endlist_results %}
+    {% endpanel %}
+  {% endif %}
+  {% include "cytology/_workload_history.html" with title="Hours history" kind="declaration" history=reading.declarations laboratory_zone=laboratory_zone only %}
+  {% include "cytology/_workload_history.html" with title="Assessment history" kind="assessment" history=reading.assessments laboratory_zone=laboratory_zone only %}
+  {% include "cytology/_workload_history.html" with title="Policy history" kind="policy" history=reading.policies laboratory_zone=laboratory_zone only %}
+{% endblock %}

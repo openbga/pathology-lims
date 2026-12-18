@@ -25,12 +25,13 @@
     "Portal immediately shares the case, patient name and progress. While the copy is active, eligible accounts can download the signed report and later addenda and amendments.",
     "Each PDF identifies the patient and shows the ordering organization, site and ordering clinician when recorded. An amendment may include corrected patient identification.",
     "Print and Fax require staff delivery after sign-out. The application does not send a fax or email a report.",
-    "Adding a copy does not change who ordered the case."
+    "Adding a copy leaves the order unchanged. Each copy of an outside consultation includes the outside case number and local inventory. Check that the recipient may see them."
   ],
   "sections": [
     {"title": "Choose the destination", "items": [
-      {"label": "Case and Ordering organization", "description": "Check both before sharing. A demonstration case is marked. This action is limited to Accessioning and client services staff, Laboratory supervisors and Administrators on an open case."},
+      {"label": "Case and Ordering organization", "description": "Check both before sharing. On an outside consultation, the referring laboratory is the ordering organization. A demonstration case is marked. This action is limited to Accessioning and client services staff, Laboratory supervisors and Administrators on an open case."},
       {"label": "Clinician and destination", "description": "Required. Search the active organization links by words in the clinician’s name, organization or site. Each result names the clinician, organization and exact site or Whole organization. Use the directory record numbers to tell matching names apart. The clinician, link, organization and any site must all be active."},
+      {"label": "Outside consultation copies", "description": "Check that the selected recipient may see the outside case number, local inventory and local findings. Each authorized Portal, Print or Fax copy contains the same signed report version with these details."},
       {"label": "Delivery method", "description": "Required. Choose Portal, Print or Fax. You can choose another method for the same clinician and destination. The same selection and method cannot be added twice while in force."},
       {"label": "Review recipient", "description": "Shows Clinician, Organization, Site and Delivery method together before any change. Correct missing fields here. If the recipient details changed, check them again before confirming."},
       {"label": "Check the case again", "description": "Stops this selection if the case, patient or order changed, or the original form cannot be verified. The case may have moved to another patient. No recipient is added and no access is granted."},
@@ -43,5 +44,5 @@
       {"label": "Cancel", "description": "Leaves the selection unsaved. The dialog asks before discarding changes. A session ending does not keep these entries."}
     ]}
   ],
-  "sources": ["reports/urls.py", "reports/delivery_views.py", "reports/delivery_forms.py", "reports/lookups.py", "reports/delivery_selectors.py", "reports/delivery.py", "reports/copies.py", "reports/amendments.py", "reports/templates/reports/delivery_action.html", "reports/templates/reports/_directory_name.html", "cases/permissions.py", "clients/portal_cases.py", "jobs/report_notices.py"]
+  "sources": ["reports/urls.py", "reports/delivery_views.py", "reports/delivery_forms.py", "reports/lookups.py", "reports/delivery_selectors.py", "reports/delivery.py", "reports/copies.py", "reports/amendments.py", "reports/templates/reports/_consultation.html", "clients/tests/test_consultation_distribution_portal.py", "reports/templates/reports/delivery_action.html", "reports/templates/reports/_directory_name.html", "cases/permissions.py", "clients/portal_cases.py", "jobs/report_notices.py"]
 }

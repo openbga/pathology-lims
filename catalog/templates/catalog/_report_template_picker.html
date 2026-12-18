@@ -1,0 +1,44 @@
+{% comment %}Picker for one scope list. Native pages and remote searches offer the same signed revisions.{% endcomment %}
+<fieldset class="d-grid gap-2 vr-break-anywhere">
+  <legend class="h5">{{ picker.plural|capfirst }}</legend>
+  {% if picker.selected %}
+    <ul class="list-unstyled d-grid gap-3">
+      {% for row in picker.selected %}
+        <li class="d-grid gap-2">
+          <div>{{ row.label }}</div>
+          {% if row.retired %}
+            <strong>Retired. Remove this entry to continue.</strong>
+          {% elif row.current_label %}
+            <div><strong>Changed.</strong> Current entry · {{ row.current_label }}</div>
+          {% endif %}
+          <div class="d-flex flex-wrap gap-2">
+            <button class="btn btn-outline-danger" type="submit" name="command" value="{{ row.remove_action }}" formnovalidate>Remove {{ picker.noun|lower }}<span class="visually-hidden"> {{ row.label }}</span></button>
+            {% if row.review_action %}
+              <button class="btn btn-outline-secondary" type="submit" name="command" value="{{ row.review_action }}" formnovalidate>Use current revision<span class="visually-hidden"> of {{ row.current_label }}</span></button>
+            {% endif %}
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+  {% elif picker.name == "case_types" %}
+    <p>No case type selected.</p>
+  {% else %}
+    <p>Any procedure, including when none is recorded.</p>
+  {% endif %}
+  <div data-template-search>
+    {{ picker.search.as_field_group }}
+    <div class="d-flex flex-wrap gap-2">
+      <button type="submit" class="btn btn-outline-secondary" name="command" value="find-{{ picker.name }}" formnovalidate>Find {{ picker.plural }}</button>
+      {% if picker.previous %}
+        <button type="submit" class="btn btn-outline-secondary" name="command" value="page-{{ picker.name }}:{{ picker.previous }}" formnovalidate>Previous {{ picker.plural }}</button>
+      {% endif %}
+      {% if picker.next %}
+        <button type="submit" class="btn btn-outline-secondary" name="command" value="page-{{ picker.name }}:{{ picker.next }}" formnovalidate>Next {{ picker.plural }}</button>
+      {% endif %}
+    </div>
+    {% if picker.previous or picker.next %}<p>Page {{ picker.number }}</p>{% endif %}
+  </div>
+  {% if picker.empty %}<p>No active {{ picker.plural }}{% if picker.search.value %} match this search{% endif %}.</p>{% endif %}
+  {{ picker.choice.as_field_group }}
+  <div><button type="submit" class="btn btn-outline-secondary" name="command" value="add-{{ picker.name }}" formnovalidate>Add {{ picker.noun|lower }}</button></div>
+</fieldset>

@@ -131,6 +131,8 @@ class Contact(models.Model):
     # A confirmation applies to the case and parts as they stood at contact.
     case_revision = models.PositiveIntegerField()
     parts_revision = models.PositiveBigIntegerField()
+    # Only confirmations need the receipt history. A first transcription counts as zero.
+    receipt_corrections = models.PositiveBigIntegerField(default=0, db_default=0, editable=False)
     method = models.CharField(max_length=16, choices=Method)
     result = models.CharField(max_length=16, choices=Result)
     occurred_at = models.DateTimeField()

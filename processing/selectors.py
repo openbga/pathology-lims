@@ -110,6 +110,7 @@ def eligible_blocks(user):
         ~guards.is_out("block"),
         part__case_id__in=open_cases(user),
         withdrawn_at=None,
+        received=False,
     )
 
 
@@ -230,7 +231,7 @@ def _rows(user, blocks, *, run_id=None, embedding=False):
     """The caller supplies a narrowed queryset. Reapply record scope on the history read."""
     scope = case_records(user)
     selected = list(
-        blocks.filter(part__case_id__in=scope)
+        blocks.filter(part__case_id__in=scope, received=False)
         .annotate(part_rejected=_part_rejected(), out=guards.is_out("block"))
         .select_related("part")
         .only(

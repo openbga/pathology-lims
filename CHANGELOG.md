@@ -4,7 +4,7 @@
 
 Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
-## December 2026 (2026-12-08 to 2026-12-17)
+## December 2026 (2026-12-08 to 2026-12-18)
 
 ### High impact
 
@@ -78,9 +78,154 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+- **Added:** Author and preview report templates (2026-12-15, Reference data)
+
+  Supervisors and administrators can author report templates for their laboratory, and staff can preview their saved definitions and history.
+
+  <details><summary>Technical notes</summary>
+
+  Back up PostgreSQL and apply `catalog.0010_report_templates` before serving requests.
+  The template list starts empty on existing installations. Reversal is refused once
+  template or audit history exists, including after retirement.
+  See [Upgrade for report templates](https://github.com/openbga/pathology-lims/blob/main/docs/operations.md#upgrade-for-report-templates).
+
+  </details>
+
+- **Added:** Compare annual cytology counts (2026-12-15, Annual cytology statistics)
+
+  Compare each screener's recorded work and first-report outcomes with laboratory counts on a page or in a CSV.
+
+  <details><summary>Technical notes</summary>
+
+  Drain older writers and apply `catalog.0009_gynecology_unsatisfactory` before resuming service.
+  Existing interpretations start unclassified. Staff use their existing **Can supervise cytology**
+  grant. Keep the migration applied once any choice or revision is classified or a choice audit
+  snapshot records the new field, even as null. See the
+  [upgrade guide](https://github.com/openbga/pathology-lims/blob/main/docs/operations.md#upgrade-for-annual-cytology-statistics).
+
+  </details>
+
 - **Security:** Limit details in error messages and logs (2026-12-15, [#56](https://github.com/openbga/pathology-lims/pull/56))
 
   Dashboard, report and display setting errors show fewer details. Clearing a search on Patients keeps only list choices. Form and list controls display punctuation in labels as written.
+
+- **Added:** Record and release gynecologic screening (2026-12-15, Screening)
+
+  Record screening against checked slides, then issue the report by personal release or assigned pathologist confirmation.
+
+  <details><summary>Technical notes</summary>
+
+  Apply the entire migration plan before restarting the application. The release adds the
+  explicit **Can supervise cytology** capability, laboratory choice and personal authority
+  histories, primary screening, report release and signed findings corrections. Normal
+  installations receive no choices or grants. Cases already on the gynecologic workflow
+  gain screening. Older cases keep their original route and reports.
+
+  Set up the laboratory's wording and authorizations before using the workflow. Keep the
+  migrations applied and roll forward once the laboratory has recorded settings, screening
+  or release history. See [upgrade for gynecologic screening and release](https://github.com/openbga/pathology-lims/blob/main/docs/operations.md#upgrade-for-gynecologic-screening-and-release).
+
+  </details>
+
+- **Added:** Record and review intraoperative consultations (2026-12-15, Cases)
+
+  Record surgical consultations, link preliminary results to clinician communications and sign
+  the comparisons in the final report. Supervisors can review monthly outcomes and optional timing.
+
+  <details><summary>Technical notes</summary>
+
+  Follow [Upgrade for intraoperative consultations](https://github.com/openbga/pathology-lims/blob/main/docs/operations.md#upgrade-for-intraoperative-consultations).
+  Stop earlier writers and apply the full migration plan before serving traffic. The
+  `intraoperative` app adds `0001_initial` for consultation history and `0002_guards`
+  to protect it. `reports.0025_intraoperative_release` adds signing and amendment checks.
+  `core.0015_lab_intraoperative_report_limit` adds the initially blank reporting target.
+
+  Consultation entries and their audit or access history can prevent schema reversal.
+  A set target or a recorded target change also prevents reversal of its migration.
+  The upgrade adds no past consultations and preserves earlier signed reports.
+
+  </details>
+
+- **Added:** Record and review screening workload (2026-12-15, My workload)
+
+  Screeners record their hours and review rolling slide counts. Once the laboratory activates its policy, new screening must fit each screener's allowance.
+
+  <details><summary>Technical notes</summary>
+
+  Apply `cytology.0007_workload` before starting the updated application. No workload policy is set on upgrade. The first save in Workload policy activates checks for new screening and counts work already recorded in the previous 24 hours. Reversal is refused once workload history or a related audit event exists.
+
+  </details>
+
+- **Added:** Record consultations on outside material (2026-12-15, Cases)
+
+  Staff can accession and label outside material, issue a consultation report to the referrer and record full or partial returns.
+
+  <details><summary>Technical notes</summary>
+
+  Schedule an interruption and follow [Upgrade for outside consultations](https://github.com/openbga/pathology-lims/blob/main/docs/operations.md#upgrade-for-outside-consultations).
+  Stop earlier writers before applying the full migration plan. Existing cases keep their
+  original workflow and signed reports. New outside receipts, returns, relabelling
+  confirmations and signed reports have protected history and limit schema reversal.
+  A received wording correction requires fresh client confirmation on the same
+  deficiency before relabelling.
+  After `reports.0023_consultation_release`, `reports.0024_consultation_amendment_site`
+  allows a reasoned, reauthenticated amendment to clear an optional printed part site on
+  a marked consultation. Reversal is refused once any saved amendment revision clears a
+  part site, including unsigned or superseded revisions.
+
+  </details>
+
+- **Added:** Record gynecologic history and slides (2026-12-15, Cases)
+
+  Record requisition history and preparation by part when accessioning a gynecologic case.
+  Review reasoned corrections and record direct slides for staining and checking.
+
+  <details><summary>Technical notes</summary>
+
+  Pause requests and jobs, back up PostgreSQL and apply the full migration plan before
+  starting updated readers and writers. This upgrade adds `cytology.0004_gynecology`,
+  `cytology.0005_gynecology_history`, `histology.0009_gynecology_slides` and
+  `reports.0019_gynecology_gates`. Earlier cases keep their workflow and reports. After
+  the first accession on the new route, keep the migrations applied and roll forward.
+  The application accepts up to 7,500 request fields to fit a full 702-part accession and
+  its gynecologic history controls. Existing request-body and file-upload limits still apply.
+  See [Upgrade for gynecologic cytology](https://github.com/openbga/pathology-lims/blob/main/docs/operations.md#upgrade-for-gynecologic-cytology).
+
+  </details>
+
+- **Added:** Rescreen selected gynecologic cases before release (2026-12-15, Rescreening)
+
+  Open selected cases for independent rescreening and record a supervisory decision on changed categories before a pathologist confirms and signs.
+
+  <details><summary>Technical notes</summary>
+
+  Drain older writers and apply `accounts.0008_rescreen_gynecologic_cytology`,
+  `cytology.0008_rescreen` and `reports.0022_rescreen_release` before restarting the application and
+  scheduled jobs on the new release. The migrations preserve earlier records and issue no new grants
+  or policy. An administrator's first policy save selects open gynecologic cases with a recorded
+  negative. The existing scheduler runs `draw_rescreens` for due groups. See the
+  [upgrade guide](https://github.com/openbga/pathology-lims/blob/main/docs/operations.md#upgrade-for-rescreening)
+  for activation and reversal limits.
+
+  </details>
+
+- **Added:** Review histology and prior gynecologic cases (2026-12-15, Correlations and look-back reviews)
+
+  Review signed local histology and prior negatives after an eligible gynecologic finding is issued, and record each comparison.
+
+  <details><summary>Technical notes</summary>
+
+  Pause older application instances and apply `catalog.0008_gynecology_correlation` and
+  `cytology.0009_correlation` at **READ COMMITTED**. Keep the laboratory time zone. Existing
+  interpretation revisions start unmarked and issued reports keep their original classification.
+  Before upgrading, review the kinds of case types used on signed reports. Correlation uses the
+  kind then in effect for earlier signed cases. Once a report of a type is signed, the type can
+  no longer switch between **Surgical pathology** and **Consultation**.
+  Keep the migrations applied once review history or related audit or access records exist, or
+  any catalog choice audit snapshot records the new flag, even as false. See the
+  [upgrade guide](https://github.com/openbga/pathology-lims/blob/main/docs/operations.md#upgrade-for-correlation-and-look-back).
+
+  </details>
 
 - **Added:** Amend a signed report (2026-12-12)
 
@@ -638,6 +783,10 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
 ### Medium impact
 
+- **Fixed:** Confirm only displayed container labels (2026-12-18, Cases, [#80](https://github.com/openbga/pathology-lims/pull/80))
+
+  Correct part remembers a recent identity confirmation for future reveals only when the page shows a stored container label.
+
 - **Added:** Let an assistant list the laboratory's set-up (2026-12-17, Assistant access)
 
   A newly approved assistant connection can list case types, procedures, fixatives, priorities, stains
@@ -660,7 +809,8 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
   diagnosis draft. Each code keeps the code system, version, code and display text as they were when
   chosen, so a later load does not change it. Removing a code needs a reason, and the code stays in
   the case's code history. Codes stop changing once the case is signed out. Uncoded diagnoses lists
-  the drafts of open cases that have no code yet.
+  the drafts of open cases that have no code yet. Gynecologic cytology cases show only site codes
+  and their history because screening uses a separate report workflow.
 
   <details><summary>Technical notes</summary>
 

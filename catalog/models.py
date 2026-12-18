@@ -462,7 +462,7 @@ class MarkerPanel(models.Model):
         return self.name
 
 
-class _MarkerRevision(models.Model):
+class _CatalogRevision(models.Model):
     """An immutable copy of each edit, including retirement and restoration."""
 
     sequence = models.PositiveIntegerField()
@@ -485,7 +485,7 @@ class _MarkerRevision(models.Model):
         return self.name
 
 
-class MarkerChoiceRevision(_MarkerRevision):
+class MarkerChoiceRevision(_CatalogRevision):
     """The exact code and wording available when a result was recorded."""
 
     choice = models.ForeignKey(MarkerChoice, on_delete=models.PROTECT, related_name="revisions")
@@ -501,7 +501,7 @@ class MarkerChoiceRevision(_MarkerRevision):
         ]
 
 
-class MarkerPanelRevision(_MarkerRevision):
+class MarkerPanelRevision(_CatalogRevision):
     """The named panel a group of requests uses, including its complete ordered roster."""
 
     panel = models.ForeignKey(MarkerPanel, on_delete=models.PROTECT, related_name="revisions")
@@ -660,3 +660,187 @@ class TurnaroundTarget(models.Model):
     @property
     def name(self):
         return str(self)
+
+
+class GynecologyKind(models.TextChoices):
+    ADEQUACY = "adequacy", "Adequacy"
+    INTERPRETATION = "interpretation", "Interpretation"
+
+
+class _GynecologyChoiceFields(models.Model):
+    kind = models.CharField(max_length=14, choices=GynecologyKind)
+    code = models.CharField(max_length=CODE_MAX, validators=[code_format], help_text=CODE_HELP)
+    wording = models.CharField(
+        max_length=240,
+        help_text="Clients can see this wording on reports. Leave out patient details.",
+    )
+    position = _position_field()
+    is_active = models.BooleanField("Active", default=True)
+    is_negative = models.BooleanField("Negative", default=False)
+    allow_release = models.BooleanField("Allow cytotechnologist release", default=False)
+    requires_correlation = models.BooleanField(
+        "High-grade or malignant", default=False, db_default=False
+    )
+    is_unsatisfactory = models.BooleanField("Unsatisfactory", null=True, blank=True)
+
+    class Meta:
+        abstract = True
+
+    def __str__(self):
+        return self.wording
+
+
+class GynecologyChoice(_GynecologyChoiceFields):
+    """One entry in either of the laboratory's two independent screening lists."""
+
+    revision = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        default_permissions = ()
+        ordering = ["kind", "position", "wording", "pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["kind", "code"],
+                name="gynecology_choice_code",
+                violation_error_message="This list already contains that code.",
+            ),
+            models.UniqueConstraint(
+                "kind",
+                Lower("wording"),
+                condition=Q(is_active=True),
+                name="gynecology_choice_active_wording",
+                violation_error_message="An active choice in this list already has that wording.",
+            ),
+            _code_format("gynecology_choice", "gynecologic choice"),
+            models.CheckConstraint(
+                condition=Q(kind__in=GynecologyKind.values), name="gynecology_choice_kind"
+            ),
+            models.CheckConstraint(
+                condition=Q(position__lte=POSITION_MAX), name="gynecology_choice_position"
+            ),
+            models.CheckConstraint(
+                condition=Q(kind=GynecologyKind.INTERPRETATION) | Q(is_negative=False),
+                name="gynecology_choice_negative",
+                violation_error_message="Only an interpretation can be marked negative.",
+            ),
+            models.CheckConstraint(
+                condition=Q(is_negative=True) | Q(allow_release=False),
+                name="gynecology_choice_release",
+                violation_error_message="Only a negative interpretation can allow release.",
+            ),
+            models.CheckConstraint(
+                condition=Q(requires_correlation=False)
+                | Q(kind=GynecologyKind.INTERPRETATION, is_negative=False, allow_release=False),
+                name="gynecology_choice_correlation",
+                violation_error_message=(
+                    "Only an interpretation without Negative or Allow cytotechnologist release "
+                    "can be marked high-grade or malignant."
+                ),
+            ),
+            models.CheckConstraint(
+                condition=Q(is_unsatisfactory__isnull=True) | Q(kind=GynecologyKind.INTERPRETATION),
+                name="gynecology_choice_unsatisfactory_kind",
+                violation_error_message="Leave Unsatisfactory set to Unclassified for adequacy.",
+            ),
+            models.CheckConstraint(
+                condition=Q(is_unsatisfactory__isnull=True)
+                | Q(is_unsatisfactory=False)
+                | Q(is_negative=False, allow_release=False, requires_correlation=False),
+                name="gynecology_choice_unsatisfactory_flags",
+                violation_error_message=(
+                    "To choose Yes for Unsatisfactory, clear Negative, Allow cytotechnologist "
+                    "release and High-grade or malignant."
+                ),
+            ),
+        ]
+
+
+class _GynecologyChange(models.Model):
+    sequence = models.PositiveIntegerField()
+    created_at = models.DateTimeField()
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    reason = models.TextField(blank=True)
+    audit_event = models.OneToOneField(
+        "core.AuditEvent", on_delete=models.PROTECT, related_name="+"
+    )
+
+    class Meta:
+        abstract = True
+
+
+class GynecologyChoiceRevision(_GynecologyChoiceFields, _GynecologyChange):
+    """The exact wording, classification and release settings of one saved choice."""
+
+    choice = models.ForeignKey(GynecologyChoice, on_delete=models.PROTECT, related_name="revisions")
+
+    class Meta:
+        default_permissions = ()
+        ordering = ["choice_id", "-sequence"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["choice", "sequence"], name="gynecology_choice_revision_once"
+            ),
+        ]
+
+
+class GynecologyAuthority(_GynecologyChange):
+    """An explicit personal grant or withdrawal, preserved across account changes."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    previous = models.OneToOneField(
+        "self", null=True, on_delete=models.PROTECT, related_name="successor"
+    )
+    granted = models.BooleanField()
+    reason = models.TextField()
+
+    class Meta:
+        default_permissions = ()
+        ordering = ["user_id", "-sequence"]
+        constraints = [
+            models.UniqueConstraint(fields=["user", "sequence"], name="gynecology_authority_once"),
+        ]
+
+
+class ReportTemplate(models.Model):
+    """A laboratory-authored template with a permanent code and numbered versions."""
+
+    code = _code_field("report template", "DEMO")
+    name = models.CharField(
+        max_length=120, help_text="The name staff see. Leave out patient details."
+    )
+    is_active = models.BooleanField("Active", default=True)
+    revision = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        default_permissions = ()
+        ordering = ["name", "pk"]
+        constraints = [
+            _active_name("reporttemplate", "report template"),
+            _code_format("reporttemplate", "report template"),
+            models.CheckConstraint(condition=Q(name__regex=r"\S"), name="reporttemplate_name"),
+        ]
+
+    def __str__(self):
+        return self.name
+
+
+class ReportTemplateRevision(_CatalogRevision):
+    """The complete ordered definition and reviewed scope, including on retirement."""
+
+    template = models.ForeignKey(ReportTemplate, on_delete=models.PROTECT, related_name="revisions")
+    data = models.JSONField()
+    data_sha256 = models.CharField(max_length=64)
+
+    class Meta:
+        default_permissions = ()
+        ordering = ["template_id", "-sequence"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["template", "sequence"], name="reporttemplate_revision_once"
+            ),
+            models.CheckConstraint(
+                condition=Q(data_sha256__regex=r"^[0-9a-f]{64}$"), name="reporttemplate_sha256"
+            ),
+        ]

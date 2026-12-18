@@ -1,0 +1,50 @@
+{
+  "id": "consultations-reveal",
+  "routes": [
+    "cases:consultation-reveal-receipt"
+  ],
+  "title": "Revealed received wording",
+  "purpose": "Read one confirmed value from a receipt wording version.",
+  "summary": "Shows the single wording field you chose on the received item. Access to this value is recorded.",
+  "tasks": [
+    {
+      "title": "Read the selected value",
+      "steps": [
+        "Check the heading to see which received field you revealed."
+      ]
+    },
+    {
+      "title": "Return to the receipt history",
+      "steps": [
+        "Select [[Received item]]. Choose another field there if needed."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The wording is shown only to staff with Can view patient information.",
+    "The laboratory can require confirmation before the first reveal in a session.",
+    "An empty optional field reads Not recorded."
+  ],
+  "sections": [
+    {
+      "title": "Revealed field",
+      "items": [
+        {
+          "label": "Value",
+          "description": "One exact outside designation, marking or description from the version you chose."
+        },
+        {
+          "label": "Received item",
+          "description": "Returns to the item and all wording versions."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "cases/urls.py",
+    "consultations/views.py",
+    "consultations/services.py",
+    "consultations/templates/consultations/revealed.html",
+    "consultations/templates/consultations/_revealed.html"
+  ]
+}

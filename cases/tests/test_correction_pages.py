@@ -11,6 +11,7 @@ from cases import corrections
 from cases.models import Case, CaseCorrection, Part
 from cases.services import accession_case
 from cases.tests import issued
+from core import reveal_confirmation
 from core.models import AccessKind, AccessRecord, RevealConfirmationRule
 from patients.models import Patient
 from patients.services import add_identifier, create_patient
@@ -339,6 +340,21 @@ def test_part_form_for_a_holder_is_a_reveal(client, case, viewer_accessioner):
     assert "Invented Label Corrected" not in detail and LABEL not in detail
     record = CaseCorrection.objects.get(part=part)
     assert record.fields == ["container_label"]
+
+
+def test_only_a_displayed_label_remembers_a_recent_confirmation(
+    client, case, accessioner, accession_args, viewer_accessioner
+):
+    empty = Case.objects.get(pk=accession_case(actor=accessioner, **accession_args()).pk)
+    RevealConfirmationRule.objects.update_or_create(
+        pk=1, defaults={"first_reveal": True, "revision": 1}
+    )
+    client.force_login(viewer_accessioner)
+    for record in (empty, case):
+        page = client.get(reverse("cases:correct-part", args=[record.pk, record.parts.get().pk]))
+        assert page.status_code == 200
+        assert (LABEL.encode() in page.content) == (record == case)
+        assert (reveal_confirmation.SESSION_KEY in client.session) == (record == case)
 
 
 @pytest.mark.confirmation

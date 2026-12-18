@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% load tz ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% include "cytology/_case_meta.html" %}{% endblock %}
+{% block page_actions %}
+  {% for label, url, action in secondary_actions %}
+    <a class="btn {% if action == 'void' %}btn-outline-danger{% else %}btn-outline-secondary{% endif %}" href="{{ url }}">{{ label }}</a>
+  {% endfor %}
+  {% if primary_action %}<a class="btn btn-primary" href="{{ primary_action.1 }}">{{ primary_action.0 }}</a>{% endif %}
+{% endblock %}
+{% block content %}
+  {% if closed %}
+    {% notice tone="neutral" label="Closed" %}Rescreening records are read-only for this case.{% endnotice %}
+  {% elif stage == "screen" %}
+    {% notice tone="warning" label="Current screening required" blocking=True %}
+      The last primary screening no longer covers this case. The earlier rescreens and decisions stay in history.
+      {% if primary_url %}<a href="{{ primary_url }}">Gynecologic screening</a>{% endif %}
+    {% endnotice %}
+  {% else %}
+    {% include "cytology/_rescreen_hold.html" with stage=stage stage_label=stage_label deadline=reading.state.deadline laboratory_zone=laboratory_zone can_manage_policy=can_manage_policy own_primary=own_primary only %}
+  {% endif %}
+  <div data-vr-forget-content data-vr-forget-text="Reopen the case to read gynecologic rescreening.">
+    {% timezone laboratory_zone %}
+    {% record_layout %}
+      {% fill lead %}
+        {% panel title="Selection and release" %}
+          <dl class="vr-facts">
+            {% if reading.state.selected_at %}
+              {% fact label="Selected" %}<time datetime="{{ reading.state.selected_at|date:'c' }}">{{ reading.state.selected_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+            {% elif reading.state.draw_id %}
+              {% fact label="Selection" value="Not selected" %}
+            {% elif not closed and stage == "draw" %}
+              {% fact label="Selection" value="Waiting for the group to close" %}
+            {% endif %}
+            {% if reading.state.percent %}{% fact label="Selection policy" %}{{ reading.state.percent }}%{% endfact %}{% endif %}
+            {% if reading.mark %}
+              {% fact label="Higher risk" value="Marked" %}
+              {% fact label="Marked by" value=reading.mark.recorder %}
+              {% fact label="Marked at" %}<time datetime="{{ reading.mark.recorded_at|date:'c' }}">{{ reading.mark.recorded_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+              {% if reading.mark.reason %}{% fact label="Reason for higher-risk mark" value=reading.mark.reason wide=True class="vr-verbatim" %}{% endif %}
+            {% endif %}
+          </dl>
+          {% if stage == "clear" and not closed %}
+            {% if reading.decision %}
+              <p>The decision is recorded. Release requires confirmation by an eligible assigned pathologist.</p>
+            {% elif reading.result %}
+              <p>The rescreen is complete. The case can continue through its existing release checks.</p>
+            {% else %}
+              <p>The draw did not select this case. The case can continue through its existing release checks.</p>
+            {% endif %}
+          {% endif %}
+          {% if stage == "waiting" and not rescreener %}
+            <p>An eligible staff member needs Can rescreen gynecologic cytology to record the rescreen.</p>
+          {% endif %}
+          {% if queue_url %}<p><a href="{{ queue_url }}">Rescreening</a></p>{% endif %}
+          {% if primary_url %}<p><a href="{{ primary_url }}">Gynecologic screening</a></p>{% endif %}
+          {% if can_record_workload %}<p><a href="{% url 'cytology:workload' %}?view=rolling#rolling">My workload</a></p>{% endif %}
+        {% endpanel %}
+      {% endfill %}
+      {% if reading.primary %}
+        {% panel title="Current primary screening" %}
+          {% include "cytology/_primary_entry.html" with entry=reading.primary only %}
+        {% endpanel %}
+      {% endif %}
+      {% panel title="Rescreen history" flush=True %}
+        {% for entry in reading.results %}
+          {% panel_section rule=forloop.counter0 %}
+            <h3 class="h6">Rescreen entry {{ entry.number }}{% if entry == reading.result %} (current){% endif %}</h3>
+            {% include "cytology/_rescreen_entry.html" with entry=entry only %}
+          {% endpanel_section %}
+        {% empty %}
+          {% panel_section %}<p>No rescreen recorded.</p>{% endpanel_section %}
+        {% endfor %}
+      {% endpanel %}
+      {% panel title="Decision history" flush=True %}
+        {% for entry in reading.decisions %}
+          {% panel_section rule=forloop.counter0 %}
+            <h3 class="h6">Decision entry {{ entry.number }}{% if entry == reading.decision %} (current){% endif %}</h3>
+            {% include "cytology/_rescreen_entry.html" with entry=entry decision=True only %}
+          {% endpanel_section %}
+        {% empty %}
+          {% panel_section %}<p>No supervisory decision recorded.</p>{% endpanel_section %}
+        {% endfor %}
+      {% endpanel %}
+    {% endrecord_layout %}
+    {% endtimezone %}
+  </div>
+{% endblock %}

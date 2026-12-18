@@ -8,16 +8,18 @@ from io import StringIO
 import pytest
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
+from django.core.management.base import CommandError
 from django.db import connection, transaction
 from django.utils import timezone
 
 from accounts.models import User
 from accounts.roles import ROLES, has_capability
 from accounts.setup import REASON, setup_lab
+from catalog.gynecology import authority_for
 from catalog.models import SexValue
 from clients.models import IdentifierScheme
 from core.management.commands import seed_demo
-from core.models import AuditEvent
+from core.models import Announcement, AuditEvent
 from patients.ages import lab_today
 from patients.models import Patient, PatientIdentifier, PatientNumberCounter
 from patients.seed import DEMO_PATIENTS
@@ -438,6 +440,8 @@ def test_every_staff_demo_account_but_billing_holds_the_patient_permission(demo)
         user = User.objects.get(username=f"demo_{role}")
         assert has_capability(user, "view_patient_information") is (role != "billing"), role
         assert has_capability(user, "review_access_records") is (role == "supervisor"), role
+        assert not has_capability(user, "supervise_cytology")
+        assert authority_for(user.pk) is None
         # The account's creation history records its exact role and every direct permission.
         event = AuditEvent.objects.get(action="account.created", object_id=str(user.pk))
         roles, capabilities = DEMO_AUTHORITY[user.username]
@@ -453,15 +457,26 @@ def test_every_staff_demo_account_but_billing_holds_the_patient_permission(demo)
         .groups.filter(permissions__isnull=False)
         .exists()
     )
+    with pytest.raises(CommandError, match="not created by the demonstration seed"):
+        call_command("seed_demo", announce_accounts=True, verbosity=0)
+    assert not Announcement.objects.exists()
 
 
-def test_the_announced_authority_says_the_same_and_matches_the_accounts(demo):
-    demo()
+def test_the_announced_authority_says_the_same_and_matches_the_accounts(monkeypatch):
+    # The patient fixture preloads reference data. Only an empty database can be sealed.
+    monkeypatch.setenv("DEMO_PASSWORD", PASSWORD)
+    monkeypatch.setenv("DEMO_ADMIN_PASSWORD", PASSWORD + "-admin")
+    call_command("seed_demo", announce_accounts=True, verbosity=0)
     announced = [name for name, _ in seed_demo.ANNOUNCED_ACCOUNTS]
     assert sorted(announced) == sorted(DEMO_AUTHORITY.keys() - {"demo_admin"})
     for name, summary in seed_demo.ANNOUNCED_ACCOUNTS:
         authority = seed_demo.seeded_authority(name)
         roles, expected = DEMO_AUTHORITY[name]
+        if name == "demo_pathologist":
+            expected = expected | {"supervise_cytology"}
+        elif name == "demo_supervisor":
+            expected = expected | {"rescreen_gynecologic_cytology"}
+        assert authority["gynecologic release"] == (name == "demo_cytotechnologist")
         assert authority["roles"] == roles, name
         assert authority["capabilities"] == expected, name
         assert seed_demo.held_authority(User.objects.get(username=name)) == authority, name

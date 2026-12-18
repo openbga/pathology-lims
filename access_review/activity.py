@@ -1,10 +1,10 @@
 """One ordered stream of safe facts, including reads whose account no longer exists.
 
 The sources have independent keys (including UUIDs) and generic targets. UNION ALL retains
-every event. Resolve its patient once for both the patient filter and the displayed evidence.
+every event. Resolve its patient references once for the patient filter and displayed evidence.
 From audit details read only explicit keys for a case correction, a copy recipient,
 a call log entry, a stain result's counted case, an identifier's recorded patient,
-or a transfer. The database checks marker, referral and cytology audit evidence without
+or a transfer. The database checks marker, referral, cytology and consultation evidence without
 returning the payload. Never fetch the JSON, reason, explanation, filename, diagnosis, report
 content or a checksum.
 """
@@ -27,7 +27,21 @@ SOURCES = {
 }
 
 
+CONSULTATION_RECORDS = {
+    "consultations.sourcerevision": "Consultation source revision",
+    "consultations.receiptline": "Consultation receipt",
+    "consultations.receiptrevision": "Consultation receipt revision",
+    "consultations.returnrevision": "Consultation return revision",
+    "intraoperative.entry": "Intraoperative consultation",
+    "intraoperative.receipt": "Intraoperative receipt revision",
+    "intraoperative.result": "Intraoperative preliminary result revision",
+    "intraoperative.correlation": "Intraoperative correlation revision",
+}
+
+
 def record_label(label):
+    if label in CONSULTATION_RECORDS:
+        return CONSULTATION_RECORDS[label]
     try:
         return str(apps.get_model(label)._meta.verbose_name).capitalize()
     except LookupError, ValueError:
@@ -72,7 +86,7 @@ WITH entries AS (
                      AND action NOT IN ('patient_identifier.moved_by_merge',
                                         'patient_identifier.retired_by_merge')
                 THEN {_id("after ->> 'patient'")} END,
-           CASE WHEN action = 'case.moved' AND object_type = 'cases.case'
+           CASE WHEN action IN ('case.moved', 'case.corrected') AND object_type = 'cases.case'
                 THEN {_id("after ->> 'correction'")} END,
            CASE WHEN object_type = 'patients.patientidentifier'
                      AND action IN ('patient_identifier.moved_by_merge',
@@ -109,7 +123,16 @@ WITH entries AS (
     SELECT entries.*, CASE
         WHEN (NOT starts_with(operation, 'referrals.') OR starts_with(object_type, 'referrals.'))
          AND (NOT starts_with(operation, 'cytology.')
-              OR object_type IN ('cytology.partrecord', 'cytology.screening'))
+              OR object_type IN ('cytology.partrecord', 'cytology.screening',
+                                 'cytology.gynecologyhistory', 'cytology.gynecologyscreen',
+                                 'cytology.rescreenmark', 'cytology.rescreenresult',
+                                 'cytology.rescreendecision', 'cytology.correlationreview'))
+         AND (NOT starts_with(operation, 'consultation.')
+              OR object_type IN ('consultations.sourcerevision', 'consultations.receiptline',
+                                 'consultations.receiptrevision', 'consultations.returnrevision'))
+         AND (NOT starts_with(operation, 'intraoperative.')
+              OR object_type IN ('intraoperative.receipt', 'intraoperative.result',
+                                 'intraoperative.correlation'))
         THEN {_id("object_id")} END AS target
     FROM entries
     WHERE (%(person)s::bigint IS NULL OR person_id = %(person)s)
@@ -228,8 +251,8 @@ REFERRALS = """
     )
 """
 
-# Part and screening history keep the patient and author at each append. Match
-# the evidence required by the two cytology audit triggers inside the database.
+# Each cytology revision keeps its patient and author. Match the evidence
+# required by its audit trigger inside the database.
 # Prefer a sole candidate in the same transaction. After a logical restore, a sole
 # candidate across transactions can still match. Count incomplete candidates too,
 # so a later copy cannot supply evidence missing from the original.
@@ -262,6 +285,33 @@ CYTOLOGY = """
                    )
             FROM cytology_screening screening
             WHERE s.object_type = 'cytology.screening' AND screening.id = s.target
+            UNION ALL
+            SELECT h.case_id, h.patient_id, h.recorded_by_id, h.xmin,
+                   CASE WHEN h.number = 1 THEN 'cytology.gynecology_recorded'
+                        ELSE 'cytology.gynecology_corrected' END,
+                   h.reason, jsonb_build_object(
+                       'case', h.case_id, 'case_revision', h.case_revision,
+                       'number', h.number, 'previous', h.previous_id,
+                       'last_menstrual_period', h.last_menstrual_period,
+                       'prior_abnormal_reports', h.prior_abnormal_reports,
+                       'treatment', h.treatment, 'biopsy', h.biopsy,
+                       'adjunct_tests', h.adjunct_tests,
+                       'other_history', h.other_history, 'preparations', h.preparations
+                   )
+            FROM cytology_gynecologyhistory h
+            WHERE s.object_type = 'cytology.gynecologyhistory' AND h.id = s.target
+            UNION ALL
+            SELECT primary_screen.case_id, primary_screen.patient_id, primary_screen.recorded_by_id,
+                   primary_screen.xmin,
+                   CASE primary_screen.action WHEN 'screen' THEN 'cytology.primary_screened'
+                        WHEN 'correct' THEN 'cytology.primary_corrected'
+                        WHEN 'void' THEN 'cytology.primary_voided' END,
+                   primary_screen.reason, jsonb_build_object(
+                       'case', primary_screen.case_id, 'number', primary_screen.number,
+                       'previous', primary_screen.previous_id
+                   )
+            FROM cytology_gynecologyscreen primary_screen
+            WHERE s.object_type = 'cytology.gynecologyscreen' AND primary_screen.id = s.target
         ) p
         WHERE s.source = 'change' AND p.recorded_by_id = s.person_id AND p.action = s.operation
           AND s.entry_id = (
@@ -269,11 +319,11 @@ CYTOLOGY = """
                         THEN min(exact_id) FILTER (WHERE same_write)
                         WHEN count(*) = 1 THEN min(exact_id) END
             FROM (
-                -- The part trigger compares JSON text, including numeric spelling.
+                -- The non-gynecologic screening trigger compares JSONB without its spelling.
                 SELECT a.xmin = p.written AS same_write,
                        CASE WHEN a.reason = p.reason AND a.before = '{}'::jsonb
-                            AND CASE WHEN s.object_type = 'cytology.partrecord'
-                                THEN a.after::text = p.facts::text ELSE a.after = p.facts END
+                            AND CASE WHEN s.object_type = 'cytology.screening'
+                                THEN a.after = p.facts ELSE a.after::text = p.facts::text END
                             THEN a.id::text END AS exact_id
                 FROM core_auditevent a
                 WHERE a.object_type = s.object_type AND a.object_id = s.object_id
@@ -283,6 +333,295 @@ CYTOLOGY = """
     ) cytology ON TRUE
 """
 
+# Rescreening rows keep the exact audit key, including after a logical restore.
+# Resolve only the three case records. Draws and enrollments have no patient link here.
+RESCREENING = """
+    LEFT JOIN LATERAL (
+        SELECT p.case_id, p.patient_id, p.activity
+        FROM (
+            SELECT m.case_id, m.patient_id, m.recorded_by_id, m.audit_event_id,
+                   'Recorded rescreen mark' AS activity, 1 AS number, NULL::bigint AS previous_id
+            FROM cytology_rescreenmark m
+            WHERE s.object_type = 'cytology.rescreenmark' AND m.id = s.target
+            UNION ALL
+            SELECT r.case_id, r.patient_id, r.recorded_by_id, r.audit_event_id,
+                   CASE r.action WHEN 'rescreen' THEN 'Recorded rescreen result'
+                                 WHEN 'correct' THEN 'Corrected rescreen result'
+                                 WHEN 'void' THEN 'Voided rescreen result' END,
+                   r.number, r.previous_id
+            FROM cytology_rescreenresult r
+            WHERE s.object_type = 'cytology.rescreenresult' AND r.id = s.target
+            UNION ALL
+            SELECT d.case_id, d.patient_id, d.recorded_by_id, d.audit_event_id,
+                   CASE WHEN predecessor.result_id = d.result_id
+                        THEN 'Corrected supervisory rescreen decision'
+                        ELSE 'Recorded supervisory rescreen decision' END,
+                   d.number, d.previous_id
+            FROM cytology_rescreendecision d
+            LEFT JOIN cytology_rescreendecision predecessor ON predecessor.id = d.previous_id
+            WHERE s.object_type = 'cytology.rescreendecision' AND d.id = s.target
+        ) p
+        JOIN core_auditevent a ON a.id = p.audit_event_id
+        WHERE s.source = 'change' AND s.operation = s.object_type
+          AND p.recorded_by_id = s.person_id AND a.id::text = s.entry_id
+          AND a.before = '{}'::jsonb AND a.reason = ''
+          AND a.after::text = jsonb_build_object(
+              'case', p.case_id, 'number', p.number, 'previous', p.previous_id
+          )::text
+    ) rescreen ON TRUE
+"""
+
+
+# One exact review event can belong to both patient numbers. Keep both action-time
+# links on the same row, even if a later merge changes their family's survivor.
+CORRELATION = """
+    LEFT JOIN LATERAL (
+        SELECT review.trigger_case_id, review.trigger_patient_id,
+               review.peer_case_id, NULLIF(review.peer_patient_id, review.trigger_patient_id)
+                   AS peer_patient_id,
+               (CASE WHEN review.number = 1 THEN 'Recorded ' ELSE 'Corrected ' END
+                || CASE review.kind WHEN 'histology' THEN 'histology correlation'
+                                    WHEN 'lookback' THEN 'five-year review' END) AS activity
+        FROM cytology_correlationreview review
+        JOIN core_auditevent a ON a.id = review.audit_event_id
+        WHERE s.source = 'change' AND s.object_type = 'cytology.correlationreview'
+          AND s.operation = s.object_type AND review.id = s.target
+          AND review.recorded_by_id = s.person_id AND a.id::text = s.entry_id
+          AND a.before = '{}'::jsonb AND a.reason = ''
+          AND a.after::text = cytology_correlation_after(review)::text
+    ) correlation ON TRUE
+"""
+
+
+# Match immutable source, receipt and return rows to their audit events. This uses the
+# same facts as the write guards. Keep suspect events searchable without attributing
+# them to a patient. The initial rows share the accession patient. Later intake changes
+# follow case history and returns have their own patient. Reads name the patient seen
+# on that visit, including when revealing an old revision after a move.
+CONSULTATIONS = f"""
+    LEFT JOIN consultations_sourcerevision outside_source
+      ON s.object_type = 'consultations.sourcerevision' AND outside_source.id = s.target
+    LEFT JOIN consultations_receiptrevision outside_revision
+      ON s.object_type = 'consultations.receiptrevision' AND outside_revision.id = s.target
+    LEFT JOIN consultations_receiptline outside_receipt
+      ON outside_receipt.id = coalesce(outside_revision.line_id,
+             CASE WHEN s.object_type = 'consultations.receiptline' THEN s.target END)
+    LEFT JOIN consultations_sourcerevision paired_source
+      ON s.operation = 'case.corrected' AND paired_source.correction_id = s.correction
+    LEFT JOIN cases_casecorrection outside_order ON outside_order.id = outside_source.correction_id
+    LEFT JOIN consultations_returnline outside_sent
+      ON outside_sent.sent_id = CASE custody.action WHEN 'sent' THEN custody.id
+                                      WHEN 'corrected' THEN custody.previous_id END
+    LEFT JOIN LATERAL (
+        SELECT coalesce(outside_source.consultation_id, outside_receipt.consultation_id) AS case_id,
+               s.recorded_patient AS patient_id
+        WHERE s.source = 'read' AND s.capacity = 'laboratory'
+          AND s.marked_use IS NULL AND s.recorded_patient IS NOT NULL
+          AND ((outside_source.id IS NOT NULL AND s.operation = 'history')
+            OR (outside_revision.id IS NOT NULL AND s.operation IN ('history', 'revealed'))
+            OR (s.object_type = 'consultations.receiptline' AND outside_receipt.id IS NOT NULL
+                AND s.operation = 'record'))
+    ) consultation_read ON TRUE
+    LEFT JOIN LATERAL (
+        SELECT e.case_id, e.patient_id, e.recorded_at, e.accession, e.case_sequence, e.activity
+        FROM (
+            SELECT outside_source.consultation_id AS case_id, NULL::bigint AS patient_id,
+                   outside_source.recorded_at, outside_source.sequence = 1 AS accession,
+                   outside_order.sequence AS case_sequence, outside_source.actor_id,
+                   outside_source.xmin AS written, 'consultation.source' AS action,
+                   CASE WHEN outside_source.sequence = 1 THEN 'Recorded consultation source'
+                        ELSE 'Corrected consultation source' END AS activity,
+                   outside_source.reason, '{{}}'::jsonb AS before,
+                   jsonb_build_object('case', outside_source.consultation_id,
+                       'sequence', outside_source.sequence, 'previous', outside_source.previous_id,
+                       'correction', outside_source.correction_id,
+                       'client', outside_source.client_id,
+                       'site', outside_source.site_id, 'clinician', outside_source.clinician_id,
+                       'affiliation', outside_source.affiliation_id) AS after
+            WHERE outside_source.id IS NOT NULL
+            UNION ALL
+            SELECT outside_receipt.consultation_id, NULL, outside_receipt.recorded_at, true, NULL,
+                   outside_receipt.actor_id, outside_receipt.xmin,
+                   'consultation.received', 'Recorded received consultation item', '', '{{}}',
+                   jsonb_build_object('case', outside_receipt.consultation_id,
+                       'part', outside_receipt.part_id, 'kind', outside_receipt.kind,
+                       'item', coalesce(outside_receipt.block_id, outside_receipt.slide_id,
+                                        outside_receipt.part_id),
+                       'placement', outside_receipt.placement_id,
+                       'sequence', outside_receipt.sequence)
+            WHERE s.object_type = 'consultations.receiptline' AND outside_receipt.id IS NOT NULL
+            UNION ALL
+            SELECT outside_receipt.consultation_id, NULL, outside_revision.recorded_at,
+                   outside_revision.sequence = 1, NULL, outside_revision.actor_id,
+                   outside_revision.xmin, 'consultation.transcribed',
+                   CASE WHEN outside_revision.sequence = 1
+                        THEN 'Recorded consultation transcription'
+                        ELSE 'Corrected consultation transcription' END, outside_revision.reason,
+                   '{{}}', jsonb_build_object('line', outside_revision.line_id,
+                       'sequence', outside_revision.sequence,
+                       'previous', outside_revision.previous_id,
+                       'unmarked', outside_revision.unmarked)
+            WHERE outside_revision.id IS NOT NULL
+            UNION ALL
+            SELECT source.consultation_id, r.patient_id, r.recorded_at, false, NULL, r.actor_id,
+                   r.xmin, CASE r.action WHEN 'returned' THEN 'consultation.returned'
+                       WHEN 'corrected' THEN 'consultation.return_corrected'
+                       WHEN 'voided' THEN 'consultation.return_voided' END,
+                   CASE r.action WHEN 'returned' THEN 'Recorded consultation return'
+                       WHEN 'corrected' THEN 'Corrected consultation return'
+                       WHEN 'voided' THEN 'Voided consultation return' END, '', '{{}}',
+                   jsonb_build_object('case', source.consultation_id, 'batch', b.id,
+                       'sequence', r.sequence, 'source', b.source_id,
+                       'client', b.confirmed_client_id,
+                       'location_revision', b.location_revision_id, 'items', b.item_count)
+            FROM consultations_returnrevision r
+            JOIN consultations_returnbatch b ON b.id = r.batch_id
+            JOIN consultations_sourcerevision source ON source.id = b.source_id
+            WHERE s.object_type = 'consultations.returnrevision' AND r.id = s.target
+            UNION ALL
+            SELECT receipt.consultation_id, r.patient_id, r.recorded_at, false, NULL, r.actor_id,
+                   custody.xmin, 'custody.recorded', NULL, custody.reason, '{{}}',
+                   jsonb_build_object('case', custody.case_id, 'kind', custody.kind,
+                       'item', custody.item_id, 'action', custody.action,
+                       'previous', custody.previous_id, 'source_revision', custody.source_id,
+                       'destination_revision', custody.destination_id,
+                       'scan', NULL, 'checked_slide', NULL)
+            FROM consultations_returnrevision r
+            JOIN consultations_receiptline receipt ON receipt.id = outside_sent.receipt_id
+            WHERE outside_sent.batch_id = r.batch_id AND custody.case_id = receipt.consultation_id
+              AND custody.actor_id = r.actor_id AND custody.scan_id IS NULL
+              AND custody.checked_slide_id IS NULL
+              AND ((custody.action = 'sent' AND r.sequence = 1)
+                OR (custody.action = 'corrected' AND r.action = 'voided'
+                    AND r.reason = custody.reason))
+            UNION ALL
+            SELECT corrected.case_id, NULL, corrected.recorded_at, false, corrected.sequence,
+                   corrected.recorded_by_id, corrected.xmin, 'case.corrected',
+                   'Consultation order corrected', corrected.reason, corrected.before,
+                   corrected.after || jsonb_build_object('correction', corrected.id)
+            FROM cases_casecorrection corrected
+            WHERE corrected.id = paired_source.correction_id AND corrected.case_id = s.target
+        ) e
+        WHERE s.source = 'change' AND e.actor_id = s.person_id AND e.action = s.operation
+          AND s.entry_id = (
+              SELECT CASE WHEN count(*) FILTER (WHERE same_write) = 1
+                          THEN min(exact_id) FILTER (WHERE same_write)
+                          WHEN count(*) = 1 THEN min(exact_id) END
+              FROM (
+                  SELECT a.xmin = e.written AS same_write,
+                         CASE WHEN a.reason = e.reason AND (
+                             (paired_source.id IS NULL
+                              AND a.before = e.before AND a.after = e.after)
+                             OR (paired_source.id IS NOT NULL AND a.before - 'revision' = e.before
+                                 AND a.after - 'revision' = e.after
+                                 AND jsonb_typeof(a.before -> 'revision') = 'number'
+                                 AND a.after -> 'revision'
+                                     = to_jsonb(({_id("a.before ->> 'revision'")})::numeric + 1))
+                         ) THEN a.id::text END AS exact_id
+                  FROM core_auditevent a
+                  WHERE a.object_type = s.object_type AND a.object_id = s.object_id
+                    AND a.actor_id = s.person_id AND a.action = s.operation
+                    AND (paired_source.id IS NULL
+                         OR a.after -> 'correction' = to_jsonb(paired_source.correction_id))
+              ) candidates
+          )
+    ) consultation_change ON TRUE
+"""
+
+# Use the exact revision and the facts enforced by intraoperative_audit. A copied or
+# unmatched audit event remains visible to reviewers without a case or a patient link.
+# Prefer a sole event in the revision's transaction. A logical restore can change xmin,
+# so also allow a sole matching event across transactions.
+# An entry read uses the first receipt's patient even after a move, a later void,
+# or a return to the same patient under a different ordering boundary.
+# A separate history read of a void follows that exact receipt revision.
+INTRAOPERATIVE = """
+    LEFT JOIN LATERAL (
+        SELECT e.case_id, e.number, r.revision, r.patient_id, r.activity
+        FROM (
+            SELECT receipt.entry_id, receipt.patient_id, NULL::integer AS revision,
+                   NULL::text AS activity
+            FROM intraoperative_receipt receipt
+            WHERE s.source = 'read' AND s.object_type = 'intraoperative.entry'
+              AND s.capacity = 'laboratory' AND s.marked_use IS NULL
+              AND s.operation IN ('history', 'record')
+              AND receipt.entry_id = s.target AND receipt.revision = 1
+              AND receipt.patient_id = s.recorded_patient AND receipt.recorded_at <= s.at
+            UNION ALL
+            SELECT receipt.entry_id, receipt.patient_id, receipt.revision, NULL::text
+            FROM intraoperative_receipt receipt
+            WHERE s.source = 'read' AND s.object_type = 'intraoperative.receipt'
+              AND s.capacity = 'laboratory' AND s.marked_use IS NULL
+              AND s.operation = 'history' AND receipt.id = s.target AND receipt.voided
+              AND receipt.patient_id = s.recorded_patient AND receipt.recorded_at <= s.at
+            UNION ALL
+            SELECT revision.entry_id, revision.patient_id, revision.revision, revision.activity
+            FROM (
+                SELECT r.entry_id, r.patient_id, r.revision, r.supersedes_id, r.recorded_by_id,
+                       r.xmin AS written, r.reason,
+                       CASE WHEN r.voided THEN 'intraoperative.voided'
+                            WHEN r.revision = 1 THEN 'intraoperative.received'
+                            ELSE 'intraoperative.corrected' END AS action,
+                       CASE WHEN r.voided THEN 'Voided intraoperative consultation'
+                            WHEN r.revision = 1 THEN 'Recorded intraoperative receipt'
+                            ELSE 'Corrected intraoperative receipt' END AS activity,
+                       jsonb_build_object('kind', r.kind, 'received_by', r.received_by_id,
+                           'received_at', to_char(r.received_at AT TIME ZONE 'UTC',
+                                                  'YYYY-MM-DD"T"HH24:MI:SS.US"+00:00"')) AS facts
+                FROM intraoperative_receipt r
+                WHERE s.object_type = 'intraoperative.receipt' AND r.id = s.target
+                UNION ALL
+                SELECT r.entry_id, receipt.patient_id, r.revision, r.supersedes_id,
+                       r.recorded_by_id, r.xmin, r.reason,
+                       CASE WHEN r.revision = 1 THEN 'intraoperative.reported'
+                            ELSE 'intraoperative.report_corrected' END,
+                       CASE WHEN r.revision = 1 THEN 'Recorded intraoperative preliminary result'
+                            ELSE 'Corrected intraoperative preliminary result' END,
+                       jsonb_build_object('receipt', r.receipt_id, 'call', r.call_id,
+                           'preliminary', r.preliminary, 'deferred', r.deferred,
+                           'blocks', ARRAY(SELECT block_id FROM intraoperative_material
+                                           WHERE result_id = r.id AND block_id IS NOT NULL
+                                           ORDER BY block_id),
+                           'slides', ARRAY(SELECT slide_id FROM intraoperative_material
+                                           WHERE result_id = r.id AND slide_id IS NOT NULL
+                                           ORDER BY slide_id))
+                FROM intraoperative_result r
+                JOIN intraoperative_receipt receipt ON receipt.id = r.receipt_id
+                WHERE s.object_type = 'intraoperative.result' AND r.id = s.target
+                UNION ALL
+                SELECT r.entry_id, receipt.patient_id, r.revision, r.supersedes_id,
+                       r.recorded_by_id, r.xmin, r.reason,
+                       CASE WHEN r.revision = 1 THEN 'intraoperative.correlated'
+                            ELSE 'intraoperative.correlation_corrected' END,
+                       CASE WHEN r.revision = 1 THEN 'Recorded intraoperative correlation'
+                            ELSE 'Corrected intraoperative correlation' END,
+                       jsonb_build_object('receipt', r.receipt_id, 'result', r.result_id,
+                           'diagnosis_revision', r.diagnosis_revision_id, 'outcome', r.outcome)
+                FROM intraoperative_correlation r
+                JOIN intraoperative_receipt receipt ON receipt.id = r.receipt_id
+                WHERE s.object_type = 'intraoperative.correlation' AND r.id = s.target
+            ) revision
+            WHERE s.source = 'change' AND revision.recorded_by_id = s.person_id
+              AND revision.action = s.operation AND s.entry_id = (
+                  SELECT CASE WHEN count(*) FILTER (WHERE same_write) = 1
+                              THEN min(exact_id) FILTER (WHERE same_write)
+                              WHEN count(*) = 1 THEN min(exact_id) END
+                  FROM (
+                      SELECT a.xmin = revision.written AS same_write,
+                             CASE WHEN a.reason = revision.reason AND a.before = '{}'::jsonb
+                                   AND a.after = revision.facts || jsonb_build_object(
+                                       'entry', revision.entry_id, 'revision', revision.revision,
+                                       'supersedes', revision.supersedes_id)
+                                  THEN a.id::text END AS exact_id
+                      FROM core_auditevent a
+                      WHERE a.object_type = s.object_type AND a.object_id = s.object_id
+                        AND a.actor_id = s.person_id AND a.action = s.operation
+                  ) candidates
+              )
+        ) r
+        JOIN intraoperative_entry e ON e.id = r.entry_id
+    ) intraoperative ON TRUE
+"""
 
 # Walk only a target's immutable relationships to its case. Follow each attachment through
 # its actual owner, a contact through its one subject and a label issue through its item.
@@ -309,7 +648,7 @@ LINKS = f"""
     FROM attachments_attachment
 ), linked AS (
     SELECT s.*, u.id AS use_id,
-           coalesce(u.started_at,
+           coalesce(u.started_at, consultation_change.recorded_at,
                     CASE WHEN s.operation = 'custody.recorded' THEN custody.occurred_at
                          WHEN s.operation = 'stations.scanned' AND scan.station = 'lookup'
                          THEN (SELECT occurred_at FROM custody_custodyevent WHERE scan_id = scan.id)
@@ -321,14 +660,26 @@ LINKS = f"""
            first_move.event_id IS NOT NULL AS identifier_history,
            CASE WHEN s.operation = 'patient_identifier.retired_by_merge'
                 THEN transfer.kept_id
-                ELSE coalesce(transfer.merged_id, nullif(rel.prior_patient_id, rel.case_patient_id))
+                ELSE coalesce(transfer.merged_id, nullif(rel.prior_patient_id, rel.case_patient_id),
+                              correlation.peer_patient_id)
            END AS counterpart_id,
            rel.prior_id AS prior_case_id,
+           correlation.peer_case_id,
+           coalesce(rescreen.activity, correlation.activity, consultation_change.activity,
+                    intraoperative.activity)
+               AS change_activity,
+           intraoperative.number AS consultation_number,
+           intraoperative.revision AS consultation_revision,
+           coalesce(consultation_change.accession, false) AS consultation_accession,
+           consultation_change.case_sequence AS consultation_case_sequence,
            coalesce(ordinary.recorded_patient,
                     CASE WHEN s.object_type = 'patients.patient' THEN s.target END,
                     u.patient_at_start_id, p.patient_id, rel.case_patient_id,
                     work_step.patient_id, work_order.patient_id, marker.patient_id,
-                    referral.patient_id, cytology.patient_id,
+                    referral.patient_id, cytology.patient_id, rescreen.patient_id,
+                    correlation.trigger_patient_id,
+                    consultation_read.patient_id, consultation_change.patient_id,
+                    intraoperative.patient_id,
                     CASE WHEN s.operation = 'patient_identifier.moved_by_merge'
                            THEN transfer.kept_id
                          WHEN s.operation = 'patient_identifier.retired_by_merge'
@@ -336,13 +687,17 @@ LINKS = f"""
                          WHEN first_move.event_id IS NULL THEN i.patient_id
                          WHEN s.at < first_move.recorded_at THEN first_move.merged_id
                     END) AS direct_patient,
-           coalesce(CASE WHEN s.object_type = 'cases.case' THEN s.target END,
+           coalesce(CASE WHEN s.object_type = 'cases.case' AND paired_source.id IS NULL
+                         THEN s.target END,
+                    consultation_read.case_id, consultation_change.case_id, intraoperative.case_id,
                     u.case_id, part.case_id, deficiency.case_id, oral.case_id,
                     scan.case_id, inventory.case_id, referral.case_id,
-                    CASE WHEN shipment.id IS NULL THEN custody.case_id END,
+                    CASE WHEN shipment.id IS NULL AND outside_sent.id IS NULL
+                         THEN custody.case_id END,
                     cassette.case_id, embedding.case_id, stain_slide.case_id,
                     CASE WHEN stain_result.id IS NOT NULL THEN s.result_case END,
-                    work_order.case_id, marker.case_id, cytology.case_id,
+                    work_order.case_id, marker.case_id, cytology.case_id, rescreen.case_id,
+                    correlation.trigger_case_id,
                     back.case_id, a.case_id, d.case_id, rel.case_id, r.case_id,
                     CASE WHEN f.owner_type = 'cases.case' THEN f.owner END) AS case_id
     FROM selected s
@@ -364,12 +719,15 @@ LINKS = f"""
       ON s.object_type = 'attachments.attachment' AND f.id = s.target
     -- A known original requires a matching receipt and cannot use emergency access.
     -- An older file read still has its own evidence even if its file no longer resolves.
-    -- Cytology pages record reads against the case, never a part or screening revision.
+    -- Cytology pages record reads against the case, never a cytology revision.
     LEFT JOIN LATERAL (
         SELECT s.recorded_patient, s.marked_use
         WHERE NOT starts_with(s.object_type, 'referrals.')
           AND NOT starts_with(s.object_type, 'cytology.')
+          AND NOT starts_with(s.object_type, 'consultations.')
+          AND NOT starts_with(s.object_type, 'intraoperative.')
           AND NOT starts_with(s.operation, 'cytology.')
+          AND NOT starts_with(s.operation, 'intraoperative.')
           AND f.owner_type IS DISTINCT FROM 'referrals.source'
     ) ordinary ON TRUE
     LEFT JOIN emergency_emergencyuse u
@@ -398,6 +756,10 @@ LINKS = f"""
       ON s.object_type = 'custody.custodyevent' AND custody.id = s.target
     {REFERRALS}
     {CYTOLOGY}
+    {RESCREENING}
+    {CORRELATION}
+    {CONSULTATIONS}
+    {INTRAOPERATIVE}
     LEFT JOIN processing_attempt attempt
       ON s.object_type = 'processing.attempt' AND attempt.id = s.target
     LEFT JOIN processing_member member
@@ -498,13 +860,15 @@ ATTRIBUTION = """
 , attributed AS (
     SELECT l.*, c.number AS case_number, c.is_demonstration AS demo_case,
            prior.number AS prior_case_number, prior.is_demonstration AS prior_demo_case,
+           peer.number AS peer_case_number, peer.is_demonstration AS peer_demo_case,
            coalesce(moved.from_patient_id, l.counterpart_id) AS other_id,
            CASE WHEN l.operation = 'case.moved' THEN moved.to_patient_id
                 WHEN l.copy_change THEN recipient.patient_id
                 WHEN l.call_kind IS NOT NULL THEN logged.patient_id
                 WHEN l.direct_patient IS NOT NULL THEN l.direct_patient
                 WHEN l.signed_case THEN c.patient_id
-                WHEN preceding.recorded_at = l.link_at THEN NULL
+                WHEN preceding.recorded_at = l.link_at
+                     AND l.consultation_case_sequence IS NULL THEN NULL
                 WHEN l.source = 'read' AND l.use_id IS NULL
                      AND preceding.recorded_at IS NOT NULL THEN NULL
                 ELSE coalesce(following.from_patient_id, preceding.to_patient_id, c.patient_id)
@@ -516,6 +880,7 @@ ATTRIBUTION = """
     FROM linked l
     LEFT JOIN cases_case c ON c.id = l.case_id
     LEFT JOIN cases_case prior ON prior.id = l.prior_case_id
+    LEFT JOIN cases_case peer ON peer.id = l.peer_case_id
     LEFT JOIN reports_copyrecipient recipient
       ON recipient.id = l.recipient AND recipient.case_id = c.id
     LEFT JOIN reports_callentry logged
@@ -525,12 +890,19 @@ ATTRIBUTION = """
       ON moved.case_id = c.id AND moved.kind = 'move' AND moved.id = l.correction
     LEFT JOIN LATERAL (
         SELECT recorded_at, to_patient_id FROM cases_casecorrection
-        WHERE case_id = c.id AND kind = 'move' AND recorded_at <= l.link_at
+        WHERE case_id = c.id AND kind = 'move' AND NOT l.consultation_accession
+          AND CASE WHEN l.consultation_case_sequence IS NOT NULL
+                   THEN sequence < l.consultation_case_sequence
+                   ELSE recorded_at <= l.link_at END
         ORDER BY sequence DESC LIMIT 1
     ) preceding ON l.direct_patient IS NULL AND NOT l.copy_change AND l.call_kind IS NULL
     LEFT JOIN LATERAL (
         SELECT recorded_at, from_patient_id FROM cases_casecorrection
-        WHERE case_id = c.id AND kind = 'move' AND recorded_at > l.link_at
+        WHERE case_id = c.id AND kind = 'move'
+          AND CASE WHEN l.consultation_accession THEN true
+                   WHEN l.consultation_case_sequence IS NOT NULL
+                   THEN sequence > l.consultation_case_sequence
+                   ELSE recorded_at > l.link_at END
         ORDER BY sequence LIMIT 1
     ) following ON l.direct_patient IS NULL AND NOT l.copy_change AND l.call_kind IS NULL
 )

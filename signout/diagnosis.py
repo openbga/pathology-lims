@@ -4,8 +4,9 @@ The case's pathologist (its current assignment, signout.models.Assignment) draft
 one part or for several parts together, with an optional microscopic description and comment,
 changes it, and removes it, until sign-out (a later item). Each save keeps a numbered revision of
 the draft (signout.models.DiagnosisRevision): the draft's history. A part is covered by one draft
-at a time. Only the case's pathologist writes. On the cytology workflow they must also hold
-Can sign out cases and return evidence of the material and screening they saw. Elsewhere a
+at a time. Only the case's pathologist writes. Gynecologic cytology has no diagnosis step.
+On the non-gynecologic workflow the pathologist must also hold Can sign out cases
+and return evidence of the material and screening they saw. Elsewhere a
 pathologist without the right to sign out may still prepare drafts for a colleague to sign.
 Who reads drafts is signout.permissions (DRAFT_READERS).
 
@@ -15,9 +16,10 @@ case's current assignment under the case lock (every assignment change takes the
 signout.services), then locks the case's drafts by id and their part links, decides from those
 readings alone, and records the change with an attributed audit event in the same transaction, at
 READ COMMITTED. A change of a draft names the revision the page showed (`expected_revision`); a
-save in between refuses it. Lock order (cases.services): the acting account; the case row FOR
-UPDATE and its parts in letter order; the case's assignments by sequence; the case's drafts by id,
-then their part links by id.
+save in between refuses it. The lock order follows cases.services. After the acting account,
+hold a consultation's referring directory as at sign-out. Then lock the case row FOR UPDATE
+and its parts in letter order, the case's assignments by sequence, the case's drafts by id
+and their part links by id.
 
 One clock per change, ordered by sequence. Each change (add, change, remove) has one time, read
 once after those locks from the database's clock (statement_timestamp(), as
@@ -60,9 +62,12 @@ from cases.selectors import readable_cases
 from cases.services import CANCELLED, closed_stage, lock_case_parts
 from cases.status import CANCELLED as CANCELLED_STAGE
 from cases.status import with_status
+from consultations import reporting
 from core.audit import record_event
 from core.concurrency import at_read_committed, one_reading
+from cytology import gynecology
 from histology.checking import handoffs, histology_work
+from intraoperative import reporting as operative
 from jobs.locks import hold_group_names
 from reports import cytology
 from requisitions.status import issue_sequence
@@ -76,7 +81,7 @@ from .models import (
     DiagnosisPart,
     DiagnosisRevision,
 )
-from .permissions import is_pathologist, own_roles
+from .permissions import GYNECOLOGY_UNAVAILABLE, is_pathologist, own_roles
 from .selectors import pathologist_label, review_stages
 
 logger = logging.getLogger(__name__)
@@ -203,24 +208,54 @@ def matches_patient_context(expected, actor_id, case_id, diagnosis_id):
     )
 
 
-def _review_state(actor_id, case_id, revision, assignment_id, work):
+def needs_review(facts):
+    return (
+        facts.cytology_workflow or facts.consultation_workflow or bool(facts.intraoperative_count)
+    )
+
+
+def _review_state(
+    reader,
+    case_id,
+    revision,
+    assignment_id,
+    work,
+    *,
+    consultation,
+    intraoperative,
+    held_source=None,
+):
     """One case reading, repeated under the material locks. Appends also catch undone work.
 
     Correcting a part advances the part's own revision. Every screening or correction,
     including a void, advances histology_work. A transfer back creates a new assignment.
     """
+    if consultation:
+        evidence = reporting.evidence(reader, case_id, held_source=held_source)
+    elif intraoperative:
+        evidence = operative.evidence(case_id)
+    else:
+        evidence = cytology.material_history(case_id)
     return (
-        patient_context(actor_id, case_id, None),
+        patient_context(reader.pk, case_id, None),
         revision,
         assignment_id,
         tuple(Part.objects.filter(case_id=case_id).order_by("pk").values_list("pk", "revision")),
         issue_sequence(case_id),
         handoffs(case_id),
         work,
-        cytology.material_history(case_id),
+        evidence,
         DiagnosisRevision.objects.filter(case_id=case_id).aggregate(last=Max("case_sequence"))[
             "last"
         ],
+    )
+
+
+def _review_case(reader, case_id):
+    return with_status(readable_cases(reader).filter(pk=case_id)).filter(
+        status__in=review_stages(),
+        assignments__pathologist=reader,
+        assignments__replaced_by__isnull=True,
     )
 
 
@@ -229,20 +264,33 @@ def _review_reading(user, case_id):
     reader = User.objects.filter(pk=getattr(user, "pk", None)).first()
     if reader is None or not is_pathologist(own_roles(reader)):
         raise PermissionDenied(NOT_ALLOWED)
-    require_capability(reader, SIGN_OUT_CAPABILITY)
     row = (
-        with_status(readable_cases(reader).filter(pk=case_id, cytology_workflow__isnull=False))
-        .filter(
-            status__in=review_stages(),
-            assignments__pathologist=reader,
-            assignments__replaced_by__isnull=True,
+        _review_case(reader, case_id)
+        .values_list(
+            "revision",
+            "assignments__pk",
+            "consultation__pk",
+            "cytology_workflow__pk",
+            operative.has_history(),
         )
-        .values_list("revision", "assignments__pk")
         .first()
     )
     if row is None:
         raise PermissionDenied(NO_CASE)
-    return _review_state(reader.pk, case_id, *row, histology_work(case_id))
+    revision, assignment, consultation, workflow, intraoperative = row
+    if not (workflow or consultation or intraoperative):
+        raise PermissionDenied(NO_CASE)
+    if workflow:
+        require_capability(reader, SIGN_OUT_CAPABILITY)
+    return _review_state(
+        reader,
+        case_id,
+        revision,
+        assignment,
+        histology_work(case_id),
+        consultation=consultation is not None,
+        intraoperative=intraoperative,
+    )
 
 
 def _review_token(state, diagnosis_id, removing):
@@ -252,13 +300,13 @@ def _review_token(state, diagnosis_id, removing):
 
 
 def review_evidence(user, case_id, diagnosis_id=None, *, removing=False):
-    """Opaque evidence for one cytology draft action, from the editor's reading."""
+    """Opaque evidence for one draft action, from the editor's reading."""
     return _review_token(_review_reading(user, case_id), diagnosis_id, removing)
 
 
 def removal_confirmations(user, facts, drafts):
     """The shared confirmation dialog posts one hidden field. Read the case once for all drafts."""
-    if not facts.cytology_workflow or not drafts:
+    if not needs_review(facts) or not drafts:
         return [(draft, draft.revision) for draft in drafts]
     state = _review_reading(user, facts.pk)
     return [(draft, f"{draft.revision}.{_review_token(state, draft.pk, True)}") for draft in drafts]
@@ -268,6 +316,12 @@ def _lock(current, case_id, part_ids, *, diagnosis_id, expected_review, removing
     """Under the case lock: the case's parts (those named locked), its pathologist checked, its
     drafts and their links in force locked. Returns (case, parts by id, drafts by id, links in
     force by part id)."""
+    # Only a reviewable consultation needs directory locks. Decide refusals after
+    # taking Case so that a closure or reassignment still gets its usual explanation.
+    has_review = isinstance(expected_review, str) and len(expected_review) == 64
+    held_source = None
+    if has_review and reporting.marked(case_id):
+        held_source = reporting.hold_draft_source(_review_case(current, case_id))
     try:
         case, _locked = lock_case_parts(actor=current, case_id=case_id, part_ids=part_ids)
     except ValidationError as exc:
@@ -280,9 +334,16 @@ def _lock(current, case_id, part_ids, *, diagnosis_id, expected_review, removing
         if stage is not None:  # another closed stage (Signed out): past review
             raise ValidationError(NOT_OPEN, code="not_open") from exc
         raise ValidationError(NO_CASE) from exc
+    if gynecology.is_gynecologic(case.pk):
+        raise ValidationError(GYNECOLOGY_UNAVAILABLE, code="workflow")
     # Hold the marked case's material and screening heads in the same order as sign-out.
     workflow = cytology.hold_material(case.pk)
-    work = histology_work(case.pk, lock=True) if workflow else None
+    consultation = reporting.marked(case.pk)
+    intraoperative = operative.marked(case.pk)
+    if consultation or intraoperative:
+        reporting.hold_material(case.pk)
+    reviewed = workflow or consultation or intraoperative
+    work = histology_work(case.pk, lock=True) if reviewed else None
     # Role and grant from the held account after waiting for the case and material.
     if not is_pathologist(hold_group_names(current.pk, mode="key share")):
         raise PermissionDenied(NOT_ALLOWED)
@@ -301,16 +362,24 @@ def _lock(current, case_id, part_ids, *, diagnosis_id, expected_review, removing
         raise ValidationError(
             NOT_YOURS.format(person=pathologist_label(assignment.pathologist)), code="not_yours"
         )
-    if workflow:
-        state = _review_state(current.pk, case.pk, case.revision, assignment.pk, work)
-        if (
-            not isinstance(expected_review, str)
-            or len(expected_review) != 64
-            or not constant_time_compare(
-                expected_review, _review_token(state, diagnosis_id, removing)
-            )
-        ):
-            raise ValidationError(REVIEW_CHANGED, code="stale")
+    if reviewed:
+        changed = reporting.REVIEW_CHANGED if consultation else REVIEW_CHANGED
+        if intraoperative:
+            changed = operative.REVIEW_CHANGED
+        if not has_review or (consultation and held_source is None):
+            raise ValidationError(changed, code="stale")
+        state = _review_state(
+            current,
+            case.pk,
+            case.revision,
+            assignment.pk,
+            work,
+            consultation=consultation,
+            intraoperative=intraoperative,
+            held_source=held_source,
+        )
+        if not constant_time_compare(expected_review, _review_token(state, diagnosis_id, removing)):
+            raise ValidationError(changed, code="stale")
     parts = {
         part.pk: part
         for part in Part.objects.filter(case_id=case.pk, rejection__isnull=True)

@@ -8,10 +8,10 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import OuterRef, Subquery
 from django.http import Http404, HttpResponse, QueryDict
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.crypto import constant_time_compare, salted_hmac
 from django.views.decorators.http import require_http_methods, require_safe
 
@@ -19,8 +19,6 @@ from cases.models import Case
 from cases.permissions import can_accession
 from cases.selectors import case_facts
 from cases.status import CANCELLED, is_closed
-from catalog.models import StainRevision
-from catalog.selectors import offered_stains
 from core import access
 from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import menu_reading
@@ -28,6 +26,7 @@ from core.models import AccessKind
 from core.patient_information import handles_patient_information
 from core.signoffs import name_of
 from histology.cytology import preparation_options, record_cell_block, record_direct
+from histology.forms import stain_revision_choices
 from histology.models import block_code, slide_code
 from histology.selectors import case_slides
 from requisitions.selectors import part_statuses
@@ -36,6 +35,7 @@ from .forms import CellBlockForm, DirectForm, PartDetailsForm, ScreeningForm
 from .parts import part_records, record_part
 from .permissions import can_screen, require_reviewer, require_screener
 from .screening import preparations, record_screening
+from .workload_selectors import rolling_summary
 
 CASE = "cytology:case"
 PART = "cytology:part"
@@ -138,23 +138,6 @@ def _page(request, records, key="page"):
     return Paginator(records, 12).get_page(request.GET.get(key))
 
 
-def _stain_choices():
-    latest = StainRevision.objects.filter(stain_id=OuterRef("pk")).order_by("-sequence")
-    rows = (
-        offered_stains()
-        .annotate(
-            revision_id=Subquery(latest.values("pk")[:1]),
-            sequence=Subquery(latest.values("sequence")[:1]),
-        )
-        .values_list("revision_id", "name", "code", "sequence")
-    )
-    return tuple(
-        (pk, f"{name} ({code}), revision {sequence}")
-        for pk, name, code, sequence in rows
-        if pk is not None
-    )
-
-
 @transaction.non_atomic_requests
 @handles_patient_information
 @require_safe
@@ -204,7 +187,7 @@ def part_page(request, pk, part_pk):
         entry_label = PART_CORRECT if part.current else PART_RECORD
         entry_block = _part_entry_block(facts, part) if context["can_screen"] else ""
         direct_block = options.slide_reason if options else CLOSED
-        if options and options.direct_evidence and not _stain_choices():
+        if options and options.direct_evidence and not stain_revision_choices():
             direct_block = NO_STAINS
         context.update(
             part=part,
@@ -283,6 +266,7 @@ class _Action:
     preparation: object = None
     destructive: bool = False
     done: str = ""
+    new_screening: bool = False
 
 
 def _part_action(reader, facts, part_pk, operation):
@@ -306,7 +290,7 @@ def _part_action(reader, facts, part_pk, operation):
         )
     options = preparation_options(reader, facts.pk).get(part_pk)
     if operation == "direct":
-        stains = _stain_choices()
+        stains = stain_revision_choices()
         material_token = options.direct_evidence if options else ""
         token = ""
         if material_token and stains:
@@ -378,6 +362,7 @@ def _screen_action(reader, facts, kind, material_pk, action):
         preparation=row,
         destructive=action == "void",
         done=done,
+        new_screening=action == "screen",
     )
 
 
@@ -479,6 +464,10 @@ def _action_context(request, reader, facts, action, form, blocked):
         destructive=action.destructive,
         recorder=name_of(reader),
     )
+    if action.preparation is not None:
+        context["workload_link"] = True
+        if action.new_screening and not blocked:
+            context["workload_state"] = rolling_summary(reader, timezone.now())[0]
     return context
 
 

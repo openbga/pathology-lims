@@ -156,20 +156,28 @@ def may_reveal(request):
     change that asks (which is then remembered for reveals). Call it inside the reveal's
     transaction, after the acting account is held and before anything revealed is read: it takes
     the rule's lock shared until the transaction ends."""
+    allowed, recent = check(request)
+    if recent:
+        remember(request)
+    return allowed
+
+
+def check(request):
+    """Decide under the same lock as may_reveal, without changing the session.
+
+    Return whether a reveal is allowed and whether it relies on a recent confirmation.
+    When the protected value may be absent, remember that confirmation only if shown.
+    """
     from accounts import confirmation
 
     if not connection.in_atomic_block:
         raise RuntimeError("Decide a reveal in its transaction; open one first.")
     with connection.cursor() as cursor:
         cursor.execute("SELECT pg_advisory_xact_lock_shared(%s, %s)", list(RULE_LOCK))
-    if not rule().first_reveal:
-        return True
-    if confirmed(request):
-        return True
-    if confirmation.current(request):
-        remember(request)
-        return True
-    return False
+    if not rule().first_reveal or confirmed(request):
+        return True, False
+    recent = confirmation.current(request)
+    return recent, recent
 
 
 def asks(request):

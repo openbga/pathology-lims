@@ -14,7 +14,7 @@ from catalog.models import Stain
 from catalog.services import update_stain
 from histology import microtomy_views
 from histology.microtomy import Cut, cut_slides
-from histology.models import Block, Slide
+from histology.models import Block, Slide, SlideKind
 from histology.services import gross_part, withdraw_block
 from histology.tests.helpers import accession_case
 
@@ -361,6 +361,7 @@ def test_the_seed_says_why_it_left_the_demonstration_slides_out(monkeypatch):
 
     from django.core.management import call_command
 
+    from cases.seed import DEMO_OUTSIDE_MIXED
     from catalog.models import Stain as Stains
     from tests.test_demo_seed import SHARED
 
@@ -369,5 +370,11 @@ def test_the_seed_says_why_it_left_the_demonstration_slides_out(monkeypatch):
     out = StringIO()
     call_command("seed_demo", stdout=out)
     assert "Skipped the demonstration slides: no default stain." in out.getvalue()
-    assert not Slide.objects.exists()
+    # No slides were cut locally. The outside consultation arrives with two slides.
+    expected = (DEMO_OUTSIDE_MIXED, SlideKind.RECEIVED, None, None)
+    assert list(
+        Slide.objects.values_list(
+            "part__case__submitter_reference", "kind", "cut_at", "stain_revision_id"
+        )
+    ) == [expected, expected]
     assert Stains.objects.exists()

@@ -1,5 +1,7 @@
 """Forms carry the original review token into the locked service."""
 
+from dataclasses import replace
+
 from django import forms
 
 from core.forms import REASON_HELP, StyledForm
@@ -99,6 +101,10 @@ class OrderForm(MaterialOrderForm):
 
 
 class PanelOrderForm(MaterialOrderForm):
+    def show_options(self, options):
+        sources = tuple(row for row in options.sources if row.procedure_id)
+        super().show_options(replace(options, sources=sources))
+
     @staticmethod
     def source_label(row):
         label = MaterialOrderForm.source_label(row)

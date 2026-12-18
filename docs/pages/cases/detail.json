@@ -28,13 +28,14 @@
       "steps": [
         "Select [[Correct details]] to fix the requisition or receipt, or [[Correct part A]] under a part (the letter is the part's). Select [[Cancel case]] if the case should not go on.",
         "A supervisor selects [[More]], then [[Move to another patient]], when the case is on the wrong patient.",
-        "Each needs a reason. Do not write a patient's name or identifiers in it."
+        "To correct gynecologic answers or an editable preparation, select [[Correct gynecologic history]]. Give a reason without the patient’s name or identifiers.",
+        "Select [[Gynecologic screening]] when shown to review the parts, slides and screening work."
       ]
     },
     {
       "title": "Follow the case through the laboratory",
       "steps": [
-        "For a case on the new cytology workflow, select [[Cytology]]. On other cases, use Grossing, Slides and Staining and checking when offered.",
+        "Open [[Cytology]] or [[Gynecologic history]] for the respective cytology workflow. For bench work, open [[Grossing]], [[Slides]] or [[Staining and checking]] when offered.",
         "Use [[Material custody]] for item history, [[Processing and embedding]] for runs that counted a cassette, and [[Send-outs]] to check items still out or start a send-out.",
         "Choose Pathologist to read the assignment or open the case for review. Accessioning staff and supervisors select [[Copy recipients]] to check or change who should receive a copy.",
         "Once signed, select a version number in [[Report versions]]. Staff with Can view patient information can read the report and download its PDF."
@@ -135,11 +136,32 @@
       ]
     },
     {
+      "title": "Gynecologic history",
+      "paragraphs": [
+        "Every staff role can read this panel on a case accessioned into gynecologic cytology. It contains clinical details. Access is recorded when you open the staff case. Earlier gynecologic cases keep their original workflow."
+      ],
+      "items": [
+        {"label": "Gynecologic screening", "description": "Opens the current screening and its history for Cytotechnologists, Pathologists, Pathologists' assistants, Laboratory supervisors and Administrators who can open the case. Eligible users record screening or open the report review there. The screening record is read-only after sign-out or cancellation."},
+        {"label": "Current entry", "description": "Shows the answers from the latest entry. Recorded by and Recorded at identify its recorder and time. A correction also shows Reason for the correction. No gynecologic history recorded means the case has no entry yet."},
+        {"label": "Last menstrual period, Prior abnormal reports, Prior treatment, Prior biopsy and Requested adjunct tests", "description": "Read-only requisition answers as recorded. Unanswered means the field was left blank. A supplied negative stays as entered. The adjunct request is text and does not create an order."},
+        {"label": "Other history fields", "description": "Each additional field displays the recorded label and answer or Unanswered."},
+        {"label": "Specimen sources and preparations", "description": "Each part shows its current Source (part site) and Preparation. Preparation is Conventional or Liquid-based. Not recorded means the source or preparation is absent. Rejected identifies parts kept as history. Correct part changes the site separately."},
+        {"label": "Earlier gynecologic history", "description": "Open to read the Original entry and earlier numbered corrections, with their answers, recorders, times and any reasons. Preparations at entry shows the part preparations saved with each entry. Part site corrections stay in the case’s History."},
+        {"label": "Record gynecologic history and Correct gynecologic history", "description": "Laboratory supervisors, Accessioning and client services staff and Administrators see the editor action. It is available on open cases, including requisition holds. The button is disabled for a closed case or when a remaining part is missing its source. Correct the part site on the case before opening the editor."}
+      ]
+    },
+    {
       "title": "Actions and states",
       "items": [
         {
           "label": "Cytology and Cytology history",
           "description": "Cytotechnologists, Pathologists, Pathologists’ assistants, Laboratory supervisors and Administrators can open Cytology for a case accessioned on the non-gynecologic cytology workflow. It opens before any material is recorded. A cancelled case offers a read-only Cytology history link to the same readers. Older non-gynecologic cases show a notice and follow the original Grossing and Slides workflow."
+        },
+        {
+          "label": "Slides and Staining and checking",
+          "description": "Both bench pages open from accession for the gynecologic cytology workflow. Use Slides for part preparations and direct slide records. Staining and checking opens the associated bench work. The case starts Accessioned and is In histology while an active direct slide remains on a remaining part, including after checking. Assignment remains available while the case is open. Use Gynecologic screening for primary screening and the dedicated report review."},
+        {"label": "Correlations and look-back reviews", "description": "To return to a protected review, open Correlations and look-back reviews under Records. Search for the opening case or comparison case number in Open, or the case that opened review in All. Can supervise cytology and access to both cases are required for a comparison."},
+        {"label": "Gynecologic rescreening", "description": "Opens the selection and review record for a case that has had a negative primary screening. Staff who can record primary screening, have Can rescreen gynecologic cytology or have Can supervise cytology can use the link on cases they may open. Closed cases show retained history."
         },
         {
           "label": "Call log",
@@ -244,9 +266,71 @@
           "description": "A supervisor or administrator with Can view patient information can withdraw an authorization with a reason. Check the patient number, selected file and remaining authorizations before confirming. Withdrawal of the last active file restores Pending. Withdrawn files remain listed and only supervisors with that capability can still download them."
         }
       ]
+    },
+    {
+      "title": "Outside consultation",
+      "items": [
+        {
+          "label": "Referring laboratory, Referring pathologist and Outside case number",
+          "description": "For a new outside consultation, the requisition names the referring order and preserves its exact number. The outside diagnosis is available under Outside source."
+        },
+        {
+          "label": "Outside consultation",
+          "description": "Lists actual received items in receipt order, with the local identifier, group, any parent block, marking status and rejection or withdrawal. Open the local identifier for item wording and custody. A grouping alone has no container count or label."
+        },
+        {
+          "label": "Outside source",
+          "description": "Open the original outside diagnosis and any corrected transcription. The case's Clinical information and the local diagnosis stay separate from this source history."
+        },
+        {
+          "label": "Print container labels, Print cassette labels and Print slide labels",
+          "description": "Available to staff with label-printing authority for the kinds actually received. Open the label picker for the current eligible items. Use each item's local identifier."
+        },
+        {
+          "label": "Outside material returns",
+          "description": "Open the return inventory and history. This remains available after signing or cancellation."
+        }
+      ]
+    },
+    {
+      "title": "Intraoperative consultations",
+      "items": [
+        {
+          "label": "Specimen parts",
+          "description": "On eligible local surgical cases, Intraoperative consultations opens the numbered history once an entry exists. It keeps receipt, preliminary result and comparison records, with results and conversation details subject to separate access."
+        },
+        {
+          "label": "Record consultation receipt",
+          "description": "Laboratory supervisors, Accessioning and client services staff, Administrators and the assigned Pathologist can open this form on an available part of an open case. Record the actual receipt and receiver. The system also records the recorder and entry time."
+        },
+        {
+          "label": "Frozen",
+          "description": "In Processing and embedding a cassette can carry Frozen. An owning block shows Frozen while linked to a current Frozen section preliminary result in the current case context. The label leaves the block and slide identifiers intact and can disappear after receipt correction, a void or a change of case context. Authorized staff can review earlier links in consultation history."
+        },
+        {
+          "label": "Earlier case context",
+          "description": "Moving a case to another patient or changing its ordering context leaves earlier receipts in the case history. An authorized staff member can void an earlier-context entry with a reason on an open case. Enter the new receipt in the current context if needed."
+        },
+        {
+          "label": "Report versions",
+          "description": "Signed and cancelled consultation history is read-only. The signed report carries the reviewed consultation facts at issue. Open the applicable version to read its summary and any signed corrections."
+        }
+      ]
     }
   ],
   "sources": [
+    "intraoperative/selectors.py",
+    "intraoperative/views.py",
+    "intraoperative/templates/intraoperative/history.html",
+    "intraoperative/templates/intraoperative/_case_actions.html",
+    "intraoperative/templates/intraoperative/_frozen.html",
+    "core/templatetags/navigation.py",
+    "cytology/correlation_views.py",
+    "cytology/rescreen_views.py",
+    "cytology/templates/cytology/_gynecology_case_panel.html",
+    "cytology/templates/cytology/rescreen.html",
+    "cytology/primary_views.py",
+    "cytology/tests/test_primary_pages.py",
     "signout/apps.py",
     "signout/templates/signout/_cancelled_markers.html",
     "cases/urls.py",
@@ -259,7 +343,6 @@
     "cases/templates/cases/container_label.html",
     "cases/templates/cases/collection_age.html",
     "attachments/views.py",
-    "signout/apps.py",
     "emergency/access.py",
     "emergency/views.py",
     "emergency/services.py",
@@ -298,6 +381,16 @@
     "cytology/apps.py",
     "cytology/templates/cytology/_case_panel.html",
     "codes/apps.py",
-    "cases/turnaround.py"
+    "cases/turnaround.py",
+    "cytology/gynecology_views.py",
+    "cytology/gynecology.py",
+    "cytology/templates/cytology/_gynecology_answers.html",
+    "cytology/tests/test_gynecology_pages.py",
+    "histology/apps.py",
+    "histology/status.py",
+    "reports/tests/test_gynecology_gates.py",
+    "consultations/presentation.py",
+    "consultations/selectors.py",
+    "consultations/templates/consultations/_case_panel.html"
   ]
 }

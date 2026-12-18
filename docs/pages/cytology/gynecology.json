@@ -1,0 +1,185 @@
+{
+  "id": "cytology-gynecology",
+  "routes": [
+    "cytology:gynecology"
+  ],
+  "title": "Gynecologic screening",
+  "purpose": "Review the current parts, slides and screening for a gynecologic cytology case.",
+  "summary": "Review the parts, slides and screening for a gynecologic case. From here you can record screening or, if you are eligible, open the report review.",
+  "tasks": [
+    {
+      "title": "Check whether screening can start",
+      "steps": [
+        "Review [[Current parts and slides]] and any [[Screening blocked]] notice.",
+        "Open [[Slides]] for missing slides or [[Staining and checking]] for outstanding checks when those actions appear."
+      ]
+    },
+    {
+      "title": "Record or correct a screening",
+      "steps": [
+        "Check your allowance in [[My workload]] and return to [[Gynecologic screening]].",
+        "Select [[Record screening]] for the first entry or [[Record new screening]] for a fresh review.",
+        "To change your own current entry, use [[Correct screening]]. Open [[Screening history]] to review earlier entries."
+      ]
+    },
+    {
+      "title": "Check a rescreening hold",
+      "steps": [
+        "Read the hold notice and select [[Gynecologic rescreening]] when offered.",
+        "If [[Rescreening policy]] is required and you cannot open it, ask an Administrator to set it."
+      ]
+    },
+    {
+      "title": "Open the report for signing",
+      "steps": [
+        "If shown, select [[Take this case]] or [[Take over]] to take the assignment.",
+        "Return here and select [[Review gynecologic report]] when available."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A negative screening can hold the report for selection, independent rescreening or a supervisory decision before anyone can sign.",
+    "If a catalog change or a change to the case ends coverage, use [[Record new screening]] with a reason, even if you authored the previous entry.",
+    "Only the author can correct or void screening that still covers the case.",
+    "If the laboratory has no active adequacy or interpretation choices, a Laboratory supervisor or Administrator can add them in Reference data.",
+    "Closed cases keep their screening history for authorized staff."
+  ],
+  "sections": [
+    {
+      "title": "Current screening and history",
+      "items": [
+        {
+          "label": "Who can read",
+          "description": "Cytotechnologists, Pathologists, Pathologists' assistants, Laboratory supervisors and Administrators can read the screening record for cases they may open. Each read is recorded. Private history answers and screening reasons remain in staff records and are excluded from the report."
+        },
+        {
+          "label": "Current screening",
+          "description": "Shows the entry that covers this case now and whether the case awaits release by the screener or confirmation by another pathologist. A voided or out-of-date entry stays in Screening history. Changes to the patient link, gynecologic history, case or part facts, material, holds or selected choices can require new screening. Lifting a hold or returning material does not restore an earlier entry."
+        },
+        {
+          "label": "Gynecologic history",
+          "description": "The case's current recorded requisition answers. Use the case number breadcrumb to return to the case and reach its history editor if you may edit it."
+        },
+        {"label": "History answers and attribution", "description": "The panel lists Last menstrual period, Prior abnormal reports, Prior treatment, Prior biopsy, Requested adjunct tests and any Other history fields. Unanswered means the laboratory recorded no answer. Recorded by, Recorded at and any Reason for the correction identify the history entry. Requested adjunct tests is requisition text."},
+        {
+          "label": "Screening history",
+          "description": "Open the panel for earlier entries, newest first. On a closed case it shows all recorded entries and the screening actions are hidden."
+        },
+        {
+          "label": "Screening blocked and Screening setup required",
+          "description": "Outstanding case or material requirements appear in the blocker notice. The setup notice tells screeners when active Gynecologic adequacy or Gynecologic interpretation choices are missing. Only Laboratory supervisors and Administrators manage them in Reference data."
+        }
+      ]
+    },
+    {
+      "title": "Rescreening and release",
+      "items": [
+        {"label": "Gynecologic rescreening", "description": "Opens the selection, rescreen and decision record for a qualifying case if you can record primary screening, rescreen or supervise cytology. Staff with only the rescreening capability can open that specific record from their queue."},
+        {"label": "Rescreening policy required", "description": "A case with an earlier negative screening waits for the laboratory's first policy and required review. An Administrator can open Rescreening policy from the notice."},
+        {"label": "Awaiting selection", "description": "The notice shows the pending group's deadline. Open Gynecologic rescreening to confirm Draw now if needed. This closes the whole group early."},
+        {"label": "Awaiting independent rescreen and Awaiting supervisory decision", "description": "A selected case needs an independent rescreen against its current coverage. A change can require a supervisory decision even after a matching repeat result. A decision sends the case to confirmation."}
+      ]
+    },
+    {
+      "title": "Current parts and slides",
+      "items": [
+        {
+          "label": "Part and Rejected",
+          "description": "Parts appear by letter. A rejected part stays listed with a Rejected marker. It has no screening adequacy field and its slides are excluded."
+        },
+        {
+          "label": "Source (part site)",
+          "description": "The site recorded on the specimen part. Each remaining part needs a source."
+        },
+        {
+          "label": "Preparation",
+          "description": "Conventional or Liquid-based, recorded on the requisition history for each part. Other gynecologic history answers are optional."
+        },
+        {
+          "label": "Slides",
+          "description": "Lists each active direct slide by number and shows Checked or Check outstanding. Each remaining part needs a matching direct slide and all active slides must be checked. A replacement due, material away or a requisition hold blocks new screening."
+        }
+      ]
+    },
+    {
+      "title": "Screening entries",
+      "items": [
+        {
+          "label": "Entry",
+          "description": "The number and action for this record. Corrections, voids and new screenings append separate entries."
+        },
+        {
+          "label": "Recorded by and Recorded at",
+          "description": "Who entered the screening and when. Earlier entries retain the recorded names and times."
+        },
+        {
+          "label": "Reason",
+          "description": "The explanation supplied for a later entry. It appears in private screening history."
+        },
+        {
+          "label": "Interpretation",
+          "description": "The laboratory wording chosen for the whole case."
+        },
+        {
+          "label": "Adequacy",
+          "description": "The laboratory wording chosen for this part at the time of the entry."
+        },
+        {
+          "label": "Checked slides at entry",
+          "description": "The slide numbers and revisions covered by that entry for the part."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "items": [
+        {
+          "label": "My workload",
+          "description": "Opens today’s Slides in 24 hours in My workload. Cytotechnologists and Administrators see their own declared hours and counts across both screening workflows. Return here or open the link in a separate tab so you can continue to the screening form."
+        },
+        {
+          "label": "Slides and Staining and checking",
+          "description": "Open the case's slide records or the bench page to review outstanding work. These shortcuts appear on open cases. The bench shows the current material status."
+        },
+        {
+          "label": "Record screening and Record new screening",
+          "description": "Cytotechnologists and Administrators can start screening on an eligible case. If retiring, rewording or reclassifying a selected choice ends coverage, the original author or another eligible screener uses Record new screening with current choices and a reason. The new examination counts toward the recorder's workload. A change to release permission can change the route to confirmation."
+        },
+        {
+          "label": "Correct screening and Void screening",
+          "description": "The current entry's author can append a correction with changed selections or a void that leaves the case needing new screening. Both require a reason."
+        },
+        {
+          "label": "Take this case and Take over",
+          "description": "A pathologist who can confirm sees the assignment action when confirmation is needed and the case belongs to nobody or to a colleague. Taking over requires a reason."
+        },
+        {
+          "label": "Review gynecologic report",
+          "description": "Opens masked review. Direct release is available only to the author with direct Cytotechnologist membership, an active personal grant and a negative interpretation eligible for release at screening and signing. Cases with a printable call the author cannot read go to independent confirmation. When confirmation is required, only a different assigned Pathologist with both explicit capabilities Can sign out cases and Can supervise cytology can open the review."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "cytology/rescreen_views.py",
+    "cytology/templates/cytology/_rescreen_hold.html",
+    "cytology/tests/test_rescreen.py",
+    "cytology/workload_views.py",
+    "cytology/urls.py",
+    "cytology/primary_views.py",
+    "cytology/primary.py",
+    "cytology/migrations/0006_primary.py",
+    "cytology/permissions.py",
+    "cytology/gynecology.py",
+    "cytology/templates/cytology/_primary_entry.html",
+    "cytology/templates/cytology/_primary_parts.html",
+    "cytology/tests/test_primary_pages.py",
+    "cytology/tests/test_primary_coverage.py",
+    "cytology/templates/cytology/gynecology_screening.html",
+    "cytology/templates/cytology/_gynecology_answers.html",
+    "reports/gynecology_release.py",
+    "signout/permissions.py",
+    "signout/views.py",
+    "catalog/gynecology_views.py"
+  ]
+}

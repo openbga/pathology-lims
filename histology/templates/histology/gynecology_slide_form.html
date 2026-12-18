@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% status label=case.status_label tone="info" plain=True %}</li>
+  {% if case.is_demonstration %}<li>Demonstration record</li>{% endif %}
+{% endpage_meta %}{% endblock %}
+{% block content %}
+  {% if holding %}{% include "histology/_signout_hold.html" with case_pk=case.pk only %}{% endif %}
+  {% if blocked %}
+    {% notice tone="warning" label="Action unavailable" blocking=True hook="vr-form-input-cleared" %}
+      <p>{{ blocked }}</p>
+      {% if history_url %}<p>See <a href="{{ history_url }}">Gynecologic history</a> on the case.</p>{% endif %}
+    {% endnotice %}
+  {% endif %}
+  {% panel title=part.label heading_id="slide-part-heading" %}
+    {% fill title %}Part <span class="vr-id">{{ part.label }}</span>{% endfill %}
+    <dl class="vr-facts">
+      {% fact label="Source (part site)" value=part.site_text empty="Not recorded" class="vr-verbatim" %}
+      {% fact label="Preparation" value=preparation empty="Not recorded" %}
+      {% if form %}{% fact label="Next slide" value=next_slide class="vr-id" %}{% endif %}
+    </dl>
+  {% endpanel %}
+  {% if form %}
+    {% form_page form=form cancel_url=cancel_url submit_label="Record slide" %}{% endform_page %}
+  {% else %}
+    {% form_actions cancel_url=cancel_url no_submit=True %}{% endform_actions %}
+  {% endif %}
+{% endblock %}

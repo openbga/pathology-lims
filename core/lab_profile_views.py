@@ -29,6 +29,7 @@ from .lab_profile_forms import (
     CallLogPlacementForm,
     CaseDelayForm,
     FixativeLimitForm,
+    IntraoperativeReportLimitForm,
     LabCertificateForm,
     LabContactForm,
     LabIdentityForm,
@@ -49,6 +50,7 @@ HISTORY_TITLES = {
     service.CALL_LOG_ACTION: "Call log on reports changed",
     service.CASE_DELAY_ACTION: "Case delay limit changed",
     service.FIXATIVE_LIMIT_ACTION: "Longest time in fixative changed",
+    service.INTRAOPERATIVE_REPORT_ACTION: "Intraoperative report limit changed",
     service.ORAL_LIMIT_ACTION: "Oral authorization limit changed",
 }
 HISTORY_LIMIT = 20
@@ -102,6 +104,8 @@ def _history():
             event.detail = _limit_change(event, "oral_authorization_limit_days", "day")
         elif event.action == service.CASE_DELAY_ACTION:
             event.detail = _limit_change(event, "case_delay_days", "day")
+        elif event.action == service.INTRAOPERATIVE_REPORT_ACTION:
+            event.detail = _limit_change(event, "intraoperative_report_minutes", "minute")
         elif event.action == service.CALL_LOG_ACTION:
             old = CallLogPlacement(event.before["call_log_placement"]).label
             new = CallLogPlacement(event.after["call_log_placement"]).label
@@ -204,6 +208,9 @@ def lab_profile(request):
             "fixative_limit": limit_text(lab),
             "oral_limit": oral_limit_text(lab),
             "case_delay": case_delay_text(lab),
+            "intraoperative_report_limit": _limit_text(
+                lab, "intraoperative_report_minutes", "minute"
+            ),
             "call_log_print_help": CALL_LOG_PRINT_HELP,
             "contacts": service.contacts() if lab else [],
             "directors": [service.director()] if lab else [],
@@ -378,6 +385,22 @@ def lab_case_delay_edit(request):
         label="Case delay limit",
         note="The supervisor dashboard and Quality indicators use this limit for open cases "
         "and first sign-outs. A change applies to every month shown.",
+    )
+
+
+@_never_stored
+@login_required
+@require_http_methods(["GET", "HEAD", "POST"])
+def lab_intraoperative_limit_edit(request):
+    return _edit_limit(
+        request,
+        form_class=IntraoperativeReportLimitForm,
+        field="intraoperative_report_minutes",
+        unit="minute",
+        save=service.save_intraoperative_report_limit,
+        label="Intraoperative report limit",
+        note="The Quality indicators page applies this target to every month shown. It measures "
+        "elapsed time from consultation receipt to reporting.",
     )
 
 

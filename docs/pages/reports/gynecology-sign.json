@@ -1,0 +1,153 @@
+{
+  "id": "reports-gynecology-sign",
+  "routes": [
+    "reports:gynecology-sign"
+  ],
+  "title": "Review gynecologic report",
+  "purpose": "Read the masked gynecologic report and sign its original release.",
+  "summary": "Check the masked report, screening and copy recipients before signing. This page shows the signing action your account and the current screening allow.",
+  "tasks": [
+    {
+      "title": "Review the report",
+      "steps": [
+        "Check the case status and report version, then read [[Gynecologic screening]] and the rest of the masked report.",
+        "Review [[Copy recipients]] and [[Call log on this report]] when shown."
+      ]
+    },
+    {
+      "title": "Sign the original release",
+      "steps": [
+        "Enter [[Your password]] and, if asked, your [[Authenticator or recovery code]].",
+        "Select [[Sign and release]] for your eligible screening or [[Confirm and sign]] if you are the assigned pathologist confirming another person's work."
+      ]
+    },
+    {
+      "title": "Return to the screening",
+      "steps": [
+        "Select [[Cancel]] or follow the [[Screening]] breadcrumb if you need to leave the review.",
+        "If the page says [[Cannot sign]], select [[Return to Screening]] and check what work or assignment is needed."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Patient identity stays masked throughout this review.",
+    "Signing issues the report immediately under your name. Confirmation and release happen together when a pathologist signs.",
+    "If the page says [[Changed]], read the refreshed report and copy recipients before signing.",
+    "The report shows the screener and original signer, with their respective times. Private requisition history and reasons stay with staff."
+  ],
+  "sections": [
+    {
+      "title": "Review and copy recipients",
+      "items": [
+        {
+          "label": "Screening and Cancel",
+          "description": "Return to this case's Gynecologic screening without issuing a report."
+        },
+        {
+          "label": "Case status, Report version and Demonstration record",
+          "description": "Shows the recorded case status and the proposed original report number. A synthetic case is marked Demonstration record."
+        },
+        {
+          "label": "Gynecologic screening",
+          "description": "Shows only the final interpretation for the case and each part's preparation, checked slide numbers and adequacy. The screener, screening time and release route appear under Primary screening."
+        },
+        {"label": "Laboratory, Case and Report version", "description": "Check the laboratory name and address, case number and proposed original report number."},
+        {"label": "Patient number, Identifier, Sex and Age at collection", "description": "The preview shows the laboratory patient number and recorded sex. An identifier scheme and issuer can appear when recorded. Age at collection is shown only as a range when available. The name and identifier value stay masked with no reveal action on this page."},
+        {"label": "Client, Ordering clinician, Collected and Received", "description": "Check the ordering organization and clinician, if named, and when the material was collected and received."},
+        {"label": "Marker results and Specimen condition and disposition", "description": "When present, review the reported marker findings and the decisions and dispositions recorded for affected parts."},
+        {"label": "Clinical history", "description": "The case's clinical history for the report, or None given. Private Gynecologic history answers from the screening page stay in the staff record."},
+        {
+          "label": "Masked report",
+          "description": "Review the case, ordering and laboratory details, material and findings. Patient identity stays masked. Private gynecologic requisition answers and screening reasons are excluded."
+        },
+        {
+          "label": "Copy recipients",
+          "description": "Review the clinician, organization, site, delivery method and status of each additional destination. No additional recipients means only the ordering organization is designated. Unavailable selections prevent signing."
+        },
+        {
+          "label": "Manage copy recipients",
+          "description": "Appears for staff who can manage copies. Check the report again after changing destinations. Eligible portal accounts receive access. Staff deliver Print and Fax copies separately."
+        },
+        {
+          "label": "Call log on this report",
+          "description": "When calls are printed, check their placement and details. Authorized report recipients see the printed names and what was communicated. The Call log link appears for users who can open that record."
+        }
+      ]
+    },
+    {
+      "title": "Signing",
+      "items": [
+        {
+          "label": "Sign and release",
+          "description": "The active author must have direct Cytotechnologist membership and a current personal release grant. The laboratory must have allowed release of the negative interpretation both when recorded and at signing. A printable call the author may not read sends the case for confirmation. A pathologist assignment is unnecessary for direct release."
+        },
+        {
+          "label": "Confirm and sign",
+          "description": "The signer must be assigned to the case and be someone other than the current primary screener. They need direct Pathologist membership and both Can sign out cases and Can supervise cytology. Both are explicit capabilities. A supervisory rescreen decision requires this confirmation route even when it keeps the primary interpretation. Assignment or Administrator access alone is insufficient."
+        },
+        {
+          "label": "Report version, Meaning and Signer",
+          "description": "Shows the original report number, Signed out, and the name from your current account that will appear in the signature."
+        },
+        {
+          "label": "Your password",
+          "description": "Required. Enter the password for your account. A refusal clears the submitted password."
+        },
+        {
+          "label": "Authenticator or recovery code",
+          "description": "Required when the signature asks for your configured second factor. Enter a current app code or an unused recovery code. A refusal clears the submitted code."
+        },
+        {"label": "Access to the signed report", "description": "Staff need Can view patient information to read the issued report content and download its PDF. Portal access is limited to accounts authorized for the organization and site on the order or a portal copy. A notice identifies the case by number."},
+        {
+          "label": "Issued report",
+          "description": "A successful signature opens the numbered report version and closes the case. A repeated submission for an issued case opens the existing report. A qualifying issued interpretation can open work under Correlations and look-back reviews. A signed negative case can become available as a prior case. Staff use the separate supervision queue after issue."
+        }
+      ]
+    },
+    {
+      "title": "When signing is blocked",
+      "items": [
+        {
+          "label": "Cannot sign",
+          "description": "Release waits for current screening and any outstanding rescreening policy, draw, independent rescreen or supervisory decision. Signing fields and report content are withheld while held. Use Return to Screening and follow the current notices before reopening report review. Your account must also be eligible for the current release route."
+        },
+        {
+          "label": "Cannot sign yet",
+          "description": "Check the notice for missing laboratory profile or address, a missing password, open further work or unavailable copy recipients. The signature fields appear once these problems are resolved."
+        },
+        {
+          "label": "Not signed",
+          "description": "The signature was refused. Correct the indicated problem and review the state before trying again."
+        },
+        {
+          "label": "Changed",
+          "description": "The case or evidence changed since review. This can include screening, material, assignment, catalog choices, personal release authority, directory records, copy recipients or call records. Review the refreshed report before signing, even when a change was undone."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "cytology/correlation_selectors.py",
+    "cytology/tests/test_correlation_queues.py",
+    "reports/gynecology_release.py",
+    "reports/tests/test_rescreen_release.py",
+    "reports/selectors.py",
+    "clients/portal_cases.py",
+    "jobs/report_notices.py",
+    "reports/urls.py",
+    "reports/views.py",
+    "reports/forms.py",
+    "reports/gynecology_release.py",
+    "reports/gynecology.py",
+    "reports/content.py",
+    "reports/templates/reports/gynecology_sign.html",
+    "reports/templates/reports/_gynecology_signature.html",
+    "reports/templates/reports/_gynecology.html",
+    "reports/templates/reports/_document.html",
+    "reports/templates/reports/_sign_copies.html",
+    "cytology/primary_views.py",
+    "cytology/primary.py",
+    "reports/tests/test_gynecology_sign_pages.py",
+    "e2e/test_gynecology_sign.py"
+  ]
+}

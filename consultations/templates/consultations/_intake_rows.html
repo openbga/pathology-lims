@@ -1,0 +1,26 @@
+{% load ui %}
+{{ formset.management_form }}
+{% for group in formset %}
+  <fieldset class="vr-form-section">
+    <legend>Group {{ group.designator }}</legend>
+    {% if group.non_field_errors %}{% notice tone="danger" %}{{ group.non_field_errors }}{% endnotice %}{% endif %}
+    <div class="row g-3">
+      {% for field in group.visible_fields %}<div class="col-md-6">{% field field=field %}</div>{% endfor %}
+    </div>
+  </fieldset>
+{% endfor %}
+{% if formset.non_form_errors %}{% notice tone="danger" %}{{ formset.non_form_errors }}{% endnotice %}{% endif %}
+{% if can_add_group %}<button type="submit" name="add_outside_group" value="1" class="btn btn-outline-secondary" formnovalidate>{% icon name="plus-lg" %}Add group</button>{% endif %}
+{% if can_remove_group %}<button type="submit" name="remove_outside_group" value="1" class="btn btn-outline-secondary" formnovalidate>Remove last group</button>{% endif %}
+{{ outside_items.management_form }}
+{% if outside_items.non_form_errors %}{% notice tone="danger" %}{{ outside_items.non_form_errors }}{% endnotice %}{% endif %}
+{% for item in outside_items %}
+  <fieldset class="vr-form-section">
+    <legend>Received item {{ item.position }}</legend>
+    {% if item.non_field_errors %}{% notice tone="danger" %}{{ item.non_field_errors }}{% endnotice %}{% endif %}
+    <div class="row g-3">
+      {% for field in item.visible_fields %}<div class="col-md-6">{% field field=field %}</div>{% endfor %}
+    </div>
+  </fieldset>
+{% endfor %}
+{% if can_add_item %}<button type="submit" name="add_outside_item" value="1" class="btn btn-outline-secondary" formnovalidate>{% icon name="plus-lg" %}Add received item</button>{% endif %}

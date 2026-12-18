@@ -21,6 +21,7 @@ from cases.models import Case, Part
 from cases.permissions import require_accessioner
 from cases.selectors import case_records, open_cases, readable_cases
 from clients.models import ClientContact
+from consultations.models import ReceiptRevision
 from core.concurrency import one_reading
 from core.patient_information import may_view
 from core.signoffs import name_of
@@ -43,6 +44,15 @@ def available_contacts(user, case_id):
     """Active contacts serving the case's site, or the whole ordering organization."""
     require_accessioner(user)
     return _serving_contacts(readable_cases(user).filter(pk=case_id))
+
+
+def receipt_history(user, case_id):
+    """Every correction adds one immutable row, even when two changes share a timestamp."""
+    require_accessioner(user)
+    return ReceiptRevision.objects.filter(
+        line__consultation_id__in=readable_cases(user).filter(pk=case_id),
+        sequence__gt=1,
+    ).aggregate(corrections=Count("pk"), latest=Max("recorded_at"))
 
 
 def _serving_contacts(case):
@@ -164,6 +174,7 @@ def _contacts(**subject):
             "occurred_at",
             "method",
             "result",
+            "receipt_corrections",
             "recorded_at",
             "recorded_by__first_name",
             "recorded_by__last_name",
@@ -180,6 +191,7 @@ def _contacts(**subject):
                 "method": row.method,
                 "method_label": row.get_method_display(),
                 "result": row.result,
+                "receipt_corrections": row.receipt_corrections,
                 "result_label": row.get_result_display(),
                 "recorded_by": name_of(row.recorded_by),
                 "recorded_at": row.recorded_at,
@@ -325,9 +337,16 @@ def _state(user, case_id, action, target_id, *, file_pk=None, lock=False):
     parts = Part.objects.filter(case_id=case_id).aggregate(total=Sum("revision"))
     state = [user.pk, case_id, action, target_id, row, parts, issue_sequence(case_id)]
     if action in ("contact", "decide"):
-        if not Deficiency.objects.filter(pk=target_id, case_id=case_id).exists():
+        holding = (
+            Deficiency.objects.filter(pk=target_id, case_id=case_id)
+            .values_list("holding", flat=True)
+            .first()
+        )
+        if holding is None:
             raise Deficiency.DoesNotExist
         state.append(Contact.objects.filter(deficiency_id=target_id).count())
+        if holding and (corrections := receipt_history(user, case_id)["corrections"]):
+            state.append({"receipt_corrections": corrections})
     elif action in ("solicit", "authorize"):
         if target_id is None or row["oral_request__pk"] != target_id:
             raise OralRequest.DoesNotExist
@@ -360,11 +379,11 @@ def evidence(user, case_id, action, target_id=None, *, file_pk=None):
         return signing.TimestampSigner(salt=SALT).sign(state)
 
 
-def check_evidence(user, shown, case_id, action, target_id=None, *, file_pk=None):
+def check_evidence(user, shown, case_id, action, target_id=None, *, file_pk=None, lock=True):
     if isinstance(shown, str) and 0 < len(shown) < 256:
         try:
             claim = signing.TimestampSigner(salt=SALT).unsign(shown, max_age=MAX_AGE)
-            current = _state(user, case_id, action, target_id, file_pk=file_pk, lock=True)
+            current = _state(user, case_id, action, target_id, file_pk=file_pk, lock=lock)
             if constant_time_compare(claim, current):
                 return
         except (

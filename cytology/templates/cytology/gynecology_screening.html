@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% include "cytology/_case_meta.html" %}{% endblock %}
+{% block page_actions %}
+  {% for label, url, action in secondary_actions %}
+    <a class="btn {% if action == "void" %}btn-outline-danger{% else %}btn-outline-secondary{% endif %}" href="{{ url }}">{{ label }}</a>
+  {% endfor %}
+  {% if primary_action %}<a class="btn btn-primary" href="{{ primary_action.1 }}">{{ primary_action.0 }}</a>{% endif %}
+{% endblock %}
+{% block content %}
+  {% if closed %}
+    {% notice tone="neutral" label="Closed" %}Screening records are read-only for this case.{% endnotice %}
+  {% elif screening.reasons %}
+    {% notice tone="warning" label="Screening blocked" blocking=True %}
+      <ul class="mb-0">{% for reason in screening.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>
+    {% endnotice %}
+  {% elif needs_choices %}
+    {% notice tone="warning" label="Screening setup required" blocking=True %}{{ no_choices }}{% endnotice %}
+  {% endif %}
+  {% if not closed and rescreen_label %}
+    {% include "cytology/_rescreen_hold.html" with stage=rescreen_stage stage_label=rescreen_label deadline=selection_deadline laboratory_zone=laboratory_zone can_manage_policy=can_manage_policy rescreen_url=rescreen_url only %}
+  {% endif %}
+  <div data-vr-forget-content data-vr-forget-text="Reopen the case to read gynecologic screening.">
+    {% record_layout %}
+      {% fill lead %}
+        {% panel title="Current screening" %}
+          {% if screening.current %}
+            {% if release_status %}<p class="vr-muted">{{ release_status }}</p>{% endif %}
+            {% include "cytology/_primary_entry.html" with entry=screening.current only %}
+          {% elif closed %}
+            <p>See Screening history for recorded entries.</p>
+          {% elif screening.head.action == "void" %}
+            <p>The last screening was voided. Record new screening when the case is eligible.</p>
+          {% elif screening.head %}
+            <p>The last screening no longer covers this case. Review the current facts before recording new screening.</p>
+          {% else %}
+            <p>No screening recorded.</p>
+          {% endif %}
+        {% if rescreen_url %}{% if closed or not rescreen_label %}<p><a href="{{ rescreen_url }}">Gynecologic rescreening</a></p>{% endif %}{% endif %}
+        {% if can_screen %}<p><a href="{% url 'cytology:workload' %}?view=rolling#rolling">My workload</a></p>{% endif %}
+        {% endpanel %}
+      {% endfill %}
+      {% panel title="Current parts and slides" flush=True %}
+        {% include "cytology/_primary_parts.html" with part_rows=part_rows only %}
+      {% endpanel %}
+      {% panel title="Gynecologic history" collapsible=True %}
+        {% if requisition_history %}
+          {% include "cytology/_gynecology_answers.html" with entry=requisition_history only %}
+        {% else %}
+          <p>No gynecologic history recorded.</p>
+        {% endif %}
+      {% endpanel %}
+      {% panel title="Screening history" collapsible=True flush=True %}
+        {% for entry in earlier %}
+          {% panel_section rule=forloop.counter0 %}
+            <h3 class="h6">Earlier entry {{ entry.number }}</h3>
+            {% include "cytology/_primary_entry.html" with entry=entry only %}
+          {% endpanel_section %}
+        {% empty %}
+          {% panel_section %}<p>No earlier screening entries.</p>{% endpanel_section %}
+        {% endfor %}
+      {% endpanel %}
+    {% endrecord_layout %}
+  </div>
+{% endblock %}

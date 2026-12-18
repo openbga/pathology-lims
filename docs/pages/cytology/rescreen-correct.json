@@ -1,0 +1,90 @@
+{
+  "id": "cytology-rescreen-correct",
+  "routes": [
+    "cytology:rescreen-action"
+  ],
+  "match": {
+    "action": "correct"
+  },
+  "title": "Correct rescreen",
+  "purpose": "Change the interpretation on a current rescreen you recorded.",
+  "summary": "Change the interpretation on a current rescreen you recorded. The earlier entry stays in Rescreen history.",
+  "tasks": [
+    {
+      "title": "Save a correction",
+      "steps": [
+        "Read [[Current rescreen]].",
+        "Choose a different [[Interpretation]], give the [[Reason]] and select [[Correct rescreen]]."
+      ]
+    },
+    {
+      "title": "Return to the current case",
+      "steps": [
+        "Select [[Cancel]] to discard the open action, or [[Return to Gynecologic rescreening]] if the form is unavailable."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "You can correct your current rescreen when there is a different active interpretation to choose.",
+    "A correction preserves the previous result and its counted slides. A correction adds zero slides.",
+    "An unresolved change still needs a supervisory decision even if the corrected result matches the primary interpretation.",
+    "Reasons stay in staff history. Leave out patient names and identifying numbers.",
+    "If the case, entries or choices change while this page is open, reopen the action from Gynecologic rescreening and read the current evidence."
+  ],
+  "sections": [
+    {
+      "title": "Review and save",
+      "items": [
+        {
+          "label": "Current rescreen",
+          "description": "Shows the saved entry, attribution, primary screening entry and interpretation at entry, result and any reason."
+        },
+        {
+          "label": "Interpretation",
+          "description": "Required. Choose a different active laboratory interpretation. The current effective interpretation is preselected when it is still offered."
+        },
+        {
+          "label": "Reason",
+          "description": "Required. Explain why this entry is needed in up to 1,000 characters. Leave out patient names and identifying numbers."
+        },
+        {
+          "label": "Recorded as",
+          "description": "The saved entry uses your signed-in account name."
+        },
+        {
+          "label": "Correct rescreen",
+          "description": "An independent rescreener with the active grant can append a correction of their own current result, then return to Gynecologic rescreening."
+        }
+      ]
+    },
+    {
+      "title": "Navigation and recovery",
+      "items": [
+        {
+          "label": "Case number, status and Demonstration record",
+          "description": "Identify the case and its current status. The demonstration marker appears for synthetic cases."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to Gynecologic rescreening without saving."
+        },
+        {
+          "label": "Action unavailable",
+          "description": "If the evidence changed, the action is no longer available or the submission was incomplete, the form is cleared. Use Return to Gynecologic rescreening, review the current entries and reopen the action if available. If the current interpretation is the only active choice, there is no different interpretation to select. When no interpretations are offered, ask a laboratory supervisor or administrator to set up an active choice."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "cytology/urls.py",
+    "cytology/rescreen_views.py",
+    "cytology/rescreen.py",
+    "cytology/rescreen_forms.py",
+    "cytology/permissions.py",
+    "cytology/templates/cytology/rescreen_action.html",
+    "cytology/templates/cytology/_case_meta.html",
+    "cytology/tests/test_rescreen.py",
+    "cytology/tests/test_rescreen_pages.py",
+    "cytology/templates/cytology/_rescreen_entry.html"
+  ]
+}

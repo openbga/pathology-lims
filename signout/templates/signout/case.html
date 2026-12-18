@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load ui %}
+{% block form_surface_attributes %}{{ block.super }}{% if consultation_review %} data-vr-forget-content data-vr-forget-text="Reopen the consultation to review the outside source."{% endif %}{% endblock %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block page_meta %}{% page_meta %}
   <li>{% if ready %}{% status label=case.status_label tone="success" plain=True %}{% else %}{% status label=case.status_label tone="info" plain=True %}{% endif %}</li><li>{{ case.priority }}</li>
@@ -50,7 +51,9 @@
   {% panel title="Clinical information" %}
     <dl class="vr-facts">{% fact label="Clinical history" value=case.clinical_history %}{% fact label="Clinical diagnosis" value=case.clinical_diagnosis %}</dl>
   {% endpanel %}
+  {% include "signout/_consultation_review.html" with review=consultation_review case_id=case.pk only %}
   {% include "signout/_cytology_review.html" with cytology_review=cytology_review only %}
+  {% if not case.gynecology_workflow %}
   {% panel title="Diagnosis" %}
     {% if assigned_to_reader and not can_draft %}<p>Drafting, changing or removing a diagnosis for this cytology case requires Can sign out cases.</p>{% endif %}
     {% if read_drafts %}
@@ -74,8 +77,10 @@
     {% elif draft_count %}<p>A diagnosis is being drafted. Pathologists, pathologists' assistants and supervisors read drafts.</p>
     {% else %}<p>No diagnosis is drafted yet.</p>{% endif %}
   {% endpanel %}
+  {% endif %}
   {% if read_drafts %}{% include "signout/_marker_results.html" with rows=marker_rows case_id=case.pk only %}{% endif %}
   {% panel title="Specimen parts" %}
+    {% fill actions %}{% include "intraoperative/_case_actions.html" with case_id=case.pk consultation=intraoperative only %}{% endfill %}
     {% for row in work_parts %}
     {% panel_section rule=forloop.counter0 %}
       <h3>{{ row.part.label }}{% if row.rejected %} {% status label="Part rejected" tone="neutral" plain=True %}{% endif %}</h3>
@@ -85,7 +90,7 @@
     {% endfor %}
   {% endpanel %}
   {% include "further_work/_case_orders.html" with case_id=case.pk may_order=may_order_further_work rows=further_work_history awaiting=further_work_awaiting only %}
-  {% if read_drafts %}{% history_panel title="Draft history" events=draft_history empty_title="No draft saved yet" %}{% for row in draft_history %}{% if row.removed %}{% history_item title="Diagnosis of "|add:row.parts_phrase|add:" removed" at=row.saved_at detail="By "|add:row.saved_by extra="signout/_draft_revision.html" %}{% else %}{% history_item title="Diagnosis of "|add:row.parts_phrase|add:", revision "|add:row.number_text at=row.saved_at detail="By "|add:row.saved_by extra="signout/_draft_revision.html" %}{% endif %}{% endfor %}{% endhistory_panel %}{% endif %}
+  {% if read_drafts and not case.gynecology_workflow %}{% history_panel title="Draft history" events=draft_history empty_title="No draft saved yet" %}{% for row in draft_history %}{% if row.removed %}{% history_item title="Diagnosis of "|add:row.parts_phrase|add:" removed" at=row.saved_at detail="By "|add:row.saved_by extra="signout/_draft_revision.html" %}{% else %}{% history_item title="Diagnosis of "|add:row.parts_phrase|add:", revision "|add:row.number_text at=row.saved_at detail="By "|add:row.saved_by extra="signout/_draft_revision.html" %}{% endif %}{% endfor %}{% endhistory_panel %}{% endif %}
   {% history_panel title="Assignment history" events=history %}{% for row in history %}{% if row.taken %}{% if row.sequence == 1 %}{% history_item title="Taken by "|add:row.pathologist at=row.assigned_at reason=row.reason %}{% else %}{% history_item title="Taken over by "|add:row.pathologist at=row.assigned_at reason=row.reason %}{% endif %}{% else %}{% if row.sequence == 1 %}{% history_item title="Assigned to "|add:row.pathologist at=row.assigned_at reason=row.reason detail="By "|add:row.assigned_by %}{% else %}{% history_item title="Reassigned to "|add:row.pathologist at=row.assigned_at reason=row.reason detail="By "|add:row.assigned_by %}{% endif %}{% endif %}{% endfor %}{% endhistory_panel %}
 {% endrecord_layout %}
 {% for draft, confirmation in removals %}{% url 'signout:diagnosis-remove' case.pk draft.pk as remove_url %}{% with pk_text=draft.pk|stringformat:"s" %}{% with dialog_id="remove-diagnosis-"|add:pk_text object="of "|add:draft.parts_phrase %}{% confirm_dialog id=dialog_id label="Remove the diagnosis" object=object action=remove_url body="Its parts become free for another diagnosis. The draft is not changed again, and the removal stays in Draft history." hidden_name="revision" hidden_value=confirmation %}{% endwith %}{% endwith %}{% endfor %}

@@ -27,7 +27,7 @@
       "title": "Fields and choices",
       "items": [
         {"label": "Processor and Program", "description": "Required laboratory-entered names, up to 120 characters each. Use the names your laboratory uses and omit patient details. A custody location is chosen separately at scan time."},
-        {"label": "Expected cassettes", "description": "Choose one or more distinct active cassettes on open cases. Search by full identifier. Results load as you search, and selected choices stay selected when you search again. No cassette is selected initially."},
+        {"label": "Expected cassettes", "description": "Choose one or more distinct active cassettes on open cases. Search by full identifier. Results load as you search, and selected choices stay selected when you search again. No cassette is selected initially. Only locally made cassettes are offered. A block received for consultation already has its own receipt and cannot be added to a local processing run."},
         {"label": "Review run", "description": "Shows the exact selected cassette identifiers, sorted by case number, part sequence, and block number, with demonstration markings and actual counts from other runs where applicable."}
       ]
     },
@@ -41,5 +41,5 @@
       ]
     }
   ],
-  "sources": ["processing/urls.py", "processing/views.py", "processing/forms.py", "processing/evidence.py", "processing/services.py", "processing/selectors.py", "processing/templates/processing/start.html", "requisitions/status.py", "processing/tests/test_requisitions.py"]
+  "sources": ["consultations/tests/test_material.py", "processing/urls.py", "processing/views.py", "processing/forms.py", "processing/evidence.py", "processing/services.py", "processing/selectors.py", "processing/templates/processing/start.html", "requisitions/status.py", "processing/tests/test_requisitions.py"]
 }

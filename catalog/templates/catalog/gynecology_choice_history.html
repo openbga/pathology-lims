@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Revision history · {{ choice.wording }} · OpenBGA Pathology LIMS{% endblock %}
+{% block breadcrumbs %}{% url "catalog:gynecology-choice-list" as list_url %}{% breadcrumbs section="Reference data" tab="Gynecologic choices" tab_url=list_url record=choice.wording record_url=choice_url current=page_title %}{% endblock %}
+{% block page_meta %}{% page_meta %}<li>{{ choice.get_kind_display }}</li><li>Code <span class="vr-id">{{ choice.code }}</span></li>{% endpage_meta %}{% endblock %}
+{% block content %}
+{% history_panel title="Saved revisions" events=history %}
+  {% for revision in history %}
+    {% with number=revision.sequence|stringformat:"d" %}
+      {% history_item title="Revision "|add:number at=revision.created_at actor=revision.created_by reason=revision.reason extra="catalog/_gynecology_choice_revision.html" %}
+    {% endwith %}
+  {% endfor %}
+{% endhistory_panel %}
+{% endblock %}
+{% block record_foot %}{% record_foot identifier=choice.wording %}{% endblock %}

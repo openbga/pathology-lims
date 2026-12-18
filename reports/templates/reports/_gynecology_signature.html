@@ -1,0 +1,23 @@
+{% comment %}
+Signature panel for an authorized original review. The title describes the route already decided
+by the server. Pass preview, signer, screening_url, form, csrf_token and direct for personal release.
+{% endcomment %}
+{% load ui %}
+{% panel title=title heading_id="sign-heading" %}
+  <dl class="vr-facts">
+    {% fact label="Report version" value=preview.number class="vr-nowrap" %}
+    {% fact label="Meaning" value="Signed out" %}
+    {% fact label="Signer" %}{{ signer }} (you){% endfact %}
+  </dl>
+  {% if preview.blockers %}
+    <p class="mb-0"><a class="btn btn-outline-secondary" href="{{ screening_url }}">Cancel</a></p>
+  {% else %}
+    {% if direct %}<p>Your signature releases the report from the screening you recorded.</p>
+    {% else %}<p>As the assigned pathologist, your signature confirms the screening and releases the report.</p>{% endif %}
+    <p>Signing issues {{ preview.number }} immediately under your name.</p>
+    {% form_page form=form cancel_url=screening_url submit_label=title no_submit=True %}
+      <fieldset class="vr-form-section">{{ form.seen }}{% field field=form.password_field %}{% if form.code_field %}{% field field=form.code_field %}{% endif %}</fieldset>
+      {% fill actions %}<span class="vr-page-actions"><button class="btn btn-primary" type="submit">{{ title }}</button></span>{% endfill %}
+    {% endform_page %}
+  {% endif %}
+{% endpanel %}

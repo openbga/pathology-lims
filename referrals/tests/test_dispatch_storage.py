@@ -11,6 +11,7 @@ from django.db.migrations.executor import MigrationExecutor
 from django.utils import timezone
 
 from cases.days import laboratory_date, laboratory_zone
+from consultations.models import ReturnLine
 from custody import events
 from custody.models import Action, CustodyEvent
 from custody.tests.helpers import edit, location, move, scope
@@ -295,9 +296,10 @@ def test_upgrade_preserves_manual_transfer_without_claiming_it(
     original = executor.loader.graph.leaf_nodes()
     try:
         previous = executor.migrate([("referrals", "0001_initial")])
-        assert DispatchLine._meta.db_table not in connection.introspection.table_names()
-        # The handover reads the case stage. This schema predates both
-        # cytology screening and the referral links on the handling form.
+        tables = connection.introspection.table_names()
+        assert DispatchLine._meta.db_table not in tables
+        assert ReturnLine._meta.db_table not in tables
+        # This manual handover predates both referral and consultation links.
         with (
             historical_case_stages(),
             patch.object(DispatchLine, "objects", DispatchLine.objects.none()),

@@ -20,6 +20,7 @@ from django.db.migrations.recorder import MigrationRecorder
 from django.db.models import Max
 
 from cases import status
+from consultations import reporting
 from core import signoffs
 from core.audit import record_event
 from core.models import AccessRecord, AuditEvent, SignOff
@@ -149,7 +150,7 @@ def test_upgrade_a_preexisting_assignment_and_draft_history_then_sign_it(
         assert not Permission.objects.filter(codename="sign_out_cases").exists()
         assert Report._meta.db_table not in connection.introspection.table_names()
         assert Order._meta.db_table not in connection.introspection.table_names()
-        with historical_case_stages(FURTHER_WORK, SIGNED_OUT):
+        with historical_case_stages(FURTHER_WORK, SIGNED_OUT, draft_case=ready_case):
             assign_case(actor=supervisor, case_id=ready_case.pk, pathologist=pathologist, seen=None)
             a, b = part_ids(ready_case)
             first = diagnosis.save_diagnosis(
@@ -202,6 +203,7 @@ def test_upgrade_a_preexisting_assignment_and_draft_history_then_sign_it(
         before = archive(*tracked)
         call_command("migrate", interactive=False, verbosity=0)
         assert applied() == latest
+        assert not reporting.marked(ready_case.pk)
         assert Order._meta.db_table in connection.introspection.table_names()
         assert status.STAGES is current_stages
         assert [

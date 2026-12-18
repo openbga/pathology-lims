@@ -41,7 +41,7 @@
     }
   ],
   "good_to_know": [
-    "When [[Access]] says [[Portal copy]], you can check the case before sign-out. The order reference stays private.",
+    "With [[Portal copy]], you can check the case before sign-out. The case page hides the order reference. A signed outside consultation PDF still includes the outside case number.",
     "Case details uses the current patient record. Each PDF keeps the identifying details signed for that version.",
     "If you see [[No signed report yet]], check back later. The laboratory makes the report available at sign-out.",
     "An addendum adds findings. If it has earlier shared context, read its added findings with the version marked [[Current shared findings]].",
@@ -51,10 +51,10 @@
     {
       "title": "Case details",
       "items": [
-        {"label": "Case number and status", "description": "The heading is the laboratory's case number. Received means the laboratory has recorded the case. In progress covers later work before sign-out. On hold marks an unresolved requisition hold on the case or at least one specimen part. Signed out means the pathologist has issued the report. Demonstration marks invented records."},
+        {"label": "Case number and status", "description": "The heading is the laboratory's case number. Received means the laboratory has recorded the case. In progress covers later work before sign-out. On hold marks an unresolved requisition hold on the case or at least one specimen part. Signed out means the laboratory has issued the signed report. Demonstration marks invented records."},
         {"label": "Requisition hold", "description": "Lists the laboratory's reason labels as recorded when each outstanding hold began. Contact the laboratory about the case. When the laboratory resolves all holds, this notice disappears on your next visit."},
         {"label": "Patient name", "description": "The patient's current family and given names, or Name not recorded if the laboratory has no name on file. Viewing a name leaves a record of access to that patient."},
-        {"label": "Your reference", "description": "The reference your organization gave on the request, or Not recorded. You see this field only when your account can open the order."},
+        {"label": "Your reference", "description": "The reference your organization gave on the request, or Not recorded. For the referring laboratory on an outside consultation, this is the outside case number. You see this field only when your account can open the order."},
         {"label": "Access", "description": "Portal copy appears here when you have access only through a copy. The laboratory has selected your organization to receive the case and its signed report through the portal."},
         {"label": "Collected", "description": "The specimen collection date on the request."},
         {"label": "Cases", "description": "Returns to the unfiltered list. Use Cases if your browser cannot restore search results when you go back. To see details hidden after leaving this page, open the case again."}
@@ -74,30 +74,47 @@
         {"label": "Added findings still apply", "description": "Within the available versions, the addendum or its amended replacement still supplies its own added findings. Use these findings with the current shared report."},
         {"label": "Withdrawal explanation", "description": "This available version carries the signed explanation of a send-out withdrawal. Read the PDF for that wording. Follow an available replacement for any newer correction."},
         {"label": "Current for its findings", "description": "Appears on earlier versions when the available versions include no amendment. The table describes only the signed versions available to you."},
+        {"label": "Consultation on outside material in the PDF", "description": "Each available signed version names the referring laboratory, any referring site, the referring pathologist and the outside case number. It includes the local inventory by part and the laboratory’s local findings. The referring diagnosis, outside item marks and physical return history stay in staff records."},
+        {"label": "Gynecologic screening in the PDF", "description": "A signed gynecologic report shows the case interpretation, adequacy by part, who screened it, and who signed the original release. A cytotechnologist can sign an eligible direct release. When confirmation is required, a pathologist signs. The PDF leaves out private gynecologic requisition answers and screening reasons."},
         {"label": "Signed by", "description": "The signer as named when that version was signed. A later change to that person's account leaves the signature unchanged."},
-        {"label": "Signed", "description": "When the pathologist signed, with the laboratory's offset from UTC at signing, as printed in the report."},
+        {"label": "Signed", "description": "When the signer released this version, with the laboratory's offset from UTC at signing, as printed in the report."},
         {"label": "Download PDF", "description": "Downloads the stored file for this version under its version number. It contains patient information and identifies the ordering organization, including the ordering site and clinician when recorded. If the file is missing or fails the size or checksum check, you receive no PDF. Contact the laboratory using the details on Home."},
-        {"label": "No signed report yet", "description": "No download is available until the pathologist signs. Reopen the case to see newly issued reports. Drafts, internal notes and laboratory files stay private."}
+        {"label": "No signed report yet", "description": "No download is available until the report is signed. Reopen the case to see newly issued reports. Drafts, internal notes and laboratory files stay private."}
       ]
     },
     {
       "title": "Access",
       "paragraphs": [
-        "This read-only page requires an active portal account with current access to the order or a portal copy for your organization. For listed sites, the ordering site or copy destination must be active and within your access. An order or copy without a site requires whole-organization access. Cancelled cases are excluded.",
+        "This read-only page requires an active portal account with current access to the order or a portal copy for your organization. For listed sites, the ordering site or copy destination must be active and within your access. An order or copy without a site requires whole-organization access. Cancelled cases are excluded. Being the referring laboratory does not give an account a portal grant.",
         "Before sign-out, the clinician's link to the copy destination must stay active. If the link ends, the laboratory must select the copy again after restoring the link. At sign-out, the laboratory records each version's portal destinations. A later change to the clinician's links leaves the signed copy with its recorded destination.",
         "The laboratory can withdraw a portal copy, including after sign-out. You can still open the case through another available copy or the order. Print and fax copies give no portal access.",
         "Every page and download checks access again. A case outside your access appears missing. If a link stops working, ask the laboratory to check your access.",
         "Opening this page records the case and each version listed. Downloading the file records the particular version you chose."
       ]
+    },
+    {
+      "title": "Intraoperative consultations in the PDF",
+      "items": [
+        {
+          "label": "Download PDF",
+          "description": "When this version includes Intraoperative consultations, open the PDF to see the numbered consultation and part, type, local material identifiers, preliminary wording, deferral, actual receipt and reporting times, and recorded comparison. A later signed correction has its own report version and attribution. The older PDF remains as issued."
+        }
+      ]
     }
   ],
   "sources": [
+    "reports/templates/reports/report.html",
+    "reports/templates/reports/_intraoperative.html",
+    "reports/render.py",
+    "reports/tests/test_intraoperative_documents.py",
+    "reports/templates/reports/_gynecology.html",
+    "reports/gynecology_release.py",
     "clients/portal_urls.py", "clients/portal.py", "clients/portal_case_views.py", "clients/portal_cases.py",
     "clients/templates/clients/portal/case.html", "templates/layouts/portal.html", "cases/status.py",
     "reports/stage.py", "reports/models.py", "reports/selectors.py", "reports/content.py",
     "attachments/downloads.py", "core/access.py", "requisitions/status.py",
     "clients/tests/test_portal_cases.py", "clients/tests/test_portal_home.py",
     "clients/tests/test_portal_addenda.py", "clients/tests/test_portal_amendments.py",
-    "reports/delivery_selectors.py", "reports/copies.py", "clients/tests/test_copy_portal.py"
+    "reports/delivery_selectors.py", "reports/copies.py", "reports/templates/reports/_consultation.html", "clients/tests/test_consultation_distribution_portal.py", "clients/tests/test_copy_portal.py"
   ]
 }

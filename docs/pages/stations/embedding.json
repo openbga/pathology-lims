@@ -55,7 +55,7 @@
         },
         {
           "label": "Block and From part",
-          "description": "The selected block and its originating part. Expected shows the exact cassette identifier, such as S26-000123-A1. You can check a cassette during a requisition hold. Withdrawn blocks and blocks from rejected parts cannot be selected."
+          "description": "The selected block and its originating part. Expected shows the exact cassette identifier, such as S26-000123-A1. You can check a cassette during a requisition hold. Withdrawn blocks and blocks from rejected parts cannot be selected. Only locally made cassettes are eligible. A received block has its own receipt and does not match at embedding."
         },
         {
           "label": "Match",
@@ -123,6 +123,7 @@
     }
   ],
   "sources": [
+    "consultations/tests/test_material.py",
     "stations/tests/test_referral_availability.py",
     "stations/urls.py",
     "stations/views.py",

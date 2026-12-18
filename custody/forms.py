@@ -72,8 +72,19 @@ class HandoverForm(SingleValueForm):
         "between the laboratory and an outside location.",
     )
 
-    def show_locations(self, locations, *, keep=None):
+    def show_locations(self, locations, *, keep=None, received=False):
         choices = list(self.destination_choices)
+        if received:
+            choices = [choice for choice in choices if choice[0] != 0]
+            self.fields["destination_id"].help_text = (
+                "Keep the current location or choose an active location inside the laboratory."
+                if keep
+                else "Use the consultation return to send a received item outside the laboratory."
+            )
+            if not keep:
+                self.fields[
+                    "receiver_id"
+                ].help_text = "Leave blank if you are moving the item yourself."
         if keep is not None:
             choices.insert(1, (keep.pk, "Keep current location"))
         choices.extend((place.pk, str(place)) for place in locations if place != keep)

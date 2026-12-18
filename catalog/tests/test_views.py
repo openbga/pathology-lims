@@ -65,6 +65,18 @@ def test_create_page(client, keeper):
     assert created.prefix == "C"
 
 
+@pytest.mark.parametrize("action", ["create", "edit"])
+def test_case_type_kind_hint_explains_when_the_kind_becomes_fixed(client, keeper, surgical, action):
+    client.force_login(keeper)
+    args = [surgical.pk] if action == "edit" else []
+    response = client.get(reverse(f"catalog:case-type-{action}", args=args))
+    assert response.status_code == 200
+    hint = response.context["form"]["kind"].help_text
+    assert "intraoperative consultation receipt on any case of this type" in hint
+    assert "A voided receipt still counts." in hint
+    assert hint.encode() in response.content
+
+
 # Every kind: access
 
 everything = pytest.mark.parametrize("kind", ALL, ids=IDS)

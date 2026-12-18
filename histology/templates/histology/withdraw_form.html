@@ -8,7 +8,9 @@
 {% elif blocked %}{% include "histology/_material_block.html" with case_pk=case.pk blocked=blocked only %}{% endif %}
 {% panel title="Block "|add:target.label class="mb-3" %}
   <dl class="vr-facts">
-    {% fact label="What it holds" value=target.content_note %}{% fact label="Created by" value=target.created_by %}{% fact label="Created" %}<time datetime="{{ target.created_at|date:'c' }}">{{ target.created_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+    {% if target.received %}{% fact label="Origin" value="Received block" %}{% fact label="Registered by" value=target.created_by %}{% fact label="Registered" value=target.created_at %}
+    {% else %}{% fact label="What it holds" value=target.content_note %}{% fact label="Created by" value=target.created_by %}{% fact label="Created" %}<time datetime="{{ target.created_at|date:'c' }}">{{ target.created_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+    {% endif %}
   </dl>
 {% endpanel %}
 {% if out %}

@@ -1,0 +1,19 @@
+{% load ui %}
+<fieldset class="vr-form-section">
+  <legend>Reviewed outside receipt</legend>
+  <dl class="vr-facts">
+    {% fact label="Referring laboratory" value=outside_review.client %}
+    {% fact label="Site" value=outside_review.site %}
+    {% fact label="Referring pathologist" value=outside_review.clinician %}
+    {% fact label="Outside case number" value=form.cleaned_data.submitter_reference %}
+    {% fact label="Received" value=form.cleaned_data.received_at %}
+    {% fact label="Received by" value=form.cleaned_data.received_by %}
+    {% fact label="Initial location" value=outside_review.location %}
+  </dl>
+  <ol class="list-unstyled">
+    {% for item in outside_review.rows %}
+      <li>Item {{ item.position }} · Group {{ item.group }} · {{ item.kind }}{% if item.parent %} · Parent block item {{ item.parent }}{% endif %} · {% if item.unmarked %}No marking{% else %}Marking supplied{% endif %}{% if item.stain %} · Local request {{ item.stain }}{% endif %}</li>
+    {% endfor %}
+  </ol>
+  {% field field=form.confirm_receipt %}
+</fieldset>

@@ -9,7 +9,7 @@ from uuid import uuid4
 import pytest
 from django.db import DatabaseError, IntegrityError, OperationalError, connection, transaction
 from django.db.migrations.executor import MigrationExecutor
-from django.db.models import F
+from django.db.models import F, Value
 from django.utils import timezone
 
 from cases.tests.test_cancellation_and_files_take_turns import other_connection
@@ -18,7 +18,7 @@ from cytology.models import PartRecord
 from further_work import links
 from further_work.status import FURTHER_WORK
 from histology import checking
-from histology.models import Slide
+from histology.models import Block, Slide
 from processing.models import Embedding
 from processing.tests import helpers as processing
 from referrals import guards
@@ -28,7 +28,7 @@ from requisitions.services import decide
 from requisitions.tests.conftest import reason as reason
 from requisitions.tests.helpers import decided, deciding, raised
 from requisitions.tests.test_concurrency import in_order
-from signout.tests.test_review_round1_upgrade import historical_case_stages
+from signout.tests.test_review_round1_upgrade import earlier_block_columns, historical_case_stages
 from stain_runs.models import Attempt, Member, Result
 from stations.models import Scan
 
@@ -174,7 +174,13 @@ def test_joint_upgrade_preserves_earlier_bench_history_and_refuses_reversal_afte
     previous = [("stain_runs", "0003_rejected_parts")]
     try:
         executor.migrate(previous)
-        with before_material_guards():
+        # Earlier blocks were all local. Give the processing selector that
+        # origin without asking the historical table for a later column.
+        with (
+            before_material_guards(),
+            earlier_block_columns(),
+            patch.object(Block, "objects", Block.objects.alias(received=Value(False))),
+        ):
             run = processing.start(supervisor, material.block)
             first = processing.scan(supervisor, run)
             issue = raised(accessioner, case, reason, material.part)

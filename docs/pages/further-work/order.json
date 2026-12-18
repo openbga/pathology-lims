@@ -2,7 +2,7 @@
   "id": "further-work-order",
   "routes": ["further_work:order"],
   "title": "Order further work",
-  "purpose": "Request one further-work output from a block or slide on a surgical case.",
+  "purpose": "Request one further-work output from eligible material on a surgical case or a case accessioned through Outside consultation.",
   "summary": "Request one new output from a block or slide, or choose a marker panel to order several together. After sign-out, choose the report version the work is for.",
   "tasks": [
     {"title": "Request an output", "steps": [
@@ -21,7 +21,7 @@
   ],
   "good_to_know": [
     "Before sign-out, only the case's assigned pathologist can order work. After sign-out, a pathologist needs Can sign out cases.",
-    "A direct slide is available for special stains, immunohistochemistry and in situ hybridization.",
+    "Use locally made direct slides for special stains, immunohistochemistry or in situ hybridization. An independently received slide cannot supply an order.",
     "An order blocks the original sign-out while it is open. An order placed after sign-out leaves the original report as issued.",
     "If the case is signed out or the reviewed choices change while you fill in the form, use [[Reload order form]] and review the current choices."
   ],
@@ -36,22 +36,22 @@
       ]
     },
     {"title": "Fields", "items": [
-      {"label": "Source", "description": "Required. Select an active block or slide on this case by its full identifier. The original source stays on the order. A slide cut from a block uses that block for the new output."},
-      {"label": "Kind of work", "description": "Required. Level, Deeper section and Recut need a block or a slide cut from a block, and a routine stain. Unstained slide also needs a block or a slide cut from a block. Special stain, Immunohistochemistry and In situ hybridization use the corresponding catalog kind."},
+      {"label": "Source", "description": "Required. Select an active block or slide on this case by its full identifier. The order keeps the original source. For a slide linked to a block, local work uses that block. A consultation return removes the returned item and any slide choice that needs a returned block."},
+      {"label": "Kind of work", "description": "Required. Level, Deeper section and Recut need a block or a slide linked to an available block, and a routine stain. Unstained slide also needs a block or a slide linked to one. Special stain, Immunohistochemistry and In situ hybridization use the corresponding catalog kind and can use locally made slides from a part directly."},
       {"label": "Stain revision", "description": "Select the laboratory's active stain for the requested kind. Choose No stain for Unstained slide. The saved revision stays with the order, including on a repeat or after retirement."},
-      {"label": "Report version", "description": "Required on a signed case. Select an unreplaced version. Opening this form from an eligible report version can select it for you. Review the selection before placing the order. If you leave this field blank, the form asks you to choose a version and keeps your entries."},
+      {"label": "Report version", "description": "Required on a signed case. Select an unreplaced version. Opening this form from an eligible report version can select it for you. Review the selection before placing the order. If you leave this field blank, the form asks you to choose a version and keeps your entries. A completed order can still be reported in an addendum after its source has been returned, when the order is otherwise eligible."},
       {"label": "Replaces order", "description": "Optional when a cancelled order in the same case and sign-out mode is available for replacement. It links the new order to the earlier request and its history."},
       {"label": "Reason", "description": "Required, up to 1000 characters. It stays in the record and audit history as entered. Leave out patient names, identifiers and clinical details."}
     ]},
     {"title": "Actions and availability", "items": [
-      {"label": "Marker panels", "description": "Each link opens the review for the named panel revision. The list includes active panels whose members are still available at their reviewed revisions. If no panel is available, you can still request an individual output."},
+      {"label": "Marker panels", "description": "Each link opens the review for the named panel revision. The list includes active panels whose members are still available at their reviewed revisions. If no panel is available, you can still request an individual output. A source for a panel must have a recorded procedure. An individual order can use eligible material without a procedure."},
       {"label": "Order further work", "description": "Records the requester, source, choices and reason, then opens the order. Before sign-out it requires a Ready for review or Further work case and the current assignment. After sign-out it requires an unreplaced version and current signing authority."},
       {"label": "Cancel", "description": "Returns to case review without placing an order."},
-      {"label": "No available source", "description": "There is no active source on the case to choose. Return to case review to see the case and its material."},
+      {"label": "No available source", "description": "There is no active source on the case to choose. Return to case review to see the case and its material. A consultation with only independently received slides can show this state. Retained local material is considered on its own eligibility."},
       {"label": "No available report version", "description": "Ordering after sign-out requires an unreplaced report version. Return to case review to see the case and its reports."},
       {"label": "Reload order form", "description": "Starts from the current case and choices when the reviewed state has changed. If the case was signed out since you opened the form, place the order from the new form with a report version selected."},
       {"label": "The server clock is behind the recorded work. Try again later.", "description": "The order was not saved. Review the current case and choices before you try again later."}
     ]}
   ],
-  "sources": ["further_work/urls.py", "further_work/views.py", "further_work/forms.py", "further_work/selectors.py", "further_work/services.py", "further_work/templates/further_work/order.html"]
+  "sources": ["consultations/tests/test_local_orders.py", "consultations/tests/test_returned_material.py", "further_work/urls.py", "further_work/views.py", "further_work/forms.py", "further_work/selectors.py", "further_work/services.py", "further_work/templates/further_work/order.html"]
 }

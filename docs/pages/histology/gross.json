@@ -33,7 +33,7 @@
   ],
   "good_to_know": [
     "A hold can apply to one part or the whole case. Resolve it on the case page before grossing an affected part.",
-    "Existing cell blocks count toward submission. Enter only new blocks. If the numbers change while you type, check the new numbers beside your entries before saving again.",
+    "Existing cell blocks count toward submission. Received blocks keep their numbers and are recorded separately. Enter only additional blocks and check the numbers if they change.",
     "If someone grossed the part while you typed, nothing is saved and your typing is kept; the message names who and when.",
     "If the procedure changes, review the current procedure and any inserted wording before you select [[Save grossing]] again.",
     "Do not repeat the patient's name or identifiers in the description or notes. They are kept as written in the history."
@@ -52,7 +52,7 @@
         },
         {
           "label": "Who can open it",
-          "description": "Pathologists, pathologists' assistants and supervisors. Others are refused."
+          "description": "Pathologists, pathologists' assistants and supervisors. Others are refused. A consultation part needs a tissue container. A group holding only blocks or slides has no grossing form."
         },
         {
           "label": "A part already grossed",
@@ -94,7 +94,7 @@
         },
         {
           "label": "Existing blocks",
-          "description": "A cell block may already be recorded in Cytology. Each active block counts toward submission. If you have no additional blocks, leave the new rows blank. An active block prevents a gross examination only entry."
+          "description": "A cell block may already be recorded in Cytology. It counts toward submission while active. A received block keeps its number and is separate from local submission. Enter only new blocks."
         },
         {
           "label": "Add block",
@@ -102,7 +102,7 @@
         },
         {
           "label": "Rules at save",
-          "description": "Not submitted requires no active or new blocks. Other choices require at least one active or new block. If someone adds a block while the form is open, the page keeps your entries and shows their new numbers. Check them before saving again."
+          "description": "Not submitted requires no active locally made or new blocks. Other choices require at least one active locally made or new block. A received block does not count. If someone adds a block while the form is open, check the new numbers shown beside your retained entries before saving."
         }
       ]
     },
@@ -150,6 +150,8 @@
     }
   ],
   "sources": [
+    "consultations/material.py",
+    "consultations/tests/test_material.py",
     "histology/urls.py",
     "histology/views.py",
     "histology/permissions.py",

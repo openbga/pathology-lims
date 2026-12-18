@@ -14,31 +14,46 @@ the live table links to current reports. Entry and request references are availa
   </tr></thead>
   <tbody>{% for row in rows %}<tr>
     <th scope="row" class="text-wrap">{% include "access_review/_time.html" with at=row.at only %}</th>
-    <td class="text-wrap">{{ row.action }}
-      {% if row.emergency %}
-        <details class="vr-disclosure"><summary>{{ row.use }} · {{ row.emergency.reads }} read{{ row.emergency.reads|pluralize }}</summary>
-          {% if row.emergency.demo %}Demonstration use<br>{% endif %}
-          {{ row.emergency.status }} {% include "access_review/_time.html" with at=row.emergency.end only %}<br>
-          {{ row.emergency.outcome }}{% if row.emergency.reviewer %} · {{ row.emergency.reviewer }} · {% include "access_review/_time.html" with at=row.emergency.reviewed only %}{% endif %}
-        </details>
-      {% elif row.use %}<span class="vr-sub">{% if row.source == "read" %}Read{% else %}Change{% endif %} · {{ row.use }}</span>
-      {% elif row.assistant %}<span class="vr-sub">Read through assistant {{ row.assistant }}</span>
-      {% elif row.source == "read" %}<span class="vr-sub">Read</span>
-      {% else %}<span class="vr-sub">Change</span>{% endif %}
+    <td class="text-wrap">
+      <div>{{ row.action }}
+        {% if row.emergency %}
+          <details class="vr-disclosure"><summary>{{ row.use }} · {{ row.emergency.reads }} read{{ row.emergency.reads|pluralize }}</summary>
+            {% if row.emergency.demo %}Demonstration use<br>{% endif %}
+            {{ row.emergency.status }} {% include "access_review/_time.html" with at=row.emergency.end only %}<br>
+            {{ row.emergency.outcome }}{% if row.emergency.reviewer %} · {{ row.emergency.reviewer }} · {% include "access_review/_time.html" with at=row.emergency.reviewed only %}{% endif %}
+          </details>
+        {% elif row.use %}<span class="vr-sub">{% if row.source == "read" %}Read{% else %}Change{% endif %} · {{ row.use }}</span>
+        {% elif row.assistant %}<span class="vr-sub">Read through assistant {{ row.assistant }}</span>
+        {% elif row.source == "read" %}<span class="vr-sub">Read</span>
+        {% else %}<span class="vr-sub">Change</span>{% endif %}
+      </div>
     </td>
     <td class="text-wrap text-break">
-      {% if sortable %}<a href="{% url 'access_review:person' row.person_id %}">{% firstof row.person "Account" %}{% if not row.person %} {{ row.person_id }}{% endif %}</a>{% else %}{{ row.person|default:"Account unavailable" }}{% endif %}
-      <span class="vr-sub">{{ row.capacity }}</span>
+      {% if sortable %}
+        <a href="{% url 'access_review:person' row.person_id %}" aria-labelledby="person-{{ row.source }}-{{ row.id }}" aria-describedby="capacity-{{ row.source }}-{{ row.id }}">
+          <span>
+            <span id="person-{{ row.source }}-{{ row.id }}">{% firstof row.person "Account" %}{% if not row.person %} {{ row.person_id }}{% endif %}</span>
+            <span id="capacity-{{ row.source }}-{{ row.id }}" class="vr-sub">{{ row.capacity }}</span>
+          </span>
+        </a>
+      {% else %}
+        <div>{{ row.person|default:"Account unavailable" }}<span class="vr-sub">{{ row.capacity }}</span></div>
+      {% endif %}
     </td>
-    <td class="text-wrap">{{ row.record }} <span class="vr-id">{{ row.key }}</span>
-      {% if row.case_number %}<span class="vr-sub">{{ row.case_number }}{% if row.case_demo %} (demonstration){% endif %}</span>{% endif %}
-      {% if row.prior_case_number %}<span class="vr-sub">Previous case {{ row.prior_case_number }}{% if row.prior_case_demo %} (demonstration){% endif %}</span>{% endif %}
+    <td class="text-wrap">
+      <div>{{ row.record }}
+        <span class="vr-sub"><span class="vr-id vr-id-wrap text-wrap">Key&nbsp;{{ row.key }}</span>{% if row.case_number %} · <span class="vr-id">{{ row.case_number }}</span>{% if row.case_demo %} (demonstration){% endif %}{% endif %}</span>
+        {% if row.consultation_number %}<span class="vr-sub">Consultation {{ row.consultation_number }}{% if row.consultation_revision %} · revision {{ row.consultation_revision }}{% endif %}</span>{% endif %}
+        {% if row.prior_case_number %}<span class="vr-sub">Previous case {{ row.prior_case_number }}{% if row.prior_case_demo %} (demonstration){% endif %}</span>{% endif %}
+        {% if row.peer_case_number %}<span class="vr-sub">Other case {{ row.peer_case_number }}{% if row.peer_case_demo %} (demonstration){% endif %}</span>{% endif %}
+      </div>
     </td>
     <td class="text-wrap">
       {% if row.previous %}From {% include "access_review/_patient.html" with patient=row.previous link=sortable only %} to {% endif %}
       {% if row.patient %}
         {% include "access_review/_patient.html" with patient=row.patient link=sortable only %}
         {% if row.prior_case_patient %}<span class="vr-sub">Previous case patient {% include "access_review/_patient.html" with patient=row.prior_case_patient link=sortable only %}</span>{% endif %}
+        {% if row.peer_case_patient %}<span class="vr-sub">Other case patient {% include "access_review/_patient.html" with patient=row.peer_case_patient link=sortable only %}</span>{% endif %}
         {% if row.also_held %} · Already held on {% include "access_review/_patient.html" with patient=row.also_held link=sortable only %}{% endif %}
         {% if row.inferred %}<span class="vr-sub">{% if row.type == "patients.patientidentifier" %}From identifier history{% else %}From case history{% endif %}</span>{% endif %}
       {% elif row.case_id or row.type == "patients.patientidentifier" %}Unknown{% else %}—{% endif %}

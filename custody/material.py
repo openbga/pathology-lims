@@ -11,6 +11,7 @@ from django.db.models import Exists, OuterRef
 from cases.models import Case, Part
 from cases.selectors import case_records
 from cases.status import with_status
+from consultations.return_guards import is_received
 from histology.models import Block, Slide
 from requisitions.status import rejected_parts
 from stations.identifiers import Item, item_for
@@ -48,6 +49,7 @@ class Material:
     revisions: tuple
     status: str
     position: tuple
+    received: bool
 
 
 def _material(case, part, block=None, slide=None):
@@ -64,16 +66,22 @@ def _material(case, part, block=None, slide=None):
         (case.revision, part.revision, block and block.revision, slide and slide.revision),
         status,
         (part.sequence, block.number if block else 0, slide.number if slide else 0),
+        (slide or block or part).outside_receipt,
     )
 
 
 def items(case, kind=None, item_id=None, *, lock=False):
     # Keep every identifier in history, including direct slides and withdrawn blocks.
     parts = Part.objects.filter(case_id=case.pk).annotate(
-        part_rejected=Exists(rejected_parts(case.pk).filter(part_id=OuterRef("pk")))
+        part_rejected=Exists(rejected_parts(case.pk).filter(part_id=OuterRef("pk"))),
+        outside_receipt=is_received(Kind.PART),
     )
-    blocks = Block.objects.filter(part__case_id=case.pk)
-    slides = Slide.objects.filter(part__case_id=case.pk)
+    blocks = Block.objects.filter(part__case_id=case.pk).annotate(
+        outside_receipt=is_received(Kind.BLOCK)
+    )
+    slides = Slide.objects.filter(part__case_id=case.pk).annotate(
+        outside_receipt=is_received(Kind.SLIDE)
+    )
     if kind == Kind.PART:
         parts = parts.filter(pk=item_id)
         blocks = blocks.none()
@@ -92,7 +100,7 @@ def items(case, kind=None, item_id=None, *, lock=False):
     parts = {
         p.pk: p
         for p in parts.select_related("case").only(
-            "designator", "sequence", "revision", "case__number"
+            "designator", "sequence", "revision", "containers", "case__number"
         )
     }
     blocks = {
@@ -100,7 +108,7 @@ def items(case, kind=None, item_id=None, *, lock=False):
     }
     rows = []
     if kind in (None, Kind.PART):
-        rows.extend(_material(case, p) for p in parts.values())
+        rows.extend(_material(case, p) for p in parts.values() if p.containers is not None)
     if kind in (None, Kind.BLOCK):
         rows.extend(_material(case, parts[b.part_id], b) for b in blocks.values())
     for s in slides.only("part_id", "block_id", "number", "revision", "rejected_at").order_by("pk"):

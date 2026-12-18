@@ -40,11 +40,12 @@ def calls(monkeypatch):
 
     monkeypatch.setattr("jobs.outbox.deliver_due", fake("send_notices"))
     monkeypatch.setattr("accounts.kept.remove_expired", fake("remove_kept_typing"))
+    monkeypatch.setattr("cytology.rescreen.draw_due", fake("draw_rescreens"))
     return seen
 
 
 def test_jobs_are_registered_in_run_order():
-    assert NAMES == ["send_notices", "remove_kept_typing"]
+    assert NAMES == ["send_notices", "remove_kept_typing", "draw_rescreens"]
 
 
 def test_run_runs_every_job_in_order_and_records_its_state(calls):

@@ -1,0 +1,87 @@
+{
+  "id": "catalog-report-template-retire",
+  "routes": [
+    "catalog:report-template-retire"
+  ],
+  "title": "Retire report template",
+  "purpose": "Retire a report template with a reason and preserve its saved definition and history.",
+  "summary": "Laboratory supervisors and administrators can retire an active template here. Retirement creates a new version and takes the template out of selection for new work.",
+  "tasks": [
+    {
+      "title": "Retire the reviewed template",
+      "steps": [
+        "Check the name, code and version shown above the form.",
+        "Enter a [[Reason for change]].",
+        "Select [[Retire report template]]."
+      ]
+    },
+    {
+      "title": "Check the earlier definition",
+      "steps": [
+        "From the template page, select [[Version history]].",
+        "Open an earlier version to see its saved definition."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Retirement keeps the saved questions and scope. You can retire a template whose scope needs review.",
+    "If a newer version appears, keep this page open and follow [[current version in a new tab]] to review it before starting again.",
+    "To make a retired template active again, select [[Restore report template]] on its current page and review the scope before saving."
+  ],
+  "sections": [
+    {
+      "title": "Template and reason",
+      "paragraphs": [
+        "Only Laboratory supervisors and Administrators can open or submit this form."
+      ],
+      "items": [
+        {
+          "label": "Template name, code and version",
+          "description": "Check the name, permanent code and version shown above the form before retiring it."
+        },
+        {
+          "label": "Reason for change",
+          "description": "Required. Explain the retirement without patient details. The reason is kept with the retired version in Version history."
+        }
+      ]
+    },
+    {
+      "title": "Actions and states",
+      "items": [
+        {
+          "label": "Retire report template",
+          "description": "Saves the next version as Retired and opens its detail page. The saved scope, questions and conditions are carried forward, even when a selected catalog entry changed or was retired."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the template without retiring it."
+        },
+        {
+          "label": "Newer version available",
+          "description": "The reviewed version changed before you retired it. Your reason stays on this page and the retirement action is unavailable. Keep this page open, use current version in a new tab to review the latest saved version and start retirement again if it is still active."
+        },
+        {
+          "label": "Retired",
+          "description": "The record is already retired. The retirement action is unavailable. To make it active again, return to the current detail and open Restore report template."
+        },
+        {
+          "label": "Version history",
+          "description": "On the detail page, opens all saved versions. Open a version to view its exact definition before or after retirement."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "catalog/urls.py",
+    "catalog/report_template_editor.py",
+    "catalog/report_template_forms.py",
+    "catalog/permissions.py",
+    "accounts/roles.py",
+    "catalog/report_templates.py",
+    "catalog/templates/catalog/report_template_retire.html",
+    "catalog/templates/catalog/report_template_detail.html",
+    "templates/includes/form_page.html",
+    "catalog/tests/test_report_template_editor.py",
+    "catalog/tests/test_report_template_views.py"
+  ]
+}
