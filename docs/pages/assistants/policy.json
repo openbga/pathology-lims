@@ -22,7 +22,7 @@
   ],
   "good_to_know": [
     "Switching access off ends every connection. Switching it on again needs new approvals.",
-    "An assistant reads whom it acts for and the laboratory's set-up. Case work (patient information) needs a registered assistant with case work on and a person who approved it. Clinical text needs the same for clinical text, on top of case work.",
+    "An assistant reads whom it acts for and the laboratory's set-up. Case work and clinical text (patient information) each need a registered assistant with it on and a person who approved it.",
     "A connection keeps the look-ups it was approved for. One approved before a look-up was added never gains it; the person approves a new connection.",
     "Each change asks you to confirm it is you and takes a reason, kept in History.",
     "Removing a role, a host, an assistant or one of its return addresses ends the connections it no longer allows."

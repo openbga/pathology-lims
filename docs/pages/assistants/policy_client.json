@@ -3,7 +3,7 @@
   "routes": ["assistants:client-add", "assistants:client-edit"],
   "title": "Add or edit an assistant",
   "purpose": "Register an assistant by hand with its exact client ID and return addresses, or change or block a registration.",
-  "summary": "A registered assistant can connect once access is on. Case work stays off until you record the laboratory's agreement and allow it, and clinical text until you also allow that. Renaming, removing a return address or clearing Active ends affected connections.",
+  "summary": "A registered assistant can connect once access is on. Case work and clinical text stay off until you record the laboratory's agreement and allow them. Renaming, removing a return address or clearing Active ends affected connections.",
   "tasks": [
     {"title": "Register an assistant", "steps": [
       "Enter the [[Assistant name]] people will see and the exact [[Client ID]] the assistant sends.",
