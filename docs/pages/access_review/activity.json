@@ -76,7 +76,7 @@
       "title": "Read an entry",
       "items": [
         {"label": "When", "description": "The laboratory date and time with its offset from UTC. A use shows when it started."},
-        {"label": "Activity", "description": "What the person did. A read made under emergency access carries its use number. Expand an emergency use to see how many reads it allowed, when it ends or ended and the administrator's outcome, reviewer and review time when available."},
+        {"label": "Activity", "description": "What the person did. A read made under emergency access carries its use number. A case an AI assistant opened as the person shows Read through assistant and the assistant's name; its call is under Assistants with the same request ID. Expand an emergency use to see how many reads it allowed, when it ends or ended and the administrator's outcome, reviewer and review time when available."},
         {"label": "Person", "description": "The account username and whether it acted as laboratory staff or through the client portal. A use shows the username recorded at its start. Other entries show the username available when you open the page."},
         {"label": "Record", "description": "The record type and key, plus the case number when known. Previous-case link entries list both cases. Demonstration records are marked. Clinical content, filenames and the reasons people gave for changes stay off this page."},
         {"label": "Other case", "description": "For a correlation or five-year review, the Record column shows the opening case and labels the comparison case Other case. Each demonstration case is marked."},

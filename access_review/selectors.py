@@ -93,7 +93,15 @@ def _uses(ids, at):
     return details
 
 
-def _describe(row, people, patients, emergencies):
+def _assistants(rows):
+    """The assistant each marked read was made through, by connection: its name as approved."""
+    from assistants.models import Connection
+
+    ids = {row["marked_assistant"] for row in rows if row["marked_assistant"]}
+    return dict(Connection.objects.filter(pk__in=ids).values_list("pk", "client_name"))
+
+
+def _describe(row, people, patients, emergencies, assistants):
     source = row["source"]
     account = people.get(row["person_id"])
     kind = row["operation"]
@@ -159,6 +167,8 @@ def _describe(row, people, patients, emergencies):
         "use_id": use_id,
         "use": EmergencyUse(pk=use_id).number if use_id else "",
         "emergency": emergency,
+        # A read an assistant made as this person (core.access.record_assistant_read).
+        "assistant": assistants.get(row["marked_assistant"], ""),
         "request_ref": row["request_ref"],
         **relation,
         **consultation,
@@ -211,10 +221,11 @@ def selection(reader, scope, *, keys=None, at=None):
         for patient in Patient.objects.filter(pk__in=ids).values("pk", "number", "is_demonstration")
     }
     emergencies = _uses({row["use_id"] for row in rows if row["source"] == "emergency"}, at)
+    assistants = _assistants(rows)
     return {
         "scope": scope,
         "summary": _summary(scope, people, patients),
-        "rows": [_describe(row, people, patients, emergencies) for row in rows],
+        "rows": [_describe(row, people, patients, emergencies, assistants) for row in rows],
     }
 
 

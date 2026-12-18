@@ -107,10 +107,30 @@ class ClientForm(ChangeForm):
         label="Active",
         required=False,
         help_text="This registration takes the place of any metadata document for its client ID. "
-        "Clearing Active blocks it and ends its connections.",
+        "Clearing Active blocks it, switches its case work off and ends its connections.",
+    )
+    agreement = forms.CharField(
+        label="Agreement statement",
+        required=False,
+        max_length=2000,
+        widget=forms.Textarea(attrs={"rows": 3}),
+        help_text="State that the laboratory has a written agreement covering patient information "
+        "sent to the service behind this assistant, and name it. The statement is kept with your "
+        "name and the date. The application judges nothing: whether an agreement is needed, and "
+        "whether this one covers the use, is the laboratory's decision. Changing or clearing it "
+        "ends the connections approved for case work.",
+    )
+    case_work = forms.BooleanField(
+        label="Allow case work",
+        required=False,
+        help_text="Case work is patient information: case numbers with their dates, the patient "
+        "number, sex and age range, parts, blocks, slides, the assigned pathologist and report "
+        "versions. It needs Active and an agreement statement. Each person must also approve it "
+        "for their own connection. Clearing it ends the connections approved for case work.",
     )
     sections = (
         ("Registration", ["name", "client_id", "redirect_uris", "is_active"]),
+        ("Patient information", ["agreement", "case_work"]),
         ("Reason for the change", ["reason"]),
     )
 

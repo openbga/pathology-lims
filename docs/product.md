@@ -744,7 +744,10 @@ frame, audit and access records, page help, release notes in What's new and the 
 scheduled jobs, attachments and the demonstration.
 
 Also built, outside the first version's list: [assistant access](assistant-access.md) through the
-Model Context Protocol, part 1, and the laboratory set-up look-ups of part 2. Staff connect an AI
-assistant that acts as them and can ask whom it acts for and list the laboratory's case types,
-procedures, fixatives, priorities, stains and client organizations; case look-ups are
+Model Context Protocol, part 1, and of part 2 the laboratory set-up look-ups and finding and
+opening cases. Staff connect an AI assistant that acts as them and can ask whom it acts for and
+list the laboratory's case types, procedures, fixatives, priorities, stains and client
+organizations. Where the laboratory records an agreement for a registered assistant and switches
+case work on, a person may also let it find and open cases, each case opened recorded as their
+read; the case queues are
 [planned](roadmap.md#assistant-access-mcp-part-2-case-look-ups).

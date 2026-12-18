@@ -875,9 +875,12 @@ never interleave. A call holds the account, the policy and the connection until 
 `Activity` append-only, a connection's approved terms fixed and a credential used once
 (`assistants.0002_protect_history`). Each tool is an `assistants.schema.Tool` that declares its
 input and every field it returns with a class (`assistants.models.Disclosure`); projecting an
-undeclared field raises. `assistants.registry` lists `whoami` and the set-up look-ups of
-`assistants.setup_lookups`. Access review lists `Activity` under Assistants, with the rows a list
-returned and the classes sent.
+undeclared field raises. `assistants.registry` lists `whoami`, the set-up look-ups of
+`assistants.setup_lookups` and the case-work look-ups of `assistants.case_lookups`, which it offers
+and answers only for a connection approved for case work through a registration that allows it
+now (`Client.allows_case_work`). Opening a case writes its access record in the call's transaction,
+marked with the connection (`core.access.record_assistant_read`). Access review lists `Activity`
+under Assistants, with the rows a list returned and the classes sent.
 
 ## Security settings
 

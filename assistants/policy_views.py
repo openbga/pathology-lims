@@ -27,7 +27,7 @@ def settings_page(request):
     with one_reading():
         require_role(reading_account(request), "admin")
         settings = base.current_policy()
-        registered = list(Client.objects.all())
+        registered = list(Client.objects.select_related("agreed_by"))
         history = list(
             AuditEvent.objects.filter(action__in=(policy.POLICY_ACTION, policy.CLIENT_ACTION))
             .select_related("actor")
@@ -54,6 +54,9 @@ def settings_page(request):
             "assistant_allowed": bool(settings.metadata_hosts)
             or any(client.is_active for client in registered),
             "tools": catalog(),
+            "case_work_assistants": [
+                client.name for client in registered if client.allows_case_work
+            ],
             "history": history,
         }
     return render(request, "assistants/policy.html", context)

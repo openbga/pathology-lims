@@ -23,6 +23,7 @@ the live table links to current reports. Entry and request references are availa
             {{ row.emergency.outcome }}{% if row.emergency.reviewer %} · {{ row.emergency.reviewer }} · {% include "access_review/_time.html" with at=row.emergency.reviewed only %}{% endif %}
           </details>
         {% elif row.use %}<span class="vr-sub">{% if row.source == "read" %}Read{% else %}Change{% endif %} · {{ row.use }}</span>
+        {% elif row.assistant %}<span class="vr-sub">Read through assistant {{ row.assistant }}</span>
         {% elif row.source == "read" %}<span class="vr-sub">Read</span>
         {% else %}<span class="vr-sub">Change</span>{% endif %}
       </div>

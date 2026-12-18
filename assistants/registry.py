@@ -1,10 +1,14 @@
-"""What an approved connection may ask: whom the assistant acts for, and the laboratory's set-up.
+"""What an approved connection may ask: whom the assistant acts for, the laboratory's set-up and,
+where the laboratory and the person allowed it, case work.
 
 Only assistants.authorization.authorize_call supplies a connection here. It holds the account, the
 policy and the connection until the answer and its history are ready together. Every look-up is a
 declaration (assistants.schema): its wording, its input and the class of every field it returns.
-A connection keeps the tools it was approved for and never gains another. Case work arrives in a
-later part, as a setting the laboratory switches on for one assistant at a time.
+A connection keeps the tools it was approved for and never gains another.
+
+Case work (assistants.case_lookups) is patient information. It is offered only for a registered
+assistant whose registration has case work on (Client.allows_case_work), approved separately by the
+person, and used only while that registration still allows it: each call checks it again.
 """
 
 import json
@@ -18,9 +22,9 @@ from django.views.decorators.debug import sensitive_variables
 from accounts.roles import ROLE_LABELS, ROLES
 from jobs.outbox import lab_name
 
-from . import setup_lookups
-from .models import Activity, Disclosure
-from .schema import Context, Field, InvalidArguments, Result, Tool
+from . import case_lookups, setup_lookups
+from .models import Activity, Client, Disclosure
+from .schema import Context, Field, InvalidArguments, Refusal, Result, Tool
 
 WHOAMI = "whoami"
 logger = logging.getLogger(__name__)
@@ -32,10 +36,13 @@ class UnknownTool(Exception):
 
 @dataclass(frozen=True)
 class Offer:
-    """What the approval page offers: the tools, and the sentence describing each."""
+    """What the approval page offers: the tools, and the sentence describing each; and the
+    case-work tools the person may also approve, with theirs (none unless the assistant allows)."""
 
     tools: tuple[str, ...]
     descriptions: tuple[str, ...]
+    case_tools: tuple[str, ...] = ()
+    case_descriptions: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -74,14 +81,40 @@ IDENTITY = Tool(
     },
     _whoami,
 )
-TOOLS = {tool.name: tool for tool in (IDENTITY, *setup_lookups.TOOLS)}
+TOOLS = {tool.name: tool for tool in (IDENTITY, *setup_lookups.TOOLS, *case_lookups.TOOLS)}
+# Offered to every eligible account; case work only where the assistant allows it.
+BASE_TOOLS = tuple(name for name, tool in TOOLS.items() if not tool.case_work)
+CASE_TOOLS = tuple(name for name, tool in TOOLS.items() if tool.case_work)
+
+
+def _case_work_allowed(registration_id, client_id):
+    """Whether the registered assistant allows case work now (Client.allows_case_work)."""
+    return (
+        registration_id is not None
+        and Client.objects.filter(
+            pk=registration_id, client_id=client_id, is_active=True, case_work=True
+        )
+        .exclude(agreement="")
+        .exists()
+    )
 
 
 def offer(user, policy, client):
     """The tools the approval page offers an eligible staff account: whoami and the set-up
-    look-ups, which carry no patient information."""
-    tools = tuple(TOOLS.values())
-    return Offer(tuple(tool.name for tool in tools), tuple(tool.title for tool in tools))
+    look-ups, which carry no patient information; and, through a registered assistant with case
+    work on, the case-work look-ups to approve separately."""
+    tools = [TOOLS[name] for name in BASE_TOOLS]
+    cases = (
+        [TOOLS[name] for name in CASE_TOOLS]
+        if _case_work_allowed(client.registration_id, client.client_id)
+        else []
+    )
+    return Offer(
+        tuple(tool.name for tool in tools),
+        tuple(tool.title for tool in tools),
+        tuple(tool.name for tool in cases),
+        tuple(tool.title for tool in cases),
+    )
 
 
 def catalog():
@@ -93,6 +126,7 @@ def catalog():
             "title": tool.title,
             "description": tool.description,
             "fields": tool.fields_listed(),
+            "case_work": tool.case_work,
         }
         for tool in TOOLS.values()
     ]
@@ -101,7 +135,13 @@ def catalog():
 def _effective(connection):
     if connection.ended_at:
         return {}
-    return {name: tool for name, tool in TOOLS.items() if name in connection.tools}
+    approved = {name: tool for name, tool in TOOLS.items() if name in connection.tools}
+    if not (
+        connection.case_work
+        and _case_work_allowed(connection.registration_id, connection.client_id)
+    ):
+        approved = {name: tool for name, tool in approved.items() if not tool.case_work}
+    return approved
 
 
 def list_tools(connection, policy):
@@ -122,13 +162,16 @@ def invoke(connection, policy, name, arguments):
         args = tool.parse(arguments)
     except InvalidArguments:
         return _error(Activity.Outcome.INVALID, "Check the look-up arguments.")
-    context = Context(connection.user, tuple(tools))
+    context = Context(connection.user, tuple(tools), connection.pk)
     try:
-        # A savepoint: a refused or failed look-up leaves the call's own record to commit.
+        # A savepoint: a refused or failed look-up leaves the call's own record to commit, and
+        # rolls back any access record its handler wrote.
         with transaction.atomic():
             data, sent = tool.project(tool.handler(context, args))
     except PermissionDenied:
         return _error(Activity.Outcome.DENIED, "Your account may not use this look-up.")
+    except Refusal as refusal:
+        return _error(Activity.Outcome.INVALID, str(refusal))
     except ValueError:
         # An answer that does not match its declaration is never sent. Refuse it, with the call's
         # record, and log only the look-up's name: the error can describe the answer.
