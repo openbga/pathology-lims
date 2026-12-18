@@ -14,11 +14,14 @@
       "For everyone, select [[Edit assistant access]], clear [[Switch on assistant access]], give a reason and save."]},
     {"title": "Change an assistant's registration", "steps": [
       "In [[Registered assistants]], select the assistant's name.",
-      "Change its name, return addresses or [[Active]], give a reason and save."]}
+      "Change its name, return addresses or [[Active]], give a reason and save."]},
+    {"title": "Allow case work for an assistant", "steps": [
+      "In [[Registered assistants]], select the assistant's name.",
+      "Record the laboratory's agreement statement, check Allow case work, give a reason and save. People then choose case work for their own connections."]}
   ],
   "good_to_know": [
     "Switching access off ends every connection. Switching it on again needs new approvals.",
-    "An assistant can read whom it acts for and the laboratory's set-up: case types, procedures, fixatives, priorities, stains and client organizations. Nothing about a case or a patient leaves.",
+    "An assistant reads whom it acts for and the laboratory's set-up. Case work (patient information) needs a registered assistant with case work on and a person who approved it.",
     "A connection keeps the look-ups it was approved for. One approved before a look-up was added never gains it; the person approves a new connection.",
     "Each change asks you to confirm it is you and takes a reason, kept in History.",
     "Removing a role, a host, an assistant or one of its return addresses ends the connections it no longer allows."
@@ -38,11 +41,12 @@
     {"title": "Registered assistants and look-ups", "items": [
       {"label": "Add assistant", "description": "Registers an assistant by hand: its name, exact client ID and exact return addresses. A registration takes the place of any metadata document for that client ID, even while inactive."},
       {"label": "Assistant and Status", "description": "Select the name to change the registration. Active allows connections; Inactive blocks that client ID, even on a listed metadata host."},
+      {"label": "Case work", "description": "On when the assistant allows case work, with who recorded its agreement statement and when. Off at the start."},
       {"label": "Client ID and Return addresses", "description": "The public identifier the assistant sends, and the exact addresses it may be sent back to."},
-      {"label": "What a connection can read", "description": "Every look-up a newly approved connection can use: See whose account this is, and lists of case types, procedures, fixatives, priorities, stains and client organizations. Each list comes in pages of at most 50 rows, in the order its own page shows, active records unless the assistant asks for retired ones too, and each row carries the address of its page here."},
-      {"label": "Fields and their class", "description": "Every field the look-up can return, with its class: Your account or Laboratory set-up. The list comes from the same declarations the server uses to build each answer, and a field with no class is never returned. A stain's notes and marker details, and a client's contacts, addresses and notes, are not returned."},
+      {"label": "What a connection can read", "description": "Every look-up: See whose account this is, lists of case types, procedures, fixatives, priorities, stains and client organizations, and the case-work look-ups Find cases and Open a case, which say whether case work is on and through which assistants. Each list comes in pages of at most 50 rows, in a stated order, and each row carries the address of its page here."},
+      {"label": "Fields and their class", "description": "Every field the look-up can return, with its class: Your account, Laboratory set-up or Case work (patient information). The list comes from the same declarations the server uses to build each answer, and a field with no class is never returned. A stain's notes and marker details, a client's contacts, addresses and notes, and a case's names, identifiers and narrative are not returned."},
       {"label": "History", "description": "Up to 20 recent changes to access and registrations, with the administrator, time and reason. Empty until the first change."}
     ]}
   ],
-  "sources": ["assistants/urls.py", "assistants/policy_views.py", "assistants/policy.py", "assistants/models.py", "assistants/base.py", "assistants/clients.py", "assistants/registry.py", "assistants/schema.py", "assistants/setup_lookups.py", "assistants/templates/assistants/policy.html", "assistants/tests/test_policy.py"]
+  "sources": ["assistants/urls.py", "assistants/policy_views.py", "assistants/policy.py", "assistants/models.py", "assistants/base.py", "assistants/clients.py", "assistants/registry.py", "assistants/schema.py", "assistants/setup_lookups.py", "assistants/case_lookups.py", "assistants/templates/assistants/policy.html", "assistants/tests/test_policy.py"]
 }

@@ -2,13 +2,15 @@
 
 A laboratory can let staff connect an AI assistant to OpenBGA Pathology LIMS through the Model
 Context Protocol (MCP). The assistant acts as the person who approved the connection and as nobody
-else. In this release it can ask whom it acts for and read the laboratory's set-up: case types,
-procedures, fixatives, priorities, stains and client organizations. Nothing about a case or a
-patient reaches an assistant, and the application calls no AI model itself. Case look-ups are
-planned ([roadmap](roadmap.md#assistant-access-mcp-part-2-case-look-ups)).
+else. It can ask whom it acts for and read the laboratory's set-up: case types, procedures,
+fixatives, priorities, stains and client organizations. Where the laboratory switches
+[case work](#case-work) on for one registered assistant and a person approves it for their
+connection, the assistant can also find cases and open one. Case work is patient information. The
+application calls no AI model itself. The case queues are planned
+([roadmap](roadmap.md#assistant-access-mcp-part-2-case-look-ups)).
 
-This covers the [roadmap](roadmap.md) item "Assistant access (MCP), part 1: connections" and the
-laboratory set-up group of part 2, ported from OpenBGA Lab Ops.
+This covers the [roadmap](roadmap.md) item "Assistant access (MCP), part 1: connections" and, of
+part 2, the laboratory set-up group and finding and opening cases, ported from OpenBGA Lab Ops.
 
 ## Set up the deployment
 
@@ -42,6 +44,10 @@ switched it last.
 | **Add assistant** | A display name, the exact public client ID and at least one exact return address. A registration takes the place of a metadata document for that ID, even while inactive. The ID is fixed once saved. |
 | **Metadata hosts** | One exact public host name per line. The client ID must then be an HTTPS address with a document path on a listed host, port 443, no query or fragment. The document is fetched when a person whose account may connect opens the request or decides on it, over HTTPS, from public addresses only, without redirects, within 64 KiB and five seconds. It must name the same client ID and a public client using the authorization-code flow. |
 
+A registered assistant also has a **Patient information** section: an **Agreement statement** and
+**Allow case work**, both empty or off at the start (see [Case work](#case-work)). An assistant
+named by a metadata document never gets case work.
+
 Return addresses use HTTPS with a host name. A program on the person's own computer may use
 `http://127.0.0.1` or `http://[::1]` with a fixed port; the approval page then warns
 **Return to this computer**.
@@ -55,14 +61,18 @@ Return addresses use HTTPS with a host name. A program on the person's own compu
 A change never revives a connection. Switching access off ends every connection. Removing a role
 ends the connections of people who no longer hold an allowed role; removing a host, renaming or
 deactivating an assistant, or removing a return address ends the connections it affects;
-shortening a limit ends those already past it.
+shortening a limit ends those already past it. Clearing **Allow case work**, or changing or
+clearing the agreement statement, ends the connections approved for case work through that
+assistant.
 
 ## Approve and end connections
 
 The person enters the server address shown on **Assistant access** in their assistant. In the
 browser they sign in as always, with the second factor their account needs, check the assistant's
 name, client ID and return host, confirm it is them and select **Approve connection**, or
-**Decline**. The approval page lasts ten minutes.
+**Decline**. Where the assistant allows case work, the page says it is patient information and
+offers **Also allow case work for this connection**, clear at the start; approving without it
+connects without case work. The approval page lasts ten minutes.
 
 Every call checks the account as it stands: a deactivated account, one that no longer holds an
 allowed role, one whose password is marked as compromised or one missing a second factor its rule
@@ -110,7 +120,7 @@ wording and the server's answers never contain instructions taken from a record.
 | `list_stains` | Code, name, kind, whether a run needs a control slide, whether it is the default for a new block, whether active, page address. By name. |
 | `list_client_organizations` | Name, account code, whether active, page address. By name. |
 
-A list returns active records unless the assistant sends `include_retired: true`. It comes in pages
+A set-up list returns active records unless the assistant sends `include_retired: true`. A list comes in pages
 of at most 50 rows: `limit` (1 to 50, 50 when left out) and `offset`, with `next_offset` for the
 next page or null on the last. Offsets count rows as the list stands at each call, so a record
 added or retired between pages can shift a row onto the next page or back. Every staff role reads
@@ -118,16 +128,53 @@ these records in the application, so every person who may connect can use them; 
 checks the account's role. A stain's note and marker details, and a client's contacts, addresses
 and internal notes, are not returned.
 
-Every field a look-up can return is declared with a class, **Your account** or **Laboratory
-set-up**. A field with no class is never returned: the server refuses to build such an answer, and
-a test fails the build first. **Assistant access** lists every look-up with its fields and their
-classes from the same declarations. A connection keeps the look-ups it was approved for: one
+Every field a look-up can return is declared with a class, **Your account**, **Laboratory
+set-up** or **Case work (patient information)**. A field with no class is never returned: the
+server refuses to build such an answer, and a test fails the build first. **Assistant access**
+lists every look-up with its fields and their classes from the same declarations, and says whether
+case work is on and for which assistants. A connection keeps the look-ups it was approved for: one
 approved before the set-up look-ups existed can still ask only `whoami`, and the person approves a
 new connection to use them.
 
+## Case work
+
+Case work is patient information: a case number with its dates points to one patient's record
+whether or not a name is sent. It starts off and reaches an assistant only when all of these hold
+at the moment of the call:
+
+1. An administrator opened the registered assistant under **Setup → Assistant access**, recorded
+   in **Agreement statement** that the laboratory has a written agreement covering patient
+   information sent to the service behind it, and selected **Allow case work**, with a reason. The
+   application keeps the statement with who recorded it and when, and judges nothing: whether an
+   agreement is needed, and whether this one covers the use, is the laboratory's decision. Case
+   work needs the assistant to be active.
+2. The person selected **Also allow case work for this connection** when approving it, after
+   confirming it is them.
+3. The assistant still allows case work. Each call checks it again, so clearing the setting or
+   changing the statement stops case work at the next call, and also ends those connections.
+
+| Tool | What it returns |
+| --- | --- |
+| `find_cases` | Cases by exact case number, the submitter's exact reference, case type code, stage (or `open`, every stage before sign-out), priority code, assignment (`to_me`, `to_nobody`) and the days received (`received_from`, `received_to`, YYYY-MM-DD in the laboratory's time zone). Each row: case number, whether a demonstration record, case type, stage, priority, when received, collection date, patient number, sex, age range at collection, assigned pathologist and page address. Newest received first, in pages of at most 50. |
+| `open_case` | One case by its number: the same details, its parts by letter, procedure and fixative, its blocks (whether withdrawn), its slides with their kind, stain and state, and its report versions with their kind, signing time, whether latest, what replaced them and page address. A case with more than 500 of any of these answers that it is too large; open it in the application. |
+
+Every staff role reads every case in the application, a cancelled one too, so every person who may
+connect can use case work; a case number that names no case answers **No case has this number**.
+The patient appears as the pages show it to every reader: the patient number, sex and the age as a
+range. No name, identifier, date of birth, clinical age or container label is returned, and none
+can be searched by. Narrative is not returned either: clinical history and diagnosis, a part's
+site, a block's note, a reason, the diagnosis and the report's text. Nothing is changed through an
+assistant.
+
+Each case opened is an access record for the person, as a staff read, marked with the assistant it
+was sent to: **Access review** shows it as **Read through assistant** and the assistant's name. It
+is written with the call, so a failed answer leaves none. A list is not recorded as a read of each
+case: its entry under **Access review → Assistants** keeps the number of rows and the class.
+
 **Access review → Assistants** lists, append-only, each approval, refusal, token exchange,
 renewal, ending and call, with the time, the request ID, the outcome and, where known, the
-account, the assistant and the connection. A look-up's entry names it and, for a list, the number
-of rows returned, and keeps the classes of the fields it sent; never its arguments or its answer. A request that names no known connection or account,
+account, the assistant and the connection. An approval for case work keeps that class. A look-up's entry
+names it and, for a list, the number of rows returned, and keeps the classes of the fields it sent;
+never its arguments or its answer. A request that names no known connection or account,
 such as one without a valid token, leaves only its line in the access log. It never holds a request's or an answer's content, a
-credential, a case or a patient. See the [safeguards](safeguards.md).
+credential, a case or a patient: the case an assistant opened is in the person's access record. See the [safeguards](safeguards.md).

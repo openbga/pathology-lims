@@ -57,7 +57,8 @@ WITH entries AS (
            request_ref, emergency_use_id AS marked_use, patient_at_read_id AS recorded_patient,
            NULL::bigint AS correction, NULL::bigint AS transfer, NULL::bigint AS recipient,
            NULL::bigint AS result_case,
-           NULL::bigint AS call_entry, NULL::text AS call_kind
+           NULL::bigint AS call_entry, NULL::text AS call_kind,
+           assistant_connection_id AS marked_assistant
     FROM core_accessrecord
     WHERE (%(read_ids)s::bigint[] IS NULL OR id = ANY(%(read_ids)s::bigint[]))
       AND (%(last_read)s::bigint IS NULL OR id <= %(last_read)s)
@@ -89,14 +90,15 @@ WITH entries AS (
                        WHEN 'case.finding_retracted' THEN 'retracted'
                        WHEN 'case.call_recorded' THEN 'recorded'
                        WHEN 'case.call_corrected' THEN 'corrected'
-                       WHEN 'case.call_voided' THEN 'voided' END
+                       WHEN 'case.call_voided' THEN 'voided' END,
+           NULL::bigint
     FROM core_auditevent
     WHERE (%(change_ids)s::uuid[] IS NULL OR id = ANY(%(change_ids)s::uuid[]))
       AND (%(last_change)s::timestamptz IS NULL OR occurred_at <= %(last_change)s)
     UNION ALL
     SELECT 'emergency', id::text, id, started_at, user_id, 'emergency.started', 'laboratory',
            'emergency.emergencyuse', id::text, request_ref, NULL, patient_at_start_id,
-           NULL, NULL, NULL, NULL, NULL, NULL
+           NULL, NULL, NULL, NULL, NULL, NULL, NULL
     FROM emergency_emergencyuse
     WHERE (%(use_ids)s::bigint[] IS NULL OR id = ANY(%(use_ids)s::bigint[]))
       AND (%(last_use)s::bigint IS NULL OR id <= %(last_use)s)

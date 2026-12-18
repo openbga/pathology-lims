@@ -3,7 +3,9 @@
 They share one lock and revision with approvals and calls (assistants.base.hold_policy). Each takes
 a reason and is recorded with its before and after values. A change never revives a connection:
 switching access off ends every connection, and removing a role, a host, an assistant or one of
-its return addresses, or shortening a limit, ends the connections it no longer allows.
+its return addresses, or shortening a limit, ends the connections it no longer allows. Switching
+case work off for an assistant, or changing or clearing its agreement statement, ends the
+connections approved for case work through it.
 """
 
 from urllib.parse import urlsplit
@@ -30,7 +32,7 @@ POLICY_FIELDS = (
     "idle_days",
     "calls_per_minute",
 )
-CLIENT_FIELDS = ("client_id", "name", "redirect_uris", "is_active")
+CLIENT_FIELDS = ("client_id", "name", "redirect_uris", "is_active", "agreement", "case_work")
 
 
 def values(obj, fields):
@@ -163,6 +165,34 @@ def save_policy(*, actor, expected_revision, new, reason):
     return True
 
 
+def _registration(client):
+    """A registration's values as History keeps them: the agreement, who recorded it and when."""
+    return {
+        **values(client, CLIENT_FIELDS),
+        "agreed_by": client.agreed_by_id,
+        "agreed_at": client.agreed_at.isoformat() if client.agreed_at else None,
+    }
+
+
+def _agreement(client, new, current):
+    """Record the statement as given, with who gave it and when; refuse case work without it."""
+    statement = new["agreement"]
+    if not isinstance(statement, str) or len(statement.strip()) > 2000:
+        raise ValidationError({"agreement": "Enter at most 2000 characters."})
+    statement = statement.strip()
+    if new["case_work"] and not new["is_active"]:
+        raise ValidationError({"case_work": "Only an active assistant can be given case work."})
+    if new["case_work"] and not statement:
+        raise ValidationError(
+            {"agreement": "Record the written agreement before switching case work on."}
+        )
+    if client.agreement != statement:
+        client.agreement = statement
+        client.agreed_by = current if statement else None
+        client.agreed_at = timezone.now() if statement else None
+    client.case_work = new["case_work"]
+
+
 @transaction.atomic
 def save_client(*, actor, pk, expected_revision, new, reason):
     current, policy = _begin(actor, reason)
@@ -171,9 +201,9 @@ def save_client(*, actor, pk, expected_revision, new, reason):
         before = {}
     else:
         client = Client.objects.select_for_update().get(pk=pk)
-        before = values(client, CLIENT_FIELDS)
+        before = _registration(client)
     _check_revision(client.revision, expected_revision)
-    _check_flags(new, "is_active")
+    _check_flags(new, "is_active", "case_work")
     client_id = _checked("client_id", clients.check_id, new["client_id"])
     if pk is not None and client_id != client.client_id:
         raise ValidationError("Register a new assistant to use another client ID.")
@@ -185,7 +215,8 @@ def save_client(*, actor, pk, expected_revision, new, reason):
     if not client.redirect_uris:
         raise ValidationError({"redirect_uris": "Enter at least one return address."})
     client.is_active = new["is_active"]
-    after = values(client, CLIENT_FIELDS)
+    _agreement(client, new, current)
+    after = _registration(client)
     if before == after:
         return False
     client.changed_by = current
@@ -205,6 +236,10 @@ def save_client(*, actor, pk, expected_revision, new, reason):
             or row.registration_id != client.pk
             or row.client_name != client.name
             or row.redirect_uri not in client.redirect_uris
+            or (
+                row.case_work
+                and (not client.allows_case_work or before.get("agreement") != client.agreement)
+            )
         ):
             base.end(row, actor=current, reason=reason.strip())
     record_event(

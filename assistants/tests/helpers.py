@@ -27,6 +27,8 @@ REGISTRATION = {
     "client_id": ID,
     "redirect_uris": [CALLBACK],
     "is_active": True,
+    "agreement": "",
+    "case_work": False,
 }
 
 

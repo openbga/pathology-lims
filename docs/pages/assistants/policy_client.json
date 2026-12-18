@@ -3,11 +3,16 @@
   "routes": ["assistants:client-add", "assistants:client-edit"],
   "title": "Add or edit an assistant",
   "purpose": "Register an assistant by hand with its exact client ID and return addresses, or change or block a registration.",
-  "summary": "A registered assistant can connect once access is on and the person holds an allowed role. Renaming it, removing a return address or clearing Active ends the connections it affects.",
+  "summary": "A registered assistant can connect once access is on. Case work stays off until you record the laboratory's agreement and allow it. Renaming, removing a return address or clearing Active ends affected connections.",
   "tasks": [
     {"title": "Register an assistant", "steps": [
       "Enter the [[Assistant name]] people will see and the exact [[Client ID]] the assistant sends.",
       "Enter each exact [[Return addresses]] entry on its own line, keep [[Active]] checked, give a reason and save."]},
+    {"title": "Allow case work", "steps": [
+      "In [[Agreement statement]], state that the laboratory has a written agreement covering patient information sent to the service behind this assistant, and name it.",
+      "Check [[Allow case work]], keep [[Active]] checked, give a reason and save. Each person still chooses whether to allow case work when they approve a connection."]},
+    {"title": "Stop case work", "steps": [
+      "Clear [[Allow case work]], give a reason and save. The connections approved for case work through this assistant end at once; the others continue."]},
     {"title": "Block an assistant", "steps": [
       "Clear [[Active]], give a reason and select [[Save changes]]. Its connections end at once."]}
   ],
@@ -15,14 +20,17 @@
     "The client ID cannot change after saving. To replace it, make the old registration inactive and add a new one.",
     "Return addresses use HTTPS with a host name, or http://127.0.0.1 or http://[::1] with a fixed port for a program on the person's own computer.",
     "A registration takes the place of any metadata document for the same client ID, even while inactive.",
-    "Never enter a secret: assistants connect as public clients."
+    "Never enter a secret: assistants connect as public clients.",
+    "The statement is kept with your name and the date. Whether an agreement is needed or covers this use is the laboratory's decision. Assistants named by a metadata document never get case work."
   ],
   "sections": [
     {"title": "Fields", "items": [
       {"label": "Assistant name", "description": "Up to 120 printable characters, shown on the approval page. Renaming ends the assistant's connections."},
       {"label": "Client ID", "description": "Up to 512 visible characters without spaces, unique among registrations. Fixed once saved."},
       {"label": "Return addresses", "description": "At least one exact address per line. An address that carries OAuth answer parameters is refused. Removing an address ends the connections that use it."},
-      {"label": "Active", "description": "Checked allows connections. Cleared blocks this client ID and ends its connections."},
+      {"label": "Active", "description": "Checked allows connections. Cleared blocks this client ID and ends its connections. Case work needs it checked."},
+      {"label": "Agreement statement", "description": "Up to 2000 characters, required before case work. Kept with who recorded it and when, shown on Assistant access. Changing or clearing it ends the connections approved for case work. Leave out patient information."},
+      {"label": "Allow case work", "description": "Lets people approve case work for their connections through this assistant: finding cases and opening one, with the patient number, sex and age range. Needs Active and an agreement statement. Clearing it ends the connections approved for case work."},
       {"label": "Reason", "description": "Required. Kept with the change in History."},
       {"label": "Confirm it is you", "description": "Your password or a code from your authenticator app, unless you confirmed recently in this sign-in."}
     ]}

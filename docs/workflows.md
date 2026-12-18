@@ -1450,10 +1450,14 @@ change asks the administrator to confirm it is them and takes a reason. The
    **Decline**.
 3. The assistant can now ask whom it acts for (your name and roles and the laboratory's name)
    and list the laboratory's case types, procedures, fixatives, priorities, stains and client
-   organizations, each row with the address of its page. Nothing about a case or a patient
-   reaches it. A connection approved before these lists existed keeps only what it was approved
-   for; approve a new one to use them.
-4. To stop, open **Assistant connections** in the account menu and select **End connection**.
+   organizations, each row with the address of its page. A connection approved before these lists
+   existed keeps only what it was approved for; approve a new one to use them.
+4. Where the laboratory allows case work for this assistant, the page also offers **Also allow
+   case work for this connection**. Case work is patient information: the assistant can find
+   cases and open one as you, with the patient number, sex and age range but no name, identifier
+   or narrative. Each case it opens appears in Access review as your read, **Read through
+   assistant**. Leave it clear to connect without case work.
+5. To stop, open **Assistant connections** in the account menu and select **End connection**.
    Administrators end anyone's connection with a reason under **All assistant connections**.
 
 A connection ends after its longest life (30 days unless the laboratory sets 1 to 90) or after
