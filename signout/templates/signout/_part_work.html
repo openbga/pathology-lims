@@ -8,7 +8,7 @@ their stain, step and control history. Included with row: a part of the page's r
   {% fact label="Site" value=row.part.site_text %}{% fact label="Laterality" value=row.part.laterality %}{% fact label="Procedure" value=row.part.procedure %}
   {% if row.grossing or not row.rejected and not case.cytology_workflow and not case.gynecology_workflow and not case.consultation_workflow %}{% fact label="Gross description" %}{% if row.grossing %}{{ row.grossing.description|linebreaksbr }}{% else %}Not grossed yet{% endif %}{% endfact %}{% endif %}
   {% if row.grossing %}{% fact label="Submitted" value=row.grossing.submission_label %}{% endif %}
-  {% if not case.gynecology_workflow %}{% fact label="Blocks" %}{% for block in row.blocks %}{{ block.code }} {% include "intraoperative/_frozen.html" with block_id=block.pk frozen_blocks=frozen_blocks only %}{% if block.content_note %}: {{ block.content_note }}{% endif %}{% if block.withdrawn %} (withdrawn){% endif %}{% if not forloop.last %}<br>{% endif %}{% empty %}None{% endfor %}{% endfact %}{% endif %}
+  {% if not case.gynecology_workflow %}{% fact label="Blocks" %}{% for block in row.blocks %}{{ block.code }}{% if block.pk in frozen_blocks %} {% status label="Frozen" tone="info" plain=True %}{% endif %}{% if block.content_note %}: {{ block.content_note }}{% endif %}{% if block.withdrawn %} (withdrawn){% endif %}{% if not forloop.last %}<br>{% endif %}{% empty %}None{% endfor %}{% endfact %}{% endif %}
   {% fact label="Slides" %}
     {% if row.slides %}
       <ul class="list-unstyled d-grid gap-2 mb-0">
