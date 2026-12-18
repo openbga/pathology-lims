@@ -474,6 +474,8 @@ def test_the_announced_authority_says_the_same_and_matches_the_accounts(monkeypa
         roles, expected = DEMO_AUTHORITY[name]
         if name == "demo_pathologist":
             expected = expected | {"supervise_cytology"}
+        elif name == "demo_supervisor":
+            expected = expected | {"rescreen_gynecologic_cytology"}
         assert authority["gynecologic release"] == (name == "demo_cytotechnologist")
         assert authority["roles"] == roles, name
         assert authority["capabilities"] == expected, name

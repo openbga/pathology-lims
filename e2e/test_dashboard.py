@@ -81,6 +81,8 @@ TABLES = {
 }
 RECENT_ORGANIZATIONS = ("client_services",)  # the roles whose page shows the recent panel
 ADMIN_AT_RISK = [
+    # Administrators can record their own workload through their operational roles.
+    "My days without hours entered",
     "Scheduled jobs needing attention",
     "Email notices needing attention",
     "Accounts without a required second factor",

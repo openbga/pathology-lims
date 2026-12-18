@@ -86,7 +86,7 @@ def test_fresh_demo_records_passing_controls_and_one_outstanding_repeat():
     cases = demo_cases([READY, REPEAT, FURTHER_WORK_CASE, DEMO_NONGYN_CASE])
     cytology = cases[DEMO_NONGYN_CASE]
     checked = Slide.objects.filter(checked_at__isnull=False)
-    gynecology = demo_cases(["DEMO-REQ-021", "DEMO-REQ-022"])
+    gynecology = demo_cases(["DEMO-REQ-021", "DEMO-REQ-022", "DEMO-REQ-023", "DEMO-REQ-024"])
     assert (
         checked.exclude(
             part__case__in=(cases[FURTHER_WORK_CASE], cytology, *gynecology.values())
@@ -97,9 +97,14 @@ def test_fresh_demo_records_passing_controls_and_one_outstanding_repeat():
         checked.filter(part__case__in=gynecology.values()).values_list(
             "part__case__submitter_reference", "kind"
         )
-    ) == [("DEMO-REQ-021", "smear"), ("DEMO-REQ-022", "liquid_based")]
+    ) == [
+        ("DEMO-REQ-021", "smear"),
+        ("DEMO-REQ-022", "liquid_based"),
+        ("DEMO-REQ-023", "liquid_based"),
+        ("DEMO-REQ-024", "smear"),
+    ]
     assert checked.filter(part__case=cases[FURTHER_WORK_CASE]).count() == 6
-    assert checked.filter(part__case=cytology).count() == 3 and checked.count() == 17
+    assert checked.filter(part__case=cytology).count() == 3 and checked.count() == 19
     repeat = _repeat_slide(cases[REPEAT])
     members = Member.objects.select_related(
         "expected__run__stain_revision", "expected__run__result", "attempt__scan__custody", "slide"

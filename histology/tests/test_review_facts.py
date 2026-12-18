@@ -376,6 +376,7 @@ def test_a_second_seed_run_reports_no_refusal_of_grossing_it_already_made(monkey
         SlideKind.TOUCH,
         SlideKind.SMEAR,
         SlideKind.LIQUID_BASED,
+        SlideKind.RECEIVED,
     }
     first_slides = Slide.objects.count()
     assert first_slides >= 30
