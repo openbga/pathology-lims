@@ -2,7 +2,7 @@
 {% load ui stations %}
 {% block breadcrumbs %}{% breadcrumbs section="Grossing" section_url=list_url current=case.number %}{% endblock %}
 {% block page_meta %}{% page_meta %}
-  <li>{% status label=case.status_label tone="info" plain=True %}</li><li>{{ case.priority }}</li><li>{% if cytology %}Non-gynecologic cytology{% elif to_gross %}{{ to_gross }} of {{ remaining_parts }} part{{ remaining_parts|pluralize }} to gross{% elif remaining_parts == rows|length %}Every part grossed{% else %}No remaining parts to gross{% endif %}</li>
+  <li>{% status label=case.status_label tone="info" plain=True %}</li><li>{{ case.priority }}</li><li>{% if cytology %}Non-gynecologic cytology{% elif to_gross %}{{ to_gross }} of {{ remaining_parts }} part{{ remaining_parts|pluralize }} to gross{% elif case.consultation_workflow %}No remaining tissue to gross{% elif remaining_parts == rows|length %}Every part grossed{% else %}No remaining parts to gross{% endif %}</li>
   {% if case.is_demonstration %}<li>Demonstration record</li>{% endif %}
 {% endpage_meta %}{% endblock %}
 {% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'histology:slides' case.pk %}">Slides</a><a class="btn btn-outline-secondary" href="{% url 'cases:detail' case.pk %}">Case page</a>{% if can_print_labels %}<a class="btn btn-outline-secondary" href="{% url 'labels:print' case.pk 'container' %}">Print labels</a>{% endif %}{% endblock %}
@@ -28,15 +28,15 @@
   {% for row in rows %}{% with part=row.part grossing=row.grossing %}
   {% panel title=part.label heading_id="part-"|add:part.designator|add:"-heading" %}
     {% fill title %}Part <span class="vr-id">{{ part.label }}</span>{% endfill %}
-    {% fill count %}{% if row.status.rejected %}{% status label="Part rejected" tone="neutral" plain=True %}{% elif row.status.holding %}{% status label="On hold" tone="hold" plain=True %}{% elif grossing %}Grossed{% else %}Not grossed{% endif %}{% endfill %}
-    {% fill actions %}{% if can_gross and not row.status.rejected %}
+    {% fill count %}{% if row.status.rejected %}{% status label="Part rejected" tone="neutral" plain=True %}{% elif row.status.holding %}{% status label="On hold" tone="hold" plain=True %}{% elif not part.containers %}No tissue container{% elif grossing %}Grossed{% else %}Not grossed{% endif %}{% endfill %}
+    {% fill actions %}{% if can_gross and part.containers and not row.status.rejected %}
       <a class="btn btn-sm btn-outline-secondary" href="{% url 'stations:check' case.pk 'grossing' 'part' part.pk %}">Scan at grossing<span class="visually-hidden"> for part {{ part.designator }}</span></a>
       {% if grossing %}<div class="d-flex flex-wrap gap-2">{% if not row.status.holding and grossing.submission != not_submitted %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'histology:blocks' case.pk part.pk %}">Add blocks<span class="visually-hidden"> to part {{ part.designator }}</span></a>{% endif %}{% more_actions small=True id="part-"|add:part.designator|add:"-more" %}<li><a class="dropdown-item" href="{% url 'histology:correct' case.pk part.pk %}">Correct gross description</a></li><li><a class="dropdown-item" href="{% url 'histology:photographs' case.pk part.pk %}">Add gross photographs</a></li>{% endmore_actions %}</div>{% elif not row.status.holding %}<a class="btn btn-sm btn-primary" href="{% url 'histology:gross' case.pk part.pk %}">Gross part {{ part.designator }}</a>{% endif %}{% endif %}{% endfill %}
     {% if row.status.rejected %}<p>{% include "histology/_requisition_link.html" with case_pk=case.pk only %}</p>{% endif %}
     <dl class="vr-facts">
       {% fact label="Site" value=part.site_text %}{% fact label="Laterality" value=part.laterality %}{% fact label="Procedure" value=part.procedure %}{% fact label="Fixative" value=part.fixative %}
-      {% fact label="Containers" value=part.containers %}{% fact label="Pieces" value=part.pieces %}
-      {% fact label="Container label" %}{% if part.has_container_label %}{% if viewer %}{% url 'cases:container-label' case.pk part.pk as reveal_url %}{% post_button action=reveal_url label="Reveal container label" variant="outline-secondary" %}{% else %}Recorded{% endif %}{% else %}Not recorded{% endif %}{% endfact %}
+      {% if part.containers %}{% fact label="Containers" value=part.containers %}{% fact label="Pieces" value=part.pieces %}
+      {% if not case.consultation_workflow %}{% fact label="Container label" %}{% if part.has_container_label %}{% if viewer %}{% url 'cases:container-label' case.pk part.pk as reveal_url %}{% post_button action=reveal_url label="Reveal container label" variant="outline-secondary" %}{% else %}Recorded{% endif %}{% else %}Not recorded{% endif %}{% endfact %}{% endif %}{% endif %}
     </dl>
     {% if grossing %}
     <h3 class="h6 mt-3">Gross description</h3>
@@ -52,12 +52,12 @@
     <h3 class="h6 mt-3">Blocks</h3>
     {% if row.blocks %}
     <div class="vr-table-wrap"><table class="table vr-table" aria-label="Blocks of part {{ part.designator }}">
-      <thead><tr><th scope="col">Block</th><th scope="col">What it holds</th><th scope="col">Created</th>{% if can_embed and not closed and not row.status.rejected %}<th scope="col"><span class="visually-hidden">Embedding</span></th>{% endif %}<th scope="col"><span class="visually-hidden">State</span></th></tr></thead>
+      <thead><tr><th scope="col">Block</th><th scope="col">What it holds</th><th scope="col">{% if case.consultation_workflow %}Recorded{% else %}Created{% endif %}</th>{% if can_embed and not closed and not row.status.rejected %}<th scope="col"><span class="visually-hidden">Embedding</span></th>{% endif %}<th scope="col"><span class="visually-hidden">State</span></th></tr></thead>
       <tbody>{% for block in row.blocks %}<tr id="block-{{ block.pk }}" tabindex="-1">
-        <th scope="row" class="vr-id">{{ block.code }}</th>
-        <td>{{ block.content_note }}</td>
-        <td>{{ block.created_by }} · <time datetime="{{ block.created_at|date:'c' }}">{{ block.created_at|date:"Y-m-d H:i" }}</time></td>
-        {% if can_embed and not closed and not row.status.rejected %}<td>{% if not block.withdrawn and not block.out %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'stations:check' case.pk 'embedding' 'block' block.pk %}">Scan at embedding<span class="visually-hidden"> for block {{ block.code }}</span></a>{% endif %}</td>{% endif %}
+        <th scope="row" class="vr-id">{{ block.code }} {% include "intraoperative/_frozen.html" with block_id=block.pk frozen_blocks=frozen_blocks only %}</th>
+        <td>{% if block.received %}Received block{% else %}{{ block.content_note }}{% endif %}</td>
+        <td>{% if block.received %}Registered by {% endif %}{{ block.created_by }} · <time datetime="{{ block.created_at|date:'c' }}">{{ block.created_at|date:"Y-m-d H:i" }}</time></td>
+        {% if can_embed and not closed and not row.status.rejected %}<td>{% if not block.received and not block.withdrawn and not block.out %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'stations:check' case.pk 'embedding' 'block' block.pk %}">Scan at embedding<span class="visually-hidden"> for block {{ block.code }}</span></a>{% endif %}</td>{% endif %}
         <td>{% if block.out %}{% status label="Out on a send-out" tone="warning" plain=True %}<span class="vr-sub">Record its return before withdrawing it or verifying its identifier.</span>{% elif block.withdrawn %}{% status label="Withdrawn" tone="neutral" plain=True %}<span class="d-block vr-muted">{{ block.withdrawn_reason }}</span>{% elif can_gross and not row.status.rejected %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'histology:withdraw' case.pk block.pk %}">Withdraw<span class="visually-hidden"> block {{ block.code }}</span></a>{% endif %}</td>
       </tr>{% endfor %}</tbody>
     </table></div>

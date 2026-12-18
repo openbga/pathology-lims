@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+{% include "includes/section_tabs.html" with tabs=queues label="Correlation queues" only %}
+{% if queue == "open" %}
+  {% include "cytology/_correlation_list.html" with noun=page_obj.paginator.count|pluralize:"review,reviews" empty_title="No open reviews" empty_body="Pairs appear here when a signed case is available for review. Use All to find signed cases and completed reviews." %}
+{% else %}
+  {% include "cytology/_correlation_list.html" with noun=page_obj.paginator.count|pluralize:"case,cases" empty_title="No cases requiring correlation" empty_body="Cases appear here after an eligible finding is signed." %}
+{% endif %}
+{% endblock %}

@@ -30,6 +30,7 @@
     }
   ],
   "good_to_know": [
+    "For gynecologic cytology, you can code part sites only. Screening uses a separate report workflow.",
     "A code keeps its code system, version and display text as they were when chosen. A later load of the code system does not change it.",
     "Only the case's pathologist codes its diagnosis. A code names the draft revision it was chosen for; a removed draft's codes are kept in history only.",
     "Pathologists, pathologists' assistants and supervisors see the diagnoses and their codes. Other staff see the site codes only.",
@@ -53,7 +54,7 @@
         },
         {
           "label": "Signed out",
-          "description": "Shown once the case is signed out: its codes no longer change and describe the diagnosis as first signed; an amended report does not change them. No Code or Remove button appears."
+          "description": "The codes stay as they were at sign-out, even after a report amendment. No Code or Remove button appears."
         }
       ]
     },
@@ -80,6 +81,9 @@
     },
     {
       "title": "Diagnoses",
+      "paragraphs": [
+        "Gynecologic cytology cases skip this section because screening uses a separate report workflow without diagnosis drafts."
+      ],
       "items": [
         {
           "label": "Diagnosis, Draft",
@@ -91,7 +95,7 @@
         },
         {
           "label": "Code the diagnosis",
-          "description": "Opens the form that adds a code to the draft. Shown only to the case's pathologist, holding the Pathologist role, while the case is open."
+          "description": "Opens the form that adds a code to the draft. Shown only to the case's pathologist, holding the Pathologist role, while the case is open. Non-gynecologic cytology also requires Can sign out cases."
         },
         {
           "label": "Remove",
@@ -112,6 +116,7 @@
     "codes/coding.py",
     "codes/selectors.py",
     "codes/permissions.py",
+    "signout/permissions.py",
     "codes/models.py",
     "codes/templates/codes/case_coding.html",
     "codes/templates/codes/_codes.html"

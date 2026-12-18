@@ -41,11 +41,13 @@ hold protected health information under the [safeguards](safeguards.md).
 | `clients` | Client organizations with parent organizations, sites, contacts, portal accounts and portal access, the staff timeline of an organization's changes, the portal home and cases, report notice preferences, ordering clinicians with their identifiers and organization links, and the laboratory's identifier schemes |
 | `attachments` | Upload inspection, file metadata and bytes, withdrawal, authorized downloads and the download answer every file download uses, for the record kinds that feature work registers |
 | `jobs` | The notification outbox and report-ready delivery, the scheduled jobs command and its registry, and the account the jobs act as |
-| `catalog` | The laboratory's reference lists (case types with their case number prefixes, procedures, fixatives, priorities with one default, patient sex values with one meaning unknown), the stain and procedure catalog with its frozen revisions (`catalog.revisions`, formats `pl.stain-revision/1` and `pl.stain-revision/2`), revisioned marker result choices and panels, the starter for `setup_lab`, and selectors for records that use the catalog |
+| `catalog` | The laboratory's reference lists (case types with their case number prefixes, procedures, fixatives, priorities with one default, patient sex values with one meaning unknown), the stain and procedure catalog with its frozen revisions (`catalog.revisions`, formats `pl.stain-revision/1` and `pl.stain-revision/2`), revisioned marker result choices, panels and report templates, the starter for `setup_lab`, and selectors for records that use the catalog |
 | `cases` | Staff accession, numbered cases and parts, requisition attachments, case status and scope for later case work |
 | `requisitions` | Laboratory deficiency reasons, case and part holds, attributed contacts and decisions, specimen disposition, oral requests and written authorization, and staff follow-up queues |
 | `histology` | Grossing records of parts, blocks numbered within their part, gross photographs, slides cut from blocks or made from parts with their stain's catalog revision, slides stained, checked, rejected and cut again, cases sent back to histology, the grossing, microtomy and staining queues and the case stages At grossing, In histology and Ready for review |
-| `cytology` | Accession-time routing for new non-gynecologic cases, exact part volume and adequacy revisions, preparation rosters and attributed screening history |
+| `cytology` | Accession-time routing for new cytology cases, gynecologic requisition history, preparation by part, primary screening and independent rescreening, correlation and look-back after issue, non-gynecologic part details and preparation rosters, and screening workload across both routes |
+| `consultations` | Accession-time route for new consultations, versioned outside source and item receipt wording, initial recorded custody, and returns of original physical receipts to the referring organization |
+| `intraoperative` | Numbered local surgical consultation receipts, preliminary results linked to the case call log and eligible material, attributed correlations and monthly quality cohorts |
 | `further_work` | Orders tied to source material and frozen stain revisions, attributed output history before and after sign-out, the Further work case stage, and the scoped queues for waiting orders and completed orders awaiting an addendum |
 | `stain_runs` | Reviewed stain runs against frozen stain revisions, expected slides and scan attempts, counted slides, control results and the repeat queue shared with the histotechnologist dashboard |
 | `labels` | Label layouts by type with saved revisions, and an issuance history by item. Renders stock-sized PDFs for open cases with QR or Code 128. |
@@ -99,6 +101,14 @@ work keeps what it was made against. The database also checks that a revision ho
 is when written, with the right checksum, and that a change of what a stain is commits with its
 revision. `catalog.selectors.default_stain` is the stain for a new
 block.
+
+[Report templates](workflows.md#set-up-report-templates) use frozen `pl.report-template/1`
+definitions with an ordered question and option roster and stable identities for conditional
+references. The authoring form carries signed evidence of the account, version and reviewed
+selections. Publication rechecks authorization and reviewed case types and procedures, then
+commits the attributed version and audit event together. Historical previews use the saved
+scope labels and definition even after changes in the reference lists. Definitions live in the
+catalog and have no case answers or report signatures.
 
 ## Authorization
 
@@ -376,7 +386,15 @@ Requisition changes serialize on the case lock shared with bench work and sign-o
 can record a deficiency or oral request in the same transaction as the new case and parts.
 Subsequent actions bind the submitted decision to the case and parts the reader reviewed. A
 relabelling decision also checks that confirmation still applies to those details and the current
-ordering contact. The PostgreSQL history and report guards protect attribution, reject sign-out
+ordering contact. On a marked consultation the case lock also serializes corrections to
+received wording. `requisitions.0004_receipt_confirmation` binds new confirmations to the
+case-wide count of receipt corrections and checks that the conversation time is current.
+Both the confirmation and relabelling checks use that count, so a correction recorded
+after confirmation invalidates it even at the same time. The operator records a new
+confirmation on the same deficiency. Earlier conversations and decisions, including the
+times of attempts and reached contacts, are retained. A previously unversioned confirmation
+cannot authorize relabelling after a receipt correction. The PostgreSQL history and report
+guards protect attribution, reject sign-out
 with an open hold and prevent a rejected part from carrying an active diagnosis. A hold or
 rejection affects eligibility for work through the shared case and part checks. A hold stays
 separate from case stage. A report records the specimen condition and disposition at signing.
@@ -493,6 +511,45 @@ deferred rules before a change returns, so a refusal is an ordinary message, not
 Draft wording is read only by `DRAFT_READERS` (`signout.selectors.case_drafts`, `draft_history`);
 other readers get `draft_coverage`, which reads no wording.
 
+### Consultation cases on outside material
+
+The accession trigger fixes the route for a newly inserted case of consultation kind. Existing
+cases are left unmarked. The accession transaction saves the exact reviewed referring
+affiliation, source transcription, physical roster and internal placements. Catalog kind
+cannot change once a marked case uses the type. The separate signed-case kind guard still
+applies to earlier surgical and consultation cases. Source and received-wording corrections
+append attributed revisions. The case's received items retain their identities and local
+numbers. Part, block and slide records remain authoritative for local work.
+
+`consultations_material_complete` checks coverage for the remaining parts and each received
+block, grossing where there is tissue, and requested local slide work. Intake supplies no
+synthetic cut, stain, check, processing or embedding records. Readiness also checks the
+ordinary hold, send-back and further-work conditions where applicable. A received block
+without a reviewable linked slide is included in the Microtomy **New slides** filter
+(`waiting=first_slides`) unless a requested recut already accounts for that block. The
+dashboard uses the same selection for **Blocks to cut**.
+
+Return batches bind an exact source revision, confirmed referring organization and current
+outside location revision to the original received items and their custody sends. Availability
+checks prevent affected work or custody movement once returned. Reasoned corrections keep
+the sends and adjust the date or carrier in a new revision. A mistaken batch is voided as
+a unit and appends corrective custody records that restore each item's internal location
+and return obligation. The original batch remains in history. Locally made descendants and
+outbound referral dispatches have their own custody and eligibility records. See
+[the workflow](workflows.md#record-a-consultation-on-outside-material) and
+[cutover instructions](operations.md#upgrade-for-outside-consultations).
+
+### Intraoperative consultations
+
+Each entry has a stable number within the case and belongs to one specimen part. Receipt, result and correlation revisions preserve
+their author, time and reason. A result identifies the exact communication and local material.
+The case's patient and ordering boundary stay with each revision. The service and PostgreSQL
+guards recheck changes under the case and related locks and require the audit event in the same
+transaction. The case type keeps its surgical kind after use. A review binds the current
+assignment, receipt, result, communication, material and covering diagnosis or rejection.
+Reversing a change does not restore an earlier review. See
+[the workflow](workflows.md#record-intraoperative-consultations).
+
 ### Non-gynecologic cytology
 
 Accession fixes the route on the case in the same transaction. Existing cases keep their original
@@ -506,6 +563,94 @@ histories and ties each change to its audit event. The readiness predicate separ
 completion, current screenings and an open send-back. Diagnosis and issue evidence also cover
 changes to the assignment, case, material and screening. See [the workflow](workflows.md#record-and-review-non-gynecologic-cytology)
 and [cutover instructions](operations.md#upgrade-for-non-gynecologic-cytology).
+
+### Gynecologic cytology
+
+Accession fixes the gynecologic route for new cases. This route has its own marker and history,
+separate from non-gynecologic screening and reporting. The database protects the route on used
+case types and requires attributed audit history with each revision. History corrections preserve
+their recording patient for access review. The case's patient details follow the existing reveal
+rules.
+
+Histology uses the part's recorded preparation for new direct slides and replacements. The
+database guards material creation and keeps ordinary diagnosis, send-back and report issue
+closed on this route. The staging rule still uses active direct slides on remaining parts.
+Screening captures the reviewed part and slide revisions, the requisition history entry,
+laboratory choice revisions, the recording patient and the attributed screening history.
+The case, screening and release views use the same coverage rules as the queues. The service
+and database recheck release eligibility against current choices, grants, material, assignment
+and the reviewed state. See [gynecologic intake](workflows.md#record-gynecologic-history-and-slides),
+[screening and release](workflows.md#record-and-release-gynecologic-screening) and
+[the upgrade](operations.md#upgrade-for-gynecologic-screening-and-release).
+
+### Gynecologic rescreening
+
+PostgreSQL serializes laboratory policy changes, first-negative enrollments, draws and
+higher-risk marks in the selection transaction. Selection retains the original group and
+outcomes, with private random ranks. The scheduled job uses the system account and the same
+group state as the primary screening and manual draw services.
+
+The signing checks, queues and case review use the same rescreening state. A review is bound
+to the current covered primary and its checked slides. A changed category can require an
+attributed supervisory decision before the case can enter confirmation. The first signed
+version links to the exact result and decision it used, when present. Early releases keep
+their stored content. See [the workflow](workflows.md#rescreen-negative-gynecologic-cases)
+and [the upgrade](operations.md#upgrade-for-rescreening).
+
+### Gynecologic correlation and look-back
+
+The queues and dashboard derive eligible case pairs from issued report references, frozen
+interpretation revisions and the reader's access to both cases. The original issue uses
+the effective compatible revision saved on release. An issued interpretation amendment
+supplies its own revision. The projection reads report references without loading signed
+documents. Empty and retired work remain discoverable within scope.
+
+The histology projection uses the case type's kind. Earlier signed reports have no
+reliable surgical or consultation snapshot, so the migration takes the kind in effect
+at upgrade as the starting point. A type can switch between Surgical pathology and
+Consultation only until any case of that type has a signed original report, a consultation
+accessioned with outside material or an intraoperative consultation receipt. The first
+intraoperative consultation receipt fixes the surgical kind even before signature, and
+voiding it leaves the kind fixed. In `cytology.0009_correlation`,
+inserting an original version takes a shared transaction advisory lock keyed by case type.
+The catalog service and database trigger take the corresponding exclusive lock on a
+switch between those two kinds, then recheck for a signed original. Name changes and
+retirement continue through the catalog. Existing cytology rules still protect routes
+from first accession.
+
+Each review or correction keeps the reviewed versions and both historical patient
+references. Its event commits with the review and any amendment draft it opens. Protected
+history holds the outcome and private narratives, while the general audit payload holds
+attribution and evidence references. The write rechecks evidence and grants under lock.
+See [the workflow](workflows.md#correlate-gynecologic-findings-and-review-prior-cases) and
+[the upgrade](operations.md#upgrade-for-correlation-and-look-back).
+
+### Annual cytology statistics
+
+The page and CSV run the same grouped read within one database snapshot per request.
+Both use current staff and cytology supervision access. The selector combines the workload
+records, original report references, frozen issued interpretations and current histology
+reviews without loading signed documents. Case, part and review keys stay in the database.
+The system keeps no annual snapshot. Choice revisions retain the nullable unsatisfactory
+designation without adding it to signed report content. See the
+[workflow](workflows.md#review-annual-cytology-statistics) and
+[upgrade](operations.md#upgrade-for-annual-cytology-statistics).
+
+### Screening workload
+
+Policy, individual limits and daily declarations use separate append-only histories. Each
+change keeps its actor, database time and audit event. Daily notes and change reasons stay
+in the protected revision. Review lists expose case numbers, times and counts without case
+narratives or patient identifiers.
+
+PostgreSQL combines captured slides from both primary screening routes and the checked
+slides on new gynecologic rescreens. Screening, rescreening and workload edits serialize
+by recorder after taking the account access gate. A policy change
+also takes an exclusive policy lock, so the first save cannot race a new screening past
+activation. The database checks the full post-insert slide total and rejects the examination
+if it exceeds the allowance. The same calculation supplies the workload pages and dashboard.
+See [the workload workflow](workflows.md#record-and-review-screening-workload) for the clocks
+and [the upgrade](operations.md#upgrade-for-screening-workload) for the time zone constraint.
 
 ### Further work
 
@@ -571,6 +716,12 @@ issues on a case leave its receipt count unchanged. The communication measure co
 using the state of each entry just before the same period cutoff. It measures time to first
 recording for the communication that still counts, using the retained first recording time
 through corrections. The application stores no monthly totals.
+
+Intraoperative timing and correlation both select effective receipts by the month of actual
+receipt in laboratory time. They share the calculation instant across all cohorts and use the
+latest original or amended signed facts when available at that instant. Before first issue,
+timing uses an effective result and communication. Counts and lists share the selection and
+the exact elapsed-time comparison. A changed target invalidates earlier timing links.
 
 Grossing and diagnosis editors read eligible snippet choices with the same snapshot as the case.
 Insertion copies the chosen wording locally in the browser. Saved narratives store the resulting
@@ -1012,12 +1163,20 @@ replacements. Each earlier version stays immutable.
 
 ### Signed cytology review
 
-For the accession-time cytology route, the original issue freezes the preparation identifiers,
+For the accession-time non-gynecologic cytology route, the original issue freezes the preparation identifiers,
 block slide identifiers, adequacy by part and the original signing attribution in an optional
 `cytology` section of `pl.report/1`. The issue transaction and PostgreSQL verify the current
 preparation review. Report reads and later issues use the verified shared signed section.
 An amendment can replace printed adequacy by part, recording its issue number, signer and time.
 Earlier versions and the original review attribution stay as issued.
+
+For the gynecologic route, a dedicated release record ties the original report to exactly
+one current primary screening. The signed `gynecology` section of `pl.report/1` freezes
+the selected interpretation and adequacy revisions, the part and slide roster, the screener
+and review time, the release route and original signer. The interpretation also supplies
+the diagnosis used by previous-case views. Later versions carry forward the verified shared
+findings. A correction to those findings records its chosen revisions and new signature
+attribution while retaining the original screening and release.
 
 ### Signed send-out summaries
 
@@ -1036,6 +1195,36 @@ printed correction at save or issue. An unrelated amendment leaves the summary o
 version. Later replacements of this summary keep its original addition and signature and the
 last correcting issue, signer and time. Signed document reads use their own checksums and
 access checks after a receipt is replaced or withdrawn.
+
+### Signed consultation sections
+
+Original issue rechecks the current receipt and source revisions, affiliation, local work,
+diagnosis coverage and existing signature evidence under lock. A new optional
+`consultation` section of `pl.report/1` freezes the outside case reference, source revision
+and each original receipt's local identifier, kind, disposition and revision grouped by part.
+The report also freezes the reviewed referring organization, site and pathologist. The
+outside diagnosis, received markings, descriptions, correction reasons and custody facts
+stay in attributed staff history. Addenda and amendments carry the original section and
+referring party forward. For a report with this frozen section, amendment validation allows
+an empty printed part site. The change applies to the report content. The case record and
+existing issued versions retain their data and issued PDFs retain their checksums.
+
+Order and explicit copy routes apply their ordinary organization and site checks to the same
+signed PDF. Custody returns and manual report deliveries are separately recorded facts. See
+[the consultation report workflow](workflows.md#complete-local-work-and-issue-the-consultation-report).
+
+### Signed intraoperative sections
+
+The optional `intraoperative` section of `pl.report/1` freezes each covered consultation in
+`pl.intraoperative/1`. Preview and first issue bind the same revision evidence. The signing
+transaction and the PostgreSQL release trigger require current reviews by the signer and
+verify the projected facts. The section prints independently of the Call log setting. The
+report's amendment rules protect the original receipt, material and review attribution and
+require renewed correlation when the preliminary facts, linked communication or covering
+diagnosis changes. Each consultation correction stores the correcting version, signer and
+local signing instant with its offset. Later issues copy the latest shared facts. Earlier
+content, PDFs and checksums are preserved. See
+[the release workflow](workflows.md#sign-and-correct-the-issued-consultation).
 
 ### Printed call logs
 
@@ -1106,15 +1295,16 @@ selector. See [report delivery workflow](workflows.md#copy-to-clinicians-and-rep
 ## Scheduled jobs and the outbox
 
 `manage.py run_scheduled_jobs` runs every job in [the registry](../jobs/registry.py) once, in
-order, holding a PostgreSQL advisory lock so two runs never overlap. The registry holds
-`send_notices` (`jobs.outbox.deliver_due`) and `remove_kept_typing` (`accounts.kept.remove_expired`);
-jobs that record notices come before the one that sends them, and feature work adds its jobs and
-its notice topics there. Each job works in short transactions and locks each record it changes the
-way the services do, skipping a record another transaction holds until the next run, so people
-working are never kept waiting. A job that fails is logged with its error's class and frames, and
-the remaining jobs still run. The command exits with an error when any job failed. Each job's last
-run is kept in `JobState` for the Scheduled jobs page, which administrators read and which has no
-settings.
+order, holding a PostgreSQL advisory lock so two runs never overlap. The current order is
+`send_notices` (`jobs.outbox.deliver_due`), `remove_kept_typing` (`accounts.kept.remove_expired`)
+and `draw_rescreens` (`cytology.rescreen.draw_due`). The draw job closes a pending group when it
+has waited one elapsed hour. Jobs that record notices come before the one that sends them, and
+feature work adds its jobs and notice topics in the registry. Each job works in short transactions
+and locks each record it changes the way the services do. It skips a record another transaction
+holds until the next run, so people working are never kept waiting. A job that fails is logged
+with its error's class and frames. The remaining jobs still run. The command exits with an error
+when any job failed. Each job's last run is kept in `JobState` for the Scheduled jobs page, which
+administrators read and which has no settings.
 
 A job that changes a record acts as a dedicated "Scheduled jobs" account
 ([jobs/actor.py](../jobs/actor.py)), created on first use, inactive, with no usable password, role or

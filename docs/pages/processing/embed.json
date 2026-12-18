@@ -26,7 +26,7 @@
     {
       "title": "Cassette and actions",
       "items": [
-        {"label": "Cassette", "description": "Full identifier of the specific block, with a demonstration mark for a demonstration case."},
+        {"label": "Cassette", "description": "Full identifier of the specific block, with a demonstration mark for a demonstration case. This form is for a locally made cassette. A received block has no local embedding entry."},
         {"label": "Record embedding", "description": "Saves one attributed entry when the cassette is eligible. If the work changed, check the refreshed identifier and status before confirming again."},
         {"label": "Embedding recorded", "description": "The staff member and time from the saved entry. A repeated submission keeps that attribution. Closing the success dialog refreshes the originating run or case, with the selected cassette ready to scan if it is still eligible."},
         {"label": "Embedding unavailable", "description": "A rejected part, withdrawn block or closed case prevents a new entry. Close the dialog or use its return link to refresh the run or case."},
@@ -34,5 +34,5 @@
       ]
     }
   ],
-  "sources": ["processing/urls.py", "processing/views.py", "processing/selectors.py", "processing/services.py", "processing/templates/processing/embed.html", "static/js/processing_embed.js", "requisitions/status.py", "processing/tests/test_requisitions.py"]
+  "sources": ["consultations/tests/test_material.py", "processing/urls.py", "processing/views.py", "processing/selectors.py", "processing/services.py", "processing/templates/processing/embed.html", "static/js/processing_embed.js", "requisitions/status.py", "processing/tests/test_requisitions.py"]
 }

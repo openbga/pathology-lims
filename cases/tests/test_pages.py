@@ -337,6 +337,47 @@ def test_full_two_letter_part_form_fits_the_request_parser(rf):
     assert len(rf.post("/cases/new/", fields).POST) == len(fields)
 
 
+def test_full_accession_with_gynecologic_history_fits_the_request_parser(rf, settings):
+    from django.core.exceptions import TooManyFieldsSent
+
+    from attachments.limits import max_files
+    from cases.forms import PARTS_PREFIX, Parts
+    from cytology.gynecology_forms import OTHER_HISTORY_PREFIX, OtherHistory
+    from requisitions.forms import IntakeForm
+
+    # Use the intake form, including requisition follow-up and the received-by control.
+    # A multipart retry can also submit a key for each file previously selected.
+    fields = {name: "" for name in IntakeForm.base_fields if name != "files"}
+    fields.update(
+        received_by="1",
+        csrfmiddlewaretoken="x" * 64,
+        find_patient="1",
+    )
+    fields["files-previous"] = [f"{i:064x}.txt" for i in range(max_files())]
+    fields["files-omit"] = "yes"
+    for formset in (Parts(prefix=PARTS_PREFIX), OtherHistory(prefix=OTHER_HISTORY_PREFIX)):
+        management = formset.management_form
+        fields.update({control.html_name: str(control.value()) for control in management})
+        fields[management["TOTAL_FORMS"].html_name] = str(formset.max_num)
+        # Include every row control, including any formset-added field such as a removal box.
+        row_fields = formset.empty_form.fields
+        fields.update(
+            {
+                f"{formset.add_prefix(index)}-{name}": "1"
+                for index in range(formset.max_num)
+                for name in row_fields
+            }
+        )
+
+    url = reverse("cases:new")
+    assert dict(rf.post(url, fields).POST) == {
+        name: value if isinstance(value, list) else [value] for name, value in fields.items()
+    }
+    too_many = {"field": ["1"] * (settings.DATA_UPLOAD_MAX_NUMBER_FIELDS + 1)}
+    with pytest.raises(TooManyFieldsSent):
+        _ = rf.post(url, too_many).POST
+
+
 @pytest.mark.parametrize("gap", [0, 1])
 def test_part_letters_survive_blank_rows(client, accessioner, clinic, data, gap):
     client.force_login(accessioner)

@@ -49,7 +49,7 @@
     "Report notices start on. The email says a report or addendum is ready or a report was amended. It gives the case number and a portal link.",
     "The counts include orders and portal copies you can open. Several copies of the same report version count once.",
     "With access to the whole organization or active listed sites, you see Work and At risk. If your grant ends, the organization, organization-wide contacts and laboratory details remain available.",
-    "New reports counts what you have yet to open. Another person's opens leave your count unchanged. The demonstration starts with no signed reports. A demo pathologist can sign one.",
+    "New reports counts what you have yet to open. On a fresh demonstration, the demo pathologist and cytotechnologist have examples they can sign.",
     "Announcements from the laboratory appear at the top and cannot be dismissed. Staff-only notes about your organization and its sites are never shown here."
   ],
   "sections": [
@@ -245,6 +245,7 @@
     }
   ],
   "sources": [
+    "cases/seed.py",
     "clients/portal_urls.py",
     "clients/portal.py",
     "clients/report_preferences.py",

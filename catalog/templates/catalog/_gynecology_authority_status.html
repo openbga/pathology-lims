@@ -1,0 +1,4 @@
+{% load ui %}
+{% if person.release_granted %}{% status label="Granted" tone="success" plain=True %}
+{% elif person.release_sequence %}{% status label="Withdrawn" tone="neutral" plain=True %}
+{% else %}{% status label="No decision" tone="neutral" plain=True %}{% endif %}

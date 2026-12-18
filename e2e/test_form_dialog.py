@@ -9,10 +9,19 @@ from django.urls import reverse
 from helpers import field, sign_in
 from PIL import Image
 from playwright.sync_api import Locator, Page, expect
+from test_consultation_returns import CONSULTATION_RETURN_DIALOGS
+from test_correlation_pages import CORRELATION_DIALOGS
 from test_cytology_pages import CYTOLOGY_DIALOGS
 from test_further_work import FURTHER_WORK_DIALOGS
+from test_gynecology_history import GYNECOLOGY_HISTORY_DIALOGS
+from test_gynecology_setup import GYNECOLOGY_SETUP_DIALOGS
+from test_gynecology_slides import GYNECOLOGY_SLIDE_DIALOGS
+from test_intraoperative import INTRAOPERATIVE_DIALOGS
 from test_marker_panel_orders import PANEL_ORDER_DIALOGS
 from test_marker_results import MARKER_RESULT_DIALOGS
+from test_primary_screening import PRIMARY_SCREENING_DIALOGS
+from test_rescreen_pages import RESCREEN_DIALOGS
+from test_workload_pages import WORKLOAD_DIALOGS
 
 from core.form_surfaces import FORM_SURFACES
 
@@ -394,7 +403,8 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     from django.contrib.auth.models import Group
 
     from cases.models import Case
-    from catalog.selectors import offered_marker_stains
+    from catalog.report_templates import Item, Kind, Section, create_template
+    from catalog.selectors import offered_case_types, offered_marker_stains
     from catalog.services import create_marker_choice, create_marker_panel
     from custody.models import Location
     from custody.services import create_location
@@ -416,6 +426,14 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     snippet = Snippet.objects.get(owner__isnull=True, target=Target.COMMENT, code="DEMO-NOTE")
     admin = User.objects.get(username="demo_admin")
     admin.groups.add(Group.objects.get(name="pathologist"))
+    case_type = offered_case_types().first()
+    template = create_template(
+        actor=admin,
+        code="DIALOG",
+        name="Demonstration — Dialog paper",
+        case_types={case_type.pk: case_type.revision},
+        sections=[Section("Appearance", [Item("Paper shape", Kind.TEXT, False)])],
+    )
     marker_choice = create_marker_choice(actor=admin, code="DIALOG", name="Example dialog result")
     marker_panel = create_marker_panel(
         actor=admin,
@@ -496,6 +514,11 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         "catalog:marker-choice-edit": reverse(
             "catalog:marker-choice-edit", args=[marker_choice.pk]
         ),
+        "catalog:report-template-create": reverse("catalog:report-template-create"),
+        "catalog:report-template-edit": reverse("catalog:report-template-edit", args=[template.pk]),
+        "catalog:report-template-retire": reverse(
+            "catalog:report-template-retire", args=[template.pk]
+        ),
         "catalog:marker-panel-create": reverse("catalog:marker-panel-create"),
         "catalog:marker-panel-edit": reverse("catalog:marker-panel-edit", args=[marker_panel.pk]),
         "clients:client-create": reverse("clients:client-create"),
@@ -513,6 +536,7 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         "lab-fixative-limit-edit": reverse("lab-fixative-limit-edit"),
         "lab-oral-limit-edit": reverse("lab-oral-limit-edit"),
         "lab-case-delay-edit": reverse("lab-case-delay-edit"),
+        "lab-intraoperative-limit-edit": reverse("lab-intraoperative-limit-edit"),
         "lab-call-log-edit": reverse("lab-call-log-edit"),
         "labels:layout-edit": reverse("labels:layout-edit", args=["container"]),
         "lab-logo-edit": reverse("lab-logo-edit"),
@@ -572,7 +596,19 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         args=[Case.objects.filter(is_demonstration=True).order_by("pk").first().pk],
     )
     specialized = (
-        FURTHER_WORK_DIALOGS | PANEL_ORDER_DIALOGS | MARKER_RESULT_DIALOGS | CYTOLOGY_DIALOGS
+        FURTHER_WORK_DIALOGS
+        | PANEL_ORDER_DIALOGS
+        | MARKER_RESULT_DIALOGS
+        | CYTOLOGY_DIALOGS
+        | GYNECOLOGY_HISTORY_DIALOGS
+        | GYNECOLOGY_SLIDE_DIALOGS
+        | GYNECOLOGY_SETUP_DIALOGS
+        | PRIMARY_SCREENING_DIALOGS
+        | WORKLOAD_DIALOGS
+        | RESCREEN_DIALOGS
+        | CORRELATION_DIALOGS
+        | CONSULTATION_RETURN_DIALOGS
+        | INTRAOPERATIVE_DIALOGS
     )
     assert set(paths) | {"emergency:start"} | specialized == set(FORM_SURFACES), (
         "A form route was added or removed: update this test."

@@ -21,13 +21,15 @@
   "good_to_know": [
     "You can open an amendment on a colleague's signed report. Its draft appears on your own list even if the original case was assigned to someone else.",
     "A draft that changes patient identification or selects an original, or whose report needs send-out review, appears here only while you hold Can view patient information.",
+    "If your latest saved draft corrects a gynecologic finding, it appears here only while you hold Can supervise cytology.",
     "When someone signs a replacement for the version you chose, the draft leaves this list. Check the new report before deciding whether another correction is needed.",
     "An addendum supplies additional information. It does not replace the version it supplements."
   ],
   "sections": [
     {"title": "Your amendments", "items": [
-      {"label": "Assigned cases and Amendments", "description": "Assigned cases shows open cases. Amendments shows your own drafts you can resume on signed versions. Restoring Can view patient information returns drafts that need that permission while the selected version remains unreplaced."},
+      {"label": "Assigned cases and Amendments", "description": "Assigned cases shows open cases. Amendments shows your own drafts you can resume on signed versions. Restoring Can view patient information returns drafts that need that permission while the selected version remains unreplaced. A draft whose latest saved revision corrects a gynecologic finding can reappear when Can supervise cytology returns, if the version is still unreplaced and you otherwise qualify to resume it."},
       {"label": "Further work and Awaiting addendum", "description": "Further work shows the cases waiting on ordered work. Awaiting addendum shows completed signed-case orders that are ready to report."},
+      {"label": "Drafts opened from a correlation or five-year review", "description": "Once a review opens or resumes an amendment, you can return to the draft here while it meets the same access and version checks as your other drafts. The review is already recorded. Select the exact Version to replace to continue."},
       {"label": "Version to replace", "description": "The link opens your draft on the exact signed report version, including an addendum or earlier amendment. Demonstration cases have a mark beside the number."},
       {"label": "Status", "description": "Not signed means the draft is waiting for a signature. Opening or saving a draft does not release a new report."},
       {"label": "Opened", "description": "When you first opened this draft in laboratory time. My amendments not signed uses the same time to show how long the oldest draft has waited."},
@@ -45,6 +47,8 @@
     ]}
   ],
   "sources": [
+    "cytology/correlation_views.py",
+    "cytology/tests/test_correlation_pages.py",
     "accounts/roles.py", "reports/urls.py", "reports/amendment_queues.py", "reports/amendments.py", "reports/dashboard.py",
     "reports/templates/reports/amendment_worklist.html", "reports/amendment_views.py",
     "signout/templates/signout/worklist.html", "core/templatetags/navigation.py", "core/lists.py", "core/grids.py",

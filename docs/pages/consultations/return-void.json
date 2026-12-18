@@ -1,0 +1,53 @@
+{
+  "id": "consultations-return-void",
+  "routes": ["consultation_returns:void"],
+  "title": "Void mistaken return",
+  "purpose": "Void a mistaken return entry and restore the original locations and obligations of its items.",
+  "summary": "Laboratory supervisors and administrators can void a return recorded for a shipment that did not occur.",
+  "tasks": [
+    {
+      "title": "Void a mistaken shipment entry",
+      "steps": [
+        "Check that every item under [[Recorded return]] belongs to the mistaken entry.",
+        "Explain the mistake in [[Reason]].",
+        "Select [[Void return]]."
+      ]
+    },
+    {
+      "title": "Check the restored custody",
+      "steps": [
+        "Open [[Outside material returns]] and check that each item is [[Still owed]].",
+        "Select the item's local identifier to read the custody correction."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A void applies to every item in the entry. Use it only for a shipment that did not occur.",
+    "A retired original location must be reactivated before the return can be voided.",
+    "The original entry remains visible with the void and its reason."
+  ],
+  "sections": [
+    {
+      "title": "Recorded return",
+      "paragraphs": [
+        "Compare the referring laboratory and site, outside location, current date, carrier and the exact items with the entry to be voided. Item identifiers lead to custody history."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {"label": "Reason", "description": "Required, up to 1,000 characters. Explain the mistake and leave out patient information. The reason is retained in the return and custody histories."},
+        {"label": "Void return", "description": "Requires a current laboratory supervisor or administrator role. It adds a void history entry and a custody correction for every item, restoring each known original internal location and the obligation to return the item. This action is only for a mistake in recording."},
+        {"label": "Review return history", "description": "When the return cannot be voided from these details, use this link to check its history and open the current action again."},
+        {"label": "Cancel", "description": "Closes the form or returns to Outside material returns without saving."}
+      ]
+    }
+  ],
+  "sources": [
+    "consultations/return_forms.py",
+    "consultations/return_views.py",
+    "consultations/return_selectors.py",
+    "consultations/returns.py",
+    "consultations/templates/consultations/returns/change.html"
+  ]
+}

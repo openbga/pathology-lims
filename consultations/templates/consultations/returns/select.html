@@ -1,0 +1,20 @@
+{% extends "consultations/returns/base.html" %}
+{% load ui %}
+{% block content %}
+  {% if blocked %}
+    {% notice tone="warning" label=blocked blocking=True %}<a href="{{ select_url }}">Choose items again</a>{% endnotice %}
+  {% elif no_destinations %}
+    {% notice tone="warning" label="No active outside locations" blocking=True %}{{ no_destinations }}{% endnotice %}
+  {% elif not page.actionable %}
+    {% notice tone="warning" label="No received items available" blocking=True %}Check the return status of each item in <a href="{{ inventory_url }}">Outside material returns</a>.{% endnotice %}
+  {% endif %}
+  {% panel title="Referring laboratory" class="mb-3" %}
+    <dl class="vr-facts">
+      {% fact label="Organization" value=page.client %}
+      {% if page.site %}{% fact label="Site" value=page.site %}{% endif %}
+    </dl>
+  {% endpanel %}
+  {% if page.token %}
+    {% form_page form=form action=review_url cancel_url=inventory_url submit_label="Review outside material return" no_submit=blocked %}{% endform_page %}
+  {% endif %}
+{% endblock %}

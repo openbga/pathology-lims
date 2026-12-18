@@ -1,0 +1,27 @@
+<div class="vr-table-wrap">
+  <table class="table vr-table">
+    <caption class="visually-hidden">{{ caption }}</caption>
+    <thead>
+      <tr>
+        <th scope="col">Measure</th>
+        <th scope="col">Code</th>
+        <th scope="col">Label</th>
+        <th scope="col">Screener</th>
+        <th scope="col" class="text-end">Screener count</th>
+        <th scope="col" class="text-end">Laboratory count</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+        <tr>
+          <th scope="row" class="vr-wrap">{{ row.measure }}</th>
+          <td class="text-wrap text-break" data-vr-label="Code">{{ row.code }}</td>
+          <td class="text-wrap text-break" data-vr-label="Label">{{ row.label }}</td>
+          <td class="text-wrap text-break" data-vr-label="Screener">{{ row.screener }}</td>
+          <td class="text-end" data-vr-label="Screener count">{% if row.screener_count is None %}<span class="vr-muted">—</span>{% else %}{{ row.screener_count }}{% endif %}</td>
+          <td class="text-end" data-vr-label="Laboratory count">{{ row.laboratory_count }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

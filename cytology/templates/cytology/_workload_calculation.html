@@ -1,0 +1,13 @@
+{% load ui %}
+<dl class="vr-facts">
+  {% fact label="Slides screened" value=state.slide_count %}
+  {% fact label="Laboratory maximum" value=state.maximum empty="Not set" %}
+  {% fact label="Personal limit" value=state.personal_limit empty="Not assessed" %}
+  {% fact label="Hours used" value=state.hours empty="Not entered" %}
+  {% fact label="Prorated limit" value=state.allowance empty="Unavailable" %}
+  {% if state.excess %}
+    {% fact label="Slides above the limit" value=state.excess %}
+  {% else %}
+    {% fact label="Slides remaining" value=state.remaining empty="Unavailable" %}
+  {% endif %}
+</dl>

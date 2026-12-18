@@ -436,7 +436,11 @@ def test_the_default_page_is_the_first_held_role_whose_page_has_a_figure(
     if opens == "billing":
         assert b"This page counts no work for the" in response.content
     if opens == "cytotechnologist":
-        assert keys(response) == ["nongyn_to_screen"]
+        assert keys(response) == [
+            "nongyn_to_screen",
+            "gynecology_to_screen",
+            "my_workload_missing_days",
+        ]
 
 
 def test_a_figure_absent_for_its_threshold_still_gives_its_role_a_page(client, staff, db):
@@ -455,4 +459,31 @@ def test_a_saved_choice_wins_over_the_default_page(client, staff):
     assert page(client, user, role="cytotechnologist").context["role"] == "cytotechnologist"
     response = page(client, user)
     assert response.context["role"] == "cytotechnologist"
-    assert keys(response) == ["nongyn_to_screen"]
+    assert keys(response) == [
+        "nongyn_to_screen",
+        "gynecology_to_screen",
+        "my_workload_missing_days",
+    ]
+
+
+def test_rescreening_figures_are_available_to_each_staff_role_with_its_own_grant():
+    expected = {
+        "negative_to_rescreen": ("Negative cases to rescreen", "screening", "waiting"),
+        "rescreens_changed_category": (
+            "Rescreens that changed the category",
+            "cytology_supervision",
+            "changed",
+        ),
+    }
+    for role in ROLES:
+        registered = {
+            item.key: item
+            for item in dashboards.figures_for(role)
+            if item.url == "cytology:rescreening"
+        }
+        assert set(registered) == set(expected)
+        for key, (label, area, queue) in expected.items():
+            item = registered[key]
+            assert (item.label, item.section, item.area) == (label, dashboards.WORK, area)
+            assert item.params == {"queue": queue}
+            assert item.oldest is not None

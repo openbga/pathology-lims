@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{{ page_title }} · Cytotechnologist release authority · OpenBGA Pathology LIMS{% endblock %}
+{% block breadcrumbs %}{% breadcrumbs section="Reference data" tab="Cytotechnologist release authority" tab_url=authority_url current=page_title %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% include "catalog/_gynecology_authority_status.html" with person=person only %}</li>
+  <li>{{ person.get_username }}</li>
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}
+  {% if action_url %}
+    {% if person.release_granted %}<a class="btn btn-outline-danger" href="{{ action_url }}">Withdraw release authority</a>
+    {% else %}<a class="btn btn-primary" href="{{ action_url }}">Grant release authority</a>{% endif %}
+  {% endif %}
+{% endblock %}
+{% block content %}
+{% if not person.release_eligible %}{% notice tone="warning" label="Ineligible for release" %}The account must be active, internal and directly assigned the Cytotechnologist role to release a report.{% endnotice %}{% endif %}
+{% record_layout %}
+  {% fill lead %}
+    {% panel title="Release setting" class="h-100" %}
+      <dl class="vr-facts">
+        {% fact label="Username" value=person.get_username %}
+        {% fact label="Eligible for a grant" value=person.release_eligible|yesno:"Yes,No" %}
+      </dl>
+    {% endpanel %}
+  {% endfill %}
+  {% history_panel title="Authority history" events=history empty_title="No authority decisions yet" empty_body="This person has no personal release grant." %}
+    {% for decision in history %}
+      {% history_item title=decision.granted|yesno:"Authority granted,Authority withdrawn" at=decision.created_at actor=decision.created_by reason=decision.reason %}
+    {% endfor %}
+  {% endhistory_panel %}
+{% endrecord_layout %}
+{% endblock %}
+{% block record_foot %}{% record_foot identifier=person.get_username %}{% endblock %}

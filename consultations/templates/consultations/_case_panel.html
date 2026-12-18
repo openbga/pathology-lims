@@ -1,0 +1,25 @@
+{% load ui %}
+{% panel title="Outside consultation" heading_id="outside-consultation-heading" %}
+  <p><a href="{% url 'cases:consultation-source' case.pk %}">Outside source</a></p>
+  {% url 'consultation_returns:inventory' case.pk as return_url %}
+  {% if return_url %}<p><a href="{{ return_url }}">Outside material returns</a></p>{% endif %}
+  {% if consultation.label_links %}
+    <ul class="list-unstyled">{% for text, href in consultation.label_links %}<li><a href="{{ href }}">{{ text }}</a></li>{% endfor %}</ul>
+  {% endif %}
+  <table class="table vr-table">
+    <caption class="visually-hidden">Received items in receipt order</caption>
+    <thead><tr><th scope="col">Local identifier</th><th scope="col">Kind</th><th scope="col">Group</th><th scope="col">Parent block</th><th scope="col">Marking</th><th scope="col">Disposition</th></tr></thead>
+    <tbody>
+    {% for item in consultation.items %}
+      <tr>
+        <th scope="row"><a class="vr-row-link vr-id" href="{% url 'cases:consultation-receipt' case.pk item.pk %}">{{ item.label }}</a></th>
+        <td data-vr-label="Kind">{{ item.kind }}</td>
+        <td data-vr-label="Group">{{ item.group }}</td>
+        <td data-vr-label="Parent block">{{ item.parent|default:"—" }}</td>
+        <td data-vr-label="Marking">{% if item.unmarked %}No marking{% else %}Marking recorded{% endif %}</td>
+        <td data-vr-label="Disposition">{{ item.status|default:"—" }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+{% endpanel %}

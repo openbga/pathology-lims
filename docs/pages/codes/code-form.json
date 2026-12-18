@@ -61,7 +61,8 @@
     {
       "title": "Who and when",
       "paragraphs": [
-        "Those who accession cases, supervisors, administrators and pathologists code a part's site. Only the case's pathologist, holding the Pathologist role, codes its diagnosis. Both need the case open: on a signed-out case the form returns to the Coding page saying its codes no longer change, and a cancelled case answers as missing. Opening this form leaves an access record. A rejected part's site answers as missing. On a cytology case, coding the diagnosis also needs Can sign out cases, as drafting it does."
+        "Those who accession cases, supervisors, administrators and pathologists code a part's site. Only the case's pathologist, holding the Pathologist role, codes its diagnosis. Both need the case open. On a signed-out case the form returns to the Coding page saying its codes no longer change, and a cancelled case answers as missing. Opening this form leaves an access record. A rejected part's site answers as missing.",
+        "On a non-gynecologic cytology case, coding the diagnosis also needs Can sign out cases, as drafting it does. Gynecologic cytology cases have site codes only."
       ]
     }
   ],
@@ -72,6 +73,7 @@
     "codes/forms.py",
     "codes/lookups.py",
     "codes/selectors.py",
+    "signout/permissions.py",
     "codes/templates/codes/code_form.html"
   ]
 }

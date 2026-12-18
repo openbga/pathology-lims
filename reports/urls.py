@@ -74,6 +74,7 @@ urlpatterns = [
         name="call_void",
     ),
     path("cases/<int:pk>/sign/", views.sign, name="sign"),
+    path("cases/<int:pk>/gynecology-sign/", views.gynecology_sign, name="gynecology-sign"),
     path("cases/<int:pk>/copies/", delivery_views.copies, name="copies"),
     path("cases/<int:pk>/copies/add/", delivery_views.copy_add, name="copy_add"),
     path(

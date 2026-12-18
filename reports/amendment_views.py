@@ -30,7 +30,7 @@ from core.models import AccessKind
 from core.patient_information import handles_patient_information, may_view
 
 from . import amendments, referrals
-from .amendment_fields import BAD_SELECTION
+from .amendment_fields import BAD_SELECTION, findings
 from .amendment_forms import (
     CORRECT_PRINTED_CALL_LOG,
     AmendmentForm,
@@ -142,6 +142,15 @@ def _show(request, page, *, form=None, editor=None, preview=None, problem="", un
         else bool(editor and any(field.identity for field in editor.fields))
     )
     page.note(request, revealed=showing_identity)
+    unavailable_findings = []
+    unavailable_consultations = []
+    if editor:
+        for field in editor.fields:
+            if field.unavailable(editor.values):
+                if field.intraoperative:
+                    unavailable_consultations.append(field.label)
+                else:
+                    unavailable_findings.append(field.label)
     changes = []
     if preview:
         # JSON object order is not document order. Use the verified frozen group order.
@@ -170,9 +179,17 @@ def _show(request, page, *, form=None, editor=None, preview=None, problem="", un
             "date_changed": preview and "collected_on" in preview.values,
             "adequacy_changed": preview
             and any(key.startswith("adequacy:") for key in preview.values),
+            "findings_changed": preview and findings(preview.values),
+            "consultations_changed": preview
+            and any(
+                field.intraoperative and field.key in preview.values for field in editor.fields
+            ),
             "showing_identity": showing_identity,
+            "unavailable_findings": unavailable_findings,
+            "unavailable_consultations": unavailable_consultations,
             "can_review": editor
             and editor.changes
+            and not (unavailable_findings or unavailable_consultations)
             and not (editor.category_changed or editor.source_changed or editor.referral_changed)
             and (not editor.referral_required or editor.referral_selected),
             "problem": problem,
@@ -234,6 +251,13 @@ def _confirm(request, page, editor):
     post = request.POST
     if post.keys() - CONFIRM_FIELDS or post.get("revision") != str(editor.revision):
         raise ValidationError(amendments.CHANGED, code="changed")
+    if any(field.intraoperative and field.key in editor.values for field in editor.fields):
+        # Refuse a changed consultation review before asking the signing service to verify factors.
+        preview = amendments.preview_amendment(
+            request.user, page.target.case_pk, page.target.pk, expected_revision=editor.revision
+        )
+        if not constant_time_compare(post.get("seen", ""), preview.seen):
+            raise ValidationError(amendments.CHANGED, code="changed")
     issued = amendments.sign_amendment(
         actor=request.user,
         case_id=page.target.case_pk,

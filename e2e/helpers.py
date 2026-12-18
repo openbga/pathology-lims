@@ -4,6 +4,7 @@ import re
 import time
 from datetime import datetime, timedelta
 from pathlib import Path
+from urllib.parse import urljoin
 from zoneinfo import ZoneInfo
 
 from django.contrib.auth.models import Group
@@ -11,6 +12,31 @@ from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import Page, expect
 
 LAB_TZ = ZoneInfo("America/New_York")
+
+
+def check_direct_form_dialog(
+    page: Page, path: str, *, title: str, destination: str, primary: str | None = None
+) -> None:
+    """Enter a form by URL and cancel back to its record or list."""
+    page.goto(path)
+    dialog = page.get_by_role("dialog", name=title, exact=True)
+    expect(dialog).to_be_visible()
+    expect(dialog.get_by_role("heading", level=1)).to_have_text(title)
+    expect(dialog.locator("#vr-form-content")).to_have_attribute("aria-busy", "false")
+    expect(dialog.locator(":focus")).to_be_visible()
+    expect(
+        dialog.locator("form.vr-form :is(input, select, textarea, button):enabled:visible").first
+    ).to_be_visible()
+    if primary is not None:
+        submit = dialog.get_by_role("button", name=primary, exact=True)
+        expect(submit).to_be_visible()
+        expect(submit).to_be_enabled()
+    cancel = dialog.get_by_role("link", name="Cancel", exact=True)
+    expect(cancel).to_have_attribute("href", urljoin(page.url, destination))
+    cancel.press("Enter")
+    expect(dialog).to_be_hidden()
+    expect(page).to_have_url(destination)
+    expect(page.get_by_role("main")).to_be_visible()
 
 
 def local_input(delta: timedelta) -> str:

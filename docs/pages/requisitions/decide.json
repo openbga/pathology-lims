@@ -34,7 +34,7 @@
   "good_to_know": [
     "A decision ends only its own hold. Resolve each issue separately.",
     "A part under an active diagnosis cannot be rejected. Ask the assigned pathologist to revise or remove the diagnosis first.",
-    "Only an eligible confirmation for the same deficiency authorizes relabelling. The recorded label as received is kept.",
+    "If staff correct a received item anywhere on this case, ask the client to confirm relabelling again for this deficiency. The case keeps earlier confirmations in its history.",
     "The report uses Condition for the report and Disposition for the report. The decision note stays in staff history.",
     "Rejection of all remaining parts cancels the case with the decision note as the cancellation reason."
   ],
@@ -60,11 +60,11 @@
         },
         {
           "label": "Client confirmation",
-          "description": "Required for Relabelled only. Choose a confirmation on this issue that took place since the latest correction to the case or any part, including a move to another patient. A change to the client contact can also require fresh confirmation."
+          "description": "Required for Relabelled only. Choose a confirmation on this issue since the latest correction to the case, any part or any received item. A patient move or a change to the client contact can also require fresh confirmation. Correcting a received item removes earlier confirmations from this list. The case keeps the original marking and each correction."
         },
         {
           "label": "Material to review before rejection",
-          "description": "Review grossing, block and slide counts and diagnosis status for each affected letter. Open Grossing and blocks, Slides or Pathologist for the records. Confirm review before rejecting material with prior work. If parts will remain, have any unprintable gross description corrected on the affected parts first. The report keeps that text and rejection prevents later grossing corrections."
+          "description": "Review grossing, block and slide counts and diagnosis status for each affected letter. Open Grossing and blocks, Slides or Pathologist for the records. Confirm review before rejecting material with prior work. If parts will remain, have any unprintable gross description corrected on the affected parts first. The report keeps that text and rejection prevents later grossing corrections. For gynecologic cytology, the panel shows the slide count for each affected part, including its recorded slide history. Select Slides to review the records before rejecting the part."
         },
         {
           "label": "Other open deficiencies",
@@ -89,7 +89,7 @@
         },
         {
           "label": "Changes meanwhile",
-          "description": "If another change affects the facts you saw, review the current record before you submit again."
+          "description": "If another change affects the facts you saw, review the current record before you submit again. The form clears your confirmation selection and review checkboxes. After a correction to a received item, use Record client contact on the case to record a new confirmation for this issue."
         },
         {
           "label": "Back to the case",
@@ -107,8 +107,11 @@
     "requisitions/tests/test_staff.py",
     "requisitions/tests/test_resolved.py",
     "requisitions/tests/test_confirmation.py",
+    "requisitions/tests/test_receipt_confirmation.py",
+    "consultations/services.py",
     "histology/services.py",
     "reports/render.py",
-    "requisitions/templates/requisitions/action.html"
+    "requisitions/templates/requisitions/action.html",
+    "histology/tests/test_gynecology_slide_pages.py"
   ]
 }

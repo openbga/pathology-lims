@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}<li>{{ item.label }}</li><li>{{ item.kind }}</li>{% if case.is_demonstration %}<li>Demonstration record</li>{% endif %}{% endpage_meta %}{% endblock %}
+{% block page_actions %}
+<a class="btn btn-outline-secondary" href="{{ custody_url }}">Custody history</a>
+{% if may_correct %}<a class="btn btn-primary" href="{% url 'cases:consultation-correct-receipt' case.pk line.pk %}">Correct received wording</a>{% endif %}
+{% endblock %}
+{% block content %}
+  {% panel title="Receipt" class="mb-3" %}
+    <dl class="vr-facts">
+      {% fact label="Group" %}<a href="{% url 'cases:detail' case.pk %}#part-{{ line.part_id }}">{{ item.group }}</a>{% endfact %}
+      {% if item.parent %}{% fact label="Parent block" value=item.parent %}{% endif %}
+      {% if item.status %}{% fact label="Disposition" value=item.status %}{% endif %}
+      {% fact label="Received" %}<time datetime="{{ line.received_at|date:'c' }}">{{ line.received_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+      {% fact label="Received by" %}{{ line.received_by.get_full_name|default:line.received_by.get_username }}{% endfact %}
+      {% fact label="Recorded by" %}{{ line.actor.get_full_name|default:line.actor.get_username }}{% endfact %}
+      {% fact label="Recorded" %}<time datetime="{{ line.recorded_at|date:'c' }}">{{ line.recorded_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+      {% fact label="Initial location" value=line.placement.destination %}
+      {% fact label="Current location" value=location %}
+    </dl>
+  {% endpanel %}
+  {% for revision in revisions %}{% with sequence=revision.sequence|stringformat:"s" %}
+    {% panel title="Received wording" class="mb-3" %}
+      <dl class="vr-facts">
+        {% fact label="Version" %}{{ revision.sequence }}{% if forloop.first %} · Original{% endif %}{% if forloop.last %} · Current{% endif %}{% endfact %}
+        {% fact label="Recorded by" %}{{ revision.actor.get_full_name|default:revision.actor.get_username }}{% endfact %}
+        {% fact label="Recorded" %}<time datetime="{{ revision.recorded_at|date:'c' }}">{{ revision.recorded_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+        {% if revision.reason %}{% fact label="Reason for the correction" wide=True %}<span class="vr-verbatim">{{ revision.reason }}</span>{% endfact %}{% endif %}
+        {% fact label="Received marking" %}
+          {% if revision.unmarked %}No marking{% elif viewer %}
+            {% url 'cases:consultation-reveal-receipt' case.pk revision.pk 'marking' as reveal %}
+            {% include "patients/_reveal_button.html" with url=reveal cell="received-marking-"|add:sequence what="received marking" csrf_token=csrf_token only %}
+          {% else %}Marking recorded{% endif %}
+        {% endfact %}
+        {% if viewer %}
+          {% fact label="Outside part designation" %}
+            {% url 'cases:consultation-reveal-receipt' case.pk revision.pk 'designation' as reveal %}
+            {% include "patients/_reveal_button.html" with url=reveal cell="received-designation-"|add:sequence what="outside part designation" csrf_token=csrf_token only %}
+          {% endfact %}
+          {% fact label="Outside item description" %}
+            {% url 'cases:consultation-reveal-receipt' case.pk revision.pk 'description' as reveal %}
+            {% include "patients/_reveal_button.html" with url=reveal cell="received-description-"|add:sequence what="outside item description" csrf_token=csrf_token only %}
+          {% endfact %}
+        {% endif %}
+      </dl>
+    {% endpanel %}
+  {% endwith %}{% endfor %}
+{% endblock %}

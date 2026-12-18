@@ -4,9 +4,13 @@ Ordinarily a case reaches At grossing when partly grossed and In histology when 
 Each active block then needs a slide. Slides must be checked, set aside unstained or rejected,
 with any requested replacements made. A gross examination alone can suffice.
 
-Cases marked for cytology at accession reach In histology with their first active preparation.
-Their material and screening requirements come from cytology.coverage. Grossing is optional.
-On either route rejected parts stay in history and holds are separate from stage. A send-back
+On a consultation, only received tissue needs grossing. The consultation predicate checks
+coverage within each remaining group and each received block.
+
+Cases marked for non-gynecologic cytology at accession reach In histology with their first
+active preparation. Their readiness requirements come from cytology.coverage. Gynecologic
+cytology reaches In histology with an active direct slide and has no review stage yet.
+On every route rejected parts stay in history and holds are separate from stage. A send-back
 can be resolved as soon as material is complete, but an open one prevents Ready for review.
 
 Each condition is a Q on Case worked out from the rows themselves (Exists), so a list filters and
@@ -16,7 +20,8 @@ queues and to histology.checking, which decides under the case lock from the sam
 
 from django.db.models import Exists, OuterRef, Q
 
-from cytology import coverage
+from consultations import material
+from cytology import coverage, gynecology
 
 AT_GROSSING = "at_grossing"
 AT_GROSSING_LABEL = "At grossing"
@@ -31,7 +36,10 @@ def not_grossed_parts():
     from cases.models import Part
 
     return Part.objects.filter(
-        case_id=OuterRef("pk"), grossing__isnull=True, rejection__isnull=True
+        case_id=OuterRef("pk"),
+        grossing__isnull=True,
+        rejection__isnull=True,
+        containers__isnull=False,
     )
 
 
@@ -43,9 +51,14 @@ def grossed_parts():
     )
 
 
+def _routine_grossing():
+    # Earlier cases of either kind keep their original route.
+    return ~coverage.workflow() & ~gynecology.workflow()
+
+
 def awaiting_grossing(**part_filters):
     """On Case: at least one remaining part needs routine grossing."""
-    return ~coverage.workflow() & Q(Exists(not_grossed_parts().filter(**part_filters)))
+    return _routine_grossing() & Q(Exists(not_grossed_parts().filter(**part_filters)))
 
 
 def at_grossing():
@@ -53,11 +66,30 @@ def at_grossing():
 
 
 def _fully_grossed():
-    return ~coverage.workflow() & Q(Exists(grossed_parts())) & ~Q(Exists(not_grossed_parts()))
+    return (
+        _routine_grossing()
+        & ~material.workflow()
+        & Q(Exists(grossed_parts()))
+        & ~Q(Exists(not_grossed_parts()))
+    )
+
+
+def _gynecology_started():
+    from .models import Slide
+
+    active = Slide.objects.filter(
+        part__case_id=OuterRef("pk"),
+        part__rejection__isnull=True,
+        block__isnull=True,
+        rejected_at__isnull=True,
+    )
+    return gynecology.workflow() & Q(Exists(active))
 
 
 def in_histology():
-    return _fully_grossed() | coverage.in_histology()
+    return (
+        _fully_grossed() | material.in_histology() | coverage.in_histology() | _gynecology_started()
+    )
 
 
 # --- What a case's slides still wait for (on the outer case, OuterRef("pk") on Case) ---------
@@ -75,10 +107,11 @@ def blocks_without_slides(case=None):
 
 def waiting_for_staining():
     """Slides to stain: neither stained nor rejected, and not unstained slides."""
-    from .models import SlideKind
-
-    return Q(part__rejection__isnull=True, stained_at__isnull=True, rejected_at__isnull=True) & ~Q(
-        kind=SlideKind.UNSTAINED
+    return Q(
+        part__rejection__isnull=True,
+        stain_revision__isnull=False,
+        stained_at__isnull=True,
+        rejected_at__isnull=True,
     )
 
 
@@ -126,11 +159,13 @@ def _grossed_slides_complete():
 
 def slides_complete():
     """Physical completion for resolving a send-back, independent of screening."""
-    return _grossed_slides_complete() | coverage.material_complete()
+    return _grossed_slides_complete() | material.material_complete() | coverage.material_complete()
 
 
 def ready_for_review():
-    ordinary = _grossed_slides_complete() & ~Q(Exists(open_send_backs()))
+    ordinary = (_grossed_slides_complete() | material.material_complete()) & ~Q(
+        Exists(open_send_backs())
+    )
     return ordinary | coverage.ready_for_review()
 
 

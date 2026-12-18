@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load ui %}
 {% block page_dateline %}
-<p class="vr-dateline"><span>Calculated <time datetime="{{ calculated_at|date:'c' }}">{{ calculated_text }}</time></span><span>{{ zone }}</span>{% if days %}<span>Case delay limit {{ days }} calendar day{{ days|pluralize }}{% if sealed %} (demonstration value){% endif %}</span>{% endif %}{% if sealed %}<span>Demonstration records included</span>{% endif %}</p>
+<p class="vr-dateline"><span>Calculated <time datetime="{{ calculated_at|date:'c' }}">{{ calculated_text }}</time></span><span>{{ zone }}</span>{% if days %}<span>Case delay limit {{ days }} calendar day{{ days|pluralize }}{% if sealed %} (demonstration value){% endif %}</span>{% endif %}{% if minutes %}<span>Intraoperative report target {{ minutes }} minute{{ minutes|pluralize }}{% if sealed %} (demonstration value){% endif %}</span>{% endif %}{% if sealed %}<span>Demonstration records included</span>{% endif %}</p>
 {% endblock %}
 {% block page_intro %}
 <p class="vr-page-intro">Select a count to review its records for the month to date or one of the previous 12 calendar months.</p>
@@ -34,6 +34,9 @@
             <th scope="col" class="text-end">Call recorded</th>
             <th scope="col" class="text-end">No call recorded</th>
             <th scope="col" class="text-end">Median hours to first recording</th>
+          {% elif table.columns %}
+            {% for label in table.columns %}<th scope="col" class="text-end">{{ label }}</th>{% endfor %}
+            {% if table.key == "intraoperative-timing" %}<th scope="col" class="text-end">Share within</th>{% endif %}
           {% elif table.key == "slides" %}
             <th scope="col" class="text-end">Rejected</th>
             <th scope="col" class="text-end">Checked or rejected</th>
@@ -59,6 +62,14 @@
             <td class="text-end"><a href="{{ row.communicated.url }}" aria-label="{{ row.communicated.label }}">{{ row.communicated.count|floatformat:"0g" }}</a></td>
             <td class="text-end"><a href="{{ row.outstanding.url }}" aria-label="{{ row.outstanding.label }}">{{ row.outstanding.count|floatformat:"0g" }}</a></td>
             <td class="text-end">{% if row.median_hours is not None %}{{ row.median_hours }}{% else %}<span class="vr-muted">Unavailable</span>{% endif %}</td>
+          </tr>
+          {% elif table.columns %}
+          <tr>
+            <th scope="row">{{ row.month.first|date:"M Y" }}{% if row.month.partial %}<span class="vr-sub">To date</span>{% endif %}</th>
+            {% for cell in row.cells %}<td class="text-end"><a href="{{ cell.url }}" aria-label="{{ cell.label }}">{{ cell.count|floatformat:"0g" }}</a></td>{% endfor %}
+            {% if table.key == "intraoperative-timing" %}
+              <td class="text-end">{% if row.rate is not None %}{{ row.rate }}%{% else %}<span aria-hidden="true" class="vr-muted">—</span><span class="visually-hidden">Unavailable</span>{% endif %}</td>
+            {% endif %}
           </tr>
           {% else %}
           <tr>
@@ -89,6 +100,10 @@
       Each reason counts amended versions signed that month per 1,000 cases whose first report was signed that month. A case first signed earlier can contribute, and several amended versions on one case each count.
     {% elif table.key == "findings" %}
       Each flag raised in the month counts once unless retracted before the cutoff. Hours run from flagging to the first linked call recorded before month end or calculation time. Voided calls are excluded. Later entries leave that count unchanged.
+    {% elif table.key == "intraoperative-timing" %}
+      The share is reports within the current target divided by all consultations received in the month, including those awaiting a report. The clock uses actual elapsed time from receipt to reporting, including a report exactly at the target. Every month uses the records in effect at calculation time.
+    {% elif table.key == "intraoperative-outcomes" %}
+      Each consultation counts in its receipt month. Outcomes reflect the latest signed report or amendment at calculation time. Minor and Major are discrepancies. Pending means a signed correlation is still due.
     {% else %}
       A slide checked and rejected in one month counts once in that month's total. Checks and rejections in different months count in their own months. Unstained slides are excluded.
     {% endif %}
@@ -97,7 +112,7 @@
 {% endpanel %}
 {% endfor %}
 {% panel title="Reading the figures" heading_id="reading" %}
-  <p>Counts use recorded activity in {{ zone }}. They exclude cancelled cases{% if sealed %} and include demonstration records in this demonstration laboratory{% else %} and demonstration records{% endif %}. Each list checks access and records again when opened.</p>
+  <p>Counts use recorded activity in {{ zone }}. They exclude cancelled cases{% if sealed %} and include demonstration records in this demonstration laboratory{% else %} and demonstration records{% endif %}. Each list checks access and records again when opened. Changes in access or cancellation can remove records from a list opened later.</p>
   <p>Rates round to one decimal place. A rate is unavailable when its denominator is zero. Your laboratory sets its own objectives and interprets the figures.</p>
 {% endpanel %}
 {% endblock %}

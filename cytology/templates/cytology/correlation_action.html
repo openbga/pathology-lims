@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+  {% if blocked %}
+    {% notice tone="warning" label="Action unavailable" blocking=True hook="vr-form-input-cleared" %}{{ blocked }}{% endnotice %}
+    {% if queue_url %}
+      <p><a href="{{ queue_url }}">Return to open reviews</a></p>
+    {% else %}
+      <p><a href="{{ detail_url }}">Return to review</a></p>
+    {% endif %}
+  {% else %}
+    <div data-vr-forget-content data-vr-forget-text="Reopen the review to record a decision.">
+      {% panel title="Shared report versions" class="mb-3" %}
+        <dl class="vr-facts">
+          {% fact label="Case that opened review" value=reading.trigger.source.number %}
+          {% if histology %}
+            {% fact label="Histology case" value=reading.peer.source.number %}
+          {% else %}
+            {% fact label="Prior case" value=reading.peer.source.number %}
+          {% endif %}
+        </dl>
+      {% endpanel %}
+      {% if not reading.can_amend %}
+        {% notice tone="info" label="Amendment authority" %}{{ amendment_authority }}{% endnotice %}
+      {% endif %}
+      {% if form.blocked_reports %}
+        {% notice tone="warning" label="Amendment unavailable" %}
+          Your current access does not allow you to amend {{ form.blocked_reports|join:", " }}.
+          If a decision requires that amendment, ask an authorized reviewer to record it.
+          You can still record reviews that need no amendment.
+        {% endnotice %}
+      {% endif %}
+      {% if form.category_notice %}
+        {% notice tone="warning" label="No active categories" %}{{ form.category_notice }} You can still record reviews that need no amendment.{% endnotice %}
+      {% endif %}
+      {% form_page form=form cancel_url=detail_url submit_label=page_title %}
+        {% fill note %}Recorded as {{ recorder }}.{% endfill %}
+        <fieldset class="vr-form-section">
+          {{ form.evidence }}
+          {% field field=form.outcome %}
+          {% field field=form.cause %}
+          {% field field=form.affects_care %}
+          {% if form.reason %}{% field field=form.reason %}{% endif %}
+        </fieldset>
+        {% if form.targets %}
+          <fieldset class="vr-form-section">
+            <legend>Amendment for a discrepancy affecting current care</legend>
+            <p>A Yes decision opens or resumes a draft. Use the amendment editor to review and issue the report. Follow the laboratory's process to notify the physician and record the communication.</p>
+            {% if form.target_id %}
+              {% field field=form.target_id %}
+            {% else %}
+              <p>The amendment targets the prior report {{ reading.peer.source.number }}.</p>
+            {% endif %}
+            {% for side in form.targets.values %}
+              {% if side.draft_id %}<p>You have a draft for {{ side.source.number }}. To resume it, confirm below{% if form.category %} and leave the category and client-visible reason empty{% endif %}.</p>{% endif %}
+            {% endfor %}
+            {% if form.reuse_draft %}{% field field=form.reuse_draft %}{% endif %}
+            {% if form.category %}
+              {% field field=form.category %}
+              {% field field=form.amendment_reason %}
+            {% endif %}
+          </fieldset>
+        {% endif %}
+      {% endform_page %}
+    </div>
+  {% endif %}
+{% endblock %}

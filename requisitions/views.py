@@ -23,7 +23,7 @@ from core.models import AccessKind
 from core.patient_information import handles_patient_information, may_view
 
 from . import forms, selectors, services
-from .models import Result
+from .models import Outcome, Result
 
 DEFICIENCIES = "requisition-deficiencies"
 ORAL_REQUEST = "oral-request"
@@ -160,7 +160,14 @@ def _action_context(reader, facts, action, target_id):
                 if issue["holding"]
                 else [],
             )
-            options.update(issue=issue, material=material, terminal=terminal)
+            options.update(
+                issue=issue,
+                material=material,
+                terminal=terminal,
+                receipt_corrections=selectors.receipt_history(reader, facts.pk)["corrections"]
+                if facts.consultation_workflow and issue["holding"]
+                else 0,
+            )
     else:
         oral = selectors.case_oral_request(reader, facts.pk)
         context["oral"] = _record_in([oral] if oral else [], target_id)
@@ -212,11 +219,12 @@ def _posted_form(
     data = request.POST
     form = form_class(data, request.FILES, **options)
     confirming = action == "contact" and data.get("result") == Result.CONFIRMED
-    if (confirming or action == "withdraw") and not refused and not form.is_valid():
+    relabelling = action == "decide" and data.get("outcome") == Outcome.RELABEL
+    if (confirming or relabelling or action == "withdraw") and not refused and not form.is_valid():
         # Redraw current facts even when a field error prevented the service call.
         try:
             selectors.check_evidence(
-                reader, data.get("shown"), pk, action, target_id, file_pk=file_pk
+                reader, data.get("shown"), pk, action, target_id, file_pk=file_pk, lock=False
             )
         except ValidationError as error:
             refused = error
@@ -235,6 +243,12 @@ def _posted_form(
             form.fields["result"].error_messages["required"] = (
                 "Check the current case and choose the result again. "
                 "Relabelling needs the client's confirmation for these details."
+            )
+        if (confirming or relabelling) and selectors.receipt_history(reader, pk)["corrections"]:
+            form.add_error(
+                None,
+                "Review the corrected received items on the case. Ask the client to confirm "
+                "relabelling again if the conversation was before the latest correction.",
             )
     if refused:
         _errors(form, refused)

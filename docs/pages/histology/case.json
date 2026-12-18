@@ -44,8 +44,8 @@
     }
   ],
   "good_to_know": [
-    "Blocks are numbered A1, A2 in order within their part. A number is never renumbered or reused, and a withdrawn block stays in the table with its number and reason.",
-    "Cell blocks can appear before grossing on cases using the non-gynecologic cytology workflow. A part with an active block cannot be recorded as a gross examination only.",
+    "Blocks keep their numbers within each part, including those registered at intake. A withdrawn block keeps its number and reason. A [[No tissue container]] group has no grossing actions.",
+    "Cell blocks can appear before grossing on cases using the non-gynecologic cytology workflow. A part with an active cell block cannot be recorded as a gross examination only.",
     "The patient's name appears only through Reveal, for holders of Can view patient information. Everyone else sees the patient number, sex and age.",
     "Other staff roles can read this page but see no buttons to gross, add, correct or withdraw. Each visit to the page is noted as an access to the case.",
     "A signed-out case is closed: the page offers no work, and every grossing form (opened earlier or not) and every gross photograph added or withdrawn is refused, nothing saved."
@@ -77,7 +77,7 @@
         },
         {
           "label": "Parts to gross",
-          "description": "Ungrossed parts out of the remaining parts. Rejected parts are excluded. Cases on the non-gynecologic cytology workflow show that workflow here because grossing is optional."
+          "description": "Ungrossed parts out of the remaining parts. Rejected parts are excluded. Cases on the non-gynecologic cytology workflow show that workflow here because grossing is optional. On a consultation this counts only parts with a tissue container. No remaining tissue to gross can appear on a case received with only blocks or slides."
         },
         {
           "label": "Cell blocks",
@@ -89,7 +89,7 @@
         },
         {
           "label": "Case page",
-          "description": "Opens the case itself: requisition, receipt and files. The Slides button opens the case's slides page. The breadcrumb Grossing returns to the queue."
+          "description": "Opens the case itself: requisition, receipt and files. The Slides button opens the case's slides page. The breadcrumb Grossing returns to the queue. Cases on the gynecologic cytology workflow open Slides from their case and have no Grossing page. Earlier gynecologic cases keep the original bench pages."
         }
       ]
     },
@@ -124,15 +124,15 @@
       "items": [
         {
           "label": "Heading and Grossed / Not grossed",
-          "description": "The part's letter and label, with its state. An affected part shows On hold or Part rejected. Its recorded gross facts stay in the panel."
+          "description": "The part's letter and label, with its state. An affected part shows On hold or Part rejected. Its recorded gross facts stay in the panel. No tissue container identifies a part that groups blocks or slides. There is no container to gross or scan."
         },
         {
           "label": "Site, Laterality, Procedure, Fixative, Containers, Pieces",
-          "description": "As recorded when the case was accessioned."
+          "description": "As recorded when the case was accessioned. Containers and Pieces appear for tissue containers. On consultations, optional part facts can be blank."
         },
         {
           "label": "Container label",
-          "description": "Not recorded, or Recorded. Holders of Can view patient information get Reveal container label, which shows the original label; each reveal is noted."
+          "description": "On ordinary cases, shows Not recorded or Recorded. Holders of Can view patient information can select Reveal container label to see the original label. Each reveal is noted. For received tissue on a consultation, use Case page and open the item under Outside consultation to review its receipt. Revealing the outside marking requires Can view patient information."
         },
         {
           "label": "Gross description, Submitted, Tissue kept, Inking, Decalcification",
@@ -148,7 +148,7 @@
         },
         {
           "label": "Blocks table",
-          "description": "Block (A1), What it holds, Created (who and when) and the current state. The table includes cell blocks recorded before grossing. Withdrawn blocks keep their numbers and show the reason. A grossed part with no blocks shows No blocks or the gross examination only message."
+          "description": "Block (A1), What it holds, Created (who and when) and the current state. The table includes cell blocks recorded before grossing. Withdrawn blocks keep their numbers and show the reason. A grossed part with no blocks shows No blocks or the gross examination only message. On a consultation, Recorded shows who registered a received block and when, or who created a local block and when. What it holds reads Received block on a received row."
         }
       ]
     },
@@ -161,11 +161,11 @@
         },
         {
           "label": "Scan at embedding",
-          "description": "Histotechnologists, supervisors and administrators can check a cassette on an open case, including during a hold. Withdrawn blocks and blocks from rejected parts have no check. Scan still opens the original row."
+          "description": "Histotechnologists, supervisors and administrators can check a cassette on an open case, including during a hold. Withdrawn blocks and blocks from rejected parts have no check. Scan still opens the original row. Only locally made blocks have this action."
         },
         {
           "label": "Gross part",
-          "description": "Shown on a part not yet grossed, to pathologists, pathologists' assistants and supervisors. Opens the grossing form. A requisition hold blocks grossing on the affected part. A rejected part has no grossing action."
+          "description": "Shown on a part not yet grossed, to pathologists, pathologists' assistants and supervisors. Opens the grossing form. A requisition hold blocks grossing on the affected part. A rejected part has no grossing action. On a consultation, this action needs a tissue container."
         },
         {
           "label": "Add blocks",
@@ -177,7 +177,7 @@
         },
         {
           "label": "Withdraw",
-          "description": "On each block not yet withdrawn. Refused later if slides have been cut from the block. A block from a rejected part stays as recorded."
+          "description": "On each block not yet withdrawn. Refused later if slides have been cut from the block. A block from a rejected part stays as recorded. Withdrawing an eligible received block keeps its receipt and any outstanding return in the case history."
         },
         {
           "label": "Not rendered vs refused",
@@ -193,9 +193,23 @@
           "description": "Oldest first: part grossed, gross description corrected, block created, block withdrawn, photograph added or withdrawn. Each line names who and when, and a reason where one was given."
         }
       ]
+    },
+    {
+      "title": "Intraoperative consultations",
+      "items": [
+        {
+          "label": "Frozen",
+          "description": "An owning block shows Frozen while linked to a current Frozen section preliminary result in the current case context. The label leaves the block and slide identifiers intact and can disappear after receipt correction, a void or a change of case context. Authorized staff can review earlier links in consultation history."
+        }
+      ]
     }
   ],
   "sources": [
+    "intraoperative/selectors.py",
+    "intraoperative/templates/intraoperative/_frozen.html",
+    "consultations/material.py",
+    "histology/tests/test_consultation_bench_review.py",
+    "consultations/tests/test_material.py",
     "histology/urls.py",
     "stations/views.py",
     "stations/permissions.py",
@@ -209,6 +223,8 @@
     "histology/models.py",
     "histology/selectors.py",
     "histology/templates/histology/case_grossing.html",
-    "cases/selectors.py"
+    "cases/selectors.py",
+    "histology/apps.py",
+    "reports/tests/test_gynecology_gates.py"
   ]
 }

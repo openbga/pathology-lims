@@ -33,7 +33,7 @@
     "A contact attempt records the effort. Leave the client participant blank.",
     "The history keeps the participant names as recorded, the person who entered the contact and both times.",
     "The client participant’s name appears in staff intake history.",
-    "If the case or a part changed after the conversation, select [[Reached the client]]. Ask the client to confirm relabelling again for the current details."
+    "If the case or a part changed after the conversation, select [[Reached the client]]. Ask the client to confirm relabelling again. This also applies to corrections to any received item on the case."
   ],
   "sections": [
     {
@@ -53,7 +53,7 @@
         },
         {
           "label": "Result",
-          "description": "Choose Could not reach the client for an attempt, or Reached the client for a conversation. Client confirmed relabelling is available only for a hold. The client must have confirmed this deficiency since the latest case or part correction, including a move to another patient."
+          "description": "Choose Could not reach the client for an attempt, or Reached the client for a conversation. Client confirmed relabelling is available only for a hold. The client must have confirmed this deficiency since the latest correction to the case, any part or any received item. This includes a move to another patient. The first entry for an item does not count as a correction."
         },
         {
           "label": "Client participant",
@@ -82,7 +82,7 @@
         },
         {
           "label": "Changes meanwhile",
-          "description": "If the page is out of date, check the current details before saving. The form clears Client confirmed relabelling and, for that result, the Now selection. Choose the result and time that apply to the current case."
+          "description": "If the page is out of date, check the current case details, including corrected entries under Outside consultation. The form clears Client confirmed relabelling and, for that result, the Now selection. An earlier time stays as entered. Choose the result and time that apply to the current case."
         },
         {
           "label": "Back to the case",
@@ -99,6 +99,8 @@
     "requisitions/selectors.py",
     "requisitions/tests/test_staff.py",
     "requisitions/tests/test_confirmation.py",
+    "requisitions/tests/test_receipt_confirmation.py",
+    "consultations/templates/consultations/_case_panel.html",
     "cases/selectors.py",
     "requisitions/templates/requisitions/action.html"
   ]

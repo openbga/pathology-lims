@@ -21,7 +21,13 @@ from django import template
 from django.core.exceptions import ImproperlyConfigured
 from django.urls import NoReverseMatch, reverse
 
-from accounts.roles import REVIEW_ACCESS_CAPABILITY, ROLES, roles_and_capabilities
+from accounts.roles import (
+    RESCREEN_CYTOLOGY_CAPABILITY,
+    REVIEW_ACCESS_CAPABILITY,
+    ROLES,
+    SUPERVISE_CYTOLOGY_CAPABILITY,
+    roles_and_capabilities,
+)
 
 register = template.Library()
 
@@ -104,6 +110,22 @@ STAFF_NAV = (
             "cases:files",
             "cases:collection-age",
             "cases:container-label",
+            "cases:consultation-source",
+            "cases:consultation-correct-source",
+            "cases:consultation-receipt",
+            "cases:consultation-correct-receipt",
+            "cases:consultation-reveal-receipt",
+            "consultation_returns:inventory",
+            "consultation_returns:select",
+            "consultation_returns:review",
+            "consultation_returns:correct",
+            "consultation_returns:void",
+            "intraoperative:history",
+            "intraoperative:receive",
+            "intraoperative:correct",
+            "intraoperative:result",
+            "intraoperative:void",
+            "intraoperative:correlate",
             "emergency:start",
             "cases:correct",
             "cases:correct-part",
@@ -112,6 +134,10 @@ STAFF_NAV = (
             "cytology:case",
             "cytology:part",
             "cytology:part-record",
+            "cytology:gynecology-history",
+            "cytology:gynecology",
+            "cytology:gynecology-action",
+            "histology:gynecology-slide",
             "cytology:direct",
             "cytology:cell-block",
             "cytology:preparation",
@@ -123,6 +149,7 @@ STAFF_NAV = (
             "requisitions:solicit",
             "requisitions:authorize",
             "requisitions:authorization-withdraw",
+            "reports:gynecology-sign",
             "reports:copies",
             "reports:copy_add",
             "reports:copy_withdraw",
@@ -250,6 +277,46 @@ STAFF_NAV = (
         "search",
     ),
     NavItem(
+        "rescreening",
+        "Rescreening",
+        "cytology:rescreening",
+        "search",
+        ("cytology:rescreen", "cytology:rescreen-action"),
+    ),
+    NavItem(
+        "correlation",
+        "Correlations and look-back reviews",
+        "cytology:correlation",
+        "search",
+        (
+            "cytology:correlation-trigger",
+            "cytology:correlation-review",
+            "cytology:correlation-action",
+        ),
+    ),
+    NavItem(
+        "cytology-statistics",
+        "Annual cytology statistics",
+        "cytology:statistics",
+        "calendar3",
+    ),
+    NavItem(
+        "my-workload",
+        "My workload",
+        "cytology:workload",
+        "calendar3",
+        ("cytology:workload-declaration",),
+    ),
+    NavItem(
+        "workload-limits",
+        "Workload limits",
+        "cytology:workload-limits",
+        "calendar3",
+        ("cytology:workload-person", "cytology:workload-assessment"),
+    ),
+    NavItem("rescreen-policy", "Rescreening policy", "cytology:rescreen-policy", "search"),
+    NavItem("workload-policy", "Workload policy", "cytology:workload-policy", "calendar3"),
+    NavItem(
         "stain-runs",
         "Stain runs",
         "stain_runs:runs",
@@ -323,6 +390,7 @@ STAFF_NAV = (
             "lab-fixative-limit-edit",
             "lab-oral-limit-edit",
             "lab-case-delay-edit",
+            "lab-intraoperative-limit-edit",
             "lab-call-log-edit",
         ),
     ),
@@ -383,6 +451,7 @@ STAFF_NAV = (
                 "stain",
                 "marker-choice",
                 "marker-panel",
+                "gynecology-choice",
             )
             for page in ("list", "create", "detail", "edit")
             if (kind, page) != ("case-type", "list")
@@ -391,6 +460,18 @@ STAFF_NAV = (
             "catalog:stain-revision",
             "catalog:marker-choice-history",
             "catalog:marker-panel-history",
+            "catalog:gynecology-choice-history",
+            "catalog:gynecology-authority-list",
+            "catalog:gynecology-authority-detail",
+            "catalog:gynecology-authority-grant",
+            "catalog:gynecology-authority-withdraw",
+            "catalog:report-template-list",
+            "catalog:report-template-create",
+            "catalog:report-template-detail",
+            "catalog:report-template-edit",
+            "catalog:report-template-retire",
+            "catalog:report-template-history",
+            "catalog:report-template-version",
         ),
     ),
     NavItem(
@@ -513,6 +594,11 @@ STAFF_SECTIONS = (
             "microtomy",
             "staining",
             "screening",
+            "rescreening",
+            "correlation",
+            "cytology-statistics",
+            "my-workload",
+            "workload-limits",
             "stain-runs",
             "worklist",
             "unassigned",
@@ -525,6 +611,8 @@ STAFF_SECTIONS = (
         "Setup",
         (
             "lab-profile",
+            "workload-policy",
+            "rescreen-policy",
             "security-settings",
             "emergency-access",
             "assistant-access",
@@ -565,8 +653,15 @@ STAFF_MENU_ROLES = {
     # histology.permissions.CUT_ROLES stain and check; every staff role reads a case's page, and
     # SEND_BACK_ROLES send a ready case back from it.
     "staining": ("supervisor", "histotechnologist"),
-    # cytology.permissions.SCREEN_ROLES: only screeners open the Screening queue.
+    # Screeners open the default queue. Eligible Pathologists can open confirmation.
     "screening": ("cytotechnologist",),
+    "rescreening": (),
+    "correlation": ROLES,
+    "cytology-statistics": ROLES,
+    "my-workload": ("cytotechnologist",),
+    "workload-limits": ROLES,
+    "workload-policy": ("admin",),
+    "rescreen-policy": ("admin",),
     "stain-runs": ("supervisor", "histotechnologist"),
     # signout.permissions.LIST_ROLES: those who assign cases and those who take them.
     "worklist": ("supervisor", "pathologists_assistant", "pathologist"),
@@ -598,7 +693,12 @@ STAFF_MENU_ROLES = {
 
 # Items that also need an explicit capability (accounts.roles.CAPABILITIES): shown only to an
 # account that holds it, directly or through a group.
-CAPABILITY_ITEMS = {"access-review": REVIEW_ACCESS_CAPABILITY}
+CAPABILITY_ITEMS = {
+    "access-review": REVIEW_ACCESS_CAPABILITY,
+    "workload-limits": SUPERVISE_CYTOLOGY_CAPABILITY,
+    "correlation": SUPERVISE_CYTOLOGY_CAPABILITY,
+    "cytology-statistics": SUPERVISE_CYTOLOGY_CAPABILITY,
+}
 
 
 def visible_staff_items(user, roles=None, request=None, capabilities=None):
@@ -607,7 +707,16 @@ def visible_staff_items(user, roles=None, request=None, capabilities=None):
     either is not given. `request` is accepted for callers that pass it."""
     if roles is None or capabilities is None:
         roles, capabilities = roles_and_capabilities(user)
+    from cytology.permissions import can_confirm_screening
+
     visible = {key for key, allowed in STAFF_MENU_ROLES.items() if roles.intersection(allowed)}
+    if "screening" not in visible and can_confirm_screening(user, capabilities):
+        visible.add("screening")
+    if roles.intersection(ROLES):
+        if RESCREEN_CYTOLOGY_CAPABILITY in capabilities:
+            visible.update(("rescreening", "my-workload"))
+        if SUPERVISE_CYTOLOGY_CAPABILITY in capabilities:
+            visible.add("rescreening")
     for key, codename in CAPABILITY_ITEMS.items():
         if codename not in capabilities:
             visible.discard(key)
@@ -699,6 +808,8 @@ SECTION_TABS = {
             Tab("Stains", "catalog:stain-list"),
             Tab("Marker result choices", "catalog:marker-choice-list"),
             Tab("Marker panels", "catalog:marker-panel-list"),
+            Tab("Gynecologic choices", "catalog:gynecology-choice-list"),
+            Tab("Report templates", "catalog:report-template-list"),
         ),
     ),
     "stain-runs": TabSet(
@@ -722,7 +833,14 @@ SECTION_TABS = {
 # declared under its usual item above; its view may name one of the alternatives listed here as
 # "nav_item" in the template context (a contact page that belongs to another item, say).
 # Any other value is ignored.
-SHARED_ROUTES = {"labels:print": frozenset({"microtomy"})}
+SHARED_ROUTES = {
+    "cytology:gynecology": {"screening"},
+    "cytology:gynecology-action": {"screening"},
+    "cytology:rescreen": {"cases"},
+    "cytology:rescreen-action": {"cases"},
+    "labels:print": frozenset({"microtomy", "cases"}),
+    "histology:slides": frozenset({"cases"}),
+}
 
 ITEMS = {item.key: item for item in STAFF_NAV + PORTAL_NAV}
 

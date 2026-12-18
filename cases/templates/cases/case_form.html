@@ -4,7 +4,7 @@
 {% block page_meta %}{% page_meta %}<li>{{ client.name }}</li>{% endpage_meta %}{% endblock %}
 {% block page_actions %}<a class="btn btn-outline-secondary" href="{{ start_url }}">Change organization</a>{% endblock %}
 {% block content %}
-<div data-vr-forget-content data-vr-forget-text="Reopen the accession form to enter patient details.">
+<div data-vr-forget-content data-vr-forget-text="Reopen the accession form to enter patient details." data-gynecology-types="{{ form.gynecology_types|join:' ' }}">
 {% include "patients/_duplicate_notice.html" with holders=holders only %}
 {% if reselect_files %}{% notice tone="warning" label="Requisition scan" %}Choose your files again before saving.{% endnotice %}{% endif %}
 {% form_page form=form formset=formset formset_label="Part" multipart=True action=action cancel_url=cancel_url submit_label=submit_label id="accession-form" %}
@@ -30,14 +30,35 @@
     </div>
   </fieldset>
   {% include "includes/grouped_fields.html" %}
+  {% if switch_blocked %}
+    {% notice tone="warning" label="Change case type" %}
+      <p>The selected case type uses different fields. Choose the earlier type to keep the entered material, or discard those rows and change the type.</p>
+      <button type="submit" name="discard_case_type_fields" value="1" class="btn btn-outline-secondary" formnovalidate>Discard material entries and change case type</button>
+    {% endnotice %}
+  {% endif %}
+  {% if has_consultation_types %}<button type="submit" name="show_case_type_fields" value="1" class="btn btn-outline-secondary" formnovalidate>Show fields for case type</button>{% endif %}
+  {% if outside_receipt %}<button type="submit" name="show_referrers" value="1" class="btn btn-outline-secondary" formnovalidate>Show referring pathologists</button>{% endif %}
+  {% if form.gynecology_types or show_gynecology %}
+    {% if form.gynecology_types and not has_consultation_types %}<noscript><button type="submit" name="show_case_type_fields" value="1" class="btn btn-outline-secondary" formnovalidate>Show fields for case type</button></noscript>{% endif %}
+    {% include "cases/_gynecology_intake_fields.html" with form=form other_history=other_history show_gynecology=show_gynecology can_add_history=can_add_history only %}
+  {% endif %}
+  {% if outside_receipt %}
+    {% include "consultations/_intake_rows.html" %}
+  {% else %}
   {{ formset.management_form }}
   {% for part in formset %}
     <fieldset class="vr-form-section">
       <legend>Part {{ part.designator }}</legend>
-      <div class="row g-3">{% for field in part.visible_fields %}<div class="col-md-6">{% field field=field %}</div>{% endfor %}</div>
+      <div class="row g-3">
+        {% for field in part.specimen_fields %}<div class="col-md-6">{% field field=field %}</div>{% endfor %}
+        {% if form.gynecology_types or show_gynecology %}
+          <div class="col-md-6" data-gynecology-fields{% if not show_gynecology %} hidden{% endif %}>{% field field=part.gynecologic_preparation %}</div>
+        {% endif %}
+      </div>
     </fieldset>
   {% endfor %}
   {% if can_add_part %}<button type="submit" name="add_part" value="1" class="btn btn-outline-secondary" formnovalidate>{% icon name="plus-lg" %}Add part</button>{% endif %}
+  {% endif %}
   <fieldset class="vr-form-section">
     <legend>Requisition follow-up</legend>
     {% if not has_deficiency_reasons %}<p>No active deficiency reasons are available. A supervisor can add one in Deficiency reasons.</p>{% endif %}
@@ -49,7 +70,12 @@
       <div class="col-12">{% field field=form.deficiency_note %}</div>
     </div>
   </fieldset>
-  <fieldset class="vr-form-section"><legend>Requisition scan</legend>{% field field=form.files %}</fieldset>
+  <fieldset class="vr-form-section">
+    <legend>Requisition scan</legend>
+    {% if outside_receipt and not outside_review %}<p>Choose any files after reviewing the outside receipt.</p>{% endif %}
+    {% field field=form.files %}
+  </fieldset>
+  {% if outside_review %}{% include "consultations/_intake_review.html" %}{% endif %}
 {% endform_page %}
 </div>
 {% endblock %}

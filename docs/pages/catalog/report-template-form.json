@@ -1,0 +1,303 @@
+{
+  "id": "catalog-report-template-form",
+  "routes": [
+    "catalog:report-template-create",
+    "catalog:report-template-edit"
+  ],
+  "title": "Report template editor",
+  "purpose": "Build, preview, edit or restore a complete report template.",
+  "summary": "Laboratory supervisors and administrators define scope, sections, questions and conditions here. Preview the definition in the editor before saving a version.",
+  "tasks": [
+    {
+      "title": "Set the template’s scope",
+      "steps": [
+        "Enter a [[Template name]] and, for a new template, a [[Code]].",
+        "Choose an active [[Case type]] and select [[Add case type]]. Repeat as needed.",
+        "To restrict the template by procedure, choose a [[Procedure]] and select [[Add procedure]]."
+      ]
+    },
+    {
+      "title": "Build and order the questions",
+      "steps": [
+        "Enter a [[Section name]], [[Question]] and [[Answer type]].",
+        "For a choice question, select [[Add option]] and enter an [[Option label]].",
+        "Use [[Add question]] and [[Add section]] to build the rest.",
+        "Set the order fields and select [[Update order]]."
+      ]
+    },
+    {
+      "title": "Show a question only for a particular answer",
+      "steps": [
+        "After entering an earlier choice question and its options, select [[Choose condition]] on a later question.",
+        "In [[Show only if]], choose the earlier option that should show this question.",
+        "Select [[Refresh conditions]] to review the full wording."
+      ]
+    },
+    {
+      "title": "Check the preview and save",
+      "steps": [
+        "Select [[Preview]] to check the questions and scope in [[Unsaved preview]].",
+        "Select [[Back to editor]] to return to the fields.",
+        "For a new template, select [[Create report template]].",
+        "For an edit or restore, enter a [[Reason for change]] and select [[Save changes]] or [[Restore report template]]."
+      ]
+    },
+    {
+      "title": "Review a renamed case type or procedure",
+      "steps": [
+        "Compare the saved entry with [[Current entry]].",
+        "Select [[Use current revision]] to confirm the wording shown.",
+        "Remove retired entries and replace them with active ones where needed."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Adding, removing or reordering rows changes the open form. The first valid save creates active version 1.",
+    "A question keeps its identity when you rename or reorder it. Changing [[Answer type]] makes it a new question in the next version.",
+    "Leaving procedures empty includes any procedure, even when the part has none recorded.",
+    "If [[Newer version available]] appears, keep this page open and use [[current version in a new tab]]. Start a new edit there and compare your entries before saving.",
+    "Use your laboratory’s own wording or material it has permission to use. Leave out patient details, including in reasons."
+  ],
+  "sections": [
+    {
+      "title": "Template details",
+      "paragraphs": [
+        "Only Laboratory supervisors and Administrators can open the editor, search scope choices, redraw the form, preview or save. The application checks the role again at save."
+      ],
+      "items": [
+        {
+          "label": "Template name",
+          "description": "Required. The name staff see, up to 120 characters. Two active templates cannot share a name, ignoring case. A retired template’s name can be reused. To restore it when an active template already has its name, give it a distinct name."
+        },
+        {
+          "label": "Code",
+          "description": "Required on the new form, up to 20 characters. Use letters, digits, hyphens or underscores and start with a letter or digit. Surrounding spaces are removed and letters are saved as capitals. Each code is unique, including retired codes. It stays fixed after the first save."
+        },
+        {
+          "label": "Protocol name",
+          "description": "Optional, up to 120 characters. The laboratory’s name for its protocol."
+        },
+        {
+          "label": "Edition",
+          "description": "Optional, up to 80 characters. The laboratory’s designation for the protocol edition. The numbered template version advances when an edit, retirement or restoration is saved."
+        },
+        {
+          "label": "Editing version",
+          "description": "On edit or restore, the header shows the code, the status at the time you opened the form, and the saved version you are editing."
+        },
+        {
+          "label": "Edit template",
+          "description": "When shown, the section links jump to Template details, Scope, the named sections and Change record on edit or restore."
+        },
+        {
+          "label": "Report templates",
+          "description": "Returns to the list. An edit or restore also has a breadcrumb link to the current template."
+        }
+      ]
+    },
+    {
+      "title": "Scope",
+      "paragraphs": [
+        "Scope uses the selected catalog entries themselves. It sets where the definition applies. Saving a template does not assign it to cases."
+      ],
+      "items": [
+        {
+          "label": "Case type / Add case type",
+          "description": "Choose one active case type at a time. Select Add case type to add it to Case types. At least one active case type is required."
+        },
+        {
+          "label": "Procedure / Add procedure",
+          "description": "Choose one active procedure at a time. Select Add procedure to add it to Procedures. When procedures are listed, the case type and the part’s procedure must both match. Leave Procedures empty to allow any procedure, including a part with none recorded."
+        },
+        {
+          "label": "Selected entries",
+          "description": "Shows each entry’s reviewed name, code and revision. You can select up to 200 case types and procedures in total, with no duplicates. A choice left in either picker joins the selections on the next redraw, preview or save. The selections stay when you search or page through results."
+        },
+        {
+          "label": "Search case types / Search procedures",
+          "description": "With scripts, type words from the name or code in the corresponding picker and use the arrow keys and Enter to choose a result. The pickers load results in batches for large catalogs. Only active entries are offered."
+        },
+        {
+          "label": "Find case types / Find procedures",
+          "description": "In the standalone form without scripts, or if a picker cannot load, enter up to 100 characters in Search case types or Search procedures and choose the matching Find button. The search ignores case and matches each word somewhere in the name or code. Choose a result from the native Case type or Procedure field."
+        },
+        {
+          "label": "Previous case types / Next case types / Previous procedures / Next procedures",
+          "description": "Move through the matching entries, up to 20 per native page. If none match, try a shorter search or clear the search and select Find again."
+        },
+        {
+          "label": "Remove case type / Remove procedure",
+          "description": "Removes the selected row from this proposal. A row marked Retired must be removed before previewing or saving. Select an active replacement if the scope still needs one. Removing the last procedure makes the procedure unrestricted."
+        },
+        {
+          "label": "Changed / Current entry / Use current revision",
+          "description": "A changed selection shows both the earlier reviewed label and Current entry. Check the current name, code and revision, then select Use current revision if it still fits. The editor refreshes the comparison if the catalog entry changes again. Recheck through Update order, Preview or save if you learn of a change while the form is open."
+        }
+      ]
+    },
+    {
+      "title": "Sections and questions",
+      "paragraphs": [
+        "Use at most 30 sections, 200 questions and 800 options in a template.",
+        "Renaming or reordering existing sections, questions or options keeps their identity. Changing a question’s answer type gives that question and its options a new identity on save. A condition can still follow the same choice when the changed question remains an earlier choice question with that option."
+      ],
+      "items": [
+        {
+          "label": "Section name",
+          "description": "Required, up to 120 characters. Names a group of related questions. The new form starts with one section and one question."
+        },
+        {
+          "label": "Question",
+          "description": "Required, up to 500 characters. Enter the wording staff should see. Use different wording when it helps distinguish similar questions in the editor."
+        },
+        {
+          "label": "Answer type",
+          "description": "Required. Single choice takes one listed option. Multiple choices can include more than one. Number with unit takes a number in the stated unit. Text accepts written wording and Date represents a calendar date. Neither choice type has a preselected answer."
+        },
+        {
+          "label": "When shown",
+          "description": "Optional is the initial setting for a new question. Required means an answer is needed when the question is shown. A condition separately determines whether the question is shown."
+        },
+        {
+          "label": "Unit",
+          "description": "Required for Number with unit. Enter a single line of up to 60 characters, such as mm. Clear it for other answer types."
+        },
+        {
+          "label": "Option label",
+          "description": "Required for each option, up to 120 characters. Give a choice question at least one option. Labels within the same question must be distinct, ignoring case. Remove existing options if you switch to Number with unit, Text or Date."
+        },
+        {
+          "label": "Add section / Add question / Add option",
+          "description": "Adds to the end of the corresponding list. Add section includes its first question. In the enhanced editor, focus moves to the new Section name, Question or Option label."
+        },
+        {
+          "label": "Remove section and its questions / Remove question / Remove option",
+          "description": "Removes that row from the proposal. The section action also removes its questions. Keep at least one section and at least one question in every section. A choice question still needs at least one option to preview or save."
+        },
+        {
+          "label": "Section order / Question order / Option order",
+          "description": "Use distinct positive whole numbers of up to nine digits within each list. Sections are ordered across the template, questions within their section and options within their question. Lower numbers come first. Positions start at 10, 20 and so on, so 15 puts a row between 10 and 20."
+        },
+        {
+          "label": "Update order",
+          "description": "Redraws the form in the proposed order without saving. Other editor actions also apply the entered order when the positions are valid."
+        }
+      ]
+    },
+    {
+      "title": "Conditions",
+      "paragraphs": [
+        "A question can depend on one earlier choice question in any earlier section or earlier in the same section. When the earlier question is hidden or unanswered, the dependent question stays hidden even if the earlier question has an old answer. The rule is applied in order when conditions form a chain."
+      ],
+      "items": [
+        {
+          "label": "Choose condition / Change condition",
+          "description": "Opens the condition picker for a question. Change condition appears when the question already has a rule. Only one condition picker is open at a time."
+        },
+        {
+          "label": "Show only if",
+          "description": "Choose one option from an earlier Single choice or Multiple choices question. Each result gives the section number, question number, question wording and option. For Single choice, the earlier answer must be that option. For Multiple choices, the answers must include it."
+        },
+        {
+          "label": "Always show",
+          "description": "Clears the rule for this question. A question starts with no condition."
+        },
+        {
+          "label": "Refresh conditions",
+          "description": "Refreshes the labels from the proposed order and wording, and redraws the rule you chose. Enter the earlier question and its option labels first. With scripts off, At last refresh shows the last refreshed wording. With scripts on, Selected condition follows your choice."
+        },
+        {
+          "label": "Unavailable",
+          "description": "A rule keeps its earlier selection marked Unavailable if its option or question was removed, if the question is no longer a choice, or if reordering moved the source later. Restore an eligible earlier choice, choose another earlier option, or select Always show. Preview and save require every condition to be resolved."
+        }
+      ]
+    },
+    {
+      "title": "Preview and saving",
+      "items": [
+        {
+          "label": "Preview / Unsaved preview",
+          "description": "Checks the complete proposal and shows its scope and Definition preview above the editor, with all questions and conditions annotated. Preview needs no reason and creates no version. Preview again after editing to see the updated proposal."
+        },
+        {
+          "label": "Back to editor",
+          "description": "Jumps to Template details with your entries still in the form."
+        },
+        {
+          "label": "Create report template",
+          "description": "Saves the first fully valid definition as active version 1, then opens its detail page. The new form has no Reason for change field."
+        },
+        {
+          "label": "Save changes",
+          "description": "Saves a new version of an active template and opens its detail page. A reason alone cannot make a new version."
+        },
+        {
+          "label": "Restore this template / Restore report template",
+          "description": "When editing a retired template, review its scope and all questions. Confirm current revisions and replace or remove retired entries. Restore report template saves a new active version with a reason and keeps the retired version in history."
+        },
+        {
+          "label": "Reason for change",
+          "description": "Required on Save changes and Restore report template. The reason is kept with the version. Leave out patient details."
+        },
+        {
+          "label": "Validation errors",
+          "description": "Use the error summary and highlighted fields to correct problems. The form keeps the proposal and any reason you entered. Correct the errors and preview or save again."
+        },
+        {
+          "label": "Newer version available",
+          "description": "The template changed while the form was open. The proposal stays in the editor and preview and save become unavailable. Keep this page open. Follow current version in a new tab, start a new edit from that version and compare the two before entering your changes there."
+        },
+        {
+          "label": "Cancel",
+          "description": "Leaves the form without saving. Returns to the list on create or to the record on edit and restore. The open editor is the only place your draft is kept."
+        }
+      ]
+    },
+    {
+      "title": "Keyboard and standalone form",
+      "items": [
+        {
+          "label": "Keyboard",
+          "description": "Use Tab and Shift+Tab to move. Use Enter or Space to activate a focused button. Enter in a text field can refresh the form without publishing. In the enhanced editor, preview moves focus to Unsaved preview and validation moves focus to a flagged field."
+        },
+        {
+          "label": "Close form / Keep editing / Discard changes",
+          "description": "In the dialog, Close form or Escape closes the form or asks whether to discard changes. Keep editing returns to the form. Discard changes leaves it without saving and returns focus to the opener."
+        },
+        {
+          "label": "Maximize / Restore size",
+          "description": "When shown, change the dialog size without leaving the editor."
+        },
+        {
+          "label": "Without scripts",
+          "description": "The same link opens a standalone page. Use the Find and paging buttons before making a scope selection. Unit and option fields stay available for every answer type. The same rules apply. Use Refresh conditions to confirm the selected label and Back to editor after preview."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "catalog/urls.py",
+    "catalog/report_template_editor.py",
+    "catalog/report_template_forms.py",
+    "catalog/report_template_scope.py",
+    "catalog/report_templates.py",
+    "catalog/permissions.py",
+    "catalog/models.py",
+    "catalog/services.py",
+    "accounts/roles.py",
+    "core/forms.py",
+    "core/lookups.py",
+    "core/form_surfaces.py",
+    "catalog/templates/catalog/report_template_form.html",
+    "catalog/templates/catalog/_report_template_picker.html",
+    "catalog/templates/catalog/_report_template_question.html",
+    "catalog/templates/catalog/_report_template_definition.html",
+    "templates/includes/form_page.html",
+    "templates/includes/form_dialog.html",
+    "static/js/report-template-form.js",
+    "static/js/form-dialog.js",
+    "catalog/tests/test_report_template_editor.py",
+    "e2e/test_report_template_editor.py",
+    "e2e/test_report_template_focus.py"
+  ]
+}

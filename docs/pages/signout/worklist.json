@@ -80,7 +80,7 @@
         },
         {
           "label": "Stage",
-          "description": "Choose Ready for review, Further work, or Still in histology (Accessioned, At grossing or In histology). Any worklist stage includes all three."
+          "description": "Choose Ready for review, Further work, or Still in histology (Accessioned, At grossing or In histology). Any worklist stage includes all three. Open cases on the gynecologic cytology workflow appear under Still in histology, according to assignment. Open the case and use Gynecologic screening to see the current work. Pathologists with both explicit capabilities Can sign out cases and Can supervise cytology can find cases awaiting confirmation from Screening."
         },
         {
           "label": "Pathologist",
@@ -209,6 +209,8 @@
     }
   ],
   "sources": [
+    "cytology/primary_views.py",
+    "reports/gynecology_release.py",
     "signout/urls.py",
     "signout/views.py",
     "signout/selectors.py",
@@ -225,6 +227,8 @@
     "further_work/queue_views.py",
     "further_work/status.py",
     "cases/turnaround.py",
-    "cases/templates/cases/_due_cell.html"
+    "cases/templates/cases/_due_cell.html",
+    "histology/status.py",
+    "reports/tests/test_gynecology_gates.py"
   ]
 }

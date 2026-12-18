@@ -239,19 +239,26 @@ class DecisionForm(StyledForm, ActionForm):
         help_text="The decision note also records why you are cancelling the case.",
     )
 
-    def __init__(self, *args, issue, material, terminal, **kwargs):
+    def __init__(self, *args, issue, material, terminal, receipt_corrections, **kwargs):
         self.issue = issue
         super().__init__(*args, **kwargs)
         self.fields["outcome"].choices = [
             ("", "Choose a decision"),
             *(Outcome.choices if issue["holding"] else [(Outcome.ACCEPT, "Close follow-up")]),
         ]
-        self.fields["confirmation_id"].choices = [
+        confirmation = self.fields["confirmation_id"]
+        if receipt_corrections:
+            confirmation.help_text = (
+                "Relabelling needs confirmation for this issue since the last correction "
+                "to any received item. Earlier confirmations stay in the case history."
+            )
+        confirmation.choices = [
             ("", "No confirmation selected"),
             *(
                 (row["pk"], self._confirmation_label(row))
                 for row in issue["contacts"]
                 if row["result"] == Result.CONFIRMED
+                and row["receipt_corrections"] == receipt_corrections
             ),
         ]
         if not issue["holding"]:

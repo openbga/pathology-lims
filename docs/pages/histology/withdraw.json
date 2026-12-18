@@ -27,7 +27,7 @@
     "Blocks from rejected parts stay in the case history. You cannot withdraw them.",
     "A reason is required. It is shown on the case's grossing page beside the withdrawn block.",
     "A withdrawn block keeps its number, and that number is never given to another block. Withdrawing cannot be undone.",
-    "Once a slide has been cut from the block it cannot be withdrawn, and a withdrawn block has no slides cut from it.",
+    "A received block with a linked slide cannot be withdrawn. Withdrawing an eligible received block keeps its receipt in history and leaves its return obligation in place.",
     "Do not put the patient's name or identifiers in the reason."
   ],
   "sections": [
@@ -45,7 +45,7 @@
       "items": [
         {
           "label": "Block panel",
-          "description": "The block's number, What it holds, Created by and Created."
+          "description": "Shows the block number. Local blocks show What it holds, Created by and Created. Received blocks show Origin as Received block, Registered by and Registered."
         },
         {
           "label": "Who can open it",
@@ -71,11 +71,11 @@
       "items": [
         {
           "label": "Work unavailable",
-          "description": "A block from a rejected part is kept as recorded and cannot be withdrawn. The form explains the requisition status and links to the case. It has no save action while the work is blocked."
+          "description": "A block from a rejected part is kept as recorded and cannot be withdrawn. The form explains the requisition status and links to the case. It has no save action while the work is blocked. A received block already returned to the referring laboratory cannot be withdrawn."
         },
         {
           "label": "Has slides",
-          "description": "Block A1 has slides cut from it and cannot be withdrawn."
+          "description": "A block already linked to a slide cannot be withdrawn, including a received block with a linked incoming slide."
         },
         {
           "label": "Changed by someone else",
@@ -89,6 +89,7 @@
     }
   ],
   "sources": [
+    "consultations/tests/test_return_eligibility.py",
     "histology/selectors.py",
     "histology/urls.py",
     "histology/views.py",

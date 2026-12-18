@@ -56,6 +56,13 @@ class Screening(models.Model):
 
     class Meta:
         default_permissions = ()
+        indexes = [
+            models.Index(
+                fields=["recorded_by", "recorded_at"],
+                condition=Q(action="screen"),
+                name="cytology_screen_workload",
+            )
+        ]
         constraints = [
             models.CheckConstraint(
                 condition=Q(slide=None, block__isnull=False) | Q(slide__isnull=False, block=None),

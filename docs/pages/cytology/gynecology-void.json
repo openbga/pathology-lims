@@ -1,0 +1,128 @@
+{
+  "id": "cytology-gynecology-void",
+  "routes": [
+    "cytology:gynecology-action"
+  ],
+  "match": {
+    "action": "void"
+  },
+  "title": "Void screening",
+  "purpose": "Mark the current screening you recorded as void and keep the earlier entry.",
+  "summary": "Mark the current screening you recorded as void and keep the earlier entry. The case will need new screening.",
+  "tasks": [
+    {
+      "title": "Void the current screening",
+      "steps": [
+        "Review [[Screening to void]].",
+        "Enter the [[Reason]] and select [[Void screening]]."
+      ]
+    },
+    {
+      "title": "Return to the record",
+      "steps": [
+        "Select [[Cancel]] while the form is available, or [[Return to Gynecologic screening]] if the action is unavailable."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Voiding keeps the earlier entry in Screening history. The case needs new screening, and a selected case also needs a fresh independent rescreen. An unresolved change still needs a decision.",
+    "If the case, screening or laboratory choices changed while the form was open, return to the screening page and review the current record.",
+    "Reasons are visible in staff screening history. Leave out names and identifying numbers."
+  ],
+  "sections": [
+    {
+      "title": "Review before saving",
+      "items": [
+        {
+          "label": "Screening to void",
+          "description": "Shows the current entry and the part results and slides it covered. Only the current author can void it."
+        },
+        {
+          "label": "Recorded as",
+          "description": "The name saved with this entry is your signed-in account name."
+        },
+        {
+          "label": "Who can save",
+          "description": "Cytotechnologists and Administrators can record screening on open, eligible cases they may access. Only the current author can correct or void a current entry. A different screener records new work with a reason."
+        }
+      ]
+    },
+    {
+      "title": "Screening entries",
+      "items": [
+        {
+          "label": "Entry",
+          "description": "The number and action for this record. Corrections, voids and new screenings append separate entries."
+        },
+        {
+          "label": "Recorded by and Recorded at",
+          "description": "Who entered the screening and when. Earlier entries retain the recorded names and times."
+        },
+        {
+          "label": "Reason",
+          "description": "The explanation supplied for a later entry. It appears in private screening history."
+        },
+        {
+          "label": "Interpretation",
+          "description": "The laboratory wording chosen for the whole case."
+        },
+        {
+          "label": "Adequacy",
+          "description": "The laboratory wording chosen for this part at the time of the entry."
+        },
+        {
+          "label": "Checked slides at entry",
+          "description": "The slide numbers and revisions covered by that entry for the part."
+        }
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "My workload",
+          "description": "Opens today’s Slides in 24 hours in My workload. Cytotechnologists and Administrators see their own declared hours and counts across both screening workflows."
+        },
+        {
+          "label": "Workload count",
+          "description": "Earlier screening stays in the count until its original recording time leaves the 24-hour window. This action uses its usual eligibility checks and does not consume screening capacity."
+        },
+        {
+          "label": "Reason",
+          "description": "Required for every entry after the first. Enter up to 1,000 characters and leave out names and identifying numbers. The first screening has no Reason field. This text stays in private screening history."
+        },
+        {
+          "label": "Void screening",
+          "description": "Voiding keeps the earlier entry in Screening history. The case will need new screening before it can be signed."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to Gynecologic screening without saving."
+        },
+        {
+          "label": "Action unavailable",
+          "description": "The form is cleared if the submission is incomplete or facts changed. Return to Gynecologic screening, address any blocker and open the action again."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "cytology/rescreen.py",
+    "cytology/tests/test_rescreen.py",
+    "cytology/workload_views.py",
+    "cytology/tests/test_workload_services.py",
+    "cytology/urls.py",
+    "cytology/primary_views.py",
+    "cytology/primary.py",
+    "cytology/migrations/0006_primary.py",
+    "cytology/permissions.py",
+    "cytology/gynecology.py",
+    "cytology/templates/cytology/_primary_entry.html",
+    "cytology/templates/cytology/_primary_parts.html",
+    "cytology/tests/test_primary_pages.py",
+    "cytology/tests/test_primary_coverage.py",
+    "cytology/primary_forms.py",
+    "cytology/gynecology_models.py",
+    "cytology/templates/cytology/gynecology_screening_action.html"
+  ]
+}

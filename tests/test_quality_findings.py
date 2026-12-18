@@ -376,7 +376,17 @@ def test_one_statement_for_months_and_constant_page_and_filtered_list_queries(
         with CaptureQueriesContext(connection) as queries:
             current = tables(review)["findings"][0]
         costs = [len(queries)]
-        statements = [q["sql"] for q in queries if "reports_callentry" in q["sql"]]
+        # The separate consultation list check includes the effective call time
+        # even when the reporting target and its timing table are absent.
+        call_queries = [q["sql"] for q in queries if "reports_callentry" in q["sql"]]
+        assert len(call_queries) == 2
+        consultations = [sql for sql in call_queries if "intraoperative_receipt" in sql]
+        assert len(consultations) == 1
+        assert "BIT_XOR(" in consultations[0] and "COUNT(" in consultations[0]
+        assert '"occurred_at"' in consultations[0]
+        for column in ("patient_id", "recipient_name", "description", "message", "preliminary"):
+            assert f'"{column}"' not in consultations[0]
+        statements = [sql for sql in call_queries if "intraoperative_receipt" not in sql]
         assert len(statements) == 1 and "ROW_NUMBER()" in statements[0]
         for column in ("patient_id", "recipient_name", "description", "message", "occurred_at"):
             assert f'"{column}"' not in statements[0]

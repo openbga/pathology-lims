@@ -1,0 +1,97 @@
+{
+  "id": "cytology-workload-declaration",
+  "routes": [
+    "cytology:workload-declaration"
+  ],
+  "title": "Record hours",
+  "purpose": "Record or correct your declared screening hours for a laboratory date.",
+  "summary": "Enter or correct your own screening hours for the date shown. You can also leave a note about that date.",
+  "tasks": [
+    {
+      "title": "Enter hours for the date shown",
+      "steps": [
+        "Enter the total in [[Screening hours]].",
+        "Select [[Record hours]]."
+      ]
+    },
+    {
+      "title": "Correct a declaration",
+      "steps": [
+        "Check the latest entry in [[History]] and change the hours or note.",
+        "Enter the [[Reason]] and select [[Correct hours]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Enter your own hours even if you have yet to record any screening or the laboratory has yet to set its policy.",
+    "Zero means you declared zero hours. Blank means hours are missing even if you leave a note.",
+    "A later entry preserves what you entered before. Changing hours can change the allowance and reveal a day over the limit.",
+    "A daily total does not establish which hours fell inside any rolling 24-hour window.",
+    "At laboratory midnight, the new date needs its own entry. If you left this form open overnight, use [[My workload]] to check the date before saving."
+  ],
+  "sections": [
+    {"title": "Who can record hours", "paragraphs": ["Cytotechnologists, Administrators and active staff with Can rescreen gynecologic cytology record their own hours, including accounts whose only cytology work is independent rescreening. The same declaration gives the hours used in the rolling allowance for both types of examination."]},
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Screener, date and Recorded by",
+          "description": "Check the signed-in name and laboratory date before saving. Cytotechnologists and Administrators can record their own hours only, for today or an earlier date that exists in the laboratory time zone. Choose another date in My workload if the date is wrong or unavailable. An open form stays on its selected date even after laboratory midnight. To enter hours for the new date, return to My workload and use Show today."
+        },
+        {
+          "label": "Screening hours",
+          "description": "Optional. Enter zero or more hours to two decimal places. The upper bound is the actual length of that laboratory date, which can change with local clock changes. Blank means hours are unentered and cannot satisfy the hours check for new screening or rescreening under an active policy."
+        },
+        {
+          "label": "Note",
+          "description": "Optional, up to 1,000 characters. Record information about the daily declaration and leave out patient information. A note has no effect on the slide count or allowance. The first entry needs hours or a note. A later correction can leave hours blank."
+        },
+        {
+          "label": "Reason",
+          "description": "Optional on the first entry and required for a change. Enter up to 1,000 characters and leave out patient information. The reason stays with this entry in the protected history."
+        },
+        {
+          "label": "Record hours and Correct hours",
+          "description": "Record hours creates the first entry. Correct hours appends a revision. Both return you to the selected date in My workload. Earlier missing dates can be corrected without blocking today’s screening."
+        },
+        {
+          "label": "Cancel and My workload",
+          "description": "Return to the same date in My workload. Cancel leaves this form unsaved."
+        },
+        {
+          "label": "Refused save",
+          "description": "Correct the highlighted fields and try again. If another save changed the record, reopen the form and compare your intended change with the newest entry before saving. A revision must change at least one recorded value. If the laboratory time zone changed, ask an administrator to reconcile the workload dates."
+        }
+      ]
+    },
+    {
+      "title": "History",
+      "items": [
+        {
+          "label": "Entry, Recorded by and Recorded at",
+          "description": "When there is a declaration, expand History to see the total and each numbered entry, newest first. The application records the signed-in account and save time. Times are shown in laboratory time with the UTC offset."
+        },
+        {
+          "label": "Screening hours, Note and Reason",
+          "description": "Each entry retains the hours as declared, or Not entered, with the note and reason if recorded. Late corrections preserve the original entry."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "cytology/tests/test_rescreen_storage.py",
+    "cytology/urls.py",
+    "cytology/workload_views.py",
+    "cytology/workload_selectors.py",
+    "cytology/permissions.py",
+    "cytology/workload_forms.py",
+    "cytology/workload.py",
+    "cytology/workload_models.py",
+    "cytology/templates/cytology/workload_editor.html",
+    "cytology/templates/cytology/_workload_history.html",
+    "templates/includes/form_page.html",
+    "cytology/tests/test_workload_services.py",
+    "cases/days.py",
+    "cytology/tests/test_workload_selectors.py"
+  ]
+}

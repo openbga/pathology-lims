@@ -167,9 +167,15 @@ def test_organization_upgrade_preserves_report_retries_and_prevents_losing_scope
     with pytest.raises(ProtectedError) as error:
         clinic.delete()
     assert new in error.value.protected_objects
-    with pytest.raises(DatabaseError, match="Keep the original organization"):
-        MigrationExecutor(connection).migrate(previous)
-    assert Notice.objects.get(pk=new.pk).report_client == clinic
+    try:
+        with pytest.raises(DatabaseError, match="Keep the original organization"):
+            MigrationExecutor(connection).migrate(previous)
+        assert Notice.objects.get(pk=new.pk).report_client == clinic
+    finally:
+        # Django can already have reversed downstream cytology and consultation
+        # migrations before the notice history prevents reversing jobs.0003.
+        executor = MigrationExecutor(connection)
+        executor.migrate(executor.loader.graph.leaf_nodes())
 
 
 def test_reverse_guards_protect_dependent_notices_and_preferences(clinic_portal, contact):

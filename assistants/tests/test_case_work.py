@@ -18,6 +18,13 @@ from assistants import base, case_lookups, clients, registry
 from assistants.models import Activity, Connection, Disclosure, Policy
 from assistants.models import Client as Registration
 from assistants.schema import NESTED_LIMIT, Context, Field, Result, Tool
+from consultations.tests import arrivals
+from consultations.tests.arrivals import consultation_args as consultation_args
+from consultations.tests.conftest import consultation_type as consultation_type
+from consultations.tests.conftest import receiving_location as receiving_location
+from consultations.tests.conftest import referring_lab as referring_lab
+from consultations.tests.conftest import referring_pathologist as referring_pathologist
+from consultations.tests.conftest import referring_site as referring_site
 from core.models import AccessCapacity, AccessKind, AccessRecord, AuditEvent
 from reports.tests.conftest import *  # noqa: F403 - the case, histology and sign-out fixtures
 from reports.tests.conftest import sign
@@ -397,6 +404,31 @@ def test_open_case_returns_its_material_and_records_the_read_marked_with_the_ass
     call_record = Activity.objects.get(operation="open_case")
     assert call_record.row_count is None and call_record.classes == [Disclosure.CASE_WORK]
     assert read.request_ref == call_record.request_ref
+
+
+def test_open_case_shows_local_slide_details_without_outside_wording(
+    worker,
+    accessioner,
+    consultation_args,
+    signer,  # noqa: F405
+):
+    from cases.services import accession_case
+
+    case = accession_case(actor=accessioner, **consultation_args())
+    result = call(worker, "open_case", {"case_number": case.number})
+    assert result["isError"] is False
+    data = result["structuredContent"]
+    assert data["parts"] == [{"letter": "A", "procedure": "", "fixative": ""}]
+    [slide] = data["slides"]
+    assert slide["label"] == f"{case.number}-A-1" and slide["block"] is None
+    assert slide["kind"] == "Received slide"
+    for value in (arrivals.MARKING, arrivals.DIAGNOSIS.split(",")[0], arrivals.REFERENCE):
+        assert value.strip() not in json.dumps(result, ensure_ascii=False)
+    read = AccessRecord.objects.get(account=signer, object_type="cases.case")
+    assert (
+        read.object_id == str(case.pk)
+        and read.assistant_connection_id == Connection.objects.get().pk
+    )
 
 
 def test_open_case_lists_report_versions_once_signed(renderer, worker, slide_case, signer):  # noqa: F405

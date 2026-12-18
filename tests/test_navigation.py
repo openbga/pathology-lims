@@ -21,6 +21,7 @@ from django.urls.resolvers import URLResolver
 from django.views.defaults import bad_request
 
 from accounts.models import User
+from accounts.roles import RESCREEN_CYTOLOGY_CAPABILITY, SUPERVISE_CYTOLOGY_CAPABILITY
 from clients.models import Client
 from core.templatetags.navigation import (
     ACCOUNT_ROUTES,
@@ -81,6 +82,7 @@ NON_PAGE_ROUTES = {
     "attachments:download",
     "reports:download",
     "portal:download",
+    "cytology:statistics-csv",
     "portal:report-notices",  # POST-only change on portal Home
     # Patients: a reveal is a POST answered with one detail (an HTMX fragment, or a small page
     # without JavaScript) on the patient's page
@@ -133,6 +135,17 @@ def access_reviewer(staff):
     user = staff("nav-reviewer", "supervisor")
     user.user_permissions.add(
         Permission.objects.get(content_type__app_label="accounts", codename="review_access_records")
+    )
+    return user
+
+
+@pytest.fixture
+def cytology_supervisor(staff):
+    user = staff("nav-cytology-supervisor", "billing")
+    user.user_permissions.add(
+        Permission.objects.get(
+            content_type__app_label="accounts", codename=SUPERVISE_CYTOLOGY_CAPABILITY
+        )
     )
     return user
 
@@ -255,7 +268,14 @@ def test_cytology_case_pages_mark_cases():
     routes = "case part part-record direct cell-block preparation screening-action".split()
     for route in routes:
         assert ROUTE_ITEMS[f"cytology:{route}"] == "cases", route
+    for route in "gynecology gynecology-action".split():
+        assert ROUTE_ITEMS[f"cytology:{route}"] == "cases"
+        assert SHARED_ROUTES[f"cytology:{route}"] == {"screening"}
     assert ROUTE_ITEMS["cytology:screening"] == "screening"
+    for route in ("rescreen", "rescreen-action"):
+        assert ROUTE_ITEMS[f"cytology:{route}"] == "rescreening"
+        assert SHARED_ROUTES[f"cytology:{route}"] == {"cases"}
+    assert ROUTE_ITEMS["reports:gynecology-sign"] == "cases"
 
 
 def test_shared_routes_name_declared_routes_and_other_items():
@@ -306,11 +326,19 @@ ROLE_MENUS = {
         "text-snippets",
     },
     "histotechnologist": COMMON_MENU | {"processing", "microtomy", "staining", "stain-runs"},
-    "cytotechnologist": COMMON_MENU | {"screening"},
+    "cytotechnologist": COMMON_MENU | {"screening", "my-workload"},
     "pathologist": COMMON_MENU | {"grossing", "worklist", "unassigned", "uncoded", "text-snippets"},
     "client_services": CLIENT_SERVICES_MENU,
     "billing": COMMON_MENU,
-    "admin": STAFF_KEYS - {"accounts-roles", "access-review"},
+    "admin": STAFF_KEYS
+    - {
+        "accounts-roles",
+        "access-review",
+        "workload-limits",
+        "rescreening",
+        "correlation",
+        "cytology-statistics",
+    },
 }
 
 
@@ -408,6 +436,28 @@ def test_the_patient_capability_changes_no_menu_item(client, staff, group_grant)
     assert sidebar_links(client.get(reverse("dashboard"))) == menu_urls(ROLE_MENUS["supervisor"])
 
 
+@pytest.mark.parametrize("group_grant", [False, True])
+def test_rescreen_grant_adds_rescreening_and_own_workload_only(client, staff, group_grant):
+    user = staff("rescreen-menu", "billing")
+    permission = Permission.objects.get(
+        content_type__app_label="accounts", codename=RESCREEN_CYTOLOGY_CAPABILITY
+    )
+    grants = user.groups.get().permissions if group_grant else user.user_permissions
+    client.force_login(user)
+    grants.add(permission)
+    assert sidebar_links(client.get(reverse("dashboard"))) == menu_urls(
+        ROLE_MENUS["billing"] | {"rescreening", "my-workload"}
+    )
+    assert client.get(reverse("cytology:rescreening")).status_code == 200
+    assert client.get(reverse("cytology:workload")).status_code == 200
+    assert client.get(reverse("cytology:screening")).status_code == 403
+    assert client.get(reverse("cytology:rescreen-policy")).status_code == 403
+    grants.remove(permission)
+    assert sidebar_links(client.get(reverse("dashboard"))) == menu_urls(ROLE_MENUS["billing"])
+    assert client.get(reverse("cytology:rescreening")).status_code == 403
+    assert client.get(reverse("cytology:workload")).status_code == 403
+
+
 def test_hidden_readable_page_does_not_restore_its_menu_or_grant_actions(client, staff):
     client.force_login(staff("technologist-related", "histotechnologist"))
     response = client.get(reverse("record-retention"))
@@ -442,7 +492,13 @@ def test_staff_menu_respects_account_boundaries(staff, kind):
 
 
 def test_pages_without_arguments_mark_their_declared_item(
-    client, admin_user, client_user, patient_supervisor, access_reviewer, signing_pathologist
+    client,
+    admin_user,
+    client_user,
+    patient_supervisor,
+    access_reviewer,
+    signing_pathologist,
+    cytology_supervisor,
 ):
     rendered = 0
     for name, key in ROUTE_ITEMS.items():
@@ -461,6 +517,8 @@ def test_pages_without_arguments_mark_their_declared_item(
             account = signing_pathologist
         elif key == "access-review":
             account = access_reviewer
+        elif key in {"workload-limits", "rescreening", "correlation", "cytology-statistics"}:
+            account = cytology_supervisor
         client.force_login(account)
         response = client.get(url)
         assert response.status_code == 200, (name, response.status_code)
@@ -470,12 +528,21 @@ def test_pages_without_arguments_mark_their_declared_item(
     assert rendered >= 8  # every list, overview and create form; fewer means routes went missing
 
 
-def test_item_labels_equal_their_page_titles(client, admin_user, client_user, access_reviewer):
+def test_item_labels_equal_their_page_titles(
+    client, admin_user, client_user, access_reviewer, cytology_supervisor
+):
+    readers = {
+        "access-review": access_reviewer,
+        "workload-limits": cytology_supervisor,
+        "rescreening": cytology_supervisor,
+        "correlation": cytology_supervisor,
+        "cytology-statistics": cytology_supervisor,
+    }
     problems = []
     for item in STAFF_NAV + PORTAL_NAV:
         if item.url_name.startswith("admin:"):
             continue
-        reader = access_reviewer if item.key == "access-review" else admin_user
+        reader = readers.get(item.key, admin_user)
         client.force_login(client_user if item.key in PORTAL_KEYS else reader)
         title = heading(client.get(reverse(item.url_name)))
         expected = TITLE_MISMATCHES.get(item.key, item.label)
@@ -535,10 +602,15 @@ def test_section_tabs_stay_under_one_item_and_mark_the_open_list(
             assert current == [tab.label], (tab.url_name, current)
 
 
-@pytest.mark.parametrize("kind", ["marker-choice", "marker-panel"])
-def test_marker_reference_routes_stay_under_reference_data(kind):
+@pytest.mark.parametrize("kind", ["marker-choice", "marker-panel", "gynecology-choice"])
+def test_versioned_reference_routes_stay_under_reference_data(kind):
     for action in ("list", "create", "detail", "edit", "history"):
         assert ROUTE_ITEMS[f"catalog:{kind}-{action}"] == "reference-data"
+
+
+def test_gynecology_authority_routes_stay_under_reference_data():
+    for action in ("list", "detail", "grant", "withdraw"):
+        assert ROUTE_ITEMS[f"catalog:gynecology-authority-{action}"] == "reference-data"
 
 
 def test_follow_up_tabs_respect_direct_pathologist_membership_and_signing_capability(
@@ -561,3 +633,8 @@ def test_follow_up_tabs_respect_direct_pathologist_membership_and_signing_capabi
     body = client.get(worklist).content.decode()
     assert reverse("further_work:waiting") not in body
     assert reverse("further_work:awaiting") not in body
+
+
+def test_intraoperative_routes_stay_under_cases():
+    for route in ("history", "receive", "correct", "result", "void", "correlate"):
+        assert ROUTE_ITEMS[f"intraoperative:{route}"] == "cases"

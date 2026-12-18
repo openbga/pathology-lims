@@ -4,14 +4,16 @@
     "histology:microtomy"
   ],
   "title": "Microtomy",
-  "purpose": "See which blocks have no slide yet or have a slide to cut again, in the order to cut them, and open their case's slides.",
-  "summary": "The blocks that have no slide yet, or a rejected slide to cut again, most urgent first. Open a block to see its case's slides and cut them. Every staff role can read this list; histotechnologists and supervisors cut.",
+  "purpose": "Find blocks awaiting their first slides, received blocks that still need a slide for review and blocks with a requested recut.",
+  "summary": "Find blocks awaiting first slides or a requested recut, including received blocks that still need a linked slide for review.",
   "tasks": [
     {
       "title": "Pick the next block to cut",
       "steps": [
         "Open the first row: blocks are ordered by priority, then by when the case was received, oldest first.",
-        "Select the block's number to open the case's Slides page, then select [[Cut slides]] on that block."
+        "Select the block's number to open the case's Slides page.",
+        "Use [[Cut slides]] on the block to add a slide, including when its existing slides are rejected or set aside unstained.",
+        "For a requested recut, use [[Cut again]] beside the rejected slide."
       ]
     },
     {
@@ -23,7 +25,7 @@
     }
   ],
   "good_to_know": [
-    "A block leaves this list as soon as one slide is cut from it, even if more slides are still needed, unless one of its slides is waiting to be cut again. Find it again on the case's Slides page.",
+    "A received block needs a linked slide eligible for review. Rejected slides and slides set aside unstained leave that work open.",
     "A block with a rejected slide to be cut again returns to this list marked Slide to cut again, until the slide is cut again on its Cut again page.",
     "Cell blocks can appear here before grossing. A withdrawn block is never listed.",
     "The list shows no patient information, only the case number, priority, receipt and what each block holds.",
@@ -47,7 +49,7 @@
         },
         {
           "label": "Waiting for",
-          "description": "First slides keeps blocks that have no slide yet. Cutting again keeps blocks with a slide rejected to be cut again and not cut again yet. Any step keeps both."
+          "description": "New slides shows blocks without slides and received blocks that still need a linked slide for review. Cutting again shows blocks with a requested recut due, including received blocks. Any step shows both."
         }
       ]
     },
@@ -56,7 +58,7 @@
       "items": [
         {
           "label": "Which blocks appear",
-          "description": "Every block of a case you may read that is not withdrawn and has no slide, and every block with a slide rejected to be cut again that has not been cut again yet. Slides made from the part directly do not count: they belong to the part, not to a block. Blocks from rejected parts are kept in the case history and leave this queue."
+          "description": "Open cases show active blocks without any slide, received blocks without a linked nonrejected slide eligible for review, and blocks awaiting a requested recut. An ordinary block leaves after its first slide unless it has a requested replacement. A slide without a block belongs only to its part. Withdrawn blocks and blocks from rejected parts stay in history."
         },
         {
           "label": "Default order",
@@ -64,7 +66,7 @@
         },
         {
           "label": "Empty list",
-          "description": "No blocks to cut means no first slides or replacements are due on active blocks. A newly recorded cell block appears even without a gross description. Once it has a slide, use Staining and checking on the case to see whether the block still needs a slide for review."
+          "description": "No blocks to cut means every active block is up to date for this queue. A newly recorded cell block appears even without a gross description. Use Staining and checking on the case to follow slides after cutting."
         }
       ]
     },
@@ -85,7 +87,7 @@
         },
         {
           "label": "What it holds",
-          "description": "The note entered when the block was recorded."
+          "description": "The note entered when the block was recorded. Received block identifies a block registered at consultation intake."
         }
       ]
     },
@@ -98,12 +100,14 @@
         },
         {
           "label": "Cutting",
-          "description": "Histotechnologists and laboratory supervisors, from the case's Slides page."
+          "description": "Histotechnologists and laboratory supervisors, from the case's Slides page. Cut first slides takes blocks with no slides recorded. Use the individual Cut slides action on a received block that needs a new slide when a slide is already recorded."
         }
       ]
     }
   ],
   "sources": [
+    "histology/tests/test_consultation_bench_review.py",
+    "consultations/tests/test_material.py",
     "histology/urls.py",
     "histology/microtomy_views.py",
     "histology/selectors.py",

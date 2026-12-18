@@ -1,0 +1,32 @@
+{% comment %}Slides from one gynecologic part. Pass row, case_pk, closed, can_cut, control_run_ids and can_start_run.{% endcomment %}
+{% load ui %}
+<dl class="vr-facts">
+  {% fact label="Source (part site)" value=row.part.site_text empty="Not recorded" class="vr-verbatim" %}
+  {% fact label="Preparation" value=row.method empty="Not recorded" %}
+</dl>
+{% if row.slide_blocked and not row.missing_method %}<p>{{ row.slide_blocked }}</p>{% endif %}
+{% if not row.method and not row.status.rejected and not closed %}
+  <p>Record this part's preparation in <a href="{% url 'cases:detail' case_pk %}#gynecologic-history-heading">Gynecologic history</a> before recording a slide.</p>
+{% endif %}
+{% if row.preparations %}
+  <div class="vr-table-wrap"><table class="table vr-table" aria-label="Slides of part {{ row.part.designator }}">
+    <thead><tr><th scope="col">Slide</th><th scope="col">Stain</th><th scope="col">Recorded</th><th scope="col">Status</th></tr></thead>
+    <tbody>
+      {% for slide in row.preparations %}
+        <tr id="slide-{{ slide.pk }}" tabindex="-1">
+          <th scope="row" class="vr-id vr-nowrap">{{ slide.code }}{% if slide.replaces %}<span class="vr-sub">In place of {{ slide.replaces }}</span>{% endif %}</th>
+          <td>{{ slide.stain }}</td>
+          <td>{{ slide.cut_by }}<span class="vr-sub vr-nowrap"><time datetime="{{ slide.cut_at|date:'c' }}">{{ slide.cut_at|date:"Y-m-d H:i" }}</time></span></td>
+          <td>
+            {% if slide.to_stain %}{% status label="Recorded, to stain" tone="info" plain=True %}{% else %}{% status label=slide.step tone=slide.step_tone plain=True %}{% endif %}
+            {% if can_cut and slide.awaiting_cut_again %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'histology:cut-again' case_pk slide.pk %}">Cut again<span class="visually-hidden"> slide {{ slide.code }}</span></a>{% endif %}
+            {% include "histology/_slide_availability.html" with slide=slide only %}
+            {% if slide.control %}{% include "histology/_slide_control.html" with slide=slide control_run_ids=control_run_ids can_start_run=can_start_run show_history=True only %}{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+{% else %}
+  <p>No slides recorded.</p>
+{% endif %}

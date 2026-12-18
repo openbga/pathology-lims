@@ -3,7 +3,7 @@
   "routes": ["signout:preview"],
   "title": "Report preview",
   "purpose": "Review the current draft findings for a case.",
-  "summary": "Review the case's draft findings. Pathologists, pathologists' assistants and supervisors can open this page. The pathologist checks the report and any printed call log at sign-out.",
+  "summary": "Review the case's draft findings. Pathologists, pathologists' assistants, supervisors and administrators can open this page. The pathologist checks the report and any printed call log at sign-out.",
   "tasks": [
     {
       "title": "Check the drafts as a report",
@@ -15,10 +15,23 @@
       ]
     },
     {
+      "title": "Check the outside case number and inventory",
+      "steps": [
+        "On an outside consultation, read [[Outside case number]] and compare the local identifiers by part under [[Consultation on outside material]]."
+      ]
+    },
+    {
       "title": "Find parts without a diagnosis",
       "steps": [
         "Look for No diagnosis drafted yet, and the line naming the parts sign-out will need a diagnosis for.",
         "Go back to the case and select [[Add a diagnosis]]."
+      ]
+    },
+    {
+      "title": "Check the reviewed consultations",
+      "steps": [
+        "Read the numbered entries under [[Intraoperative consultations]] when shown.",
+        "Open the header action [[Intraoperative consultations]] to see the complete case history."
       ]
     },
     {
@@ -48,12 +61,26 @@
       ]
     },
     {
+      "title": "Availability",
+      "items": [
+        {"label": "Preview the report", "description": "Use Review gynecologic report from Gynecologic screening when that action is available. Earlier gynecologic cases keep the preview on their original review workflow."}
+      ]
+    },
+    {
       "title": "Diagnosis",
       "items": [
-        {"label": "Sections", "description": "One section per diagnosis, headed by the part letters and each part's source: its site, its side where the requisition gives one, and its procedure, in part order. A diagnosis covering several parts appears once. Only remaining parts appear in the Diagnosis panel."},
+        {"label": "Sections", "description": "One section per diagnosis, headed by the part letters and each part's source: its site, its side where the requisition gives one, and its procedure, in part order. On an outside consultation, the heading shows the part and its site details when recorded. A diagnosis covering several parts appears once. Only remaining parts appear in the Diagnosis panel."},
         {"label": "Diagnosis, Microscopic description, Comment", "description": "The draft's texts. Microscopic description and Comment appear only when written."},
-        {"label": "Gross description", "description": "A grouped diagnosis labels each gross description with the part it belongs to. On the non-gynecologic cytology workflow grossing is optional, so the preview omits missing gross descriptions. Other workflows show when grossing is still pending."},
+        {"label": "Gross description", "description": "A grouped diagnosis labels each gross description with the part it belongs to. On the non-gynecologic cytology workflow grossing is optional, so the preview omits missing gross descriptions. An outside consultation also shows only recorded gross descriptions. Other workflows show when grossing is still pending."},
         {"label": "No diagnosis drafted yet", "description": "Shown for a part no draft covers, and a line names the parts sign-out will need a diagnosis for. Rejected parts have a condition and disposition instead of a missing diagnosis."}
+      ]
+    },
+    {
+      "title": "Consultation on outside material",
+      "items": [
+        {"label": "Referring laboratory, Site and Referring pathologist", "description": "These identify the recorded ordering organization, any site and the referring clinician."},
+        {"label": "Outside case number", "description": "The current outside case reference as entered at accessioning or later corrected. The preview shows what recipients would see at sign-out. The referring diagnosis, outside item markings and custody history stay in staff records."},
+        {"label": "Part and received inventory", "description": "Groups each received tissue container, block and slide by part with its local identifier. Rejected, Withdrawn and Part rejected mark recorded exclusions."}
       ]
     },
     {
@@ -69,18 +96,60 @@
         {"label": "Part, Output, Marker and Kind", "description": "Current results from checked IHC or ISH slides appear under the part letter, independently of diagnosis groups. The marker name, code and revision come from the slide."},
         {"label": "Current values", "description": "The list selection and result text, any intensity or proportion with units, and who recorded them and when. Excluded and withdrawn results stay in Marker history on the case review page. Reopen the preview to read current results again after leaving the page."}
       ]
+    },
+    {
+      "title": "Intraoperative consultations",
+      "items": [
+        {
+          "label": "Intraoperative consultations",
+          "description": "The header action opens the case history, including pending or voided entries, when available. The document section shows current reviewed entries and appears only when the preview has one."
+        },
+        {
+          "label": "Consultation 1 · Part A",
+          "description": "The number and original part letter for each reviewed entry. Separate entries can name the same part. A void leaves a gap."
+        },
+        {
+          "label": "Type and Material",
+          "description": "Frozen section, Touch preparation or Gross only. Material lists the recorded block and slide identifiers and their status, which can be Active, Rejected, Withdrawn or Part rejected. If empty it reads None recorded."
+        },
+        {
+          "label": "Received at, Reported at and Reported by",
+          "description": "Actual receipt and communication times, shown with seconds, any saved fractions and a laboratory UTC offset. The reporting professional uses the recorded public name or Laboratory staff member."
+        },
+        {
+          "label": "Preliminary diagnosis and Preliminary deferral",
+          "description": "The exact recorded wording, including line breaks, and the separate Yes or No answer."
+        },
+        {
+          "label": "Correlation, Reviewed by and Reviewed at",
+          "description": "The recorded outcome and the original review’s recorded public attribution and laboratory time. Outcomes are Agreement, Deferred, Minor discrepancy and Major discrepancy. The document uses Laboratory staff member if the recorded public name is missing or resembles an email address."
+        },
+        {
+          "label": "Call log",
+          "description": "The preview’s consultation section omits recipient, method, conversation wording and read-back. Those details belong to a separately printed Call log when the signed issue includes it."
+        }
+      ]
     }
   ],
   "sources": [
+    "reports/render.py",
+    "reports/templates/reports/_intraoperative.html",
+    "intraoperative/reporting.py",
+    "cytology/primary_views.py",
+    "reports/gynecology_release.py",
     "signout/diagnosis_views.py",
     "signout/permissions.py",
     "signout/selectors.py",
+    "consultations/reporting.py",
+    "reports/templates/reports/_consultation.html",
+    "reports/tests/test_consultation_release.py",
     "signout/templates/signout/preview.html",
     "reports/cytology.py",
     "signout/tests/test_cytology_diagnosis.py",
     "signout/templates/signout/_marker_results.html",
     "signout/marker_selectors.py",
     "reports/templates/reports/sign.html",
-    "reports/tests/test_staff_signing_call_log.py"
+    "reports/tests/test_staff_signing_call_log.py",
+    "reports/tests/test_gynecology_gates.py"
   ]
 }

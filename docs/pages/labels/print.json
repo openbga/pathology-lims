@@ -3,7 +3,7 @@
   "routes": ["labels:print"],
   "title": "Print labels",
   "purpose": "Open a label PDF for one case and review earlier issues and reprints.",
-  "summary": "From Grossing or Microtomy, choose labels for an open case and open one PDF at the laboratory's stock size. Each item has its own issue count.",
+  "summary": "Choose labels for an open case from the bench or its Outside consultation panel. Open one PDF at the laboratory's stock size. Each item has its own issue count.",
   "tasks": [
     {"title": "Print labels", "steps": ["Choose [[Container labels]], [[Cassette labels]] or [[Slide labels]] and select the rows you want.", "Select [[Open label PDF]] or [[Open PDF with patient name]].", "In the print dialog choose actual size (100%).", "Return to the case's labels and select [[Refresh print counts]]."]},
     {"title": "Reprint a label", "steps": ["Check [[PDFs issued]] and select the item to reprint.", "Give a [[Reprint reason]] and open the PDF.", "Review the entry in [[Print history]]."]},
@@ -14,29 +14,30 @@
     "Counts track PDFs issued for each selected item. Copies and cancellations in the print dialog leave the counts as they are.",
     "You can print during a requisition hold. Rejecting a part removes its containers, cassettes and slides from the choices.",
     "Named PDFs require Can view patient information. Opening one leaves a patient access record.",
-    "Labels for demonstration cases carry a DEMO mark."
+    "Consultation labels use local identifiers. Outside case numbers and markings stay off the labels and barcodes."
   ],
   "sections": [
     {"title": "Header and label type", "items": [
-      {"label": "Grossing page / Slides page", "description": "Return to the case at the bench. Only staff who can gross or cut can open this label page."},
+      {"label": "Grossing page / Slides page", "description": "Return to the case at the bench. Only staff who can gross or cut can open this label page. From any label type for a case on the gynecologic cytology workflow, Slides page goes back to the case’s slides, and the Cases breadcrumb opens the case list."},
+      {"label": "Case page", "description": "Return to the consultation's case record. You can also return to the staff case record if the case closes before the PDF opens."},
       {"label": "Label layout", "description": "Supervisors and administrators can open the layout for the selected label type."},
       {"label": "Refresh print counts", "description": "Load the latest layout, counts and selections available to print. Use it after returning from the PDF."},
       {"label": "Container labels, Cassette labels, Slide labels", "description": "Each option uses its own stock, barcode, patient name setting and history for this case."},
       {"label": "Stock", "description": "Current width and height in millimeters, barcode type, layout revision and demonstration mark where applicable."}
     ]},
     {"title": "Labels and PDF", "items": [
-      {"label": "Identifier and Stain", "description": "The full part, block or slide identifier, which the barcode also carries. A slide shows the stain code ordered for it, or Unstained."},
-      {"label": "PDF pages", "description": "One page per cassette or slide. Each part gets one page for each container, with the same full identifier on every container."},
+      {"label": "Identifier and Stain", "description": "The barcode carries only the full local part, block or slide identifier. A slide displays the recorded stain code, Unstained for unstained local work, or External for a received slide with no local stain request."},
+      {"label": "PDF pages", "description": "An ordinary part gets one page per container, each with the same part identifier. Each received tissue container, cassette or slide gets one page. A consultation group that only holds blocks or slides has no container label. Demonstration labels carry a DEMO mark."},
       {"label": "PDFs issued and Reprints", "description": "The number of PDFs issued for that item and how many of the issues came after its first one. These counts continue across layout changes."},
       {"label": "Reprint reason", "description": "Required if any selected item appears in an earlier PDF, up to 1,000 characters. Only reprinted items receive the reason in history. Leave out patient information."},
       {"label": "Open label PDF / Open PDF with patient name", "description": "Issues one PDF and records each selected item's issue. For named labels, opening a PDF requires the patient information capability and confirmation when the laboratory asks for it. Confirmation returns here for a fresh selection."},
       {"label": "Layout required / Permission required / Case closed", "description": "A supervisor must set the layout before issuance. A named PDF is limited to holders of Can view patient information. A closed case takes no new issue."},
-      {"label": "No eligible labels", "description": "You can print replacement labels during a requisition hold. Once staff reject a part, you can no longer print labels for the part or any of its blocks or slides. Withdrawn blocks and rejected slides are also unavailable."},
-      {"label": "The labels changed", "description": "If a selected item becomes unavailable or its details, count or layout change, the entire selection clears. Check the refreshed counts and select all the items for the new PDF."}
+      {"label": "No eligible labels", "description": "You can print replacement labels during a requisition hold. Once staff reject a part, you can no longer print labels for that part or any of its blocks or slides. You also cannot print labels for withdrawn blocks and their slides, rejected slides or returned items."},
+      {"label": "The labels changed", "description": "If a selected item becomes unavailable or its details, count or layout change, the entire selection clears. A correction to the outside consultation record also requires a fresh selection. Check the refreshed counts and select all the items for the new PDF."}
     ]},
     {"title": "Print history", "items": [
-      {"label": "First issue / Reprint", "description": "The latest 20 issues for the selected type and case appear oldest first, including labels for material later rejected or withdrawn. Each shows the full identifier, time, actor, page count, issue number, layout revision and whether a name was included. Reprints give the recorded reason."}
+      {"label": "First issue / Reprint", "description": "On an open case, the latest 20 issues for the selected type appear oldest first, including labels for material later rejected, withdrawn or returned. Each shows the full identifier, time, actor, page count, issue number, layout revision and whether a name was included. Reprints give the recorded reason."}
     ]}
   ],
-  "sources": ["labels/urls.py", "labels/views.py", "labels/forms.py", "labels/permissions.py", "labels/models.py", "labels/services.py", "labels/selectors.py", "labels/render.py", "labels/templates/labels/print.html", "labels/templates/labels/_items.html", "labels/templates/labels/_print_form.html", "labels/templates/labels/_issue_history_extra.html", "labels/tests/test_pages.py", "labels/tests/test_requisitions.py", "requisitions/models.py"]
+  "sources": ["labels/urls.py", "labels/views.py", "labels/forms.py", "labels/permissions.py", "labels/models.py", "labels/services.py", "labels/selectors.py", "labels/render.py", "labels/templates/labels/print.html", "labels/templates/labels/_items.html", "labels/templates/labels/_print_form.html", "labels/templates/labels/_issue_history_extra.html", "labels/tests/test_pages.py", "labels/tests/test_requisitions.py", "requisitions/models.py", "consultations/presentation.py", "consultations/return_guards.py", "consultations/selectors.py"]
 }

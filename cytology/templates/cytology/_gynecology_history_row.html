@@ -1,0 +1,10 @@
+{% comment %}A label, answer and removal checkbox for an additional field. Pass row and number.{% endcomment %}
+{% load ui %}
+<fieldset data-other-history-row>
+  <legend class="h6">Other history {{ number }}</legend>
+  <div class="row g-3">
+    <div class="col-md-6">{% field field=row.label %}</div>
+    <div class="col-md-6">{% field field=row.value %}</div>
+    <div class="col-12">{% field field=row.DELETE %}</div>
+  </div>
+</fieldset>

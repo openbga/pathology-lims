@@ -212,8 +212,8 @@
           <li>
             <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
             <h3>Quality indicators for supervisors</h3>
-            <p>Compare requisition deficiencies, slide rejections, amendment rates and calls recorded about significant findings for this month and the previous 12 months. Select a count to see the records behind it.</p>
-            <p>When an administrator sets a case delay limit, supervisors can review late first sign-outs and open cases past the limit. The dashboard also shows delayed cases by stage.</p>
+            <p>Compare requisition deficiencies, slide rejections, amendment rates, calls about significant findings and signed intraoperative correlation outcomes for this month and the previous 12 months. Select a count to see the records behind it.</p>
+            <p>When an administrator sets a case delay limit, supervisors can review late first sign-outs and open cases past the limit. The dashboard also shows delayed cases by stage. A separate optional target shows the share of intraoperative consultations reported within the laboratory's limit.</p>
             <p><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#review-monthly-quality-indicators">How the monthly figures are counted</a></p>
           </li>
           <li>
@@ -301,22 +301,71 @@
             <p><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#record-and-review-non-gynecologic-cytology">Record and review non-gynecologic cytology</a></p>
           </li>
           <li>
-            <span class="mark mark-planned"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-calendar3"></use></svg>Planned</span>
+            <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
+            <h3>Gynecologic cytology intake</h3>
+            <p>Staff record requisition history and a preparation for each part on new gynecologic cases. Corrections keep the earlier entries. Cytotechnologists record direct slides for staining and checking.</p>
+            <p><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#record-gynecologic-history-and-slides">Record gynecologic history and slides</a></p>
+          </li>
+          <li>
+            <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
             <h3>Gynecologic cytology screening records</h3>
-            <p>Cytotechnologists could record each screening. A separate permission would cover rescreening. The laboratory would set workload limits and define its interpretation categories.</p>
-            <p class="more"><a href="roadmap/#gynecologic-screening-and-release">Screening</a> · <a href="roadmap/#screening-workload-limits-and-records">Workload</a> · <a href="roadmap/#rescreening-of-negative-gynecologic-cases">Rescreening</a></p>
+            <p>Cytotechnologists record adequacy and interpretation against checked slides using the laboratory's choices. An eligible screener signs and releases their own work, or an authorized assigned pathologist confirms and signs.</p>
+            <p><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#record-and-release-gynecologic-screening">Record and release gynecologic screening</a></p>
+          </li>
+          <li>
+            <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
+            <h3>Screening workload limits and records</h3>
+            <p>Screeners and rescreeners enter daily hours and see slides recorded in the past 24 hours. Once the laboratory sets its policy and supervisors assess personal limits, new screening and rescreens must fit the recorder's allowance.</p>
+            <p><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#record-and-review-screening-workload">Record and review screening workload</a> · <a href="https://github.com/openbga/pathology-lims/blob/main/docs/operations.md#upgrade-for-screening-workload">Upgrade for screening workload</a></p>
+          </li>
+          <li>
+            <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
+            <h3>Rescreening of negative gynecologic cases</h3>
+            <p>The laboratory sets a selection percentage. Selected cases wait for independent review before release. Staff with Can supervise cytology record decisions when the category changes. An eligible assigned pathologist other than the current primary screener confirms and signs.</p>
+            <p><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#rescreen-negative-gynecologic-cases">Rescreen negative gynecologic cases</a> · <a href="https://github.com/openbga/pathology-lims/blob/main/docs/operations.md#upgrade-for-rescreening">Upgrade for rescreening</a></p>
+          </li>
+          <li>
+            <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
+            <h3>Correlation with histology and the five-year look-back</h3>
+            <p>After a gynecologic report is issued with a finding the laboratory marked high-grade or malignant, staff with Can supervise cytology can review signed local surgical cases and prior negative cases for the same patient. An authorized pathologist can open an amendment draft for a discrepancy affecting current care.</p>
+            <p><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#correlate-gynecologic-findings-and-review-prior-cases">Correlate gynecologic findings and review prior cases</a> · <a href="https://github.com/openbga/pathology-lims/blob/main/docs/operations.md#upgrade-for-correlation-and-look-back">Upgrade for correlation and look-back</a></p>
+          </li>
+          <li>
+            <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
+            <h3>Annual cytology statistics</h3>
+            <p>Staff with <strong>Can supervise cytology</strong> can compare each screener's recorded work and first-report outcomes with laboratory counts for a selected year, on a page or in CSV.</p>
+            <p><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#review-annual-cytology-statistics">Review annual cytology statistics</a> · <a href="https://github.com/openbga/pathology-lims/blob/main/docs/operations.md#upgrade-for-annual-cytology-statistics">Upgrade for annual cytology statistics</a></p>
+          </li>
+          <li>
+            <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
+            <h3>Consultation cases on outside material</h3>
+            <p>Accession and label received tissue containers, blocks and slides. Review the outside source in staff history, issue the signed local report and track full or partial returns to the referring laboratory.</p>
+            <p><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#record-a-consultation-on-outside-material">Record a consultation on outside material</a> · <a href="https://github.com/openbga/pathology-lims/blob/main/docs/operations.md#upgrade-for-outside-consultations">Upgrade for outside consultations</a></p>
+          </li>
+          <li>
+            <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
+            <h3>Intraoperative consultations</h3>
+            <p>Record frozen section, touch preparation and gross only consultations on local surgical cases. The assigned pathologist links the preliminary result to its clinician communication and compares it with the final diagnosis before sign-out. The signed report includes the consultation and its outcome.</p>
+            <p><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#record-intraoperative-consultations">Record intraoperative consultations</a> · <a href="https://github.com/openbga/pathology-lims/blob/main/docs/operations.md#upgrade-for-intraoperative-consultations">Upgrade for intraoperative consultations</a></p>
+          </li>
+          <li>
+            <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
+            <h3>Structured report templates</h3>
+            <p>Supervisors and administrators can author and preview templates for selected case types and optional procedures. Staff can read earlier versions. The software ships without licensed protocol content.</p>
+            <p><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#set-up-report-templates">Set up report templates</a> · <a href="https://github.com/openbga/pathology-lims/blob/main/docs/operations.md#upgrade-for-report-templates">Upgrade for report templates</a></p>
           </li>
           <li>
             <span class="mark mark-planned"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-calendar3"></use></svg>Planned</span>
             <h3>Structured reports and archive</h3>
-            <p>The laboratory could create its own report templates. Archive staff could file blocks and slides by shelf and box, track loans and record when the laboratory permits disposal. The software ships without licensed protocol content.</p>
-            <p class="more"><a href="roadmap/#structured-report-templates">Templates</a> · <a href="roadmap/#storage-locations-and-filing">Filing</a> · <a href="roadmap/#retention-rules-and-retain-until-dates">Retention</a></p>
+            <p>Pathologists could record template answers on cases for signed reports. Laboratories could transfer their template definitions as files. Archive staff could file blocks and slides by shelf and box, track loans and record when the laboratory permits disposal.</p>
+            <p class="more"><a href="roadmap/#structured-findings-on-cases-and-reports">Findings</a> · <a href="roadmap/#template-files-export-and-import">Template files</a> · <a href="roadmap/#storage-locations-and-filing">Filing</a> · <a href="roadmap/#retention-rules-and-retain-until-dates">Retention</a></p>
           </li>
           <li>
             <span class="mark mark-built"><svg class="icon" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-check-circle-fill"></use></svg>Built</span>
             <h3>Cytology dashboard</h3>
-            <p>Cytotechnologists can see how many non-gynecologic cases need screening, how many are ahead of the default priority and how long the oldest has waited. Open Screening to find the work behind each count.</p>
-            <p><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#find-cases-that-need-screening">Find cases that need screening</a></p>
+            <p>Cytotechnologists can see how many cases need screening on each cytology workflow. Authorized pathologists see gynecologic work awaiting confirmation. Dashboard counts show the oldest wait and link to the matching queues.</p>
+            <p>Staff with <strong>Can rescreen gynecologic cytology</strong> can open waiting cases. Staff with <strong>Can supervise cytology</strong> can open changed rescreens, pending correlation and look-back reviews, and limits due for reassessment. Screeners and rescreeners can open their rolling slide counts and dates with missing hours.</p>
+            <p><a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#find-cases-that-need-screening">Find cases that need screening</a> · <a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#find-gynecologic-screening-work">Find gynecologic screening work</a> · <a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#find-and-record-rescreens-and-decisions">Find rescreens and decisions</a> · <a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#find-correlations-and-look-back-reviews">Find correlations and look-back reviews</a> · <a href="https://github.com/openbga/pathology-lims/blob/main/docs/workflows.md#review-daily-hours-and-rolling-totals">Review daily hours and rolling totals</a></p>
           </li>
         </ul>
       </div>

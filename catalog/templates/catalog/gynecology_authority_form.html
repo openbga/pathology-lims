@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{{ page_title }} · Cytotechnologist release authority · OpenBGA Pathology LIMS{% endblock %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=page_title destructive=withdraw no_submit=unavailable %}
+  {% fill note %}
+    {% if person %}<p><strong>{{ person.get_full_name|default:person.get_username }}</strong> ({{ person.get_username }}).</p>{% endif %}
+    {% if grant %}<p>This grant permits direct release only for cases and interpretations that meet the workflow's release checks.</p>
+    {% else %}<p>Withdrawing this grant removes the person's authority to release gynecologic cases directly.</p>{% endif %}
+  {% endfill %}
+{% endform_page %}
+{% endblock %}

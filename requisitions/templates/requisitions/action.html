@@ -31,16 +31,20 @@
       {% panel_section rule=forloop.counter0 %}
         <h3>Part {{ part.designator }}</h3>
         <dl class="vr-facts">
-          {% fact label="Grossing" %}{{ part.grossed|yesno:"Recorded,Not recorded" }}{% endfact %}
-          {% fact label="Blocks" value=part.blocks %}{% fact label="Slides" value=part.slides %}
-          {% fact label="Active diagnosis" %}{{ part.diagnosed|yesno:"Recorded,Not recorded" }}{% endfact %}
+          {% if not case.gynecology_workflow %}
+            {% fact label="Grossing" %}{{ part.grossed|yesno:"Recorded,Not recorded" }}{% endfact %}
+            {% fact label="Blocks" value=part.blocks %}
+          {% endif %}
+          {% fact label="Slides" value=part.slides %}
+          {% if not case.gynecology_workflow %}
+            {% fact label="Active diagnosis" %}{{ part.diagnosed|yesno:"Recorded,Not recorded" }}{% endfact %}
+          {% endif %}
         </dl>
       {% endpanel_section %}
     {% endfor %}
     {% panel_section rule=True %}
     <p>
-      Review <a href="{% url 'histology:case' case.pk %}">Grossing and blocks</a>
-      and <a href="{% url 'histology:slides' case.pk %}">Slides</a>.
+      Review {% if not case.gynecology_workflow %}<a href="{% url 'histology:case' case.pk %}">Grossing and blocks</a> and {% endif %}<a href="{% url 'histology:slides' case.pk %}">Slides</a>.
       {% if diagnosed %}See coverage under <a href="{% url 'signout:case' case.pk %}">Pathologist</a>.{% endif %}
     </p>
     {% if diagnosed %}<p>Before rejection, ask the assigned pathologist to revise or remove the diagnosis covering this material.</p>{% endif %}

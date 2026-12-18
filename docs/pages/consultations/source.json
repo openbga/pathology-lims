@@ -1,0 +1,68 @@
+{
+  "id": "consultations-source",
+  "routes": [
+    "cases:consultation-source"
+  ],
+  "title": "Outside source",
+  "purpose": "Read every version of the referring order and its transcribed diagnosis.",
+  "summary": "Read the source order, its outside diagnosis as supplied and any later corrections. Each version shows its author and the directory revisions recorded with it.",
+  "tasks": [
+    {
+      "title": "Read the original transcription",
+      "steps": [
+        "Read [[Original outside diagnosis]]. Compare the outside case number and diagnosis with the source paperwork."
+      ]
+    },
+    {
+      "title": "Follow a source correction",
+      "steps": [
+        "Read [[Corrected outside transcription]] for the newer wording, date, author and reason."
+      ]
+    },
+    {
+      "title": "Correct the source",
+      "steps": [
+        "Select [[Correct outside source]] to enter the corrected order details or diagnosis."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The original and each correction stay in order, oldest first. Current marks the latest version.",
+    "Directory names are current. The recorded revision numbers identify what the order used at the time.",
+    "The local diagnosis is recorded separately. Signed and cancelled cases retain this source history."
+  ],
+  "sections": [
+    {
+      "title": "Source versions",
+      "items": [
+        {
+          "label": "Outside case number",
+          "description": "The exact referring order number for this version."
+        },
+        {
+          "label": "Referring laboratory, Site and Referring pathologist",
+          "description": "Names reflect the current directory, including entries since retired. The recorded revisions and affiliation revision preserve the reviewed choice. No site named means the order applied to the organization."
+        },
+        {
+          "label": "Outside diagnosis as supplied",
+          "description": "The source wording with its spaces and line breaks. Staff access to the version is recorded."
+        },
+        {
+          "label": "Recorded by, Recorded and Reason for the correction",
+          "description": "The person and time for each version. Corrections include the reason the person entered."
+        },
+        {
+          "label": "Correct outside source",
+          "description": "Accessioning and client services, supervisors and administrators can correct an open case. Closed cases retain history without a correction action."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "cases/urls.py",
+    "consultations/views.py",
+    "consultations/selectors.py",
+    "consultations/templates/consultations/source.html",
+    "consultations/templates/consultations/_source_revision.html"
+  ]
+}

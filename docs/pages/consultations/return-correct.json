@@ -1,0 +1,54 @@
+{
+  "id": "consultations-return-correct",
+  "routes": ["consultation_returns:correct"],
+  "title": "Correct return details",
+  "purpose": "Correct the recorded date or carrier with an attributed reason while retaining the original shipment.",
+  "summary": "Use this form when a shipment occurred but its recorded date or carrier is wrong.",
+  "tasks": [
+    {
+      "title": "Correct the recorded details",
+      "steps": [
+        "Check the items and destination under [[Recorded return]].",
+        "Change the [[Return date]] or [[Carrier]] and explain the correction in [[Reason]].",
+        "Select [[Save correction]]."
+      ]
+    },
+    {
+      "title": "Find the original entry",
+      "steps": [
+        "Return to [[Outside material returns]].",
+        "Find the original entry and its correction under [[Return history]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The correction keeps the earlier values, the items and destination, and the original custody events.",
+    "When the underlying record changes, open the return again before trying to correct it.",
+    "Leave patient details out of the carrier and reason."
+  ],
+  "sections": [
+    {
+      "title": "Recorded return",
+      "paragraphs": [
+        "Check the referring organization and site, outside location, current date, carrier and the exact items. Item identifiers lead to custody history."
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {"label": "Return date", "description": "Starts at the current recorded value. It must fall from the latest relevant handling or case receipt through the original recorded shipment day in the shipment's recorded laboratory time zone."},
+        {"label": "Carrier", "description": "Starts at the current recorded value. Enter the corrected carrier, up to 160 characters."},
+        {"label": "Reason", "description": "Required, up to 1,000 characters. The reason is retained with the correction and its staff member and time."},
+        {"label": "Save correction", "description": "Requires current accessioning and handover authority for every item in this return. At least one value must change. Saving adds a history entry and leaves the outgoing custody events unchanged."},
+        {"label": "Cancel", "description": "Closes the form or returns to Outside material returns without saving."}
+      ]
+    }
+  ],
+  "sources": [
+    "consultations/return_forms.py",
+    "consultations/return_views.py",
+    "consultations/return_selectors.py",
+    "consultations/returns.py",
+    "consultations/templates/consultations/returns/change.html"
+  ]
+}

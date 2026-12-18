@@ -1,7 +1,7 @@
 {% load ui %}
 {% panel title="Labels" count=options.items|length table=True %}
   {% panel_section %}
-    <p class="mb-0">Counts track PDFs issued and reissued for each item. Copies and cancellations in the print dialog leave the counts as they are.{% if kind == "container" %} Each part gets one page per container. All containers of the part share the identifier shown.{% endif %}</p>
+    <p class="mb-0">Counts track PDFs issued and reissued for each item. Copies and cancellations in the print dialog leave the counts as they are.{% if kind == "container" %}{% if case.consultation_workflow %} Each received tissue container gets one page.{% else %} Each part gets one page per container. All containers of the part share the identifier shown.{% endif %}{% elif kind == "slide" and case.consultation_workflow %} External means the slide arrived without a local stain request.{% endif %}</p>
   {% endpanel_section %}
   {% if options.items %}
     <div class="vr-table-wrap">

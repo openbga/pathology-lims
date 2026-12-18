@@ -63,6 +63,7 @@ AREAS = (
     ("microtomy", "Microtomy", "records"),
     ("staining", "Staining and checking", "records"),
     ("screening", "Screening", "records"),
+    ("cytology_supervision", "Cytology supervision", "records"),
     ("laboratory", "Laboratory profile", "setup"),
     ("security", "Security settings", "setup"),
     ("emergency", "Emergency access", "setup"),

@@ -52,6 +52,7 @@ from cases.models import Case, Laterality, case_label
 from cases.selectors import case_facts, part_rows
 from cases.services import CANCELLED
 from cases.status import CANCELLED as CANCELLED_STAGE
+from consultations import reporting
 from core import access
 from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import menu_reading
@@ -60,9 +61,12 @@ from core.patient_information import handles_patient_information
 from further_work.presentation import review_history
 from histology.selectors import case_blocks, case_slides, part_grossings
 from histology.status import READY_FOR_REVIEW
+from intraoperative import reporting as operative
+from intraoperative.selectors import frozen_block_ids
 from patients.permissions import reading_may_see
 from reports.content import part_dispositions
 from reports.cytology import project as cytology_projection
+from reports.render import display_intraoperative
 from requisitions.selectors import part_statuses
 from snippets.models import Target
 from snippets.selectors import editor_snippets
@@ -78,6 +82,7 @@ from .diagnosis import (
     REFUSED,
     REVIEW_CHANGED,
     matches_patient_context,
+    needs_review,
     patient_context,
     removal_confirmations,
     remove_diagnosis,
@@ -90,6 +95,7 @@ from .previous_cases import case_link, note_previous_cases, previous_cases, sign
 from .selectors import (
     assignment_history,
     case_drafts,
+    consultation_review,
     current_of,
     cytology_review,
     draft_coverage,
@@ -162,7 +168,7 @@ def site_of(part):
     side = part.laterality
     if not side or side == Laterality.NOT_APPLICABLE.label:
         return part.site_text
-    return f"{part.site_text}, {side.lower()}"
+    return f"{part.site_text}, {side.lower()}" if part.site_text else side
 
 
 @dataclass
@@ -186,6 +192,7 @@ class Reading:
     rejected: list = field(default_factory=list)
     holding: bool = False
     work: list = field(default_factory=list)  # each part with its grossing, blocks and slides
+    frozen_blocks: set[int] = field(default_factory=set)
     cytology: dict | None = None
 
     @property
@@ -204,13 +211,19 @@ def _read(request, pk, draft_pk=None, *, work=True, posted=False):
     facts = case_facts(reader, pk)
     if facts is None:
         cancelled = case_facts(reader, pk, records=True) if posted else None
-        if cancelled is None or cancelled.status != CANCELLED_STAGE:
+        if (
+            cancelled is None
+            or cancelled.status != CANCELLED_STAGE
+            or cancelled.gynecology_workflow
+        ):
             raise Http404("No such case.")
         # The typing comes back only on Add or for a draft the case has (CC-30): the Change
         # address of a draft that does not exist answers as missing, cancelled or not.
         if draft_pk is not None and not draft_exists(reader, pk, draft_pk):
             raise Http404("No such draft.")
         return _cancelled(request, reader, cancelled)
+    if facts.gynecology_workflow:
+        raise Http404("No such case.")
     roles = menu_reading(request, reader)
     history = assignment_history(reader, pk)
     current = current_of(history)
@@ -246,6 +259,8 @@ def _read(request, pk, draft_pk=None, *, work=True, posted=False):
         grossings = part_grossings(reader, pk)
         blocks = case_blocks(reader, pk)
         slides = case_slides(reader, pk)
+        if seen.may_draft and blocks and facts.intraoperative_count:
+            seen.frozen_blocks = frozen_block_ids(reader, pk)
         if seen.may_draft or (posted and seen.keeps_typing):
             seen.cytology = cytology_review(reader, facts, slides=slides)
         seen.work = [
@@ -264,7 +279,12 @@ def _choices(parts, drafts, draft=None):
     """The parts a form offers: those no other draft covers, as (id, "A · site, side")."""
     others = {pk for row in drafts if draft is None or row.pk != draft.pk for pk in row.part_pks}
     return [
-        (part.pk, f"{part.designator} · {site_of(part)}") for part in parts if part.pk not in others
+        (
+            part.pk,
+            f"{part.designator} · {site}" if (site := site_of(part)) else f"Part {part.designator}",
+        )
+        for part in parts
+        if part.pk not in others
     ]
 
 
@@ -321,7 +341,11 @@ def _form_context(
         "draft": draft,
         "saved_now": saved_now,
         "work_parts": seen.work,
+        "frozen_blocks": seen.frozen_blocks,
         "cytology_review": seen.cytology,
+        "consultation_review": consultation_review(request, seen.reader, facts)
+        if seen.may_draft
+        else None,
         "rejected_parts": seen.rejected,
         "holding": seen.holding,
         "cancel_url": back,
@@ -406,7 +430,7 @@ def _draft_page(request, pk, draft_pk=None):
                 "revision": draft.revision if draft else 0,
                 "patient_context": patient_context(seen.reader.pk, pk, draft_pk),
             }
-            if seen.facts.cytology_workflow:
+            if needs_review(seen.facts):
                 initial["review"] = review_evidence(seen.reader, pk, draft_pk)
             if draft is not None:
                 initial.update(
@@ -418,7 +442,7 @@ def _draft_page(request, pk, draft_pk=None):
             form = DiagnosisForm(
                 initial=initial,
                 part_choices=_choices(seen.parts, seen.drafts, draft),
-                cytology=seen.facts.cytology_workflow,
+                reviewed=needs_review(seen.facts),
             )
             context = _form_context(request, seen, form, draft=draft)
     if context is not None:
@@ -429,7 +453,7 @@ def _draft_page(request, pk, draft_pk=None):
     posted_form = DiagnosisForm(
         request.POST,
         part_choices=_choices(seen.parts, seen.drafts, seen.draft),
-        cytology=seen.facts.cytology_workflow,
+        reviewed=needs_review(seen.facts),
     )
     # The claim as the page writes it: 0 on Add, the revision shown on Change.
     claim = _claim(request.POST.get("revision"))
@@ -438,7 +462,7 @@ def _draft_page(request, pk, draft_pk=None):
         seen.may_draft
         and (draft_pk is None or seen.draft is not None)
         and fits
-        and (not seen.facts.cytology_workflow or len(request.POST.getlist("review")) == 1)
+        and (not needs_review(seen.facts) or len(request.POST.getlist("review")) == 1)
         and posted_form.is_valid()
     ):
         data = posted_form.cleaned_data
@@ -558,7 +582,7 @@ def _redraw(request, pk, draft_pk, *, refused_by_database=False):
         data["revision"] = str(draft.revision if draft else 0)
         data["patient_context"] = patient_context(seen.reader.pk, pk, None if removed else draft_pk)
         review_changed = False
-        if seen.facts.cytology_workflow:
+        if needs_review(seen.facts):
             data.pop("review", None)
             if seen.may_draft:
                 data["review"] = review_evidence(seen.reader, pk, None if removed else draft_pk)
@@ -572,7 +596,7 @@ def _redraw(request, pk, draft_pk, *, refused_by_database=False):
             gone = {str(part.pk) for part in [*taken, *rejected]}
             data.setlist("parts", [value for value in data.getlist("parts") if value not in gone])
         form = DiagnosisForm(
-            data, part_choices=choices, cytology=seen.facts.cytology_workflow and seen.may_draft
+            data, part_choices=choices, reviewed=needs_review(seen.facts) and seen.may_draft
         )
         valid = form.is_valid()
         if seen.cancelled:
@@ -603,7 +627,12 @@ def _redraw(request, pk, draft_pk, *, refused_by_database=False):
         elif claim != 0:
             said.append(OUT_OF_DATE)
         if review_changed and not removed:
-            said.append(REVIEW_CHANGED)
+            if seen.facts.consultation_workflow:
+                said.append(reporting.REVIEW_CHANGED)
+            elif seen.facts.cytology_workflow:
+                said.append(REVIEW_CHANGED)
+            else:
+                said.append(operative.REVIEW_CHANGED)
         for message in said:
             form.add_error(None, message)
         if (taken or rejected) and not data.getlist("parts"):
@@ -666,6 +695,7 @@ def diagnosis_remove(request, pk, draft_pk):
         if shown and request.method == "GET":
             [(_, confirmation)] = removal_confirmations(seen.reader, facts, [shown])
             review = cytology_review(seen.reader, facts)
+            outside = consultation_review(request, seen.reader, facts)
     if shown is None:
         messages.error(request, f"This diagnosis is no longer a draft of the case. {_note(facts)}")
         return redirect(_page_url(pk))
@@ -681,6 +711,7 @@ def diagnosis_remove(request, pk, draft_pk):
                 "case": facts,
                 "draft": shown,
                 "cytology_review": review,
+                "consultation_review": outside,
                 "form": RemoveConfirmForm(initial={"revision": confirmation}),
                 "action": reverse("signout:diagnosis-remove", args=[pk, draft_pk]),
                 "cancel_url": _page_url(pk),
@@ -689,7 +720,7 @@ def diagnosis_remove(request, pk, draft_pk):
     claims = request.POST.getlist("revision")
     value = claims[0] if len(claims) == 1 else ""
     expected_review = None
-    if facts.cytology_workflow:
+    if needs_review(facts):
         value, _, expected_review = value.partition(".")
     revision = _claim(value)
     if revision is None or not 1 <= revision <= 10**9 - 1:
@@ -721,7 +752,7 @@ def preview(request, pk):
     with one_reading():
         reader = reading_account(request)
         facts = case_facts(reader, pk)
-        if facts is None:
+        if facts is None or facts.gynecology_workflow:
             raise Http404("No such case.")
         roles = menu_reading(request, reader)
         if not can_read_drafts(roles["user_roles"]):
@@ -775,6 +806,11 @@ def preview(request, pk):
             "ready": facts.status == READY_FOR_REVIEW,
             "report_lab": Lab.objects.filter(pk=1).first(),
             "sections": sections,
+            "consultation": reporting.project(pk) if facts.consultation_workflow else None,
+            "intraoperative": display_intraoperative(operative.project(pk))
+            if facts.intraoperative_count
+            else (),
+            "has_intraoperative_history": bool(facts.intraoperative_count),
             "cytology": cytology_projection(pk) if facts.cytology_workflow else None,
             "marker_rows": tuple(
                 replace(row, history=(row.current,), may_edit=False)

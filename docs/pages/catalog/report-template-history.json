@@ -1,0 +1,111 @@
+{
+  "id": "catalog-report-template-history",
+  "routes": [
+    "catalog:report-template-history"
+  ],
+  "title": "Version history",
+  "purpose": "Find and open the exact saved versions of a report template.",
+  "summary": "See when a report template changed, who saved each version and why. Open a version to see the definition and scope as saved.",
+  "tasks": [
+    {
+      "title": "Find who changed the template",
+      "steps": [
+        "Read [[Saved versions]] from newest to oldest.",
+        "Check [[Saved by]], [[Saved]] and [[Reason]] for the change you are looking for."
+      ]
+    },
+    {
+      "title": "Read a saved definition",
+      "steps": [
+        "Select the version number in [[Version]].",
+        "Read [[Definition preview]] for the wording and order saved on that version."
+      ]
+    },
+    {
+      "title": "Return to the current template",
+      "steps": [
+        "Select the template name in the breadcrumb."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every staff role can read the history, including after the template is retired.",
+    "Each row uses the name and status saved on that version.",
+    "The version link opens a fixed definition. Use the template name in the breadcrumb to return to the latest saved version."
+  ],
+  "sections": [
+    {
+      "title": "Header",
+      "paragraphs": [
+        "Every staff role can read report templates. Client portal accounts cannot open them."
+      ],
+      "items": [
+        {
+          "label": "Active / Retired",
+          "description": "The current status of the template. Each version row shows the status saved on that version."
+        },
+        {
+          "label": "Code",
+          "description": "The fixed laboratory code shared by all versions."
+        },
+        {
+          "label": "Report templates",
+          "description": "Returns to the report templates list. A visit from the list keeps its search, status filter, sort and page."
+        },
+        {
+          "label": "Template name",
+          "description": "The breadcrumb opens the current saved template."
+        }
+      ]
+    },
+    {
+      "title": "Saved versions",
+      "paragraphs": [
+        "An edit, retirement or restoration makes a new version. Each saved definition stays as it was."
+      ],
+      "items": [
+        {
+          "label": "Version",
+          "description": "Select Version followed by its number to open the exact saved definition. The name shown under each number is the name saved on that version."
+        },
+        {
+          "label": "Status",
+          "description": "Active or Retired at the time this version was saved."
+        },
+        {
+          "label": "Saved",
+          "description": "The date and time this version was saved, with the time zone shown."
+        },
+        {
+          "label": "Saved by",
+          "description": "The staff member who saved this version, shown by full name or username."
+        },
+        {
+          "label": "Reason",
+          "description": "The reason entered for this change. A dash means no reason was recorded. The first save from the editor has no reason field."
+        },
+        {
+          "label": "Pagination",
+          "description": "Lists the newest versions first, 25 per page. Use First page, Previous page, Next page and Last page when there is more than one page."
+        }
+      ]
+    },
+    {
+      "title": "Page footer",
+      "paragraphs": [
+        "Shows the template code, when the page was viewed and who viewed it."
+      ]
+    }
+  ],
+  "sources": [
+    "catalog/urls.py",
+    "catalog/report_template_views.py",
+    "accounts/roles.py",
+    "catalog/report_templates.py",
+    "catalog/templates/catalog/report_template_history.html",
+    "catalog/templates/catalog/report_template_detail.html",
+    "templates/includes/record_foot.html",
+    "templates/includes/pagination.html",
+    "catalog/tests/test_report_template_views.py"
+  ]
+}

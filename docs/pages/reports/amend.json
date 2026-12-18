@@ -10,15 +10,16 @@
       "steps": [
         "Check [[Replaces]] for the exact version and [[Source report]] for the findings you will correct.",
         "Choose a [[Category]] and explain the correction in [[Reason]]. Leave out patient names and identifiers.",
-        "Select [[Open amendment]]. If you already have a draft for this version, [[Edit draft]] opens directly."
+        "Select [[Open amendment]]. If you already have a draft for this version, [[Edit draft]] opens directly.",
+        "For signed consultations, match the number and part. Enter the replacements and choose the outcome, for example under [[Correlation (consultation 1, part A)]]."
       ]
     },
     {
       "title": "Save changes to the printed report",
       "steps": [
-        "Enter each replacement in full. For [[Cytology adequacy]], match the part letter. Leave a field blank to keep the signed value.",
+        "Enter each replacement in full. For [[Cytology adequacy]], match the part letter. For [[Gynecologic findings]], pick a replacement or [[Leave unchanged]].",
         "For [[Marker results]], match the output in parentheses. For a long list, choose an [[Output group]] and select [[Show outputs]]. Save marker edits before switching groups.",
-        "To remove an optional detail, leave its field blank and select the matching Clear box.",
+        "To remove an optional detail, leave it blank and select its Clear box. Under [[Part sites]], you can clear a site if the source includes Consultation on outside material.",
         "Select [[Save changes]]. You can return to your draft from [[Amend report]] on the same version."
       ]
     },
@@ -67,6 +68,7 @@
         {"label": "Latest report version", "description": "The highest version number, including any later addendum. It can differ from both the version being replaced and the source."},
         {"label": "Unchanged addendum", "description": "When replacing an addendum or a correction of one, the amended report keeps its text, results, link to the version it supplemented and original signature. Other addenda stay separate."},
         {"label": "Original addendum and Original report on this version", "description": "On a send-out replacement, the earlier local summary and signature stay in report history. The original link opens the specific source for the version you are replacing. The editor may offer a different original."},
+        {"label": "Draft from a correlation or five-year review", "description": "A review of a discrepancy affecting current care can open or resume this draft on the affected case's current shared report. Replaces identifies the exact target. The report uses the client-visible amendment reason. Review observations and correction reasons stay in the protected review history. Review and sign the draft here when ready. The saved review and physician communication are separate."},
         {"label": "Replaced", "description": "Another report already replaced this version. No draft for the earlier version can be edited or signed. Follow the link to the replacement. No changes move to it automatically."}
       ]
     },
@@ -97,8 +99,12 @@
     {
       "title": "Details you can correct",
       "items": [
-        {"label": "Diagnosis and Comment", "description": "Replace the diagnosis or optional comment for the exact group of part letters shown, up to 4,000 characters each. The group stays together. Leave out patient names and identifiers."},
-        {"label": "Site", "description": "Replace the printed site of the named part. Use one line of up to 200 characters. Leave out patient names and identifiers."},
+        {"label": "Diagnosis and Comment", "description": "Replace the diagnosis or optional comment for the exact group of part letters shown, up to 4,000 characters each. For a gynecologic screening report, use Gynecologic findings for these results. The group stays together. Leave out patient names and identifiers."},
+        {"label": "Site", "description": "In Part sites, replace the printed site of the named part on one line of up to 200 characters. Leave out patient names and identifiers. Only a source report with the Consultation on outside material section lets you clear a site. For example, leave Site (A) blank and select Clear site (A). The part and its diagnosis stay on the report."},
+        {"label": "Gynecologic findings", "description": "Appears when the Source report contains Gynecologic screening and you have the explicit Can supervise cytology capability in addition to ordinary amendment authority. You need it while editing, reviewing and signing any draft correcting these findings. If the capability ends, the saved draft and its version action are hidden until it is restored."},
+        {"label": "Interpretation and Adequacy (part letter)", "description": "Select an active laboratory choice to replace the interpretation for all remaining parts or the adequacy for the named part. Leave unchanged keeps the signed selection. The original screening and original release stay as signed."},
+        {"label": "Gynecologic choices changed", "description": "If a saved selection is no longer current, choose a current result or Leave unchanged for each named finding, then save and review again."},
+        {"label": "Changed fields and correction attribution", "description": "Check the replacement wording and the required reason before signing. The new report identifies who corrected each finding, in which version and when. Later issues from it carry the updated findings and attribution."},
         {"label": "Cytology adequacy", "description": "Appears when the Source report contains Cytology preparations. Each Adequacy field names one part, such as Adequacy (A). Enter the complete replacement in up to 2,000 characters across one or more lines. Leave out patient names and identifiers. A blank keeps the signed assessment. You cannot clear it. Rejected parts have no adequacy field."},
         {"label": "Corrected adequacy", "description": "Check each replacement under Changed fields before signing. The amended report shows the version, your name and signing time beside each corrected assessment. Later issues carry it forward. The original review, preparation list and screening records stay unchanged."},
         {"label": "Collection date", "description": "Use YYYY-MM-DD. Collection cannot be after receipt. A changed date leaves the age at collection as signed, even across a birthday."},
@@ -108,7 +114,7 @@
         {"label": "Edit patient identification", "description": "Requires Can view patient information. Confirm it is you if the laboratory asks. Saving, viewing, reviewing or signing a draft containing these corrections also needs this permission. Each display is recorded. Emergency access cannot substitute."},
         {"label": "Family name and Given names", "description": "Enter the corrected printed names on one line each, up to 80 and 120 characters respectively. The report needs a family name or an identifier."},
         {"label": "Identifier scheme, Identifier issuer and Identifier", "description": "Enter the printed scheme and optional issuer, up to 120 characters each, and the identifier, up to 60 characters. Use one line each. An identifier needs a scheme and a value containing a letter or digit. To remove it, clear all three fields."},
-        {"label": "Fixed details", "description": "Permanent numbers, receipt time, ordering details, part membership, gross and microscopic descriptions, specimen decisions and demonstration marks stay as signed. The printed corrections do not change live records."}
+        {"label": "Fixed details", "description": "Permanent numbers, receipt time, ordering details, part membership, gross and microscopic descriptions, specimen decisions and demonstration marks stay as signed. On an outside consultation, the original outside case number, referring parties and local received inventory also stay fixed. The printed corrections do not change live records."}
       ]
     },
     {
@@ -152,12 +158,61 @@
         {"label": "Amendment stopped", "description": "A change to the draft, signer, report, recipients, call log or print placement needs a fresh review. A log or placement change still counts if someone undid it. A refused password or code clears both fields. If the clock is earlier than your last save or the latest call log entry, try again later. If a report cannot be verified or printed, tell your administrator."},
         {"label": "Reload amendment", "description": "Returns to your saved draft if the version remains available and you still have permission."}
       ]
+    },
+    {
+      "title": "Correct a signed consultation",
+      "items": [
+        {
+          "label": "Consultation 1",
+          "description": "The saved draft offers these numbered groups when the shared report includes signed intraoperative consultations. Only the active Pathologist with Can sign out cases, within the case scope, can edit and sign their own draft for an unreplaced issue. Each numbered group uses the original number and part. Leave any field blank to keep its issued value."
+        },
+        {
+          "label": "Preliminary diagnosis (consultation 1, part A)",
+          "description": "Enter the full replacement wording, up to 4,000 characters, with identifying details omitted."
+        },
+        {
+          "label": "Preliminary deferral (consultation 1, part A)",
+          "description": "Choose Yes or No to replace the explicit deferral answer. This control is absent when a non-gross consultation was recorded without material."
+        },
+        {
+          "label": "Communication (consultation 1, part A)",
+          "description": "Choose a current, eligible exchange from the same case at or after receipt. The choice lists the number, public speaker and recorded time with UTC offset. Open Call log for authorized details or to record a missing exchange. Correct printed call log changes the separate printed conversation section."
+        },
+        {
+          "label": "Correlation (consultation 1, part A)",
+          "description": "Choose Agreement, Deferred, Minor discrepancy or Major discrepancy. Without a covering diagnosis, Deferred is the available outcome."
+        },
+        {
+          "label": "Save changes",
+          "description": "A change to preliminary wording, deferral, communication or the covering diagnosis or comment requires an explicit correlation for each affected entry, even when its outcome repeats. This includes entries for every part of an affected diagnosis group. A renewed correlation needs an eligible current exchange. If the existing exchange was corrected or voided, select an eligible replacement."
+        },
+        {
+          "label": "Consultation choices changed",
+          "description": "A saved choice is no longer available. Choose an available replacement or Leave unchanged, then save and review again. Renewing the comparison can still require a replacement conversation."
+        },
+        {
+          "label": "Review amendment and Sign amendment",
+          "description": "Review the changed fields by consultation number and part. The signed replacement credits the correcting version, signer’s public name or Laboratory staff member, and the signature’s saved laboratory time and offset. It keeps the earlier reviewer and review time."
+        },
+        {
+          "label": "Fixed details",
+          "description": "An amendment keeps the original receipt time, type, part, material, disposition and original review attribution. The earlier signed version, its PDF and the original case consultation history are preserved."
+        }
+      ]
     }
   ],
   "sources": [
+    "reports/intraoperative_fields.py",
+    "reports/tests/test_intraoperative_amendment_pages.py",
+    "cytology/correlation_views.py",
+    "cytology/tests/test_correlation_pages.py",
+    "reports/tests/test_gynecology_amendments.py",
     "reports/urls.py",
     "reports/amendment_views.py",
     "reports/amendment_forms.py",
+    "reports/tests/test_consultation_release.py",
+    "reports/tests/test_consultation_amendment_site.py",
+    "reports/render.py",
     "reports/amendments.py",
     "reports/amendment_fields.py",
     "reports/cytology.py",

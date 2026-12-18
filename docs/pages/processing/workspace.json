@@ -47,7 +47,7 @@
     {
       "title": "Expected cassettes",
       "items": [
-        {"label": "Cassette", "description": "Full identifier, linked to the case's Processing and embedding panel. The row shows Part rejected, Withdrawn or the closed case status when applicable. Demonstration records are marked."},
+        {"label": "Cassette", "description": "Full identifier, linked to the case's Processing and embedding panel. The row shows Part rejected, Withdrawn or the closed case status when applicable. Demonstration records are marked. Only locally made cassettes appear on the run roster. Received consultation blocks are registered separately."},
         {"label": "Count", "description": "Counted with the first matching scan's operator and time, plus the number of repeat scans here, or Missing when no match has counted."},
         {"label": "Other processing runs", "description": "Links to runs that counted this cassette, with each run's state and date plus the matching operator and time. A cassette only planned on another run does not appear here."},
         {"label": "Embedding", "description": "Shows the existing operator and time. Record embedding is available on eligible rows while working an open run. A separate confirmation records the entry. Dismissing the success dialog refreshes this workspace and preserves the selected cassette while it remains eligible."},
@@ -59,5 +59,5 @@
       "paragraphs": ["Histotechnologists, laboratory supervisors and administrators can work with runs. Each case displayed on the workspace leaves one access record for the patient at that visit, including another case shown by a mismatch. The workspace shows laboratory identifiers without patient details."]
     }
   ],
-  "sources": ["processing/urls.py", "processing/views.py", "processing/forms.py", "processing/selectors.py", "processing/services.py", "processing/templates/processing/workspace.html", "processing/templates/processing/_roster.html", "processing/templates/processing/_result.html", "processing/templates/processing/_visits.html", "stations/forms.py", "templates/includes/scan_camera.html", "requisitions/status.py", "processing/tests/test_requisitions.py", "access_review/tests/test_processing_activity.py"]
+  "sources": ["consultations/tests/test_material.py", "processing/urls.py", "processing/views.py", "processing/forms.py", "processing/selectors.py", "processing/services.py", "processing/templates/processing/workspace.html", "processing/templates/processing/_roster.html", "processing/templates/processing/_result.html", "processing/templates/processing/_visits.html", "stations/forms.py", "templates/includes/scan_camera.html", "requisitions/status.py", "processing/tests/test_requisitions.py", "access_review/tests/test_processing_activity.py"]
 }

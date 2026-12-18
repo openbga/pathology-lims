@@ -1,0 +1,19 @@
+{% load ui %}
+<dl class="vr-facts">
+  {% fact label="Entry" %}{{ entry.number }} · {{ entry.action_label }}{% endfact %}
+  {% fact label="Recorded by" value=entry.recorder %}
+  {% fact label="Recorded at" %}<time datetime="{{ entry.recorded_at|date:'c' }}">{{ entry.recorded_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+  {% if entry.reason %}{% fact label="Reason" value=entry.reason class="vr-verbatim" wide=True %}{% endif %}
+  {% if entry.interpretation %}{% fact label="Interpretation" value=entry.interpretation.wording class="vr-verbatim" wide=True %}{% endif %}
+</dl>
+{% for part in entry.parts %}
+  <p class="h6">Part {{ part.designator }}</p>
+  <dl class="vr-facts">
+    {% fact label="Adequacy" value=part.adequacy.wording class="vr-verbatim" wide=True %}
+    {% fact label="Checked slides at entry" wide=True %}
+      <ul class="list-unstyled mb-0">{% for slide in part.slides %}
+        <li><span class="vr-id">{{ slide.code }}</span> · Revision {{ slide.revision }}</li>
+      {% endfor %}</ul>
+    {% endfact %}
+  </dl>
+{% endfor %}

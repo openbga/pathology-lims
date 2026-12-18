@@ -18,11 +18,13 @@
 !clients/**/*.py
 !codes/**/*.py
 !config/**/*.py
+!consultations/**/*.py
 !core/**/*.py
 !core/demo_assets/*.png
 !histology/**/*.py
 !cytology/**/*.py
 !emergency/**/*.py
+!intraoperative/**/*.py
 !jobs/**/*.py
 !labels/**/*.py
 !patients/**/*.py

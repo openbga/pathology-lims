@@ -1,4 +1,4 @@
-"""Signing out a case: the pathologist's signature that releases the case's report.
+"""Signing a report releases the case's original or a later version.
 
 `sign_out(actor=, case_id=, password=, otp=None, seen=)` signs out case `case_id` as `actor`, who
 types their password again (and a code from their authenticator app where the account has one).
@@ -21,11 +21,17 @@ amendment, or the original if there has been no correction. A surviving addendum
 remains the source of its own added text only. Each issue signs the current printable
 conversations. Its review also binds the call log sequence and placement revision.
 
-Who signs the original, and when (reports.rules). Only the case's assigned pathologist
-(signout.models) may sign the original. Both release paths require the Pathologist role itself
-and the capability Can sign out cases (accounts.roles, `sign_out_cases`) as the account is held;
-the signer is the account signed in on the request (allauth's request context), so nobody signs
-for another account. Original sign-out requires Ready for review (histology.status: every slide
+A gynecologic accession uses `sign_gynecology` for its original. The current
+screener can sign directly only with personal authority and both release flags.
+Where confirmation is required, a different assigned pathologist with sign-out
+and supervision grants confirms and signs. This path holds both accounts in gate
+order, then the authority subject and choice parents before the report sources.
+It checks the slides and primary screening under the case lock before signing.
+
+Ordinary sign-out (reports.rules) requires the assigned pathologist. All later
+signatures also require direct Pathologist membership and Can sign out cases.
+The signer must be the account signed in on the request (allauth's request
+context). Ordinary sign-out requires Ready for review (histology.status: every slide
 checked, not sent back): a case at any other stage is refused, whether before it, Signed out, or a
 stage another app registers, such as Cancelled (a closed stage tested before the others, pull
 request #19), so a cancelled case is never signed out. All requisition holds have been resolved.
@@ -141,23 +147,27 @@ from cases.models import DESIGNATOR_PATTERN, Case
 from cases.selectors import readable_cases
 from cases.services import lock_case_parts
 from cases.status import with_status
+from consultations import reporting
 from core import signoffs
 from core.audit import record_event
 from core.concurrency import at_read_committed, one_reading
 from core.models import Lab
 from core.pdf import RenderError
 from core.request_logging import current_request_id
+from cytology import gynecology
 from further_work import links as further_work
 from histology.checking import handoffs, histology_work
+from intraoperative import reporting as operative
 from jobs import report_notices
 from jobs.locks import hold_group_names, share_lock
 from requisitions.status import holds, issue_sequence, rejected_parts
 from signout import marker_projection
 from signout.models import Assignment, Diagnosis, DiagnosisPart, DiagnosisRevision
-from signout.permissions import is_pathologist, own_roles
+from signout.permissions import GYNECOLOGY_UNAVAILABLE, is_pathologist, own_roles
 
 from . import content as document
-from . import copies, cytology, marker_fields, referrals
+from . import copies, cytology, gynecology_release, marker_fields, referrals
+from . import gynecology as gynecologic_findings
 from . import seen as claims
 from .models import (
     ADDENDUM_RESULTS_MAX,
@@ -487,16 +497,27 @@ def _compare(seen, now):
 
 @contextmanager
 @sensitive_variables()
-def _held_signer(actor, verified):
-    """Hold a confirmed pathologist's account and grants through either release."""
+def _held_account(actor, verified, *, author_id=None):
+    """Hold signer and any distinct screening author in access gate order."""
     if not at_read_committed():
         raise ValidationError(ISOLATION)
-    readings = hold_actors([actor])
-    current = readings[0] if readings else None
+    accounts = [actor]
+    if author_id is not None and author_id != actor.pk:
+        accounts.append(User(pk=author_id))
+    readings = hold_actors(accounts)
+    current = next((row for row in readings if row.pk == actor.pk), None)
     if current is None or not current.is_active or current.client_id is not None:
         raise PermissionDenied(NOT_ALLOWED)
     with scope(readings):
         _check_factors(current, verified)
+        yield current
+
+
+@contextmanager
+@sensitive_variables()
+def _held_signer(actor, verified):
+    """Ordinary original issues and all later signatures require a pathologist."""
+    with _held_account(actor, verified) as current:
         if not is_pathologist(hold_group_names(current.pk, mode="key share")):
             raise PermissionDenied(NOT_ALLOWED)
         yield current
@@ -514,11 +535,17 @@ def _sign(actor, case_id, seen, verified):
             case, parts = lock_case_parts(actor=current, case_id=case_id, open_only=False)
         except ValidationError as exc:
             raise ValidationError(NO_CASE) from exc
+        if gynecology.is_gynecologic(case.pk):
+            raise ValidationError(GYNECOLOGY_UNAVAILABLE, code="workflow")
         # Requisition history is append-only. Every append takes this case lock first.
         issues = issue_sequence(case.pk)
         holding = holds(case.pk).exists()
         rejected = set(rejected_parts(case.pk))
         workflow = cytology.hold_material(case.pk)
+        consultation = reporting.marked(case.pk)
+        intraoperative = operative.marked(case.pk)
+        if consultation or intraoperative:
+            reporting.hold_material(case.pk)
         work = histology_work(case.pk, lock=True)
         assignment, covered = _hold_tree(case)
         report = Report.objects.filter(case_id=case.pk).select_for_update().first()
@@ -544,18 +571,23 @@ def _sign(actor, case_id, seen, verified):
             signed_number=signed_number,
             laboratory=laboratory_address(),
             password=confirmation.read(current).password,
+            consultation=consultation,
         )
         if problems:
             raise problems[0]
         if not held.same_case_rows(document.sources_of(case.pk)):
             raise ValidationError(CHANGED, code="changed")
+        if consultation and not reporting.valid_party(case.pk):
+            raise ValidationError(reporting.INVALID_PARTY, code="invalid_party")
+        if intraoperative and not operative.ready(case.pk, current.pk):
+            raise ValidationError(operative.PENDING, code="intraoperative")
         try:
             calls = document.call_log_for(case.pk)
             markers = marker_projection.project(case.pk)
             body = document.build(case.pk, calls=calls, markers=markers)
         except Lab.DoesNotExist as exc:
             raise ValidationError(NO_LABORATORY, code="no_laboratory") from exc
-        if workflow != ("cytology" in body):
+        if workflow != ("cytology" in body) or consultation != ("consultation" in body):
             raise ValidationError(CHANGED, code="changed")
         signer_name = signoffs.name_of(current)
         destinations = copies.for_signing(case.pk)
@@ -572,7 +604,9 @@ def _sign(actor, case_id, seen, verified):
                 handoffs=handoffs(case.pk),
                 work=work,
                 sources=document.sources_claim(
-                    document.directory_revisions(case.pk, calls=calls, markers=markers),
+                    document.directory_revisions(
+                        case.pk, calls=calls, markers=markers, reader=current
+                    ),
                     destinations,
                 ),
                 signer=document.signer_claim(current.pk, signer_name),
@@ -589,6 +623,7 @@ def _sign(actor, case_id, seen, verified):
             call_recorded_at=calls.recorded_at,
             marker_recorded_at=markers.recorded_at,
             cytology_recorded_at=cytology.recorded_at(case.pk) if workflow else None,
+            intraoperative_recorded_at=operative.recorded_at(case.pk) if intraoperative else None,
         )
 
 
@@ -603,6 +638,8 @@ def _write(
     call_recorded_at,
     marker_recorded_at=None,
     cytology_recorded_at=None,
+    intraoperative_recorded_at=None,
+    gynecology_link=None,
     report=None,
     supplements_id=None,
     completion=None,
@@ -623,6 +660,16 @@ def _write(
         if any((amendment_revision, call_recorded_at, cytology_recorded_at))
         else _moment(case_pk)
     )
+    if report is None and "consultation" in body and signed_at < reporting.recorded_at(case_pk):
+        raise ValidationError(
+            "The clock precedes the latest consultation change. Nothing was signed. Try later.",
+            code="clock",
+        )
+    if intraoperative_recorded_at and signed_at < intraoperative_recorded_at:
+        raise ValidationError(
+            "The clock precedes the latest intraoperative consultation change. Try later.",
+            code="clock",
+        )
     if marker_recorded_at is not None and signed_at < marker_recorded_at:
         raise ValidationError(
             "The clock precedes the latest marker result change. Nothing was signed. "
@@ -640,7 +687,11 @@ def _write(
             code="clock",
         )
     content = document.signed(
-        body, signer_id=current.pk, signer_name=signer_name, signed_at=signed_at
+        body,
+        signer_id=current.pk,
+        signer_name=signer_name,
+        signer_has_name=bool(current.get_full_name()),
+        signed_at=signed_at,
     )
     text = document.canonical(content)
     content_sha256 = document.checksum(text)
@@ -656,8 +707,13 @@ def _write(
     pdf_sha256 = hashlib.sha256(pdf).hexdigest()
     number = body["version"]["number"]
     case_number = body["case"]["number"]
-    with _checked():
+    rules = REPORT_RULES
+    if gynecology_link is not None:
+        rules += ("reports_gynecology_release_has_report",)
+    with _checked(rules):
         if report is None:
+            if gynecology_link is not None:
+                gynecology_link.save(force_insert=True)
             report = Report.objects.create(case_id=case_pk)
         version_id = _reserve_version_id()
         # The sign-off first: the version keeps it and is never updated, and the sign-off names
@@ -755,6 +811,71 @@ def sign_out(*, actor, case_id, password, otp=None, seen):
         return _sign(actor, case_id, seen, verified)
 
 
+@sensitive_variables()
+def _sign_gynecology(actor, case_id, seen, verified, expected):
+    with _held_account(actor, verified, author_id=expected.primary.recorded_by_id) as current:
+        gynecology_release.hold_decision(expected)
+        held = document.hold_sources(case_id)
+        if held is None:
+            raise Case.DoesNotExist
+        case, _parts = lock_case_parts(actor=current, case_id=case_id)
+        gynecology_release.hold_material(case.pk, expected)
+        work = histology_work(case.pk, lock=True)
+        assignment, _covered = _hold_tree(case)
+        report = Report.objects.select_for_update().filter(case_id=case.pk).first()
+        if report is not None or not held.same_case_rows(document.sources_of(case.pk)):
+            raise ValidationError(CHANGED, code="changed")
+        state = gynecology_release.authorize(current, case.pk, assignment)
+        if state != expected:
+            # A new review can change the choice parents. A late mark on
+            # another case can also select this one under the same case lock.
+            # Never expand the lock set after taking that lock.
+            raise ValidationError(CHANGED, code="changed")
+        review = gynecology_release.review(
+            current,
+            case,
+            assignment,
+            state,
+            history=draft_history(case.pk),
+            work=work,
+            factors=_check_factors(current, verified),
+        )
+        if review.problems:
+            raise review.problems[0]
+        _compare(seen, review.claim)
+        return _write(
+            current,
+            case.pk,
+            review.body,
+            signoffs.name_of(current),
+            review.destinations,
+            call_recorded_at=review.call_recorded_at,
+            marker_recorded_at=review.marker_recorded_at,
+            cytology_recorded_at=gynecology_release.recorded_at(state.primary.head_id),
+            gynecology_link=gynecology_release.release_link(case.pk, state),
+        )
+
+
+@sensitive_variables("password", "otp")
+def sign_gynecology(*, actor, case_id, seen, password, otp=None):
+    """Sign the reviewed screening or confirm and sign it in one action.
+
+    Refuse an unauthorized signer before consuming a factor. Repeat the full
+    decision on the held accounts and locked case before issuing the original.
+    """
+    request = _signer(actor)
+    case_id = _pk(case_id, Case, "case")
+    expected = gynecology_release.read(actor, case_id).state
+    seen = _seen(seen)
+    if seen is None or seen.reader != actor.pk or seen.case != case_id:
+        raise ValidationError(CHANGED, code="changed")
+    password = _typed("password", password, required=True)
+    otp = _typed("otp", otp, required=False)
+    verified = _confirm_signer(request, actor.pk, password, otp)
+    with transaction.atomic(durable=True):
+        return _sign_gynecology(actor, case_id, seen, verified, expected)
+
+
 # --- Additional findings on a closed case -------------------------------------------------------
 
 
@@ -809,7 +930,7 @@ def _check_part_groups(frozen):
 
 
 @sensitive_variables()
-def _target_content(target, *, workflow):
+def _target_content(target, *, case_id, workflow, gynecologic):
     """Verify the target internally, including any row written before the release triggers.
 
     A legacy document without its own findings and attributable signature cannot
@@ -857,8 +978,11 @@ def _target_content(target, *, workflow):
         # Exercise both readers of the frozen fields, without rendering or returning
         # the report. Early versions could omit fields the PDF needs to reproduce.
         _check_part_groups(frozen)
+        reporting.check_document(frozen, case_id)
+        operative.check_document(frozen, case_id)
         marker_fields.check_document(frozen)
         cytology.check_document(frozen, target, workflow=workflow)
+        gynecologic_findings.check_document(frozen, target, workflow=gynecologic)
         presentation(frozen)
         if any(not isinstance(value, str) for _, value in printed_fields(frozen)):
             raise Damaged
@@ -898,7 +1022,10 @@ def _frozen_versions(report, target_id, *, changed):
     if target is None:
         raise changed()
     workflow = cytology.has_workflow(report.case_id)
-    target_content = _target_content(target, workflow=workflow)
+    gynecologic = gynecology.is_gynecologic(report.case_id)
+    target_content = _target_content(
+        target, case_id=report.case_id, workflow=workflow, gynecologic=gynecologic
+    )
     latest = report.versions.order_by("-sequence").values("pk", "sequence").first()
     source = (
         versions.filter(kind__in=[VersionKind.ORIGINAL, VersionKind.AMENDMENT])
@@ -908,7 +1035,11 @@ def _frozen_versions(report, target_id, *, changed):
     if source is None:
         raise ValidationError(DAMAGED_TARGET, code="damaged")
     source_content = (
-        target_content if source.pk == target.pk else _target_content(source, workflow=workflow)
+        target_content
+        if source.pk == target.pk
+        else _target_content(
+            source, case_id=report.case_id, workflow=workflow, gynecologic=gynecologic
+        )
     )
     return _FrozenVersions(target, source, target_content, source_content, latest)
 

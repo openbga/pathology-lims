@@ -25,13 +25,13 @@ class HistologyConfig(AppConfig):
         register_figures()
 
         # Links from a case's page to its histology pages, for every staff role that reads the
-        # case (each page checks its own permissions): Grossing always, Slides and Staining and
-        # checking once a part is grossed or immediately on the cytology route.
+        # case (each page checks its own permissions). Both cytology routes show the slide
+        # pages immediately. Gynecologic cytology has no grossing step.
         # A pathologist reaches a ready case's Send back to
         # histology from there.
         from cases.actions import register_case_action
 
-        register_case_action("histology:case", "Grossing", visible_to=_always)
+        register_case_action("histology:case", "Grossing", visible_to=_show_grossing)
         register_case_action("histology:slides", "Slides", visible_to=_show_bench)
         register_case_action(
             "histology:staining-case", "Staining and checking", visible_to=_show_bench
@@ -49,14 +49,14 @@ class HistologyConfig(AppConfig):
         )
 
 
-def _always(user, facts):
-    return True
+def _show_grossing(user, facts):
+    return not facts.gynecology_workflow
 
 
 def _show_bench(user, facts):
     from cases.status import ACCESSIONED
 
-    return facts.status != ACCESSIONED or facts.cytology_workflow
+    return facts.status != ACCESSIONED or facts.cytology_workflow or facts.gynecology_workflow
 
 
 def _changeable(grossing_id):

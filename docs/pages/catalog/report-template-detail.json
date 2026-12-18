@@ -1,0 +1,158 @@
+{
+  "id": "catalog-report-template-detail",
+  "routes": [
+    "catalog:report-template-detail"
+  ],
+  "title": "Report template",
+  "purpose": "Read the current saved report template, its reviewed scope and its definition.",
+  "summary": "See the latest saved version of a template, including a retired template. Check the scope, question order and conditions, or open version history.",
+  "tasks": [
+    {
+      "title": "Review the saved definition",
+      "steps": [
+        "Check [[Template details]] for the scope and protocol.",
+        "Read [[Definition preview]] to see the questions, choices and conditions."
+      ]
+    },
+    {
+      "title": "Open an earlier version",
+      "steps": [
+        "Select [[Version history]].",
+        "Select the version number you want to read."
+      ]
+    },
+    {
+      "title": "Review a changed scope",
+      "steps": [
+        "If you maintain reference data, open [[Edit]] or [[Restore report template]].",
+        "Compare the earlier and current wording and select [[Use current revision]] for each changed entry.",
+        "Remove retired entries and choose active replacements as needed."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every staff role can read this page. Only Laboratory supervisors and Administrators can change the template.",
+    "[[Edition]] is the laboratory’s protocol designation. The version number counts saved template versions.",
+    "The preview shows every question, including questions that depend on an earlier answer.",
+    "Renaming, retiring or restoring a template leaves earlier versions in [[Version history]]."
+  ],
+  "sections": [
+    {
+      "title": "Header",
+      "paragraphs": [
+        "Every staff role can read report templates. Client portal accounts cannot open them.",
+        "Edit, Retire report template and Restore report template are shown only to Laboratory supervisors and Administrators, according to the template’s status."
+      ],
+      "items": [
+        {
+          "label": "Active / Retired",
+          "description": "The status of this saved definition. Retirement removes it from selection for new work and keeps the definition available to staff."
+        },
+        {
+          "label": "Code",
+          "description": "The fixed code shared by every version of this template."
+        },
+        {
+          "label": "Version / Current version",
+          "description": "The number of the latest saved version. An edit, retirement or restoration creates the next version."
+        },
+        {
+          "label": "Scope needs review",
+          "description": "A saved case type or procedure has a newer revision or has been retired. The template still shows the reviewed labels and its saved status. A supervisor or administrator can open the editor, confirm changed entries and remove retired ones before saving a fresh version."
+        },
+        {
+          "label": "Report templates",
+          "description": "Returns to the report templates list. A visit from the list keeps its search, status filter, sort and page."
+        },
+        {
+          "label": "Version history",
+          "description": "Lists versions in reverse order, with their exact previews, authors, times and reasons."
+        },
+        {
+          "label": "Edit",
+          "description": "Opens the current active template for changes. You can also use it to review scope after a reference changed."
+        },
+        {
+          "label": "Retire report template",
+          "description": "Opens the retirement form for an active template. A reason is required, even if the scope needs review."
+        },
+        {
+          "label": "Restore report template",
+          "description": "Opens the editor for a retired template. Review the current scope and questions, then save a new active version with a reason."
+        }
+      ]
+    },
+    {
+      "title": "Template details",
+      "items": [
+        {
+          "label": "Protocol name",
+          "description": "Optional name of the laboratory’s protocol used for this definition."
+        },
+        {
+          "label": "Edition",
+          "description": "Optional designation for the protocol edition. The application assigns its own version number each time a template change is saved."
+        },
+        {
+          "label": "Case types",
+          "description": "The definition applies to one or more listed case types. Each line gives the name, code and reference revision reviewed for this version."
+        },
+        {
+          "label": "Procedures",
+          "description": "Each selected procedure is shown with its reviewed name, code and revision. A part must match a listed procedure as well as a listed case type. If no procedures are selected, the definition applies to any procedure and to parts with no procedure recorded."
+        },
+        {
+          "label": "Saved",
+          "description": "The date and time this version was saved, with the time zone shown."
+        },
+        {
+          "label": "Saved by",
+          "description": "The staff member who saved this version, shown by full name or username."
+        },
+        {
+          "label": "Reason",
+          "description": "The reason supplied for this version. It appears when a reason was recorded."
+        }
+      ]
+    },
+    {
+      "title": "Definition preview",
+      "paragraphs": [
+        "The preview shows what the template asks and the rules it uses. It has no answer fields."
+      ],
+      "items": [
+        {
+          "label": "On this page",
+          "description": "When the definition has at least four sections, the section links jump to their headings."
+        },
+        {
+          "label": "Sections and questions",
+          "description": "Shows every section, question and choice in saved order, including questions with conditions. Each question shows Single choice, Multiple choices, Number with unit, Text or Date, and Required or Optional. A number shows its Unit. Choice options appear as a list."
+        },
+        {
+          "label": "Shown only if",
+          "description": "Names the earlier question by its wording, section and question number, and gives the triggering option. For a single choice, the answer must be that option. For multiple choices, the answers must include it. A hidden or unanswered question cannot show a dependent question. Required applies only when the question is shown."
+        }
+      ]
+    },
+    {
+      "title": "Page footer",
+      "paragraphs": [
+        "Shows the template code, when the page was viewed and who viewed it."
+      ]
+    }
+  ],
+  "sources": [
+    "catalog/urls.py",
+    "catalog/report_template_views.py",
+    "catalog/permissions.py",
+    "accounts/roles.py",
+    "catalog/report_templates.py",
+    "catalog/templates/catalog/report_template_detail.html",
+    "catalog/templates/catalog/_report_template_definition.html",
+    "catalog/templatetags/report_template_preview.py",
+    "templates/includes/page_toc.html",
+    "templates/includes/record_foot.html",
+    "catalog/tests/test_report_template_views.py"
+  ]
+}

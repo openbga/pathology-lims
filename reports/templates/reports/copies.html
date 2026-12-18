@@ -22,6 +22,7 @@
       {% fact label="Client organization" value=case.client %}
       {% fact label="Site" value=case.site empty="Whole organization" %}
     </dl>
+    {% if case.consultation_workflow %}<p>Every authorized copy includes the outside case number and the local inventory.</p>{% endif %}
     <p>Copies leave the order unchanged. A Portal copy gives eligible accounts access to the case immediately. Print and Fax require separate delivery after signing.</p>
   {% endpanel %}
   {% panel title="Current selections" table=True count=recipients|length %}

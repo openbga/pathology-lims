@@ -1,0 +1,59 @@
+{
+  "id": "cytology-statistics",
+  "routes": ["cytology:statistics"],
+  "title": "Annual cytology statistics",
+  "purpose": "Compare each screener’s annual recorded work and first-report counts with the laboratory’s counts.",
+  "summary": "Compare recorded cytology work and first-report outcomes with the laboratory’s annual counts. Staff with Can supervise cytology can open the page and download the figures.",
+  "tasks": [
+    {"title": "Review one year", "steps": [
+      "Enter the laboratory calendar year in [[Year]] and select [[Show year]].",
+      "Compare each screener’s count with the adjacent laboratory count in [[Work recorded]] and [[Cases first reported]]."
+    ]},
+    {"title": "Save the figures", "steps": [
+      "Select [[Download CSV]] to save a fresh count for the year on the page."
+    ]}
+  ],
+  "good_to_know": [
+    "A case can appear under work in one year and under first reports in another year.",
+    "Screeners can share credit. Read the laboratory count beside each screener’s count. Adding personal counts can count the same work twice.",
+    "Current issued corrections and reviews can change earlier years. A download counts the records again.",
+    "A zero is a count. A dash in [[Screener count]] marks a laboratory-only figure."
+  ],
+  "sections": [
+    {"title": "Year and actions", "items": [
+      {"label": "Year", "description": "The current laboratory calendar year opens by default. Enter one year with four digits through the current laboratory year. An invalid year, repeated year or extra filter stops the count. If the year is unavailable in the laboratory time zone, enter another year."},
+      {"label": "Show year", "description": "Opens another reading for the year entered. Both the page and the download check that the signed-in account is active laboratory staff with Can supervise cytology."},
+      {"label": "From and Before", "description": "From is the start of January 1 in the displayed laboratory time zone. Before is the start of the next January 1 for a past year, or the calculation instant for the current year. The start is included and the end is exclusive."},
+      {"label": "Calculated at and Year to date", "description": "Calculated at is the time of the reading. Year to date marks an incomplete current year. Current issued corrections and reviews apply even when viewing a past year."},
+      {"label": "Download CSV", "description": "Recalculates the displayed year in the same order and checks access again. The filename includes the year. The UTF-8 file gives time bounds and the calculation instant in UTC. The export adds Text followed by a space before spreadsheet-sensitive cells and any text that already starts with that prefix. Preserve the added prefix when opening the file in a spreadsheet."}
+    ]},
+    {"title": "Table columns and coverage", "items": [
+      {"label": "Measure, Code and Label", "description": "Measure identifies what was counted. Case type and reported category rows can have a code and a label. The same reported code can appear with different wording when issued revisions differ."},
+      {"label": "Screener and Screener count", "description": "The person credited with the work or released finding. Matching names show usernames in parentheses and a number when needed. Spacing differences and equivalent accented characters can still match. A dash marks the personal count for a laboratory-only row. Zero marks a counted measure with no eligible entries for that screener."},
+      {"label": "Laboratory count", "description": "The distinct total for the measure and, where shown, its code and label. The table repeats that total beside the personal counts. Several people may receive credit for the same case or part."},
+      {"label": "Demonstration", "description": "The demonstration laboratory includes demonstration records and marks the page and CSV. Regular laboratory readings include only regular records. All readings exclude cancelled cases."},
+      {"label": "No recorded activity for this year", "description": "There is no eligible recorded work or first report in the selected period. The page and download still show the laboratory figures for that year."}
+    ]},
+    {"title": "Work recorded", "items": [
+      {"label": "Cases examined", "description": "Distinct cases examined in the year, including unsigned work and independent rescreens. Work stays in the year it was originally recorded, including entries later corrected or voided."},
+      {"label": "Specimens by case type", "description": "Each accessioned part counts once in the year when it first received primary screening. Each examiner who screened it in that year receives credit once. The laboratory’s case type code and label stand in for specimen type."}
+    ]},
+    {"title": "Cases first reported", "items": [
+      {"label": "Cases first reported", "description": "Distinct cases with structured cytology screening whose original report was issued in the selected year. The released gynecologic primary screener or the contributing non-gynecologic preparation screeners receive credit."},
+      {"label": "Reported cases by category and Negative", "description": "Category uses the interpretation on the latest issued correction that changes it, or the original issued interpretation. Negative counts explicitly negative issued interpretations. Free-text reports appear under No structured category."},
+      {"label": "Unsatisfactory and Unsatisfactory status unknown", "description": "Unsatisfactory counts issued interpretations that the laboratory classified as unsatisfactory. Unknown counts cases whose issued interpretation lacks that classification, including free-text reports and older unclassified categories. Choosing No for Unsatisfactory gives a known classification."},
+      {"label": "Flagged cases with histology, Pending association and Discrepant cases", "description": "Flagged cases have an issued interpretation marked High-grade or malignant. Flagged cases with histology have a confirmed current association with signed local histology. Pending association requires at least one unreviewed candidate and no confirmed association. Discrepant cases have a current minor or major histology discrepancy."},
+      {"label": "Changed from negative", "description": "Counts cases with a recorded negative primary for which the laboratory accepted a different non-negative interpretation from an independent rescreen at initial release. It includes any such non-negative category."},
+      {"label": "Earlier reports without screening records", "description": "The laboratory-only count of original cytology reports in the selected year without structured screening records. These appear separately from the counts for structured cases."}
+    ]}
+  ],
+  "sources": [
+    "cytology/urls.py",
+    "cytology/statistics_views.py",
+    "cytology/statistics_forms.py",
+    "cytology/statistics.py",
+    "cytology/permissions.py",
+    "cytology/templates/cytology/statistics.html",
+    "cytology/templates/cytology/_statistics_table.html"
+  ]
+}

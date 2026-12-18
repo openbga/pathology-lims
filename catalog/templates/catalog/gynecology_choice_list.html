@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load ui navigation %}
+{% block title %}Gynecologic choices · Reference data · OpenBGA Pathology LIMS{% endblock %}
+{% block page_actions %}
+  {% if authority_url %}<a class="btn btn-outline-secondary" href="{{ authority_url }}">Cytotechnologist release authority</a>{% endif %}
+  {% if create_url %}<a class="btn btn-primary" href="{{ create_url }}">{% icon name="plus-lg" %}New gynecologic choice</a>{% endif %}
+{% endblock %}
+{% block content %}
+{% section_tabs "reference-data" %}
+{% panel title="Gynecologic choices" heading_id="gynecology-choice-heading" table=True hidden_title=True %}
+  {% grid_toolbar label="Filter gynecologic choices" grid=grid invalid=filter_form.errors chips=active_filters sort=sort %}
+  {% list_results items=page_obj noun=page_obj.paginator.count|pluralize:"choice,choices" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter above to see the choices." no_results_title="No gynecologic choices match these filters" empty_title="No gynecologic choices yet" empty_body="The laboratory provides the adequacy and interpretation wording offered during screening." action_url=create_url action_label="New gynecologic choice" %}
+  <div class="vr-table-wrap">
+    <table class="table table-hover vr-table" data-vr-grid="{{ grid }}" data-vr-grid-version="1" aria-labelledby="gynecology-choice-heading">
+      <thead>
+        <tr>
+          {% sort_header label="Wording" asc="wording" desc="-wording" col="wording" locked=True %}
+          {% sort_header label="List" asc="kind" desc="-kind" col="kind" %}
+          {% sort_header label="Code" asc="code" desc="-code" col="code" %}
+          {% sort_header label="Status" asc="is_active" desc="-is_active" col="status" %}
+          {% sort_header label="Order" asc="position" desc="-position" col="position" priority="low" %}
+        </tr>
+      </thead>
+      {% chosen_query_string as list_query %}<tbody>
+        {% for row in page_obj %}
+        <tr>
+          <th scope="row"><a class="vr-row-link" href="{% url 'catalog:gynecology-choice-detail' row.pk %}{% if list_query %}?list={{ list_query|urlencode:"" }}{% endif %}">{{ row.wording }}</a></th>
+          <td>{{ row.get_kind_display }}</td>
+          <td class="vr-id">{{ row.code }}</td>
+          <td>{% if row.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Retired" tone="neutral" plain=True %}{% endif %}</td>
+          <td>{{ row.position }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

@@ -48,7 +48,23 @@
       {"label": "Save correction", "description": "Records the correction and returns to the case. Refused when nothing changed (Change at least one detail before saving)."},
       {"label": "Changed after you opened the page", "description": "If someone changed or moved the case after this page was drawn, nothing is saved. The page shows This case changed after you opened this page and the case as it is now, with the details you changed applied. A detail someone else changed too shows its current value, and both values are listed under Changed by someone else too: type yours again if it is still right. If the case was moved to another patient, the page names that patient's number first: check that your change belongs to it. If the case's site, ordering clinician, priority or the person who received it, as this page showed them when it opened, was renamed before you saved, or the priorities offered changed, nothing is saved either: the page lists it as it reads now and keeps what you chose. Then save again. A page left open for more than 12 hours saves nothing in the same way, and lists what you typed instead of applying it."},
       {"label": "Case history", "description": "Each correction appears as Case details corrected with who, when, the reason and each changed field before and after. A clinician is shown by name as it reads now."}
-    ]}
+    ]},
+    {"title": "Outside consultation details", "items": [
+      {"label": "Outside source", "description": "Use the outside source link to correct the referring site, pathologist or outside case number. The receipt time and receiver stay fixed at intake. The current consultation form shows those values as read-only."}
+    ]},
+    {
+      "title": "Intraoperative consultations",
+      "items": [
+        {
+          "label": "Earlier case context",
+          "description": "An ordering-site change leaves existing consultation receipts under their earlier context, even if the order later returns to that site. Review Intraoperative consultations on the case. An authorized staff member can void the earlier entry with a reason on the open case and record a receipt in the current context if needed."
+        },
+        {
+          "label": "Receipt and correlation",
+          "description": "A correction to case receipt can affect whether the recorded consultation receipt is still usable. Updating case facts can require another correlation. Review the numbered consultation in Intraoperative consultations."
+        }
+      ]
+    }
   ],
-  "sources": ["cases/urls.py", "cases/views.py", "cases/forms.py", "cases/corrections.py", "cases/permissions.py", "cases/templates/cases/case_correct.html"]
+  "sources": ["intraoperative/selectors.py", "intraoperative/views.py", "intraoperative/templates/intraoperative/history.html", "intraoperative/services.py", "intraoperative/migrations/0002_guards.py", "cases/urls.py", "cases/views.py", "cases/forms.py", "cases/corrections.py", "cases/permissions.py", "cases/templates/cases/case_correct.html", "consultations/services.py", "consultations/selectors.py"]
 }

@@ -39,6 +39,7 @@ from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import limit_text, menu_reading
 from core.lists import list_response
 from core.models import AccessKind, AuditEvent, Lab
+from intraoperative.selectors import frozen_block_ids
 from labels.permissions import can_print
 from referrals.guards import RETURN_FIRST
 from requisitions.selectors import part_statuses
@@ -198,8 +199,8 @@ def case_grossing(request, pk):
     with one_reading():
         reader = reading_account(request)
         facts = case_facts(reader, pk)
-        if facts is None:
-            raise Http404("No such case.")
+        if facts is None or facts.gynecology_workflow:
+            raise Http404("No such grossing case.")
         roles = menu_reading(request, reader)
         parts = part_rows(reader, pk)
         statuses = part_statuses(reader, pk)
@@ -215,21 +216,27 @@ def case_grossing(request, pk):
                     "blocks": [block for block in blocks if block.part_pk == part.pk],
                 }
             )
+        remaining = [p for p in parts if p.containers is not None and not statuses[p.pk].rejected]
         context = {
             "page_title": f"Grossing · {facts.number}",
             "list_url": reverse("histology:queue"),
             "case": facts,
             "rows": rows,
             "cytology": facts.cytology_workflow,
-            "to_gross": sum(not row.grossed and not row.rejected for row in statuses.values()),
-            "remaining_parts": sum(not row.rejected for row in statuses.values()),
+            "frozen_blocks": frozen_block_ids(reader, pk)
+            if blocks and facts.intraoperative_count
+            else (),
+            "to_gross": sum(not statuses[p.pk].grossed for p in remaining),
+            "remaining_parts": len(remaining),
             "holding": any(row.holding for row in statuses.values()),
             # A laboratory role and Can view patient information, from the page's one reading.
             "viewer": bool(set(roles["user_roles"]) & set(ROLES))
             and PATIENT_CAPABILITY in roles["user_capabilities"],
             # A closed case takes no work (cases.services): its page offers none.
             "closed": is_closed(facts.status),
-            "can_print_labels": can_print(reader) and not is_closed(facts.status),
+            "can_print_labels": can_print(reader)
+            and not is_closed(facts.status)
+            and (not facts.consultation_workflow or bool(remaining)),
             "can_gross": bool(roles["user_roles"].intersection(GROSS_ROLES))
             and not is_closed(facts.status),
             "can_withdraw_files": may_withdraw(reader),
@@ -251,10 +258,10 @@ def _part_context(request, pk, part_pk):
         reader = reading_account(request)
         require_grosser(reader)
         facts = case_facts(reader, pk)
-        if facts is None:
-            raise Http404("No such case.")
+        if facts is None or facts.gynecology_workflow:
+            raise Http404("No such grossing case.")
         part = next((row for row in part_rows(reader, pk) if row.pk == part_pk), None)
-        if part is None:
+        if part is None or part.containers is None:
             raise Http404("No such part in this case.")
         grossing = part_grossings(reader, pk).get(part_pk)
         first = next_block_number(reader, pk, part_pk)
@@ -292,7 +299,7 @@ def _gross_editor(request, case_id, part_id, *, include_snippets, new_gross_work
             choices = editor_snippets(request.user, (Target.GROSS,), procedure_id=procedure_id).get(
                 Target.GROSS, {}
             )
-    return facts, part, grossing, blocked, procedure_id, choices, first
+    return facts, part, grossing, blocked, procedure_id or 0, choices, first
 
 
 def _refresh_first_number(form, first):
@@ -615,8 +622,8 @@ def withdraw(request, pk, block_pk):
         reader = reading_account(request)
         require_grosser(reader)
         facts = case_facts(reader, pk)
-        if facts is None:
-            raise Http404("No such case.")
+        if facts is None or facts.gynecology_workflow:
+            raise Http404("No such grossing case.")
         block = next((row for row in case_blocks(reader, pk) if row.pk == block_pk), None)
         if block is None:
             raise Http404("No such block in this case.")

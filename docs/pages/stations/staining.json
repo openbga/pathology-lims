@@ -8,12 +8,12 @@
   },
   "title": "Staining",
   "purpose": "Verify the identity of one selected slide.",
-  "summary": "Compare the slide with its expected identifier and its source. Return to Staining and checking to record any work.",
+  "summary": "Compare the slide with its expected identifier. The header shows the source when one is recorded. Return to Staining and checking to record any work.",
   "tasks": [
     {
       "title": "Verify one slide",
       "steps": [
-        "Check the slide and its originating block or part.",
+        "Check the slide against its expected identifier and check any originating block or part shown.",
         "If you want to record where this item was checked, choose [[Verify at location]] before scanning.",
         "Scan the full slide code in [[Identifier]] and select [[Verify identifier]]."
       ]
@@ -30,7 +30,7 @@
   "good_to_know": [
     "A match leaves the staining and checking steps unchanged.",
     "To record a check, return to [[Staining and checking]] and use [[Check slide]] or [[Record checked]] after staining.",
-    "You cannot select a rejected slide, a slide from a rejected part or a slide set aside unstained."
+    "A received slide can be verified here when it has a local stain request and is otherwise available. For a received slide with no local request, use the general Scan page to look it up."
   ],
   "sections": [
     {
@@ -55,11 +55,11 @@
         },
         {
           "label": "Slide and Expected",
-          "description": "The selected slide is the only identifier that can match. Include the full case number, such as S26-000123-A1-1. A direct preparation might read S26-000123-A-1. You can check labels during a requisition hold. The station excludes rejected slides, slides from rejected parts and slides set aside unstained."
+          "description": "The selected slide is the only identifier that can match. Include the full case number, such as S26-000123-A1-1. A direct preparation might read S26-000123-A-1. You can check labels during a requisition hold. The station excludes rejected slides, slides from rejected parts and slides set aside unstained. An eligible direct slide recorded on a gynecologic cytology case can be verified here. Start a new slide record from the case’s Slides page. A received slide must have a local stain request and still be available. A slide already returned to the referring laboratory cannot match as current work."
         },
         {
           "label": "From block or From part",
-          "description": "The source of the slide. Scanning the source instead of the slide gives a mismatch."
+          "description": "Shows the linked block or the tissue container of a local direct preparation. For an independently received slide, the header shows the slide identifier by itself, including when its group has a tissue container. The station matches the slide identifier. Scanning a source gives a mismatch."
         },
         {
           "label": "Match",
@@ -127,6 +127,9 @@
     }
   ],
   "sources": [
+    "histology/tests/test_consultation_bench_review.py",
+    "consultations/tests/test_material.py",
+    "consultations/tests/test_returned_material.py",
     "stations/urls.py",
     "stations/views.py",
     "stations/forms.py",
@@ -145,6 +148,7 @@
     "histology/permissions.py",
     "cases/closing.py",
     "custody/station.py",
-    "custody/evidence.py"
+    "custody/evidence.py",
+    "histology/tests/test_gynecology_slide_pages.py"
   ]
 }

@@ -25,21 +25,27 @@ from django.views.decorators.debug import sensitive_variables
 from cases.models import case_label
 from core.models import CallLogPlacement
 from core.pdf import UnprintableText, check_printable, render_document
+from intraoperative.models import Kind, Outcome
 from patients.ages import Age
 
-from .content import call_log_html_time, display_call_log, laboratory_display
+from .content import _offset_text, call_log_html_time, display_call_log, laboratory_display
 from .models import VersionKind
 
 TEMPLATE = "reports/report.html"
 
 
-def _parts_heading(letters, by_letter):
+def _parts_heading(letters, by_letter, *, consultation=False):
     """The parts' letters and sources: A, B. Skin, left forearm (Left); Skin, right shoulder."""
     sources = []
     for letter in letters:
         part = by_letter[letter]
         side = f" ({part['laterality']})" if part["laterality"] else ""
-        sources.append(f"{part['site']}{side}")
+        source = f"{part['site']}{side}"
+        if consultation:
+            source = f"Part {letter}" + (f" · {source.strip()}" if source.strip() else "")
+        sources.append(source)
+    if consultation:
+        return "; ".join(sources)
     return f"{', '.join(letters)}. {'; '.join(sources)}"
 
 
@@ -94,6 +100,59 @@ def display_markers(rows):
     return shown
 
 
+def _intraoperative_time(value):
+    at = datetime.fromisoformat(value)
+    reading = at.replace(tzinfo=None).isoformat(sep=" ")
+    return {
+        "exact": value,
+        "datetime": call_log_html_time(at),
+        "label": f"{reading} (UTC{_offset_text(at.utcoffset())})",
+    }
+
+
+@sensitive_variables()
+def display_intraoperative(section):
+    """Present only the shared, report-facing facts, using their recorded offsets."""
+    shown = []
+    for entry in section["entries"] if section else ():
+        row = {
+            "heading": f"Consultation {entry['number']} · Part {entry['designator']}",
+            "kind": Kind(entry["kind"]).label,
+            "materials": [
+                {"identifier": material["identifier"], "status": material["status"]}
+                for material in entry["materials"]
+            ],
+            "received": _intraoperative_time(entry["received_at"]),
+            "preliminary": entry["preliminary"],
+            "deferred": entry["deferred"],
+            "speaker": entry["speaker_name"],
+            "reported": _intraoperative_time(entry["reported_at"]),
+            "outcome": Outcome(entry["outcome"]).label,
+            "reviewer": entry["reviewer"],
+            "reviewed": _intraoperative_time(entry["reviewed_at"]),
+        }
+        if "corrected_in" in entry:
+            row["correction"] = {
+                "version": entry["corrected_in"],
+                "recorder": entry["recorder"],
+                "recorded": _intraoperative_time(entry["recorded_at"]),
+            }
+        shown.append(row)
+    return shown
+
+
+@sensitive_variables()
+def _review(review):
+    at = review["signed_at"]
+    return {
+        "version": review["version"],
+        "signer": review["signer"]["name"],
+        "signed_at": at,
+        "signed_datetime": call_log_html_time(datetime.fromisoformat(at)),
+        "signed_display": laboratory_display(at),
+    }
+
+
 @sensitive_variables()
 def _cytology(section):
     """Only report-facing values. The initial review and each signed correction
@@ -121,15 +180,46 @@ def _cytology(section):
         parts.append(row)
     shown = {"parts": parts}
     if review := section.get("review"):
-        at = review["signed_at"]
-        shown["review"] = {
-            "version": review["version"],
-            "signer": review["signer"]["name"],
-            "signed_at": at,
-            "signed_datetime": call_log_html_time(datetime.fromisoformat(at)),
-            "signed_display": laboratory_display(at),
-        }
+        shown["review"] = _review(review)
     return shown
+
+
+@sensitive_variables()
+def _choice(row):
+    shown = {"wording": row["wording"]}
+    if "corrected_in" in row:
+        shown.update(
+            corrected_in=row["corrected_in"],
+            recorder=row["recorder"],
+            **_recorded_time(row["recorded_at"]),
+        )
+    return shown
+
+
+@sensitive_variables()
+def _gynecology(section):
+    """Only printable values. Keep the release route visible even before signature."""
+    at = section["screened_at"]
+    direct = section["route"] == "direct"
+    return {
+        "screener": section["screener"]["name"],
+        "screened_at": at,
+        "screened_datetime": call_log_html_time(datetime.fromisoformat(at)),
+        "screened_display": laboratory_display(at),
+        "route": "Direct release" if direct else "Pathologist confirmation",
+        "signer_label": "Released by" if direct else "Confirmed by",
+        "review": _review(section["review"]) if "review" in section else None,
+        "interpretation": _choice(section["interpretation"]),
+        "parts": [
+            {
+                "designator": part["designator"],
+                "preparation": part["preparation"],
+                "slides": ", ".join(slide["code"] for slide in part["slides"]),
+                "adequacy": _choice(part["adequacy"]),
+            }
+            for part in section["parts"]
+        ],
+    }
 
 
 @sensitive_variables()
@@ -185,15 +275,19 @@ def presentation(content, *, cytology_workflow=False):
     if case["collected_time"]:
         collected = f"{collected} {laboratory_display(case['collected_time'])}"
     client = content["client"]
+    consultation = content.get("consultation")
     diagnoses = [
-        {**entry, "heading": _parts_heading(entry["parts"], by_letter)}
+        {**entry, "heading": _parts_heading(entry["parts"], by_letter, consultation=consultation)}
         for entry in content["diagnoses"]
     ]
     parts = [
-        {**part, "heading": _parts_heading([part["designator"]], by_letter)}
+        {
+            **part,
+            "heading": _parts_heading([part["designator"]], by_letter, consultation=consultation),
+        }
         for part in content["parts"]
     ]
-    cytology_workflow = cytology_workflow or "cytology" in content
+    cytology_workflow = cytology_workflow or "cytology" in content or "gynecology" in content
     kind = VersionKind(content["version"]["kind"])
     shown = {
         "number": content["version"]["number"],
@@ -216,19 +310,25 @@ def presentation(content, *, cytology_workflow=False):
         "microscopic": [entry for entry in diagnoses if entry["microscopic"]],
         "parts": parts,
         "cytology_workflow": cytology_workflow,
+        "consultation": consultation,
         "gross_parts": [
             part
             for part in parts
-            if part["gross"] or not (cytology_workflow or part.get("rejected"))
+            if part["gross"] or not (cytology_workflow or consultation or part.get("rejected"))
         ],
         "affected_parts": [part for part in parts if part.get("dispositions")],
         "call_log": display_call_log(content.get("call_log")),
         **(_signature(signature) if signature else {"signer": "", "signed_at": ""}),
     }
-    if "cytology" in content:
-        shown["cytology"] = _cytology(content["cytology"])
-        for part in shown["cytology"]["parts"]:
-            part["heading"] = _parts_heading([part["designator"]], by_letter)
+    if section := content.get("intraoperative"):
+        shown["intraoperative"] = display_intraoperative(section)
+    for key, display in (("cytology", _cytology), ("gynecology", _gynecology)):
+        if key in content:
+            shown[key] = display(content[key])
+            for part in shown[key]["parts"]:
+                part["heading"] = _parts_heading(
+                    [part["designator"]], by_letter, consultation=consultation
+                )
     if kind == VersionKind.ADDENDUM:
         addition = content["addition"]
         original = addition["original"]
@@ -297,6 +397,27 @@ def _signature_fields(label, signature):
 
 
 @sensitive_variables()
+def _intraoperative_fields(section):
+    for row in display_intraoperative(section):
+        yield "the intraoperative consultation heading", row["heading"]
+        yield "the intraoperative consultation type", row["kind"]
+        for item in row["materials"]:
+            yield "the intraoperative material identifier", item["identifier"]
+            yield "the intraoperative material status", item["status"]
+        yield "the intraoperative receipt time", row["received"]["label"]
+        yield "the preliminary diagnosis", row["preliminary"]
+        yield "the preliminary reporter's name", row["speaker"]
+        yield "the preliminary reporting time", row["reported"]["label"]
+        yield "the intraoperative correlation", row["outcome"]
+        if correction := row.get("correction"):
+            yield "the correcting report number", correction["version"]
+            yield "the correlation corrector's name", correction["recorder"]
+            yield "the correlation correction time", correction["recorded"]["label"]
+        yield "the intraoperative reviewer's name", row["reviewer"]
+        yield "the intraoperative review time", row["reviewed"]["label"]
+
+
+@sensitive_variables()
 def _marker_fields(section):
     for row in display_markers(section.get("markers", ())):
         yield "the marker output", row["heading"]
@@ -308,6 +429,33 @@ def _marker_fields(section):
         yield "the correcting report number", row["corrected_in"]
         yield "the marker recorder's name", row["recorder"]
         yield "the marker recording time", row["recorded_display"]
+
+
+@sensitive_variables()
+def _choice_fields(label, row):
+    yield label, row["wording"]
+    if "corrected_in" in row:
+        yield "the correcting report number", row["corrected_in"]
+        yield "the corrector's name", row["recorder"]
+        yield "the correction time", row["recorded_display"]
+
+
+@sensitive_variables()
+def _gynecology_fields(section):
+    shown = _gynecology(section)
+    yield from _choice_fields("the interpretation", shown["interpretation"])
+    for part in shown["parts"]:
+        yield "the cytology part", part["designator"]
+        yield "the preparation", part["preparation"]
+        yield "the checked slides", part["slides"]
+        yield from _choice_fields(f"part {part['designator']}'s adequacy", part["adequacy"])
+    yield "the screener's name", shown["screener"]
+    yield "the screening time", shown["screened_display"]
+    yield "the release route", shown["route"]
+    if review := shown["review"]:
+        yield "the original report number", review["version"]
+        yield "the original signer's name", review["signer"]
+        yield "the original signing time", review["signed_display"]
 
 
 @sensitive_variables()
@@ -406,6 +554,18 @@ def printed_fields(content):
         ("the client", _joined(*content["client"].values())),
         ("the ordering clinician", content["clinician"] or ""),
     ]
+    if consultation := content.get("consultation"):
+        fields.append(("the outside case number", consultation["reference"]))
+        for group in consultation["parts"]:
+            fields.append(("the consultation part", group["designator"]))
+            for item in group["items"]:
+                fields.extend(
+                    [
+                        ("the received item kind", item["kind"]),
+                        ("the received item identifier", item["identifier"]),
+                        ("the received item status", item["status"]),
+                    ]
+                )
     kind = content["version"]["kind"]
     if kind == VersionKind.ADDENDUM:
         addition = content["addition"]
@@ -437,14 +597,18 @@ def printed_fields(content):
             fields += _addition_fields(
                 preserved["version"]["number"], preserved, preserved["signature"]
             )
-    for entry in content["diagnoses"]:
-        parts = _parts_label(entry["parts"])
-        fields += [
-            (f"the diagnosis of {parts}", entry["diagnosis"]),
-            (f"the comment on {parts}", entry["comment"]),
-        ]
+    if "gynecology" in content:
+        fields += _gynecology_fields(content["gynecology"])
+    else:
+        for entry in content["diagnoses"]:
+            parts = _parts_label(entry["parts"])
+            fields += [
+                (f"the diagnosis of {parts}", entry["diagnosis"]),
+                (f"the comment on {parts}", entry["comment"]),
+            ]
     if call_log.get("placement") == CallLogPlacement.AFTER_DIAGNOSES:
         fields += call_fields
+    fields += _intraoperative_fields(content.get("intraoperative"))
     fields += _marker_fields(content)
     for entry in content["diagnoses"]:
         parts = _parts_label(entry["parts"])

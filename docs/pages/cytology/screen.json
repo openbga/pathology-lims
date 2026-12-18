@@ -10,6 +10,7 @@
     {
       "title": "Record a screening",
       "steps": [
+        "Before editing, check your allowance in [[My workload]]. Open the link in a separate tab or return to the form before entering notes.",
         "Check [[Checked slides for this screening]] and fill in [[Screening notes]] if needed.",
         "Select [[I reviewed the checked slides listed above]], then [[Record screening]]."
       ]
@@ -31,6 +32,30 @@
     {
       "title": "Fields and actions",
       "items": [
+        {
+          "label": "My workload",
+          "description": "Opens today’s Slides in 24 hours in My workload. Cytotechnologists and Administrators see their own declared hours and counts across both screening workflows. Check your allowance before editing. You can open the link in a separate tab to keep the form open."
+        },
+        {
+          "label": "Workload limits not set",
+          "description": "Screening counts while the laboratory has no policy. Workload enforcement begins when an Administrator saves the first policy."
+        },
+        {
+          "label": "New screening needs workload information",
+          "description": "Under an active policy, ask someone with Can supervise cytology to assess a missing personal limit. Use Enter today’s screening hours to record missing hours for your own laboratory date. Reopen the screening action after resolving what is missing."
+        },
+        {
+          "label": "No slides remaining",
+          "description": "Review the current allowance and counted work in My workload. Correct a declaration or ask the supervisor to review the assessed limit if a value is wrong. Work leaves the rolling count 24 hours after it was recorded. The save checks every included slide against current capacity and refuses the entire new entry if it would exceed the allowance."
+        },
+        {
+          "label": "Workload dates need review",
+          "description": "If the laboratory time zone changed, ask an Administrator to reconcile workload dates before recording new screening. If the server clock is behind the recorded work, try again later."
+        },
+        {
+          "label": "Corrections, voids and signing",
+          "description": "Workload enforcement applies to new screening. Corrections and voids do not add to or restore capacity. Signing follows the existing eligibility rules."
+        },
         {
           "label": "Part and preparation",
           "description": "Shows the part source and revision, current volume and adequacy and the preparation type. A block shows its content note."
@@ -67,6 +92,10 @@
     }
   ],
   "sources": [
+    "cytology/templates/cytology/_workload_notice.html",
+    "cytology/workload.py",
+    "cytology/tests/test_workload_services.py",
+    "cytology/tests/test_workload_concurrency.py",
     "cytology/urls.py",
     "cytology/views.py",
     "cytology/templates/cytology/action.html",

@@ -1,0 +1,37 @@
+{% extends "consultations/returns/base.html" %}
+{% load ui %}
+{% block content %}
+  {% if blocked %}
+    {% notice tone="warning" label=blocked blocking=True %}<a href="{{ select_url }}">Choose items again</a>{% endnotice %}
+  {% else %}
+    {% panel title="Return destination" class="mb-3" %}
+      <dl class="vr-facts">
+        {% fact label="Referring laboratory" value=reviewed.client %}
+        {% if reviewed.site %}{% fact label="Site" value=reviewed.site %}{% endif %}
+        {% fact label="Outside location" value=reviewed.location %}
+      </dl>
+    {% endpanel %}
+    {% panel title="Selected received items" count=reviewed.items|length table=True class="mb-3" %}
+      <div class="vr-table-wrap">
+        <table class="table vr-table" aria-labelledby="selected-received-items-heading">
+          <thead><tr><th scope="col">Local identifier</th><th scope="col">Current location</th><th scope="col">Disposition</th></tr></thead>
+          <tbody>{% for item in reviewed.items %}
+            <tr>
+              {% include "consultations/returns/item_link.html" with item=item case_id=page.case_id only %}
+              <td data-vr-label="Current location">{{ item.location }}</td>
+              <td data-vr-label="Disposition">{{ item.status|default:"—" }}</td>
+            </tr>
+          {% endfor %}</tbody>
+        </table>
+      </div>
+    {% endpanel %}
+  {% endif %}
+  {% form_page form=form action=review_url cancel_url=inventory_url submit_label="Record return" no_submit=blocked %}
+    <fieldset class="vr-form-section">
+      {{ form.returned_on.as_field_group }}
+      {{ form.carrier.as_field_group }}
+      {% if not blocked %}{{ form.confirmed.as_field_group }}{% endif %}
+      {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+    </fieldset>
+  {% endform_page %}
+{% endblock %}

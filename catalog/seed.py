@@ -3,7 +3,8 @@
 fixative, and a stain and procedure catalog (H&E as the default for new blocks, special stains,
 immunohistochemistry, one stain with three revisions and one retired), written through the audited
 services as the demonstration's laboratory supervisor, so the lists and their histories look like
-a laboratory's that has used them for a while.
+a laboratory's that has used them for a while. A newly sealed demonstration also gets an invented
+report template about paper shapes.
 
 Each record stands or falls alone (each service call is its own savepoint): one the laboratory's
 own edits refuse, or that the seed's account may no longer add (its role taken away, the account
@@ -33,11 +34,13 @@ from .models import (
     MarkerPanel,
     Priority,
     Procedure,
+    ReportTemplate,
     Stain,
     StainKind,
     TurnaroundTarget,
     WorkingCalendar,
 )
+from .report_templates import Condition, Item, Kind, Option, Section, create_template
 from .selectors import current_revision
 from .services import (
     MARKS,
@@ -217,6 +220,8 @@ def seed_setup(ctx):
         _say(ctx, f"Reference lists: left out {left_out} records the laboratory's lists refuse.")
     ctx.created["catalog"] = added
     _seed_turnaround(ctx, actor)
+    if ctx.created.get("staff") and demo.is_sealed(Lab.objects.get()):
+        _seed_report_template(ctx, actor, added)
 
 
 # Demonstration values: the working week, holidays and targets of the synthetic laboratory.
@@ -281,6 +286,65 @@ def _seed_turnaround(ctx, actor):
             left_out += 1
     if left_out:
         _say(ctx, f"Turnaround: left out {left_out} settings the laboratory's own refuse.")
+
+
+def _seed_report_template(ctx, actor, added):
+    code = "DEMO-PAPER"
+    if ReportTemplate.objects.filter(code=code).exists():
+        return
+    surgical = CaseType.objects.filter(code="SURG", kind=CaseKind.SURGICAL, is_active=True).first()
+    if surgical is None:
+        _say(ctx, "Reference lists: left out the paper shapes template without Surgical pathology.")
+        return
+
+    circle = Option("Circle")
+    shape = Item(
+        question="What shape is the paper?",
+        kind=Kind.SINGLE,
+        required=True,
+        options=(circle, Option("Triangle"), Option("Rectangle")),
+    )
+    sections = (
+        Section(
+            "Shape and colour",
+            (
+                shape,
+                Item(
+                    question="What colours appear on the paper?",
+                    kind=Kind.MULTIPLE,
+                    required=False,
+                    options=(Option("Red"), Option("Blue"), Option("Yellow")),
+                ),
+            ),
+        ),
+        Section(
+            "Measurements and notes",
+            (
+                Item("How wide is the paper shape?", Kind.NUMBER, True, unit="mm"),
+                Item(
+                    "What pattern is drawn inside the circle?",
+                    Kind.TEXT,
+                    True,
+                    condition=Condition(shape.key, circle.key),
+                ),
+                Item("When was the shape made?", Kind.DATE, False),
+            ),
+        ),
+    )
+    try:
+        added[ReportTemplate, code] = create_template(
+            actor=actor,
+            code=code,
+            name="Demonstration — Paper shapes",
+            protocol_name="Paper shapes exercise",
+            edition="1",
+            case_types={surgical.pk: surgical.revision},
+            procedures={},
+            sections=sections,
+            reason=REASON,
+        )
+    except ValidationError, PermissionDenied:
+        _say(ctx, "Reference lists: left out the paper shapes template the setup refused.")
 
 
 def seed_records(ctx):

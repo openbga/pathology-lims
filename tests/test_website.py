@@ -225,9 +225,7 @@ def test_overview_lists_the_next_items_in_the_roadmaps_order(site):
     journey = page.split('<ol class="journey"')[1].split("</ol>")[0]
     assert re.findall(r'href="roadmap/#([^"]+)"', journey) == [item.slug for item in upcoming.items]
     assert "<!-- roadmap:" not in page
-    assert [item.slug for item in upcoming.items] == [
-        "gynecologic-cytology-cases-with-their-history"
-    ]
+    assert [item.slug for item in upcoming.items] == ["structured-findings-on-cases-and-reports"]
     roadmap = (site / "roadmap" / "index.html").read_text()
     built = roadmap.split('id="built" aria-labelledby=')[1].split("</section>")[0]
     assert (
@@ -257,6 +255,17 @@ def test_overview_lists_the_next_items_in_the_roadmaps_order(site):
         "## Record and review non-gynecologic cytology"
         in (ROOT / "docs/workflows.md").read_text().splitlines()
     )
+    assert (
+        '<li id="gynecologic-cytology-cases-with-their-history">\n'
+        "<h3>Gynecologic cytology cases with their history</h3>" in built
+    )
+    guide = f"{builder.SOURCE_URL}docs/workflows.md#record-gynecologic-history-and-slides"
+    assert f'<a href="{guide}">Record gynecologic history and slides</a>' in page
+    assert f'href="{guide}"' in built
+    assert (
+        "## Record gynecologic history and slides"
+        in (ROOT / "docs/workflows.md").read_text().splitlines()
+    )
     # Two columns; the line of the first column ends at the middle step.
     rows = (len(upcoming.items) + 1) // 2
     assert f'style="--rows: {rows}"' in journey and journey.count('class="column-end"') == 1
@@ -264,12 +273,33 @@ def test_overview_lists_the_next_items_in_the_roadmaps_order(site):
         builder.render_next(OVERVIEW, ITEMS.split("## Next")[0])
 
 
-def test_cytology_dashboard_lists_only_its_shipped_figure_in_built(site):
+def test_gynecologic_screening_appears_in_built_and_links_to_the_workflow(site):
+    roadmap = (site / "roadmap" / "index.html").read_text()
+    built = roadmap.split('id="built" aria-labelledby=')[1].split("</section>")[0]
+    screening = built.split('<li id="gynecologic-screening-and-release">')[1].split("</li>")[0]
+    assert "<h3>Gynecologic screening and release</h3>" in screening
+    guide = f"{builder.SOURCE_URL}docs/workflows.md#record-and-release-gynecologic-screening"
+    assert f'href="{guide}"' in screening
+    overview = (site / "index.html").read_text()
+    assert f'<a href="{guide}">Record and release gynecologic screening</a>' in overview
+    assert (
+        "## Record and release gynecologic screening"
+        in (ROOT / "docs/workflows.md").read_text().splitlines()
+    )
+
+
+def test_cytology_dashboard_lists_only_shipped_figures_in_built(site):
     _, sections = builder.parse_roadmap((ROOT / "docs/roadmap.md").read_text())
     built = next(section for section in sections if section.slug == "built")
     dashboard = next(item for item in built.items if item.slug == "cytotechnologists-dashboard")
     (table,) = [block for block in dashboard.blocks if block[0] == "table"]
-    assert [row[0] for row in table[2]] == ["Non-gynecologic cases to screen"]
+    assert [row[0] for row in table[2]] == [
+        "Non-gynecologic cases to screen",
+        "Gynecologic cases to screen",
+        "Negative cases to rescreen",
+        "My slides in the current 24 hours",
+        "My days without hours entered",
+    ]
 
     roadmap = (site / "roadmap" / "index.html").read_text()
     built_markup = roadmap.split('id="built" aria-labelledby=')[1].split("</section>")[0]
@@ -279,30 +309,210 @@ def test_cytology_dashboard_lists_only_its_shipped_figure_in_built(site):
     assert f'<a href="{guide}">Screening</a>' in built_markup
     overview = (site / "index.html").read_text()
     assert f'<a href="{guide}">Find cases that need screening</a>' in overview
+    gynecologic_guide = f"{builder.SOURCE_URL}docs/workflows.md#find-gynecologic-screening-work"
+    assert f'<a href="{gynecologic_guide}">Screening, Gynecologic</a>' in built_markup
+    figures = roadmap.split('id="dashboards" aria-labelledby=')[1].split("</section>")[0]
+    assert f'<a href="{gynecologic_guide}">Screening, Awaiting confirmation</a>' in figures
+    assert f'<a href="{gynecologic_guide}">Find gynecologic screening work</a>' in overview
+    (waiting,) = [row for row in table[2] if row[0] == "Negative cases to rescreen"]
+    assert "Can rescreen gynecologic cytology" in waiting[2]
+    assert "oldest selection" in waiting[2]
+    rescreen_anchor = "find-and-record-rescreens-and-decisions"
+    rescreen_guide = f"{builder.SOURCE_URL}docs/workflows.md#{rescreen_anchor}"
+    assert waiting[-1].endswith(f"(workflows.md#{rescreen_anchor})")
+    assert f'<a href="{rescreen_guide}">Rescreening, Waiting</a>' in built_markup
+    assert f'<a href="{rescreen_guide}">Find rescreens and decisions</a>' in overview
+    assert (
+        "### Find gynecologic screening work"
+        in (ROOT / "docs/workflows.md").read_text().splitlines()
+    )
     assert (
         "### Find cases that need screening"
         in (ROOT / "docs/workflows.md").read_text().splitlines()
     )
+    workload_guides = {
+        "My workload, Slides in 24 hours": "review-daily-hours-and-rolling-totals",
+        "My workload, Days without hours": "record-or-correct-screening-hours",
+    }
+    for label, anchor in workload_guides.items():
+        link = f"{builder.SOURCE_URL}docs/workflows.md#{anchor}"
+        assert f'<a href="{link}">{label}</a>' in built_markup
 
     definitions = next(section for section in sections if section.slug == "dashboards")
+    (shipped, *_) = [block for block in definitions.blocks if block[0] == "table"]
+    (due,) = [row for row in shipped[2] if row[0] == "Workload limits due for reassessment"]
+    (changed,) = [row for row in shipped[2] if row[0] == "Rescreens that changed the category"]
+    assert "Can supervise cytology" in changed[1]
+    assert "oldest current rescreen" in changed[2]
+    assert changed[-1].endswith(f"(workflows.md#{rescreen_anchor})")
+    assert f'<a href="{rescreen_guide}">Rescreening, Changed</a>' in figures
+    assert "Can supervise cytology" in due[1]
+    assert due[-1].endswith("(workflows.md#assess-and-review-personal-limits)")
+    guide = f"{builder.SOURCE_URL}docs/workflows.md#assess-and-review-personal-limits"
+    assert f'<a href="{guide}">Workload limits, Due for reassessment</a>' in figures
+
+    (correlation,) = [
+        row for row in shipped[2] if row[0] == "Correlations and look-back reviews open"
+    ]
+    anchor = "find-correlations-and-look-back-reviews"
+    correlation_guide = f"{builder.SOURCE_URL}docs/workflows.md#{anchor}"
+    assert "Can supervise cytology" in correlation[1]
+    assert "oldest finding signature" in correlation[2]
+    assert correlation[-1].endswith(f"(workflows.md#{anchor})")
+    assert f'<a href="{correlation_guide}">Correlations and look-back reviews, Open</a>' in figures
+    assert f'<a href="{correlation_guide}">Find correlations and look-back reviews</a>' in overview
+    assert (
+        "### Find correlations and look-back reviews"
+        in (ROOT / "docs/workflows.md").read_text().splitlines()
+    )
+
     planned = next(
         item for item in definitions.items if item.slug == "planned-cytology-dashboard-figures"
     )
-    (table,) = [block for block in planned.blocks if block[0] == "table"]
+    assert all(block[0] != "table" for block in planned.blocks)
     look_back = "correlation-with-histology-and-the-five-year-look-back"
-    workflow_by_figure = {
-        "Gynecologic cases to screen": "gynecologic-screening-and-release",
-        "Negative cases to rescreen": "rescreening-of-negative-gynecologic-cases",
-        "My slides in the current 24 hours": "screening-workload-limits-and-records",
-        "My days without hours entered": "screening-workload-limits-and-records",
-        "Gynecologic cases to confirm": "gynecologic-screening-and-release",
-        "Workload limits due for reassessment": "screening-workload-limits-and-records",
-        "Rescreens that changed the category": "rescreening-of-negative-gynecologic-cases",
-        "Correlations and look-back reviews open": look_back,
-    }
-    assert [row[0] for row in table[2]] == list(workflow_by_figure)
-    for figure, *_, added_by in table[2]:
-        assert f"](#{workflow_by_figure[figure]})" in added_by
+    preserved_link = figures.split(f'<li id="{planned.slug}">')[1].split("</li>")[0]
+    assert f'href="#{look_back}"' in preserved_link
+    assert figures.count("Correlations and look-back reviews open") == 1
+    assert f'href="#{planned.slug}"' in built_markup
+
+
+def test_cytology_supervision_and_outside_consultations_are_built(site):
+    roadmap = (site / "roadmap" / "index.html").read_text()
+    overview = (site / "index.html").read_text()
+    built = roadmap.split('id="built" aria-labelledby=')[1].split("</section>")[0]
+    workload = built.split('<li id="screening-workload-limits-and-records">')[1].split("</li>")[0]
+    assert "<h3>Screening workload limits and records</h3>" in workload
+    guide = f"{builder.SOURCE_URL}docs/workflows.md#record-and-review-screening-workload"
+    operations = f"{builder.SOURCE_URL}docs/operations.md#upgrade-for-screening-workload"
+    assert f'href="{guide}"' in workload and f'href="{guide}"' in overview
+    assert f'href="{operations}"' in workload and f'href="{operations}"' in overview
+    next_items = roadmap.split('id="next" aria-labelledby=')[1].split("</section>")[0]
+    rescreening_slug = "rescreening-of-negative-gynecologic-cases"
+    rescreening = built.split(f'<li id="{rescreening_slug}">')[1].split("</li>")[0]
+    assert "<h3>Rescreening of negative gynecologic cases</h3>" in rescreening
+    rescreen_guide = f"{builder.SOURCE_URL}docs/workflows.md#rescreen-negative-gynecologic-cases"
+    rescreen_operations = f"{builder.SOURCE_URL}docs/operations.md#upgrade-for-rescreening"
+    assert f'href="{rescreen_guide}"' in rescreening and f'href="{rescreen_guide}"' in overview
+    assert f'href="{rescreen_operations}"' in rescreening
+    assert f'href="{rescreen_operations}"' in overview
+    assert 'href="#screening-workload-limits-and-records"' in rescreening
+
+    correlation_slug = "correlation-with-histology-and-the-five-year-look-back"
+    correlation = built.split(f'<li id="{correlation_slug}">')[1].split("</li>")[0]
+    assert "<h3>Correlation with histology and the five-year look-back</h3>" in correlation
+    assert f'href="#{rescreening_slug}"' in correlation
+    assert 'href="#previous-cases-of-the-patient"' in correlation
+    assert f'href="#{correlation_slug}"' in rescreening
+    assert f'id="{correlation_slug}"' not in next_items
+    for file, anchor, heading in (
+        (
+            "workflows",
+            "correlate-gynecologic-findings-and-review-prior-cases",
+            "Correlate gynecologic findings and review prior cases",
+        ),
+        (
+            "operations",
+            "upgrade-for-correlation-and-look-back",
+            "Upgrade for correlation and look-back",
+        ),
+    ):
+        link = f"{builder.SOURCE_URL}docs/{file}.md#{anchor}"
+        assert f'href="{link}"' in correlation
+        assert f'<a href="{link}">{heading}</a>' in overview
+        assert f"## {heading}" in (ROOT / f"docs/{file}.md").read_text().splitlines()
+
+    annual_slug = "annual-cytology-statistics"
+    annual = built.split(f'<li id="{annual_slug}">')[1].split("</li>")[0]
+    assert "<h3>Annual cytology statistics</h3>" in annual
+    assert f'href="#{correlation_slug}"' in annual
+    assert f'href="#{annual_slug}"' in correlation
+    assert f'id="{annual_slug}"' not in next_items
+    assert roadmap.count(f'id="{annual_slug}"') == 1
+    for file, anchor, heading in (
+        ("workflows", "review-annual-cytology-statistics", "Review annual cytology statistics"),
+        (
+            "operations",
+            "upgrade-for-annual-cytology-statistics",
+            "Upgrade for annual cytology statistics",
+        ),
+    ):
+        link = f"{builder.SOURCE_URL}docs/{file}.md#{anchor}"
+        assert f'href="{link}"' in annual
+        assert f'<a href="{link}">{heading}</a>' in overview
+        assert f"## {heading}" in (ROOT / f"docs/{file}.md").read_text().splitlines()
+
+    consultation_slug = "consultation-cases-on-outside-material"
+    consultation = built.split(f'<li id="{consultation_slug}">')[1].split("</li>")[0]
+    assert "<h3>Consultation cases on outside material</h3>" in consultation
+    assert f'id="{consultation_slug}"' not in next_items
+    assert roadmap.count(f'id="{consultation_slug}"') == 1
+    for file, anchor, heading in (
+        (
+            "workflows",
+            "record-a-consultation-on-outside-material",
+            "Record a consultation on outside material",
+        ),
+        ("operations", "upgrade-for-outside-consultations", "Upgrade for outside consultations"),
+    ):
+        link = f"{builder.SOURCE_URL}docs/{file}.md#{anchor}"
+        assert f'href="{link}"' in consultation
+        assert f'<a href="{link}">{heading}</a>' in overview
+        assert f"## {heading}" in (ROOT / f"docs/{file}.md").read_text().splitlines()
+
+
+def test_intraoperative_consultations_are_built_and_link_to_the_guides(site):
+    roadmap = (site / "roadmap" / "index.html").read_text()
+    overview = (site / "index.html").read_text()
+    built = roadmap.split('id="built" aria-labelledby=')[1].split("</section>")[0]
+    next_items = roadmap.split('id="next" aria-labelledby=')[1].split("</section>")[0]
+    slug = "intraoperative-consultations"
+    consultation = built.split(f'<li id="{slug}">')[1].split("</li>")[0]
+    assert "<h3>Intraoperative consultations</h3>" in consultation
+    assert 'href="#significant-findings-and-the-call-log"' in consultation
+    assert f'id="{slug}"' not in next_items
+    assert roadmap.count(f'id="{slug}"') == 1
+    for file, fragment, heading in (
+        ("workflows", "record-intraoperative-consultations", "Record intraoperative consultations"),
+        (
+            "operations",
+            "upgrade-for-intraoperative-consultations",
+            "Upgrade for intraoperative consultations",
+        ),
+    ):
+        link = f"{builder.SOURCE_URL}docs/{file}.md#{fragment}"
+        assert f'href="{link}"' in consultation
+        assert f'<a href="{link}">{heading}</a>' in overview
+        assert f"## {heading}" in (ROOT / f"docs/{file}.md").read_text().splitlines()
+
+
+def test_template_authoring_is_built_and_findings_and_file_transfer_are_planned(site):
+    roadmap = (site / "roadmap" / "index.html").read_text()
+    overview = (site / "index.html").read_text()
+    built = roadmap.split('id="built" aria-labelledby=')[1].split("</section>")[0]
+    next_items = roadmap.split('id="next" aria-labelledby=')[1].split("</section>")[0]
+    later = roadmap.split('id="later" aria-labelledby=')[1].split("</section>")[0]
+    marker = 'id="structured-report-templates"'
+    templates = built.split(f"<li {marker}>")[1].split("</li>")[0]
+    assert "<h3>Structured report templates</h3>" in templates
+    assert roadmap.count(marker) == 1
+    assert 'id="structured-findings-on-cases-and-reports"' in next_items
+    assert 'id="template-files-export-and-import"' in later
+    for file, fragment, heading in (
+        ("workflows", "set-up-report-templates", "Set up report templates"),
+        ("operations", "upgrade-for-report-templates", "Upgrade for report templates"),
+    ):
+        link = f"{builder.SOURCE_URL}docs/{file}.md#{fragment}"
+        assert f'href="{link}"' in templates
+        assert f'<a href="{link}">{heading}</a>' in overview
+        assert f"## {heading}" in (ROOT / f"docs/{file}.md").read_text().splitlines()
+    demo = "try-report-templates-in-the-demonstration"
+    assert f'href="{builder.SOURCE_URL}docs/workflows.md#{demo}"' in templates
+    assert f"docs/workflows.md#{demo}" in (ROOT / "README.md").read_text()
+    assert (
+        "### Try report templates in the demonstration"
+        in (ROOT / "docs/workflows.md").read_text().splitlines()
+    )
 
 
 def test_each_capability_says_built_or_planned_and_planned_ones_link_to_the_roadmap():
@@ -320,7 +530,16 @@ def test_each_capability_says_built_or_planned_and_planned_ones_link_to_the_road
     assert status["Reports in the client portal"] == "built"
     assert status["Quality indicators for supervisors"] == "built"
     assert status["Non-gynecologic cytology"] == "built"
-    assert status["Gynecologic cytology screening records"] == "planned"
+    assert status["Gynecologic cytology intake"] == "built"
+    assert status["Gynecologic cytology screening records"] == "built"
+    assert status["Screening workload limits and records"] == "built"
+    assert status["Rescreening of negative gynecologic cases"] == "built"
+    assert status["Correlation with histology and the five-year look-back"] == "built"
+    assert status["Annual cytology statistics"] == "built"
+    assert status["Consultation cases on outside material"] == "built"
+    assert status["Intraoperative consultations"] == "built"
+    assert status["Structured report templates"] == "built"
+    assert status["Structured reports and archive"] == "planned"
     assert status["Cytology dashboard"] == "built"
     assert status["Specimen label printing"] == "built"
     assert status["Scanning at each station"] == "built"

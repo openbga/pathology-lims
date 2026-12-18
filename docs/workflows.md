@@ -4,8 +4,12 @@ This guide describes what the application does today: signing in, the dashboard,
 laboratory, client organizations and their ordering clinicians, the client portal, announcements,
 account administration and the public demonstration. Staff accession cases with their specimen
 parts, follow up on requisition problems, work cases through histology, track custody and send-outs,
-record non-gynecologic cytology preparations and screening, draft the diagnosis and sign the
-case out. Staff also flag significant findings and record completed communications.
+and record outside consultations from receipt through report and material return. They record
+gynecologic history and slides, and screen and release gynecologic cases. They also
+record non-gynecologic cytology preparations and screening. Pathologists draft diagnoses and sign out eligible cases. Staff also flag significant
+findings and record completed communications. On eligible surgical cases, staff can record
+[intraoperative consultations](#record-intraoperative-consultations) from receipt through
+signed correlation.
 The [planned work](#planned-work) section covers subsequent steps. The Help drawer on each
 staff and portal page lists its fields, actions, permissions and messages. A demonstration
 installation uses synthetic accounts and records.
@@ -21,13 +25,13 @@ more roles. Client portal accounts belong to one organization and hold no role.
 
 | Role | Group name | What it does today |
 | --- | --- | --- |
-| Administrator | `admin` | Sets up the laboratory (profile, security settings, announcements, scheduled jobs) and can do routine work across roles. Signing reports requires direct Pathologist membership and the sign-out capability |
-| Laboratory supervisor | `supervisor` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians, patients and the identifier schemes, accessions cases, grosses parts with their blocks, cuts, stains and checks slides, sends a case ready for review back to histology, sets label layouts, and assigns cases to pathologists. Maintains deficiency reasons and amendment categories, handles requisition follow-up and reviews monthly quality indicators |
+| Administrator | `admin` | Sets up the laboratory (profile, security settings, announcements, scheduled jobs) and can do routine work across roles. Pathologist sign-out requires direct membership and the sign-out capability |
+| Laboratory supervisor | `supervisor` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians, patients and the identifier schemes, accessions cases, grosses parts with their blocks, cuts, stains and checks slides, sends a case ready for review back to histology, sets label layouts, and assigns cases to pathologists. Maintains deficiency reasons, amendment categories, gynecologic choices and personal release authority, handles requisition follow-up and reviews monthly quality indicators |
 | Accessioning and client services | `client_services` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians and patients, accessions cases with their parts, and records deficiencies, decisions, client contacts and oral requests. Selects copy recipients, records print and fax delivery and records who was told about a report error |
 | Pathologist | `pathologist` | Grosses parts with their blocks, takes cases, works from a worklist, drafts diagnoses and sends a case ready for review back to histology. With Can sign out cases, signs out assigned cases and signs addenda and amendments on accessible signed cases. Reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Pathologists' assistant | `pathologists_assistant` | Grosses parts with their blocks, assigns cases to pathologists and sends a case ready for review back to histology; reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Histotechnologist | `histotechnologist` | Cuts slides from blocks and makes preparations from parts, records staining, stain runs and controls, checks or rejects slides and cuts replacements; reads client organizations, clinicians, patients, cases and the laboratory profile |
-| Cytotechnologist | `cytotechnologist` | Finds cases in Screening. Records part details, direct slides, cell blocks and screening for non-gynecologic cytology. Reads client organizations, clinicians, patients, cases and the laboratory profile |
+| Cytotechnologist | `cytotechnologist` | Finds cases in Screening. Records part details, direct slides, cell blocks and screening for non-gynecologic cytology. Records direct slides and screening for gynecologic cytology and signs eligible cases with personal release authority. Reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Billing | `billing` | Reads client organizations, clinicians, patients, cases and the laboratory profile |
 
 Pathologists, pathologists' assistants and supervisors gross; histotechnologists and supervisors
@@ -46,8 +50,12 @@ age. **Can use emergency access** lets a person without it open one case's patie
 a limited time ([Emergency access](#emergency-access-to-a-cases-patient-information)).
 **Can review access records** lets staff open [Access review](#review-access-and-sign-findings).
 **Can sign out cases** lets a pathologist issue the first report for their assigned case, or sign
-an addendum or amendment on a signed case they can access. Staff and
-Superuser status open only the admin console, which is deployment-owner work, and give no role.
+an addendum or amendment on a signed case they can access. **Can supervise cytology** also
+applies when a direct Pathologist confirms another person's gynecologic screening or amends its
+printed findings, and allows staff to [record correlations and look-back reviews](#correlate-gynecologic-findings-and-review-prior-cases)
+and [review annual cytology statistics](#review-annual-cytology-statistics).
+See [screening and release](#record-and-release-gynecologic-screening). Staff and Superuser status
+open only the admin console, which is deployment-owner work, and give no role.
 
 ## Signing in and accounts
 
@@ -89,9 +97,18 @@ the dashboard was calculated. Dashboards show counts and times without patient d
 | Pathologists' assistant | Unassigned cases ready for review; Cases to gross | Specimens in fixative too long, once an administrator sets the longest time in fixative before grossing on the laboratory profile; parts without a recorded time placed in fixative are not counted |
 | Histotechnologist | Blocks to cut; Cases with slides to stain; Cases with slides to check; Further work to cut and stain | Cases with slides to cut again; Cases sent back to histology; Slides to stain again after a control |
 | Laboratory supervisor | Work in progress by stage, including delayed cases when a limit is set. Unassigned cases ready for review | Cases sent back to histology, requisition holds and Significant findings without a call |
-| Cytotechnologist | [Non-gynecologic cases to screen](#find-cases-that-need-screening) | |
+| Cytotechnologist | [Non-gynecologic cases to screen](#find-cases-that-need-screening) and [Gynecologic cases to screen](#find-gynecologic-screening-work) | [My slides in the current 24 hours](#review-daily-hours-and-rolling-totals), when the allowance is available, and [My days without hours entered](#record-or-correct-screening-hours) |
 | Accessioning and client services | Cases without a requisition file; Cases without an ordering clinician; Clinicians without an urgent-findings contact; Active organizations without an active contact; Open deficiencies; Report versions not delivered | Amended reports without a client notice; Oral requests past the laboratory's limit, once an administrator sets it |
 | Administrator | Emergency access uses awaiting review | Scheduled jobs needing attention; Email notices needing attention; Accounts without a required second factor; Laboratory certificates to renew |
+
+On **Pathologist**, eligible readers see **Gynecologic cases to confirm** under **Cytology
+supervision**. [Find gynecologic screening work](#find-gynecologic-screening-work) describes
+what the screening and confirmation figures count.
+
+Staff with **Can supervise cytology** can open **Workload limits due for reassessment** under
+**Cytology supervision** once the laboratory has saved a policy. [Assess and review personal limits](#assess-and-review-personal-limits).
+Under the same heading, **Correlations and look-back reviews open** opens the pending review
+pairs. [Find correlations and look-back reviews](#find-correlations-and-look-back-reviews).
 
 Under **Work in progress by stage**, select a stage to open all cases at that stage. Once
 the laboratory sets a case delay limit, select a count in **Delayed cases** to see the cases
@@ -158,6 +175,8 @@ Use **Quality indicators** above the list to return to the table for a new calcu
 | Slides rejected | Compare slides rejected in the month with all slides checked or rejected that month. A slide checked and rejected in one month counts once in the total. If the rejection comes in a later month, it counts in that month's total too. Unstained slides are excluded. A recut needs its own check or rejection. |
 | Amended reports | For each category, count amended versions signed that month per 1,000 cases whose first report was signed that month. Each amendment counts, including repeat corrections and corrections to cases first signed earlier. Select the counts to open exact amended versions or first reports. Earlier lists show category wording as it was signed, even after a rename or retirement. |
 | Significant findings communicated | Count each unretracted flag raised that month. **Call recorded** counts flags with a current linked phone or in-person communication at the cutoff. **No call recorded** counts the rest. The median measures hours from flagging to the first recording still in effect, using the recording time. |
+| Intraoperative reporting time | Compare **All**, **Reported**, **Pending** and **Within target** by laboratory month of receipt. **Share within** divides the count within the current target by all consultations received that month, including those awaiting a report. |
+| Intraoperative correlation outcomes | Compare **Agreement**, **Deferred**, **Minor**, **Major** and **Pending** in the receipt month. Minor and major are discrepancies. Pending means there is no signed correlation yet, even if a draft comparison has been recorded. |
 
 A zero opens an empty list. If there is nothing to divide by, the rate is **Unavailable**.
 Rates round to one decimal place. The figures use recorded events. Deficiencies start when
@@ -179,6 +198,21 @@ Read-back is recorded but does not determine whether a flag counts as communicat
 With no qualifying calls, the median is **Unavailable**. The records list shows one row
 per flag and opens the related case from its case number. Earlier flags from a moved
 case can still count. Signed-out and held cases count, and cancelled cases are excluded.
+
+Both intraoperative tables use the **Calculated** instant for every month. Each active
+consultation counts once, so two receipts for the same part count twice. Cancelled cases and
+voided receipts are excluded. A consultation before first issue counts as reported when it has
+a current result and linked communication in effect at calculation time. Once issued, the
+signed reporting time and outcome apply until a signed amendment changes them. A later
+signature or correction can therefore change the figures for an earlier receipt month. The
+lists show one consultation per row and omit patient details and preliminary wording.
+
+The timing table appears when an administrator sets **Minutes for an intraoperative report**
+under **Laboratory profile > Time limits > Edit intraoperative report limit**. Enter 1 to 32767
+whole minutes, or leave the field blank to hide timing. Give a reason and save. It starts blank.
+The comparison uses exact elapsed time from receipt to reporting, including a report at the
+target, before the displayed percentage is rounded. If the target changes, open a fresh
+count. **Intraoperative correlation outcomes** is available with or without a timing target.
 
 Every visit checks access and records again. Correcting a receipt or changing the limit can
 change earlier figures. The current limit applies to every month. If an old link no longer
@@ -250,8 +284,13 @@ it with **Edit** on its page, giving a reason that the record's history keeps wi
 - Names are unique, ignoring capitals, among the active records of a list.
 - A case type's prefix is unique among all case types, retired ones included, and never changes
   once a case uses it. After a case uses a type, its kind cannot change into or out of
-  **Non-gynecologic cytology**. Set up a new case type with a distinct prefix for future accessions
-  when the route needs to change.
+  **Gynecologic cytology** or **Non-gynecologic cytology**. A type can switch between
+  **Surgical pathology** and **Consultation** only until any case of that type has a signed
+  report, a consultation with outside material or an intraoperative consultation receipt.
+  The first intraoperative consultation receipt fixes the surgical kind even before sign-out.
+  Voiding the receipt leaves the kind fixed. You can still rename or retire the type.
+  Set up a new case type with a distinct prefix for future accessions when the route needs to
+  change.
 - Marking a priority as **Default for new cases**, a sex value as **Means unknown** or a stain as
   **Default for new blocks** moves the mark from the record that had it, which records the change in its own history. The marked record
   cannot lose the mark any other way and cannot be retired, so a patient whose sex was not stated
@@ -522,7 +561,8 @@ is outside this workflow.
 In **Cases**, accessioning and client services or a supervisor chooses **Accession a case** and the
 organization that sent the specimens. Find an active patient by laboratory number or a complete
 identifier, or record a new patient on the requisition. Enter the receipt, collection details and
-parts in order. Saving gives the case its number and each part a permanent letter.
+parts in order. Saving gives the case its number and each part a permanent letter. For new
+gynecologic cases, [record requisition history and preparation by part](#record-gynecologic-history-and-slides).
 
 Every laboratory role can search **Cases** and read the receipt and specimen parts. Filter the
 list by status, including **Open (before sign-out)**, and to cases with no requisition file or no
@@ -534,6 +574,115 @@ If collection predates the recorded birth date, accession still saves the receip
 reveal says the clinical age is unavailable, check the requisition and the patient record. A container label or requisition scan
 may carry identifying details. Opening either requires **Can view patient information** and leaves
 an access record. Select **Add files** on the case to attach a requisition scanned after receipt.
+
+## Record a consultation on outside material
+
+A newly accessioned case with the **Consultation** kind starts the outside-material workflow.
+Cases accessioned before the [upgrade](operations.md#upgrade-for-outside-consultations) keep
+their earlier workflow, including any open work and signed reports.
+
+### Accession and identify the received items
+
+1. Open **Cases > New case**. Select an active client organization of the **Referring
+   laboratory** type, the actual **Site** if the order names one, and an active consultation
+   case type. Select **Show fields for case type**. After choosing the organization and
+   site, select **Show referring pathologists**. Choose an active clinician with a current
+   affiliation for that site or the whole organization.
+   An order without a site requires an organization-wide affiliation.
+2. Enter the exact **Outside case number** without surrounding spaces, the **Outside
+   diagnosis as supplied** and a current internal **Initial location**. Record the ordinary receipt facts and any applicable
+   case and part details. Optional part details such as procedure and fixative may be left
+   blank. Keep patient names and identifiers out of the outside transcription. It stays
+   separate from the local diagnosis.
+3. Use **Add group** and **Add received item** to record the actual containers, blocks and
+   slides. Give each tissue container its own part. A group of blocks or slides can have no
+   container. Link a slide to its actual received block when present, or record it as an
+   independent slide within the part. Enter each item's marking as supplied or select
+   **No marking was present**. Choose **Requested local stain** only for requested local work.
+4. Select **Review outside receipt** and compare the referring party, case number, location
+   and received items. Check **I reviewed the referring party, initial location and received
+   items**, add any requisition files, then select **Accession case**. The case and receipt
+   save together. The case keeps the receipt time and receiver and the linked item records
+   show the local inventory and custody. A received block takes the next number within its part
+   (such as `B1`), a linked slide takes the block's next slide number (`B1-1`), and an
+   independent slide takes the part's next direct-slide number (`B-1`).
+
+Open **Outside consultation** for the available **Print container labels**, **Print cassette
+labels** and **Print slide labels** links. Only actual eligible items have labels, and the
+barcode holds only the full local identifier. Use the local identifier for station lookup
+or open **Custody history** to review the initial placement and record authorized internal
+handling. A group without a container has a part letter for the case record and diagnosis.
+
+Open **Outside source** for the original wording and any corrected versions, with the
+reviewed directory revisions, person and time. Open a received item by its local identifier
+for its history. **Can view patient information** and any required first-reveal confirmation
+apply to each reveal of its outside designation, marking or description. Access is recorded.
+While the case is open, authorized staff can use **Correct outside source** or **Correct
+received wording** with a reason. Correcting received wording also requires the
+patient-information capability. The prior entry stays readable. The original referring
+organization, receipt time and receiver, item identity, kind, local numbering and slide
+parentage remain fixed. For relabelling after a wording correction, obtain
+[fresh client confirmation on the same deficiency](#record-requisition-deficiencies-and-oral-requests).
+
+### Complete local work and issue the consultation report
+
+Record only work done here. A received slide without a local request is already available for
+review. Each remaining group without tissue and each active received block still needs an
+eligible slide. Record ordinary grossing for received tissue and finish the necessary slides
+and checks from locally made blocks. Complete any requested stain, checks or recuts. A recut
+makes a new local slide using an available block. A standalone received slide has no block
+for a recut or further-work output. Use the usual [deficiency and hold actions](#record-requisition-deficiencies-and-oral-requests),
+[slide rejection, recut and send-back actions](#record-stained-slides-and-mark-the-case-ready)
+and [orders for further work](#order-and-complete-further-work) on eligible material. A
+rejection preserves receipt history and any return still owed.
+
+The assigned pathologist reviews **Outside diagnosis for staff review** and **Received items**,
+records a local diagnosis covering every remaining part, separately or together, and uses
+[Sign out](#sign-out-a-case-and-issue-the-report) once ready and clear of holds or open orders.
+If the reviewed source, material or referring affiliation changes, review again before signing.
+The **Consultation on outside material** section freezes the outside case number and the local
+inventory and dispositions. The report names the reviewed referring organization, site if
+recorded and pathologist. The transcribed outside diagnosis and protected received wording
+stay in staff history. Later addenda and amendments retain the original referring party and
+consultation section.
+
+The ordering portal follows the reviewed organization and site, and an explicit
+[Portal copy](#copy-to-clinicians-and-report-delivery-records) follows its own organization and
+site. An active grant for listed sites covers an active listed site. A route without a site
+requires the whole-organization grant. An unset or expired grant gives no case or report
+access. The same signed PDF, including the outside case number, becomes available at sign-out
+within existing portal grants. Signing also creates work for applicable manual copies.
+Staff send print or fax copies outside the application and record each delivery separately.
+
+### Return outside material to the referrer
+
+1. From the case, open **Outside consultation > Outside material returns**. **Still owed**
+   covers original physical receipts, including rejected material or material on a cancelled
+   case. Locally made slides and blocks have their own custody. Staff with accessioning and
+   the applicable custody handover authority can select eligible items on signed or cancelled
+   cases, or items already excluded from work on an open case. An item needs a known internal
+   location and no unresolved work that depends on it.
+2. Select **Record outside material return** and choose only the items in the shipment.
+   Choose the current active external **Outside location**, then select **Review outside
+   material return**. Compare the local identifiers, current locations and referring
+   laboratory. Confirm that the chosen destination serves that laboratory. Enter the
+   actual carrier and return date, from receipt and each item's last handling through today
+   in laboratory time, then select **Record return**.
+3. Check **Return history** for the shipment and its custody records. Return all eligible
+   items together or record successive partial shipments. Any remaining obligations stay
+   visible on the case after closure. Returned material remains in history and is unavailable
+   for new work. A recorded return documents the staff handover, with no carrier tracking,
+   delivery confirmation or receipt by the outside laboratory.
+
+Use **Correct return details** to correct the date or carrier with a reason. This preserves
+the original custody send. A supervisor or administrator can use **Void mistaken return**
+with a reason when the recorded shipment did not occur. Voiding restores all items in that
+entry to their original internal locations and makes them owed again. Those locations must be
+active. The original return and the void stay visible, with custody corrections. An
+[outbound send-out](#track-send-outs-and-returns) has its own request and custody history for
+locally tracked material sent away and received back.
+
+See [Try outside consultation in the demonstration](#try-outside-consultation-in-the-demonstration).
 
 ## Record requisition deficiencies and oral requests
 
@@ -559,7 +708,11 @@ rejected parts on the case without the private intake history.
    or **Rejected** with a **Decision note**. For relabelling, first record **Client confirmed
    relabelling** on that same issue and select it as **Client confirmation**. The history keeps
    the label as received. Record the confirmation again if case or part details or the directory
-   contact changed and the earlier confirmation is no longer eligible.
+   contact changed and the earlier confirmation is no longer eligible. On an outside
+   consultation, a correction to any received item also requires fresh confirmation on
+   that same deficiency. A confirmation already recorded on the case cannot cover the
+   corrected receipt, even when their recorded times match. Attempts and reached contacts
+   keep their original times.
 3. For failed or rejected specimens, enter **Condition for the report** and **Disposition for
    the report**. This wording appears on the report for each affected part. For administrative
    follow-up, use **Accepted** with a note to close the issue. A decision closes only its own
@@ -621,11 +774,14 @@ as written in the history.
 
 ## Cut slides and order stains on them
 
-**Microtomy** lists the blocks that have no slide yet, the highest priority first and then the
-oldest receipt, with the case and block identifiers and how long ago the case arrived; it shows no
-patient. Filter it by priority, priorities ahead of the default, and what the block waits for
-(first slides, or a slide to cut again). Open a block's case to see its **Slides** page: each part with its blocks and the slides
-cut from them.
+**Microtomy** lists blocks with work to cut, the highest priority first and then the
+oldest receipt. It shows the case and block identifiers and how long ago the case arrived,
+without patient details. Filter by priority, including priorities ahead of the laboratory
+default, or choose **New slides** or **Cutting again**. **New slides** includes blocks
+without slides and received blocks that still need a linked slide for review. A
+requested recut puts that block under **Cutting again** until resolved. **Blocks to cut** on
+the dashboard includes the **New slides** work, and existing `waiting=first_slides` links
+open that filter. Open the case's **Slides** page to see the parts, blocks and slide records.
 
 A histotechnologist or a supervisor selects **Cut slides** on a block, or **Cut first slides** for
 every block of the case without slides, and gives how many slides, their kind (initial, level,
@@ -649,8 +805,9 @@ Staff who can gross or cut can select **Print labels** from Grossing or Microtom
 choose **Container labels**, **Cassette labels** or **Slide labels**, select the items and open the
 PDF. It has one page per container, cassette or slide. Containers for the same part repeat its
 identifier. Each page shows the full identifier in text and encodes just that identifier in the
-barcode. Slides also show the recorded stain code or **Unstained**. Demonstration cases or patients
-add a **DEMO** mark.
+barcode. Slide labels show the frozen stain code when recorded, **Unstained** for an unstained
+local slide, or **External** for a received slide without a requested local stain. Demonstration
+cases or patients add a **DEMO** mark.
 
 You can print and reprint labels during a requisition hold. Once staff reject a part, you can
 no longer print labels for its containers, cassettes or slides. Withdrawn blocks and rejected
@@ -1247,6 +1404,392 @@ selects **Mark ready again**, which is refused while its slides are incomplete.
 
 Write no patient name or identifier in a reason: it is kept as written in the history.
 
+## Record gynecologic history and slides
+
+New cases accessioned with any **Gynecologic cytology** case type use this route, including
+laboratory-defined types. Earlier cases of the same kind keep their existing workflow,
+material, history and reports.
+
+1. In **Accession**, record the requisition answers as supplied under **Gynecologic history**.
+   Enter the last menstrual period, prior abnormal reports, prior treatment, prior biopsy and
+   any requested adjunct tests. Leave missing answers blank. A supplied negative stays as
+   entered. **Requested adjunct tests** records text from the requisition. Orders are separate.
+   Use **Add history field** for other questions supplied by the laboratory.
+2. Set **Preparation** for each part to **Conventional** or **Liquid-based**. The part's
+   **Site** supplies its source. On the case, **Gynecologic history** shows the current entry
+   and preparation by part. Supervisors, accessioning and client services staff, and
+   administrators can correct the history of an open case, including one on requisition hold.
+   A correction needs a reason and preserves the earlier answers, preparation choices, recorder
+   and time. A part with slides keeps its preparation. Rejected parts retain their prior history.
+3. As a cytotechnologist or administrator, open **Slides** from the case and select **Record
+   slide** for a remaining part with a recorded preparation. Review the part, source, preparation
+   and next slide identifier, then choose a **Stain revision**. The slide gets the next direct
+   slide number for the part, such as `A-1`. Staff with the relevant bench roles can print
+   labels, record staining and checking, and reject or replace slides through the usual actions.
+   Replacements keep the part's preparation. Required stain controls still apply.
+
+The case is **In histology** while a remaining part has an active slide, including after
+checking. If there are no more active slides and the case remains open, it returns to
+**Accessioned**. Assignment remains available. This route skips routine grossing and blocks.
+The case uses its own [screening and release](#record-and-release-gynecologic-screening)
+actions after the slides are checked.
+
+Authorized staff can read the gynecologic history, including on a closed case. Reads leave
+access records. Access review retains the patient context at the read or change, including
+after a patient move or merge. Keep patient names and identifiers out of the narrative fields
+and correction reasons. The text stays in staff case history and the audit record.
+
+## Record and release gynecologic screening
+
+Use **Gynecologic screening** from a case on the gynecologic workflow. Cases that already used
+this workflow at upgrade can be screened here. Older cases accessioned before the gynecologic
+workflow keep their original material, history and route to signing.
+
+### Set up choices and release authority
+
+In **Reference data** > **Gynecologic choices**, laboratory supervisors and administrators
+maintain **Adequacy** and **Interpretation**. Enter the laboratory's own codes and printable
+wording. Mark **Negative** only for categories the laboratory classifies as negative and
+**Allow cytotechnologist release** only for eligible negative categories. Both lists start empty.
+Each edit needs a reason and keeps the previous revision. Retired choices remain in history.
+Mark **High-grade or malignant** only for an interpretation the laboratory classifies that
+way. The choice must have **Negative** and **Allow cytotechnologist release** cleared. See
+[correlation and look-back](#correlate-gynecologic-findings-and-review-prior-cases) for how
+issued reports use the classification. For **Unsatisfactory**, choose **Yes**, **No** or
+**Unclassified** on an interpretation. **Yes** requires **Negative**, **Allow
+cytotechnologist release** and **High-grade or malignant** to be cleared. Leave adequacy
+choices unclassified. This setting applies to the whole case and part adequacy remains a
+separate finding. [Review annual cytology statistics](#review-annual-cytology-statistics).
+
+From the same page, open **Cytotechnologist release authority**. Select an active staff member
+who directly holds the Cytotechnologist role and record a grant with a reason. A withdrawal also
+needs a reason and remains available after the person loses that role. Personal authority
+starts empty. To set up confirmation, give the explicit **Can sign out cases** and
+**Can supervise cytology** capabilities to the appropriate direct Pathologists. The laboratory
+decides who is qualified and which route its policies permit.
+
+### Find gynecologic screening work
+
+| Where to start | What opens |
+| --- | --- |
+| **Cytotechnologist** > **Work** > **Gynecologic cases to screen** | **Screening** > **Gynecologic** lists each open case on this workflow without current screening, including cases with blockers. The oldest wait starts at receipt. Cytotechnologists and administrators can use the queue. |
+| **Pathologist** > **Cytology supervision** > **Gynecologic cases to confirm** | **Screening** > **Awaiting confirmation** lists each open case with current screening that requires confirmation. It includes cases needing assignment or reassignment. The oldest wait starts at the current screening time. The direct Pathologist role and both signing and supervision capabilities are required. |
+| **Screening** > **My pending releases** | A direct Cytotechnologist's own current screenings eligible for unsigned direct release. This queue is available from Screening. |
+
+The two dashboard figures each count cases once. Their priority counts open the matching queue
+filtered ahead of the laboratory's default priority. Queues show case numbers, priorities and
+times. **Non-gynecologic** remains the default for staff who can screen. Staff whose only queue
+is **Awaiting confirmation** open it directly.
+
+### Record or correct screening
+
+1. Open the case from **Screening** and check **Current parts and slides**. Every remaining
+   part needs a source, recorded preparation and matching direct slide. All active slides must
+   be checked, with replacements complete, material returned and holds resolved. Rejected
+   parts keep their recorded disposition. Private requisition answers remain optional.
+2. Select **Record screening**. Choose one active **Interpretation** for the whole case and
+   one **Adequacy** for each remaining part. Saving records the checked slides, chosen
+   revisions, screener and time. When the laboratory has activated
+   [workload limits](#record-and-review-screening-workload), the slides must fit your allowance.
+3. While an entry still covers the case, its author can **Correct screening** or **Void
+   screening** with a reason. Another eligible screener uses **Record new screening** with a
+   reason. **Screening history** retains the earlier entries and who recorded them.
+4. A retired, reworded or reclassified choice can make an entry stop covering the case, as
+   can a patient move or merge, a history correction, a relevant part or slide change, or a
+   hold. If coverage is lost, resolve any blockers and select **Record new screening**,
+   including when you were the author. Check your current workload allowance, select the
+   current choices or their replacements and give a reason. The new examination counts
+   toward your workload. Recheck any affected rescreen result or decision and reopen the
+   report preview before signing. Reports already signed keep their issued outcomes.
+
+### Review and sign the gynecologic report
+
+The current screening shows whether it awaits release by the screener, confirmation by
+another pathologist or completion of [rescreening](#rescreen-negative-gynecologic-cases).
+Saving screening leaves the case open. The case remains at its
+material-based stage until signing or other casework changes the stage.
+
+| Signing action | Who can sign |
+| --- | --- |
+| **Sign and release** | The author of the current screening, with direct Cytotechnologist membership and current personal release authority. The interpretation must still qualify as explicitly negative and releasable. Pathologist assignment and **Can sign out cases** are unnecessary on this route. |
+| **Confirm and sign** | An assigned direct Pathologist other than the current primary screener, with **Can sign out cases** and **Can supervise cytology**. Use **Take this case** for unassigned work or take over an assigned case with a reason before reviewing. |
+
+Both signing actions require any rescreening hold to be cleared first. A supervisory decision
+on a changed category sends the case for confirmation even when the decision retains the
+primary interpretation. Changes to the category's release setting or the screener's eligibility can send the case for
+confirmation. If a call log will print and the screener cannot read it, the case also goes for
+confirmation. A later permission expansion alone cannot turn a restricted interpretation
+recorded at screening into a direct release.
+
+Open **Review gynecologic report**. Check the report, printed call log if present and
+copy recipients. The preview masks the patient's name and identifier value, and shows age
+at collection as a range when recorded. Enter your password and, if your account has an
+authenticator, an authenticator or recovery code. Sign using the action offered. If the
+reviewed facts change, reopen the preview before signing. Holds, outstanding work and
+incomplete material or report details can prevent issue.
+
+Signing issues the original and closes the case. The report keeps the interpretation, part
+adequacy, preparations and reviewed slides, and prints the screener and original signer
+with their dates and times. Staff need **Can view patient information** to read the issued
+content or download its PDF. Eligible client accounts can download it under the order or
+current Portal copy's organization and site scope. Report-ready notices identify the case by
+number. Private requisition answers and screening reasons stay in staff history. Keep patient
+names and identifiers out of reasons and narrative fields. Case reads leave access records,
+and access review retains the patient context at the time of each action.
+
+To change an issued interpretation or adequacy, use **Gynecologic findings** in an
+[amendment](#amend-a-signed-report). The direct Pathologist needs both signing and supervision
+capabilities. Choose the applicable laboratory revisions and give a reason. The signed
+amendment attributes the correction and keeps the original screening and issue attribution.
+Earlier signed versions and their PDFs remain as issued.
+
+## Rescreen negative gynecologic cases
+
+### Set the selection percentage
+
+An administrator opens **Setup > Rescreening policy** and saves a whole-number **Random
+selection percentage** from 10 through 100 with a **Reason**. The laboratory supplies the
+percentage and determines who may mark higher risk, perform independent review and make
+supervisory decisions. A new or upgraded installation starts without a policy or new grants.
+
+Before the first save, any open gynecologic workflow case with a recorded negative
+interpretation waits for setup before either signing route can proceed. The first save
+selects all those cases for rescreening, even if an earlier negative was corrected or voided.
+A case with missing coverage needs current screening before it can be rescreened. Cases with
+no negative screening history proceed under their existing checks. Prior signed versions
+and cases on the earlier accession route keep their recorded history.
+
+### Follow selection and higher-risk marks
+
+After setup, each case joins one drawing group on its first negative screening, across
+screeners and laboratory sites. A group closes at ten cases, after one elapsed hour when
+**Draw rescreens** runs, or when the percentage changes. The previous percentage applies to
+any group already open. A screener, rescreener or supervisor with access to a case awaiting a
+draw can use **Gynecologic rescreening > Draw now** to close the whole group early. Review the
+displayed deadline before confirming. Release waits while the draw is pending, including
+during a job delay.
+
+The draw rounds the percentage up to a whole case and also selects cases marked higher risk.
+When the two selections overlap, the draw adds available unmarked cases in the same random
+order. At 10 percent, a full group with two marked cases and eight unmarked cases selects
+three cases. A group of one always selects its case. This applies to groups of first
+negatives. The proportion among final reports can differ, since cases can be corrected,
+cancelled or held after selection.
+
+Use **Mark higher risk** when recording or correcting primary screening where offered. The
+current primary author can also mark a case with a recorded negative later by giving a
+reason. The mark survives subsequent screening changes and adds a hold even after an
+unselected outcome. A late mark on a random winner can add an available unselected case from
+the same group. If none is still open and eligible, the selection record retains that
+outcome. A later update leaves earlier selection and review records in history.
+
+### Find and record rescreens and decisions
+
+| Where to start | Who can act and what opens |
+| --- | --- |
+| **Work > Screening > Negative cases to rescreen** | Staff with **Can rescreen gynecologic cytology** open **Rescreening > Waiting**. It counts eligible open cases awaiting review, excluding cases where the reader recorded the first negative or the current screening. Age starts at selection. |
+| **Work > Cytology supervision > Rescreens that changed the category** | Staff with **Can supervise cytology** open **Rescreening > Changed**. It counts open cases awaiting a decision, including a prior unresolved change after a new matching rescreen. Age starts at the current rescreen. |
+
+Both lists open **Gynecologic rescreening** from the displayed case number. They show case
+number, priority and the relevant time. The ahead count opens the same queue filtered to
+priorities ahead of the laboratory default. Staff with only the rescreening capability can
+use **Waiting**, the case's scoped review and their own workload. Primary screening, the
+general draft, patient identity and signing each require their existing authority.
+
+1. Open **Gynecologic rescreening** from **Waiting** and review the **Current primary
+   screening** and its checked slides. Select **Record rescreen**, choose an **Interpretation**
+   and save. A later examination requires a **Reason**. The new examination counts its slides
+   against [your workload](#record-and-review-screening-workload).
+2. If you recorded the current rescreen, you can **Correct rescreen** or **Void rescreen**
+   with a reason. A correction requires a different active interpretation. Both actions
+   preserve the original record and its counted work. A void, replacement primary screening
+   or loss of coverage can require a new independent review.
+3. From **Changed**, select **Record decision**. Choose the current primary or rescreen
+   interpretation and give a **Reason**. If a new review agrees after an unresolved change,
+   explicitly acknowledge that result. Use **Correct decision** to change the decision for
+   the same rescreen when there is another option. Give a reason.
+4. Once the case is clear, select **Review gynecologic report** on **Gynecologic screening**.
+   From the assigned case's review page, open **Gynecologic screening** first. A matching
+   rescreen without an unresolved change keeps the existing release route. Any discrepancy
+   decision requires **Confirm and sign** by an assigned direct Pathologist who is someone
+   other than the current primary screener and holds both signing and supervision capabilities.
+   An eligible signer can also record the decision.
+   The issued interpretation and diagnoses use the selected wording. The original screener
+   and signer remain attributed. The selection, risk mark, alternate interpretation and
+   decision reasons stay in staff history.
+
+**Rescreen history** and **Decision history** retain entries, recorders, times and reasons.
+Opening the protected review leaves a case access record. Keep patient names and identifiers
+out of reasons. The [upgrade guide](operations.md#upgrade-for-rescreening) covers scheduled
+draws, preservation and reversal.
+
+## Correlate gynecologic findings and review prior cases
+
+Review starts when a gynecologic report is issued with an interpretation the laboratory
+marked **High-grade or malignant** in **Reference data > Gynecologic choices**. The
+classification follows the interpretation that appears in the issued report, including
+one selected after rescreening. Reordering the choices leaves their classification intact.
+The issued finding keeps the classification in effect when it was issued, even if the
+laboratory later changes the choice. An issued amendment that changes the interpretation
+uses the classification recorded for that change. Reports issued without the mark stay
+unmarked after the upgrade or a later catalog edit.
+
+| Review type | Cases the application offers |
+| --- | --- |
+| **Histology** | Signed local surgical pathology cases for the same patient, including cases signed before or after the gynecologic finding. Reviewers decide if the findings are associated. Consultations, outside reports and referral summaries are outside this list. There is no histology date limit. |
+| **Five-year review** | Other signed gynecologic workflow cases for the same patient with a current issued **Negative** interpretation. Earlier structured negatives, including those signed before rescreening was available, can qualify. Older reports without a structured interpretation need separate review under the laboratory's process. |
+
+For a five-year review, use the prior case's receipt time at original issue, including any
+correction before signing. The lower bound is the start of the laboratory date five calendar
+years before the opening finding was signed, inclusive. If that date would be 29 February
+in a year without it, the bound is the start of 28 February. The prior receipt must be
+strictly earlier than the signature that opened review. A qualifying case received in time
+can appear after a later signature. A later signature alone cannot bring an older receipt
+into the window.
+
+The application compares case pairs and covers the parts of each case together. It finds
+same-patient cases in this deployment, including linked patient records after a merge and
+cases from different ordering sites. It excludes unsigned or cancelled candidates. The
+laboratory decides which findings are associated and what material is available, including
+specimens, reports or clinical information held in storage or elsewhere.
+For reports signed before this feature, the application uses the case type's surgical or
+consultation kind at upgrade. See [the upgrade checks](operations.md#upgrade-for-correlation-and-look-back).
+
+### Find correlations and look-back reviews
+
+Open **Records > Correlations and look-back reviews** with a current explicit **Can supervise
+cytology** grant. Review pairs, decisions and their history require case access on both
+sides. Case assignment, emergency access and signing authority alone give no access to
+the queue. The **Open** tab shows one row per pending pair. **All** also shows current
+findings with zero eligible comparisons and earlier findings with accessible review history.
+In **All**, use **Status** and **Finding version** to tell findings for the same case
+apart. Open a case number to see **Histology correlations**, **Five-year reviews** and
+**Earlier comparisons**. In **Earlier comparisons**, **Finding version** identifies the
+comparison case's report. When the local histology list is empty, there is no histology
+outcome or pending histology pair.
+
+On the dashboard, **Work > Cytology supervision > Correlations and look-back reviews open**
+counts each pending pair once. The wait starts when the finding that prompted review was
+signed, even if the comparison case became available later. The ahead count shows the
+**Open** queue filtered to cases that opened review with priorities ahead of the laboratory
+default. A pair counts as demonstration work if either case is marked as such.
+
+The queues show case numbers, timing, priority and review type or status. On a pair, the
+case number links to the protected case. Staff use **Can view patient information** and any
+required confirmation for the ordinary identity reveal and to read signed report content.
+Protected reads leave access records. Staff with **Can review access records** can find
+one entry per change in **Access review**, with both case references and the patient
+context at the time, including after a merge. Private decisions, causes and correction
+reasons stay in protected history and out of the general audit payload, queues, notices
+and client portal. Keep names and identifiers out of reasons and notes.
+
+### Record or correct a comparison
+
+1. Open an eligible pair and check its case and report numbers. **Finding version** identifies
+   the report that supplied the finding. **Current shared version** identifies the latest
+   original or amendment. When these are the same, the page shows **Finding and shared
+   version**. A newer issue such as an addendum appears as **Latest issue**. Select
+   **Record review** and check the **Shared report versions** the form will record.
+2. Choose **Agreement**, **Minor discrepancy** or **Major discrepancy**. A discrepancy
+   requires a cause and a separate **Affects current care** decision. Agreement accepts an
+   optional note. For unrelated histology, choose **Not associated** and give a reason. This
+   disposition closes the pair without treating it as an agreement or discrepancy.
+3. To record **Yes** for **Affects current care**, a staff member with the direct
+   Pathologist role and both **Can sign out cases** and **Can supervise cytology** opens or
+   resumes the amendment as part of saving the review. A supervisor without signing
+   authority leaves that action for an authorized pathologist. In a five-year review the
+   target is the prior case's current shared report.
+   For histology, choose the **Affected report** from the available reports. For a new
+   draft, select an active **Amendment category** and enter a separate **Client-visible
+   amendment reason**.
+   To resume your own draft for that report, select **Resume my existing draft unchanged**
+   and leave the category and client-visible reason empty if shown. If the draft's
+   category has changed or been retired, update it in **Worklist > Amendments** before
+   linking the draft. If **No active categories** appears, ask a laboratory supervisor
+   or administrator to
+   [set up a category](#set-amendment-categories-for-your-laboratory), then reopen the action.
+   You can still save decisions that need no amendment.
+4. Saving takes the pair out of **Open**. An opened or resumed draft takes its owner to the
+   regular editor. Use **Continue amendment for** the listed report in **Amendment drafts**
+   to return to your own linked draft while it is available, or open it from **Worklist >
+   Amendments**. Some send-out reviews need **Can view patient information** before the
+   report can be amended. A draft with a saved identification correction or send-out
+   selection also requires that grant. An existing draft stays saved if your access
+   changes. If **Amendment unavailable** appears, ask an authorized reviewer to record
+   any decision that needs that amendment. Follow
+   [the amended report workflow](#amend-a-signed-report) to review and sign it. The software
+   does not issue a report or email a physician when the review is saved. Follow the on-page
+   reminder to notify the physician and record the communication under the laboratory's
+   process. The laboratory remains responsible for notification. The
+   [ordering-client contact record](#record-who-was-told-about-an-amendment) is a separate action.
+5. Use **Correct review** on a current pair to change a decision with a reason. **Review
+   history** preserves the earlier decision, version references, author and time. A correction
+   leaves linked drafts and issued reports in place. The history distinguishes a report
+   issued from the linked draft from a separate replacement.
+
+A later signature or a merge can add comparisons. An issued amendment with a newly recorded
+**High-grade or malignant** interpretation opens a new set of comparisons and starts its
+clock. A change to an unmarked interpretation retires the earlier pairs. An issued histology
+amendment that changes a shared diagnosis or comment opens a fresh comparison. Addenda and
+amendments that leave the relevant finding unchanged preserve the original comparison and
+clock. If the evidence changes while the form is open, select **Return to review**, check
+the updated evidence and reopen the action. If the pair is unavailable, use **Return to
+open reviews** or check **Open** when sent back to the queue. Unsaved typing from an
+out-of-date submission is cleared. Earlier recorded comparisons remain readable within
+scope even when the pair has retired.
+
+See [Upgrade for correlation and look-back](operations.md#upgrade-for-correlation-and-look-back)
+and [the synthetic demonstration](#try-correlation-and-look-back-in-the-demonstration).
+
+## Review annual cytology statistics
+
+Active staff with **Can supervise cytology** open **Records > Annual cytology statistics**
+at `/cytology/statistics/`. Supervisors and administrators need the grant too.
+Choose a four-digit laboratory year and select **Show year**.
+The current year opens by default. If the year is unavailable in the laboratory's time zone,
+choose another year. Read the time zone, start, exclusive end and calculation time.
+A full year ends at the next local January 1. A **Year to date** reading ends at the
+calculation time. Both views exclude cancelled cases and include demonstration records only
+in a sealed demonstration, where they carry the **Demonstration** mark.
+
+| Measure | What the count covers |
+| --- | --- |
+| **Cases examined** | Distinct cases in the year the examinations were recorded. Includes primary screens, independent rescreens, unsigned work and readings later corrected or voided. Corrections and voids add no examination. A new examination in a later year contributes to that year's activity. |
+| **Specimens by case type** | Each accessioned part once in the year of its first primary screening. Each primary screener who examined that part in that year gets credit once. The laboratory's case type code and workflow stand in for specimen type. Multiple preparations or slides and independent rescreens add no specimens. |
+| **Cases first reported** and **Reported cases by category** | Each eligible case in the year of its first signed report. Gynecologic outcomes go to the primary screener linked to release. Non-gynecologic outcomes go to each contributing screener whose current preparation screening was used at issue. Gynecologic categories use the code and wording frozen at issue or in the latest signed interpretation correction. Non-gynecologic cases appear as **No structured category**. |
+| **Negative**, **Unsatisfactory** and **Unsatisfactory status unknown** | Subtotals of first reports. An unsatisfactory case needs an explicit **Yes** on the issued interpretation. Unclassified interpretations and non-gynecologic cases count as unknown. Earlier settings, report text and part adequacy supply no inferred mark. |
+| **Flagged cases with histology**, **Pending association** and **Discrepant cases** | For a current flagged gynecologic finding, signed local histology counts as associated after a current agreement or discrepancy review. A case is pending if it has an unreviewed candidate and no confirmed association. Unrelated or retired pairs and five-year reviews are excluded. One current minor or major discrepancy is enough to count the case once. |
+| **Changed from negative** | At first issue, the primary interpretation was explicitly negative and a supervisory decision accepted the independent result in a different, non-negative category. A pending decision, a retained primary or a different negative category adds no case. Later amendments leave this measure tied to the release decision. |
+| **Earlier reports without screening records** | A separate laboratory count for first reports on earlier cytology cases outside the structured workflows. It has no screener or inferred category. |
+
+Compare each screener with the laboratory count on the same row. A case or part can count
+for more than one person. For example, two screeners each examining the same case count
+one each, and the laboratory still counts one. The laboratory value repeats on comparison
+rows. Past authors stay in the counts. The page and CSV add usernames where names would
+otherwise be ambiguous. A zero means no matching records and a dash marks a laboratory-only
+row. Activity and first-report counts use different dates. The original issue, latest signed
+interpretation and accepted rescreen may each come from a different time.
+
+**Download CSV** uses the same year at `/cytology/statistics/download/?year=YYYY`. The request
+checks access again and calculates a fresh reading. Refresh or download after an intervening
+signature, review correction, merge or access change to use the current data. Selecting an
+earlier year fixes the date range and still uses the current signed corrections and reviews.
+Keep the calculation time with any copy used for a review. The year alone cannot reproduce
+that copy.
+
+The UTF-8 CSV uses quoted cells. It adds `Text ` (including the space) before
+spreadsheet-sensitive text and before text that already starts with `Text `. For example,
+`@Example` exports as `Text @Example` and `Text @Example` exports as `Text Text @Example`.
+Preserve the added prefix when opening the file in a spreadsheet. The page shows the
+original labels. Handle exported staff names and laboratory counts under the laboratory's
+own file handling rules.
+
+Use these counts to compare recorded work within the available coverage. Check gaps against
+the laboratory's own records before drawing conclusions. See the [roadmap basis and
+measure boundaries](roadmap.md#annual-cytology-statistics), the
+[upgrade](operations.md#upgrade-for-annual-cytology-statistics) and the
+[synthetic exercise](#try-annual-cytology-statistics-in-the-demonstration).
+
 ## Record and review non-gynecologic cytology
 
 New cases accessioned with any **Non-gynecologic cytology** case type enter the Cytology
@@ -1308,6 +1851,10 @@ check the entry number and notes under **Screening to void**. A void makes the p
 Another screener records their own work under their own name. Every new entry after an earlier
 screening requires a reason, and earlier entries stay under **Screening history**.
 
+Once the laboratory activates [workload limits](#record-and-review-screening-workload), new
+screening needs a personal limit and today's hours. Every checked slide captured on the
+preparation counts toward the allowance.
+
 A change to the source, part details, patient link or preparation roster can make screening out
 of date. Review the current facts and record fresh screening when offered. Material away can
 block an entry until it returns. When a form reports changed work, reopen the action and review
@@ -1342,6 +1889,94 @@ To correct printed adequacy, [amend the signed report](#amend-a-signed-report). 
 adequacy**, enter the complete corrected wording for the affected part. The new issue shows the
 correction with its own attribution and retains **Original review**. Earlier signed versions and
 their PDFs remain available within the reader's grant.
+
+## Record and review screening workload
+
+**My workload** covers new primary screening on both cytology workflows and new gynecologic
+rescreens in this deployment. Work recorded elsewhere stays with the laboratory to reconcile. Daily declarations
+give a total for a laboratory date. They cannot establish how many hours fell inside an
+arbitrary 24-hour span.
+
+### Activate the laboratory policy
+
+Before a policy is saved, recording new screening continues under the ordinary screening
+checks and shows **Workload limits not set**. **My workload** already counts recorded slides
+and lets screeners enter hours. A new or upgraded laboratory supplies its own values.
+
+An administrator opens **Setup > Workload policy** and enters a positive whole-slide
+**Laboratory maximum** and a positive **Reassessment period** in calendar months. The first save
+activates the new screening checks immediately. Prior screening in the preceding 24 elapsed
+hours counts from that point. An eligible supervisor can then assess personal limits. Every new
+screening or rescreen needs a personal limit and the recorder's hours for the current laboratory date.
+Missing hours on earlier dates remain available to enter. The new workload checks apply to new
+screening. Corrections, voids and signing use their existing rules.
+
+Later policy changes require a reason. A lower maximum applies as soon as it is saved, even if
+an earlier assessment is higher. After activation, the policy requires both values on each save.
+See [Upgrade for screening workload](operations.md#upgrade-for-screening-workload) for the
+deployment time zone and reversal limits.
+
+### Assess and review personal limits
+
+Staff with **Can supervise cytology** open **Records > Workload limits**. Choose **Record
+assessment** or **Update assessment** for an active screener or rescreener, including eligible administrators.
+Enter a positive whole-slide **Personal limit** up to the laboratory maximum and an
+**Assessment date** through today. The date must be at least the latest recorded assessment date
+for that person. A later date can record a reassessment at the same limit. An update requires a
+reason. A dated assessment becomes available when saved.
+
+Select **Due for reassessment** for overdue assessments and those due through 14 laboratory
+dates from today. The due date adds the policy's calendar months to the most recent assessment
+date, using the last day of the resulting month if needed. **Unassessed** lists active screeners
+without a limit separately. The dashboard is an on-screen reminder. Passing a due date leaves
+the current assessment in effect. Select a screener's name to review their workload by date.
+Staff with the supervision grant can also review former screeners' retained workload where
+they have access to the record. The supervision grant does not let a supervisor enter someone
+else's hours.
+
+### Record or correct screening hours
+
+As a cytotechnologist, administrator or staff holder of **Can rescreen gynecologic cytology**,
+open **Records > My workload** and select **Record
+hours** for today or choose a past laboratory date first. Enter your own **Screening hours**
+to two decimal places or fewer, up to the actual length of that laboratory date. An optional
+note can explain the entry. Blank hours leave the date unentered even if you saved a note.
+Zero declares zero hours and gives zero allowance. You can record a half-slide circumstance
+in the note. Every captured slide still counts as one. Keep patient names and identifiers
+out of notes and reasons.
+
+Use **Correct hours** with a reason to update a saved entry. **Days without hours** lists the
+dates with your screening work and no hours in the latest declaration over the most recent
+14 laboratory dates, including today. Open a date to enter the missing hours. For an older
+date use **Choose a laboratory date**. After the policy is active, today's hours are required
+before saving new screening.
+
+### Review daily hours and rolling totals
+
+| View | Time used | What it shows |
+| --- | --- | --- |
+| **Slides screened on this date** | The selected date in the laboratory time zone | The work recorded on that date, with a case number, recording time and slide count per entry. |
+| **Slides in 24 hours** | The latest 24 elapsed hours, ending now for today or at the end of a past date | Slides still in that window, the hours used, limits, and the remaining allowance or slides above the limit. |
+
+Each new examination counts once per captured slide, including each checked slide on a cell
+block, across a gynecologic primary screening or on an independent rescreen. Fresh work after
+lost coverage or a void counts again. Corrections and rescreening decisions add zero slides.
+Voids, later case changes and reporting leave the original work in the count until it ages out.
+
+The current laboratory date supplies the hours for the entire rolling total. Midnight changes
+which hours apply. Each slide leaves the total 24 elapsed hours after recording. The application
+multiplies the lower of the personal limit and laboratory maximum by the day's hours, capped at
+eight, then divides by eight and rounds down to a whole slide. **My slides in the current 24
+hours** appears on the dashboard when the allowance is available. If the allowance has been
+reached or exceeded, new screening is blocked. A screening that needs more slides than remain
+is refused as a whole.
+
+For a past date, **Recorded by the end of this date** shows the policy, assessment and hours
+available then. **Recalculated with current settings and hours** appears when later values change
+the result for that date. A late entry, correction or lower limit can show **Slides above the
+limit**. Earlier records remain saved. For today, new screening is refused until work fits the
+applicable allowance. Expand **Hours history**, **Assessment history** or **Policy history** to
+see the earlier entries with their recorders, times and reasons where entered.
 
 ## Assign a case to a pathologist
 
@@ -1590,22 +2225,26 @@ Report notices identify the case by number.
 ## Order and complete further work
 
 Use **Order further work** on the case's **Pathologist** page or from **Diagnosis** on a
-surgical case at **Ready for review** or **Further work**. The current assigned pathologist
-can order before sign-out. After sign-out, a pathologist with **Can sign out cases** can order
+surgical case or a case accessioned through **Outside consultation** with eligible material.
+Before sign-out, the assigned pathologist can order at **Ready for review** or **Further work**.
+After sign-out, a pathologist with **Can sign out cases** can order
 on a case they can access, including one a colleague signed. Open an unreplaced report version
 and select **Order further work**, or open the order form from **Pathologist** and choose an
 unreplaced **Report version**. Review the version even when the form fills it from the link.
 
 Choose the active block or slide in **Source**, using its full identifier. Each request is
 for one new output. A source slide cut from a block stays named on the order and the new
-output comes from that block. A direct slide, such as a smear, can be the source for a
-catalog stain, which before sign-out makes a new direct slide of the same kind on that part.
+output comes from that block. A locally made direct slide, such as a smear, can be the
+source for a catalog stain, which before sign-out makes a new direct slide of the same
+kind on that part. A received slide needs its actual source block. An independently
+received slide has no source block and is ineligible. A consultation return removes the
+returned source and any linked slide that needs the returned block from the choices.
 
 | Kind of work | Source and stain choice |
 | --- | --- |
 | **Level**, **Deeper section**, **Recut** | A block or a slide from a block. Choose an active routine **Stain revision**. |
 | **Unstained slide** | A block or a slide from a block. Choose **No stain**. |
-| **Special stain**, **Immunohistochemistry**, **In situ hybridization** | An active block or slide. Choose an active revision of the corresponding kind from the laboratory's catalog. |
+| **Special stain**, **Immunohistochemistry**, **In situ hybridization** | An eligible block or slide, including a locally made direct slide. Choose an active revision of the corresponding kind from the laboratory's catalog. |
 
 Give a **Reason** and select **Order further work**. Leave patient names, identifiers and
 clinical details out of the reason. **Further work** on the Pathologist page shows the
@@ -1616,9 +2255,8 @@ source. If the case or choices have changed, reload the form and review them aga
 
 ### Order a marker panel
 
-On a surgical case before sign-out, the assigned pathologist can order at **Ready for review**
-or **Further work**. After sign-out, a pathologist with **Can sign out cases** can order on a
-case they can access.
+The same case, source and pathologist rules apply to panels. A panel also needs a recorded
+procedure on the source's part. An eligible individual order can use material without one.
 
 1. Open **Order further work**. Under **Marker panels**, select an available panel.
 2. Review the panel revision and every stain revision under **Markers in order**. In **Source**,
@@ -1695,12 +2333,16 @@ runs stay closed to signed-case work. Record each step on the order.
    earlier ended evidence in effect. Once eligible, select **Complete order** to send the
    order to **Awaiting addendum**.
 4. A pathologist with **Can sign out cases** can **Cancel order** with a reason before
-   completion. End or abandon an open run first. A qualified pathologist can **Withdraw
-   completion** with a reason before the results are issued. This returns the order to
-   **Waiting for output** and requires a fresh output. The earlier steps stay in **History**.
+   completion. End or abandon an open run first. For an unreported completion, **Withdraw
+   completion** requires a reason. If the selected source is out on
+   a send-out, record its return first. If a consultation return includes the source or the
+   block linked to its source slide, withdrawal is unavailable. Withdrawing a completion
+   returns the order to **Waiting for output** and requires a fresh output. Earlier steps
+   stay in **History**.
 
-From **Awaiting addendum**, select **Add addendum** on the order. Report one completed order
-per linked addendum. If the requested version has been replaced, explicitly review its
+From **Awaiting addendum**, select **Add addendum** on the order. An otherwise eligible
+completion can still be reported after the consultation material is returned. Report one completed
+order per linked addendum. If the requested version has been replaced, explicitly review its
 unreplaced successor. The order still shows the original version under **Requested for**.
 Enter **Addendum text** and the required **Further-work results**, leaving out patient names
 and identifiers. You can also [record a marker result](#for-further-work-after-sign-out)
@@ -1818,6 +2460,93 @@ If the log or placement changes after review, review again before signing. Each 
 keeps the section it carried at signing. To correct an already printed conversation,
 correct the case history first and [amend the signed report](#amend-a-signed-report).
 
+## Record intraoperative consultations
+
+Use **Cases > Specimen parts > Record consultation receipt** for an available part on an open
+local surgical case. Accessioning and client services staff, supervisors, administrators and the
+assigned pathologist can record or correct the receipt. Cytology and outside-material
+consultations use their own workflows. An existing open surgical case can use this action for a
+new consultation, including when its surgical case type has since been retired. The case keeps
+a separate number for each receipt, even on the same part.
+
+| Consultation type | Material to record with the preliminary result |
+| --- | --- |
+| Frozen section | Eligible local blocks from the part and their selected slides. The **Frozen** marker appears beside the block in the ordinary sequence. |
+| Touch preparation | Eligible local touch slides recorded directly on the part. |
+| Gross only | Leave material blank. |
+
+Choose the part, type, actual **Received at** in laboratory time and an active staff member in
+**Received by**. History keeps the receiving staff member and time separately from the recorder
+and recording time. Without JavaScript, use the receiver list controls to move through pages of
+20 on the receipt and correction forms. Open **Intraoperative consultations** from **Specimen
+parts** to see the receipt and its status.
+
+### Record the preliminary result and communication
+
+The assigned staff member with direct **Pathologist** membership records the actual
+**Preliminary diagnosis**, explicitly answers **Was the preliminary diagnosis deferred?**
+and selects the exact numbered **Communication**. A recorded deferral can omit material.
+Use **Record communication** or **Call log** if the conversation still needs recording.
+An ordinary or finding-related communication can qualify. When selecting a new link, the
+speaker must be an active direct Pathologist and the recipient a clinician with a current
+affiliation serving the order site. It must be a current conversation on this case within the
+same patient and ordering context, with an actual reporting time at or after consultation
+receipt. The call log records the recipient, method, actual time, wording and explicit read-back
+answer. **Receipt to report** shows the elapsed interval in the consultation history.
+Selection lists reflect the current directory and roles. An inactive speaker or ended
+affiliation cannot qualify a new link. Later directory or role changes leave a selected
+conversation's recorded attribution intact. History does not establish past privileges.
+
+Staff who can read the case can see the receipt and status. Preliminary wording and comparisons
+use the same access as diagnosis drafts, and communication details require separate call-log
+access. Issued wording uses the ordinary signed-report permissions. Keep patient names and
+identifiers out of clinical text and reasons.
+
+### Compare with the final diagnosis and resolve exceptions
+
+The assigned direct **Pathologist** with **Can sign out cases** uses **Record correlation** to
+compare the preliminary result with the exact covering draft, including a diagnosis shared by
+several parts. Choose **Agreement**, **Deferred**, **Minor discrepancy** or **Major discrepancy**.
+For a rejected part with no final diagnosis draft, review its recorded condition and disposition
+and choose **Deferred**. Previously reported material remains in history with its status.
+New links use eligible local material from the selected part. Held parts and material still
+dispatched must be resolved before the affected comparison can authorize issue.
+
+| If the record changes | What to do |
+| --- | --- |
+| The receipt is corrected, or the call is corrected or voided | Use **Correct preliminary result** to confirm the result against the current receipt and select an eligible current communication. Give a reason and use **Review correlation again** once the evidence is current. |
+| A change to assignment, draft, case, part, material, hold or case work makes a comparison stale | Reopen the consultation from history, resolve the affected work and use **Review correlation again** with a reason. Check the current evidence again even if a change was reversed. |
+| A receipt is unused, mistaken or belongs to an earlier patient or order | Use **Void consultation** with a reason if authorized. An accessioning recorder can void a pending receipt. A reported entry requires the assigned direct Pathologist. A receipt from an earlier context can only be voided. Start a new receipt for any consultation in the current context. |
+
+Corrections append attributed revisions and require reasons. Open **Revisions of consultation**
+for the earlier facts. Cancelled cases and signed-out cases retain read-only consultation history.
+
+### Sign and correct the issued consultation
+
+On the case's **Pathologist** page, choose **Sign out**. Each active receipt needs a current
+result, effective communication and current comparison by the assigned signer against the
+covering diagnosis or recorded rejection. The server checks these again at signature, along
+with the ordinary case readiness, permission and reauthentication checks. A pending or stale
+consultation prevents first issue.
+
+The preview and signed document show a separate **Intraoperative consultations** section
+with the consultation number, part, type, material identifiers and dispositions, receipt and
+report times with offsets, preliminary wording and deferral, reporting professional and
+correlation with reviewer and time. The consultation section is included regardless of
+[Call log](#choose-whether-the-call-log-prints) placement. That setting controls the separate
+communication details. The consultation section omits the recipient, method, conversation text,
+read-back, receiver and internal correction reasons.
+
+After issue, an authorized direct **Pathologist** with **Can sign out cases** uses **Amend report**
+on an accessible signed version. Corrections can replace the preliminary wording, deferral,
+communication or correlation. A change to preliminary facts, the linked communication or
+the covering diagnosis or comment requires an explicit new correlation for each affected
+consultation. When reviewing again, replace a superseded or voided communication with an eligible
+current one. The amendment preserves the original receipt, material and review attribution.
+**Corrected at** shows the laboratory time and offset of the correcting signature, even if a
+subsequent report uses another time zone. Addenda and unrelated amendments carry the latest
+signed consultation facts forward. Earlier signed versions and PDFs retain the original issue.
+
 ## Review and link previous cases
 
 While drafting a diagnosis, the assigned pathologist can open **Previous cases**. It lists
@@ -1914,7 +2643,95 @@ Review the procedure and any wording you inserted before saving again.
 
 Insertion copies plain text into the field. Saving records the wording you reviewed. Later
 edits and retirements leave saved case narratives, draft history and signed reports as recorded.
-The roadmap covers [structured report templates](roadmap.md#structured-report-templates).
+
+## Set up report templates
+
+Open **Reference data > Report templates** to find a template by name or code. Staff can open
+the saved **Definition preview** and **Version history**, including retired templates. Laboratory
+supervisors and administrators can create, edit, preview unsaved changes, retire and restore
+templates. Client portal accounts have no access. Setup starts with an empty template list.
+
+1. Select **New report template**. Enter a name and a permanent code. The application saves
+   letters in the code as capitals. **Protocol name** and **Edition** are optional labels,
+   independent of the version number the application assigns. Use your laboratory's own wording
+   or material it has permission to use. Keep patient details and copied protocol documents out
+   of template fields and reasons. The application ships without publisher content.
+2. Under **Scope**, pick an active case type and select **Add case type**. Use **Add procedure**
+   to restrict the scope to particular active procedures. If procedures are listed, a matching
+   case type and a matching procedure on the part are both required. An empty procedure list
+   covers any procedure, including when none is recorded. Scope defines eligibility by the
+   catalog entries you select. It sets no automatic default. Without JavaScript, use the search
+   and paging controls in each list to find entries.
+3. Give each section a name and at least one question. Add sections, questions and options as
+   needed. Give siblings distinct positive order numbers, with the lowest first. Select
+   **Update order** to review the resulting order. Mark each question **Required** or **Optional**
+   under **When shown**.
+4. For a conditional question, select **Choose condition** and pick one option from an earlier
+   single-choice or multiple-choice question. **Always show** clears the condition. After changing
+   earlier wording or options, use **Refresh conditions** to see the current choices. Replace or
+   clear a rule before saving if its source has been removed or moved after the question.
+5. Select **Preview**. The **Definition preview** shows every branch in order, with its required
+   or optional label, choices, unit and condition. Use **Back to editor** to continue with your
+   entries. Preview and editor refreshes leave the saved list intact. **Create report template**
+   saves the first complete version as active.
+
+| Answer type | What to define |
+| --- | --- |
+| Single choice | One or more distinct options. The eventual answer selects one. |
+| Multiple choices | One or more distinct options. The eventual answer can include more than one. |
+| Number with unit | One written unit on a single line. The question defines the unit for a future exact numeric answer. |
+| Text | Question wording for an eventual text answer. |
+| Date | Question wording for an eventual date answer. |
+
+Choice labels in the same question must differ even when case is ignored. Both choice types
+start without a preselected answer. A condition checks for one exact option in a single choice
+or for that option among multiple choices. An unanswered or hidden source keeps the dependent
+question hidden. **Required** applies only when the question is shown. Conditions have no
+scripts, expressions or calculations.
+
+| Template limit | Maximum |
+| --- | --- |
+| Sections | 30 |
+| Questions across all sections | 200 |
+| Options across all questions | 800 |
+| Case types and procedures combined | 200 |
+| Code | 20 characters |
+| Template name, section name, protocol name or option label | 120 characters each |
+| Edition | 80 characters |
+| Question | 500 characters |
+| Unit | 60 characters |
+
+### Review, retire or restore a template version
+
+To edit an active version, open **Edit**, enter a **Reason for change** and select **Save
+changes**. Each saved change adds a version with the wording, order, status and reviewed case
+type and procedure names, codes and revisions. The history keeps the signed-in author, time and
+reason for each edit, retirement and restoration. The template code stays fixed. Renaming or
+reordering a section, question or choice preserves its identity. New entries and questions
+whose answer type changes get new identities. Earlier previews keep every original entry.
+A template version carries no report signature.
+
+If another person saves first, keep your editor open and use **current version in a new tab**
+to compare it with your proposal. Start a new edit from the current version and apply the
+changes you still want. The earlier form keeps your entries for comparison and cannot save them.
+
+**Scope needs review** appears if a case type or procedure in the current definition has
+changed or been retired. On **Edit**, review a changed active entry and select **Use current
+revision**. Remove retired entries and choose a suitable active case type or procedure as needed.
+Review the whole scope before saving. Saving and restoring require current active entries.
+
+Use **Retire report template** and give a reason to take a template out of use. Retirement can
+keep scope entries that need review. Use the status filter on the list to find retired templates.
+Open any saved version from **Version history** to see its original wording and scope, even if
+the template or a scope entry has since been renamed or retired. To make a retired template
+active again, choose **Restore report template**, review the definition and scope and give a
+reason. Restoration adds a new active version.
+
+This release covers authoring and preview. Choosing a template for a case part, recording
+answers, signed report output and completeness checks are planned under
+[Structured findings on cases and reports](roadmap.md#structured-findings-on-cases-and-reports).
+[Template file export and import](roadmap.md#template-files-export-and-import) is a separate
+planned workflow. Existing cases, drafts and signed reports keep their recorded content.
 
 ## Sign out a case and issue the report
 
@@ -1926,18 +2743,23 @@ assigned to someone else or to nobody, or the signer lacks the role or the capab
 sign out cases**, which no role implies, and the case must be assigned to the person signing:
 nobody signs for another account. A pathologist who will not sign has the case reassigned to the
 one who does. The [cytology review](#review-and-issue-the-cytology-report) also checks current
-screening for every active preparation.
+screening for every active preparation. Each active
+[intraoperative consultation](#compare-with-the-final-diagnosis-and-resolve-exceptions) needs
+a current result, effective clinician communication and correlation by the assigned signer.
+Resolve missing or stale work in the consultation history before signing.
 
 **Sign out** opens the sign page with the report laid out as it will be in the PDF and
 its version number (`S26-000123-R1`). If a [call log prints](#choose-whether-the-call-log-prints),
-check its conversations, placement and recipient warning. The patient's name, identifier
-value and age are not shown there. Holders of Can view patient information can reveal the
+check its conversations, placement and recipient warning. When the case has intraoperative
+consultations, check their separate report section at every Call log setting. The patient's
+name, identifier value and age are not shown there. Holders of Can view patient information can reveal the
 name and the clinical age one at a time. Below the report, the signer enters **Your password** again, and **Authenticator or
 recovery code** where the account has an authenticator app, and selects **Sign out**. A password or
 code that is not accepted signs nothing, stays in the account's sign-in history and counts toward
 the failed sign-in limit. If a slide, a draft, a deficiency or the assignment changed after the page
 was drawn, or a record the report names (the patient, an identifier, the client, its site, the ordering
-clinician, the laboratory's profile), the case call log or the signer's name, nothing is signed,
+clinician, the laboratory's profile), the case call log, the intraoperative consultation history
+or the signer's name, nothing is signed,
 even when the change was undone. The page is drawn again from the case as it is now, marked
 **Changed**, to read again before signing. The laboratory's profile and its address must be recorded first: the report names
 where the work was done. A character the PDF cannot print refuses the signing with a message that
@@ -2046,10 +2868,16 @@ a draft was open, choose a current category, save and review again.
    **Worklist** > **Amendments**. **My amendments not signed** on the Pathologist dashboard
    opens the same work. A draft with a saved identification correction, a saved send-out
    selection or a required send-out review appears only while you have **Can view patient
-   information**. If the grant returns, the draft can reappear.
+   information**. A draft with a saved gynecologic findings correction requires **Can supervise
+   cytology**. If the needed grant returns, the draft can reappear. Ordinary amendments
+   use the permissions for the fields they change.
 3. Enter replacements for the printed diagnosis or comment by part group, site by part, or
    collection date, collection time or clinical history. Use the appropriate **Clear** box to
-   remove optional wording. To correct a printed name or identifier, select **Edit patient
+   remove optional wording. If **Source report** includes **Consultation on outside material**,
+   you can clear the optional printed site in **Part sites**. For example, leave **Site (A)**
+   blank and select **Clear site (A)**. The part, its diagnosis, the case and earlier signed
+   versions stay as recorded. Other workflows require replacement wording for a site correction.
+   To correct a printed name or identifier, select **Edit patient
    identification** before typing other changes. Confirm it is you if asked. Enter identifying
    details only in those fields. Select **Save changes**. A collection date change keeps the age
    printed on the signed report. A correction with a collection time uses the laboratory's
@@ -2059,6 +2887,8 @@ a draft was open, choose a current category, save and review again.
    The printed conversations must differ from the version under **Replaces**. A placement
    change alone is insufficient. The **Cytology adequacy** section is available on
    [non-gynecologic cytology reports with recorded preparation review](#review-and-issue-the-cytology-report).
+   For [gynecologic screening reports](#review-and-sign-the-gynecologic-report), choose
+   replacement wording under **Gynecologic findings**.
 4. Select **Review amendment**. Check the version it replaces, the shared source, the new number,
    category, reason, changed fields, signer and recipients. Every amendment uses the
    current [call log setting and conversations](#choose-whether-the-call-log-prints).
@@ -2569,6 +3399,51 @@ Use invented wording and the displayed case number and full item labels througho
    sign the explanation on the current summary as `-R4`. Compare its PDF with the earlier
    issues.
 
+### Try outside consultation in the demonstration
+
+Start with a fresh or reset sealed synthetic demonstration. Both cases belong to **Example
+Reference Laboratory** (`EXREF`), site **Laboratory** (`LAB`), with **Tomas Example-Novak**
+as the referring pathologist. Both start unsigned. Find them in **Cases** by their outside
+case number.
+
+| Outside case number | Starting inventory and work |
+| --- | --- |
+| `DEMO-REQ-007` | Tissue container A waits for grossing. Group B holds received block B1, its slide B1-1 and the independent unmarked slide B-1. |
+| `DEMO-REQ-020` | Tissue containers A and B, local blocks and slides, delayed histology, a partial outbound send-out and a synthetic original send-out PDF. The outstanding outbound block and the two inbound containers have separate custody obligations. |
+
+1. As `demo_supervisor` or `demo_histotechnologist`, open 007's **Outside consultation**.
+   Open **Outside source** and use **Print container labels**, **Print cassette labels**
+   and **Print slide labels**. As `demo_supervisor`, open B-1 by its local identifier and
+   choose **Custody history > Record handling** to move it to **Demo slide cabinet**
+   (`DEMO-CABINET`). To try a new accession, `demo_client_services` can choose **Example
+   Reference Laboratory**, **Laboratory**, **Consultation**, **Tomas Example-Novak** and
+   **Demo grossing bench** (`DEMO-GROSS`) on the [intake form](#accession-and-identify-the-received-items).
+2. To sign 007, use `demo_pathologists_assistant` for part A's grossing and
+   `demo_histotechnologist` for local slide work and checks. Once ready, `demo_pathologist`
+   takes the case or receives assignment, reviews the inventory and source, and records a
+   synthetic local diagnosis for the remaining parts. Complete any holds or open work and
+   confirm identity to sign. To try further work, **Order further work** can use available
+   B1 or its linked slide B1-1. For 020, use the
+   [outbound return walkthrough](#try-a-signed-send-out-summary-in-the-demonstration) and
+   finish the local slides and checks before signing.
+3. On a signed case, `demo_supervisor` can open **Outside material returns** and choose
+   **Record outside material return** and one item to try a partial shipment. Use **Demo
+   Alder Quay receiving site** (`DEMO-REFERRAL-ALT`), review the shipment and confirm the
+   destination for EXREF. Enter the date and an invented carrier, then select **Record
+   return**. Check what is still owed. To try returning material from a cancelled
+   case, cancel 007 first in a disposable synthetic installation.
+4. To see the signed report in the ordering portal, a superuser in the isolated demo opens
+   **Example Reference Laboratory > Portal accounts > Add portal account** and creates
+   a synthetic account. As `demo_client_services` or `demo_supervisor`, use **Set access**
+   with **Listed sites only** and **Laboratory**. You can link **Synthetic Send-out
+   Coordinator** and set a last day for the grant.
+   Sign in as the new account to open **Cases** and download the issued PDF.
+   The seeded `demo_client` and `demo_client_site` belong to other organizations. A new
+   EXREF account needs a current grant before it can see this case.
+
+An older sealed demonstration keeps its cases and settings on upgrade and ordinary seed
+reruns. Use a fresh isolated seed or an eligible reset for these examples.
+
 ### Try non-gynecologic cytology in the demonstration
 
 On a fresh demonstration, sign in as `demo_cytotechnologist`. In dashboard **Work**,
@@ -2579,6 +3454,10 @@ demonstration. Use the submitter reference `DEMO-REQ-018` if you search in **Cas
 case number in **Screening** to open **Cytology**. Part A already has volume and adequacy.
 Smear `A-1` has current screening. Cell block `A1` has checked slides `A1-1` and `A1-2`
 and is waiting for screening.
+
+If you visit after midnight in the laboratory's time zone and before the daily reset, use
+**My workload > Record hours** for the current date before recording new screening. The seed's
+example hours belong to the date it ran. [Try screening workload in the demonstration](#try-screening-workload-in-the-demonstration).
 
 1. Open `A1`. Review **Current checked slides** and select **Record screening**. On the form,
    select **I reviewed the checked slides listed above** and **Record screening**. Use only
@@ -2595,7 +3474,227 @@ and is waiting for screening.
    replace **Adequacy (A)** and select **Save changes**, then **Review amendment**. Enter the demo
    password and select **Sign amendment**. Compare the earlier report with the corrected version.
 
+### Try gynecologic intake in the demonstration
+
+On a fresh demonstration, search **Cases** for the submitter reference `DEMO-REQ-006`. The case
+has synthetic history with supplied and unanswered fields, a requested adjunct test as text,
+and a liquid-based part waiting for its first slide.
+
+1. As `demo_client_services`, open **Gynecologic history**, select **Correct gynecologic
+   history**, and add an invented answer and reason. After saving, open **Earlier gynecologic
+   history** to review the original entry.
+2. As `demo_cytotechnologist`, open **Slides** and use **Record slide** on part A. Choose an
+   offered demonstration stain revision. The slide appears as `A-1` and the case enters
+   **In histology**. Open **Staining and checking** to review the recorded slide.
+
+### Try gynecologic screening and release in the demonstration
+
+Use a fresh, sealed synthetic demonstration. These cases start unsigned. The choices and
+grants in the examples apply only to the demonstration.
+
+| Submitter reference | Account and starting point |
+| --- | --- |
+| `DEMO-REQ-006` | As `demo_cytotechnologist`, open **Gynecologic cases to screen**. This case is waiting for its first slide and has no screening. See [the intake exercise](#try-gynecologic-intake-in-the-demonstration). |
+| `DEMO-REQ-021` | As `demo_pathologist`, open **Gynecologic cases to confirm** and select **Take this case**. On the case review page, follow **Gynecologic screening**, then select **Review gynecologic report**. Check the masked report and use **Confirm and sign**. |
+| `DEMO-REQ-022` | As `demo_cytotechnologist`, open **Screening** > **My pending releases**. The matching independent rescreen is complete. Open the case with screening recorded by that account, select **Review gynecologic report** and use **Sign and release**. |
+
+After signing either example, open the issued version to see the named screener and signer
+and download the synthetic PDF. A demonstration upgraded in place keeps its prior choices
+and grants. Start with a fresh isolated demonstration for this exercise.
+
+### Try rescreening in the demonstration
+
+Start with a fresh or reset sealed synthetic demonstration. Find the examples by submitter
+reference in **Cases** when you need to match them to an assigned case number.
+
+1. Sign in as `demo_supervisor`. In **Work**, open **Negative cases to rescreen** to see one
+   waiting example, `DEMO-REQ-023`. Select its case number and open **Record rescreen**.
+   To complete it, choose the same demonstration category as the current primary. The
+   dashboard count drops to zero. If the laboratory date has changed since the seed, first
+   record today's demonstration hours in **My workload**. The seed gives this account the
+   rescreening grant without primary screening or cytology supervision authority. Its
+   starting workload on the seed date is two slides with an allowance of 48.
+2. Sign in as `demo_pathologist`. In **Work > Cytology supervision**, open **Rescreens that
+   changed the category** to see one changed example, `DEMO-REQ-024`. Open its case number.
+   The synthetic primary is category II and the independent rescreen is category I. Select
+   **Record decision**, choose category I and enter an invented reason. The case leaves the
+   Changed queue and becomes eligible for confirmation.
+3. Open that case from **Gynecologic cases to confirm**. Use **Take this case**, open
+   **Gynecologic screening** and select **Review gynecologic report**. Review the selected
+   wording, enter the demo password and choose **Confirm and sign**. Open the issued version
+   and its synthetic PDF to verify the selected wording and the screener and signer attribution.
+
+A sealed demonstration from an earlier release keeps its records, grants and settings on
+upgrade and on ordinary seed reruns. These examples arrive with a fresh seed or reset.
+
+### Try correlation and look-back in the demonstration
+
+Start with a fresh or reset sealed synthetic demonstration in an isolated installation.
+Use the submitter references in **Cases** to find the assigned case numbers. The three cases
+below share one synthetic patient, and the surgical case comes from a different ordering
+organization. The seed leaves the reports unsigned. Leave `DEMO-REQ-021` unsigned for these
+counts.
+
+1. As `demo_cytotechnologist`, open **Screening > My pending releases** and find
+   `DEMO-REQ-022`. Open **Review gynecologic report** and choose **Sign and release**.
+   The issued interpretation is the synthetic negative choice `DEMO-II`.
+2. As `demo_pathologist`, open **Rescreening > Changed** and find `DEMO-REQ-024`. Use
+   **Record decision** to select the independent `DEMO-I` interpretation and enter an
+   invented reason. In **Screening > Awaiting confirmation**, open the case, choose **Take
+   this case**, and open **Gynecologic screening > Review gynecologic report**. Select
+   **Confirm and sign**. The issued interpretation has the demonstration's
+   **High-grade or malignant** mark.
+3. From the pathologist's dashboard, open **Correlations and look-back reviews open**.
+   **Open** has one **Five-year review** for the pair. **All** has one current finding,
+   with an empty **Histology correlations** section on its page.
+4. To add a later histology candidate, as `demo_histotechnologist` open `DEMO-REQ-015`
+   in **Staining and checking**. Record staining for synthetic slides `A-1` and `A1-1`.
+   Use **Start new run** from **Control not acceptable** for `A1-2` and start a separate
+   run for `A1-3` from its slide row. In each run enter the matching synthetic identifier
+   and finish the record with an invented control reference and an **Acceptable** result.
+   Back in **Staining and checking**, record the four eligible slides checked. Leave
+   the set-aside slide `A1-4` as recorded.
+5. As `demo_pathologist`, open the ready surgical case and follow its separate
+   **Pathologist** link. Use **Take this case**, save an invented diagnosis covering
+   its one part and use **Sign out**. **Open** now has two rows, the prior five-year
+   review and the new **Histology** comparison. **All** still has one current finding.
+6. To try the amendment handoff, open the five-year review and select **Record review**.
+   Enter a synthetic discrepancy and cause, choose **Yes** for **Affects current care**,
+   and use `DEMO-DIAGNOSIS` with a separate invented client-visible reason. Saving opens
+   the amendment editor for the issued `DEMO-REQ-022` report. The review leaves **Open**
+   and the unsigned draft appears under **Amendments**.
+
+An older sealed demonstration keeps its original choices and signatures on upgrade and
+ordinary seed reruns. Use a fresh seed or the demo's next eligible reset to get the marked
+example. The existing [stain run record walkthrough](#record-stain-runs-and-controls) and
+[amended report workflow](#amend-a-signed-report) describe those application screens.
+
+### Try annual cytology statistics in the demonstration
+
+Start with a fresh or reset sealed demonstration in an isolated installation. The seed
+leaves reports unsigned and interpretation classifications **Unclassified**. It gives
+`demo_pathologist` **Can supervise cytology**. Sign the examples in the same laboratory year.
+
+1. As `demo_pathologist`, select **Records > Annual cytology statistics** and show the
+   laboratory year of the seed date. **Work recorded** includes `demo_cytotechnologist`
+   and the independent rescreener, `demo_supervisor`. The two rescreened cases also appear
+   in the primary screener's work, so the person counts overlap. **Cases first reported**
+   starts at zero. Use **Download CSV** to check the year, calculation time and
+   demonstration mark.
+2. Follow steps 1 and 2 of [the correlation exercise](#try-correlation-and-look-back-in-the-demonstration)
+   to sign `DEMO-REQ-022` and `DEMO-REQ-024`. Reopen statistics for the laboratory year in
+   which you signed them. The two first reports are attributed to the primary screener.
+   Both have unknown unsatisfactory status and `DEMO-REQ-024` contributes one
+   **Changed from negative**.
+3. As `demo_supervisor`, use **Reference data > Gynecologic choices** to add an
+   interpretation `DEMO-STAT-Y` with invented printable wording and **Unsatisfactory**
+   set to **Yes**. Leave the other interpretation marks cleared. As
+   `demo_cytotechnologist`, use **Correct screening** on the unsigned `DEMO-REQ-021`.
+   Its existing choice still covers the case. Select the new interpretation with an invented
+   reason. As `demo_pathologist`,
+   take, review and **Confirm and sign** the case. The laboratory now has one
+   **Unsatisfactory** case.
+4. As `demo_supervisor`, add `DEMO-STAT-N` with **No** and `DEMO-STAT-U` with
+   **Unclassified**, giving each its own invented wording. As `demo_pathologist`,
+   [sign a gynecologic interpretation amendment](#amend-a-signed-report) on
+   `DEMO-REQ-021` using `DEMO-DIAGNOSIS` as the amendment category and
+   `DEMO-STAT-N` under **Gynecologic findings > Interpretation**. Refresh statistics for
+   the original issue year. **Unsatisfactory** returns to zero and the unknown total
+   stays at two. Amend the latest version using `DEMO-STAT-U`. The unknown total becomes
+   three, and **Cases first reported** and **Changed from negative** keep their counts.
+
+### Try screening workload in the demonstration
+
+Start with a fresh or reset sealed demonstration. It labels the laboratory maximum of 100
+slides and reassessment period of six calendar months as examples. The demonstration
+cytotechnologist starts with a personal limit of 64 slides and six hours for the seed date.
+These settings belong to the synthetic laboratory.
+
+1. Sign in as `demo_cytotechnologist`. On the seed date, **My slides in the current 24 hours**
+   appears under **At risk** with a fresh count of five slides and an allowance of 48.
+   Between local midnight and the next daily reset, first use **My workload > Record hours**
+   to enter six example hours for the new date. The figure appears after you save today's
+   hours. Prior slides still within 24 hours carry forward.
+2. Open the figure to see **Slides in 24 hours**. Five seeded entries each contribute one
+   slide and correspond to `DEMO-REQ-018`, `DEMO-REQ-021`, `DEMO-REQ-022`, `DEMO-REQ-023`
+   and `DEMO-REQ-024`. To match the displayed case numbers to these references, search
+   **Cases**. As `demo_supervisor`, use **My workload** to see the two independent rescreens
+   on `DEMO-REQ-022` and `DEMO-REQ-024` before recording additional work.
+3. Choose **Correct hours**, enter four example hours and a synthetic reason,
+   and save. The allowance drops to 32. Open **Hours history** to see both declarations.
+4. Sign in as `demo_pathologist`, which holds **Can supervise cytology** in a fresh example.
+   Open **Workload limits**, select the cytotechnologist's name to see their history, or open
+   **Due for reassessment** and **Unassessed** to see the two lists.
+
+An in-place upgrade preserves the demo's existing rights and records. The workload examples
+arrive with a fresh sealed seed or the next eligible demonstration reset.
+
+### Try intraoperative consultations in the demonstration
+
+In a fresh or reset demonstration, find **DEMO-REQ-003** in **Cases**. The local surgical case
+is ready for review, with an assigned pathologist and a covering draft. It starts with no
+consultations or calls. Use invented wording throughout.
+
+| Receipt | Part | Material for the example | Correlation |
+| --- | --- | --- | --- |
+| Frozen section | A | Block A1 and checked slide A1-2 | Agreement |
+| Gross only | A | Leave blank | Minor discrepancy |
+| Touch preparation | A | Select **Yes** for preliminary deferral and leave material blank | Deferred |
+
+1. As accessioning staff, use **Record consultation receipt** in **Specimen parts** and repeat
+   from **Intraoperative consultations**. Choose the demonstration histotechnologist as
+   receiver. Use laboratory times after the case receipt and allow time before now for the
+   example conversations.
+2. As the assigned pathologist, open **Intraoperative consultations** and **Record preliminary
+   result**. When no communication is eligible, go to **Record communication**. Record an
+   **Ordinary communication** for each receipt. Choose the demonstration pathologist as speaker
+   and Jordan Example-Moreno, PA-C (Northside office) as clinician. Choose **Phone** as the
+   method. Give each exchange a time on or after its receipt, distinct invented wording and
+   an explicit **Read back** answer.
+3. Return to **Intraoperative consultations**. Record each preliminary result using the exact
+   numbered communication, the table's material choices and distinct invented wording. Use
+   **Record correlation** on each and choose the example outcome. In **Slides**, find the
+   **Frozen** marker beside A1.
+4. In **Call log**, correct the Gross only communication and give a reason. The consultation
+   shows the superseded link and **Result needs confirmation**. Use **Correct preliminary result**
+   to choose the replacement, then **Review correlation again**. Give a reason for each change
+   and open **Revisions of consultation 2**.
+5. As the supervisor, open **Quality indicators** and verify that the three consultations
+   appear as **Pending** under **Intraoperative correlation outcomes**. As the assigned
+   pathologist, open **Pathologist > Sign out**, review the separate consultation section
+   and copy recipients, then sign. Refresh the receipt month's quality counts as the supervisor
+   to see one each under **Agreement**, **Minor** and **Deferred**.
+6. For a separate timing exercise in a writable local demonstration, an administrator can set
+   a temporary value and reason in **Edit intraoperative report limit**. Open the receipt month's
+   timing counts as the supervisor. Clear the setting with a reason afterwards. The seeded
+   demonstration starts with the target blank.
+
+### Try report templates in the demonstration
+
+On a fresh or reset sealed demonstration, sign in as `demo_supervisor` and open **Reference
+data > Report templates > Demonstration — Paper shapes** (`DEMO-PAPER`). The invented **Paper
+shapes exercise**, edition **1**, starts at active version 1. Its scope is **Surgical pathology**
+(`SURG`) with any procedure, including when none is recorded.
+
+| Question | What the preview shows |
+| --- | --- |
+| What shape is the paper? | Required single choice with Circle, Triangle and Rectangle. |
+| What colours appear on the paper? | Optional multiple choices with Red, Blue and Yellow. |
+| How wide is the paper shape? | Required number with the unit `mm`. |
+| What pattern is drawn inside the circle? | Required text shown only if the first answer is Circle. |
+| When was the shape made? | Optional date. |
+
+On a disposable demonstration, open **Edit**, change the option label **Circle** and select
+**Preview** to see the new wording and updated condition. Use **Back to editor** and cancel to leave version 1
+as saved. Then select **Retire report template**, give an invented reason and open version 1 from
+**Version history** to see its active status and original definition. As another staff role,
+you can read the saved preview and history.
+
+The example is added to a fresh sealed demonstration or by an eligible reset. Running
+`seed_demo` again preserves edits and retirement. Running it on an earlier demonstration
+leaves this example absent until reset. See [Public demonstration](operations.md#public-demonstration).
+
 ## Planned work
 
-The [product scope](product.md) describes planned journeys, including gynecologic screening.
-The [roadmap](roadmap.md) lists the order of the remaining work.
+The [product scope](product.md) describes planned journeys. The
+[roadmap](roadmap.md) lists the order of the remaining work.

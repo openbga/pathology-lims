@@ -33,8 +33,14 @@
       {% fact label="Sex at collection" value=case.sex %}{% fact label="Age at collection" %}
         {% if viewer and case.age %}{% url 'cases:collection-age' case.pk as age_url %}{% include "patients/_reveal_button.html" with url=age_url cell="case-collection-age" what="the clinical age at collection" masked=case.age csrf_token=csrf_token only %}{% else %}{{ case.age|default:"Unknown" }}{% endif %}
       {% endfact %}
-      {% fact label="Client organization" value=case.client %}{% fact label="Site" value=case.site %}
-      {% fact label="Ordering clinician" value=case.clinician %}{% fact label="Submitter's reference" value=case.submitter_reference %}
+      {% if consultation %}
+        {% fact label="Referring laboratory" value=case.client %}{% fact label="Site" value=case.site %}
+        {% fact label="Referring pathologist" value=case.clinician %}
+        {% fact label="Outside case number" %}<span class="vr-verbatim">{{ case.submitter_reference }}</span>{% endfact %}
+      {% else %}
+        {% fact label="Client organization" value=case.client %}{% fact label="Site" value=case.site %}
+        {% fact label="Ordering clinician" value=case.clinician %}{% fact label="Submitter's reference" value=case.submitter_reference %}
+      {% endif %}
       {% fact label="Collection date" %}{{ case.collected_on|date:"Y-m-d" }}{% if case.collected_time %} {{ case.collected_time|time:"H:i" }}{% endif %}{% endfact %}
     </dl>
   {% endpanel %}{% endfill %}
@@ -50,6 +56,7 @@
     <dl class="vr-facts">{% fact label="Clinical history" value=case.clinical_history %}{% fact label="Clinical diagnosis" value=case.clinical_diagnosis %}{% fact label="Diagnosis codes on the requisition" value=case.requisition_codes %}</dl>
   {% endpanel %}
   {% panel title="Specimen parts" %}
+    {% fill actions %}{% include "intraoperative/_case_actions.html" with case_id=case.pk consultation=intraoperative only %}{% endfill %}
     {% for part, requisition_part in specimen_parts %}
     {% panel_section rule=forloop.counter0 %}
       <h3 id="part-{{ part.pk }}" tabindex="-1">{{ part.label }}</h3>
@@ -58,9 +65,13 @@
       {% if can_correct %}<p><a class="btn btn-sm btn-outline-secondary" href="{% url 'cases:correct-part' case.pk part.pk %}">Correct part {{ part.designator }}</a></p>{% endif %}
       <dl class="vr-facts">
         {% fact label="Site" value=part.site_text %}{% fact label="Laterality" value=part.laterality %}{% fact label="Procedure" value=part.procedure %}{% fact label="Fixative" value=part.fixative %}
-        {% fact label="Container label" %}{% if part.has_container_label %}{% if viewer %}{% url 'cases:container-label' case.pk part.pk as reveal_url %}{% post_button action=reveal_url label="Reveal container label" variant="outline-secondary" %}{% else %}Recorded{% endif %}{% else %}Not recorded{% endif %}{% endfact %}
+        {% if not consultation %}{% fact label="Container label" %}{% if part.has_container_label %}{% if viewer %}{% url 'cases:container-label' case.pk part.pk as reveal_url %}{% post_button action=reveal_url label="Reveal container label" variant="outline-secondary" %}{% else %}Recorded{% endif %}{% else %}Not recorded{% endif %}{% endfact %}{% endif %}
+        {% if consultation and part.containers is None %}
+          {% fact label="Material" value="Outside material grouping" %}
+        {% else %}
         {% fact label="Containers" value=part.containers %}{% fact label="Pieces" value=part.pieces %}
         {% fact label="Removed from the patient" value=part.removed_at %}{% fact label="Placed in fixative" value=part.fixed_at %}
+        {% endif %}
       </dl>
     {% endpanel_section %}
     {% endfor %}
@@ -80,6 +91,7 @@
       {% endif %}
     {% endpanel %}
   {% endif %}
+  {% if consultation %}{% include "consultations/_case_panel.html" %}{% endif %}
   {% for extra in case_panels %}{% include extra.template with panel=extra.panel only %}{% endfor %}
   {% panel title="Requisition files" %}
     {% if files %}<ul class="list-unstyled">{% for file in files %}<li>{% if viewer and not file.withdrawn or viewer and can_withdraw %}<a href="{% url 'attachments:download' file.pk %}">Download {{ file.label|lower }}</a>{% else %}{{ file.label }}{% endif %} · {{ file.content_type }} · {{ file.size|filesizeformat }}{% if file.withdrawn %} · Withdrawn{% endif %}</li>{% endfor %}</ul>

@@ -340,8 +340,11 @@ def write_legacy(apps, keeper, code):
 def test_upgrade_keeps_legacy_bytes_restores_earlier_guards_and_refuses_to_lose_history(keeper):
     executor = MigrationExecutor(connection)
     heads = executor.loader.graph.leaf_nodes()
+    # Both the marker and turnaround branches start at 0005. The last migration
+    # unapplied can belong to either branch, so select the writer at their fork.
+    old = executor.loader.project_state([PREVIOUS]).apps
     try:
-        old = executor.migrate([PREVIOUS]).apps
+        executor.migrate([PREVIOUS])
         prior = write_legacy(old, keeper, "OLDER")
         MigrationExecutor(connection).migrate(heads)
         during = write_legacy(old, keeper, "OVERLAP")
@@ -355,14 +358,14 @@ def test_upgrade_keeps_legacy_bytes_restores_earlier_guards_and_refuses_to_lose_
                 "",
                 0,
             )
-        previous = MigrationExecutor(connection).migrate([PREVIOUS])
-        old_stain = previous.apps.get_model("catalog", "Stain")
+        MigrationExecutor(connection).migrate([PREVIOUS])
+        old_stain = old.get_model("catalog", "Stain")
         with (
             pytest.raises(IntegrityError, match="saved with its next revision"),
             transaction.atomic(),
         ):
             old_stain.objects.filter(pk=prior["stain_id"]).update(name="Missing revision")
-        after = write_legacy(previous.apps, keeper, "AFTER")
+        after = write_legacy(old, keeper, "AFTER")
         MigrationExecutor(connection).migrate(heads)
         assert StainRevision.objects.values().get(pk=after["id"]) == after
         stain = services.update_stain(

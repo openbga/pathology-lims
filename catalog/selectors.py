@@ -221,3 +221,25 @@ def offered_marker_panels():
             Prefetch("members", queryset=MarkerPanelMember.objects.select_related("stain_revision"))
         )
     )
+
+
+def gynecology_authority_people():
+    """People offered a grant or with a saved decision, after the keeper check."""
+    from accounts.models import User
+
+    from .models import GynecologyAuthority
+    from .permissions import direct_cytotechnologists
+
+    current_decision = GynecologyAuthority.objects.filter(user_id=OuterRef("pk")).order_by(
+        "-sequence"
+    )
+    eligible = direct_cytotechnologists().filter(pk=OuterRef("pk"))
+    return (
+        User.objects.only("id", "username", "first_name", "last_name")
+        .annotate(
+            release_eligible=Exists(eligible),
+            release_sequence=Subquery(current_decision.values("sequence")[:1]),
+            release_granted=Subquery(current_decision.values("granted")[:1]),
+        )
+        .filter(Q(release_eligible=True) | Q(release_sequence__isnull=False))
+    )

@@ -1,0 +1,110 @@
+{
+  "id": "catalog-gynecology-authority-list",
+  "routes": [
+    "catalog:gynecology-authority-list"
+  ],
+  "title": "Cytotechnologist release authority",
+  "purpose": "Find the personal release settings for gynecologic screening.",
+  "summary": "Supervisors and administrators can find eligible cytotechnologists and people with saved decisions. Open a person's record to review their grant, withdrawal or decision history.",
+  "tasks": [
+    {
+      "title": "Find a person",
+      "steps": [
+        "Enter a name or username in [[Search]] and select [[Apply]].",
+        "Select the person's name to open their record."
+      ]
+    },
+    {
+      "title": "Check for a grant",
+      "steps": [
+        "Read [[Release authority]] for the saved decision.",
+        "Check [[Eligible for a grant]] for the person's current eligibility."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "An active, internal account with the direct Cytotechnologist role appears here even before its first decision.",
+    "A person with a past decision stays in the list after losing the role or becoming inactive.",
+    "The Cytotechnologist role makes a person eligible for a grant. Personal release authority begins with an explicit grant."
+  ],
+  "sections": [
+    {
+      "title": "Search and actions",
+      "paragraphs": [
+        "When no eligible cytotechnologists or saved decisions exist, the list is empty. Only supervisors and administrators can use this page."
+      ],
+      "items": [
+        {
+          "label": "Search",
+          "description": "Matches any part of the first name, last name or username, ignoring case."
+        },
+        {
+          "label": "Apply",
+          "description": "Applies your search from page 1."
+        },
+        {
+          "label": "Clear all",
+          "description": "Returns to the unfiltered roster when a search is active. An invalid search shows no rows until corrected."
+        },
+        {
+          "label": "Gynecologic choices",
+          "description": "The breadcrumb returns to the two choice lists."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "items": [
+        {
+          "label": "Name",
+          "description": "The person's full name, or their username when no name is set. Select it to open their detail page. The default sort is by last name, first name and username."
+        },
+        {
+          "label": "Release authority",
+          "description": "The latest saved decision. Granted means a personal grant is recorded. Withdrawn means the grant was withdrawn. No decision means the person has never been granted authority."
+        },
+        {
+          "label": "Eligible for a grant",
+          "description": "Yes requires an active laboratory account with direct Cytotechnologist membership. Eligibility alone never grants authority."
+        }
+      ]
+    },
+    {
+      "title": "Table controls",
+      "items": [
+        {
+          "label": "Filter and sort",
+          "description": "On a phone this opens the filters and sort controls."
+        },
+        {
+          "label": "Column headings",
+          "description": "Sort the matching rows across pages. Select again to reverse the order."
+        },
+        {
+          "label": "Columns",
+          "description": "Show, hide or reorder columns for your account. Name stays visible. Reset columns restores the defaults."
+        },
+        {
+          "label": "Rows per page",
+          "description": "Choose 25, 50 or 100. Changing the size returns to page 1."
+        },
+        {
+          "label": "Pagination",
+          "description": "First, Previous, Next and Last keep the current search, filters and sort."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "catalog/urls.py",
+    "catalog/gynecology_views.py",
+    "catalog/models.py",
+    "catalog/forms.py",
+    "catalog/permissions.py",
+    "catalog/gynecology.py",
+    "catalog/tests/test_gynecology_setup_views.py",
+    "catalog/selectors.py",
+    "catalog/templates/catalog/gynecology_authority_list.html",
+    "catalog/templates/catalog/_gynecology_authority_status.html"
+  ]
+}
