@@ -343,8 +343,9 @@ def _microtomy_arguments():
             "type": "string",
             "maxLength": 20,
             "enum": [FIRST_SLIDES, CUTTING_AGAIN],
-            "description": "Only blocks with no slide yet (first_slides), or with a rejected "
-            "slide to cut again (cutting_again).",
+            "description": "Only blocks needing new slides (first_slides: no slide yet, or a "
+            "block received from outside without a slide for review), or with a rejected slide to "
+            "cut again (cutting_again).",
         },
     }
 
@@ -553,8 +554,8 @@ TOOLS = (
     Tool(
         "microtomy_queue",
         "Read the microtomy queue",
-        "Read the Microtomy queue: blocks of open cases waiting for their first slides or for a "
-        "rejected slide to be cut again, by the case's priority, then oldest received first, then "
+        "Read the Microtomy queue: blocks of open cases needing new slides or a rejected slide "
+        "cut again, by the case's priority, then oldest received first, then "
         "part and block, as the page lists them, optionally only one priority or what they "
         "wait for. Each row is patient information: the case number with its receipt and the "
         "block.",
