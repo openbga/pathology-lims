@@ -368,7 +368,7 @@ def _microtomy(context, arguments):
                 "number": row["case_number"],
                 "demonstration": row["case_is_demonstration"],
                 "priority": row["priority_name"],
-                "received_at": _instant(row["received"]),
+                "received_at": _instant(row["received_at"]),
                 "block": block_label(row["case_number"], row["designator"], row["number"]),
                 "part": row["designator"],
                 "cut_again": row["cut_again"],

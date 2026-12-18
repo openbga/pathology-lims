@@ -537,6 +537,7 @@ def test_the_grossing_queue_lists_cases_to_gross_as_the_page_does(worker, three_
     assert rows[1]["parts_to_gross"] == 2 and rows[1]["on_hold"] is False
     assert rows[1]["case_type"] and rows[1]["priority"]
     assert rows[1]["url"] == f"{ISSUER}/histology/cases/{first.pk}/"
+    assert rows[1]["received_at"] == timezone.localtime(first.received_at).isoformat()
     # The page shows no patient, and neither does the look-up.
     text = answer_text(result)
     assert first.patient.number not in text and all(value not in text for value in NEVER)
@@ -597,6 +598,8 @@ def test_the_microtomy_queue_lists_blocks_waiting_to_be_cut(
     assert [row["cut_again"] for row in rows] == [False, False, True]
     assert rows[1]["part"] == "A" and rows[1]["number"] == case.number
     assert rows[1]["url"] == f"{ISSUER}/histology/cases/{case.pk}/slides/"
+    # The case's receipt, in the laboratory's time zone (not the block's own received flag).
+    assert rows[1]["received_at"] == timezone.localtime(case.received_at).isoformat()
     text = answer_text(result)
     assert case.patient.number not in text and all(value not in text for value in NEVER)
     assert Activity.objects.get(operation="microtomy_queue").row_count == 3
