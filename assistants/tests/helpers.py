@@ -30,6 +30,7 @@ REGISTRATION = {
     "agreement": "",
     "case_work": False,
     "clinical_text": False,
+    "patient_identity": False,
 }
 
 

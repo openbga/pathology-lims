@@ -27,6 +27,8 @@
 <ul>{% for description in offer.case_descriptions %}<li>{{ description }}</li>{% endfor %}</ul>
 {% if offer.text_tools %}<p>It also allows clinical text. If you allow that with case work, the assistant can also do these as you, for one case at a time:</p>
 <ul>{% for description in offer.text_descriptions %}<li>{{ description }}</li>{% endfor %}</ul>{% endif %}
+{% if offer.patient_tools %}<p>It also allows patient identity, because you hold Can view patient information. If you allow that with case work, the assistant can also do these as you, one detail of one patient at a time:</p>
+<ul>{% for description in offer.patient_descriptions %}<li>{{ description }}</li>{% endfor %}</ul>{% endif %}
 <p class="mb-0">A case number with its dates points to one patient's record even without a name. Allow it only if your work needs it.</p>{% endnotice %}
 {% endif %}
 {% if form.confirm_refused %}{% notice tone="warning" blocking=True %}{{ form.confirm_refused }}{% endnotice %}{% endif %}

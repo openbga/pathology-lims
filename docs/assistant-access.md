@@ -8,12 +8,15 @@ fixatives, priorities, stains and client organizations. Where the laboratory swi
 connection, the assistant can also find cases, open one, and read the grossing queue, the
 microtomy queue and the person's own worklist. Where the laboratory also switches
 [clinical text](#clinical-text) on and the person approves it too, the assistant can read one
-case's clinical history, clinical diagnosis, part sites and gross descriptions. Case work and
-clinical text are patient information. The application calls no AI model itself.
+case's clinical history, clinical diagnosis, part sites and gross descriptions. Where the
+laboratory switches [patient identity](#patient-identity) on and a person who holds **Can view
+patient information** approves it, the assistant can reveal one identifying detail of one case's
+patient at a time. Case work, clinical text and patient identity are patient information. The
+application calls no AI model itself.
 
 This covers the [roadmap](roadmap.md) items "Assistant access (MCP), part 1: connections" and
-part 2, the laboratory set-up and case work, ported from OpenBGA Lab Ops, and the clinical text
-half of part 3.
+part 2, the laboratory set-up and case work, ported from OpenBGA Lab Ops, and the clinical text and
+patient identity of one case from part 3.
 
 ## Set up the deployment
 
@@ -48,9 +51,10 @@ switched it last.
 | **Metadata hosts** | One exact public host name per line. The client ID must then be an HTTPS address with a document path on a listed host, port 443, no query or fragment. The document is fetched when a person whose account may connect opens the request or decides on it, over HTTPS, from public addresses only, without redirects, within 64 KiB and five seconds. It must name the same client ID and a public client using the authorization-code flow. |
 
 A registered assistant also has a **Patient information** section: an **Agreement statement**,
-**Allow case work** and **Allow clinical text**, all empty or off at the start (see
-[Case work](#case-work) and [Clinical text](#clinical-text)). An assistant named by a metadata
-document never gets either.
+**Allow case work**, **Allow clinical text** and **Allow patient identity**, all empty or off at
+the start (see [Case work](#case-work), [Clinical text](#clinical-text) and
+[Patient identity](#patient-identity)). An assistant named by a metadata document never gets any of
+them.
 
 Return addresses use HTTPS with a host name. A program on the person's own computer may use
 `http://127.0.0.1` or `http://[::1]` with a fixed port; the approval page then warns
@@ -67,7 +71,8 @@ ends the connections of people who no longer hold an allowed role; removing a ho
 deactivating an assistant, or removing a return address ends the connections it affects;
 shortening a limit ends those already past it. Clearing **Allow case work**, or changing or
 clearing the agreement statement, ends the connections approved for case work through that
-assistant. Clearing **Allow clinical text** ends those approved for clinical text.
+assistant. Clearing **Allow clinical text** or **Allow patient identity** ends those approved for
+it.
 
 ## Approve and end connections
 
@@ -78,7 +83,9 @@ name, client ID and return host, confirm it is them and select **Approve connect
 offers **Also allow case work for this connection**, clear at the start; approving without it
 connects without case work. Where the assistant also allows clinical text, the page offers **Also
 allow clinical text for this connection**, clear at the start, which needs case work: checking it
-alone keeps the page open with a message. The approval page lasts ten minutes.
+alone keeps the page open with a message. **Also allow patient identity for this connection** works
+the same way, and appears only where the assistant allows patient identity and the person holds
+**Can view patient information**. The approval page lasts ten minutes.
 
 Every call checks the account as it stands: a deactivated account, one that no longer holds an
 allowed role, one whose password is marked as compromised or one missing a second factor its rule
@@ -135,10 +142,12 @@ checks the account's role. A stain's note and marker details, and a client's con
 and internal notes, are not returned.
 
 Every field a look-up can return is declared with a class, **Your account**, **Laboratory
-set-up**, **Case work (patient information)** or **Clinical text (patient information)**. A field with no class is never returned: the
+set-up**, **Case work (patient information)**, **Clinical text (patient information)** or
+**Patient identity (patient information)**. A field with no class is never returned: the
 server refuses to build such an answer, and a test fails the build first. **Assistant access**
 lists every look-up with its fields and their classes from the same declarations, and says whether
-case work and clinical text are on and for which assistants. A connection keeps the look-ups it was approved for: one
+case work, clinical text and patient identity are on and for which assistants. A connection keeps
+the look-ups it was approved for: one
 approved before the set-up look-ups existed can still ask only `whoami`, and the person approves a
 new connection to use them.
 
@@ -178,7 +187,9 @@ assistant who chooses whose worklist to see does so in the application. If the p
 role, the look-up leaves the connection's list at the next call.
 The patient appears as the pages show it to every reader: the patient number, sex and the age as a
 range. No name, patient identifier (such as a record number from another system), date of birth,
-clinical age or container label is returned, and none can be searched by. These look-ups return no
+clinical age or container label is returned, and none can be searched by. Some of it is
+[patient identity](#patient-identity), revealed one detail at a time behind its own setting. These
+look-ups return no
 narrative either: clinical history and diagnosis, a part's site, a block's note, a reason, the
 diagnosis and the report's text. Some of it is [clinical text](#clinical-text), read one case at a
 time behind its own setting. Nothing is changed through an assistant.
@@ -213,14 +224,44 @@ typed, so the laboratory decides whether its agreement covers it. Each case read
 record for the person, as for `open_case`: **Access review** shows it as **Read through
 assistant**, and the call's entry keeps the classes **Case work** and **Clinical text**. The signed
 diagnosis and the text of a report version are not returned: a report version names the patient,
-and they come with patient identity, a later part.
+and they come in a later part, for a connection approved for clinical text and patient identity.
+
+## Patient identity
+
+Patient identity is a patient's identifying details. It is a further setting on top of case work,
+off at the start, and reaches an assistant only when all of these hold at the moment of the call:
+
+1. The registered assistant allows case work (above), and an administrator also selected **Allow
+   patient identity** for it, with a reason. Without case work it stays off: clearing **Allow case
+   work** or **Active** clears it too.
+2. The person holds **Can view patient information**, within the grant's end date, and selected
+   both **Also allow case work for this connection** and **Also allow patient identity for this
+   connection** when approving it. The page offers patient identity only to a holder.
+3. The assistant still allows patient identity and the person still holds the capability. Each call
+   checks both again: clearing the setting stops it at the next call and ends those connections;
+   removing the capability, or its end date passing, stops it at the next call. Case work goes on.
+
+| Tool | What it returns |
+| --- | --- |
+| `read_case_patient` | One detail, asked for by name, of the patient of one case by its number: `name`, `other_names`, `birth_date` (with the age today), `address`, `phone`, or `identifiers` (each active identifier with its scheme, issuer and value). The detail's lines come as the patient's page shows them when revealed, with the case number, the patient number and the address of the patient's page. |
+
+Each call is a reveal on the patient page's terms: one detail of one patient, never a list. The
+confirmation the laboratory may ask before the first reveal of a session (**Security settings**) is
+the one the person gave when approving the connection. Emergency access never applies through an
+assistant. Each value sent is recorded before the answer is built: a reveal of the patient, or of
+each identifier, and a read of the case, all for the person and marked with the assistant.
+**Access review** shows each as **Revealed patient information** or a read, **Read through
+assistant**, on the person's and the patient's pages beside what the application showed them; the
+call's entry keeps the classes **Case work** and **Patient identity**, never a value. A patient
+cannot be found by name, and no look-up yet finds one by patient number or identifier, returns the
+clinical age at collection or a container's label, or answers for several patients at once.
 
 ## History of assistant activity
 
 **Access review → Assistants** lists, append-only, each approval, refusal, token exchange,
 renewal, ending and call, with the time, the request ID, the outcome and, where known, the
-account, the assistant and the connection. An approval for case work or clinical text keeps those
-classes. A look-up's entry
+account, the assistant and the connection. An approval for case work, clinical text or patient
+identity keeps those classes. A look-up's entry
 names it and, for a list, the number of rows returned, and keeps the classes of the fields it sent;
 never its arguments or its answer. A request that names no known connection or account,
 such as one without a valid token, leaves only its line in the access log. It never holds a request's or an answer's content, a

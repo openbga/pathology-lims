@@ -1,0 +1,181 @@
+"""Patient identity: one identifying detail of one case's patient to a call (read_case_patient).
+
+It names the patient, so it reaches only a connection the person approved for case work and patient
+identity, through a registered assistant the laboratory switched both on for (assistants.registry),
+and only an account that may see patient information (core.patient_information.may_view: a
+laboratory role and "Can view patient information", within its end date), checked as the account
+is held for the call. Emergency access never applies through an assistant.
+
+Each call is a reveal on the terms of the patient's page (patients.views.patient_reveal and
+identifier_reveal): one detail asked for by name, the same columns and the same lines; the case
+must be one the person may open (cases.selectors.case_records, a cancelled one too, as its page
+reveals the name). The laboratory's confirmation before the first reveal of a session
+(core.reveal_confirmation) is the one the person gave when approving the connection. Each value sent
+is recorded before the answer is built, in the call's transaction, marked with the assistant's
+connection (core.access.record_assistant_read): the reveal of the patient, or of each identifier,
+as the page records it, and the case as a read of it. The call's own record names no value
+(assistants.models.Activity).
+
+Not here: finding a patient by number or identifier, the clinical age at collection, a container's
+label, and several patients in one answer (docs/roadmap.md).
+"""
+
+from django.core.exceptions import PermissionDenied
+
+from cases.models import Case
+from cases.selectors import case_facts, case_records
+from core.access import record_assistant_read
+from core.models import AccessKind
+from core.patient_information import may_view
+
+from .case_lookups import NOT_FOUND, NUMBER
+from .models import Disclosure
+from .schema import NESTED_LIMIT, Field, Refusal, Result, Tool
+
+CASE = Disclosure.CASE_WORK
+IDENTITY = Disclosure.PATIENT_IDENTITY
+IDENTIFIERS = "identifiers"
+# The detail asked for, by its name here and on the patient's page (patients.views.DETAILS).
+DETAILS = {
+    "name": "name",
+    "other_names": "other-names",
+    "birth_date": "birth-date",
+    "address": "address",
+    "phone": "phone",
+}
+TOO_MANY = f"This patient has more than {NESTED_LIMIT} identifiers. Open the patient's page."
+
+
+def _arguments():
+    return {
+        "case_number": NUMBER,
+        "detail": {
+            "type": "string",
+            "maxLength": 20,
+            "enum": [*DETAILS, IDENTIFIERS],
+            "description": "The one detail to reveal: name, other_names, birth_date (with the "
+            "age today), address, phone, or identifiers (the patient's active identifiers).",
+        },
+    }
+
+
+def _identifiers(patient_pk):
+    from patients.models import PatientIdentifier
+
+    rows = list(
+        PatientIdentifier.objects.filter(patient_id=patient_pk, is_active=True)
+        .select_related("scheme")
+        .order_by("scheme__name", "pk")[: NESTED_LIMIT + 1]
+    )
+    if len(rows) > NESTED_LIMIT:
+        raise Refusal(TOO_MANY)
+    return rows
+
+
+def _reveal(context, arguments):
+    from patients.models import Patient
+    from patients.views import DETAIL_COLUMNS
+    from patients.views import DETAILS as PAGE_DETAILS
+
+    user = context.user  # as held for the call (assistants.authorization.authorize_call)
+    if not may_view(user):
+        raise PermissionDenied
+    pk = (
+        Case.objects.filter(pk__in=case_records(user), number=arguments["case_number"].upper())
+        .values_list("pk", flat=True)
+        .first()
+    )
+    facts = case_facts(user, pk, records=True) if pk else None
+    if facts is None:
+        raise Refusal(NOT_FOUND)
+    patient_pk = facts.patient_pk
+    detail = arguments["detail"]
+    lines, identifiers = [], []
+    if detail == IDENTIFIERS:
+        label = "Identifiers"
+        identifiers = _identifiers(patient_pk)
+    else:
+        page_detail = DETAILS[detail]
+        label, read = PAGE_DETAILS[page_detail]
+        # Only the columns the detail shows are read, as on the patient's page.
+        patient = Patient.objects.only(*DETAIL_COLUMNS[page_detail]).get(pk=patient_pk)
+        lines = [line for line in read(patient) if line]
+    # Recorded before the answer is built, in the call's transaction (the module's docstring).
+    record_assistant_read(
+        AccessKind.RECORD,
+        target=Case(pk=pk),
+        account=user,
+        connection_id=context.connection_id,
+        patient_id=patient_pk,
+    )
+    if detail == IDENTIFIERS:
+        for identifier in identifiers:
+            record_assistant_read(
+                AccessKind.REVEALED,
+                target=identifier,
+                account=user,
+                connection_id=context.connection_id,
+                patient_id=patient_pk,
+            )
+    else:
+        record_assistant_read(
+            AccessKind.REVEALED,
+            target=Patient(pk=patient_pk),
+            account=user,
+            connection_id=context.connection_id,
+        )
+    return Result(
+        {
+            "number": facts.number,
+            "demonstration": facts.patient_is_demonstration,
+            "patient_number": facts.patient_number,
+            "detail": label,
+            "lines": lines,
+            "identifiers": [
+                {
+                    "scheme": identifier.scheme.name,
+                    "issuer": identifier.issuer,
+                    "value": identifier.value,
+                }
+                for identifier in identifiers
+            ],
+            "url": context.url("patients:detail", patient_pk),
+        }
+    )
+
+
+TOOLS = (
+    Tool(
+        "read_case_patient",
+        "Reveal a detail of a case's patient",
+        "Reveal one identifying detail of the patient of one case, by the case number and the "
+        "detail's name: the name, other names, date of birth with the age today, address, phone, "
+        "or the active identifiers. One detail of one patient at a time, never in a list. Only for "
+        "an account that holds Can view patient information. Patient information; each detail "
+        "revealed is recorded as a reveal of the patient, and the case as a read of it.",
+        _arguments,
+        {
+            "number": Field("Case number", CASE),
+            "demonstration": Field("Demonstration patient", CASE, "boolean"),
+            "patient_number": Field("Patient number", CASE),
+            "detail": Field("Detail", CASE),
+            "lines": Field("Detail as the patient's page shows it", IDENTITY, many=True),
+            "identifiers": Field(
+                "Identifiers",
+                IDENTITY,
+                "rows",
+                fields={
+                    "scheme": Field("Scheme", IDENTITY),
+                    "issuer": Field("Issuer", IDENTITY),
+                    "value": Field("Value", IDENTITY),
+                },
+            ),
+            "url": Field("Patient's page in the application", CASE),
+        },
+        _reveal,
+        required=("case_number", "detail"),
+        case_work=True,
+        patient_identity=True,
+        allowed=may_view,
+    ),
+)

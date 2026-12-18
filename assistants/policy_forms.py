@@ -107,8 +107,8 @@ class ClientForm(ChangeForm):
         label="Active",
         required=False,
         help_text="This registration takes the place of any metadata document for its client ID. "
-        "Clearing Active blocks it, switches its case work and clinical text off and ends its "
-        "connections.",
+        "Clearing Active blocks it, switches its case work, clinical text and patient identity off "
+        "and ends its connections.",
     )
     agreement = forms.CharField(
         label="Agreement statement",
@@ -127,8 +127,8 @@ class ClientForm(ChangeForm):
         help_text="Case work is patient information: case numbers with their dates, the patient "
         "number, sex and age range, parts, blocks, slides, the assigned pathologist and report "
         "versions. It needs Active and an agreement statement. Each person must also approve it "
-        "for their own connection. Clearing it switches clinical text off too and ends the "
-        "connections approved for case work.",
+        "for their own connection. Clearing it switches clinical text and patient identity off "
+        "too and ends the connections approved for case work.",
     )
     clinical_text = forms.BooleanField(
         label="Allow clinical text",
@@ -138,9 +138,18 @@ class ClientForm(ChangeForm):
         "time and never in a list. It needs case work. Each person must also approve it for their "
         "own connection. Clearing it ends the connections approved for clinical text.",
     )
+    patient_identity = forms.BooleanField(
+        label="Allow patient identity",
+        required=False,
+        help_text="Patient identity is a patient's identifying details: name, other names, date "
+        "of birth with the age today, address, phone and active identifiers, one detail of one "
+        "case's patient at a time. It needs case work, and reaches only people who hold Can view "
+        "patient information and approve it for their own connection. Each detail sent is "
+        "recorded as a reveal. Clearing it ends the connections approved for patient identity.",
+    )
     sections = (
         ("Registration", ["name", "client_id", "redirect_uris", "is_active"]),
-        ("Patient information", ["agreement", "case_work", "clinical_text"]),
+        ("Patient information", ["agreement", "case_work", "clinical_text", "patient_identity"]),
         ("Reason for the change", ["reason"]),
     )
 

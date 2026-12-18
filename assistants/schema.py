@@ -213,6 +213,9 @@ class Tool:
     # One case's narrative, on top of case work: only through a connection approved for both, and
     # never in a list.
     clinical_text: bool = False
+    # A patient's identifying details, on top of case work: only through a connection approved for
+    # both, never in a list, and only to an account that may see patient information (`allowed`).
+    patient_identity: bool = False
     # Whether this account may use the look-up, where not every staff role may (the rule of the
     # page): a look-up it may not use is neither offered nor listed, and the handler checks again.
     allowed: Callable[[object], bool] | None = None
@@ -230,7 +233,22 @@ class Tool:
             for field in self.fields.values()
             for value in (field, *(field.fields or {}).values())
         }
-        if self.clinical_text:
+        if self.patient_identity:
+            if not (
+                self.case_work
+                and not self.clinical_text
+                and not self.many
+                and self.allowed is not None
+                and Disclosure.PATIENT_IDENTITY in classes
+                and classes <= {Disclosure.CASE_WORK, Disclosure.PATIENT_IDENTITY}
+            ):
+                raise ValueError(
+                    "A patient-identity look-up is case work, answers for one patient, checks who "
+                    "may use it and returns patient identity."
+                )
+        elif Disclosure.PATIENT_IDENTITY in classes:
+            raise ValueError("Only a patient-identity look-up returns patient identity.")
+        elif self.clinical_text:
             # One case's narrative: a part's text in its rows, never a list of values.
             listed = any(
                 value.many and value.disclosure == Disclosure.CLINICAL_TEXT

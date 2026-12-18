@@ -60,6 +60,9 @@ def settings_page(request):
             "clinical_text_assistants": [
                 client.name for client in registered if client.allows_clinical_text
             ],
+            "patient_identity_assistants": [
+                client.name for client in registered if client.allows_patient_identity
+            ],
             "history": history,
         }
     return render(request, "assistants/policy.html", context)
