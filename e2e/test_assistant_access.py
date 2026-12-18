@@ -195,6 +195,14 @@ def test_allow_case_work_and_approve_it_for_one_connection(
     page.goto(reverse("assistants:authorize") + "?" + urlencode(params))
     main = page.get_by_role("main")
     expect(main).to_contain_text("Your laboratory allows case work for this assistant.")
+    notice = main.get_by_role("status").filter(has_text="allows case work")
+    expect(notice.get_by_role("listitem")).to_contain_text(
+        [
+            registry.TOOLS[name].title
+            for name in registry.CASE_TOOLS
+            if registry.TOOLS[name].usable_by(admin)
+        ]
+    )
     choice = field(main, "Also allow case work for this connection")
     expect(choice).not_to_be_checked()
     fits(page)
@@ -205,7 +213,9 @@ def test_allow_case_work_and_approve_it_for_one_connection(
     expect(page).to_have_url(re.compile(re.escape(callback) + r"\?code=.+state=synthetic-state"))
     row = Connection.objects.get(user=admin)
     assert row.case_work is True
-    assert row.tools == [*registry.BASE_TOOLS, *registry.CASE_TOOLS]
+    # The worklist is offered only to an account holding the Pathologist role itself.
+    usable = [name for name in registry.CASE_TOOLS if registry.TOOLS[name].usable_by(admin)]
+    assert row.tools == [*registry.BASE_TOOLS, *usable]
 
 
 @pytest.mark.confirmation

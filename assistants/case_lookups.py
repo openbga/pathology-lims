@@ -1,19 +1,26 @@
-"""Case work: find cases and open one. Patient information, with or without a name, so these
-reach only a connection the person approved for case work, through a registered assistant the
-laboratory switched case work on for (assistants.registry).
+"""Case work: find cases, open one, and read the grossing queue, the microtomy queue and the
+person's own worklist. Patient information, with or without a name, so these reach only a
+connection the person approved for case work, through a registered assistant the laboratory
+switched case work on for (assistants.registry).
 
 Each applies the rule of the page that shows the same records: every staff role reads every case
-(cases.selectors.case_records), a cancelled one too, and a portal account none. A case the person
-may not open answers as no such case. The patient is shown as the pages show it to every reader:
-the patient number, sex and the collection-year age range. No marked value, clinical age, container
-label or narrative field (clinical history, a part's site, a block's note, a reason) is returned,
-and no look-up searches by a name or an identifier. Each case opened is an access record in the
-person's capacity, marked with the assistant's connection (core.access.record_assistant_read); a
-list is recorded by its count with the call (assistants.models.Activity).
+(cases.selectors.case_records), a cancelled one too, and a portal account none. The queues read the
+records their pages list (histology.selectors grossing_queue and microtomy_queue), in the pages'
+order, and return no more of the patient than those pages show, which is nothing. The worklist is
+the page's own list of a pathologist's cases (signout.selectors.worklist_rows): only an account
+that holds the Pathologist role itself has one (signout.permissions.can_take), and only its own.
+A case the person may not open answers as no such case. The patient is shown as the pages show it
+to every reader: the patient number, sex and the collection-year age range. No marked value,
+clinical age, container label or narrative field (clinical history, a part's site, a block's note,
+a reason) is returned, and no look-up searches by a name or an identifier. Each case opened is an
+access record in the person's capacity, marked with the assistant's connection
+(core.access.record_assistant_read); a list is recorded by its count with the call
+(assistants.models.Activity).
 """
 
 from datetime import datetime, time, timedelta
 
+from django.core.exceptions import PermissionDenied
 from django.db.models import OuterRef, Subquery
 from django.utils import timezone
 
@@ -277,6 +284,156 @@ def _open(context, arguments):
     )
 
 
+def _priority_argument():
+    return {
+        "priority": {
+            "type": "string",
+            "maxLength": 20,
+            "description": "Only cases of this priority, by its code from list_priorities.",
+        }
+    }
+
+
+def _grossing_arguments():
+    return {
+        "case_type": {
+            "type": "string",
+            "maxLength": 20,
+            "description": "Only cases of this case type, by its code from list_case_types.",
+        },
+        **_priority_argument(),
+    }
+
+
+def _grossing(context, arguments):
+    from histology.selectors import grossing_queue
+
+    query = grossing_queue(context.user)  # refuses an account that may not read cases
+    if "case_type" in arguments:
+        query = query.filter(case_type__code=arguments["case_type"])
+    if "priority" in arguments:
+        query = query.filter(priority__code=arguments["priority"])
+    # The page's default order: queue_rank is the case's priority, then receipt, oldest first.
+    rows, next_offset = page(query.order_by("queue_rank"), arguments["offset"], arguments["limit"])
+    return Result(
+        [
+            {
+                "number": row["case_number"],
+                "demonstration": row["case_is_demonstration"],
+                "case_type": row["type_name"],
+                "priority": row["priority_name"],
+                "received_at": _instant(row["received"]),
+                "parts_to_gross": row["to_gross"],
+                "on_hold": row["holding"],
+                "url": context.url("histology:case", row["case_pk"]),
+            }
+            for row in rows
+        ],
+        next_offset=next_offset,
+    )
+
+
+FIRST_SLIDES, CUTTING_AGAIN = "first_slides", "cutting_again"
+
+
+def _microtomy_arguments():
+    return {
+        **_priority_argument(),
+        "waiting": {
+            "type": "string",
+            "maxLength": 20,
+            "enum": [FIRST_SLIDES, CUTTING_AGAIN],
+            "description": "Only blocks with no slide yet (first_slides), or with a rejected "
+            "slide to cut again (cutting_again).",
+        },
+    }
+
+
+def _microtomy(context, arguments):
+    from histology.models import block_label
+    from histology.selectors import microtomy_queue
+
+    query = microtomy_queue(context.user)  # refuses an account that may not read cases
+    if "priority" in arguments:
+        query = query.filter(part__case__priority__code=arguments["priority"])
+    if arguments.get("waiting") == FIRST_SLIDES:
+        query = query.filter(cut_again=False)
+    elif arguments.get("waiting") == CUTTING_AGAIN:
+        query = query.filter(cut_again=True)
+    # The page's default order: the case's priority, its receipt, the part's letter, the block.
+    rows, next_offset = page(query.order_by("queue_rank"), arguments["offset"], arguments["limit"])
+    return Result(
+        [
+            {
+                "number": row["case_number"],
+                "demonstration": row["case_is_demonstration"],
+                "priority": row["priority_name"],
+                "received_at": _instant(row["received"]),
+                "block": block_label(row["case_number"], row["designator"], row["number"]),
+                "part": row["designator"],
+                "cut_again": row["cut_again"],
+                "url": context.url("histology:slides", row["case_pk"]),
+            }
+            for row in rows
+        ],
+        next_offset=next_offset,
+    )
+
+
+def _may_read_worklist(user):
+    """Who has a worklist of their own: an account holding the Pathologist role itself, as the
+    Worklist page shows its holder's own cases (signout.views.worklist)."""
+    from signout.permissions import can_take
+
+    return can_take(user)
+
+
+def _worklist_arguments():
+    from signout.selectors import GROUPS
+
+    return {
+        "group": {
+            "type": "string",
+            "maxLength": 20,
+            "enum": list(GROUPS),
+            "description": "Only the cases of this group: ready (ready for review), "
+            "further_work (waiting for further work) or histology (still in histology).",
+        },
+    }
+
+
+def _worklist(context, arguments):
+    from signout.permissions import require_list_reader
+    from signout.selectors import GROUPS, worklist_rows
+
+    user = context.user
+    require_list_reader(user)
+    if not _may_read_worklist(user):
+        raise PermissionDenied
+    query = worklist_rows(user, user.pk, arguments.get("group"))
+    # The page's default order: the group (ready, further work, histology), priority, receipt.
+    rows, next_offset = page(query.order_by("queue_rank"), arguments["offset"], arguments["limit"])
+    return Result(
+        [
+            {
+                "number": row["case_number"],
+                "demonstration": row["case_is_demonstration"],
+                "case_type": row["type_name"],
+                "group": tuple(GROUPS.values())[row["group_rank"]],
+                "stage": status.label_of(row["status"]),
+                "priority": row["priority_name"],
+                "received_at": _instant(row["received"]),
+                "patient_number": row["patient_number"],
+                "sex": row["sex_label"] or "",
+                "age_range": age_range(row["age_range_upper_years"], row["age_estimated"]),
+                "url": context.url("signout:case", row["case_pk"]),
+            }
+            for row in rows
+        ],
+        next_offset=next_offset,
+    )
+
+
 def _case_fields(**extra):
     return {
         "number": Field("Case number", CASE),
@@ -369,5 +526,79 @@ TOOLS = (
         _open,
         required=("case_number",),
         case_work=True,
+    ),
+    Tool(
+        "grossing_queue",
+        "Read the grossing queue",
+        "Read the Grossing queue: open cases with a part still to gross, by priority and then "
+        "oldest received first, as the page lists them, by case type and priority. Each row is "
+        "patient information: the case number with its receipt, the number of parts to gross and "
+        "whether a requisition hold stops the case.",
+        _grossing_arguments,
+        {
+            "number": Field("Case number", CASE),
+            "demonstration": Field("Demonstration record", CASE, "boolean"),
+            "case_type": Field("Case type", CASE),
+            "priority": Field("Priority", CASE),
+            "received_at": Field("Received", CASE),
+            "parts_to_gross": Field("Parts to gross", CASE, "integer"),
+            "on_hold": Field("On hold", CASE, "boolean"),
+            "url": Field("Page in the application", CASE),
+        },
+        _grossing,
+        many=True,
+        order="priority, then oldest received first",
+        case_work=True,
+    ),
+    Tool(
+        "microtomy_queue",
+        "Read the microtomy queue",
+        "Read the Microtomy queue: blocks of open cases waiting for their first slides or for a "
+        "rejected slide to be cut again, by the case's priority, then oldest received first, then "
+        "part and block, as the page lists them, by priority and what they wait for. Each row is "
+        "patient information: the case number with its receipt and the block.",
+        _microtomy_arguments,
+        {
+            "number": Field("Case number", CASE),
+            "demonstration": Field("Demonstration record", CASE, "boolean"),
+            "priority": Field("Priority", CASE),
+            "received_at": Field("Received", CASE),
+            "block": Field("Block", CASE),
+            "part": Field("Part", CASE),
+            "cut_again": Field("Slide to cut again", CASE, "boolean"),
+            "url": Field("Page in the application", CASE),
+        },
+        _microtomy,
+        many=True,
+        order="priority, then oldest received first, then part and block",
+        case_work=True,
+    ),
+    Tool(
+        "read_worklist",
+        "Read your worklist",
+        "Read your Worklist: the open cases assigned to you now, ready for review first, then "
+        "waiting for further work, then still in histology, each by priority and then oldest "
+        "received first, as the page lists them. Only for an account that holds the Pathologist "
+        "role. Each row is patient information: the case number with its receipt, the patient "
+        "number, sex and age range.",
+        _worklist_arguments,
+        {
+            "number": Field("Case number", CASE),
+            "demonstration": Field("Demonstration record", CASE, "boolean"),
+            "case_type": Field("Case type", CASE),
+            "group": Field("Group", CASE),
+            "stage": Field("Stage", CASE),
+            "priority": Field("Priority", CASE),
+            "received_at": Field("Received", CASE),
+            "patient_number": Field("Patient number", CASE),
+            "sex": Field("Sex", CASE),
+            "age_range": Field("Age range at collection", CASE),
+            "url": Field("Page in the application", CASE),
+        },
+        _worklist,
+        many=True,
+        order="group, then priority, then oldest received first",
+        case_work=True,
+        allowed=_may_read_worklist,
     ),
 )

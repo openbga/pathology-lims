@@ -7,7 +7,7 @@
   "tasks": [
     {"title": "Approve the connection", "steps": [
       "Check [[Assistant]], [[Return to]] and [[Assistant ID]].",
-      "Where offered, check [[Also allow case work for this connection]] only if your work needs the assistant to find and open cases.",
+      "Where offered, check [[Also allow case work for this connection]] only if your work needs the assistant to find and open cases or read your queues and worklist.",
       "Confirm it is you and select [[Approve connection]]. The browser returns you to the assistant."]},
     {"title": "Decline", "steps": [
       "Select [[Decline]]. The assistant is told the request was refused."]}

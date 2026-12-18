@@ -15,11 +15,11 @@ class ConsentForm(ConfirmIdentity, GroupedForm, StyledForm, forms.Form):
     case_work = forms.BooleanField(
         label="Also allow case work for this connection",
         required=False,
-        help_text="This is patient information. The assistant can find cases and open them as "
-        "you: case numbers with their dates, the patient number, sex and age range, parts, "
-        "blocks, slides, the assigned pathologist and report versions. Each case it opens is "
-        "recorded as a read by you through this assistant. Leave this clear to connect without "
-        "case work.",
+        help_text="This is patient information. Through the look-ups listed above, the "
+        "assistant can read as you case numbers with their dates, the patient number, sex and "
+        "age range, parts, blocks, slides, the assigned pathologist and report versions. Each "
+        "case it opens is recorded as a read by you through this assistant. Leave this clear to "
+        "connect without case work.",
     )
     groups = ()
 

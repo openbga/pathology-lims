@@ -210,6 +210,9 @@ class Tool:
     order: str = ""  # the stated order of a list, in the look-up's description
     required: tuple[str, ...] = ()
     case_work: bool = False  # patient information: only through a connection approved for it
+    # Whether this account may use the look-up, where not every staff role may (the rule of the
+    # page): a look-up it may not use is neither offered nor listed, and the handler checks again.
+    allowed: Callable[[object], bool] | None = None
 
     def __post_init__(self):
         if not self.fields or not all(
@@ -228,6 +231,9 @@ class Tool:
             not self.case_work and Disclosure.CASE_WORK in classes
         ):
             raise ValueError("A case-work look-up returns case work only, and only it does.")
+
+    def usable_by(self, user):
+        return self.allowed is None or bool(self.allowed(user))
 
     @cached_property
     def input_schema(self):

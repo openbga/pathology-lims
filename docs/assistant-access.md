@@ -5,12 +5,12 @@ Context Protocol (MCP). The assistant acts as the person who approved the connec
 else. It can ask whom it acts for and read the laboratory's set-up: case types, procedures,
 fixatives, priorities, stains and client organizations. Where the laboratory switches
 [case work](#case-work) on for one registered assistant and a person approves it for their
-connection, the assistant can also find cases and open one. Case work is patient information. The
-application calls no AI model itself. The case queues are planned
-([roadmap](roadmap.md#assistant-access-mcp-part-2-case-look-ups)).
+connection, the assistant can also find cases, open one, and read the grossing queue, the
+microtomy queue and the person's own worklist. Case work is patient information. The application
+calls no AI model itself.
 
-This covers the [roadmap](roadmap.md) item "Assistant access (MCP), part 1: connections" and, of
-part 2, the laboratory set-up group and finding and opening cases, ported from OpenBGA Lab Ops.
+This covers the [roadmap](roadmap.md) items "Assistant access (MCP), part 1: connections" and
+part 2, the laboratory set-up and case work, ported from OpenBGA Lab Ops.
 
 ## Set up the deployment
 
@@ -157,9 +157,19 @@ at the moment of the call:
 | --- | --- |
 | `find_cases` | Cases by exact case number, the submitter's exact reference, case type code, stage (or `open`, every stage before sign-out), priority code, assignment (`to_me`, `to_nobody`) and the days received (`received_from`, `received_to`, YYYY-MM-DD in the laboratory's time zone). Each row: case number, whether a demonstration record, case type, stage, priority, when received, collection date, patient number, sex, age range at collection, assigned pathologist and page address. Newest received first, in pages of at most 50. |
 | `open_case` | One case by its number: the same details, its parts by letter, procedure and fixative, its blocks (whether withdrawn), its slides with their kind, stain and state, and its report versions with their kind, signing time, whether latest, what replaced them and page address. A cancelled case comes with its details and parts only: its blocks, slides and report versions are not read, as in the application. A case with more than 500 of any of these answers that it is too large; open it in the application. |
+| `grossing_queue` | The **Grossing** queue: open cases with a part still to gross, by priority and then oldest received first, optionally by case type code and priority code. Each row: case number, whether a demonstration record, case type, priority, when received, the number of parts to gross, whether a requisition hold stops the case, and the address of the case's grossing page. |
+| `microtomy_queue` | The **Microtomy** queue: blocks of open cases with no slide yet or with a rejected slide to cut again, by the case's priority, then oldest received first, then part and block, optionally by priority code and `waiting` (`first_slides` or `cutting_again`). Each row: case number, whether a demonstration record, priority, when received, the block, its part, whether a slide is to be cut again, and the address of the case's slides page. |
+| `read_worklist` | The person's own **Worklist**: open cases assigned to them now, ready for review first, then waiting for further work, then still in histology, each by priority and then oldest received first, optionally by `group` (`ready`, `further_work` or `histology`). Each row: case number, whether a demonstration record, case type, group, stage, priority, when received, patient number, sex, age range at collection and the address of the case's review page. |
 
 Every staff role reads every case in the application, a cancelled one too, so every person who may
 connect can use case work; a case number that names no case answers **No case has this number**.
+The queues and the worklist list what their pages list, in the order the pages start in, and leave
+out cancelled and signed-out cases as the pages do. The grossing and microtomy queues return no
+patient number, sex or age, because their pages show none. Only an account that holds the
+Pathologist role itself has a worklist: `read_worklist` is offered at approval and listed only to
+such an account, and it reads only that person's own cases. A supervisor or pathologists'
+assistant who chooses whose worklist to see does so in the application. If the person loses the
+role, the look-up leaves the connection's list at the next call.
 The patient appears as the pages show it to every reader: the patient number, sex and the age as a
 range. No name, patient identifier (such as a record number from another system), date of birth,
 clinical age or container label is returned, and none can be searched by. Narrative is not returned either: clinical history and diagnosis, a part's

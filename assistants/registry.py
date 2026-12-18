@@ -102,10 +102,11 @@ def _case_work_allowed(registration_id, client_id):
 def offer(user, policy, client):
     """The tools the approval page offers an eligible staff account: whoami and the set-up
     look-ups, which carry no patient information; and, through a registered assistant with case
-    work on, the case-work look-ups to approve separately."""
-    tools = [TOOLS[name] for name in BASE_TOOLS]
+    work on, the case-work look-ups to approve separately. A look-up the account may not use
+    (Tool.allowed) is not offered, so the connection never gains it."""
+    tools = [TOOLS[name] for name in BASE_TOOLS if TOOLS[name].usable_by(user)]
     cases = (
-        [TOOLS[name] for name in CASE_TOOLS]
+        [TOOLS[name] for name in CASE_TOOLS if TOOLS[name].usable_by(user)]
         if _case_work_allowed(client.registration_id, client.client_id)
         else []
     )
@@ -135,7 +136,12 @@ def catalog():
 def _effective(connection):
     if connection.ended_at:
         return {}
-    approved = {name: tool for name, tool in TOOLS.items() if name in connection.tools}
+    # Approved, and usable by the account as it stands now (Tool.allowed: the rule of the page).
+    approved = {
+        name: tool
+        for name, tool in TOOLS.items()
+        if name in connection.tools and tool.usable_by(connection.user)
+    }
     if not (
         connection.case_work
         and _case_work_allowed(connection.registration_id, connection.client_id)
