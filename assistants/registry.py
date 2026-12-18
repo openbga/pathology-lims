@@ -1,23 +1,27 @@
-"""What an approved connection may ask. In this part: one thing, whom the assistant acts for.
+"""What an approved connection may ask: whom the assistant acts for, and the laboratory's set-up.
 
 Only assistants.authorization.authorize_call supplies a connection here. It holds the account, the
-policy and the connection until the answer and its history are ready together. Later parts add
-case look-ups, each a setting the laboratory switches on and a choice the person approves; a
-connection keeps the tools it was approved for and never gains another.
+policy and the connection until the answer and its history are ready together. Every look-up is a
+declaration (assistants.schema): its wording, its input and the class of every field it returns.
+A connection keeps the tools it was approved for and never gains another. Case work arrives in a
+later part, as a setting the laboratory switches on for one assistant at a time.
 """
 
 import json
 from dataclasses import dataclass
 
+from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.views.decorators.debug import sensitive_variables
 
 from accounts.roles import ROLE_LABELS, ROLES
 from jobs.outbox import lab_name
 
-from .models import Activity
+from . import setup_lookups
+from .models import Activity, Disclosure
+from .schema import Context, Field, InvalidArguments, Result, Tool
 
 WHOAMI = "whoami"
-WHOAMI_TITLE = "See whose account this is"
 
 
 class UnknownTool(Exception):
@@ -36,33 +40,60 @@ class Offer:
 class Invocation:
     result: dict
     outcome: str
+    row_count: int | None = None
+    classes: tuple[str, ...] = ()
 
 
-IDENTITY = {
-    "name": WHOAMI,
-    "title": WHOAMI_TITLE,
-    "description": "Read the account holder's name and roles, the laboratory's name and the "
-    "kinds of look-up this connection may use.",
-    "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
-    "outputSchema": {
-        "type": "object",
-        "properties": {
-            "name": {"type": "string"},
-            "roles": {"type": "array", "items": {"type": "string"}},
-            "laboratory": {"type": "string"},
-            "lookups": {"type": "array", "items": {"type": "string"}},
-        },
-        "required": ["name", "roles", "laboratory", "lookups"],
-        "additionalProperties": False,
+def _whoami(context, arguments):
+    user = context.user
+    groups = set(user.groups.values_list("name", flat=True))
+    return Result(
+        {
+            "name": user.get_full_name() or user.get_username(),
+            # Roles the account holds itself, as the policy decides who may connect.
+            "roles": [ROLE_LABELS[role] for role in ROLES if role in groups],
+            "laboratory": lab_name(),
+            "lookups": [name for name in context.tools if name != WHOAMI],
+        }
+    )
+
+
+IDENTITY = Tool(
+    WHOAMI,
+    "See whose account this is",
+    "Read the account holder's name and roles, the laboratory's name and the look-ups this "
+    "connection may use.",
+    {},
+    {
+        "name": Field("Account holder", Disclosure.ACCOUNT),
+        "roles": Field("Roles", Disclosure.ACCOUNT, many=True),
+        "laboratory": Field("Laboratory", Disclosure.ACCOUNT),
+        "lookups": Field("Look-ups this connection may use", Disclosure.ACCOUNT, many=True),
     },
-    "annotations": {"readOnlyHint": True, "idempotentHint": True, "openWorldHint": False},
-}
-TOOLS = {WHOAMI: IDENTITY}
+    _whoami,
+)
+TOOLS = {tool.name: tool for tool in (IDENTITY, *setup_lookups.TOOLS)}
 
 
 def offer(user, policy, client):
-    """The tools the approval page offers this eligible account. Every connection gets whoami."""
-    return Offer((WHOAMI,), (WHOAMI_TITLE,))
+    """The tools the approval page offers an eligible staff account: whoami and the set-up
+    look-ups, which carry no patient information."""
+    tools = tuple(TOOLS.values())
+    return Offer(tuple(tool.name for tool in tools), tuple(tool.title for tool in tools))
+
+
+def catalog():
+    """Every look-up with the fields it returns, for the Assistant access page, from the same
+    declarations that build the answers."""
+    return [
+        {
+            "name": tool.name,
+            "title": tool.title,
+            "description": tool.description,
+            "fields": tool.fields_listed(),
+        }
+        for tool in TOOLS.values()
+    ]
 
 
 def _effective(connection):
@@ -72,20 +103,11 @@ def _effective(connection):
 
 
 def list_tools(connection, policy):
-    return list(_effective(connection).values())
+    return [tool.describe() for tool in _effective(connection).values()]
 
 
-def _whoami(connection):
-    user = connection.user
-    groups = set(user.groups.values_list("name", flat=True))
-    return {
-        "name": user.get_full_name() or user.get_username(),
-        # Roles the account holds itself, as the policy decides who may connect.
-        "roles": [ROLE_LABELS[role] for role in ROLES if role in groups],
-        "laboratory": lab_name(),
-        # Case look-ups arrive in a later part; none is offered yet.
-        "lookups": [],
-    }
+def _error(outcome, message):
+    return Invocation({"isError": True, "content": [{"type": "text", "text": message}]}, outcome)
 
 
 @sensitive_variables()
@@ -93,17 +115,27 @@ def invoke(connection, policy, name, arguments):
     tools = _effective(connection)
     if not isinstance(name, str) or name not in tools:
         raise UnknownTool()
-    if arguments not in ({}, None):
-        return Invocation(
-            {"isError": True, "content": [{"type": "text", "text": "Send no arguments."}]},
-            Activity.Outcome.INVALID,
-        )
-    data = _whoami(connection)
+    tool = tools[name]
+    try:
+        args = tool.parse(arguments)
+    except InvalidArguments:
+        return _error(Activity.Outcome.INVALID, "Check the look-up arguments.")
+    context = Context(connection.user, tuple(tools))
+    try:
+        # A savepoint: a refused or failed look-up leaves the call's own record to commit.
+        with transaction.atomic():
+            data, sent = tool.project(tool.handler(context, args))
+    except PermissionDenied:
+        return _error(Activity.Outcome.DENIED, "Your account may not use this look-up.")
     return Invocation(
         {
-            "content": [{"type": "text", "text": json.dumps(data, ensure_ascii=False)}],
+            "content": [
+                {"type": "text", "text": json.dumps(data, ensure_ascii=False, allow_nan=False)}
+            ],
             "structuredContent": data,
             "isError": False,
         },
         Activity.Outcome.ALLOWED,
+        row_count=len(data["items"]) if tool.many else None,
+        classes=sent,
     )

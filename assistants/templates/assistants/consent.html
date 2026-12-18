@@ -19,7 +19,7 @@
   </dl>
 {% endpanel %}
 {% panel title="What the assistant can read" class="mb-3" %}
-  <p>The assistant can read your name, your roles, the laboratory's name and which look-ups this connection may use. It cannot read cases or patients, and it cannot make changes.</p>
+  <p>The assistant can read your name, your roles, the laboratory's name and the laboratory's set-up: case types, procedures, fixatives, priorities, stains and client organizations. It cannot read cases or patients, and it cannot make changes.</p>
   <ul>{% for description in offer.descriptions %}<li>{{ description }}</li>{% endfor %}</ul>
 {% endpanel %}
 {% if form.confirm_refused %}{% notice tone="warning" blocking=True %}{{ form.confirm_refused }}{% endnotice %}{% endif %}

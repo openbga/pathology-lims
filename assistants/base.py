@@ -147,8 +147,10 @@ def record(
     actor=None,
     client_name="",
     operation="",
+    row_count=None,
+    classes=(),
 ):
-    """Only identifiers and codes. All labels come from allowed registrations or code."""
+    """Only identifiers, codes and counts. All labels come from allowed registrations or code."""
     if not database.in_atomic_block:
         raise RuntimeError("An assistant activity belongs to the transaction that handled it.")
     if connection is not None:
@@ -166,6 +168,8 @@ def record(
         action=action,
         outcome=outcome,
         operation=operation,
+        row_count=row_count,
+        classes=sorted(set(classes)),
     )
 
 

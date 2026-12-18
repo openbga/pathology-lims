@@ -1448,8 +1448,11 @@ change asks the administrator to confirm it is them and takes a reason. The
    host it returns to (a warning says **Return to this computer** for a program on your own
    computer) and what it can read, confirm it is you and select **Approve connection**, or
    **Decline**.
-3. The assistant can now ask whom it acts for: your name and roles and the laboratory's name.
-   Nothing about a case or a patient reaches it.
+3. The assistant can now ask whom it acts for (your name and roles and the laboratory's name)
+   and list the laboratory's case types, procedures, fixatives, priorities, stains and client
+   organizations, each row with the address of its page. Nothing about a case or a patient
+   reaches it. A connection approved before these lists existed keeps only what it was approved
+   for; approve a new one to use them.
 4. To stop, open **Assistant connections** in the account menu and select **End connection**.
    Administrators end anyone's connection with a reason under **All assistant connections**.
 

@@ -12,6 +12,7 @@ from django.utils import timezone
 
 from assistants import base, policy
 from assistants.models import Activity, Client, Connection, Policy
+from assistants.registry import TOOLS
 from clients.models import Client as Organization
 from core.models import AuditEvent
 
@@ -158,7 +159,21 @@ def test_settings_defaults_confirmation_bounds_and_stale_edit(admin, client):
     shown = response.context["settings"]
     assert not (shown.is_enabled or shown.roles or shown.metadata_hosts)
     assert (shown.lifetime_days, shown.idle_days, shown.calls_per_minute) == (30, 7, 60)
-    assert [tool["name"] for tool in response.context["tools"]] == ["whoami"]
+    assert [tool["name"] for tool in response.context["tools"]] == list(TOOLS)
+    assert response.context["tools"][1]["fields"] == [
+        (
+            "Laboratory set-up",
+            [
+                "Code",
+                "Name",
+                "Kind of work",
+                "Case number prefix",
+                "Active",
+                "Page in the application",
+            ],
+        )
+    ]
+    assert "Laboratory set-up:</span> Code, Name, Kind of work" in response.text
     assert "confirm_password" in client.post(edit, POST).context["form"].errors
     assert not Policy.objects.exists()
     invalid = {

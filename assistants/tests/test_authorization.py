@@ -80,7 +80,7 @@ def test_approved_tools_and_content_free_history(choice):
     connection.refresh_from_db()
     assert connection.user == choice["user"]
     assert connection.resource == RESOURCE
-    assert connection.tools == ["whoami"] == list(choice["tools"])
+    assert connection.tools == list(registry.TOOLS) == list(choice["tools"])
     assert connection.last_used_at is None
     assert connection.expires_at - connection.approved_at == timedelta(days=30)
     assert tokens["expires_in"] == 900

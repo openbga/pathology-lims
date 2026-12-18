@@ -2,12 +2,13 @@
 
 A laboratory can let staff connect an AI assistant to OpenBGA Pathology LIMS through the Model
 Context Protocol (MCP). The assistant acts as the person who approved the connection and as nobody
-else. In this release it can ask one thing: whom it acts for. Nothing about a case or a patient
-reaches an assistant, and the application calls no AI model itself. Case look-ups are planned
-([roadmap](roadmap.md#assistant-access-mcp-part-2-case-look-ups)).
+else. In this release it can ask whom it acts for and read the laboratory's set-up: case types,
+procedures, fixatives, priorities, stains and client organizations. Nothing about a case or a
+patient reaches an assistant, and the application calls no AI model itself. Case look-ups are
+planned ([roadmap](roadmap.md#assistant-access-mcp-part-2-case-look-ups)).
 
-This is the [roadmap](roadmap.md) item "Assistant access (MCP), part 1: connections", ported from
-OpenBGA Lab Ops.
+This covers the [roadmap](roadmap.md) item "Assistant access (MCP), part 1: connections" and the
+laboratory set-up group of part 2, ported from OpenBGA Lab Ops.
 
 ## Set up the deployment
 
@@ -93,12 +94,38 @@ clients by the clients themselves, no client secret and no revocation address.
 The server speaks revision 2026-07-28 with one JSON answer to each request, no session and no
 stream: clients send `MCP-Protocol-Version`, `Mcp-Method` and, for a tool call, `Mcp-Name`, which
 must match the body. Clients of revisions 2025-11-25, 2025-06-18 and 2025-03-26 may open with
-`initialize`. The one tool is `whoami` (**See whose account this is**): the person's name and the
-roles they hold, the laboratory's name and the look-ups the connection may use (none in this
-release).
+`initialize`.
+
+## Look-ups
+
+Each look-up has fixed wording, a described input and a described answer, and is read-only. The
+wording and the server's answers never contain instructions taken from a record.
+
+| Tool | What it returns |
+| --- | --- |
+| `whoami` (**See whose account this is**) | The person's name and the roles they hold, the laboratory's name and the look-ups the connection may use. |
+| `list_case_types` | Code, name, kind of work, case number prefix, whether active, page address. By name. |
+| `list_procedures`, `list_fixatives` | Code, name, whether active, page address. By name. |
+| `list_priorities` | Code, name, whether it is the default for a new case, whether active, page address. In the laboratory's order. |
+| `list_stains` | Code, name, kind, whether a run needs a control slide, whether it is the default for a new block, whether active, page address. By name. |
+| `list_client_organizations` | Name, account code, whether active, page address. By name. |
+
+A list returns active records unless the assistant sends `include_retired: true`. It comes in pages
+of at most 50 rows: `limit` (1 to 50, 50 when left out) and `offset`, with `next_offset` for the
+next page or null on the last. Every staff role reads these records in the application, so every
+person who may connect can use them; the call still checks the account's role. A stain's note and
+marker details, and a client's contacts, addresses and internal notes, are not returned.
+
+Every field a look-up can return is declared with a class, **Your account** or **Laboratory
+set-up**. A field with no class is never returned: the server refuses to build such an answer, and
+a test fails the build first. **Assistant access** lists every look-up with its fields and their
+classes from the same declarations. A connection keeps the look-ups it was approved for: one
+approved before the set-up look-ups existed can still ask only `whoami`, and the person approves a
+new connection to use them.
 
 **Access review → Assistants** lists, append-only, each approval, refusal, token exchange,
 renewal, ending and call, with the time, the request ID, the outcome and, where known, the
-account, the assistant and the connection. A request that names no known connection or account,
+account, the assistant and the connection. A look-up's entry names it and, for a list, the number
+of rows returned, and keeps the classes of the fields it sent; never its arguments or its answer. A request that names no known connection or account,
 such as one without a valid token, leaves only its line in the access log. It never holds a request's or an answer's content, a
 credential, a case or a patient. See the [safeguards](safeguards.md).

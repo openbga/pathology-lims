@@ -3,7 +3,8 @@
 {% comment %}
 Access review, Assistants (access_review.assistant_views.assistants). Context (core.lists.list_response):
 page_obj (assistants.models.Activity), filter_form, sort, per_page, active_filters. Each entry names
-the account, the assistant, what happened and its outcome; never what was asked or answered.
+the account, the assistant, what happened and its outcome, and for a list look-up the number of rows
+returned; never what was asked or answered.
 {% endcomment %}
 {% block page_intro %}<p class="vr-page-intro">Every assistant connection approved or refused, every exchange, renewal and ending, and every call, with its outcome. What was asked and answered is never kept.</p>{% endblock %}
 {% block content %}
@@ -28,7 +29,7 @@ the account, the assistant, what happened and its outcome; never what was asked 
         <td>{% if row.outcome == "allowed" %}{% status label=row.get_outcome_display tone="success" plain=True %}{% else %}{% status label=row.get_outcome_display tone="warning" plain=True %}{% endif %}</td>
         <td class="text-break">{% if row.account %}{{ row.account.get_username }}{% else %}<span class="vr-muted">Unknown</span>{% endif %}</td>
         <td class="text-break">{{ row.client_name|default:"Unknown" }}</td>
-        <td>{% if row.operation %}<code>{{ row.operation }}</code>{% else %}<span class="vr-muted">None</span>{% endif %}</td>
+        <td>{% if row.operation %}<code>{{ row.operation }}</code>{% if row.row_count is not None %}<br><span class="vr-muted">{{ row.row_count }} row{{ row.row_count|pluralize }}</span>{% endif %}{% else %}<span class="vr-muted">None</span>{% endif %}</td>
         <td>{% if row.connection_id %}{{ row.connection_id }}{% else %}<span class="vr-muted">None</span>{% endif %}</td>
         <td><span class="vr-verbatim">{{ row.request_ref|default:"None" }}</span></td>
       </tr>{% endfor %}</tbody>
