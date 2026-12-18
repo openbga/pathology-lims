@@ -107,7 +107,7 @@ class ClientForm(ChangeForm):
         label="Active",
         required=False,
         help_text="This registration takes the place of any metadata document for its client ID. "
-        "Clearing Active blocks it and ends its connections.",
+        "Clearing Active blocks it, switches its case work off and ends its connections.",
     )
     agreement = forms.CharField(
         label="Agreement statement",

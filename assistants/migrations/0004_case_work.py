@@ -2,12 +2,20 @@
 records for it (who and when), the setting itself, and whether a connection was approved for case
 work, which joins the approved terms the database keeps fixed (0002_protect_history). Every new
 field starts empty or off, in the database too, so code that predates it keeps saving rows that
-allow no case work."""
+allow no case work. Unapplying is refused once a connection was approved for case work."""
 
 import django.db.models.deletion
 from django.conf import settings
 from django.db import migrations, models
 
+GUARD = """
+LOCK TABLE assistants_connection IN SHARE MODE;
+DO $$ BEGIN
+    IF EXISTS (SELECT 1 FROM assistants_connection WHERE case_work) THEN
+        RAISE EXCEPTION 'Cannot remove case work after a connection was approved for it';
+    END IF;
+END $$;
+"""
 APPROVAL = """
 CREATE OR REPLACE FUNCTION keep_assistant_approval() RETURNS trigger AS $$
 BEGIN
@@ -110,4 +118,6 @@ class Migration(migrations.Migration):
             APPROVAL.format(case_work=", NEW.case_work", old_case_work=", OLD.case_work"),
             APPROVAL.format(case_work="", old_case_work=""),
         ),
+        # Last, so that unapplying checks first.
+        migrations.RunSQL(migrations.RunSQL.noop, GUARD),
     ]

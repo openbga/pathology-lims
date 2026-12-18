@@ -28,8 +28,8 @@
       {"label": "Assistant name", "description": "Up to 120 printable characters, shown on the approval page. Renaming ends the assistant's connections."},
       {"label": "Client ID", "description": "Up to 512 visible characters without spaces, unique among registrations. Fixed once saved."},
       {"label": "Return addresses", "description": "At least one exact address per line. An address that carries OAuth answer parameters is refused. Removing an address ends the connections that use it."},
-      {"label": "Active", "description": "Checked allows connections. Cleared blocks this client ID and ends its connections. Case work needs it checked."},
-      {"label": "Agreement statement", "description": "Up to 2000 characters, required before case work. Kept with who recorded it and when, shown on Assistant access. Changing or clearing it ends the connections approved for case work. Leave out patient information."},
+      {"label": "Active", "description": "Checked allows connections. Cleared blocks this client ID, switches its case work off and ends its connections."},
+      {"label": "Agreement statement", "description": "Up to 2000 characters, required before case work. Kept with who recorded it and when; Assistant access shows who and when. Changing or clearing it ends the connections approved for case work. Leave out patient information."},
       {"label": "Allow case work", "description": "Lets people approve case work for their connections through this assistant: finding cases and opening one, with the patient number, sex and age range. Needs Active and an agreement statement. Clearing it ends the connections approved for case work."},
       {"label": "Reason", "description": "Required. Kept with the change in History."},
       {"label": "Confirm it is you", "description": "Your password or a code from your authenticator app, unless you confirmed recently in this sign-in."}

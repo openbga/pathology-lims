@@ -180,9 +180,9 @@ def _agreement(client, new, current):
     if not isinstance(statement, str) or len(statement.strip()) > 2000:
         raise ValidationError({"agreement": "Enter at most 2000 characters."})
     statement = statement.strip()
-    if new["case_work"] and not new["is_active"]:
-        raise ValidationError({"case_work": "Only an active assistant can be given case work."})
-    if new["case_work"] and not statement:
+    # Blocking an assistant never waits on its case work: clearing Active clears it too.
+    case_work = new["case_work"] and new["is_active"]
+    if case_work and not statement:
         raise ValidationError(
             {"agreement": "Record the written agreement before switching case work on."}
         )
@@ -190,7 +190,7 @@ def _agreement(client, new, current):
         client.agreement = statement
         client.agreed_by = current if statement else None
         client.agreed_at = timezone.now() if statement else None
-    client.case_work = new["case_work"]
+    client.case_work = case_work
 
 
 @transaction.atomic

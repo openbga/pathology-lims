@@ -78,16 +78,16 @@ def test_case_work_needs_an_active_assistant_and_a_recorded_agreement(admin, ena
     with pytest.raises(ValidationError) as missing:
         register(admin, case_work=True)
     assert "agreement" in missing.value.message_dict
-    with pytest.raises(ValidationError) as inactive:
-        register(admin, is_active=False, agreement=STATEMENT, case_work=True)
-    assert "case_work" in inactive.value.message_dict
     assert not Registration.objects.exists()
+    # An inactive assistant never has case work: asking for both keeps it off.
+    blocked = register(admin, is_active=False, agreement=STATEMENT, case_work=True)
+    assert blocked.case_work is False and blocked.agreement == STATEMENT
 
-    client = register(admin, agreement=f"  {STATEMENT}  ", case_work=True)
+    client = register(admin, blocked, is_active=True, agreement=f"  {STATEMENT}  ", case_work=True)
     assert client.agreement == STATEMENT
     assert client.agreed_by == admin and client.agreed_at is not None
     assert client.allows_case_work
-    event = AuditEvent.objects.get(action="assistants.client_changed")
+    event = AuditEvent.objects.filter(action="assistants.client_changed").latest("occurred_at")
     assert event.after["agreement"] == STATEMENT and event.after["case_work"] is True
     assert event.after["agreed_by"] == admin.pk and event.reason == REASON
 
@@ -121,6 +121,14 @@ def test_withdrawing_case_work_or_changing_the_agreement_ends_only_case_work_con
     plain.refresh_from_db()
     assert second.ended_at is not None
     assert plain.ended_at is None
+
+
+def test_clearing_active_alone_blocks_the_assistant_and_its_case_work(admin, allowed, signer):  # noqa: F405
+    first = case_connection(signer, allowed)
+    blocked = register(admin, allowed, is_active=False)
+    first.refresh_from_db()
+    assert blocked.is_active is False and blocked.case_work is False
+    assert first.ended_at is not None
 
 
 def test_only_a_registered_assistant_with_case_work_on_offers_it(admin, enabled, signer):  # noqa: F405
@@ -317,6 +325,7 @@ def test_find_cases_by_number_ignores_letter_case_and_pages(worker, three_cases)
     [
         {"stage": "somewhere"},
         {"received_from": "2026-02-30"},
+        {"received_to": "9999-12-31"},
         {"received_from": "20261201"},
         {"case_number": "S26-12"},
         {"assigned": "to_someone"},
@@ -481,6 +490,8 @@ def test_a_list_of_rows_declares_each_field_one_level_deep():
     inner = Field("Parts", Disclosure.CASE_WORK, "rows", fields={"a": Field("A", "case_work")})
     with pytest.raises(ValueError):
         Field("Nested", Disclosure.CASE_WORK, "rows", fields={"parts": inner})
+    with pytest.raises(ValueError):
+        Field("Parts", Disclosure.CASE_WORK, "rows", fields={"a": Field("A", Disclosure.SETUP)})
     tool = Tool("t", "T", "T.", {}, {"parts": inner}, lambda c, a: None, case_work=True)
     with pytest.raises(ValueError):
         tool.project(Result({"parts": [{"a": "x", "b": "y"}]}))
@@ -493,8 +504,12 @@ def test_a_list_of_rows_declares_each_field_one_level_deep():
 def test_case_work_look_ups_return_case_work_only():
     with pytest.raises(ValueError):
         Tool("t", "T", "T.", {}, {"a": Field("A", Disclosure.SETUP)}, None, case_work=True)
-    with pytest.raises(ValueError):
-        Tool("t", "T", "T.", {}, {"a": Field("A", Disclosure.CASE_WORK)}, None)
+    for fields in (
+        {"a": Field("A", Disclosure.CASE_WORK)},
+        {"a": Field("A", Disclosure.SETUP), "b": Field("B", Disclosure.CASE_WORK)},
+    ):
+        with pytest.raises(ValueError):
+            Tool("t", "T", "T.", {}, fields, None)
     for tool in case_lookups.TOOLS:
         assert tool.case_work and tool.describe()["inputSchema"]["additionalProperties"] is False
 

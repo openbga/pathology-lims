@@ -147,7 +147,7 @@ at the moment of the call:
    information sent to the service behind it, and selected **Allow case work**, with a reason. The
    application keeps the statement with who recorded it and when, and judges nothing: whether an
    agreement is needed, and whether this one covers the use, is the laboratory's decision. Case
-   work needs the assistant to be active.
+   work needs the assistant to be active: clearing **Active** switches it off.
 2. The person selected **Also allow case work for this connection** when approving it, after
    confirming it is them.
 3. The assistant still allows case work. Each call checks it again, so clearing the setting or
@@ -161,15 +161,16 @@ at the moment of the call:
 Every staff role reads every case in the application, a cancelled one too, so every person who may
 connect can use case work; a case number that names no case answers **No case has this number**.
 The patient appears as the pages show it to every reader: the patient number, sex and the age as a
-range. No name, identifier, date of birth, clinical age or container label is returned, and none
-can be searched by. Narrative is not returned either: clinical history and diagnosis, a part's
+range. No name, patient identifier (such as a record number from another system), date of birth,
+clinical age or container label is returned, and none can be searched by. Narrative is not returned either: clinical history and diagnosis, a part's
 site, a block's note, a reason, the diagnosis and the report's text. Nothing is changed through an
 assistant.
 
 Each case opened is an access record for the person, as a staff read, marked with the assistant it
 was sent to: **Access review** shows it as **Read through assistant** and the assistant's name. It
-is written with the call, so a failed answer leaves none. A list is not recorded as a read of each
-case: its entry under **Access review → Assistants** keeps the number of rows and the class.
+is written with the call, so a failed answer leaves none. A list, even one found by case number, is not
+recorded as a read of each case: its entry under **Access review → Assistants** keeps the number
+of rows and the class.
 
 **Access review → Assistants** lists, append-only, each approval, refusal, token exchange,
 renewal, ending and call, with the time, the request ID, the outcome and, where known, the

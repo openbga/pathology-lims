@@ -98,6 +98,10 @@ class Field:
             and all(value.kind != "rows" for value in self.fields.values())
         ):
             raise ValueError("Declare every field of a row, one level deep.")
+        if self.fields is not None and any(
+            value.disclosure != self.disclosure for value in self.fields.values()
+        ):
+            raise ValueError("A list of rows has the class of every field in it.")
 
     def schema(self):
         if self.kind == "rows":
@@ -115,25 +119,17 @@ class Field:
         return {**schema, "description": self.label}
 
     def labelled(self):
-        """(class, label) of this field; for a list of rows, one per class its fields carry, as
-        "Parts (Letter, Procedure)"."""
+        """(class, label) of this field; a list of rows as "Parts (Letter, Procedure)"."""
         if self.kind != "rows":
             return [(self.disclosure, self.label)]
-        return [
-            (disclosure, f"{self.label} ({', '.join(labels)})")
-            for disclosure in Disclosure
-            if (
-                labels := [
-                    value.label for value in self.fields.values() if value.disclosure == disclosure
-                ]
-            )
-        ]
+        labels = ", ".join(value.label for value in self.fields.values())
+        return [(self.disclosure, f"{self.label} ({labels})")]
 
     def sent(self, value):
         """The classes this value sent: a list of rows sends its fields' classes when not empty."""
         if self.kind != "rows":
             return {self.disclosure}
-        return {field.disclosure for field in self.fields.values()} if value else set()
+        return {self.disclosure} if value else set()
 
     def accepts(self, value):
         if self.kind == "rows":
@@ -185,7 +181,8 @@ def _fits(spec, value):
         return False
     if spec.get("format") == "date":
         try:
-            date.fromisoformat(value)
+            # The last representable day is refused too: a range ends the day after its last.
+            return date.fromisoformat(value) < date.max
         except ValueError:
             return False
     return True
@@ -222,10 +219,13 @@ class Tool:
             raise ValueError("A look-up must declare every field it returns.")
         if self.many and not self.order:
             raise ValueError("A list states its order.")
-        if self.case_work != all(
-            value.disclosure == Disclosure.CASE_WORK
+        classes = {
+            value.disclosure
             for field in self.fields.values()
-            for value in (field.fields or {"": field}).values()
+            for value in (field, *(field.fields or {}).values())
+        }
+        if (classes == {Disclosure.CASE_WORK}) != self.case_work or (
+            not self.case_work and Disclosure.CASE_WORK in classes
         ):
             raise ValueError("A case-work look-up returns case work only, and only it does.")
 
