@@ -255,3 +255,25 @@ def test_the_lookup_applies_the_rule_of_the_page(records, staff):
     assert answer.outcome == Activity.Outcome.DENIED
     assert answer.result["isError"] is True and "Example" not in json.dumps(answer.result)
     assert answer.row_count is None and answer.classes == ()
+
+
+def test_an_answer_that_does_not_match_its_declaration_is_refused_and_recorded(
+    records, staff, monkeypatch, caplog
+):
+    tool = registry.TOOLS["list_fixatives"]
+    leaking = Tool(
+        tool.name,
+        tool.title,
+        tool.description,
+        tool.arguments,
+        tool.fields,
+        lambda context, arguments: Result([{"name": "Fresh", "note": MARKER}]),
+        many=True,
+        order=tool.order,
+    )
+    monkeypatch.setitem(registry.TOOLS, tool.name, leaking)
+    result = call(staff, "list_fixatives")
+    assert result["isError"] is True and MARKER not in json.dumps(result)
+    event = Activity.objects.get(operation="list_fixatives")
+    assert event.outcome == Activity.Outcome.DENIED and event.row_count is None
+    assert MARKER not in caplog.text

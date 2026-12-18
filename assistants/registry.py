@@ -8,6 +8,7 @@ later part, as a setting the laboratory switches on for one assistant at a time.
 """
 
 import json
+import logging
 from dataclasses import dataclass
 
 from django.core.exceptions import PermissionDenied
@@ -22,6 +23,7 @@ from .models import Activity, Disclosure
 from .schema import Context, Field, InvalidArguments, Result, Tool
 
 WHOAMI = "whoami"
+logger = logging.getLogger(__name__)
 
 
 class UnknownTool(Exception):
@@ -127,6 +129,13 @@ def invoke(connection, policy, name, arguments):
             data, sent = tool.project(tool.handler(context, args))
     except PermissionDenied:
         return _error(Activity.Outcome.DENIED, "Your account may not use this look-up.")
+    except ValueError:
+        # An answer that does not match its declaration is never sent. Refuse it, with the call's
+        # record, and log only the look-up's name: the error can describe the answer.
+        logger.error("assistant look-up answer refused: %s does not match its declaration", name)
+        return _error(
+            Activity.Outcome.DENIED, "This look-up could not answer. Tell your administrator."
+        )
     return Invocation(
         {
             "content": [
