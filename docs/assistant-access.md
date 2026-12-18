@@ -156,7 +156,7 @@ at the moment of the call:
 | Tool | What it returns |
 | --- | --- |
 | `find_cases` | Cases by exact case number, the submitter's exact reference, case type code, stage (or `open`, every stage before sign-out), priority code, assignment (`to_me`, `to_nobody`) and the days received (`received_from`, `received_to`, YYYY-MM-DD in the laboratory's time zone). Each row: case number, whether a demonstration record, case type, stage, priority, when received, collection date, patient number, sex, age range at collection, assigned pathologist and page address. Newest received first, in pages of at most 50. |
-| `open_case` | One case by its number: the same details, its parts by letter, procedure and fixative, its blocks (whether withdrawn), its slides with their kind, stain and state, and its report versions with their kind, signing time, whether latest, what replaced them and page address. A case with more than 500 of any of these answers that it is too large; open it in the application. |
+| `open_case` | One case by its number: the same details, its parts by letter, procedure and fixative, its blocks (whether withdrawn), its slides with their kind, stain and state, and its report versions with their kind, signing time, whether latest, what replaced them and page address. A cancelled case comes with its details and parts only, as in the application, where its blocks and slides are no longer shown. A case with more than 500 of any of these answers that it is too large; open it in the application. |
 
 Every staff role reads every case in the application, a cancelled one too, so every person who may
 connect can use case work; a case number that names no case answers **No case has this number**.

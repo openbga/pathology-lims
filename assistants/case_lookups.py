@@ -34,13 +34,13 @@ NUMBER = {
     "type": "string",
     "maxLength": 20,
     # The case number's own pattern (cases.models.NUMBER_PATTERN), in either letter case.
-    "pattern": "[A-Za-z]{1,3}[0-9]{2}-[0-9]{6,}",
+    "pattern": "^[A-Za-z]{1,3}[0-9]{2}-[0-9]{6,}$",
     "description": "A case number exactly, such as S26-000123.",
 }
 DATE = {
     "type": "string",
     "maxLength": 10,
-    "pattern": "[0-9]{4}-[0-9]{2}-[0-9]{2}",
+    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
     "format": "date",
 }
 NOT_FOUND = "No case has this number. Check the number, or find the case with find_cases."
@@ -314,8 +314,9 @@ TOOLS = (
         "Open a case",
         "Open one case by its number: its details, the patient number, sex and age range, its "
         "parts by letter, procedure and fixative, its blocks, its slides with their stains and "
-        "states, its assigned pathologist and its report versions. Patient information; opening "
-        "a case is recorded as a read of it.",
+        "states, its assigned pathologist and its report versions. A cancelled case comes with "
+        "its details and parts only: its blocks, slides and report versions are not read, as in "
+        "the application. Patient information; opening a case is recorded as a read of it.",
         {"case_number": NUMBER},
         _case_fields(
             parts=Field(

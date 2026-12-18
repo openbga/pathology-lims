@@ -439,6 +439,43 @@ def test_an_answer_that_fails_its_declaration_leaves_no_read(worker, case, monke
     assert Activity.objects.get(operation="open_case").outcome == Activity.Outcome.DENIED
 
 
+def test_a_case_too_large_to_answer_is_refused_and_records_no_read(
+    worker,
+    slide_case,
+    monkeypatch,  # noqa: F405
+):
+    case, _slide = slide_case
+    monkeypatch.setattr(case_lookups, "NESTED_LIMIT", 0)
+    result = call(worker, "open_case", {"case_number": case.number})
+    assert result["isError"] is True
+    assert answer_text(result) == case_lookups.TOO_LARGE
+    assert not AccessRecord.objects.exists()
+    assert Activity.objects.get(operation="open_case").outcome == Activity.Outcome.INVALID
+
+
+def test_a_cancelled_case_opens_with_its_parts_only_as_in_the_application(
+    worker,
+    slide_case,
+    accessioner,  # noqa: F405
+):
+    from cases.tests.issued import cancel_case
+
+    case, _slide = slide_case
+    cancel_case(actor=accessioner, case_id=case.pk, reason=REASON)
+    result = call(worker, "open_case", {"case_number": case.number})
+    assert result["isError"] is False
+    data = result["structuredContent"]
+    assert data["stage"] == "Cancelled"
+    assert [part["letter"] for part in data["parts"]] == ["A"]
+    # The block and slide pages no longer open a cancelled case; the description says so.
+    assert data["blocks"] == data["slides"] == data["report_versions"] == []
+    assert "A cancelled case comes with its details and parts only" in (
+        registry.TOOLS["open_case"].description
+    )
+    (read,) = AccessRecord.objects.all()
+    assert read.object_id == str(case.pk)
+
+
 # --- Stopping -----------------------------------------------------------------------------------
 
 
@@ -530,3 +567,11 @@ def test_the_settings_page_shows_case_work_and_its_agreement(client, admin, enab
     assert f"Agreement recorded by {admin.username}" in page.text
     form = client.get(reverse("assistants:client-edit", args=[Registration.objects.get().pk]))
     assert 'name="agreement"' in form.text and 'name="case_work"' in form.text
+
+
+def test_published_patterns_match_the_whole_value_as_the_server_checks_it():
+    """JSON Schema patterns search anywhere in a value unless anchored; the server matches whole."""
+    for tool in case_lookups.TOOLS:
+        for spec in tool.input_schema["properties"].values():
+            if "pattern" in spec:
+                assert spec["pattern"].startswith("^") and spec["pattern"].endswith("$")
