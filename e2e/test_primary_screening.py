@@ -100,6 +100,8 @@ def test_screening_keyboard_validation_and_no_script(page, sign_in_as, view, liv
     start.press("Enter")
     dialog = page.get_by_role("dialog", name="Record screening")
     expect(dialog).to_be_visible()
+    expect(dialog.locator("#vr-form-content")).to_have_attribute("aria-busy", "false")
+    expect(dialog.locator(":focus")).to_be_visible()
     page.keyboard.press("Escape")
     expect(dialog).to_be_hidden()
     expect(start).to_be_focused()
