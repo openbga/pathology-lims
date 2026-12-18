@@ -193,9 +193,9 @@ DEMO_LISTS = [
         )
     ),
     "/code-systems/",
-    "/coding/uncoded/",
 ]
-LISTS = (*DEMO_LISTS, *CORRELATION_LISTS)
+UNCODED = "/coding/uncoded/"
+LISTS = (UNCODED, *DEMO_LISTS, *CORRELATION_LISTS)
 THUMBBAR = 64  # the phone bottom bar, --vr-thumbbar-height
 SHEET = "Filter and sort"
 
@@ -284,6 +284,17 @@ def post_announcement():
     )
 
 
+def check_list_layout(page, url, phone, problems, *, private=False):
+    row = page.locator("table.vr-table tbody tr").first
+    expect(row).to_be_visible()
+    # The first row starts in the first screen, above the thumb bar, with its title showing.
+    top = row.bounding_box()["y"]
+    if top > phone["height"] - THUMBBAR - 80:
+        problems.append(f"{url}: first row starts at {top:.0f}px of {phone['height']}px")
+    check(page, url, problems)
+    check_sort_filter_sheet(page, url, phone, problems, private=private)
+
+
 @pytest.mark.parametrize("phone", PHONES, ids=lambda size: f"{size['width']}px")
 def test_list_rows_come_first_behind_one_filter_and_sort_button(page: Page, demo: Lab, phone):
     """Owner requirement: on a phone the rows come first. The toolbar and the sort row collapse
@@ -332,10 +343,14 @@ def test_list_rows_come_first_behind_one_filter_and_sort_button(page: Page, demo
         procedures={},
         sections=[Section("Paper", [Item("Colour", Kind.TEXT, True)])],
     )
-    case, _ = amended_demo(demo.password)
     page.set_viewport_size(phone)
-    signed_in = None
     problems = []
+    # Signing the only uncoded draft for the delivery lists removes it from this queue.
+    signed_in = "demo_admin"
+    sign_in(page, signed_in, demo.password)
+    page.goto(UNCODED)
+    check_list_layout(page, UNCODED, phone, problems)
+    case, _ = amended_demo(demo.password)
     from datetime import timedelta
 
     from django.utils import timezone
@@ -361,17 +376,11 @@ def test_list_rows_come_first_behind_one_filter_and_sort_button(page: Page, demo
             sign_in(page, account, demo.password)
             signed_in = account
         page.goto(url)
-        row = page.locator("table.vr-table tbody tr").first
-        expect(row).to_be_visible()
         if url == "/reports/undelivered/":
-            expect(row).to_contain_text(f"{case.number}-R1")
-        # The first row starts in the first screen, above the thumb bar, with its title showing.
-        top = row.bounding_box()["y"]
-        if top > phone["height"] - THUMBBAR - 80:
-            problems.append(f"{url}: first row starts at {top:.0f}px of {phone['height']}px")
-        check(page, url, problems)
-
-        check_sort_filter_sheet(page, url, phone, problems, private=private)
+            expect(page.locator("table.vr-table tbody tr").first).to_contain_text(
+                f"{case.number}-R1"
+            )
+        check_list_layout(page, url, phone, problems, private=private)
     assert not problems, "\n".join(problems)
 
 
