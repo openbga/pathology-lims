@@ -9,11 +9,12 @@
       "On the case page, select the [[Correct part A]] link under the part (the letter is the part's).",
       "Change the wrong entries, write the reason in [[Reason for the correction]] and select [[Save correction]]."]},
     {"title": "Fix a container label", "steps": [
-      "You need Can view patient information. Open the part's correction page: the label is shown and the opening is recorded.",
+      "You need Can view patient information. Open the part's correction page. If the part has a stored label, the page shows it and records the reveal.",
       "Change [[Container label]], give the reason and select [[Save correction]]."]}
   ],
   "good_to_know": [
-    "Only staff who hold Can view patient information see or change a container label. Opening the form with a label is a recorded reveal, and may ask Confirm it is you first.",
+    "Only staff who hold Can view patient information see or change a container label. The page may ask Confirm it is you before showing a stored label.",
+    "Opening a part with no label or an outside receipt group leaves your first reveal confirmation unchanged.",
     "The history says Container label changed and never shows the label before or after.",
     "If someone else changed the part after you opened the page, saving is refused and what you typed stays. Review and save again.",
     "The reason is kept as written. Do not write the patient's name or identifiers in it."
@@ -59,5 +60,5 @@
       ]
     }
   ],
-  "sources": ["intraoperative/selectors.py", "intraoperative/views.py", "intraoperative/templates/intraoperative/history.html", "intraoperative/services.py", "intraoperative/migrations/0002_guards.py", "cases/urls.py", "cases/views.py", "cases/forms.py", "cases/corrections.py", "cases/permissions.py", "cases/templates/cases/part_correct.html", "cytology/templates/cytology/_gynecology_case_panel.html", "histology/templates/histology/_gynecology_part_slides.html", "consultations/intake.py", "consultations/services.py"]
+  "sources": ["intraoperative/selectors.py", "intraoperative/views.py", "intraoperative/templates/intraoperative/history.html", "intraoperative/services.py", "intraoperative/migrations/0002_guards.py", "cases/urls.py", "cases/views.py", "cases/forms.py", "cases/corrections.py", "cases/permissions.py", "core/reveal_confirmation.py", "cases/templates/cases/part_correct.html", "cytology/templates/cytology/_gynecology_case_panel.html", "histology/templates/histology/_gynecology_part_slides.html", "consultations/intake.py", "consultations/services.py"]
 }

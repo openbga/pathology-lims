@@ -4,7 +4,7 @@
 
 Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
-## December 2026 (2026-12-08 to 2026-12-17)
+## December 2026 (2026-12-08 to 2026-12-18)
 
 ### High impact
 
@@ -763,6 +763,10 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
   </details>
 
 ### Medium impact
+
+- **Fixed:** Confirm only displayed container labels (2026-12-18, Cases, [#80](https://github.com/openbga/pathology-lims/pull/80))
+
+  Correct part remembers a recent identity confirmation for future reveals only when the page shows a stored container label.
 
 - **Added:** Let an assistant list the laboratory's set-up (2026-12-17, Assistant access)
 

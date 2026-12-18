@@ -30,7 +30,7 @@ from collections.abc import Mapping
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import transaction
+from django.db import models, transaction
 from django.db.models import CharField, Exists, OuterRef, Q
 from django.db.models.functions import Cast
 from django.http import Http404
@@ -1528,11 +1528,20 @@ def case_cancel(request, pk):
 def _part_row(reader, pk, part_pk, label=False):
     """The part's columns, of a case in work, and whether it has a container label; the label
     itself only with `label`, in the same statement, so a form shows one version of the part."""
-    columns = (*PART_READ, "container_label") if label else PART_READ
+    # Only local parts have editable labels. Decide which value can be returned in
+    # the same query as the revision, even if another keeper saves a correction.
+    extra = {}
+    if label:
+        extra["stored_label"] = models.Case(
+            models.When(case__consultation__isnull=True, then="container_label")
+        )
     row = (
         Part.objects.filter(pk=part_pk, case__in=readable_cases(reader).filter(pk=pk))
         .values(
-            *columns, has_label=~Q(container_label=""), outside=Q(case__consultation__isnull=False)
+            *PART_READ,
+            has_label=~Q(container_label=""),
+            outside=Q(case__consultation__isnull=False),
+            **extra,
         )
         .first()
     )
@@ -1631,15 +1640,14 @@ def _part_page(request, reader, roles, pk, part_pk, posted, refused, shown, *, h
     # served) in the same statement, so the label and the revision the form claims are of one
     # version of the part: a person who must confirm first is asked when that reading has a label,
     # and is otherwise drawn the part as that reading has it, with none.
-    row = _part_row(reader, pk, part_pk)
-    holder = holder and not row["outside"]
     wants_label = holder and (posted is None or changed)
-    if wants_label and row["has_label"]:
-        if not reveal_confirmation.may_reveal(request):
-            return reveal_confirmation_views.ask(request)
-        row = _part_row(reader, pk, part_pk, label=True)
-    serves_label = wants_label and row["has_label"]
-    stored_label = row["container_label"] if serves_label else ""
+    read_label, recent = reveal_confirmation.check(request) if wants_label else (False, False)
+    row = _part_row(reader, pk, part_pk, read_label)
+    holder = holder and not row["outside"]
+    serves_label = holder and wants_label and row["has_label"]
+    if serves_label and not read_label:
+        return reveal_confirmation_views.ask(request)
+    stored_label = row["stored_label"] if serves_label else ""
     choices, offered = corrections.part_choices(
         procedure_id=row["procedure_id"], fixative_id=row["fixative_id"]
     )
@@ -1681,6 +1689,8 @@ def _part_page(request, reader, roles, pk, part_pk, posted, refused, shown, *, h
     else:
         form = _part_form(row, holder, initial=initial, offered=offered)
     if serves_label:
+        if recent:
+            reveal_confirmation.remember(request)
         access.note(
             request,
             AccessKind.REVEALED,

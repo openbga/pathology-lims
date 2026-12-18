@@ -12,6 +12,7 @@ from cases.tests.test_pages import data as data
 from catalog.services import create_stain, update_stain
 from clients.models import ClientSite, Clinician, ClinicianAffiliation
 from consultations.models import ReceiptLine, ReceiptRevision, SourceRevision
+from core import reveal_confirmation
 from core.models import AccessKind, AccessRecord, RevealConfirmationRule
 from patients.services import add_identifier
 
@@ -486,6 +487,18 @@ def test_source_and_wording_history_are_append_only(client, outside, viewer_acce
     assert latest.previous.marking == MARKING
     assert b"Updated outside description" not in client.get(paths["item"]).content
     commit_checks()
+
+
+def test_opening_an_outside_part_never_confirms_a_reveal(client, outside, viewer_accessioner):
+    RevealConfirmationRule.objects.update_or_create(
+        pk=1, defaults={"first_reveal": True, "revision": 1}
+    )
+    client.force_login(viewer_accessioner)
+    path = reverse("cases:correct-part", args=[outside.pk, outside.parts.get().pk])
+    page = client.get(path)
+    assert page.status_code == 200 and "container_label" not in page.context["form"].fields
+    assert reveal_confirmation.SESSION_KEY not in client.session
+    assert not AccessRecord.objects.filter(kind=AccessKind.REVEALED).exists()
 
 
 def test_ordinary_corrections_keep_consultation_receipt_and_accept_empty_parts(
