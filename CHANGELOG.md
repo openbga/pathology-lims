@@ -787,6 +787,15 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   Correct part remembers a recent identity confirmation for future reveals only when the page shows a stored container label.
 
+- **Added:** Let an allowed assistant read the bench queues and your worklist (2026-12-18, Assistant access)
+
+  Where case work is on for an assistant and a person allowed it for their connection, the assistant
+  can now read the Grossing and Microtomy queues, and a pathologist's own Worklist, in the order of
+  those pages and with some of their filters. The queues carry no patient number, sex or age; the
+  worklist shows the patient number, sex and age range, as the page does. Only an account that
+  holds the Pathologist role is offered the worklist. Connections approved for case work before this
+  change keep the look-ups they were approved for: approve a new connection to use these.
+
 - **Added:** Let an assistant list the laboratory's set-up (2026-12-17, Assistant access)
 
   A newly approved assistant connection can list case types, procedures, fixatives, priorities, stains

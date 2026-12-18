@@ -70,6 +70,7 @@ and requested local work before review.
 | [Assistant access (MCP), part 1: connections](assistant-access.md) | Off until an administrator switches it on and names the staff roles and the assistants that may connect, each change confirmed and given a reason. A person approves a connection in the browser after signing in and confirming it is them; the assistant then acts as that person and, in this part, could ask only whom it acts for. The application is the OAuth authorization server for its one protocol address (PKCE S256 only, exact return addresses, tokens kept as digests, access tokens for at most 15 minutes, refresh tokens replaced at each use). Each call is checked against the account as it stands. People end their own connections; administrators end any with a reason. Every approval, refusal, renewal, ending and call is in Access review, Assistants, without its content. Nothing about a case or a patient leaves. Ported from OpenBGA Lab Ops. Basis is the Model Context Protocol, revision 2026-07-28, and 45 CFR §164.312(a)(2)(i), (b), (d) and (e)(1) (United States). |
 | [Assistant access (MCP), part 2: laboratory set-up look-ups](assistant-access.md#look-ups) | A newly approved connection can list the laboratory's case types, procedures, fixatives, priorities, stains and client organizations, by the rule of the page that shows them, in pages of at most 50 rows in a stated order, each row with the address of its page. Every field a look-up returns is declared with a class, a field with no class is never returned, and a test fails the build when a look-up would return one. Assistant access lists each look-up's fields and classes from the same declarations. Each call's entry in Access review, Assistants adds the rows returned and the classes sent, never the input or the answer. A connection keeps the look-ups it was approved for. No patient information. Ported from OpenBGA Lab Ops. |
 | [Assistant access (MCP), part 2: finding and opening cases](assistant-access.md#case-work) | Case work starts off. An administrator switches it on for one registered assistant after recording, with a reason, that the laboratory has a written agreement covering patient information sent to the service behind it; the statement is kept with who recorded it and when, and judged by nobody but the laboratory. A person approves case work separately for their connection, on a page that says it is patient information. Each call checks that the assistant still allows it; clearing the setting or changing the statement ends those connections. `find_cases` finds cases by number, the submitter's exact reference, case type, stage, priority, assignment and the days received; `open_case` opens one with its parts, blocks, slides with their stains and states, assigned pathologist and report versions. The patient appears only as the patient number, sex and age range, and no narrative is returned. Each case opened is an access record marked with the assistant, shown in Access review as Read through assistant. Ported from OpenBGA Lab Ops. Basis is 45 CFR §164.514(b)(2)(i), §164.502(b) and (e) and §164.312(b) (United States). |
+| [Assistant access (MCP), part 2: the bench queues and the worklist](assistant-access.md#case-work) | Behind the same case-work setting and approval, `grossing_queue` and `microtomy_queue` read the Grossing and Microtomy queues and `read_worklist` reads the cases assigned to the person now, each with the records and order of its page, some of its filters and the address of the page. The queues return no patient number, sex or age, as their pages show none; the worklist returns the patient number, sex and age range, as the page does. Only an account that holds the Pathologist role is offered or listed the worklist, and only its own. Each list is recorded with the call by its count and class, never as a read of each case. Basis is 45 CFR §164.502(b) and §164.514(d)(2) (minimum necessary; United States). |
 | Reference data | Supervisors maintain case types and number prefixes, procedures, fixatives, ordered priorities with a default, and patient sex values including unknown. Keep codes fixed and retire entries while retaining them. The audit records each change and its reason. `setup_lab` loads a small starter list for each. |
 | Stain and procedure catalog | Keep routine and special stains, immunohistochemistry, in situ hybridization and other procedures. Record whether each needs a control slide and add a staff note. Choose one default stain for new blocks. Changes to name, kind, required control and note create permanent numbered revisions with checksums. Slides and orders keep the revision they used. Retire entries while retaining them. |
 | [Marker reference data](workflows.md#set-up-marker-reference-data) | Supervisors and administrators can enter internal clone, supplier and protocol notes on IHC and ISH stains, define result choices and save ordered panels. Staff can read the lists and their revision history. Active panels need review when a member's revision or availability changes. |
@@ -471,9 +472,10 @@ the Model Context Protocol is the common way an assistant connects to an applica
 part of the application, is off until the laboratory switches it on, and acts as the signed-in
 person with that person's permissions. Its three items, for staff accounts, came after access
 review ([open decision](#open-decisions) 15), so that sign-out, reports and the workspace where
-reviewers read access records exist first. Connections and the set-up look-ups are built, and
-an assistant the laboratory allows can find and open a case. The case queues follow in Later, and
-then clinical text and patient identity. In this product nearly
+reviewers read access records exist first. Connections, the set-up look-ups and case work are
+built: an assistant the laboratory allows can find and open a case and read the grossing queue,
+the microtomy queue and a pathologist's own worklist. Clinical text and patient identity follow in
+Later. In this product nearly
 every answer is patient information: a case number with its dates points to one patient's record
 whether or not a name is sent. So nothing about a case reaches an assistant until the laboratory has
 recorded, for that assistant, that an agreement covers it, and each further kind of content is a
@@ -521,62 +523,6 @@ records](#remote-review-records), [multiple languages](#multiple-languages) and
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
 
-### Assistant access (MCP), part 2: case look-ups
-
-Add look-ups an assistant makes as the person, each with fixed wording, a described
-input and a described answer, in two groups. The first group, laboratory set-up, is
-[built](assistant-access.md#look-ups): case types, procedures, fixatives, priorities and stains, and
-client organizations by name and code, with the field declarations, their listing on the Assistant
-access page and the record of rows and classes. Case work is patient information and is off at
-the start. Finding cases by case number, the exact reference a submitter gave, case type, stage,
-priority, assignment and the days received, and opening one case with its parts by letter,
-procedure and fixative, its blocks, its slides with their stains and states, its assigned
-pathologist and its report versions with their status, are [built](assistant-access.md#case-work)
-with the setting, the agreement statement and the separate approval described below. What remains
-is reading the grossing queue, the microtomy queue and a pathologist's worklist, each a case-work
-look-up behind the same setting, by the rules of the page that shows the queue. An administrator switches
-case work on for one allowed assistant at a time, after recording for that assistant, with a
-reason, that the laboratory has a written agreement covering patient information sent to the
-service behind it. The application records the statement, who made it and when, and judges
-nothing. A connection then reaches case work only while the setting is on for its assistant and
-the person approved case work for this connection, on a consent page that says it is patient
-information, after confirming it is them. The list of look-ups an assistant is given is the list
-that person may use at that moment, and every look-up applies the rules of the page that shows the
-same record. A record the person may not open answers as not found. Answers come in pages of at
-most 50 rows in a stated order, and each record carries the address of its page in the
-application. Every field a look-up can return is declared in a class, a field with no class is
-never returned, and a test fails the build when a look-up would return one. The Assistant access
-page lists, for every look-up, the fields it returns under the settings as they stand, from the
-declarations the server itself uses. The wording of a look-up and the server's instructions to an
-assistant are fixed text in the code and never contain anything from a record. Each look-up is
-recorded as in part 1, with the record opened or the number of rows returned and the classes
-included, never the search text or what was returned.
-
-- **Basis:** 45 CFR §164.514(b)(2)(i) (the identifiers whose removal the safe harbor asks include
-  all elements of dates except the year, record numbers and any other unique identifying number or
-  code, so a case number with its dates is patient information without a name; United States);
-  §160.103 (a person who creates, receives, maintains or transmits protected health information for
-  a covered entity is its business associate) and §164.502(e)(1) and (2) (disclosure on satisfactory
-  assurance, documented in a written contract); §164.502(b) and §164.514(d)(2) (minimum necessary);
-  §164.312(b). Whether an agreement is needed, and whether one is adequate, is the laboratory's
-  judgement.
-- **Depends on:** [assistant access, part 1](assistant-access.md) (built); Sign out a case and issue the report, for report
-  versions.
-- **Port from:** OpenBGA Lab Ops, assistant access, part 2, where it is built, for the declaration
-  of fields in classes, the settings and the record of each look-up.
-- **Patient information:** every case-work answer is patient information, with or without a name. It
-  shows the patient as the pages show them to every reader: the patient number, sex and the age as a
-  range. Marked values, a clinical age, a container label and narrative fields are never returned in
-  this part, and no look-up searches by a name or an identifier. Each case opened through an
-  assistant is an access record in the person's capacity, marked with the assistant; a list is
-  recorded by its count.
-- **Leaves out:** requisition scans, photographs and report files; report text; clinical text and
-  patient identity, which are part 3; the history of a record and the records of who opened it;
-  accounts, roles and settings; counts and indicators, which belong to the pages that define them,
-  so assistant access adds no figure of its own; and every change, which stays in the application
-  ([open decision](#open-decisions) 17). As later items add record types, each says which look-up
-  and class it adds.
-
 ### Assistant access (MCP), part 3: clinical text and patient identity
 
 Add two further settings for an assistant that already has case work, each off at the
@@ -599,7 +545,7 @@ reports, by person and by patient, what was sent to assistants beside what was s
 - **Basis:** 45 CFR §164.502(b) and §164.514(d)(2) (minimum necessary: which people need which
   categories of information); §164.502(e)(1) and (2); §164.312(a)(2)(i) and §164.312(b) (United
   States).
-- **Depends on:** assistant access, part 2.
+- **Depends on:** [assistant access, part 2](assistant-access.md#case-work) (built).
 - **Patient information:** this part sends marked values and narrative to an assistant the
   laboratory named. A marked value still never appears in an audit payload, a log or a notice; the
   record of a call names the patient by number and the kind of value, never the value.

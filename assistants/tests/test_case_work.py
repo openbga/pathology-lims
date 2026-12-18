@@ -8,7 +8,8 @@ from datetime import timedelta
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
-from django.core.exceptions import ValidationError
+from django.contrib.auth.models import Group
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import DatabaseError, IntegrityError, transaction
 from django.urls import reverse
 from django.utils import timezone
@@ -16,7 +17,7 @@ from django.utils import timezone
 from assistants import base, case_lookups, clients, registry
 from assistants.models import Activity, Connection, Disclosure, Policy
 from assistants.models import Client as Registration
-from assistants.schema import NESTED_LIMIT, Field, Result, Tool
+from assistants.schema import NESTED_LIMIT, Context, Field, Result, Tool
 from consultations.tests import arrivals
 from consultations.tests.arrivals import consultation_args as consultation_args
 from consultations.tests.conftest import consultation_type as consultation_type
@@ -150,7 +151,17 @@ def test_only_a_registered_assistant_with_case_work_on_offers_it(admin, enabled,
     register(admin, client, case_work=True)
     offer = registry.offer(signer, base.current_policy(), resolved)
     assert offer.tools == registry.BASE_TOOLS
-    assert offer.case_tools == registry.CASE_TOOLS == ("find_cases", "open_case")
+    assert (
+        offer.case_tools
+        == registry.CASE_TOOLS
+        == (
+            "find_cases",
+            "open_case",
+            "grossing_queue",
+            "microtomy_queue",
+            "read_worklist",
+        )
+    )
 
 
 # --- Approval -----------------------------------------------------------------------------------
@@ -508,6 +519,170 @@ def test_a_cancelled_case_opens_with_its_parts_only_as_in_the_application(
     assert read.object_id == str(case.pk)
 
 
+# --- The grossing and microtomy queues and the worklist ------------------------------------------
+
+
+def _numbers(result):
+    assert result["isError"] is False
+    return [row["number"] for row in result["structuredContent"]["items"]]
+
+
+def test_the_grossing_queue_lists_cases_to_gross_as_the_page_does(worker, three_cases):
+    first, ready, older = three_cases
+    result = call(worker, "grossing_queue")
+    rows = result["structuredContent"]["items"]
+    # Same priority, so oldest received first; the case ready for review has nothing to gross.
+    assert [row["number"] for row in rows] == [older.number, first.number]
+    assert all(row.keys() == set(registry.TOOLS["grossing_queue"].fields) for row in rows)
+    assert rows[1]["parts_to_gross"] == 2 and rows[1]["on_hold"] is False
+    assert rows[1]["case_type"] and rows[1]["priority"]
+    assert rows[1]["url"] == f"{ISSUER}/histology/cases/{first.pk}/"
+    assert rows[1]["received_at"] == timezone.localtime(first.received_at).isoformat()
+    # The page shows no patient, and neither does the look-up.
+    text = answer_text(result)
+    assert first.patient.number not in text and all(value not in text for value in NEVER)
+    recorded = Activity.objects.get(operation="grossing_queue")
+    assert recorded.row_count == 2 and recorded.classes == [Disclosure.CASE_WORK]
+    assert not AccessRecord.objects.exists()
+
+    assert _numbers(call(worker, "grossing_queue", {"case_type": "SURG"})) == [
+        older.number,
+        first.number,
+    ]
+    assert _numbers(call(worker, "grossing_queue", {"case_type": "NONGYN"})) == []
+    assert _numbers(call(worker, "grossing_queue", {"priority": "ROUTINE", "limit": 1})) == [
+        older.number
+    ]
+    assert call(worker, "grossing_queue", {"stage": "open"})["isError"] is True
+
+
+def test_the_microtomy_queue_lists_blocks_waiting_to_be_cut(
+    worker,
+    case,
+    slide_case,
+    assistant,  # noqa: F405
+    histotechnologist,  # noqa: F405
+):
+    from histology.checking import reject_slide
+    from histology.services import gross_part
+
+    part = case.parts.order_by("sequence").first()
+    gross_part(
+        actor=assistant,
+        case_id=case.pk,
+        part_id=part.pk,
+        description="Received in formalin, a core 4 mm.",
+        submission="entire",
+        tissue_kept=False,
+        blocks=["Core", "Core"],
+    )
+    ready, slide = slide_case
+    reject_slide(
+        actor=histotechnologist,
+        case_id=ready.pk,
+        slide_id=slide.pk,
+        expected_revision=slide.revision,
+        reason="Folded section.",
+        to_cut_again=True,
+    )
+    result = call(worker, "microtomy_queue")
+    rows = result["structuredContent"]["items"]
+    # Received together, so by case (the page's order), then part and block.
+    assert ready.received_at == case.received_at and case.pk < ready.pk
+    assert [row["block"] for row in rows] == [
+        f"{case.number}-A1",
+        f"{case.number}-A2",
+        f"{ready.number}-A1",
+    ]
+    assert all(row.keys() == set(registry.TOOLS["microtomy_queue"].fields) for row in rows)
+    assert [row["cut_again"] for row in rows] == [False, False, True]
+    assert rows[1]["part"] == "A" and rows[1]["number"] == case.number
+    assert rows[1]["url"] == f"{ISSUER}/histology/cases/{case.pk}/slides/"
+    # The case's receipt, in the laboratory's time zone (not the block's own received flag).
+    assert rows[1]["received_at"] == timezone.localtime(case.received_at).isoformat()
+    text = answer_text(result)
+    assert case.patient.number not in text and all(value not in text for value in NEVER)
+    assert Activity.objects.get(operation="microtomy_queue").row_count == 3
+
+    first_slides = call(worker, "microtomy_queue", {"waiting": "first_slides"})
+    assert [row["block"] for row in first_slides["structuredContent"]["items"]] == [
+        f"{case.number}-A1",
+        f"{case.number}-A2",
+    ]
+    again = call(worker, "microtomy_queue", {"waiting": "cutting_again"})
+    assert [row["block"] for row in again["structuredContent"]["items"]] == [f"{ready.number}-A1"]
+    assert call(worker, "microtomy_queue", {"waiting": "anything"})["isError"] is True
+    assert not AccessRecord.objects.exists()
+
+
+def test_the_worklist_lists_the_pathologists_own_cases_ready_first(
+    worker,
+    three_cases,
+    signer,
+    supervisor,
+    make_user,  # noqa: F405
+):
+    from signout.services import assign_case
+
+    first, ready, older = three_cases
+    assign_case(actor=supervisor, case_id=first.pk, pathologist=signer.pk, seen=None)
+    colleague = make_user("colleague", "pathologist")
+    assign_case(actor=supervisor, case_id=older.pk, pathologist=colleague.pk, seen=None)
+
+    result = call(worker, "read_worklist")
+    rows = result["structuredContent"]["items"]
+    assert [row["number"] for row in rows] == [ready.number, first.number]
+    assert all(row.keys() == set(registry.TOOLS["read_worklist"].fields) for row in rows)
+    assert [row["group"] for row in rows] == ["Ready for review", "Still in histology"]
+    assert rows[0]["stage"] == "Ready for review"
+    assert rows[1]["patient_number"] == first.patient.number
+    assert rows[1]["url"] == f"{ISSUER}/review/cases/{first.pk}/"
+    assert all(value not in answer_text(result) for value in NEVER)
+    recorded = Activity.objects.get(operation="read_worklist")
+    assert recorded.row_count == 2 and recorded.classes == [Disclosure.CASE_WORK]
+    assert not AccessRecord.objects.exists()
+    assert _numbers(call(worker, "read_worklist", {"group": "histology"})) == [first.number]
+    assert _numbers(call(worker, "read_worklist", {"group": "further_work"})) == []
+
+
+def test_only_a_pathologist_is_offered_or_given_the_worklist(
+    allowed,
+    signer,
+    supervisor,
+    make_user,  # noqa: F405
+):
+    desk = make_user("desk", "client_services")
+    resolved = clients.resolve(ID, base.current_policy())
+    offered = registry.offer(desk, base.current_policy(), resolved)
+    assert "read_worklist" not in offered.case_tools
+    assert "grossing_queue" in offered.case_tools
+    assert registry.offer(signer, base.current_policy(), resolved).case_tools == (
+        registry.CASE_TOOLS
+    )
+
+    # A connection approved while the account held the role loses the look-up with the role.
+    connection = case_connection(signer, allowed)
+    token = bearer(connection)
+    assert "read_worklist" in names(token)
+    signer.groups.add(Group.objects.get_or_create(name="client_services")[0])
+    signer.groups.remove(Group.objects.get(name="pathologist"))
+    assert "read_worklist" not in names(token)
+    assert "read_worklist" not in call(token, "whoami")["structuredContent"]["lookups"]
+    reply = _modern(
+        token,
+        "tools/call",
+        params={"name": "read_worklist"},
+        headers={"Mcp-Name": "read_worklist"},
+    )
+    assert reply.json()["error"]["code"] == -32602
+    # The handler checks again: a role that reads the lists but holds no worklist of its own, and
+    # a role that does not read them.
+    for account in (supervisor, desk):
+        context = Context(account, registry.CASE_TOOLS, connection.pk)
+        with pytest.raises(PermissionDenied):
+            registry.TOOLS["read_worklist"].handler(context, {"offset": 0, "limit": 50})
+
+
 # --- Stopping -----------------------------------------------------------------------------------
 
 
@@ -521,10 +696,8 @@ def test_case_work_stops_at_the_next_call_once_the_assistant_no_longer_allows_it
     case,  # noqa: F405
 ):
     assert set(registry.CASE_TOOLS) <= set(names(worker))
-    assert call(worker, "whoami")["structuredContent"]["lookups"][-2:] == [
-        "find_cases",
-        "open_case",
-    ]
+    lookups = call(worker, "whoami")["structuredContent"]["lookups"]
+    assert lookups[-len(registry.CASE_TOOLS) :] == list(registry.CASE_TOOLS)
     # Changed outside the service (which would end the connection): each call checks again.
     Registration.objects.filter(pk=allowed.pk).update(case_work=False)
     assert names(worker) == list(registry.BASE_TOOLS)
