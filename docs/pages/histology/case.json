@@ -44,8 +44,8 @@
     }
   ],
   "good_to_know": [
-    "Blocks are numbered A1, A2 in order within their part. A number is never renumbered or reused, and a withdrawn block stays in the table with its number and reason.",
-    "Received blocks are registered at intake and keep their numbers. A part marked [[No tissue container]] groups blocks or slides and has no grossing actions.",
+    "Blocks keep their numbers within each part, including those registered at intake. A withdrawn block keeps its number and reason. A [[No tissue container]] group has no grossing actions.",
+    "Cell blocks can appear before grossing on cases using the non-gynecologic cytology workflow. A part with an active cell block cannot be recorded as a gross examination only.",
     "The patient's name appears only through Reveal, for holders of Can view patient information. Everyone else sees the patient number, sex and age.",
     "Other staff roles can read this page but see no buttons to gross, add, correct or withdraw. Each visit to the page is noted as an access to the case.",
     "A signed-out case is closed: the page offers no work, and every grossing form (opened earlier or not) and every gross photograph added or withdrawn is refused, nothing saved."

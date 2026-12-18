@@ -36,7 +36,7 @@
     }
   ],
   "good_to_know": [
-    "Cases on either cytology workflow skip this queue. Grossing is optional for non-gynecologic cytology. Gynecologic cytology starts slide work from [[Slides]] on the case.",
+    "Cases on the non-gynecologic cytology workflow skip this queue because grossing is optional. Gynecologic cytology cases also skip it. Start their slide work from [[Slides]] on the case.",
     "The list shows no patient information. The case's grossing page shows the patient number, and the name only through Reveal.",
     "Pathologists, pathologists' assistants and laboratory supervisors can gross. Other staff roles can read the queue but see no gross buttons on the case page.",
     "In fixative longer than the limit is offered only once the laboratory has set its longest time in fixative. A link that uses it before then shows no rows and an error.",
