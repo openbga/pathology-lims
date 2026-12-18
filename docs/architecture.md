@@ -878,8 +878,10 @@ input and every field it returns with a class (`assistants.models.Disclosure`); 
 undeclared field raises. `assistants.registry` lists `whoami`, the set-up look-ups of
 `assistants.setup_lookups` and the case-work look-ups of `assistants.case_lookups`, which it offers
 and answers only for a connection approved for case work through a registration that allows it
-now (`Client.allows_case_work`). Opening a case writes its access record in the call's transaction,
-marked with the connection (`core.access.record_assistant_read`). Access review lists `Activity`
+now (`Client.allows_case_work`). A clinical-text look-up (`Tool.clinical_text`, one case, never a
+list) needs a connection also approved for clinical text and `Client.allows_clinical_text`.
+Opening or reading a case writes its access record in the call's transaction, marked with the
+connection (`core.access.record_assistant_read`). Access review lists `Activity`
 under Assistants, with the rows a list returned and the classes sent.
 
 ## Security settings

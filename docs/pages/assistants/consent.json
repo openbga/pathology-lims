@@ -8,6 +8,7 @@
     {"title": "Approve the connection", "steps": [
       "Check [[Assistant]], [[Return to]] and [[Assistant ID]].",
       "Where offered, check [[Also allow case work for this connection]] only if your work needs the assistant to find and open cases or read the bench queues and, for a pathologist, your worklist.",
+      "Where offered, also check [[Also allow clinical text for this connection]] only if your work needs the assistant to read one case's clinical history and gross descriptions. It needs case work.",
       "Confirm it is you and select [[Approve connection]]. The browser returns you to the assistant."]},
     {"title": "Decline", "steps": [
       "Select [[Decline]]. The assistant is told the request was refused."]}
@@ -16,7 +17,7 @@
     "Return to this computer means a program on your own computer receives the decision. Continue only if you just started it there.",
     "The assistant acts as you and as nobody else. It reads your name, your roles, the laboratory's name and the laboratory's set-up, and only what your roles let you read in the application.",
     "The page lasts ten minutes, and only the page you opened last in this browser works. After a decision, or if the page expired or the settings changed, start again from the assistant.",
-    "Case work appears only where your laboratory allows it for this assistant. It sends patient information but no name, identifier or narrative, and each case opened is recorded as your read.",
+    "Case work and clinical text appear only where your laboratory allows them. Case work sends no name or identifier; clinical text is typed and can contain anything. Each case read is yours.",
     "End a connection any time under Assistant connections in your account menu."
   ],
   "sections": [
@@ -25,7 +26,7 @@
       {"label": "Return to", "description": "The host your decision is sent back to, matched exactly to an allowed return address."},
       {"label": "Connection limits", "description": "The longest life of the connection and the days without use after which it ends."},
       {"label": "What the assistant can read", "description": "See whose account this is (your name and roles, the laboratory's name and the look-ups the connection may use) and lists of the laboratory's case types, procedures, fixatives, priorities, stains and client organizations. Nothing about a case or a patient unless you also allow case work, and no changes."},
-      {"label": "Patient information", "description": "Shown only when the assistant allows case work: what case work sends, and the choice to allow it for this connection, clear at the start."},
+      {"label": "Patient information", "description": "Shown only when the assistant allows case work: what case work sends, and the choice to allow it for this connection, clear at the start. Where the assistant also allows clinical text, what it sends and a second choice, clear at the start, that needs case work: checking it alone keeps the page open with a message."},
       {"label": "Connection unavailable", "description": "Shown when the request is invalid, the assistant is not allowed or the page expired. Nothing is sent back to an address that is not allowed. When the cause is your account (for example, its roles may not connect, it needs a second factor you have not set up, or it is a client portal account), the page says so: ask your administrator rather than starting again. An assistant registered by hand is sent the refusal at its return address instead, when the rest of the request is valid."}
     ]}
   ],

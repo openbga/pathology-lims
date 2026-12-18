@@ -67,9 +67,20 @@ def _issue(connection, kind, now, expires_at, *, challenge=""):
 
 @sensitive_variables()
 @transaction.atomic
-def approve(*, user, client, redirect_uri, challenge, tools, expected_revision, case_work=False):
+def approve(
+    *,
+    user,
+    client,
+    redirect_uri,
+    challenge,
+    tools,
+    expected_revision,
+    case_work=False,
+    clinical_text=False,
+):
     """Recheck the confirmed choice under the account and policy gates. Case work is approved
-    only where the assistant offers it now, with exactly its tools.
+    only where the assistant offers it now, with exactly its tools; clinical text likewise, and
+    only with case work.
 
     Return (connection, code) or (None, None). A refusal commits with its record too.
     """
@@ -91,8 +102,13 @@ def approve(*, user, client, redirect_uri, challenge, tools, expected_revision, 
         and valid_challenge(challenge)
         and base.eligible(account, policy)
         and type(case_work) is bool
+        and type(clinical_text) is bool
         and (not case_work or bool(offered.case_tools))
-        and tuple(tools) == offered.tools + (offered.case_tools if case_work else ())
+        and (not clinical_text or (case_work and bool(offered.text_tools)))
+        and tuple(tools)
+        == offered.tools
+        + (offered.case_tools if case_work else ())
+        + (offered.text_tools if clinical_text else ())
     ):
         base.record(
             Activity.Action.REFUSAL,
@@ -116,6 +132,7 @@ def approve(*, user, client, redirect_uri, challenge, tools, expected_revision, 
         compromised_seen=marked,
         tools=list(tools),
         case_work=case_work,
+        clinical_text=clinical_text,
         approved_at=now,
         expires_at=now + timedelta(days=policy.lifetime_days),
     )
@@ -123,7 +140,10 @@ def approve(*, user, client, redirect_uri, challenge, tools, expected_revision, 
     base.record(
         Activity.Action.APPROVAL,
         connection=connection,
-        classes=[Disclosure.CASE_WORK] if case_work else (),
+        classes=[
+            *([Disclosure.CASE_WORK] if case_work else ()),
+            *([Disclosure.CLINICAL_TEXT] if clinical_text else ()),
+        ],
     )
     return connection, code
 

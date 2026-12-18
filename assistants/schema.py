@@ -210,6 +210,9 @@ class Tool:
     order: str = ""  # the stated order of a list, in the look-up's description
     required: tuple[str, ...] = ()
     case_work: bool = False  # patient information: only through a connection approved for it
+    # One case's narrative, on top of case work: only through a connection approved for both, and
+    # never in a list.
+    clinical_text: bool = False
     # Whether this account may use the look-up, where not every staff role may (the rule of the
     # page): a look-up it may not use is neither offered nor listed, and the handler checks again.
     allowed: Callable[[object], bool] | None = None
@@ -227,7 +230,27 @@ class Tool:
             for field in self.fields.values()
             for value in (field, *(field.fields or {}).values())
         }
-        if (classes == {Disclosure.CASE_WORK}) != self.case_work or (
+        if self.clinical_text:
+            # One case's narrative: a part's text in its rows, never a list of values.
+            listed = any(
+                value.many and value.disclosure == Disclosure.CLINICAL_TEXT
+                for field in self.fields.values()
+                for value in (field, *(field.fields or {}).values())
+            )
+            if not (
+                self.case_work
+                and not self.many
+                and not listed
+                and Disclosure.CLINICAL_TEXT in classes
+                and classes <= {Disclosure.CASE_WORK, Disclosure.CLINICAL_TEXT}
+            ):
+                raise ValueError(
+                    "A clinical-text look-up is case work, answers for one case and returns "
+                    "clinical text."
+                )
+        elif Disclosure.CLINICAL_TEXT in classes:
+            raise ValueError("Only a clinical-text look-up returns clinical text.")
+        elif (classes == {Disclosure.CASE_WORK}) != self.case_work or (
             not self.case_work and Disclosure.CASE_WORK in classes
         ):
             raise ValueError("A case-work look-up returns case work only, and only it does.")
