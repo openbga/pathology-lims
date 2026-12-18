@@ -786,7 +786,8 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
   diagnosis draft. Each code keeps the code system, version, code and display text as they were when
   chosen, so a later load does not change it. Removing a code needs a reason, and the code stays in
   the case's code history. Codes stop changing once the case is signed out. Uncoded diagnoses lists
-  the drafts of open cases that have no code yet.
+  the drafts of open cases that have no code yet. Gynecologic cytology cases show only site codes
+  and their history because screening uses a separate report workflow.
 
   <details><summary>Technical notes</summary>
 

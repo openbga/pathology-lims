@@ -15,6 +15,7 @@ from codes.models import CodedValue
 from codes.tests.coding_fixtures import *  # noqa: F403
 from codes.tests.coding_fixtures import concept, drafts_of, parts_of
 from core.models import AccessRecord
+from cytology.tests.test_gynecology_history import gynecology_case as gynecology_case
 
 
 def page(pk):
@@ -62,9 +63,23 @@ def test_a_reader_who_does_not_read_drafts_sees_site_codes_only(
 def test_the_cases_pathologist_sees_and_codes_the_diagnoses(client, drafted, signer, codes_loaded):
     client.force_login(signer)
     body = client.get(page(drafted.pk)).content.decode()
+    assert ">Diagnoses</h2>" in body
     assert "Compound melanocytic nevus" in body
     assert reverse("coding:diagnosis-add", args=[drafted.pk, drafts_of(drafted)[0].pk]) in body
     assert reverse("coding:site-add", args=[drafted.pk, parts_of(drafted)[0].pk]) in body
+
+
+def test_gynecologic_cases_offer_site_coding_only(client, gynecology_case, supervisor, accessioner):
+    case = gynecology_case
+    site_url = reverse("coding:site-add", args=[case.pk, parts_of(case)[0].pk])
+    for reader in (supervisor, accessioner):
+        client.force_login(reader)
+        response = client.get(page(case.pk))
+        assert response.status_code == 200
+        body = response.content.decode()
+        assert site_url in body
+        assert ">Diagnoses</h2>" not in body
+        assert "No diagnosis is drafted yet." not in body
 
 
 def test_another_pathologist_reads_but_does_not_code_the_diagnosis(
