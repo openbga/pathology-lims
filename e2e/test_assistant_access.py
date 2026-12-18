@@ -203,6 +203,9 @@ def test_allow_case_work_and_approve_it_for_one_connection(
             if registry.TOOLS[name].usable_by(admin)
         ]
     )
+    # The demonstration administrator holds no Pathologist role: no worklist is offered.
+    assert not registry.TOOLS["read_worklist"].usable_by(admin)
+    expect(notice).not_to_contain_text("Read your worklist")
     choice = field(main, "Also allow case work for this connection")
     expect(choice).not_to_be_checked()
     fits(page)

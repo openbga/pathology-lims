@@ -531,9 +531,9 @@ TOOLS = (
         "grossing_queue",
         "Read the grossing queue",
         "Read the Grossing queue: open cases with a part still to gross, by priority and then "
-        "oldest received first, as the page lists them, by case type and priority. Each row is "
-        "patient information: the case number with its receipt, the number of parts to gross and "
-        "whether a requisition hold stops the case.",
+        "oldest received first, as the page lists them, optionally only one case type or "
+        "priority. Each row is patient information: the case number with its receipt, the number "
+        "of parts to gross and whether a requisition hold stops the case.",
         _grossing_arguments,
         {
             "number": Field("Case number", CASE),
@@ -555,8 +555,9 @@ TOOLS = (
         "Read the microtomy queue",
         "Read the Microtomy queue: blocks of open cases waiting for their first slides or for a "
         "rejected slide to be cut again, by the case's priority, then oldest received first, then "
-        "part and block, as the page lists them, by priority and what they wait for. Each row is "
-        "patient information: the case number with its receipt and the block.",
+        "part and block, as the page lists them, optionally only one priority or what they "
+        "wait for. Each row is patient information: the case number with its receipt and the "
+        "block.",
         _microtomy_arguments,
         {
             "number": Field("Case number", CASE),

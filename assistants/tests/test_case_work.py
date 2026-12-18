@@ -613,6 +613,7 @@ def test_the_worklist_lists_the_pathologists_own_cases_ready_first(
 def test_only_a_pathologist_is_offered_or_given_the_worklist(
     allowed,
     signer,
+    supervisor,
     make_user,  # noqa: F405
 ):
     desk = make_user("desk", "client_services")
@@ -631,6 +632,7 @@ def test_only_a_pathologist_is_offered_or_given_the_worklist(
     signer.groups.add(Group.objects.get_or_create(name="client_services")[0])
     signer.groups.remove(Group.objects.get(name="pathologist"))
     assert "read_worklist" not in names(token)
+    assert "read_worklist" not in call(token, "whoami")["structuredContent"]["lookups"]
     reply = _modern(
         token,
         "tools/call",
@@ -639,9 +641,12 @@ def test_only_a_pathologist_is_offered_or_given_the_worklist(
     )
     assert reply.json()["error"]["code"] == -32602
     # The handler checks again.
-    context = Context(desk, registry.CASE_TOOLS, connection.pk)
-    with pytest.raises(PermissionDenied):
-        registry.TOOLS["read_worklist"].handler(context, {"offset": 0, "limit": 50})
+    # The handler checks again: a role that reads the lists but holds no worklist of its own, and
+    # a role that does not read them.
+    for account in (supervisor, desk):
+        context = Context(account, registry.CASE_TOOLS, connection.pk)
+        with pytest.raises(PermissionDenied):
+            registry.TOOLS["read_worklist"].handler(context, {"offset": 0, "limit": 50})
 
 
 # --- Stopping -----------------------------------------------------------------------------------
