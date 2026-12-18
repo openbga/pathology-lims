@@ -112,6 +112,8 @@ On Linux, add `--with-deps` to the browser installation command.
 
 On `develop`, GitHub runs security checks only. Review the diff, local results and
 [security checks](SECURITY.md#what-is-checked) for the current revision before merging.
+The [public demonstration](docs/operations.md#public-demonstration) deploys each push to
+`develop` once those checks pass, so testers see a merge without waiting for a release.
 
 Open a release PR from `develop` to `main`. Once the PR is ready, GitHub checks the
 merge result, including the PostgreSQL suite, browser journeys and a container smoke

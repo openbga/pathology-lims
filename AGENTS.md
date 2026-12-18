@@ -70,6 +70,11 @@ Python 3.14 through uv, Django 5.2 and PostgreSQL 17. Export `DEBUG=true` and a 
 Reserve `main` for releases from `develop`. Follow the
 [release checks](CONTRIBUTING.md#github-checks) for the candidate.
 
+The public demonstration's web service and reset job follow `develop` and deploy automatically
+once a commit's GitHub checks pass. This is set on the Render services; `render.yaml` and
+`render.demo.yaml` stay on `main` for laboratories.
+[Public demonstration](docs/operations.md#public-demonstration)
+
 ## Extending the frame
 
 This repository is the frame: what every laboratory workflow needs before it has records of its

@@ -810,3 +810,9 @@ deployment uses `render.yaml`; its deploy button creates no reset job.
 Deploy each release to the web service and reset job together. If using automatic deploys,
 point both services at the same branch and enable deployment after CI passes. A web deploy
 applies migrations. Seed changes take effect on the next demonstration reset.
+
+The project's public demonstration follows `develop` on both services. Render deploys each push to
+`develop` once the commit's GitHub checks pass. That branch and deploy trigger are set on the two
+Render services, not in `render.yaml` or `render.demo.yaml`: those Blueprints are what a laboratory
+deploys from, so they stay on `main` with automatic deployment off. Keep the web service and the
+reset job on the same branch and trigger; the reset refuses a schema from another release.
