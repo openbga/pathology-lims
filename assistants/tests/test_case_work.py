@@ -571,7 +571,7 @@ def test_the_settings_page_shows_case_work_and_its_agreement(client, admin, enab
 
 def test_published_patterns_match_the_whole_value_as_the_server_checks_it():
     """JSON Schema patterns search anywhere in a value unless anchored; the server matches whole."""
-    for tool in case_lookups.TOOLS:
+    for tool in registry.TOOLS.values():
         for spec in tool.input_schema["properties"].values():
             if "pattern" in spec:
                 assert spec["pattern"].startswith("^") and spec["pattern"].endswith("$")
