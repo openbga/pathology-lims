@@ -126,6 +126,8 @@ def _snapshot(client, offer, policy):
         list(client.redirect_uris),
         list(offer.tools),
         list(offer.descriptions),
+        list(offer.case_tools),
+        list(offer.case_descriptions),
     ]
     # Keep other registered callback addresses out of the browser's hidden field.
     return hashlib.sha256(json.dumps(fields).encode()).hexdigest()
@@ -198,7 +200,7 @@ def _authorize(request):
             return _refuse(request, client, params=params, error="access_denied")
         if request.POST.get("decision") != "approve":
             return _refuse(request, client, params=params)
-        form = ConsentForm(request.POST)
+        form = ConsentForm(request.POST, offer=offer)
         allowed = {
             *form.fields,
             confirmation.PASSWORD_FIELD,
@@ -206,15 +208,17 @@ def _authorize(request):
             "csrfmiddlewaretoken",
             "decision",
         }
-        if request.POST.keys() - allowed:
+        if request.POST.keys() - allowed or request.POST.get("case_work", "on") != "on":
             return _refuse(request, client, params=params)
         if form.is_valid():
+            case_work = bool(form.cleaned_data.get("case_work"))
             connection, code = authorization.approve(
                 user=request.user,
                 client=client,
                 redirect_uri=params["redirect_uri"],
                 challenge=params["code_challenge"],
-                tools=offer.tools,
+                tools=offer.tools + (offer.case_tools if case_work else ()),
+                case_work=case_work,
                 expected_revision=policy.revision,
             )
             if not connection:
@@ -225,7 +229,7 @@ def _authorize(request):
         # Keep only a nonce for the newest approval page in this browser.
         nonce = request.session[REVIEW] = secrets.token_urlsafe()
         approval = signing.dumps([params, snapshot, nonce], salt=salt)
-        form = ConsentForm(initial={"approval": approval})
+        form = ConsentForm(initial={"approval": approval}, offer=offer)
     callback = urlsplit(params["redirect_uri"])
     return render(
         request,

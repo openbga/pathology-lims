@@ -22,7 +22,7 @@ from accounts.acting import hold_actor
 from accounts.models import User
 
 from . import base, clients
-from .models import Activity, Connection, Credential
+from .models import Activity, Connection, Credential, Disclosure
 
 READ_SCOPE = "mcp:read"
 _CODE_LIFE = timedelta(minutes=5)
@@ -67,8 +67,9 @@ def _issue(connection, kind, now, expires_at, *, challenge=""):
 
 @sensitive_variables()
 @transaction.atomic
-def approve(*, user, client, redirect_uri, challenge, tools, expected_revision):
-    """Recheck the confirmed choice under the account and policy gates.
+def approve(*, user, client, redirect_uri, challenge, tools, expected_revision, case_work=False):
+    """Recheck the confirmed choice under the account and policy gates. Case work is approved
+    only where the assistant offers it now, with exactly its tools.
 
     Return (connection, code) or (None, None). A refusal commits with its record too.
     """
@@ -78,6 +79,7 @@ def approve(*, user, client, redirect_uri, challenge, tools, expected_revision):
     policy = base.hold_policy()
     resource = base.resource()
     known = isinstance(client, clients.Resolved) and clients.current(client, policy)
+    offered = registry.offer(account, policy, client) if known and account is not None else None
     if not (
         known
         and account is not None
@@ -88,7 +90,9 @@ def approve(*, user, client, redirect_uri, challenge, tools, expected_revision):
         and clients.redirect_allowed(client, redirect_uri)
         and valid_challenge(challenge)
         and base.eligible(account, policy)
-        and tuple(tools) == registry.offer(account, policy, client).tools
+        and type(case_work) is bool
+        and (not case_work or bool(offered.case_tools))
+        and tuple(tools) == offered.tools + (offered.case_tools if case_work else ())
     ):
         base.record(
             Activity.Action.REFUSAL,
@@ -111,11 +115,16 @@ def approve(*, user, client, redirect_uri, challenge, tools, expected_revision):
         deactivation_seen=deactivated,
         compromised_seen=marked,
         tools=list(tools),
+        case_work=case_work,
         approved_at=now,
         expires_at=now + timedelta(days=policy.lifetime_days),
     )
     code = _issue(connection, Credential.Kind.CODE, now, now + _CODE_LIFE, challenge=challenge)
-    base.record(Activity.Action.APPROVAL, connection=connection)
+    base.record(
+        Activity.Action.APPROVAL,
+        connection=connection,
+        classes=[Disclosure.CASE_WORK] if case_work else (),
+    )
     return connection, code
 
 

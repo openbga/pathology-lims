@@ -38,6 +38,10 @@ producing it rolls the record back with it. A write that fails still fails the a
 a failure after the view has returned its answer (the session or the transport replacing it, an
 HTTP 400 when the session cannot be saved, say) leaves the read recorded. The history may then show
 a read the browser did not receive, never the reverse.
+
+A second: a case an AI assistant opened as a staff account (assistants.case_lookups). Its record
+is written in the transaction that authorized and records the call (record_assistant_read), marked
+with the assistant's connection, before the answer is built from what was read.
 """
 
 from datetime import datetime
@@ -158,6 +162,36 @@ def record_now(request, kind, *, target, emergency_use, decided_at, patient_id=N
         emergency_use_id=emergency_use,
         patient_at_read_id=_patient(target, patient_id),
         occurred_at=decided_at,
+    )
+
+
+def record_assistant_read(kind, *, target, account, connection_id, patient_id=None):
+    """Write the record of a read an assistant made as `account` (a staff account) through
+    connection `connection_id` (assistants.registry), marked with that connection: written now, in
+    the transaction that authorized the call and records it, so the answer is built only with its
+    record and a failure rolls both back. Dated by the database's clock at insert. Emergency access
+    never applies through an assistant."""
+    from core.request_logging import current_request_id
+
+    if not transaction.get_connection().in_atomic_block:
+        raise RuntimeError("Record an assistant's read in the transaction of its call.")
+    if kind not in AccessKind.values:
+        raise ValueError(f"Unknown access kind {kind!r}.")
+    if target is None or target.pk is None:
+        raise ValueError("An access record names a saved record.")
+    if isinstance(connection_id, bool) or not isinstance(connection_id, int):
+        raise TypeError("An assistant connection is named by its id.")
+    if getattr(account, "pk", None) is None or account.client_id is not None:
+        raise ValueError("Only a staff read is marked with an assistant connection.")
+    AccessRecord.objects.create(
+        account_id=account.pk,
+        capacity=AccessCapacity.LABORATORY,
+        kind=kind,
+        object_type=target._meta.label_lower,
+        object_id=str(target.pk),
+        request_ref=current_request_id() or "",
+        assistant_connection_id=connection_id,
+        patient_at_read_id=_patient(target, patient_id),
     )
 
 

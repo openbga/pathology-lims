@@ -231,7 +231,8 @@ def test_a_connection_keeps_the_lookups_it_was_approved_for(records, staff):
 
 def test_the_catalog_and_whoami_name_the_approved_lookups(staff):
     tools = _modern(staff, "tools/list").json()["result"]["tools"]
-    assert [tool["name"] for tool in tools] == list(registry.TOOLS)
+    # Approved for every tool, but not for case work: the case-work look-ups stay out.
+    assert [tool["name"] for tool in tools] == list(registry.BASE_TOOLS)
     stains = next(tool for tool in tools if tool["name"] == "list_stains")
     assert stains["annotations"]["readOnlyHint"] is True
     assert stains["inputSchema"]["additionalProperties"] is False

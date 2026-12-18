@@ -445,6 +445,10 @@ class AccessRecord(models.Model):
     # The emergency access use (emergency.models.EmergencyUse) that let the account read this,
     # by id, when one did: the read is marked as emergency access. Staff only (the constraint).
     emergency_use_id = models.BigIntegerField(null=True, blank=True)
+    # The assistant connection (assistants.models.Connection) the read was made through, by id,
+    # when an assistant made it as the account (core.access.record_assistant_read): the read is
+    # marked with that assistant. Staff only, never with an emergency access use (the constraint).
+    assistant_connection_id = models.BigIntegerField(null=True, blank=True)
     # Where a record may move, remember its patient in the reading that showed it. No foreign
     # key, like the target above. Older reads may have no recorded link.
     patient_at_read_id = models.BigIntegerField(null=True, blank=True)
@@ -485,6 +489,11 @@ class AccessRecord(models.Model):
                 condition=models.Q(emergency_use_id__isnull=True)
                 | models.Q(capacity=AccessCapacity.LABORATORY),
                 name="access_record_emergency_staff",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(assistant_connection_id__isnull=True)
+                | models.Q(capacity=AccessCapacity.LABORATORY, emergency_use_id__isnull=True),
+                name="access_record_assistant_staff",
             ),
         ]
 

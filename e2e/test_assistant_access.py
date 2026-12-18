@@ -25,6 +25,17 @@ def fits(page):
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
 
 
+def notes_sit_under_their_values(page):
+    """A note under a cell's value keeps the value's width, including in a phone's stacked rows,
+    instead of becoming a narrow column of its own beside the value."""
+    assert page.evaluate(
+        """() => [...document.querySelectorAll("main td .vr-sub")].every((note) => {
+          const cell = note.closest("td").getBoundingClientRect();
+          return note.getBoundingClientRect().width >= cell.width / 2;
+        })"""
+    )
+
+
 @pytest.mark.confirmation
 def test_switch_on_and_register_an_assistant(page: Page, demo, sign_in_as, view):
     sign_in_as("admin")
@@ -114,7 +125,8 @@ def test_approve_and_end_a_connection(page, demo, sign_in_as, settings, live_ser
     page.get_by_role("button", name="Approve connection").click()
     expect(page).to_have_url(re.compile(re.escape(callback) + r"\?code=.+state=synthetic-state"))
     row = Connection.objects.get(user=user)
-    assert row.tools == list(registry.TOOLS) and row.ended_at is None
+    assert row.tools == list(registry.BASE_TOOLS) and row.ended_at is None
+    assert row.case_work is False
     assert Activity.objects.filter(action="approval", connection=row).exists()
 
     page.goto(reverse("assistants:connections"))
@@ -125,6 +137,75 @@ def test_approve_and_end_a_connection(page, demo, sign_in_as, settings, live_ser
     expect(page.get_by_text("Ended the connection to Example reader.")).to_be_visible()
     row.refresh_from_db()
     assert row.ended_by == user and row.ended_at is not None
+
+
+@pytest.mark.confirmation
+def test_allow_case_work_and_approve_it_for_one_connection(
+    page, demo, sign_in_as, settings, live_server, view
+):
+    settings.PUBLIC_URL = "https://lab.example"
+    settings.ASSISTANT_DEMO_CLIENTS = (CLIENT_ID,)
+    settings.CSRF_TRUSTED_ORIGINS = [live_server.url]
+    admin = User.objects.get(username="demo_admin")
+    Policy.objects.create(changed_by=admin, is_enabled=True, roles=["supervisor", "admin"])
+    callback = live_server.url.replace("localhost", "127.0.0.1") + reverse("health")
+    registration = Client.objects.create(
+        client_id=CLIENT_ID, name="Example reader", redirect_uris=[callback], changed_by=admin
+    )
+
+    sign_in_as("admin")
+    page.goto(reverse("assistants:client-edit", args=[registration.pk]))
+    form = page.get_by_role("main")
+    field(form, "Allow case work").check()
+    field(form, "Reason").fill("Pilot of case look-ups")
+    if field(form, "Your password").count():
+        field(form, "Your password").fill(demo.password)
+    form.get_by_role("button", name="Save changes").click()
+    # Refused without the agreement statement. What was typed stays.
+    expect(form).to_contain_text("Record the written agreement before switching case work on.")
+    expect(field(form, "Reason")).to_have_value("Pilot of case look-ups")
+    field(form, "Agreement statement").fill("Agreement EX-01 with Example Assistant Services.")
+    if field(form, "Your password").count():
+        field(form, "Your password").fill(demo.password)
+    form.get_by_role("button", name="Save changes").click()
+    expect(page.get_by_text("Assistant access saved.")).to_be_visible()
+    main = page.get_by_role("main")
+    expect(main.get_by_role("table", name="Registered assistants")).to_contain_text(
+        "Agreement recorded by"
+    )
+    expect(main).to_contain_text("through Example reader.")
+    fits(page)
+    notes_sit_under_their_values(page)
+
+    page.route(
+        "**/oauth/authorize*",
+        lambda route: route.continue_(
+            headers={**route.request.headers, "X-Forwarded-Proto": "https"}
+        ),
+    )
+    params = {
+        "client_id": CLIENT_ID,
+        "redirect_uri": callback,
+        "resource": settings.PUBLIC_URL + "/mcp",
+        "response_type": "code",
+        "code_challenge_method": "S256",
+        "code_challenge": "b" * 43,
+        "state": "synthetic-state",
+    }
+    page.goto(reverse("assistants:authorize") + "?" + urlencode(params))
+    main = page.get_by_role("main")
+    expect(main).to_contain_text("Your laboratory allows case work for this assistant.")
+    choice = field(main, "Also allow case work for this connection")
+    expect(choice).not_to_be_checked()
+    fits(page)
+    choice.check()
+    if field(page, "Your password").count():
+        field(page, "Your password").fill(demo.password)
+    page.get_by_role("button", name="Approve connection").click()
+    expect(page).to_have_url(re.compile(re.escape(callback) + r"\?code=.+state=synthetic-state"))
+    row = Connection.objects.get(user=admin)
+    assert row.case_work is True
+    assert row.tools == [*registry.BASE_TOOLS, *registry.CASE_TOOLS]
 
 
 @pytest.mark.confirmation

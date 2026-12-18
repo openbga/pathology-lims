@@ -20,11 +20,13 @@ def _codes():
 
 class Disclosure(models.TextChoices):
     """The class of every field a look-up can return (assistants.schema.Field). A field with no
-    class is never returned. Case work, clinical text and patient identity arrive as further
-    classes, each behind a setting that starts off."""
+    class is never returned. Case work is patient information, behind a setting for one assistant
+    at a time that starts off (Client.case_work); clinical text and patient identity arrive as
+    further classes, each behind its own setting."""
 
     ACCOUNT = "account", "Your account"
     SETUP = "setup", "Laboratory set-up"
+    CASE_WORK = "case_work", "Case work (patient information)"
 
 
 class Policy(models.Model):
@@ -60,12 +62,28 @@ class Policy(models.Model):
 
 
 class Client(models.Model):
-    """One assistant registered by hand, with its exact return addresses."""
+    """One assistant registered by hand, with its exact return addresses.
+
+    Case work (patient information) reaches only a registered assistant, never one named by a
+    metadata document, and only while `case_work` is on: an administrator switches it on after
+    recording, with a reason, that the laboratory has a written agreement covering patient
+    information sent to the service behind it (`agreement`, who recorded it and when). The
+    application records the statement and judges nothing."""
 
     client_id = models.CharField(max_length=512, unique=True)
     name = models.CharField(max_length=120)
     redirect_uris = ArrayField(models.CharField(max_length=2048), default=list)
     is_active = models.BooleanField(default=True)
+    agreement = models.TextField(max_length=2000, blank=True, default="", db_default="")
+    agreed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+    )
+    agreed_at = models.DateTimeField(null=True, blank=True)
+    case_work = models.BooleanField(default=False, db_default=False)
     revision = models.PositiveIntegerField(default=1)
     changed_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
@@ -75,9 +93,24 @@ class Client(models.Model):
     class Meta:
         default_permissions = ()
         ordering = ("name", "pk")
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(agreement="", agreed_by__isnull=True, agreed_at__isnull=True)
+                | (~Q(agreement="") & Q(agreed_by__isnull=False, agreed_at__isnull=False)),
+                name="assistant_agreement_recorded",
+            ),
+            models.CheckConstraint(
+                condition=Q(case_work=False) | (Q(is_active=True) & ~Q(agreement="")),
+                name="assistant_case_work_agreement",
+            ),
+        ]
 
     def __str__(self):
         return self.name
+
+    @property
+    def allows_case_work(self):
+        return self.is_active and self.case_work and bool(self.agreement)
 
 
 class Connection(models.Model):
@@ -97,6 +130,9 @@ class Connection(models.Model):
     deactivation_seen = models.BigIntegerField(default=0)
     compromised_seen = models.BigIntegerField(default=0)
     tools = _codes()
+    # Whether the person approved case work for this connection, on a page that said it is
+    # patient information. Only for a registered assistant with case work on at the approval.
+    case_work = models.BooleanField(default=False, db_default=False)
     approved_at = models.DateTimeField(default=timezone.now)
     expires_at = models.DateTimeField()
     last_used_at = models.DateTimeField(null=True)
@@ -121,6 +157,10 @@ class Connection(models.Model):
             models.CheckConstraint(
                 condition=Q(expires_at__gt=models.F("approved_at")),
                 name="assistant_connection_expires",
+            ),
+            models.CheckConstraint(
+                condition=Q(case_work=False) | Q(registration__isnull=False),
+                name="assistant_case_work_registered",
             ),
         ]
 
