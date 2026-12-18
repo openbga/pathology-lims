@@ -61,6 +61,7 @@ TOO_LARGE = (
     f"This case has more than {NESTED_LIMIT} parts, blocks, slides or report versions. Open it in "
     "the application."
 )
+TOO_MANY_PARTS = f"This case has more than {NESTED_LIMIT} parts. Open it in the application."
 
 
 def _name(first, last, username):
@@ -308,7 +309,7 @@ def _text(context, arguments):
         raise Refusal(NOT_FOUND)
     parts = part_rows(user, pk, records=True)
     if len(parts) > NESTED_LIMIT:
-        raise Refusal(TOO_LARGE)
+        raise Refusal(TOO_MANY_PARTS)
     grossings = part_grossings(user, pk)
     # Recorded before the answer is built, in the call's transaction (the module's docstring).
     record_assistant_read(

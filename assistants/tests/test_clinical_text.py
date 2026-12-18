@@ -264,7 +264,7 @@ def test_an_unknown_or_too_large_case_answers_without_a_read(reader, case, monke
     assert result["isError"] is True and answer_text(result) == case_lookups.NOT_FOUND
     monkeypatch.setattr(case_lookups, "NESTED_LIMIT", 1)
     result = call(reader, "read_case_text", {"case_number": case.number})
-    assert result["isError"] is True and answer_text(result) == case_lookups.TOO_LARGE
+    assert result["isError"] is True and answer_text(result) == case_lookups.TOO_MANY_PARTS
     assert not AccessRecord.objects.exists()
     assert call(reader, "read_case_text", {"case_number": "Zzcasefamily"})["isError"] is True
 
@@ -330,6 +330,11 @@ def test_only_a_one_case_clinical_text_look_up_returns_clinical_text():
         ({"n": Field("N", Disclosure.CASE_WORK)}, {"case_work": True, "clinical_text": True}),
         (
             {"s": Field("S", Disclosure.SETUP), **text},
+            {"case_work": True, "clinical_text": True},
+        ),
+        # A list of values from one answer, such as many cases' histories.
+        (
+            {**mixed, "l": Field("L", Disclosure.CLINICAL_TEXT, many=True)},
             {"case_work": True, "clinical_text": True},
         ),
     ):

@@ -200,7 +200,8 @@ start, and reaches an assistant only when all of these hold at the moment of the
 2. The person selected both **Also allow case work for this connection** and **Also allow clinical
    text for this connection** when approving it.
 3. The assistant still allows clinical text. Each call checks it again, so clearing the setting
-   stops clinical text at the next call, and also ends those connections. Case work goes on.
+   stops clinical text at the next call, and also ends those connections. Connections approved
+   for case work alone go on.
 
 | Tool | What it returns |
 | --- | --- |

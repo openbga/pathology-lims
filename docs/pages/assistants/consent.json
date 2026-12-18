@@ -8,7 +8,7 @@
     {"title": "Approve the connection", "steps": [
       "Check [[Assistant]], [[Return to]] and [[Assistant ID]].",
       "Where offered, check [[Also allow case work for this connection]] only if your work needs the assistant to find and open cases or read the bench queues and, for a pathologist, your worklist.",
-      "Where offered, also check [[Also allow clinical text for this connection]] only if your work needs the assistant to read a case's clinical history, clinical diagnosis, part sites and gross descriptions. It needs case work.",
+      "Where offered, also check [[Also allow clinical text for this connection]] only if your work needs the assistant to read one case's clinical history and gross descriptions. It needs case work.",
       "Confirm it is you and select [[Approve connection]]. The browser returns you to the assistant."]},
     {"title": "Decline", "steps": [
       "Select [[Decline]]. The assistant is told the request was refused."]}
@@ -17,8 +17,7 @@
     "Return to this computer means a program on your own computer receives the decision. Continue only if you just started it there.",
     "The assistant acts as you and as nobody else. It reads your name, your roles, the laboratory's name and the laboratory's set-up, and only what your roles let you read in the application.",
     "The page lasts ten minutes, and only the page you opened last in this browser works. After a decision, or if the page expired or the settings changed, start again from the assistant.",
-    "Case work appears only where your laboratory allows it for this assistant. It sends patient information but no name, identifier or narrative, and each case opened is recorded as your read.",
-    "Clinical text appears only where your laboratory also allows it for this assistant. It sends the narrative of one case at a time, never a name or identifier, and each case read is recorded as your read.",
+    "Case work, and clinical text on top of it, appear only where your laboratory allows them for this assistant. They send patient information but no name or identifier. Each case opened is your read.",
     "End a connection any time under Assistant connections in your account menu."
   ],
   "sections": [

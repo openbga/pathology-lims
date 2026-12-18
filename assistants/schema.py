@@ -231,9 +231,16 @@ class Tool:
             for value in (field, *(field.fields or {}).values())
         }
         if self.clinical_text:
+            # One case's narrative: a part's text in its rows, never a list of values.
+            listed = any(
+                value.many and value.disclosure == Disclosure.CLINICAL_TEXT
+                for field in self.fields.values()
+                for value in (field, *(field.fields or {}).values())
+            )
             if not (
                 self.case_work
                 and not self.many
+                and not listed
                 and Disclosure.CLINICAL_TEXT in classes
                 and classes <= {Disclosure.CASE_WORK, Disclosure.CLINICAL_TEXT}
             ):
