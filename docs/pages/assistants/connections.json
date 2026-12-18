@@ -1,0 +1,29 @@
+{
+  "id": "assistants-connections",
+  "routes": ["assistants:connections"],
+  "title": "Assistant connections",
+  "purpose": "See the AI assistants you have connected to your account and end any of them.",
+  "summary": "Each row is an assistant you approved, with when you approved it, when it was last used and when it ends. End any connection you no longer use or do not recognize.",
+  "tasks": [
+    {"title": "End a connection", "steps": [
+      "Find the assistant and select [[End connection]].",
+      "Confirm. The assistant loses access at once."]},
+    {"title": "Connect an assistant again", "steps": [
+      "Start a new connection from your assistant and approve it in the browser."]}
+  ],
+  "good_to_know": [
+    "Signing out of the browser does not end a connection. Use End connection.",
+    "A connection also ends at its longest life, after days without use, or when the laboratory changes who may connect.",
+    "An assistant reads only whom it acts for: your name and roles and the laboratory's name.",
+    "Every approval, renewal, ending and call is recorded for access review, never what was asked or answered."
+  ],
+  "sections": [
+    {"title": "Columns and actions", "items": [
+      {"label": "Assistant", "description": "The name shown when you approved it. Search matches it."},
+      {"label": "Approved and Last used", "description": "When you approved the connection and when the assistant last made a call; Never before its first call."},
+      {"label": "End", "description": "Ended, with when it ended; Due, with when it will end at the earlier of its longest life and its days without use; or Expired."},
+      {"label": "End connection", "description": "Ends the connection at once and records the ending. Shown only while it is open."}
+    ]}
+  ],
+  "sources": ["assistants/connection_views.py", "assistants/templates/assistants/connections.html", "assistants/base.py", "assistants/tests/test_connection_views.py"]
+}

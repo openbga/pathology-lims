@@ -42,6 +42,7 @@ SOURCES = {
     "deployment": "Deployment setting",
     "person": "Each person",
     "accounts": "Accounts & roles",
+    "assistants": "Assistant access",
     "unavailable": "Not available yet",
     "session-limits": "Session limits, above",
     "second-factor": "Second sign-in factor, above",
@@ -55,7 +56,7 @@ SETTINGS_MODULE = "config.settings"
 # says so and names the file. Whoever changes either file in this repository checks each fact
 # against it and updates the value (tests/test_security_settings.py prints it).
 RELEASE_FILES = ("config/settings.py", "config/logging.py")
-RELEASE_SETTINGS_SHA256 = "7394c6f91ec6afaf39a2ca801e9bed2f2891d58292df4f8e4bd5451e6d0726c6"
+RELEASE_SETTINGS_SHA256 = "44c21d7659908a90110c19f49bd574c7c69443a0bcbef462c31fbfde7f356c21"
 RELEASE_LOGGING_SHA256 = "ca4aaff0aa4cc877d50260cad2bbd5918b5cfbf88d26cbaa5b50e4e888e99fe0"
 MODULE = "settings module"
 FILES = (MODULE, *RELEASE_FILES)
@@ -104,6 +105,7 @@ RELEASE = {
             "core.request_logging.RequestLogMiddleware",
             "core.request_limits.RequestBodyLimitMiddleware",
             "core.access.AccessRecordMiddleware",
+            "assistants.middleware.ProtocolBoundaryMiddleware",
             "django.middleware.security.SecurityMiddleware",
             "whitenoise.middleware.WhiteNoiseMiddleware",
             "django.contrib.sessions.middleware.SessionMiddleware",
@@ -1150,6 +1152,43 @@ def _https():
     )
 
 
+def _assistants():
+    """Whether assistant access is on, and who switched it last, even after another administrator
+    changes only the limits."""
+    from assistants.base import current_policy, origin
+    from assistants.policy import POLICY_ACTION
+    from core.models import AuditEvent
+
+    policy = current_policy()
+    event = (
+        AuditEvent.objects.filter(
+            action=POLICY_ACTION,
+            object_type="assistants.policy",
+            object_id="1",
+            before__is_enabled=not policy.is_enabled,
+            after__is_enabled=policy.is_enabled,
+        )
+        .select_related("actor")
+        .order_by("-occurred_at", "-id")
+        .first()
+    )
+    if event:
+        note = f"Last switched by {event.actor}."
+    elif policy.is_enabled:
+        note = "The laboratory has switched on assistant access."
+    else:
+        note = "No administrator has switched on assistant access."
+    if policy.is_enabled and not origin():
+        note += " The server's address is unavailable until PUBLIC_URL is an HTTPS origin."
+    return Fact(
+        "assistant-access",
+        "Assistant access",
+        "On" if policy.is_enabled else "Off",
+        "assistants",
+        note,
+    )
+
+
 def _connection(facts):
     facts.append(
         _fact(
@@ -1214,5 +1253,7 @@ def _groups():
     ):
         facts = []
         fill(facts)
+        if key == "connection":
+            facts.append(_fact("assistant-access", "Assistant access", ["MIDDLEWARE"], _assistants))
         groups.append(Group(key, title, facts))
     return groups

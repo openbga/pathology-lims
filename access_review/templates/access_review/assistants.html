@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load ui navigation %}
+{% comment %}
+Access review, Assistants (access_review.assistant_views.assistants). Context (core.lists.list_response):
+page_obj (assistants.models.Activity), filter_form, sort, per_page, active_filters. Each entry names
+the account, the assistant, what happened and its outcome; never what was asked or answered.
+{% endcomment %}
+{% block page_intro %}<p class="vr-page-intro">Every assistant connection approved or refused, every exchange, renewal and ending, and every call, with its outcome. What was asked and answered is never kept.</p>{% endblock %}
+{% block content %}
+{% section_tabs "access-review" %}
+{% panel title="Assistant activity" hidden_title=True table=True %}
+  {% grid_toolbar label="Filter assistant activity" no_search=True grid="access_review.assistants" %}
+  {% list_results items=page_obj noun="entries" filtered=active_filters invalid=filter_form.errors clear_url=request.path no_results_title="No matching assistant activity" empty_title="No assistant activity" empty_body="Entries appear here once someone approves or uses an assistant connection." %}
+    <div class="vr-table-wrap"><table class="table table-hover vr-table" data-vr-grid="access_review.assistants" data-vr-grid-version="1" aria-label="Assistant activity">
+      <thead><tr>
+        {% sort_header label="Time" asc="time" desc="-time" col="time" first="desc" locked=True %}
+        <th scope="col" data-vr-col="event">Event</th>
+        <th scope="col" data-vr-col="outcome">Outcome</th>
+        <th scope="col" data-vr-col="person" data-vr-col-label="Account">Account</th>
+        <th scope="col" data-vr-col="assistant">Assistant</th>
+        <th scope="col" data-vr-col="operation" data-vr-col-label="Asked for">Asked for</th>
+        <th scope="col" data-vr-col="connection">Connection</th>
+        <th scope="col" data-vr-col="request" data-vr-col-label="Request ID">Request ID</th>
+      </tr></thead>
+      <tbody>{% for row in page_obj %}<tr>
+        <th scope="row"><time datetime="{{ row.occurred_at|date:'c' }}">{{ row.occurred_at|date:"Y-m-d H:i:s T" }}</time></th>
+        <td>{{ row.get_action_display }}{% if row.actor and row.actor_id != row.account_id %}<br><span class="vr-muted">by {{ row.actor.get_username }}</span>{% endif %}</td>
+        <td>{% if row.outcome == "allowed" %}{% status label=row.get_outcome_display tone="success" plain=True %}{% else %}{% status label=row.get_outcome_display tone="warning" plain=True %}{% endif %}</td>
+        <td class="text-break">{% if row.account %}{{ row.account.get_username }}{% else %}<span class="vr-muted">Unknown</span>{% endif %}</td>
+        <td class="text-break">{{ row.client_name|default:"Unknown" }}</td>
+        <td>{% if row.operation %}<code>{{ row.operation }}</code>{% else %}<span class="vr-muted">None</span>{% endif %}</td>
+        <td>{% if row.connection_id %}{{ row.connection_id }}{% else %}<span class="vr-muted">None</span>{% endif %}</td>
+        <td><span class="vr-verbatim">{{ row.request_ref|default:"None" }}</span></td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

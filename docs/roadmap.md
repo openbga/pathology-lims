@@ -64,6 +64,7 @@ authorization for an existing oral request can continue after sign-out.
 | Emergency access | Staff who lack routine access can receive the separate **Can use emergency access** permission. They must choose a reason, explain the need and confirm their identity. Access covers one case for the time the laboratory sets. It excludes signed reports and PDFs. Without a time limit, emergency access stays off. The system records each reveal. Notices identify the case only by number. Administrators review each use and cannot review their own. [Emergency access workflow](workflows.md#emergency-access-to-a-cases-patient-information) |
 | Audit and access records | The append-only change history records who made a change and its request ID. Access records track what readers opened. Sign-offs keep the exact signed content and a checksum. |
 | [Access review](workflows.md#review-access-and-sign-findings) | Staff with **Can review access records** trace reads, emergency uses and changes across the laboratory. They can open activity by person or patient number and sign the entries on one page with their findings. Revealing the patient's name requires a separate grant. Administrators review emergency uses separately. Basis is 45 CFR §164.312(b) (audit controls, United States). Automated alerts and export to a security information system are outside scope. |
+| [Assistant access (MCP), part 1: connections](assistant-access.md) | Off until an administrator switches it on and names the staff roles and the assistants that may connect, each change confirmed and given a reason. A person approves a connection in the browser after signing in and confirming it is them; the assistant then acts as that person and can ask only whom it acts for. The application is the OAuth authorization server for its one protocol address (PKCE S256 only, exact return addresses, tokens kept as digests, access tokens for at most 15 minutes, refresh tokens replaced at each use). Each call is checked against the account as it stands. People end their own connections; administrators end any with a reason. Every approval, refusal, renewal, ending and call is in Access review, Assistants, without its content. Nothing about a case or a patient leaves. Ported from OpenBGA Lab Ops. Basis is the Model Context Protocol, revision 2026-07-28, and 45 CFR §164.312(a)(2)(i), (b), (d) and (e)(1) (United States). |
 | Reference data | Supervisors maintain case types and number prefixes, procedures, fixatives, ordered priorities with a default, and patient sex values including unknown. Keep codes fixed and retire entries while retaining them. The audit records each change and its reason. `setup_lab` loads a small starter list for each. |
 | Stain and procedure catalog | Keep routine and special stains, immunohistochemistry, in situ hybridization and other procedures. Record whether each needs a control slide and add a staff note. Choose one default stain for new blocks. Changes to name, kind, required control and note create permanent numbered revisions with checksums. Slides and orders keep the revision they used. Retire entries while retaining them. |
 | [Marker reference data](workflows.md#set-up-marker-reference-data) | Supervisors and administrators can enter internal clone, supplier and protocol notes on IHC and ISH stains, define result choices and save ordered panels. Staff can read the lists and their revision history. Active panels need review when a member's revision or availability changes. |
@@ -274,10 +275,10 @@ Assistant access was added on 2026-12-09 ([open decision](#open-decisions) 14). 
 assistant for their work want it to look up where a case stands without copying text by hand, and
 the Model Context Protocol is the common way an assistant connects to an application. The server is
 part of the application, is off until the laboratory switches it on, and acts as the signed-in
-person with that person's permissions. Its three items, for staff accounts, sit in Later after
-access review ([open decision](#open-decisions) 15), so that sign-out, reports and the workspace
-where reviewers read access records exist first. Connections come first, with nothing about a case
-leaving. Case look-ups follow, and then clinical text and patient identity. In this product nearly
+person with that person's permissions. Its three items, for staff accounts, came after access
+review ([open decision](#open-decisions) 15), so that sign-out, reports and the workspace where
+reviewers read access records exist first. Connections are built, with nothing about a case
+leaving. Case look-ups follow in Later, and then clinical text and patient identity. In this product nearly
 every answer is patient information: a case number with its dates points to one patient's record
 whether or not a name is sent. So nothing about a case reaches an assistant until the laboratory has
 recorded, for that assistant, that an agreement covers it, and each further kind of content is a
@@ -328,64 +329,6 @@ records](#remote-review-records), [multiple languages](#multiple-languages) and
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
 
-### Assistant access (MCP), part 1: connections
-
-Add a Model Context Protocol server inside the application, off until an administrator
-switches it on, through which a person connects an AI assistant that then acts as that person and
-as nobody else. An Assistant access page for administrators holds the switch; the staff roles that
-may connect, none at the start; the assistants allowed, as hosts whose client metadata documents
-are accepted and as clients registered by hand with their redirect addresses, also none at the
-start, so nobody connects until the laboratory names a role and an assistant; the longest life of
-a connection, 1 to 90 days and 30 at the start; the days without use after which a connection
-ends, 1 to 30 and 7 at the start; and the calls a connection may make in a minute, 60 at the
-start. Each change asks again who is making it, takes a reason and is recorded. While the switch
-is off, the server's address and its discovery addresses answer as not found, and switching it off
-ends every connection. To connect, a person signs in as they always do, with the second factor
-their account needs, confirms it is them, and approves a page that names the assistant, the host
-they will be sent back to, with a warning when that is their own computer, and what the assistant
-will be able to read. The application is the authorization server for this one address:
-authorization code with PKCE (S256) only, redirect addresses matched exactly, the issuer returned
-with the code, tokens issued for this deployment's address and refused when issued for another,
-kept only as digests, an access token good for at most 15 minutes and a refresh token replaced at
-each use, where a replaced one presented again ends the connection. A client's metadata document
-is fetched over HTTPS, from public addresses only, without following redirects, within a size and
-a time limit. Each person sees their connections on their account pages, with the assistant, the
-day approved, the last use and the end, and ends any of them; administrators see every connection
-and end one with a reason. The server speaks the current revision of the protocol over HTTPS with
-one JSON answer to each request, no session and no stream, checks the request's headers against
-its body and its origin against the deployment's hosts, and also answers clients of the earlier
-revisions that open with a handshake. Each call is checked as the person stands at that moment: an
-account that is deactivated, no longer holds a role allowed to connect, has a password marked as
-compromised or lacks a second factor its rule requires gets no answer, and the application's
-session cookies are never accepted at this address. In this part an assistant can ask one thing,
-whom it acts for: the person's name and roles, the laboratory's name and which kinds of look-up
-the connection may use. Each approval, refusal, renewal, ended connection and call is recorded,
-append-only, with the account, the connection and its assistant, what was asked for by name, the
-outcome and the request identifier, never the content of a request or of an answer; the access
-review workspace lists them with its filters. The Security settings page states whether assistant
-access is on and who set it, and the safeguards reference says what the application does.
-
-- **Basis:** the Model Context Protocol specification, revision 2026-07-28: one address that accepts
-  POST and answers in JSON, no session, a discovery call every server answers, request headers that
-  match the body, and authorization as an OAuth 2.1 resource server with protected resource metadata
-  (RFC 9728), authorization server metadata (RFC 8414), resource indicators (RFC 8707), the issuer
-  in the authorization response (RFC 9207) and client ID metadata documents (an Internet-Draft, not
-  yet a standard); the same revision deprecates registration of clients by the clients themselves.
-  45 CFR §164.312(a)(2)(i) (unique user identification), §164.312(b) (audit controls), §164.312(d)
-  (person or entity authentication) and §164.312(e)(1) (transmission security; United States).
-- **Depends on:** Access review (built), for the workspace that lists the records. The public demonstration
-  allows no assistant unless its operator names one in a deployment setting, so the tests stand in
-  for a connection.
-- **Port from:** OpenBGA Lab Ops, assistant access, part 1, where it is built. Where it is not,
-  build it here to the behaviour its roadmap states, so that one product can port from the other.
-- **Patient information:** none leaves in this part. A record of a connection or of a call names the
-  account and the assistant, never a case or a patient.
-- **Leaves out:** look-ups of records, which are part 2; connections for client portal accounts,
-  which are being explored; registration of clients by the clients themselves; tokens a person
-  copies into a client by hand; the protocol's resources, prompts, subscriptions and streams;
-  assistants approved through the laboratory's identity provider, which is being explored; and a
-  model the application calls itself, which is [not planned](#not-planned).
-
 ### Assistant access (MCP), part 2: case look-ups
 
 Add look-ups an assistant makes as the person, each with fixed wording, a described
@@ -421,7 +364,7 @@ included, never the search text or what was returned.
   assurance, documented in a written contract); §164.502(b) and §164.514(d)(2) (minimum necessary);
   §164.312(b). Whether an agreement is needed, and whether one is adequate, is the laboratory's
   judgement.
-- **Depends on:** assistant access, part 1; Sign out a case and issue the report, for report
+- **Depends on:** [assistant access, part 1](assistant-access.md) (built); Sign out a case and issue the report, for report
   versions.
 - **Port from:** OpenBGA Lab Ops, assistant access, part 2, where it is built, for the declaration
   of fields in classes, the settings and the record of each look-up.
@@ -1004,7 +947,7 @@ moving an idea to [Later](#later). Reviewed 2026-12-12.
 | Dictation and speech recognition | Other tools do this |
 | Document control, training, competency, proficiency testing, internal audits and corrective action | OpenBGA Lab Ops keeps quality records for a laboratory |
 | A patient portal | Portal reports are for authorized clients. The laboratory handles patients' requests through its own process |
-| AI features inside the application, where it would call a model to draft, summarize, sort or decide | Not asked for by evidence, and they would add a data processor the laboratory did not choose. [Assistant access](#assistant-access-mcp-part-1-connections) differs: the application calls no model, and the laboratory chooses which assistant, if any, connects |
+| AI features inside the application, where it would call a model to draft, summarize, sort or decide | Not asked for by evidence, and they would add a data processor the laboratory did not choose. [Assistant access](assistant-access.md) differs: the application calls no model, and the laboratory chooses which assistant, if any, connects |
 | Diagnosing, signing out, reviewing or releasing through an assistant | A diagnosis and a sign-out are a pathologist's acts in the application; an assistant changes nothing |
 | Several laboratories in one installation | One laboratory per installation |
 | Hosting, backups, network controls and physical safeguards | They belong to whoever deploys. See [operations](operations.md) |
@@ -1258,7 +1201,7 @@ contracts that apply to it.
 | [42 CFR §493.1283](https://www.ecfr.gov/current/title-42/part-493/section-493.1283), test records | 2026-12-08 | eCFR text as of 2026-12-01 |
 | [42 CFR §493.1291](https://www.ecfr.gov/current/title-42/part-493/section-493.1291), test report | 2026-12-08 | eCFR text as of 2026-12-01. Report content, release, alerts, referral, corrected reports, patient access |
 | [45 CFR §164.312](https://www.ecfr.gov/current/title-45/part-164/section-164.312), technical safeguards (HIPAA Security Rule) | 2026-12-08 | eCFR text as of 2026-12-01, last amended 2013-01-25 |
-| For assistant access: the [Model Context Protocol specification](https://modelcontextprotocol.io/specification/2026-07-28), revision 2026-07-28, with its [changes](https://modelcontextprotocol.io/specification/2026-07-28/changelog), [transport](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http), [authorization](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization) and [tools](https://modelcontextprotocol.io/specification/2026-07-28/server/tools) pages and its [security guidance](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices); [RFC 9728](https://www.rfc-editor.org/rfc/rfc9728.html), [RFC 8414](https://www.rfc-editor.org/rfc/rfc8414.html), [RFC 8707](https://www.rfc-editor.org/rfc/rfc8707.html), [RFC 9207](https://www.rfc-editor.org/rfc/rfc9207.html) and the Internet-Drafts [draft-ietf-oauth-v2-1](https://datatracker.ietf.org/doc/draft-ietf-oauth-v2-1/) and [draft-ietf-oauth-client-id-metadata-document](https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/) | 2026-12-09 | A specification that changes: the revision before it, 2025-11-25, opened with a handshake and kept sessions. The RFCs were read as the specification cites them, not in full. Read the current revision again before building |
+| For assistant access: the [Model Context Protocol specification](https://modelcontextprotocol.io/specification/2026-07-28), revision 2026-07-28, with its [changes](https://modelcontextprotocol.io/specification/2026-07-28/changelog), [transport](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http), [authorization](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization) and [tools](https://modelcontextprotocol.io/specification/2026-07-28/server/tools) pages and its [security guidance](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices); [RFC 9728](https://www.rfc-editor.org/rfc/rfc9728.html), [RFC 8414](https://www.rfc-editor.org/rfc/rfc8414.html), [RFC 8707](https://www.rfc-editor.org/rfc/rfc8707.html), [RFC 9207](https://www.rfc-editor.org/rfc/rfc9207.html) and the Internet-Drafts [draft-ietf-oauth-v2-1](https://datatracker.ietf.org/doc/draft-ietf-oauth-v2-1/) and [draft-ietf-oauth-client-id-metadata-document](https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/) | 2026-12-09 | A specification that changes: the revision before it, 2025-11-25, opened with a handshake and kept sessions. The RFCs were read as the specification cites them, not in full. The transport page was read again on 2026-12-17 before part 1 was built: one POST endpoint, a single JSON answer allowed, no sessions, `MCP-Protocol-Version`, `Mcp-Method` and `Mcp-Name` headers matched against the body (400, -32020), `Origin` checked (403). Read it again before part 2 |
 | For assistant access: 45 CFR [§160.103](https://www.law.cornell.edu/cfr/text/45/160.103), [§164.502](https://www.law.cornell.edu/cfr/text/45/164.502), [§164.514](https://www.law.cornell.edu/cfr/text/45/164.514) and [§164.312](https://www.law.cornell.edu/cfr/text/45/164.312) | 2026-12-09 | Cornell LII copy. It links amendments to §160.103, §164.502 and §164.514 published on 2026-11-19 (91 FR 74962 to 74964), whose text was not read. No guidance from the Office for Civil Rights on AI assistants was found |
 | [ONC, information blocking FAQ on delays](https://healthit.gov/faq/when-would-delay-fulfilling-request-access-exchange-or-use-ehi-be-considered-interference-under/) | 2026-12-08 | Updated 2025-09-12. A policy delaying the release of laboratory results for clinician review is likely an interference |
 | [21 U.S.C. §360j](https://www.law.cornell.edu/uscode/text/21/360j), subsection (o)(1)(D) | 2026-12-08 | Cornell LII copy. Software that transfers, stores, converts or displays laboratory data and findings is excluded from the device definition unless it interprets or analyzes them |

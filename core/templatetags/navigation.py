@@ -342,6 +342,19 @@ STAFF_NAV = (
         "emergency-access", "Emergency access", "emergency:list", "shield-lock", ("emergency:use",)
     ),
     NavItem(
+        "assistant-access",
+        "Assistant access",
+        "assistants:settings",
+        "key",
+        (
+            "assistants:edit",
+            "assistants:client-add",
+            "assistants:client-edit",
+            "assistants:all-connections",
+            "assistants:end",
+        ),
+    ),
+    NavItem(
         "access-review",
         "Access review",
         "access_review:workspace",
@@ -351,6 +364,7 @@ STAFF_NAV = (
             "access_review:patient",
             "access_review:findings",
             "access_review:finding",
+            "access_review:assistants",
         ),
     ),
     NavItem(
@@ -513,6 +527,7 @@ STAFF_SECTIONS = (
             "lab-profile",
             "security-settings",
             "emergency-access",
+            "assistant-access",
             "access-review",
             "reference-data",
             "deficiency-reasons",
@@ -562,6 +577,7 @@ STAFF_MENU_ROLES = {
     "lab-profile": ROLES,  # every staff role reads it; the admin role changes it
     "security-settings": ("admin",),  # core.security_settings.SECURITY_ROLES
     "emergency-access": ("admin",),  # emergency.services.REVIEW_ROLES review the uses
+    "assistant-access": ("admin",),  # assistants.policy: administrators set assistant access
     "access-review": ROLES,
     "text-snippets": ("pathologist", "supervisor"),
     "reference-data": ROLES,  # every staff role reads the lists; catalog.permissions keeps them
@@ -627,6 +643,8 @@ ACCOUNT_ROUTES = frozenset(
         "whats-new",
         "account-sessions",
         "account-sign-ins",
+        "assistants:connections",
+        "assistants:authorize",
         "account-second-factor",
         "account-confirm-reveal",
         "account-new-password",
@@ -658,6 +676,7 @@ SECTION_TABS = {
         "Access review",
         (
             Tab("Activity", "access_review:workspace"),
+            Tab("Assistants", "access_review:assistants"),
             Tab("Signed findings", "access_review:findings"),
         ),
     ),

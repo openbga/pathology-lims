@@ -18,6 +18,16 @@ from core.page_docs import (
 # Each exclusion is deliberately named: a newly mounted page must acquire help.
 # Actions/downloads are explained on their invoking page, not a second endpoint.
 NON_PAGE_ROUTES = {
+    "assistants:mcp": "The assistant protocol address answers machines with JSON; Assistant access "
+    "explains it",
+    "assistants:token": "The OAuth token address answers machines with JSON; Assistant access "
+    "explains it",
+    "assistants:protected": "Protected resource metadata for machines; Assistant access "
+    "explains it",
+    "assistants:authorization-server": "Authorization server metadata for machines; Assistant "
+    "access explains it",
+    "assistants:disconnect": "POST-only ending of one's own connection, explained on Assistant "
+    "connections",
     "attachments:download": "Binary file download of a stored file; the pages that list files "
     "explain it",
     "reports:download": "Binary PDF download of a signed report version; the case's pages that "

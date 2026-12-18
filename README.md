@@ -206,7 +206,8 @@ When upgrading an installation to the stain-run release, schedule the migration 
 
 Render's assigned HTTPS hostname is configured automatically. For a custom domain, set
 `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS`. Configure SMTP for password resets, sign-in email
-and report-ready notices. Set `PUBLIC_URL` to the laboratory's public HTTPS origin. To retry
+and report-ready notices. Set `PUBLIC_URL` to the laboratory's public HTTPS origin; [assistant
+access](docs/assistant-access.md) also needs it. To retry
 notices and remove kept typing on time, run
 `python manage.py run_scheduled_jobs` every few minutes, for example from a Render cron job
 ([Scheduled jobs](docs/operations.md#scheduled-jobs)). The process and database health endpoints

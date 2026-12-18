@@ -710,6 +710,21 @@ under lock. A changed entry or expired selection prevents signing. A successful 
 keeps the page and the reviewer's findings with the meaning `reviewed`. Opening the finding
 checks its binding to the sign-off and the sign-off's integrity before showing the signed content.
 
+## Assistant access
+
+The `assistants` app (ported from OpenBGA Lab Ops) is the OAuth authorization server and the
+Model Context Protocol server for one address, `PUBLIC_URL` + `/mcp`
+([guide](assistant-access.md)). `assistants.middleware.ProtocolBoundaryMiddleware`, before the
+session middleware, answers 404 on the protocol, OAuth and discovery addresses while access is off
+or `PUBLIC_URL` is not an HTTPS origin, and strips cookies from the machine addresses. Approvals,
+token exchanges, renewals, calls and administrator changes take one advisory lock
+(`assistants.base.hold_policy`) after the acting account's gate, so a policy change and a call
+never interleave. A call holds the account, the policy and the connection until its answer and its
+`Activity` row are ready. Credentials are stored as SHA-256 digests; database triggers keep
+`Activity` append-only, a connection's approved terms fixed and a credential used once
+(`assistants.0002_protect_history`). Tools are declared in `assistants.registry`; part 1 has
+`whoami` only. Access review lists `Activity` under Assistants.
+
 ## Security settings
 
 `core.security_settings` reads what protects sign-in and sessions from the running configuration

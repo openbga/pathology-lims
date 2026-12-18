@@ -635,3 +635,7 @@ Already in place for the first version: accounts with roles, capabilities and se
 client organizations, sites, contacts and portal access, the patient-information safeguards of the
 frame, audit and access records, page help, release notes in What's new and the changelog,
 scheduled jobs, attachments and the demonstration.
+
+Also built, outside the first version's list: [assistant access](assistant-access.md) through the
+Model Context Protocol, part 1. Staff connect an AI assistant that acts as them and can ask only
+whom it acts for; case look-ups are [planned](roadmap.md#assistant-access-mcp-part-2-case-look-ups).

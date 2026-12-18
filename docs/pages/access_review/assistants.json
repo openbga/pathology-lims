@@ -1,0 +1,35 @@
+{
+  "id": "access-review-assistants",
+  "routes": ["access_review:assistants"],
+  "title": "Assistant activity",
+  "purpose": "Review every assistant connection decision, token exchange, renewal, ending and call, with its outcome.",
+  "summary": "Each entry names the account, the assistant, the connection, what was asked for by name and the outcome. What was asked or answered is never kept.",
+  "tasks": [
+    {"title": "Review one person's assistant use", "steps": [
+      "Choose the [[Person]] and a date range, then read the entries newest first."]},
+    {"title": "Find refused or limited calls", "steps": [
+      "Choose [[Outcome]] Refused, Invalid request or Rate limited."]}
+  ],
+  "good_to_know": [
+    "Entries are append-only: they cannot be changed or deleted.",
+    "An entry never names a case or a patient, and keeps no request or answer content.",
+    "Use the request ID to match an entry with the server's access log.",
+    "Every page you open here is recorded as a workspace visit."
+  ],
+  "sections": [
+    {"title": "Filters", "items": [
+      {"label": "Person", "description": "The account the connection acts for."},
+      {"label": "Event", "description": "Connection approved or refused, authorization exchanged, connection renewed, connection ended, or assistant request."},
+      {"label": "Outcome", "description": "Allowed, Refused, Invalid request or Rate limited."},
+      {"label": "From and Through", "description": "Laboratory dates, both included."}
+    ]},
+    {"title": "Columns", "items": [
+      {"label": "Time", "description": "When it happened, by the application server's clock."},
+      {"label": "Event", "description": "What happened, and who ended a connection when that was not the account holder."},
+      {"label": "Account, Assistant and Connection", "description": "Always the account; the assistant and connection where known. A request without a valid token names no account and is not listed: it leaves only its access-log line."},
+      {"label": "Asked for", "description": "The protocol method or the look-up's name, for example whoami. Never its arguments."},
+      {"label": "Request ID", "description": "The server's identifier of the request, as the access log records it."}
+    ]}
+  ],
+  "sources": ["access_review/assistant_views.py", "access_review/templates/access_review/assistants.html", "assistants/models.py", "assistants/base.py", "assistants/tests/test_history.py"]
+}

@@ -56,6 +56,13 @@ ENTRANCE_ROUTES = {
 
 # Not pages: POST-only actions that redirect, and downloads, PDFs, archives and probes.
 NON_PAGE_ROUTES = {
+    # Assistant access: the protocol, token and discovery addresses answer machines, and ending
+    # one's own connection is a POST from Assistant connections.
+    "assistants:mcp",
+    "assistants:token",
+    "assistants:protected",
+    "assistants:authorization-server",
+    "assistants:disconnect",
     "announcement-withdraw",
     "lab-logo-remove",
     "lab-logo-image",

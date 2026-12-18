@@ -1,0 +1,46 @@
+{
+  "id": "assistants-policy",
+  "routes": ["assistants:settings"],
+  "title": "Assistant access",
+  "purpose": "See whether people may connect an AI assistant, who may connect, which assistants are allowed and how long a connection lasts.",
+  "summary": "Administrators manage assistant access here. It starts off, with no role and no assistant allowed, so nobody connects until the laboratory names both.",
+  "tasks": [
+    {"title": "Let people connect an assistant", "steps": [
+      "Select [[Add assistant]] and register the assistant's exact client ID and return addresses, or list a trusted host under [[Metadata hosts]].",
+      "Select [[Edit assistant access]], choose the [[Staff roles that may connect]], check [[Switch on assistant access]], give a reason and save.",
+      "Give people the [[Server address]] to enter in their assistant."]},
+    {"title": "Stop access", "steps": [
+      "For one connection, open [[All assistant connections]] and end it with a reason.",
+      "For everyone, select [[Edit assistant access]], clear [[Switch on assistant access]], give a reason and save."]},
+    {"title": "Change an assistant's registration", "steps": [
+      "In [[Registered assistants]], select the assistant's name.",
+      "Change its name, return addresses or [[Active]], give a reason and save."]}
+  ],
+  "good_to_know": [
+    "Switching access off ends every connection. Switching it on again needs new approvals.",
+    "An assistant can read only whom it acts for: the person's name and roles and the laboratory's name. Nothing about a case or a patient leaves.",
+    "Each change asks you to confirm it is you and takes a reason, kept in History.",
+    "Removing a role, a host, an assistant or one of its return addresses ends the connections it no longer allows."
+  ],
+  "sections": [
+    {"title": "Connection settings", "items": [
+      {"label": "On or Off", "description": "Off at the start. While off, the server's address and its discovery addresses answer as not found. The heading shows who set it last and when."},
+      {"label": "Edit assistant access", "description": "Opens the laboratory's settings. You confirm it is you and give a reason; the change is recorded with its before and after values."},
+      {"label": "Server address", "description": "The address people give their assistant: the deployment's public HTTPS address followed by /mcp. Not configured until the deployment operator sets PUBLIC_URL to an HTTPS origin."},
+      {"label": "Staff roles", "description": "The roles whose holders may connect. A person must hold a selected role directly; the Administrator role alone does not stand in for another role. None at the start."},
+      {"label": "Metadata hosts", "description": "Exact public host names whose client metadata documents are accepted. A document is fetched over HTTPS from public addresses only, without redirects, within 64 KiB and five seconds. Empty at the start."},
+      {"label": "Longest life of a connection", "description": "Days from approval, 1 to 90, 30 at the start. A later increase never extends an earlier approval."},
+      {"label": "End after days without use", "description": "Days since the last call, or since approval before the first, 1 to 30, 7 at the start. Renewing tokens alone does not count as use."},
+      {"label": "Calls per minute", "description": "The limit for each connection, 60 at the start. A call over the limit is refused with a request to retry after 60 seconds."},
+      {"label": "All assistant connections", "description": "Every person's connections; an administrator ends one with a reason."}
+    ]},
+    {"title": "Registered assistants and look-ups", "items": [
+      {"label": "Add assistant", "description": "Registers an assistant by hand: its name, exact client ID and exact return addresses. A registration takes the place of any metadata document for that client ID, even while inactive."},
+      {"label": "Assistant and Status", "description": "Select the name to change the registration. Active allows connections; Inactive blocks that client ID, even on a listed metadata host."},
+      {"label": "Client ID and Return addresses", "description": "The public identifier the assistant sends, and the exact addresses it may be sent back to."},
+      {"label": "What a connection can read", "description": "The one look-up in this release, See whose account this is: the person's name and roles, the laboratory's name and the kinds of look-up the connection may use (none yet)."},
+      {"label": "History", "description": "Up to 20 recent changes to access and registrations, with the administrator, time and reason. Empty until the first change."}
+    ]}
+  ],
+  "sources": ["assistants/urls.py", "assistants/policy_views.py", "assistants/policy.py", "assistants/models.py", "assistants/base.py", "assistants/clients.py", "assistants/registry.py", "assistants/templates/assistants/policy.html", "assistants/tests/test_policy.py"]
+}

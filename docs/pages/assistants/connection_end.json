@@ -1,0 +1,25 @@
+{
+  "id": "assistants-connection-end",
+  "routes": ["assistants:end"],
+  "title": "End connection",
+  "purpose": "End one person's assistant connection with a reason.",
+  "summary": "The assistant loses access at once. The person must approve a new connection to restore it.",
+  "tasks": [
+    {"title": "End the connection", "steps": [
+      "Enter a [[Reason]], confirm it is you and select [[End connection]]."]},
+    {"title": "Keep it", "steps": [
+      "Select [[Cancel]] to return to All assistant connections."]}
+  ],
+  "good_to_know": [
+    "The reason is kept with the connection and shown on All assistant connections. Leave out patient information.",
+    "A connection that has already ended or expired cannot be ended again.",
+    "Administrators only."
+  ],
+  "sections": [
+    {"title": "Fields", "items": [
+      {"label": "Reason", "description": "Required, up to 1,000 characters."},
+      {"label": "Confirm it is you", "description": "Your password or a code from your authenticator app, unless you confirmed recently in this sign-in."}
+    ]}
+  ],
+  "sources": ["assistants/connection_views.py", "assistants/connection_forms.py", "assistants/templates/assistants/connection_end.html", "assistants/tests/test_connection_views.py"]
+}

@@ -62,6 +62,7 @@ testpaths = [
     "snippets/tests",
     "emergency/tests",
     "access_review/tests",
+    "assistants/tests",
     "reports/tests",
 ]
 markers = [

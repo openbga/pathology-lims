@@ -63,6 +63,7 @@ INSTALLED_APPS = [
     "emergency",
     "access_review",
     "reports",
+    "assistants",
 ]
 MIDDLEWARE = [
     # Outermost: marks every answer to a signed-in session not to be stored, whichever layer drew
@@ -74,6 +75,9 @@ MIDDLEWARE = [
     # Writes the access records the answer carries (a record opened, a file downloaded) before it
     # is sent; a failed write fails the answer (core.access).
     "core.access.AccessRecordMiddleware",
+    # Before the session: the protocol's addresses answer as not found while assistant access is
+    # off, and the machine addresses never read the browser's cookies (assistants.middleware).
+    "assistants.middleware.ProtocolBoundaryMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -214,6 +218,13 @@ DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "noreply@example.inval
 # sent after a change commits, with no request to take the host from. Unset: Render's
 # RENDER_EXTERNAL_URL, then the first non-local ALLOWED_HOSTS entry over https.
 PUBLIC_URL = os.environ.get("PUBLIC_URL", "").strip().rstrip("/")
+# A sealed public demonstration accepts no assistant until its operator names one by client ID
+# (assistants.base.demo_allows), separated by commas.
+ASSISTANT_DEMO_CLIENTS = tuple(
+    value.strip()
+    for value in os.environ.get("ASSISTANT_DEMO_CLIENTS", "").split(",")
+    if value.strip()
+)
 # Emailed one-time sign-in codes; offered only when mail can actually be delivered.
 ACCOUNT_LOGIN_BY_CODE_ENABLED = EMAIL_BACKEND != "django.core.mail.backends.dummy.EmailBackend"
 ACCOUNT_LOGIN_BY_CODE_TIMEOUT = 300

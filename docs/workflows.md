@@ -1435,6 +1435,30 @@ entries and sign again. A saved review keeps the entries, filters, findings, sig
 time exactly as signed. **Signed findings** opens saved reviews. The revealed name stays off
 the signed review.
 
+## Connect an AI assistant
+
+Assistant access is off until an administrator switches it on in **Setup → Assistant access**,
+selects the staff roles that may connect and allows an assistant, either by registering its exact
+client ID and return addresses (**Add assistant**) or by listing a trusted metadata host. Each
+change asks the administrator to confirm it is them and takes a reason. The
+[assistant access guide](assistant-access.md) covers the deployment settings.
+
+1. In the assistant, enter the **Server address** shown on Assistant access.
+2. The browser opens **Connect an assistant**. Sign in if asked, check the assistant's name, the
+   host it returns to (a warning says **Return to this computer** for a program on your own
+   computer) and what it can read, confirm it is you and select **Approve connection**, or
+   **Decline**.
+3. The assistant can now ask whom it acts for: your name and roles and the laboratory's name.
+   Nothing about a case or a patient reaches it.
+4. To stop, open **Assistant connections** in the account menu and select **End connection**.
+   Administrators end anyone's connection with a reason under **All assistant connections**.
+
+A connection ends after its longest life (30 days unless the laboratory sets 1 to 90) or after
+days without use (7 unless set to 1 to 30), and when the laboratory switches access off or stops
+allowing the person's role or the assistant. Every call is checked against the account as it
+stands. Reviewers with **Can review access records** see each approval, refusal, renewal, ending
+and call under **Access review → Assistants**, never what was asked or answered.
+
 ## Draft the diagnosis by part
 
 The case's pathologist drafts its diagnosis from the case's **Pathologist** page, which shows the
