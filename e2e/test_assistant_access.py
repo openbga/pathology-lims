@@ -25,6 +25,17 @@ def fits(page):
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
 
 
+def notes_sit_under_their_values(page):
+    """A note under a cell's value keeps the value's width, including in a phone's stacked rows,
+    instead of becoming a narrow column of its own beside the value."""
+    assert page.evaluate(
+        """() => [...document.querySelectorAll("main td .vr-sub")].every((note) => {
+          const cell = note.closest("td").getBoundingClientRect();
+          return note.getBoundingClientRect().width >= cell.width / 2;
+        })"""
+    )
+
+
 @pytest.mark.confirmation
 def test_switch_on_and_register_an_assistant(page: Page, demo, sign_in_as, view):
     sign_in_as("admin")
@@ -164,6 +175,7 @@ def test_allow_case_work_and_approve_it_for_one_connection(
     )
     expect(main).to_contain_text("through Example reader.")
     fits(page)
+    notes_sit_under_their_values(page)
 
     page.route(
         "**/oauth/authorize*",

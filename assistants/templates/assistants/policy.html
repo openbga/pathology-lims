@@ -51,7 +51,7 @@ connection can use with the fields each returns, assistants.registry.catalog), c
         <tr>
           <th scope="row"><a class="vr-row-link vr-break-anywhere" href="{% url 'assistants:client-edit' client.pk %}">{{ client.name }}</a></th>
           <td>{% if client.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Inactive" plain=True %}{% endif %}</td>
-          <td class="vr-wrap">{% if client.allows_case_work %}{% status label="On" tone="warning" plain=True %}{% else %}{% status label="Off" plain=True %}{% endif %}{% if client.agreement %}<span class="vr-sub">Agreement recorded by {{ client.agreed_by.get_full_name|default:client.agreed_by.get_username }} on <time datetime="{{ client.agreed_at|date:"c" }}">{{ client.agreed_at|date:"Y-m-d" }}</time></span>{% endif %}</td>
+          <td class="vr-wrap"><div>{% if client.allows_case_work %}{% status label="On" tone="warning" plain=True %}{% else %}{% status label="Off" plain=True %}{% endif %}{% if client.agreement %}<span class="vr-sub">Agreement recorded by {{ client.agreed_by.get_full_name|default:client.agreed_by.get_username }} on <time datetime="{{ client.agreed_at|date:"c" }}">{{ client.agreed_at|date:"Y-m-d" }}</time></span>{% endif %}</div></td>
           <td><span class="vr-verbatim">{{ client.client_id }}</span></td>
           <td><span class="vr-verbatim">{{ client.redirect_uris|join:", " }}</span></td>
         </tr>
@@ -71,7 +71,7 @@ connection can use with the fields each returns, assistants.registry.catalog), c
       {% for tool in tools %}
         <tr>
           <th scope="row" class="vr-wrap">{{ tool.title }}<br><code>{{ tool.name }}</code></th>
-          <td class="vr-wrap">{{ tool.description }}{% if tool.case_work %}<span class="vr-sub">{% if case_work_assistants %}Case work: only connections a person approved for it, through {{ case_work_assistants|join:", " }}.{% else %}Case work: off. No assistant has case work switched on.{% endif %}</span>{% endif %}</td>
+          <td class="vr-wrap"><div>{{ tool.description }}{% if tool.case_work %}<span class="vr-sub">{% if case_work_assistants %}Case work: only connections a person approved for it, through {{ case_work_assistants|join:", " }}.{% else %}Case work: off. No assistant has case work switched on.{% endif %}</span>{% endif %}</div></td>
           <td class="vr-wrap">{% for disclosure, labels in tool.fields %}<p class="mb-0"><span class="vr-muted">{{ disclosure }}:</span> {{ labels|join:", " }}</p>{% endfor %}</td>
         </tr>
       {% endfor %}
