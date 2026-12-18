@@ -139,6 +139,8 @@ def test_a_demonstration_an_earlier_release_seeded_gets_no_case_and_no_work(monk
     with monkeypatch.context() as earlier:
         earlier.setattr(case_seed, "accession_receipt", earlier_accession)
         earlier.setattr(case_seed, "_seed_corrections", lambda ctx, actor: None)
+        # This release predates the example block and two slides received at intake.
+        earlier.setattr(case_seed, "DEMO_OUTSIDE_MIXED", None)
         earlier.setattr("histology.seed.seed_records", lambda ctx: None)
         earlier.setattr("cytology.seed.seed_setup", lambda ctx: None)
         earlier.setattr("core.management.commands.seed_demo.SUPERVISE_CYTOLOGY_ROLES", ())
