@@ -13,6 +13,7 @@ from helpers import field
 from playwright.sync_api import Page, expect
 
 from accounts.models import User
+from assistants import registry
 from assistants.models import Activity, Client, Connection, Policy
 
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -32,6 +33,9 @@ def test_switch_on_and_register_an_assistant(page: Page, demo, sign_in_as, view)
     expect(main).to_contain_text("Assistant access is off")
     expect(main).to_contain_text("No registered assistants")
     expect(main).to_contain_text("See whose account this is")
+    lookups = main.get_by_role("table", name="What a connection can read")
+    stains = lookups.get_by_role("row").filter(has_text="List stains")
+    expect(stains).to_contain_text("Laboratory set-up: Code, Name, Kind of stain, Needs a control")
     fits(page)
 
     page.get_by_role("link", name="Edit assistant access", exact=True).click()
@@ -104,12 +108,13 @@ def test_approve_and_end_a_connection(page, demo, sign_in_as, settings, live_ser
     expect(main.get_by_text(urlsplit(callback).netloc, exact=True)).to_be_visible()
     expect(main).to_contain_text("Return to this computer")
     expect(main).to_contain_text("It cannot read cases or patients")
+    expect(main.get_by_text("List client organizations", exact=True)).to_be_visible()
     fits(page)
     field(page, "Your password").fill(demo.password)
     page.get_by_role("button", name="Approve connection").click()
     expect(page).to_have_url(re.compile(re.escape(callback) + r"\?code=.+state=synthetic-state"))
     row = Connection.objects.get(user=user)
-    assert row.tools == ["whoami"] and row.ended_at is None
+    assert row.tools == list(registry.TOOLS) and row.ended_at is None
     assert Activity.objects.filter(action="approval", connection=row).exists()
 
     page.goto(reverse("assistants:connections"))

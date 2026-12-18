@@ -1,6 +1,7 @@
 """The Assistants tab shows the content-free assistant activity to access reviewers only."""
 
 import hashlib
+import re
 from datetime import timedelta
 
 import pytest
@@ -106,6 +107,24 @@ def test_it_lists_entries_newest_first_with_the_columns_the_help_names(
     ):
         assert text in body
     assert "no-store" in response["Cache-Control"]
+
+
+def test_a_list_lookup_shows_its_rows_returned_and_never_the_answer(
+    client, reader, supervisor, connection
+):
+    entry(
+        supervisor,
+        connection=connection,
+        operation="list_stains",
+        row_count=2,
+        classes=["setup"],
+    )
+    entry(supervisor, connection=connection, operation="list_fixatives", row_count=1)
+    entry(supervisor, connection=connection, operation="whoami", classes=["account"])
+    client.force_login(reader)
+    body = get(client).content.decode()
+    assert "list_stains" in body
+    assert re.findall(r"\d+ rows?(?=</span>)", body) == ["1 row", "2 rows"]
 
 
 def test_it_says_when_there_is_nothing_to_show(client, reader):

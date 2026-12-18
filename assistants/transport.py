@@ -204,7 +204,12 @@ def _dispatch(request, message, connection, policy):
             raise ProtocolError(-32602) from None
         result = call.result
         # Only a name accepted by the registry can be used as an operation.
-        audit = {"operation": params["name"], "outcome": call.outcome}
+        audit = {
+            "operation": params["name"],
+            "outcome": call.outcome,
+            "row_count": call.row_count,
+            "classes": call.classes,
+        }
     else:
         raise ProtocolError(-32601, status=404)
 

@@ -14,7 +14,7 @@
   "good_to_know": [
     "Signing out of the browser does not end a connection. Use End connection.",
     "A connection also ends at its longest life, after days without use, or when the laboratory changes who may connect.",
-    "An assistant reads only whom it acts for: your name and roles and the laboratory's name.",
+    "An assistant reads your name and roles, the laboratory's name and, if approved since they were added, the laboratory's set-up lists. Nothing about a case or a patient.",
     "Every approval, renewal, ending and call is recorded for access review, never what was asked or answered."
   ],
   "sections": [

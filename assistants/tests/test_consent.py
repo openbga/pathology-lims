@@ -65,14 +65,26 @@ def answer(response):
     return result
 
 
-def test_the_page_names_the_assistant_the_destination_and_only_whoami(client, person):
+SETUP = (
+    "whoami",
+    "list_case_types",
+    "list_procedures",
+    "list_fixatives",
+    "list_priorities",
+    "list_stains",
+    "list_client_organizations",
+)
+
+
+def test_the_page_names_the_assistant_the_destination_and_only_setup(client, person):
     page = start(client)
     assert page.status_code == 200
     assert "Example reader" in page.text and "reader.example" in page.text
     assert "no-store" in page["Cache-Control"]
     assert page["Referrer-Policy"] == "same-origin"
-    assert page.context["offer"].tools == ("whoami",)
-    assert registry.WHOAMI_TITLE in page.text
+    assert page.context["offer"].tools == SETUP
+    for name in SETUP:
+        assert registry.TOOLS[name].title in page.text
     assert "approval" in page.context["form"].fields
     for later in ("patient", "classes", "text", "contacts", "take_ticket"):
         assert f'name="{later}"' not in page.text
@@ -80,7 +92,7 @@ def test_the_page_names_the_assistant_the_destination_and_only_whoami(client, pe
 
 
 @pytest.mark.confirmation
-def test_approval_needs_confirmation_and_keeps_only_whoami(client, person):
+def test_approval_needs_confirmation_and_keeps_only_setup(client, person):
     page = start(client)
     assert page.status_code == 200
     missing = decide(client, page)
@@ -90,7 +102,7 @@ def test_approval_needs_confirmation_and_keeps_only_whoami(client, person):
     assert set(answer(decision)) == {"code"}
     row = Connection.objects.get()
     assert row.user == person and row.redirect_uri == DESTINATION
-    assert row.tools == ["whoami"] and row.client_name == "Example reader"
+    assert row.tools == list(SETUP) and row.client_name == "Example reader"
     assert Activity.objects.get(connection=row).action == Activity.Action.APPROVAL
     assert decide(client, page).status_code == 400
     assert Connection.objects.count() == 1
@@ -241,7 +253,7 @@ def test_an_account_without_a_listed_role_is_refused(client, person):
     assert answer(start(client)) == {"error": ["access_denied"]}
     Policy.objects.update(roles=["billing"])
     assert "code" in answer(decide(client, start(client)))
-    assert Connection.objects.get().tools == ["whoami"]
+    assert Connection.objects.get().tools == list(SETUP)
 
 
 def test_no_metadata_document_is_fetched_for_an_account_that_may_not_connect(

@@ -722,8 +722,11 @@ token exchanges, renewals, calls and administrator changes take one advisory loc
 never interleave. A call holds the account, the policy and the connection until its answer and its
 `Activity` row are ready. Credentials are stored as SHA-256 digests; database triggers keep
 `Activity` append-only, a connection's approved terms fixed and a credential used once
-(`assistants.0002_protect_history`). Tools are declared in `assistants.registry`; part 1 has
-`whoami` only. Access review lists `Activity` under Assistants.
+(`assistants.0002_protect_history`). Each tool is an `assistants.schema.Tool` that declares its
+input and every field it returns with a class (`assistants.models.Disclosure`); projecting an
+undeclared field raises. `assistants.registry` lists `whoami` and the set-up look-ups of
+`assistants.setup_lookups`. Access review lists `Activity` under Assistants, with the rows a list
+returned and the classes sent.
 
 ## Security settings
 

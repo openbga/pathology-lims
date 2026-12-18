@@ -1,8 +1,8 @@
 """Assistant access (docs/assistant-access.md): the laboratory's policy, the assistants it allows,
 each person's approved connection, its credentials (digests only) and the content-free history.
 
-In this part an approved connection reads one thing, whom it acts for (assistants.registry). Later
-parts add case look-ups; a connection never gains a tool it was not approved for.
+An approved connection reads whom it acts for and the laboratory's set-up (assistants.registry).
+Later parts add case look-ups; a connection never gains a tool it was not approved for.
 """
 
 from django.conf import settings
@@ -16,6 +16,15 @@ from core.request_logging import current_request_id
 
 def _codes():
     return ArrayField(models.CharField(max_length=80), default=list, blank=True)
+
+
+class Disclosure(models.TextChoices):
+    """The class of every field a look-up can return (assistants.schema.Field). A field with no
+    class is never returned. Case work, clinical text and patient identity arrive as further
+    classes, each behind a setting that starts off."""
+
+    ACCOUNT = "account", "Your account"
+    SETUP = "setup", "Laboratory set-up"
 
 
 class Policy(models.Model):
@@ -179,6 +188,10 @@ class Activity(models.Model):
     action = models.CharField(max_length=12, choices=Action)
     outcome = models.CharField(max_length=12, choices=Outcome)
     operation = models.CharField(max_length=80, blank=True)
+    # A look-up's rows returned (a list) and the classes of the fields it sent. Never the input or
+    # the answer.
+    row_count = models.PositiveSmallIntegerField(null=True)
+    classes = ArrayField(models.CharField(max_length=80), default=list, db_default=[], blank=True)
 
     class Meta:
         default_permissions = ()

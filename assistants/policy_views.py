@@ -17,7 +17,7 @@ from core.models import AuditEvent
 from . import base, policy
 from .models import Client
 from .policy_forms import ClientForm, PolicyForm
-from .registry import TOOLS
+from .registry import catalog
 
 
 @transaction.non_atomic_requests
@@ -53,7 +53,7 @@ def settings_page(request):
             "registered": registered,
             "assistant_allowed": bool(settings.metadata_hosts)
             or any(client.is_active for client in registered),
-            "tools": list(TOOLS.values()),
+            "tools": catalog(),
             "history": history,
         }
     return render(request, "assistants/policy.html", context)

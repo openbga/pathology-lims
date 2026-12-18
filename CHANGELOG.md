@@ -619,6 +619,20 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
 ### Medium impact
 
+- **Added:** Let an assistant list the laboratory's set-up (2026-12-17, Assistant access)
+
+  A newly approved assistant connection can list case types, procedures, fixatives, priorities, stains
+  and client organizations, each row with its page address. **Assistant access** shows every field
+  each look-up returns. No case or patient information leaves.
+
+  <details><summary>Technical notes</summary>
+
+  Migration `assistants.0003_lookup_records` adds the rows returned and the classes of the fields
+  sent to each assistant activity entry; unapplying it is refused once a look-up is recorded.
+  Connections approved earlier keep only `whoami`. No new setting or dependency.
+
+  </details>
+
 - **Added:** Code part sites and diagnoses with the laboratory's code systems (2026-12-16, Code systems)
 
   A case's new Coding page shows each part's site and diagnosis with the codes chosen for them from
