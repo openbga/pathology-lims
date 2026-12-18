@@ -113,9 +113,10 @@ wording and the server's answers never contain instructions taken from a record.
 A list returns active records unless the assistant sends `include_retired: true`. It comes in pages
 of at most 50 rows: `limit` (1 to 50, 50 when left out) and `offset`, with `next_offset` for the
 next page or null on the last. Offsets count rows as the list stands at each call, so a record
-added or retired between pages can shift a row onto the next page or back. Every staff role reads these records in the application, so every
-person who may connect can use them; the call still checks the account's role. A stain's note and
-marker details, and a client's contacts, addresses and internal notes, are not returned.
+added or retired between pages can shift a row onto the next page or back. Every staff role reads
+these records in the application, so every person who may connect can use them; the call still
+checks the account's role. A stain's note and marker details, and a client's contacts, addresses
+and internal notes, are not returned.
 
 Every field a look-up can return is declared with a class, **Your account** or **Laboratory
 set-up**. A field with no class is never returned: the server refuses to build such an answer, and
