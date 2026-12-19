@@ -223,3 +223,55 @@ def test_it_is_a_one_patient_patient_identity_look_up():
     assert tool.describe()["inputSchema"]["required"] == ["value"]
     assert set(tool.describe()["inputSchema"]["properties"]) == {"value", "scheme"}
     assert tool.fields["schemes"].disclosure == Disclosure.PATIENT_IDENTITY
+
+
+@pytest.fixture
+def number_holder(supervisor, female, health, patient):  # noqa: F405
+    """Another patient holding `patient`'s number as an identifier from an earlier system."""
+    from patients.services import add_identifier, create_patient
+
+    facts = create_patient(actor=supervisor, sex=female, family_name="Zzearliersystem")
+    add_identifier(actor=supervisor, patient_id=facts.pk, scheme=health.pk, value=patient.number)
+    return facts
+
+
+def test_a_patient_number_wins_over_another_patients_identifier_and_a_scheme_finds_that(
+    revealer,
+    patient,  # noqa: F405
+    number_holder,
+):
+    data = find(revealer, patient.number)["structuredContent"]
+    assert (data["patient_number"], data["by_number"], data["schemes"]) == (
+        patient.number,
+        True,
+        [],
+    )
+    data = find(revealer, patient.number, scheme="HEALTH")["structuredContent"]
+    assert (data["patient_number"], data["by_number"]) == (number_holder.number, False)
+    assert data["schemes"] == ["Example health number"]
+    assert [r.kind for r in AccessRecord.objects.order_by("id")] == [
+        AccessKind.RECORD,
+        AccessKind.FOUND,
+    ]
+
+
+def test_a_blank_scheme_is_any_scheme_and_a_retired_one_still_narrows(
+    revealer,
+    identified,  # noqa: F405
+    mrn,  # noqa: F405
+):
+    assert find(revealer, IDENTIFIER_VALUE, scheme=" ")["structuredContent"]["schemes"] == [  # noqa: F405
+        "Medical record number"
+    ]
+    IdentifierScheme.objects.filter(pk=mrn.pk).update(is_active=False)
+    for scheme in ("MRN", "medical record number"):
+        data = find(revealer, IDENTIFIER_VALUE, scheme=scheme)["structuredContent"]  # noqa: F405
+        assert data["schemes"] == ["Medical record number"]
+
+
+def test_an_inactive_identifier_finds_nothing(revealer, identified):  # noqa: F405
+    from patients.models import PatientIdentifier
+
+    PatientIdentifier.objects.filter(patient=identified).update(is_active=False)
+    assert refusal(find(revealer, IDENTIFIER_VALUE)) == patient_lookups.NO_PATIENT  # noqa: F405
+    assert not AccessRecord.objects.exists()

@@ -12,7 +12,8 @@ that holds the Pathologist role itself has one (signout.permissions.can_take), a
 A case the person may not open answers as no such case. The patient is shown as the pages show it
 to every reader: the patient number, sex and the collection-year age range. No marked value,
 clinical age, container label or narrative field (clinical history, a part's site, a block's note,
-a reason) is returned by these, and no look-up searches by a name or an identifier.
+a reason) is returned by these, and none of these searches by a name or an identifier (finding a
+patient by identifier is patient identity: assistants.patient_lookups).
 
 Clinical text (read_case_text) is the narrative of one case at a time, never a list: the
 requisition's clinical history and diagnosis, each part's site and its gross description, as the

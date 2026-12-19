@@ -20,12 +20,14 @@ value (assistants.models.Activity).
 
 A search is on the terms of Find a patient (patients.views.patient_find, patients.selectors.
 find_patients): a patient number, or an identifier's whole value compared by its key, of one scheme
-when one is named, never a name. It answers for one patient: where the value matches more than one,
-it sends and records nothing and points to the page. The patient found is answered with what the
-patient's page shows every staff role (patients.selectors.PatientFacts) and, for an identifier,
-which schemes matched: the value itself is what the assistant sent. Each match is an access
-record before the answer is built: a match by number as the patient's page records it (a read of
-the patient), a match by identifier as Find a patient records it (found by an identifier).
+when one is named, never a name. A patient number that names a patient is answered by number
+alone; naming a scheme searches only identifiers. It answers for one patient: where an identifier
+matches more than one, it sends and records nothing and points to the page. The patient found is
+answered with what the patient's page shows every staff role (patients.selectors.PatientFacts)
+and, for an identifier, which schemes matched: the value itself is what the assistant sent. Each
+match is an access record before the answer is built: a match by number as the patient's page
+records it (a read of the patient), a match by identifier as Find a patient records it (found by an
+identifier).
 
 Not here: the clinical age at collection, a container's label, and several patients in one answer
 (docs/roadmap.md).
@@ -60,8 +62,8 @@ NO_PATIENT = (
     "nothing, and a name is never searched."
 )
 SEVERAL = (
-    "More than one patient matches this value. Name the identifier's scheme, or use Find a "
-    "patient in the application."
+    "More than one patient holds an identifier with this value. Name the identifier's scheme, or "
+    "use Find a patient in the application."
 )
 NO_SCHEME = "No patient identifier scheme has this code or name."
 
@@ -94,7 +96,8 @@ def _find_arguments():
             "type": "string",
             "maxLength": 120,
             "description": "Only identifiers of this patient identifier scheme, by its code or "
-            "its name; a patient number then matches nothing.",
+            "its name; a patient number then matches nothing. Without it, a value that is a "
+            "patient's number finds that patient by number only.",
         },
     }
 
@@ -119,24 +122,30 @@ def _find(context, arguments):
     user = context.user  # as held for the call (assistants.authorization.authorize_call)
     if not may_view(user):
         raise PermissionDenied
-    scheme = _scheme(arguments["scheme"]) if "scheme" in arguments else None
+    named = arguments.get("scheme", "").strip()
+    scheme = _scheme(named) if named else None  # blank is any scheme, as on the page
     found = find_patients(user, arguments["value"], scheme)
-    patients = found.patients
-    if len(patients) > 1 or found.more:
+    # A patient number that names a patient wins: identifiers are then searched by naming a scheme
+    # (which matches no number), so a number is never hidden by another patient's identifier.
+    patients = found.by_number or found.by_identifier
+    if len(patients) > 1 or (not found.by_number and found.more):
         raise Refusal(SEVERAL)
     if not patients:
         raise Refusal(NO_PATIENT)
     patient = patients[0]
-    by_number = any(row.pk == patient.pk for row in found.by_number)
-    by_identifier = any(row.pk == patient.pk for row in found.by_identifier)
+    by_number = bool(found.by_number)
     schemes = []
-    if by_identifier:
+    if not by_number:
+        # The schemes and whether an identifier still matches, from one reading.
         matched = PatientIdentifier.objects.filter(
             patient_id=patient.pk, value_key=identifier_key(arguments["value"]), is_active=True
         )
         if scheme is not None:
             matched = matched.filter(scheme=scheme)
         schemes = sorted(set(matched.values_list("scheme__name", flat=True)))[:PAGE_SIZE]
+        if not schemes:
+            raise Refusal(NO_PATIENT)
+    by_identifier = bool(schemes)
     # Recorded before the answer is built, in the call's transaction (the module's docstring).
     if by_number:
         record_assistant_read(

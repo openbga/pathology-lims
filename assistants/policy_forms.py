@@ -146,8 +146,8 @@ class ClientForm(ChangeForm):
         "case's patient at a time, and finding one patient by number or an identifier's exact "
         "value. It needs case work, and reaches only people who hold Can view patient "
         "information and approve it for their own connection. Each detail sent is recorded as a "
-        "reveal, each patient found as a read. Clearing it ends the connections approved for "
-        "patient identity.",
+        "reveal, each patient found as a read or as found by an identifier. Clearing it ends the "
+        "connections approved for patient identity.",
     )
     sections = (
         ("Registration", ["name", "client_id", "redirect_uris", "is_active"]),
