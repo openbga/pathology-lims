@@ -2,6 +2,7 @@
 {% load navigation ui %}
 {% block title %}Report templates · Reference data · OpenBGA Pathology LIMS{% endblock %}
 {% block page_actions %}
+  {% if import_url %}<a class="btn btn-outline-secondary" href="{{ import_url }}">Import report template</a>{% endif %}
   {% if create_url %}<a class="btn btn-primary" href="{{ create_url }}">{% icon name="plus-lg" %}New report template</a>{% endif %}
 {% endblock %}
 {% block content %}

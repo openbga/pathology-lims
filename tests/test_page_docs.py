@@ -33,6 +33,8 @@ NON_PAGE_ROUTES = {
     "reports:download": "Binary PDF download of a signed report version; the case's pages that "
     "list its versions explain it",
     "cytology:statistics-csv": "CSV download explained on Annual cytology statistics",
+    "catalog:report-template-file": "JSON file download explained on the report template and "
+    "version pages",
     "portal:download": "Binary PDF download explained on the portal Cases list and case page",
     "portal:report-notices": "POST-only report notice setting explained on portal Home",
     "health": "JSON process health probe",

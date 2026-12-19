@@ -1,0 +1,134 @@
+{
+  "id": "catalog-report-template-import",
+  "routes": [
+    "catalog:report-template-import"
+  ],
+  "title": "Import report template",
+  "purpose": "Create a new report template from a report template file after reviewing what it holds.",
+  "summary": "Choose a report template file, review the template it holds against this installation's case types and procedures, then import it as a new template. Only Laboratory supervisors and Administrators can import.",
+  "tasks": [
+    {
+      "title": "Import a template from a file",
+      "steps": [
+        "In [[Template file]], choose the file and select [[Preview import]].",
+        "Check [[Template details]] and the [[Definition preview]].",
+        "Add a [[Note]] if you want one, and select [[Import report template]]."
+      ]
+    },
+    {
+      "title": "Fix a refused file",
+      "steps": [
+        "Read the message above the form: it names each case type, procedure or question to correct.",
+        "Add or restore the missing case type or procedure here, or correct the file, then choose it again."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Nothing is saved until you select [[Import report template]]. A file with one problem imports nothing.",
+    "Case types and procedures are matched by code to active entries here. Names may differ: the preview shows this installation's names.",
+    "A file only creates a new template. If a template here already uses its code, the file is refused.",
+    "The new version's reason keeps the file's SHA-256 and the source the file names. A file can be edited, so the source is what the file says.",
+    "The preview stays valid for one hour and only for you. After that, choose the file again."
+  ],
+  "sections": [
+    {
+      "title": "Who can import",
+      "paragraphs": [
+        "Laboratory supervisors and Administrators can open this page and import. Other staff roles are refused, and client portal accounts cannot open it. The server checks the role again when the import is saved."
+      ]
+    },
+    {
+      "title": "Choose a file",
+      "items": [
+        {
+          "label": "Template file",
+          "description": "Required. A report template file of at most 1024 KB, as Download template file on a template's page produces it: JSON in UTF-8 in the format pl.report-template-file/1. A file in another format, with a different set of entries, with an entry named twice, or not readable as JSON is refused with the place to correct."
+        },
+        {
+          "label": "Preview import",
+          "description": "Reads the file and checks it as the editor checks a new template, without saving anything. If it is refused, the reasons appear under the field. Otherwise the review appears."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the report templates list without importing."
+        }
+      ]
+    },
+    {
+      "title": "Review the template",
+      "paragraphs": [
+        "The review shows what the new template will be: version 1, active, with the file's code, name, protocol name, edition, sections, questions, options and conditions in the file's order."
+      ],
+      "items": [
+        {
+          "label": "Review before importing",
+          "description": "Reminds you that nothing is saved until you import."
+        },
+        {
+          "label": "Case types",
+          "description": "The active case types here whose codes the file names, with this installation's names, codes and revisions. Letters in codes are matched as capitals. A code with no active case type here, or named twice, refuses the file."
+        },
+        {
+          "label": "Procedures",
+          "description": "The active procedures here matched by code in the same way. If the file names none, the template applies to any procedure, including when none is recorded."
+        },
+        {
+          "label": "Source in the file",
+          "description": "The template code, version, laboratory and export time the file gives for where it came from. The file states these; the application does not confirm them."
+        },
+        {
+          "label": "File SHA-256",
+          "description": "The checksum of the file as chosen, so the laboratory can match the import to the file it kept."
+        },
+        {
+          "label": "Definition preview",
+          "description": "Every section, question and option as it will be saved, with answer types, Required or Optional, units and conditions."
+        },
+        {
+          "label": "Note",
+          "description": "Optional, up to 2000 characters. Saved in the version's reason after the file's SHA-256 and source. Leave out patient details."
+        },
+        {
+          "label": "Import report template",
+          "description": "Creates the template and opens its page. The application checks the whole file again with the case types and procedures shown in the review."
+        }
+      ]
+    },
+    {
+      "title": "Refusals and changes meanwhile",
+      "items": [
+        {
+          "label": "No active case type here has the code",
+          "description": "Add or restore the case type with that code in Reference data, or correct the file. The same applies to procedures."
+        },
+        {
+          "label": "A report template here already has the code",
+          "description": "A file is imported only as a new template. Use a file with another template code, or edit the existing template instead."
+        },
+        {
+          "label": "Section, question and option places",
+          "description": "A problem in the definition names its place in the file's order, such as Section 2, question 1, unit, with the same message the editor gives. Nothing is imported until every problem is corrected."
+        },
+        {
+          "label": "The list changed",
+          "description": "A matched case type or procedure changed or was retired after the review. The review is shown again with the current entries and your note, and nothing was imported. Check it and import again."
+        },
+        {
+          "label": "This preview has expired or could not be verified",
+          "description": "The review is older than one hour, was made by another account, or was altered. Choose the file again."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "catalog/urls.py",
+    "catalog/report_template_editor.py",
+    "catalog/report_template_forms.py",
+    "catalog/report_template_files.py",
+    "catalog/report_templates.py",
+    "catalog/permissions.py",
+    "catalog/templates/catalog/report_template_import.html",
+    "catalog/templates/catalog/_report_template_definition.html",
+    "catalog/tests/test_report_template_files.py"
+  ]
+}

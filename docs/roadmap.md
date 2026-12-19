@@ -458,9 +458,21 @@ with invented paper shapes.
 - **Depends on:** [Diagnosis by specimen part](workflows.md#draft-the-diagnosis-by-part) (built).
 - **Patient information:** none. Template definitions contain reusable laboratory wording.
 - **Leaves out:** [Case answers and signed findings](#structured-findings-on-cases-and-reports),
-  [template file transfer](#template-files-export-and-import), scripted logic and publisher files.
-  No licensed protocol content ships. See [Sources](#sources) and [open decision 4](#open-decisions).
+  scripted logic and publisher files. No licensed protocol content ships. See [Sources](#sources)
+  and [open decision 4](#open-decisions).
 - **Related:** [Upgrade for report templates](operations.md#upgrade-for-report-templates).
+
+### Template files: export and import
+
+Staff can [download a template version as a documented JSON file](workflows.md#move-a-template-to-another-installation).
+A laboratory supervisor or administrator on another installation previews the file, with its case
+types and procedures matched by code, and imports it whole or not at all as a new template. The
+new version's reason records the file's SHA-256 and the source the file names.
+
+- **Depends on:** [Structured report templates](#structured-report-templates) (built).
+- **Patient information:** none.
+- **Leaves out:** files in a protocol publisher's format; importing into an existing template or
+  under another code; mapping a code to a different case type or procedure.
 
 ## Why this order
 
@@ -527,15 +539,6 @@ records](#remote-review-records), [multiple languages](#multiple-languages) and
 [clinical pathology](#clinical-sections-and-tests-with-result-components).
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
-
-### Template files: export and import
-
-Export a template version as documented JSON. Preview the import on another installation and
-import all items or none. Record where the imported template came from.
-
-- **Depends on:** [Structured report templates](#structured-report-templates) (built).
-- **Patient information:** none.
-- **Leaves out:** files in a protocol publisher's format.
 
 ### Retention rules and retain-until dates
 

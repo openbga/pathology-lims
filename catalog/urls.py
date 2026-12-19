@@ -98,6 +98,11 @@ urlpatterns += [
     path("report-templates/", report_template_views.template_list, name="report-template-list"),
     path("report-templates/new/", report_template_editor.form, name="report-template-create"),
     path(
+        "report-templates/import/",
+        report_template_editor.import_file,
+        name="report-template-import",
+    ),
+    path(
         "report-templates/<int:pk>/edit/",
         report_template_editor.form,
         name="report-template-edit",
@@ -121,5 +126,10 @@ urlpatterns += [
         "report-templates/<int:pk>/versions/<int:sequence>/",
         report_template_views.template_version,
         name="report-template-version",
+    ),
+    path(
+        "report-templates/<int:pk>/versions/<int:sequence>/file/",
+        report_template_views.template_file,
+        name="report-template-file",
     ),
 ]
