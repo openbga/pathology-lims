@@ -18,7 +18,7 @@
     {
       "title": "Fix a refused file",
       "steps": [
-        "Read the messages under [[Template file]]: they name each missing case type or procedure code, or the first question to correct.",
+        "Read the messages on the page, under [[Template file]] or above the form after a refused import. They name each missing code or the first question to correct.",
         "Add or restore the missing case type or procedure here, or correct the file, then choose it again."
       ]
     }

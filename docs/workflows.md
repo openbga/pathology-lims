@@ -2766,9 +2766,9 @@ object has exactly the entries listed. Codes are matched as capitals.
 | Entry | Holds |
 | --- | --- |
 | `format` | `pl.report-template-file/1` |
-| `source` | `laboratory` (the exporting laboratory's name), `code` and `version` (the template version exported) and `exported_at` (ISO 8601). The importing installation records these as the file states them |
+| `source` | `laboratory` (the exporting laboratory's name, at most 160 characters), `code` and `version` (the template version exported) and `exported_at` (ISO 8601). Each is one line; `code` and `exported_at` are not blank. The importing installation records these as the file states them |
 | `template` | `code`, `name`, `protocol_name`, `edition`, `case_types`, `procedures` and `sections` |
-| `case_types`, `procedures` | Lists of `code` and `name`. At least one case type. An empty procedure list covers any procedure |
+| `case_types`, `procedures` | Lists of `code` (at most 20 characters) and `name` (one line of at most 120 characters, shown only in messages). At least one case type. An empty procedure list covers any procedure |
 | `sections` | In order, each with `key`, `name` and `items` |
 | `items` | In order, each with `key`, `question`, `kind` (`single`, `multiple`, `number`, `text` or `date`), `required` (true or false), `unit` (text, empty except for a number), `options` and `condition` |
 | `options` | In order, each with `key` and `label`. Only choice questions have options |

@@ -435,7 +435,7 @@ def test_source_lines_and_an_exported_laboratory_name_read_back(keeper, template
     document = exported(template)
     assert document["source"]["laboratory"] == "Example Pathology Laboratory"
     assert read(document).source.laboratory == "Example Pathology Laboratory"
-    for entry, value in (("code", " "), ("exported_at", ""), ("laboratory", "A\u200fB")):
+    for entry, value in (("code", " "), ("exported_at", ""), ("laboratory", "A\u202eB")):
         changed = exported(template)
         changed["source"][entry] = value
         with pytest.raises(ValidationError, match=f"Source {entry}: give one line"):
@@ -452,3 +452,18 @@ def test_a_refused_note_keeps_the_review(client, keeper, template):
     assert refused.context["form"].errors["note"]
     assert "Review before importing" in refused.content.decode()
     assert ReportTemplate.objects.count() == 1
+
+
+def test_names_with_joiners_read_back_and_codes_refuse_them(keeper, template):
+    name = (
+        "\u0622\u0632\u0645\u0627\u06cc\u0634\u06af\u0627\u0647\u200c\u0646\u0645\u0648\u0646\u0647"
+    )
+    Lab.objects.update_or_create(pk=1, defaults={"name": f"{name}\u202e\x07"})
+    document = as_other(exported(template))
+    assert document["source"]["laboratory"] == name
+    document["template"]["case_types"][0]["name"] = name
+    assert read(document).source.laboratory == name
+    assert files.preview_import(actor=keeper, read=read(document)).definition.case_types
+    document["template"]["case_types"][0]["code"] = "SU\u200cRG"
+    with pytest.raises(ValidationError, match="Case types, entry 1"):
+        read(document)

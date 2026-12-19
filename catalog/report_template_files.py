@@ -161,8 +161,11 @@ def export_document(revision, *, laboratory="", exported_at=None):
 def export_file(revision):
     """The file's bytes: indented UTF-8 JSON naming this laboratory as its source."""
     lab = Lab.objects.filter(pk=1).only("name").first()
-    # One line, so the file reads back: a name typed with a tab or a line break still exports.
-    laboratory = " ".join(lab.name.split()) if lab else ""
+    # One line the reader accepts, so the file reads back whatever the profile holds.
+    laboratory = ""
+    if lab:
+        kept = "".join(char for char in lab.name if char.isspace() or _shown(char))
+        laboratory = " ".join(kept.split())[:LABORATORY_MAX]
     document = export_document(revision, laboratory=laboratory)
     return (json.dumps(document, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
 
@@ -218,20 +221,32 @@ def _list(value, path):
     return value
 
 
-def _one_line(value, limit, *, required=False):
-    """Text on one line the database and a page can hold: no control, separator, format
-    (such as a hidden direction mark) or unpaired surrogate character."""
+# Embeddings, overrides and isolates can reorder how the rest of a line reads. Joiners and other
+# format characters stay allowed in names: Persian and Indic words need them.
+DIRECTION_CONTROLS = frozenset("\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069")
+REFUSED = ("Cc", "Zl", "Zp", "Cs")
+
+
+def _shown(char):
+    return char not in DIRECTION_CONTROLS and unicodedata.category(char) not in REFUSED
+
+
+def _one_line(value, limit, *, required=False, code=False):
+    """Text on one line the database and a page can hold: no control, separator or unpaired
+    surrogate character and no direction control. A code also has no format character."""
     return (
         isinstance(value, str)
-        and len(value) <= limit
+        and len(value.strip()) <= limit
         and not (required and not value.strip())
-        and not any(unicodedata.category(char) in ("Cc", "Cf", "Zl", "Zp", "Cs") for char in value)
+        and all(
+            _shown(char) and not (code and unicodedata.category(char) == "Cf") for char in value
+        )
     )
 
 
-def _line(value, path, limit, *, required=False):
+def _line(value, path, limit, *, required=False, code=False):
     """A single line of text from the file's source, which goes into the version's reason."""
-    if not _one_line(value, limit, required=required):
+    if not _one_line(value, limit, required=required, code=code):
         raise ValidationError(
             f"Source {path}: give one line of text of at most {limit} characters.", code="shape"
         )
@@ -245,7 +260,7 @@ def _source(value):
         raise ValidationError("Source version: give a whole number from 1.", code="shape")
     return Source(
         laboratory=_line(source["laboratory"], "laboratory", LABORATORY_MAX),
-        code=_line(source["code"], "code", CODE_MAX, required=True),
+        code=_line(source["code"], "code", CODE_MAX, required=True, code=True),
         version=version,
         exported_at=_line(source["exported_at"], "exported_at", EXPORTED_AT_MAX, required=True),
     )
@@ -254,12 +269,12 @@ def _source(value):
 def _template(value):
     """Check the nesting and keys only. The values are checked as an editor's version is."""
     template = _shape(value, "template", TEMPLATE)
-    if not _one_line(template["code"], CODE_MAX, required=True):
+    if not _one_line(template["code"], CODE_MAX, required=True, code=True):
         raise ValidationError(f"Code: give one line of text of at most {CODE_MAX} characters.")
     for name in ("case_types", "procedures"):
         for n, row in enumerate(_list(template[name], name), 1):
             _shape(row, name, REFERENCE)
-            if not _one_line(row["code"], CODE_MAX, required=True) or not _one_line(
+            if not _one_line(row["code"], CODE_MAX, required=True, code=True) or not _one_line(
                 row["name"], REFERENCE_NAME_MAX
             ):
                 raise ValidationError(
