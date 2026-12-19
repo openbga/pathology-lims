@@ -276,11 +276,13 @@ when all of these hold at the moment of the call:
 
 | Tool | What it returns |
 | --- | --- |
-| `read_report_version` | One signed report version by its number, as `open_case` lists it (S26-000123-R1): its kind, who signed it and when, whether it is the latest and what replaced it; each diagnosis with the parts it covers, its microscopic description and comment; the clinical history and each part's gross description as signed; an addendum's text and further-work results; an amendment's category, reason and changed fields; and the address of the version's page. `not_sent` names the version's sections it does not send: **Consultation on outside material**, **Send-out summary details**, **Marker results**, **Intraoperative consultations**, **Cytology preparations**, **Gynecologic screening**, **Call log**, and **Specimen condition and disposition**. |
+| `read_report_version` | One signed report version by its number, as `open_case` lists it (S26-000123-R1): its kind, who signed it and when, whether it is the latest and what replaced it; who signed the findings it carries and when (for an addendum, the version it supplements, as the page's original or amended report signature shows); each diagnosis with the parts it covers, its microscopic description and comment; the clinical history and each part's gross description as signed; an addendum's text and further-work results with its signer and time; an amendment's category, reason and changed fields; and the address of the version's page. `not_sent` names the narrative sections of the version it does not send: **Consultation on outside material**, **Send-out summary details**, **Marker results**, **Intraoperative consultations**, **Cytology preparations**, **Gynecologic screening**, **Call log**, and **Specimen condition and disposition**. |
 
 It reads the version as its page reads it for a holder of the capability, one version at a time
 and never in a list, and refuses a version whose stored content no longer matches its checksum. It
-never returns the patient's names, identifier or age from the report: use `read_case_patient`.
+never returns the patient's names, identifier or age from the report (use `read_case_patient`), nor
+the report's header facts, the client, clinician, collection and receipt, which `open_case` and the
+version's page show.
 Emergency access never applies, as it never opens a version's content. The confirmation before the
 first reveal of a session is the one given at approval. Each version read is recorded before the
 answer is built as the page records it, a read of the version and a reveal of its content, for the

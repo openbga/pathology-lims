@@ -19,10 +19,12 @@ content, as the page records them. The call's own record names no value
 
 The answer is the version's signed narrative, with the values the page shows
 (reports.render.presentation): each diagnosis with its microscopic description and comment, the
-clinical history, each part's gross description, and an addendum's or amendment's own text. It
-never carries the patient's names, identifier or age (patient identity: read_case_patient). The
-sections it does not send are named in the answer (`not_sent`), so a partial answer is never
-taken for the whole report.
+clinical history, each part's gross description, and an addendum's or amendment's own text, each
+with the signature that covers it: an addendum's findings are those of the version it supplements,
+signed by that version's signer (`findings_signature`), and its own text by its own signer. It
+never carries the patient's names, identifier or age (patient identity: read_case_patient), nor the
+report's header facts (client, clinician, collection and receipt), which open_case and the
+version's page show. The narrative sections it does not send are named in the answer (`not_sent`).
 
 Not here: a list of versions or several in one answer (open_case lists a case's versions), the PDF,
 and the sections named in `not_sent`.
@@ -30,7 +32,7 @@ and the sections named in `not_sent`.
 
 import logging
 
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import ObjectDoesNotExist, PermissionDenied
 
 from core.access import record_assistant_read
 from core.models import AccessKind
@@ -110,18 +112,18 @@ def _read(context, arguments):
         # As the version's page reads it: who may read the content, then the checked content.
         facts = readable_version(user, number)
         content = version_content(user, number)
-    except ReportVersion.DoesNotExist:
+        # The closed case keeps its original patient, including after a patient merge
+        # (reports.views._patient_id).
+        patient_id = readable_cases(user).values_list("patient_id", flat=True).get(pk=facts.case_pk)
+    except ObjectDoesNotExist:
         raise Refusal(NOT_FOUND) from None
     except Damaged:
-        # The version's number only, as the page logs it.
+        # A fixed message, as the page logs it: never the version or its content.
         logger.error("Report version content does not match its checksum.")
         raise Refusal(DAMAGED) from None
     shown = presentation(content)
     if max(len(shown["diagnoses"]), len(shown["gross_parts"])) > NESTED_LIMIT:
         raise Refusal(TOO_LARGE)
-    # The closed case keeps its original patient, including after a patient merge
-    # (reports.views._patient_id).
-    patient_id = readable_cases(user).values_list("patient_id", flat=True).get(pk=facts.case_pk)
     # Recorded before the answer is built, in the call's transaction (the module's docstring).
     for kind in (AccessKind.RECORD, AccessKind.REVEALED):
         record_assistant_read(
@@ -133,6 +135,14 @@ def _read(context, arguments):
         )
     addition = shown.get("addition")
     amendment = shown.get("amendment")
+    # Who signed the findings (diagnoses, descriptions, history): for an addendum, the version it
+    # supplements (the page's "Original report" or "Amended report" signature); otherwise this one.
+    source = content["addition"]["original"] if facts.kind == "addendum" else content
+    findings = {
+        "version": source["version"]["number"],
+        "signed_by": source["signature"]["signer"]["name"],
+        "signed_at": source["signature"]["signed_at"],
+    }
     return Result(
         {
             "number": facts.number,
@@ -143,6 +153,7 @@ def _read(context, arguments):
             "signed_at": facts.recorded_signed_at,
             "latest": facts.is_latest,
             "replaced_by": facts.replaced_by_number,
+            "findings_signature": [findings],
             "diagnoses": [
                 {
                     "parts": entry["heading"],
@@ -163,6 +174,8 @@ def _read(context, arguments):
                         "heading": addition["heading"],
                         "text": addition["text"],
                         "results": addition["results"],
+                        "signed_by": addition["signer"],
+                        "signed_at": addition["recorded_signed_at"],
                     }
                 ]
                 if addition
@@ -190,13 +203,15 @@ TOOLS = (
     Tool(
         "read_report_version",
         "Read a signed report version",
-        "Read one signed report version by its number, as open_case lists it: who signed it and "
-        "when, each diagnosis with the parts it covers, its microscopic description and comment, "
-        "the clinical history, each part's gross description, and an addendum's or amendment's "
-        "own text. Sections it does not send are named in not_sent. Never the patient's names, "
-        "identifier or age. One version at a time, never in a list. Only for an account that "
-        "holds Can view patient information. Patient information; reading it is recorded as a "
-        "read of the version and a reveal of its content.",
+        "Read one signed report version by its number, as open_case lists it: who signed it and"
+        " when, who signed the findings it carries (for an addendum, the version it "
+        "supplements), each diagnosis with the parts it covers, its microscopic description and"
+        " comment, the clinical history, each part's gross description, and an addendum's or "
+        "amendment's own text with its signer. Narrative sections it does not send are named in"
+        " not_sent. Never the patient's names, identifier or age. One version at a time, never "
+        "in a list. Only for an account that holds Can view patient information. Patient "
+        "information; reading it is recorded as a read of the version and a reveal of its "
+        "content.",
         {"version_number": VERSION},
         {
             "number": Field("Report version", CASE),
@@ -207,6 +222,16 @@ TOOLS = (
             "signed_at": Field("Signed", CASE),
             "latest": Field("Latest", CASE, "boolean"),
             "replaced_by": Field("Replaced by", CASE, nullable=True),
+            "findings_signature": Field(
+                "Signature of the findings",
+                CASE,
+                "rows",
+                fields={
+                    "version": Field("Report version", CASE),
+                    "signed_by": Field("Signed by", CASE),
+                    "signed_at": Field("Signed", CASE),
+                },
+            ),
             "diagnoses": Field(
                 "Diagnoses",
                 TEXT,
@@ -236,6 +261,8 @@ TOOLS = (
                     "heading": Field("Heading", TEXT),
                     "text": Field("Text", TEXT),
                     "results": Field("Further-work results", TEXT),
+                    "signed_by": Field("Signed by", TEXT),
+                    "signed_at": Field("Signed", TEXT),
                 },
             ),
             "amendment": Field(

@@ -11,7 +11,8 @@ from django.contrib.auth.models import Permission
 from django.core.exceptions import PermissionDenied
 from django.urls import reverse
 
-from accounts.roles import PATIENT_CAPABILITY
+from access_review import selectors as review
+from accounts.roles import PATIENT_CAPABILITY, REVIEW_ACCESS_CAPABILITY
 from assistants import authorization, base, clients, registry, report_lookups
 from assistants.models import Activity, Connection, Disclosure
 from assistants.models import Client as Registration
@@ -124,6 +125,14 @@ def test_the_person_gets_signed_text_by_approving_both(
     )
     assert "<li>Read a signed report version</li>" in page.text
     assert "the diagnoses and text of one signed report version at a time" in page.text
+    # Said only where approving both brings it.
+    Registration.objects.filter(pk=signing.pk).update(clinical_text=False)
+    only_identity = start(client)
+    assert 'name="patient_identity"' in only_identity.text
+    assert "the diagnoses and text of one signed report version" not in only_identity.text
+    assert "one signed report version at a time:" not in only_identity.text
+    Registration.objects.filter(pk=signing.pk).update(clinical_text=True)
+    page = start(client)
 
     returned = decide(client, page, case_work="on", patient_identity="on")
     assert returned.status_code == 302
@@ -191,6 +200,7 @@ def test_read_report_version_returns_the_signed_text_and_records_the_reveal(
     reader,
     signed_case,
     signer,  # noqa: F405
+    make_user,  # noqa: F405
 ):
     case, version = signed_case
     result = read(reader, version.number.lower())
@@ -205,6 +215,13 @@ def test_read_report_version_returns_the_signed_text_and_records_the_reveal(
         "signed_at": data["signed_at"],
         "latest": True,
         "replaced_by": None,
+        "findings_signature": [
+            {
+                "version": version.number,
+                "signed_by": data["signed_by"],
+                "signed_at": data["signed_at"],
+            }
+        ],
         "diagnoses": [
             {
                 "parts": "A. Skin, back",
@@ -238,6 +255,22 @@ def test_read_report_version_returns_the_signed_text_and_records_the_reveal(
         assert record.assistant_connection_id == connection.pk
         assert record.patient_at_read_id == case.patient_id
         assert record.emergency_use_id is None
+    # Access review lists both under the person, marked with the assistant.
+    reviewer = make_user("signed-text-reviewer", "billing")  # noqa: F405
+    reviewer.user_permissions.add(
+        Permission.objects.get(
+            codename=REVIEW_ACCESS_CAPABILITY, content_type__app_label="accounts"
+        )
+    )
+    rows = review.selection(
+        reviewer,
+        {"page": 1, "per_page": 25, "sort": "-time", "report": "workspace", "source": "read"}
+        | {"person": signer.pk},
+    )["rows"]
+    assert len(rows) == 2
+    for row in rows:
+        assert row["assistant"] == "Example reader" and row["case_number"] == case.number
+        assert row["patient"]["pk"] == case.patient_id
     recorded = Activity.objects.get(operation="read_report_version")
     assert recorded.outcome == Activity.Outcome.ALLOWED
     assert recorded.classes == [Disclosure.CASE_WORK, Disclosure.CLINICAL_TEXT]
@@ -258,9 +291,21 @@ def test_an_addendum_and_an_amendment_send_their_own_text(
             "heading": f"Addendum to {original.number}",
             "text": "Deeper levels confirm the diagnosis.",
             "results": "",
+            "signed_by": data["signed_by"],
+            "signed_at": data["signed_at"],
         }
     ]
     assert data["diagnoses"][0]["diagnosis"] == "Dermatofibroma."
+    # The findings are the original's, signed by its signer at its time, not the addendum's.
+    first = read(reader, original.number)["structuredContent"]
+    assert data["findings_signature"] == [
+        {
+            "version": original.number,
+            "signed_by": first["signed_by"],
+            "signed_at": first["signed_at"],
+        }
+    ]
+    assert data["signed_at"] != first["signed_at"]
 
     amended = amendment(signer, case, added, reason="Correct the printed site.")
     data = read(reader, amended.number)["structuredContent"]
@@ -273,9 +318,17 @@ def test_an_addendum_and_an_amendment_send_their_own_text(
     assert data["diagnoses"][0]["parts"] == "A. Updated site"
     # The addendum it replaced is kept with it, as the page shows it.
     assert data["addendum"][0]["text"] == "Deeper levels confirm the diagnosis."
+    assert data["findings_signature"][0]["version"] == amended.number
     # The earlier version now names its replacement.
     earlier = read(reader, added.number)["structuredContent"]
     assert earlier["latest"] is False and earlier["replaced_by"] == amended.number
+
+    # An addendum to the amended report carries the amended findings, signed by the amendment.
+    later = addendum(signer, case, amended, text="Recut levels show no change.")
+    data = read(reader, later.number)["structuredContent"]
+    assert data["diagnoses"][0]["parts"] == "A. Updated site"
+    assert data["findings_signature"][0]["version"] == amended.number
+    assert data["addendum"][0]["heading"] == f"Addendum to {amended.number}"
 
 
 def test_sections_it_does_not_send_are_named_by_the_page_headings():
@@ -320,6 +373,17 @@ def test_an_unknown_version_answers_as_not_found_and_records_nothing(reader, sig
         {"version_number": version.number, "case_number": case.number},
     ):
         assert call(reader, "read_report_version", arguments)["isError"] is True
+    assert not AccessRecord.objects.exists()
+
+
+def test_a_version_too_large_to_answer_is_refused_and_records_nothing(
+    reader, signed_case, monkeypatch
+):
+    _case, version = signed_case
+    monkeypatch.setattr(report_lookups, "NESTED_LIMIT", 0)
+    result = read(reader, version.number)
+    assert result["isError"] is True
+    assert answer_text(result) == report_lookups.TOO_LARGE
     assert not AccessRecord.objects.exists()
 
 

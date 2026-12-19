@@ -189,6 +189,15 @@ def _fits(spec, value):
     return True
 
 
+def _lists_text(fields):
+    """Whether any field, or any field of a row, is a list of clinical-text values."""
+    return any(
+        value.many and value.disclosure == Disclosure.CLINICAL_TEXT
+        for field in fields.values()
+        for value in (field, *(field.fields or {}).values())
+    )
+
+
 def page(query, offset, limit):
     """One page in the query's stated order, and the offset of the next page or None."""
     rows = list(query[offset : offset + limit + 1])
@@ -243,6 +252,7 @@ class Tool:
             if not (
                 self.case_work
                 and not self.many
+                and not _lists_text(self.fields)
                 and self.allowed is not None
                 and Disclosure.CLINICAL_TEXT in classes
                 and classes <= {Disclosure.CASE_WORK, Disclosure.CLINICAL_TEXT}
@@ -268,15 +278,10 @@ class Tool:
             raise ValueError("Only a patient-identity look-up returns patient identity.")
         elif self.clinical_text:
             # One case's narrative: a part's text in its rows, never a list of values.
-            listed = any(
-                value.many and value.disclosure == Disclosure.CLINICAL_TEXT
-                for field in self.fields.values()
-                for value in (field, *(field.fields or {}).values())
-            )
             if not (
                 self.case_work
                 and not self.many
-                and not listed
+                and not _lists_text(self.fields)
                 and Disclosure.CLINICAL_TEXT in classes
                 and classes <= {Disclosure.CASE_WORK, Disclosure.CLINICAL_TEXT}
             ):
