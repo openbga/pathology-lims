@@ -189,7 +189,7 @@ def test_missing_retired_or_repeated_scope_and_a_taken_code_refuse_the_whole_fil
     assert ReportTemplate.objects.count() == 1
 
 
-def test_one_invalid_question_refuses_every_item_with_its_place(keeper, template):
+def test_one_invalid_question_refuses_the_whole_file_naming_its_place(keeper, template):
     document = as_other(exported(template))
     sections = document["template"]["sections"]
     sections[1]["items"][0]["unit"] = "cm\nmm"
@@ -293,7 +293,9 @@ def test_staff_download_any_version(client, make_user, keeper, template, role):
     imported = client.get(url("import"))
     assert imported.status_code == (200 if role in KEEPERS else 403)
     listing = client.get(url("list"))
-    assert (b"Import report template" in listing.content) == (role in KEEPERS)
+    # The button, not the page help, which names it for every role.
+    assert bool(listing.context["import_url"]) == (role in KEEPERS)
+    assert (url("import").encode() in listing.content) == (role in KEEPERS)
 
 
 def test_portal_and_anonymous_cannot_download_or_import(client, portal_user, template):
@@ -401,3 +403,52 @@ def test_imported_procedures_restrict_scope_as_the_editor_does(keeper, template,
         .filter(template=imported)
         .exists()
     )
+
+
+@pytest.mark.parametrize("bad", ["SU\x00RG", "SURG\ud800", "\u202eGRUS", "", "X" * 21])
+@pytest.mark.parametrize("where", ["case type code", "case type name", "template code"])
+def test_codes_and_names_the_database_cannot_hold_are_refused_with_their_place(
+    client, keeper, template, bad, where
+):
+    document = as_other(exported(template))
+    if where == "case type code":
+        document["template"]["case_types"][0]["code"] = bad
+    elif where == "case type name":
+        if bad in ("", "X" * 21):
+            bad = "X" * 121  # a name may be blank but has a limit
+        document["template"]["case_types"][0]["name"] = bad
+    else:
+        document["template"]["code"] = bad
+    body = json.dumps(document).encode("utf-8", "surrogatepass")
+    expected = "Code: give one line" if where == "template code" else "Case types, entry 1: give"
+    with pytest.raises(ValidationError, match=expected):
+        files.read_file(upload(body))
+    client.force_login(keeper)
+    page = client.post(url("import"), {"file": upload(body)})
+    assert page.status_code == 200
+    assert page.context["preview"] is None
+    assert ReportTemplate.objects.count() == 1
+
+
+def test_source_lines_and_an_exported_laboratory_name_read_back(keeper, template):
+    Lab.objects.update_or_create(pk=1, defaults={"name": "Example\tPathology  Laboratory"})
+    document = exported(template)
+    assert document["source"]["laboratory"] == "Example Pathology Laboratory"
+    assert read(document).source.laboratory == "Example Pathology Laboratory"
+    for entry, value in (("code", " "), ("exported_at", ""), ("laboratory", "A\u200fB")):
+        changed = exported(template)
+        changed["source"][entry] = value
+        with pytest.raises(ValidationError, match=f"Source {entry}: give one line"):
+            read(changed)
+
+
+def test_a_refused_note_keeps_the_review(client, keeper, template):
+    client.force_login(keeper)
+    preview = client.post(url("import"), {"file": upload(as_other(exported(template)))})
+    token = preview.context["form"]["upload"].value()
+    refused = client.post(url("import"), {"upload": token, "note": "n" * 2001})
+    assert refused.status_code == 200
+    assert refused.context["preview"] is not None
+    assert refused.context["form"].errors["note"]
+    assert "Review before importing" in refused.content.decode()
+    assert ReportTemplate.objects.count() == 1

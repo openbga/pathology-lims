@@ -209,7 +209,15 @@ def import_file(request):
         require_catalog_keeper(actor)
         if confirming:
             form = TemplateImportForm(request.POST, actor=actor)
-            if not form.is_valid():
+            if not form.is_valid() and "read" in form.cleaned_data:
+                # Only the note is refused: review the verified file again, the note beside it.
+                try:
+                    preview, form = _reviewed(
+                        actor, form.cleaned_data["read"], request.POST.get("note", "")
+                    )
+                except ValidationError as exc:
+                    form = TemplateFileForm.refused(exc.messages)
+            elif not form.is_valid():
                 # The signed file could not be read back: choose it again.
                 form = TemplateFileForm.refused(form.non_field_errors())
         elif request.method == "POST":
@@ -222,7 +230,7 @@ def import_file(request):
         else:
             form = TemplateFileForm()
     # The import opens its own READ COMMITTED transaction and rechecks the account and scope.
-    if isinstance(form, TemplateImportForm) and confirming:
+    if confirming and preview is None and isinstance(form, TemplateImportForm):
         saved, shown = _import(actor, form)
         if saved:
             messages.success(request, "Report template imported as version 1.")

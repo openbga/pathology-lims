@@ -30,6 +30,7 @@ MAX_BYTES = 1024 * 1024
 KEY_MAX = 64
 LABORATORY_MAX = 160
 EXPORTED_AT_MAX = 64
+REFERENCE_NAME_MAX = 120
 REVIEW_SECONDS = 60 * 60
 SALT = "catalog.report-template-import"
 
@@ -160,7 +161,9 @@ def export_document(revision, *, laboratory="", exported_at=None):
 def export_file(revision):
     """The file's bytes: indented UTF-8 JSON naming this laboratory as its source."""
     lab = Lab.objects.filter(pk=1).only("name").first()
-    document = export_document(revision, laboratory=lab.name if lab else "")
+    # One line, so the file reads back: a name typed with a tab or a line break still exports.
+    laboratory = " ".join(lab.name.split()) if lab else ""
+    document = export_document(revision, laboratory=laboratory)
     return (json.dumps(document, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
 
 
@@ -215,14 +218,20 @@ def _list(value, path):
     return value
 
 
-def _line(value, path, limit):
+def _one_line(value, limit, *, required=False):
+    """Text on one line the database and a page can hold: no control, separator, format
+    (such as a hidden direction mark) or unpaired surrogate character."""
+    return (
+        isinstance(value, str)
+        and len(value) <= limit
+        and not (required and not value.strip())
+        and not any(unicodedata.category(char) in ("Cc", "Cf", "Zl", "Zp", "Cs") for char in value)
+    )
+
+
+def _line(value, path, limit, *, required=False):
     """A single line of text from the file's source, which goes into the version's reason."""
-    if (
-        not isinstance(value, str)
-        or len(value) > limit
-        or "\x00" in value
-        or any(unicodedata.category(char) in ("Cc", "Zl", "Zp", "Cs") for char in value)
-    ):
+    if not _one_line(value, limit, required=required):
         raise ValidationError(
             f"Source {path}: give one line of text of at most {limit} characters.", code="shape"
         )
@@ -236,20 +245,27 @@ def _source(value):
         raise ValidationError("Source version: give a whole number from 1.", code="shape")
     return Source(
         laboratory=_line(source["laboratory"], "laboratory", LABORATORY_MAX),
-        code=_line(source["code"], "code", CODE_MAX),
+        code=_line(source["code"], "code", CODE_MAX, required=True),
         version=version,
-        exported_at=_line(source["exported_at"], "exported_at", EXPORTED_AT_MAX),
+        exported_at=_line(source["exported_at"], "exported_at", EXPORTED_AT_MAX, required=True),
     )
 
 
 def _template(value):
     """Check the nesting and keys only. The values are checked as an editor's version is."""
     template = _shape(value, "template", TEMPLATE)
+    if not _one_line(template["code"], CODE_MAX, required=True):
+        raise ValidationError(f"Code: give one line of text of at most {CODE_MAX} characters.")
     for name in ("case_types", "procedures"):
-        for row in _list(template[name], name):
+        for n, row in enumerate(_list(template[name], name), 1):
             _shape(row, name, REFERENCE)
-            if not isinstance(row["code"], str) or not isinstance(row["name"], str):
-                raise ValidationError(f"{_where(name)}: give each code and name as text.")
+            if not _one_line(row["code"], CODE_MAX, required=True) or not _one_line(
+                row["name"], REFERENCE_NAME_MAX
+            ):
+                raise ValidationError(
+                    f"{_where(name)}, entry {n}: give its code (at most {CODE_MAX} characters) "
+                    f"and name (at most {REFERENCE_NAME_MAX}) as one line of text each."
+                )
     keys = set()
     for n, section in enumerate(_list(template["sections"], "sections")):
         path = f"sections.{n}"

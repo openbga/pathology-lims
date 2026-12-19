@@ -2751,13 +2751,14 @@ this installation's names, the source the file names, the file's SHA-256 and the
 definition. **Import report template** creates a new active template at version 1. Its reason
 starts with the file's SHA-256 and source, followed by the optional **Note**.
 
-The import is all or nothing. Each problem is listed with its place, such as Section 2,
-question 1, unit, and no template is created until every problem is corrected. A file is refused
-when a case type or procedure code has no active entry here, when it names one twice, when a
-template here already uses its code, or when any question fails the editor's checks. A file only
-creates a new template; it never changes an existing one. If a matched case type or procedure
-changes after the preview, nothing is imported and the preview is shown again with the current
-entries. The preview stays valid for one hour for the person who made it.
+The import is all or nothing. Missing, retired or repeated case type and procedure codes and a
+template code already used here are listed together. Once those are resolved, the first problem
+in the definition is shown with its place, such as Section 2, question 1, unit, as the editor
+would refuse it. No template is created until the whole file passes. A file only creates a new
+template; it never changes an existing one. If a matched case type or procedure is renamed after
+the preview, nothing is imported and the preview is shown again with the current entries. If one
+is retired, nothing is imported and the file must be chosen again once the entry is active. The
+preview stays valid for one hour for the person who made it.
 
 The file is JSON in UTF-8 of at most 1024 KB, in the format `pl.report-template-file/1`. Every
 object has exactly the entries listed. Codes are matched as capitals.

@@ -18,7 +18,7 @@
     {
       "title": "Fix a refused file",
       "steps": [
-        "Read the message above the form: it names each case type, procedure or question to correct.",
+        "Read the messages under [[Template file]]: they name each missing case type or procedure code, or the first question to correct.",
         "Add or restore the missing case type or procedure here, or correct the file, then choose it again."
       ]
     }
@@ -42,11 +42,11 @@
       "items": [
         {
           "label": "Template file",
-          "description": "Required. A report template file of at most 1024 KB, as Download template file on a template's page produces it: JSON in UTF-8 in the format pl.report-template-file/1. A file in another format, with a different set of entries, with an entry named twice, or not readable as JSON is refused with the place to correct."
+          "description": "Required. A report template file of at most 1024 KB, as Download template file on a template's page produces it: JSON in UTF-8 in the format pl.report-template-file/1. A file that is not readable JSON (including one with an entry named twice) is refused as not readable. A file in another format or with a different set of entries is refused with the place to correct."
         },
         {
           "label": "Preview import",
-          "description": "Reads the file and checks it as the editor checks a new template, without saving anything. If it is refused, the reasons appear under the field. Otherwise the review appears."
+          "description": "Reads the file and checks it as the editor checks a new template, without saving anything. If it is refused, the reasons appear under the field: every missing, retired or repeated case type or procedure code and a template code already used here together, otherwise the first problem in the definition. Otherwise the review appears."
         },
         {
           "label": "Cancel",
@@ -86,7 +86,7 @@
         },
         {
           "label": "Note",
-          "description": "Optional, up to 2000 characters. Saved in the version's reason after the file's SHA-256 and source. Leave out patient details."
+          "description": "Optional, up to 2000 characters. Saved in the version's reason after the file's SHA-256 and source. Leave out patient details. If the note is refused, the review stays on screen with the reason beside the note."
         },
         {
           "label": "Import report template",
@@ -107,11 +107,11 @@
         },
         {
           "label": "Section, question and option places",
-          "description": "A problem in the definition names its place in the file's order, such as Section 2, question 1, unit, with the same message the editor gives. Nothing is imported until every problem is corrected."
+          "description": "A problem in the definition names its place in the file's order, such as Section 2, question 1, unit, with the same message the editor gives. The first problem found is shown; correct it and choose the file again. Nothing is imported until the whole file passes."
         },
         {
           "label": "The list changed",
-          "description": "A matched case type or procedure changed or was retired after the review. The review is shown again with the current entries and your note, and nothing was imported. Check it and import again."
+          "description": "A matched case type or procedure was renamed or retired after the review, and nothing was imported. After a rename, the review is shown again with the current entries and your note: check it and import again. After a retirement, the file step returns with the reasons: restore the entry or change the file and choose it again."
         },
         {
           "label": "This preview has expired or could not be verified",
