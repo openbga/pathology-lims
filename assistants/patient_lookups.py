@@ -1,5 +1,7 @@
 """Patient identity: find one patient by patient number or by the exact value of an identifier
-(find_patient), and one identifying detail of one case's patient to a call (read_case_patient).
+(find_patient), one identifying detail of one case's patient to a call (read_case_patient), and one
+case's clinical age at collection or one part's container label (read_collection_age,
+read_container_label).
 
 It names the patient, so it reaches only a connection the person approved for case work and patient
 identity, through a registered assistant the laboratory switched both on for (assistants.registry),
@@ -29,17 +31,28 @@ match is an access record before the answer is built: a match by number as the p
 records it (a read of the patient), a match by identifier as Find a patient records it (found by an
 identifier).
 
-Not here: the clinical age at collection, a container's label, and several patients in one answer
-(docs/roadmap.md).
+The clinical age at collection (read_collection_age) and a part's container label
+(read_container_label) are reveals on the terms of the case's page (cases.views.collection_age and
+container_label): one value of one case to a call, a cancelled case's too; the age the case froze
+at accession, offered only where the case has an age range, and a label only on a part that is not
+of a consultation case, as the page offers neither elsewhere. Each value sent is recorded as the
+page records it, marked with the assistant's connection: the age as a reveal of the patient, the
+label as a reveal of the part; and the case as a read of it. A case with an age range whose clinical
+age cannot be worked out (a date of birth after the collection day) is answered and recorded as the
+page answers it, unavailable. A case with no age range, or a part with no label, sends no value and
+records no reveal, as the page offers no reveal for it.
+
+Not here: several patients in one answer (docs/roadmap.md).
 """
 
 from django.core.exceptions import PermissionDenied
 
-from cases.models import Case
+from cases.models import Case, Part
 from cases.selectors import case_facts, case_records
 from core.access import record_assistant_read
 from core.models import AccessKind
 from core.patient_information import may_view
+from patients.ages import Age
 
 from .case_lookups import NOT_FOUND, NUMBER
 from .models import Disclosure
@@ -66,6 +79,18 @@ SEVERAL = (
     "use Find a patient in the application."
 )
 NO_SCHEME = "No patient identifier scheme has this code or name."
+NO_PART = "This case has no part with this letter. Open the case with open_case to see its parts."
+CONSULTATION = (
+    "A consultation case's parts carry no container label in the application: the sender's own "
+    "labels are on its received material."
+)
+PART = {
+    "type": "string",
+    "maxLength": 2,
+    # The part letter's own pattern (cases.models.DESIGNATOR_PATTERN), in either letter case.
+    "pattern": "^[A-Za-z]{1,2}$",
+    "description": "The part's letter, such as A.",
+}
 
 
 def _arguments():
@@ -260,6 +285,116 @@ def _reveal(context, arguments):
     )
 
 
+def _case_arguments():
+    return {"case_number": NUMBER}
+
+
+def _part_arguments():
+    return {"case_number": NUMBER, "part": PART}
+
+
+def _case_row(user, number, *columns):
+    """The case `number` as its page reads it for a reveal: any case the person may open, a
+    cancelled one too (cases.selectors.case_records), or a refusal."""
+    row = (
+        Case.objects.filter(pk__in=case_records(user), number=number.upper())
+        .values("pk", "number", "is_demonstration", "patient_id", "patient__number", *columns)
+        .first()
+    )
+    if row is None:
+        raise Refusal(NOT_FOUND)
+    return row
+
+
+def _record_case(context, row):
+    record_assistant_read(
+        AccessKind.RECORD,
+        target=Case(pk=row["pk"]),
+        account=context.user,
+        connection_id=context.connection_id,
+        patient_id=row["patient_id"],
+    )
+
+
+def _collection_age(context, arguments):
+    from cases.views import AGE_UNAVAILABLE
+    from patients.models import Patient
+
+    user = context.user  # as held for the call (assistants.authorization.authorize_call)
+    if not may_view(user):
+        raise PermissionDenied
+    row = _case_row(
+        user,
+        arguments["case_number"],
+        "age_range_upper_years",
+        "age_value",
+        "age_unit",
+        "age_estimated",
+    )
+    # As the case's page: offered only with an age range at collection, and the age it froze.
+    lines = []
+    if row["age_range_upper_years"] is not None:
+        if row["age_value"] is None:
+            lines = [AGE_UNAVAILABLE]
+        else:
+            lines = [str(Age(row["age_value"], row["age_unit"], row["age_estimated"]))]
+    # Recorded before the answer is built, in the call's transaction (the module's docstring).
+    _record_case(context, row)
+    if lines:
+        record_assistant_read(
+            AccessKind.REVEALED,
+            target=Patient(pk=row["patient_id"]),
+            account=user,
+            connection_id=context.connection_id,
+        )
+    return Result(
+        {
+            "number": row["number"],
+            "demonstration": row["is_demonstration"],
+            "patient_number": row["patient__number"],
+            "lines": lines,
+            "url": context.url("cases:detail", row["pk"]),
+        }
+    )
+
+
+def _container_label(context, arguments):
+    user = context.user  # as held for the call (assistants.authorization.authorize_call)
+    if not may_view(user):
+        raise PermissionDenied
+    row = _case_row(user, arguments["case_number"])
+    part = (
+        Part.objects.filter(case_id=row["pk"], designator=arguments["part"].upper())
+        .values("pk", "designator", "container_label", "case__consultation")
+        .first()
+    )
+    if part is None:
+        raise Refusal(NO_PART)
+    if part["case__consultation"] is not None:
+        raise Refusal(CONSULTATION)  # the case's page shows no container label for it
+    lines = [part["container_label"]] if part["container_label"] else []
+    # Recorded before the answer is built, in the call's transaction (the module's docstring).
+    _record_case(context, row)
+    if lines:
+        record_assistant_read(
+            AccessKind.REVEALED,
+            target=Part(pk=part["pk"]),
+            account=user,
+            connection_id=context.connection_id,
+            patient_id=row["patient_id"],
+        )
+    return Result(
+        {
+            "number": row["number"],
+            "demonstration": row["is_demonstration"],
+            "patient_number": row["patient__number"],
+            "part": part["designator"],
+            "lines": lines,
+            "url": context.url("cases:detail", row["pk"]),
+        }
+    )
+
+
 TOOLS = (
     Tool(
         "find_patient",
@@ -317,6 +452,53 @@ TOOLS = (
         },
         _reveal,
         required=("case_number", "detail"),
+        case_work=True,
+        patient_identity=True,
+        allowed=may_view,
+    ),
+    Tool(
+        "read_collection_age",
+        "Reveal a case's clinical age at collection",
+        "Reveal the clinical age of the patient of one case on its collection day, by the case "
+        "number, as the case froze it at accession: years from two years on, months or days "
+        "below that, marked estimated when the date of birth was, or unavailable as the page "
+        "says it. Empty when the case has no age at collection. One case at a time, never in a "
+        "list. Only for an account that holds "
+        "Can view patient information. Patient information; the age revealed is recorded as a "
+        "reveal of the patient, and the case as a read of it.",
+        _case_arguments,
+        {
+            "number": Field("Case number", CASE),
+            "demonstration": Field("Demonstration record", CASE, "boolean"),
+            "patient_number": Field("Patient number", CASE),
+            "lines": Field("Clinical age at collection", IDENTITY, many=True),
+            "url": Field("Page in the application", CASE),
+        },
+        _collection_age,
+        required=("case_number",),
+        case_work=True,
+        patient_identity=True,
+        allowed=may_view,
+    ),
+    Tool(
+        "read_container_label",
+        "Reveal a part's container label",
+        "Reveal the label written on one part's container when it arrived, by the case number "
+        "and the part's letter. Empty when none was recorded; a consultation case's parts have "
+        "none. One part at a time, never in a list. Only for an account that holds Can view "
+        "patient information. Patient information; the label revealed is recorded as a reveal of "
+        "the part, and the case as a read of it.",
+        _part_arguments,
+        {
+            "number": Field("Case number", CASE),
+            "demonstration": Field("Demonstration record", CASE, "boolean"),
+            "patient_number": Field("Patient number", CASE),
+            "part": Field("Part", CASE),
+            "lines": Field("Container label", IDENTITY, many=True),
+            "url": Field("Page in the application", CASE),
+        },
+        _container_label,
+        required=("case_number", "part"),
         case_work=True,
         patient_identity=True,
         allowed=may_view,

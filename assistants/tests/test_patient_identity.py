@@ -29,7 +29,12 @@ from .test_lookups import call
 from .test_transport import _modern, bearer
 
 pytestmark = pytest.mark.django_db
-PATIENT_TOOLS = ("find_patient", "read_case_patient")
+PATIENT_TOOLS = (
+    "find_patient",
+    "read_case_patient",
+    "read_collection_age",
+    "read_container_label",
+)
 
 
 @pytest.fixture
@@ -118,6 +123,8 @@ def test_only_a_person_who_may_see_patient_information_is_offered_it(
     assert offer.patient_descriptions == (
         "Find a patient by number or identifier",
         "Reveal a detail of a case's patient",
+        "Reveal a case's clinical age at collection",
+        "Reveal a part's container label",
     )
     assert offer.text_tools == ()
     # The same assistant offers nothing of it to a pathologist without the capability.
@@ -347,7 +354,7 @@ def test_patient_identity_stops_at_the_next_call_once_the_assistant_no_longer_al
     naming,
     case,  # noqa: F405
 ):
-    assert names(revealer)[-1] == "read_case_patient"
+    assert names(revealer)[-len(PATIENT_TOOLS) :] == list(PATIENT_TOOLS)
     Registration.objects.filter(pk=naming.pk).update(patient_identity=False)
     assert "read_case_patient" not in names(revealer)
     assert refused_by_protocol(revealer, case)

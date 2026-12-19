@@ -105,8 +105,8 @@ def test_signed_text_is_offered_only_with_clinical_text_and_patient_identity(
     assert offer.signed_tools == SIGNED_TOOLS
     assert offer.signed_descriptions == ("Read a signed report version",)
     assert offer.approved(True, True, False)[-1] == "read_case_text"
-    assert offer.approved(True, False, True)[-1] == "read_case_patient"
-    assert offer.approved(True, True, True)[-2:] == ("read_case_patient", *SIGNED_TOOLS)
+    assert offer.approved(True, False, True)[-1] == "read_container_label"
+    assert offer.approved(True, True, True)[-2:] == ("read_container_label", *SIGNED_TOOLS)
     # A pathologist without the capability is offered clinical text, but no signed text.
     plain = registry.offer(signer, policy, resolved)
     assert plain.text_tools and plain.signed_tools == () and plain.patient_tools == ()
