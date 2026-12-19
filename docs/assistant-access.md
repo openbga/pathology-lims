@@ -11,12 +11,13 @@ microtomy queue and the person's own worklist. Where the laboratory also switche
 case's clinical history, clinical diagnosis, part sites and gross descriptions. Where the
 laboratory switches [patient identity](#patient-identity) on and a person who holds **Can view
 patient information** approves it, the assistant can reveal one identifying detail of one case's
-patient at a time. Case work, clinical text and patient identity are patient information. The
-application calls no AI model itself.
+patient at a time. With both clinical text and patient identity approved, it can read the
+[signed text](#signed-text) of one report version at a time. Case work, clinical text and patient
+identity are patient information. The application calls no AI model itself.
 
 This covers the [roadmap](roadmap.md) items "Assistant access (MCP), part 1: connections" and
-part 2, the laboratory set-up and case work, ported from OpenBGA Lab Ops, and the clinical text and
-patient identity of one case from part 3.
+part 2, the laboratory set-up and case work, ported from OpenBGA Lab Ops, and the clinical text,
+patient identity and signed text from part 3.
 
 ## Set up the deployment
 
@@ -85,7 +86,9 @@ connects without case work. Where the assistant also allows clinical text, the p
 allow clinical text for this connection**, clear at the start, which needs case work: checking it
 alone keeps the page open with a message. **Also allow patient identity for this connection** works
 the same way, and appears only where the assistant allows patient identity and the person holds
-**Can view patient information**. The approval page lasts ten minutes.
+**Can view patient information**. A person who approves both clinical text and patient identity
+also gets the [signed text](#signed-text) look-up, which the page lists under them. The approval
+page lasts ten minutes.
 
 Every call checks the account as it stands: a deactivated account, one that no longer holds an
 allowed role, one whose password is marked as compromised or one missing a second factor its rule
@@ -146,7 +149,7 @@ set-up**, **Case work (patient information)**, **Clinical text (patient informat
 **Patient identity (patient information)**. A field with no class is never returned: the
 server refuses to build such an answer, and a test fails the build first. **Assistant access**
 lists every look-up with its fields and their classes from the same declarations, and says whether
-case work, clinical text and patient identity are on and for which assistants. A connection keeps
+case work, clinical text, patient identity and signed text are on and for which assistants. A connection keeps
 the look-ups it was approved for: one
 approved before the set-up look-ups existed can still ask only `whoami`, and the person approves a
 new connection to use them.
@@ -223,8 +226,8 @@ never in a list. It returns no name or identifier, but narrative can contain any
 typed, so the laboratory decides whether its agreement covers it. Each case read is an access
 record for the person, as for `open_case`: **Access review** shows it as **Read through
 assistant**, and the call's entry keeps the classes **Case work** and **Clinical text**. The signed
-diagnosis and the text of a report version are not returned: a report version names the patient,
-and they come in a later part, for a connection approved for clinical text and patient identity.
+diagnosis and the text of a report version are not returned here: a report version names the
+patient, so they come only as [signed text](#signed-text).
 
 ## Patient identity
 
@@ -256,12 +259,41 @@ call's entry keeps the classes **Case work** and **Patient identity**, never a v
 cannot be found by name, and no look-up yet finds one by patient number or identifier, returns the
 clinical age at collection or a container's label, or answers for several patients at once.
 
+## Signed text
+
+Signed text is the narrative of one signed report version. It comes with approving both clinical
+text and patient identity, as a report version names the patient, and reaches an assistant only
+when all of these hold at the moment of the call:
+
+1. The registered assistant allows case work, clinical text and patient identity (above).
+2. The person holds **Can view patient information**, within the grant's end date, as the version's
+   page asks before it shows the content, and selected **Also allow case work**, **Also allow
+   clinical text** and **Also allow patient identity for this connection** when approving it. A
+   connection approved before signed text existed never gains it: the person approves a new one.
+3. The assistant still allows clinical text and patient identity and the person still holds the
+   capability. Each call checks them again, so clearing either setting, removing the capability or
+   its end date passing stops signed text at the next call.
+
+| Tool | What it returns |
+| --- | --- |
+| `read_report_version` | One signed report version by its number, as `open_case` lists it (S26-000123-R1): its kind, who signed it and when, whether it is the latest and what replaced it; each diagnosis with the parts it covers, its microscopic description and comment; the clinical history and each part's gross description as signed; an addendum's text and further-work results; an amendment's category, reason and changed fields; and the address of the version's page. `not_sent` names the version's sections it does not send: **Consultation on outside material**, **Send-out summary details**, **Marker results**, **Intraoperative consultations**, **Cytology preparations**, **Gynecologic screening**, **Call log**, and **Specimen condition and disposition**. |
+
+It reads the version as its page reads it for a holder of the capability, one version at a time
+and never in a list, and refuses a version whose stored content no longer matches its checksum. It
+never returns the patient's names, identifier or age from the report: use `read_case_patient`.
+Emergency access never applies, as it never opens a version's content. The confirmation before the
+first reveal of a session is the one given at approval. Each version read is recorded before the
+answer is built as the page records it, a read of the version and a reveal of its content, for the
+person and marked with the assistant: **Access review** shows them as **Read through assistant**,
+and the call's entry keeps the classes **Case work** and **Clinical text**, never a value. The
+report's PDF is not sent.
+
 ## History of assistant activity
 
 **Access review → Assistants** lists, append-only, each approval, refusal, token exchange,
 renewal, ending and call, with the time, the request ID, the outcome and, where known, the
 account, the assistant and the connection. An approval for case work, clinical text or patient
-identity keeps those classes. A look-up's entry
+identity keeps those classes; signed text comes with the last two. A look-up's entry
 names it and, for a list, the number of rows returned, and keeps the classes of the fields it sent;
 never its arguments or its answer. A request that names no known connection or account,
 such as one without a valid token, leaves only its line in the access log. It never holds a request's or an answer's content, a

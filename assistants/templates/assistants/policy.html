@@ -6,7 +6,8 @@ Assistant access (assistants.policy_views.settings_page), administrators only. C
 HTTPS origin), demo, role_names, registered (Client rows), assistant_allowed, tools (the look-ups a
 connection can use with the fields each returns, assistants.registry.catalog), case_work_assistants
 (names of the registered assistants that allow case work now), clinical_text_assistants and
-patient_identity_assistants (those that allow clinical text or patient identity too), history
+patient_identity_assistants (those that allow clinical text or patient identity too),
+signed_text_assistants (those that allow both), history
 (AuditEvent, newest first).
 {% endcomment %}
 {% block page_meta %}{% page_meta %}
@@ -73,7 +74,7 @@ patient_identity_assistants (those that allow clinical text or patient identity 
       {% for tool in tools %}
         <tr>
           <th scope="row" class="vr-wrap">{{ tool.title }}<br><code>{{ tool.name }}</code></th>
-          <td class="vr-wrap"><div>{{ tool.description }}{% if tool.patient_identity %}<span class="vr-sub">{% if patient_identity_assistants %}Patient identity: only connections a person who holds Can view patient information approved for it with case work, through {{ patient_identity_assistants|join:", " }}.{% else %}Patient identity: off. No assistant has patient identity switched on.{% endif %}</span>{% elif tool.clinical_text %}<span class="vr-sub">{% if clinical_text_assistants %}Clinical text: only connections a person approved for it with case work, through {{ clinical_text_assistants|join:", " }}.{% else %}Clinical text: off. No assistant has clinical text switched on.{% endif %}</span>{% elif tool.case_work %}<span class="vr-sub">{% if case_work_assistants %}Case work: only connections a person approved for it, through {{ case_work_assistants|join:", " }}.{% else %}Case work: off. No assistant has case work switched on.{% endif %}</span>{% endif %}</div></td>
+          <td class="vr-wrap"><div>{{ tool.description }}{% if tool.signed_text %}<span class="vr-sub">{% if signed_text_assistants %}Signed text: only connections a person who holds Can view patient information approved for clinical text and patient identity with case work, through {{ signed_text_assistants|join:", " }}.{% else %}Signed text: off. No assistant has both clinical text and patient identity switched on.{% endif %}</span>{% elif tool.patient_identity %}<span class="vr-sub">{% if patient_identity_assistants %}Patient identity: only connections a person who holds Can view patient information approved for it with case work, through {{ patient_identity_assistants|join:", " }}.{% else %}Patient identity: off. No assistant has patient identity switched on.{% endif %}</span>{% elif tool.clinical_text %}<span class="vr-sub">{% if clinical_text_assistants %}Clinical text: only connections a person approved for it with case work, through {{ clinical_text_assistants|join:", " }}.{% else %}Clinical text: off. No assistant has clinical text switched on.{% endif %}</span>{% elif tool.case_work %}<span class="vr-sub">{% if case_work_assistants %}Case work: only connections a person approved for it, through {{ case_work_assistants|join:", " }}.{% else %}Case work: off. No assistant has case work switched on.{% endif %}</span>{% endif %}</div></td>
           <td class="vr-wrap">{% for disclosure, labels in tool.fields %}<p class="mb-0"><span class="vr-muted">{{ disclosure }}:</span> {{ labels|join:", " }}</p>{% endfor %}</td>
         </tr>
       {% endfor %}

@@ -216,6 +216,8 @@ class Tool:
     clinical_text: bool = False
     # A patient's identifying details, on top of case work: only through a connection approved for
     # both, never in a list, and only to an account that may see patient information (`allowed`).
+    # With clinical_text too, signed text: a signed report version's narrative, only through a
+    # connection approved for all three.
     patient_identity: bool = False
     # Whether this account may use the look-up, where not every staff role may (the rule of the
     # page): a look-up it may not use is neither offered nor listed, and the handler checks again.
@@ -234,7 +236,22 @@ class Tool:
             for field in self.fields.values()
             for value in (field, *(field.fields or {}).values())
         }
-        if self.patient_identity:
+        if self.patient_identity and self.clinical_text:
+            # Signed text: one signed version's narrative, which names the patient, so only for a
+            # connection approved for both and an account that may see patient information. The
+            # narrative is clinical text; the patient's identifying details are not sent with it.
+            if not (
+                self.case_work
+                and not self.many
+                and self.allowed is not None
+                and Disclosure.CLINICAL_TEXT in classes
+                and classes <= {Disclosure.CASE_WORK, Disclosure.CLINICAL_TEXT}
+            ):
+                raise ValueError(
+                    "A signed-text look-up is case work, answers for one version, checks who may "
+                    "use it and returns clinical text without patient identity."
+                )
+        elif self.patient_identity:
             if not (
                 self.case_work
                 and not self.clinical_text

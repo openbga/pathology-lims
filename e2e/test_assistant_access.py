@@ -388,6 +388,77 @@ def test_allow_patient_identity_and_approve_it_with_case_work(
 
 
 @pytest.mark.confirmation
+def test_approve_clinical_text_and_patient_identity_for_signed_text(
+    page, demo, sign_in_as, settings, live_server, view
+):
+    settings.PUBLIC_URL = "https://lab.example"
+    settings.ASSISTANT_DEMO_CLIENTS = (CLIENT_ID,)
+    settings.CSRF_TRUSTED_ORIGINS = [live_server.url]
+    admin = User.objects.get(username="demo_admin")
+    Policy.objects.create(changed_by=admin, is_enabled=True, roles=["supervisor", "admin"])
+    callback = live_server.url.replace("localhost", "127.0.0.1") + reverse("health")
+    Client.objects.create(
+        client_id=CLIENT_ID,
+        name="Example reader",
+        redirect_uris=[callback],
+        changed_by=admin,
+        agreement="Agreement EX-01 with Example Assistant Services.",
+        agreed_by=admin,
+        agreed_at=timezone.now(),
+        case_work=True,
+        clinical_text=True,
+        patient_identity=True,
+    )
+
+    sign_in_as("admin")
+    page.goto(reverse("assistants:settings"))
+    main = page.get_by_role("main")
+    lookups = main.get_by_role("table", name="What a connection can read")
+    signed = lookups.get_by_role("row").filter(has_text="read_report_version")
+    expect(signed).to_contain_text(
+        "Signed text: only connections a person who holds Can view patient information approved "
+        "for clinical text and patient identity with case work, through Example reader."
+    )
+    expect(signed).to_contain_text("Clinical text (patient information): Diagnoses (Parts,")
+    fits(page)
+    notes_sit_under_their_values(page)
+
+    page.route(
+        "**/oauth/authorize*",
+        lambda route: route.continue_(
+            headers={**route.request.headers, "X-Forwarded-Proto": "https"}
+        ),
+    )
+    params = {
+        "client_id": CLIENT_ID,
+        "redirect_uri": callback,
+        "resource": settings.PUBLIC_URL + "/mcp",
+        "response_type": "code",
+        "code_challenge_method": "S256",
+        "code_challenge": "c" * 43,
+        "state": "synthetic-state",
+    }
+    page.goto(reverse("assistants:authorize") + "?" + urlencode(params))
+    main = page.get_by_role("main")
+    notice = main.get_by_role("status").filter(has_text="allows case work")
+    expect(notice).to_contain_text(
+        "If you allow both clinical text and patient identity, the assistant can also do these "
+        "as you, one signed report version at a time:"
+    )
+    expect(notice).to_contain_text("Read a signed report version")
+    fits(page)
+    for name in ("case work", "clinical text", "patient identity"):
+        field(main, f"Also allow {name} for this connection").check()
+    if field(page, "Your password").count():
+        field(page, "Your password").fill(demo.password)
+    page.get_by_role("button", name="Approve connection").click()
+    expect(page).to_have_url(re.compile(re.escape(callback) + r"\?code=.+state=synthetic-state"))
+    row = Connection.objects.get(user=admin)
+    assert row.case_work and row.clinical_text and row.patient_identity
+    assert row.tools[-1] == "read_report_version"
+
+
+@pytest.mark.confirmation
 def test_administrator_ends_a_connection_with_a_reason(page, demo, sign_in_as, view):
     sign_in_as("admin")
     row = Connection.objects.create(
