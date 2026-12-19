@@ -15,6 +15,7 @@ from assistants.models import Activity, Connection, Disclosure
 from assistants.schema import Context
 from cases.models import Part
 from cases.services import accession_case
+from cases.views import AGE_UNAVAILABLE
 from core.models import AccessCapacity, AccessKind, AccessRecord
 from reports.tests.conftest import *  # noqa: F403 - the case, histology and sign-out fixtures
 
@@ -134,6 +135,33 @@ def test_a_case_without_an_age_at_collection_sends_and_records_no_value(
     assert data["lines"] == []
     assert list(AccessRecord.objects.values_list("kind", flat=True)) == [AccessKind.RECORD]
     assert Activity.objects.get(operation="read_collection_age").classes == [Disclosure.CASE_WORK]
+
+
+def test_an_unavailable_clinical_age_is_answered_and_recorded_as_the_page_does(
+    revealer,
+    accessioner,  # noqa: F405
+    accession_args,  # noqa: F405
+    female,  # noqa: F405
+):
+    from datetime import date
+
+    from patients.services import create_patient
+
+    # A date of birth after the collection day: an age range, but no clinical age (cases tests).
+    born = create_patient(
+        actor=accessioner, sex=female, family_name="Zzlaterbirth", birth_date=date(2025, 3, 15)
+    )
+    case = accession_case(
+        actor=accessioner, **accession_args(patient=born, collected_on=date(2025, 1, 1))
+    )
+    assert case.__class__.objects.get(pk=case.pk).age_range_upper_years == 1
+    data = age(revealer, case)["structuredContent"]
+    assert data["lines"] == [AGE_UNAVAILABLE]
+    assert sorted(AccessRecord.objects.values_list("kind", flat=True)) == sorted(
+        [AccessKind.RECORD, AccessKind.REVEALED]
+    )
+    recorded = Activity.objects.get(operation="read_collection_age")
+    assert recorded.classes == [Disclosure.CASE_WORK, Disclosure.PATIENT_IDENTITY]
 
 
 def test_a_cancelled_case_still_reveals_its_age_and_labels_as_its_page_does(

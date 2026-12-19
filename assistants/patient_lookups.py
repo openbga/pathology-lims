@@ -1,5 +1,7 @@
 """Patient identity: find one patient by patient number or by the exact value of an identifier
-(find_patient), and one identifying detail of one case's patient to a call (read_case_patient).
+(find_patient), one identifying detail of one case's patient to a call (read_case_patient), and one
+case's clinical age at collection or one part's container label (read_collection_age,
+read_container_label).
 
 It names the patient, so it reaches only a connection the person approved for case work and patient
 identity, through a registered assistant the laboratory switched both on for (assistants.registry),
@@ -35,8 +37,10 @@ container_label): one value of one case to a call, a cancelled case's too; the a
 at accession, offered only where the case has an age range, and a label only on a part that is not
 of a consultation case, as the page offers neither elsewhere. Each value sent is recorded as the
 page records it, marked with the assistant's connection: the age as a reveal of the patient, the
-label as a reveal of the part; and the case as a read of it. A case with no clinical age, or a part
-with no label, sends no value and records no reveal.
+label as a reveal of the part; and the case as a read of it. A case with an age range whose clinical
+age cannot be worked out (a date of birth after the collection day) is answered and recorded as the
+page answers it, unavailable. A case with no age range, or a part with no label, sends no value and
+records no reveal, as the page offers no reveal for it.
 
 Not here: several patients in one answer (docs/roadmap.md).
 """
@@ -313,6 +317,7 @@ def _record_case(context, row):
 
 
 def _collection_age(context, arguments):
+    from cases.views import AGE_UNAVAILABLE
     from patients.models import Patient
 
     user = context.user  # as held for the call (assistants.authorization.authorize_call)
@@ -328,8 +333,11 @@ def _collection_age(context, arguments):
     )
     # As the case's page: offered only with an age range at collection, and the age it froze.
     lines = []
-    if row["age_range_upper_years"] is not None and row["age_value"] is not None:
-        lines = [str(Age(row["age_value"], row["age_unit"], row["age_estimated"]))]
+    if row["age_range_upper_years"] is not None:
+        if row["age_value"] is None:
+            lines = [AGE_UNAVAILABLE]
+        else:
+            lines = [str(Age(row["age_value"], row["age_unit"], row["age_estimated"]))]
     # Recorded before the answer is built, in the call's transaction (the module's docstring).
     _record_case(context, row)
     if lines:
@@ -453,8 +461,9 @@ TOOLS = (
         "Reveal a case's clinical age at collection",
         "Reveal the clinical age of the patient of one case on its collection day, by the case "
         "number, as the case froze it at accession: years from two years on, months or days "
-        "below that, marked estimated when the date of birth was. Empty when the case has no "
-        "age at collection. One case at a time, never in a list. Only for an account that holds "
+        "below that, marked estimated when the date of birth was, or unavailable as the page "
+        "says it. Empty when the case has no age at collection. One case at a time, never in a "
+        "list. Only for an account that holds "
         "Can view patient information. Patient information; the age revealed is recorded as a "
         "reveal of the patient, and the case as a read of it.",
         _case_arguments,

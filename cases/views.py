@@ -970,6 +970,11 @@ def _reveal_grant(request, reader, pk):
     return use
 
 
+# The reveal's answer when the case has an age range but no clinical age (a date of birth after the
+# collection day); an assistant's reveal answers the same (assistants.patient_lookups).
+AGE_UNAVAILABLE = "Clinical age unavailable. Check the collection date and the patient record."
+
+
 @handles_patient_information
 @never_cache
 @login_required
@@ -988,7 +993,7 @@ def collection_age(request, pk):
             pk=pk,
         )
         if row["age_value"] is None:
-            answer = "Clinical age unavailable. Check the collection date and the patient record."
+            answer = AGE_UNAVAILABLE
         else:
             answer = str(Age(row["age_value"], row["age_unit"], row["age_estimated"]))
         # Inside the transaction: a read a use gave is recorded while the use is held.
