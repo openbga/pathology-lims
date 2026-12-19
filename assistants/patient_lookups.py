@@ -265,9 +265,10 @@ TOOLS = (
         "find_patient",
         "Find a patient by number or identifier",
         "Find one patient by a patient number or by the whole value of one of the patient's "
-        "identifiers, optionally of one identifier scheme; never by a name. Returns the patient "
-        "number, sex, age range, whether active and which identifier schemes matched, or refuses "
-        "when more than one patient matches. Only for an account that holds Can view patient "
+        "identifiers, optionally of one identifier scheme; never by a name. A patient number "
+        "finds that patient by number unless a scheme is named. Returns the patient number, sex, "
+        "age range, whether active and which identifier schemes matched, or refuses when more "
+        "than one patient holds the identifier. Only for an account that holds Can view patient "
         "information. Patient information; the patient found is recorded as a read, or as found "
         "by an identifier.",
         _find_arguments,

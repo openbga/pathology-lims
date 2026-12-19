@@ -275,3 +275,20 @@ def test_an_inactive_identifier_finds_nothing(revealer, identified):  # noqa: F4
     PatientIdentifier.objects.filter(patient=identified).update(is_active=False)
     assert refusal(find(revealer, IDENTIFIER_VALUE)) == patient_lookups.NO_PATIENT  # noqa: F405
     assert not AccessRecord.objects.exists()
+
+
+def test_a_patient_matched_by_number_and_identifier_is_answered_by_number_alone(
+    revealer,
+    identified,  # noqa: F405
+    supervisor,  # noqa: F405
+    health,
+):
+    from patients.services import add_identifier
+
+    add_identifier(
+        actor=supervisor, patient_id=identified.pk, scheme=health.pk, value=identified.number
+    )
+    data = find(revealer, identified.number)["structuredContent"]
+    assert (data["by_number"], data["schemes"]) == (True, [])
+    assert list(AccessRecord.objects.values_list("kind", flat=True)) == [AccessKind.RECORD]
+    assert Activity.objects.get(operation="find_patient").classes == [Disclosure.CASE_WORK]
