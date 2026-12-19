@@ -745,7 +745,7 @@ scheduled jobs, attachments and the demonstration.
 
 Also built, outside the first version's list: [assistant access](assistant-access.md) through the
 Model Context Protocol, parts 1 and 2 and, from part 3, the clinical text and patient identity of
-one case and the signed text of one report version. Staff connect an AI assistant that acts as them and can
+one case, finding a patient by number or identifier and the signed text of one report version. Staff connect an AI assistant that acts as them and can
 ask whom it acts for and list the laboratory's case types, procedures, fixatives, priorities,
 stains and client organizations. Where the laboratory records an agreement for a registered
 assistant and switches case work on, a person may also let it find and open cases, each case
@@ -753,6 +753,8 @@ opened recorded as their read, and read the grossing queue, the microtomy queue 
 pathologist, their own worklist. Where the laboratory also switches clinical text on, a person may
 let it read one case's clinical history, clinical diagnosis, part sites and gross descriptions.
 Where it switches patient identity on, a person who holds Can view patient information may let it
-reveal one identifying detail of one case's patient at a time, each recorded as their reveal. With
+reveal one identifying detail of one case's patient at a time, each recorded as their reveal, and
+find one patient by patient number or an identifier's exact value, never by name, each match
+recorded as their read. With
 both approved, it may read one signed report version's diagnoses and text at a time, each recorded
 as their reveal of the version.

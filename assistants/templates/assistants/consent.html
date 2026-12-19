@@ -27,7 +27,7 @@
 <ul>{% for description in offer.case_descriptions %}<li>{{ description }}</li>{% endfor %}</ul>
 {% if offer.text_tools %}<p>It also allows clinical text. If you allow that with case work, the assistant can also do these as you, for one case at a time:</p>
 <ul>{% for description in offer.text_descriptions %}<li>{{ description }}</li>{% endfor %}</ul>{% endif %}
-{% if offer.patient_tools %}<p>It also allows patient identity, because you hold Can view patient information. If you allow that with case work, the assistant can also do these as you, one detail of one patient at a time:</p>
+{% if offer.patient_tools %}<p>It also allows patient identity, because you hold Can view patient information. If you allow that with case work, the assistant can also do these as you, for one patient at a time:</p>
 <ul>{% for description in offer.patient_descriptions %}<li>{{ description }}</li>{% endfor %}</ul>{% endif %}
 {% if offer.signed_tools %}<p>If you allow both clinical text and patient identity, the assistant can also do these as you, one signed report version at a time:</p>
 <ul>{% for description in offer.signed_descriptions %}<li>{{ description }}</li>{% endfor %}</ul>{% endif %}

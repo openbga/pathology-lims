@@ -478,8 +478,9 @@ review ([open decision](#open-decisions) 15), so that sign-out, reports and the 
 reviewers read access records exist first. Connections, the set-up look-ups and case work are
 built: an assistant the laboratory allows can find and open a case and read the grossing queue,
 the microtomy queue and a pathologist's own worklist, and, behind further settings, one case's
-clinical text, one detail at a time of its patient's identity and, with both, one signed report
-version's text. Finding a patient follows in Later. In this product nearly
+clinical text, one detail at a time of its patient's identity, one patient found by number or
+identifier and, with both, one signed report version's text. A case's clinical age and a
+container's label follow in Later. In this product nearly
 every answer is patient information: a case number with its dates points to one patient's record
 whether or not a name is sent. So nothing about a case reaches an assistant until the laboratory has
 recorded, for that assistant, that an agreement covers it, and each further kind of content is a
@@ -527,18 +528,17 @@ records](#remote-review-records), [multiple languages](#multiple-languages) and
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
 
-### Assistant access (MCP), part 3: finding a patient
+### Assistant access (MCP), part 3: clinical age and container labels
 
 The [clinical text](assistant-access.md#clinical-text),
 [patient identity](assistant-access.md#patient-identity) and
 [signed text](assistant-access.md#signed-text) look-ups are built: one case's narrative, one
-identifying detail of one case's patient, and one signed report version's text to a call, each
-recorded as the page records it and marked with the assistant ([open decision](#open-decisions)
-16). Under patient identity, also find a patient through an assistant
-by patient number or by the exact value of an identifier, each match an access record, and never by
-name; and reveal a case's clinical age at collection and a container's label, each on the terms of
-the page that shows it. Removing the capability, the agreement statement or a setting stops it at
-the next call.
+identifying detail of one case's patient, one patient found by patient number or an identifier's
+exact value, and one signed report version's text to a call, each recorded as the page records it
+and marked with the assistant ([open decision](#open-decisions) 16). Under patient identity, also
+reveal a case's clinical age at collection and a container's label, each on the terms of the page
+that shows it. Removing the capability, the agreement statement or a setting stops it at the next
+call.
 
 - **Basis:** 45 CFR §164.502(b) and §164.514(d)(2) (minimum necessary: which people need which
   categories of information); §164.502(e)(1) and (2); §164.312(a)(2)(i) and §164.312(b) (United

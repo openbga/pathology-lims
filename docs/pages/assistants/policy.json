@@ -19,7 +19,7 @@
       "In [[Registered assistants]], select the assistant's name.",
       "Record the laboratory's agreement statement, check Allow case work, give a reason and save. People then choose case work for their own connections.",
       "To let the assistant read one case's clinical text too, also check Allow clinical text. People choose it, with case work, for their own connections.",
-      "To let it reveal one detail of a case's patient, check Allow patient identity. Only people who hold Can view patient information can choose it, with case work."]}
+      "To let it find a patient by number or identifier and reveal a patient's details, check Allow patient identity. Only holders of Can view patient information can choose it, with case work."]}
   ],
   "good_to_know": [
     "Switching access off ends every connection. Switching it on again needs new approvals.",
