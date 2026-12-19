@@ -5,8 +5,8 @@ a reason and is recorded with its before and after values. A change never revive
 switching access off ends every connection, and removing a role, a host, an assistant or one of
 its return addresses, or shortening a limit, ends the connections it no longer allows. Switching
 case work off for an assistant, or changing or clearing its agreement statement, ends the
-connections approved for case work through it; switching its clinical text off ends those approved
-for clinical text. Clinical text needs case work: clearing case work, or Active, clears it too.
+connections approved for case work through it; switching its clinical text or patient identity off
+ends those approved for it. Both need case work: clearing case work, or Active, clears them too.
 """
 
 from urllib.parse import urlsplit
@@ -41,6 +41,7 @@ CLIENT_FIELDS = (
     "agreement",
     "case_work",
     "clinical_text",
+    "patient_identity",
 )
 
 
@@ -185,7 +186,7 @@ def _registration(client):
 
 def _agreement(client, new, current):
     """Record the statement as given, with who gave it and when; refuse case work without it.
-    Clinical text goes with case work: without case work it is off."""
+    Clinical text and patient identity go with case work: without case work they are off."""
     statement = new["agreement"]
     if not isinstance(statement, str) or len(statement.strip()) > 2000:
         raise ValidationError({"agreement": "Enter at most 2000 characters."})
@@ -202,6 +203,7 @@ def _agreement(client, new, current):
         client.agreed_at = timezone.now() if statement else None
     client.case_work = case_work
     client.clinical_text = new["clinical_text"] and case_work
+    client.patient_identity = new["patient_identity"] and case_work
 
 
 @transaction.atomic
@@ -214,7 +216,7 @@ def save_client(*, actor, pk, expected_revision, new, reason):
         client = Client.objects.select_for_update().get(pk=pk)
         before = _registration(client)
     _check_revision(client.revision, expected_revision)
-    _check_flags(new, "is_active", "case_work", "clinical_text")
+    _check_flags(new, "is_active", "case_work", "clinical_text", "patient_identity")
     client_id = _checked("client_id", clients.check_id, new["client_id"])
     if pk is not None and client_id != client.client_id:
         raise ValidationError("Register a new assistant to use another client ID.")
@@ -252,6 +254,7 @@ def save_client(*, actor, pk, expected_revision, new, reason):
                 and (not client.allows_case_work or before.get("agreement") != client.agreement)
             )
             or (row.clinical_text and not client.allows_clinical_text)
+            or (row.patient_identity and not client.allows_patient_identity)
         ):
             base.end(row, actor=current, reason=reason.strip())
     record_event(

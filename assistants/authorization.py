@@ -77,10 +77,12 @@ def approve(
     expected_revision,
     case_work=False,
     clinical_text=False,
+    patient_identity=False,
 ):
     """Recheck the confirmed choice under the account and policy gates. Case work is approved
-    only where the assistant offers it now, with exactly its tools; clinical text likewise, and
-    only with case work.
+    only where the assistant offers it now, with exactly its tools; clinical text and patient
+    identity likewise, and only with case work. Patient identity is offered only to an account
+    that may see patient information, as held now (registry.offer).
 
     Return (connection, code) or (None, None). A refusal commits with its record too.
     """
@@ -103,12 +105,15 @@ def approve(
         and base.eligible(account, policy)
         and type(case_work) is bool
         and type(clinical_text) is bool
+        and type(patient_identity) is bool
         and (not case_work or bool(offered.case_tools))
         and (not clinical_text or (case_work and bool(offered.text_tools)))
+        and (not patient_identity or (case_work and bool(offered.patient_tools)))
         and tuple(tools)
         == offered.tools
         + (offered.case_tools if case_work else ())
         + (offered.text_tools if clinical_text else ())
+        + (offered.patient_tools if patient_identity else ())
     ):
         base.record(
             Activity.Action.REFUSAL,
@@ -133,6 +138,7 @@ def approve(
         tools=list(tools),
         case_work=case_work,
         clinical_text=clinical_text,
+        patient_identity=patient_identity,
         approved_at=now,
         expires_at=now + timedelta(days=policy.lifetime_days),
     )
@@ -143,6 +149,7 @@ def approve(
         classes=[
             *([Disclosure.CASE_WORK] if case_work else ()),
             *([Disclosure.CLINICAL_TEXT] if clinical_text else ()),
+            *([Disclosure.PATIENT_IDENTITY] if patient_identity else ()),
         ],
     )
     return connection, code

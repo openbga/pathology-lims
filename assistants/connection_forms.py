@@ -10,7 +10,9 @@ from core.lab_profile_forms import GroupedForm
 class ConsentForm(ConfirmIdentity, GroupedForm, StyledForm, forms.Form):
     """Approving asks again who is approving (accounts.confirmation); declining does not. Case
     work is a separate choice, offered only where the assistant allows it (registry.offer), and
-    clinical text a further one on top of case work."""
+    clinical text and patient identity further ones on top of case work. Patient identity is
+    offered only to a person who may see patient information; approving it confirms it is them,
+    which stands for the confirmation the laboratory may ask before a first reveal in a session."""
 
     approval = forms.CharField(widget=forms.HiddenInput)
     case_work = forms.BooleanField(
@@ -31,6 +33,15 @@ class ConsentForm(ConfirmIdentity, GroupedForm, StyledForm, forms.Form):
         "contain a name. Each case it reads is recorded as a read by you through this assistant. "
         "Leave this clear to connect without clinical text.",
     )
+    patient_identity = forms.BooleanField(
+        label="Also allow patient identity for this connection",
+        required=False,
+        help_text="This names the patient, and needs case work. The assistant can reveal as you "
+        "one identifying detail of one case's patient at a time: the name, other names, date of "
+        "birth with the age today, address, phone or active identifiers. Each detail it reveals is "
+        "recorded as a reveal by you through this assistant. Approving confirms it is you for "
+        "these reveals. Leave this clear to connect without patient identity.",
+    )
     groups = ()
 
     def __init__(self, *args, offer, **kwargs):
@@ -39,13 +50,21 @@ class ConsentForm(ConfirmIdentity, GroupedForm, StyledForm, forms.Form):
             del self.fields["case_work"]
         if not (offer.case_tools and offer.text_tools):
             del self.fields["clinical_text"]
-        if choices := [name for name in ("case_work", "clinical_text") if name in self.fields]:
+        if not (offer.case_tools and offer.patient_tools):
+            del self.fields["patient_identity"]
+        if choices := [
+            name
+            for name in ("case_work", "clinical_text", "patient_identity")
+            if name in self.fields
+        ]:
             self.groups = (("Patient information", choices),)
 
     def clean(self):
         cleaned = super().clean()
         if cleaned.get("clinical_text") and not cleaned.get("case_work"):
             self.add_error("clinical_text", "Also allow case work to allow clinical text.")
+        if cleaned.get("patient_identity") and not cleaned.get("case_work"):
+            self.add_error("patient_identity", "Also allow case work to allow patient identity.")
         return cleaned
 
 

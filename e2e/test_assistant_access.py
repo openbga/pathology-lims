@@ -305,6 +305,89 @@ def test_allow_clinical_text_and_approve_it_with_case_work(
 
 
 @pytest.mark.confirmation
+def test_allow_patient_identity_and_approve_it_with_case_work(
+    page, demo, sign_in_as, settings, live_server, view
+):
+    settings.PUBLIC_URL = "https://lab.example"
+    settings.ASSISTANT_DEMO_CLIENTS = (CLIENT_ID,)
+    settings.CSRF_TRUSTED_ORIGINS = [live_server.url]
+    admin = User.objects.get(username="demo_admin")
+    Policy.objects.create(changed_by=admin, is_enabled=True, roles=["supervisor", "admin"])
+    callback = live_server.url.replace("localhost", "127.0.0.1") + reverse("health")
+    registration = Client.objects.create(
+        client_id=CLIENT_ID,
+        name="Example reader",
+        redirect_uris=[callback],
+        changed_by=admin,
+        agreement="Agreement EX-01 with Example Assistant Services.",
+        agreed_by=admin,
+        agreed_at=timezone.now(),
+        case_work=True,
+    )
+
+    sign_in_as("admin")
+    page.goto(reverse("assistants:client-edit", args=[registration.pk]))
+    form = page.get_by_role("main")
+    field(form, "Allow patient identity").check()
+    field(form, "Reason").fill("Pilot of patient identity")
+    if field(form, "Your password").count():
+        field(form, "Your password").fill(demo.password)
+    form.get_by_role("button", name="Save changes").click()
+    expect(page.get_by_text("Assistant access saved.")).to_be_visible()
+    main = page.get_by_role("main")
+    expect(main.get_by_role("table", name="Registered assistants")).to_contain_text(
+        "With patient identity"
+    )
+    expect(main).to_contain_text(
+        "Patient identity: only connections a person who holds Can view patient information "
+        "approved for it with case work, through Example reader."
+    )
+    fits(page)
+    notes_sit_under_their_values(page)
+
+    page.route(
+        "**/oauth/authorize*",
+        lambda route: route.continue_(
+            headers={**route.request.headers, "X-Forwarded-Proto": "https"}
+        ),
+    )
+    params = {
+        "client_id": CLIENT_ID,
+        "redirect_uri": callback,
+        "resource": settings.PUBLIC_URL + "/mcp",
+        "response_type": "code",
+        "code_challenge_method": "S256",
+        "code_challenge": "b" * 43,
+        "state": "synthetic-state",
+    }
+    page.goto(reverse("assistants:authorize") + "?" + urlencode(params))
+    main = page.get_by_role("main")
+    notice = main.get_by_role("status").filter(has_text="allows case work")
+    expect(notice).to_contain_text("It also allows patient identity")
+    expect(notice).to_contain_text("Reveal a detail of a case's patient")
+    identity = field(main, "Also allow patient identity for this connection")
+    expect(identity).not_to_be_checked()
+    fits(page)
+    # Patient identity alone keeps the page, with the choice and a message.
+    identity.check()
+    if field(page, "Your password").count():
+        field(page, "Your password").fill(demo.password)
+    page.get_by_role("button", name="Approve connection").click()
+    expect(main).to_contain_text("Also allow case work to allow patient identity.")
+    expect(field(main, "Also allow patient identity for this connection")).to_be_checked()
+    assert not Connection.objects.filter(user=admin).exists()
+    field(main, "Also allow case work for this connection").check()
+    if field(page, "Your password").count():
+        field(page, "Your password").fill(demo.password)
+    page.get_by_role("button", name="Approve connection").click()
+    expect(page).to_have_url(re.compile(re.escape(callback) + r"\?code=.+state=synthetic-state"))
+    row = Connection.objects.get(user=admin)
+    assert row.case_work is True and row.patient_identity is True and row.clinical_text is False
+    usable = [name for name in registry.CASE_TOOLS if registry.TOOLS[name].usable_by(admin)]
+    assert row.tools == [*registry.BASE_TOOLS, *usable, *registry.PATIENT_TOOLS]
+
+
+@pytest.mark.confirmation
 def test_administrator_ends_a_connection_with_a_reason(page, demo, sign_in_as, view):
     sign_in_as("admin")
     row = Connection.objects.create(

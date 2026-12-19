@@ -130,6 +130,8 @@ def _snapshot(client, offer, policy):
         list(offer.case_descriptions),
         list(offer.text_tools),
         list(offer.text_descriptions),
+        list(offer.patient_tools),
+        list(offer.patient_descriptions),
     ]
     # Keep other registered callback addresses out of the browser's hidden field.
     return hashlib.sha256(json.dumps(fields).encode()).hexdigest()
@@ -211,12 +213,14 @@ def _authorize(request):
             "decision",
         }
         if request.POST.keys() - allowed or any(
-            request.POST.get(choice, "on") != "on" for choice in ("case_work", "clinical_text")
+            request.POST.get(choice, "on") != "on"
+            for choice in ("case_work", "clinical_text", "patient_identity")
         ):
             return _refuse(request, client, params=params)
         if form.is_valid():
             case_work = bool(form.cleaned_data.get("case_work"))
             clinical_text = bool(form.cleaned_data.get("clinical_text"))
+            patient_identity = bool(form.cleaned_data.get("patient_identity"))
             connection, code = authorization.approve(
                 user=request.user,
                 client=client,
@@ -224,9 +228,11 @@ def _authorize(request):
                 challenge=params["code_challenge"],
                 tools=offer.tools
                 + (offer.case_tools if case_work else ())
-                + (offer.text_tools if clinical_text else ()),
+                + (offer.text_tools if clinical_text else ())
+                + (offer.patient_tools if patient_identity else ()),
                 case_work=case_work,
                 clinical_text=clinical_text,
+                patient_identity=patient_identity,
                 expected_revision=policy.revision,
             )
             if not connection:
