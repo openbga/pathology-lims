@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Import a report template from a file (catalog.report_template_editor.import_file). Without a
+preview: the file field (TemplateFileForm). With one: the matched scope, the source the file
+names, the definition and the confirmation (TemplateImportForm). Context: page_title, form,
+preview (catalog.report_template_files.Preview or None), submit_label, list_url, cancel_url.
+{% endcomment %}
+{% block title %}{{ page_title }} · Report templates · OpenBGA Pathology LIMS{% endblock %}
+{% block breadcrumbs %}
+  {% breadcrumbs section="Reference data" tab="Report templates" tab_url=list_url current=page_title %}
+{% endblock %}
+{% block page_intro %}{% if not preview %}<p class="vr-page-intro">Choose a report template file to see the template it holds before anything is saved.</p>{% endif %}{% endblock %}
+{% block content %}
+{% if preview %}
+  {% with definition=preview.definition source=preview.read.source %}
+  {% notice tone="info" label="Review before importing" %}Nothing is saved until you select Import report template. The template is created as a new active template, version 1, with the questions below and the case types and procedures of this installation listed here.{% endnotice %}
+  {% panel title="Template details" class="mb-3" %}
+    <dl class="vr-facts">
+      {% fact label="Name" value=definition.name wide=True %}
+      {% fact label="Code" %}<span class="vr-id">{{ definition.code }}</span>{% endfact %}
+      {% fact label="Protocol name" value=definition.protocol_name wide=True %}
+      {% fact label="Edition" value=definition.edition %}
+      {% fact label="Case types" wide=True %}
+        <ul class="list-unstyled mb-0">
+          {% for reference in definition.case_types %}
+            <li>{{ reference.name }} ({{ reference.code }}, revision {{ reference.revision }})</li>
+          {% endfor %}
+        </ul>
+      {% endfact %}
+      {% fact label="Procedures" wide=True %}
+        {% if definition.procedures %}
+          <ul class="list-unstyled mb-0">
+            {% for reference in definition.procedures %}
+              <li>{{ reference.name }} ({{ reference.code }}, revision {{ reference.revision }})</li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          Any procedure, including when none is recorded
+        {% endif %}
+      {% endfact %}
+      {% fact label="Source in the file" wide=True %}Version {{ source.version }} of {{ source.code }}{% if source.laboratory %} at {{ source.laboratory }}{% endif %}, exported {{ source.exported_at }}{% endfact %}
+      {% fact label="File SHA-256" wide=True %}<span class="vr-id vr-id-wrap">{{ preview.read.sha256 }}</span>{% endfact %}
+    </dl>
+  {% endpanel %}
+  <div class="mb-3">{% include "catalog/_report_template_definition.html" with definition=definition only %}</div>
+  {% endwith %}
+  {% form_page form=form cancel_url=cancel_url submit_label=submit_label %}
+    <fieldset class="vr-form-section">
+      <legend>Change record</legend>
+      {{ form.upload }}
+      {{ form.note.as_field_group }}
+    </fieldset>
+  {% endform_page %}
+{% else %}
+  {% form_page form=form multipart=True cancel_url=cancel_url submit_label=submit_label %}
+    <fieldset class="vr-form-section">
+      <legend>File</legend>
+      <p>The file must name case types and, if any, procedures by codes that are active here. Its template code must be new here.</p>
+      {{ form.file.as_field_group }}
+    </fieldset>
+  {% endform_page %}
+{% endif %}
+{% endblock %}

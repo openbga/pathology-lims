@@ -3,10 +3,10 @@
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
-from django.utils.http import urlencode
+from django.utils.http import content_disposition_header, urlencode
 from django.views.decorators.http import require_safe
 
 from accounts.roles import require_staff
@@ -15,7 +15,7 @@ from core.grids import chosen_query
 from core.lab_profile_views import menu_reading
 from core.lists import list_response, presented_page, return_list_params
 
-from . import report_templates
+from . import report_template_files, report_templates
 from .forms import StatusFilter
 from .models import ReportTemplate, ReportTemplateRevision
 from .permissions import can_keep_catalog
@@ -36,11 +36,11 @@ def template_list(request):
     with one_reading():
         reader = reading_account(request)
         require_staff(reader)
-        create_url = (
-            _with_list_state("catalog:report-template-create", chosen_query(request).urlencode())
-            if can_keep_catalog(reader)
-            else None
-        )
+        create_url = import_url = None
+        if can_keep_catalog(reader):
+            list_state = chosen_query(request).urlencode()
+            create_url = _with_list_state("catalog:report-template-create", list_state)
+            import_url = _with_list_state("catalog:report-template-import", list_state)
         return list_response(
             request,
             queryset=report_templates.template_summaries(),
@@ -54,6 +54,7 @@ def template_list(request):
             placeholder="Name or code",
             extra={
                 "create_url": create_url,
+                "import_url": import_url,
                 "grid": "catalog.report_templates",
                 **menu_reading(request, reader),
             },
@@ -89,6 +90,7 @@ def _preview(request, pk, sequence=None):
         definition = report_templates.frozen_template(revision)
         version_label = f"Version {revision.sequence}"
         links = _record_links(request, pk)
+        links["file_url"] = reverse("catalog:report-template-file", args=(pk, revision.sequence))
         if sequence is None and can_keep_catalog(reader):
             list_state = links["list_state"]
             links["edit_url"] = _with_list_state("catalog:report-template-edit", list_state, pk)
@@ -145,3 +147,22 @@ def template_history(request, pk):
 @transaction.non_atomic_requests
 def template_version(request, pk, sequence):
     return _preview(request, pk, sequence)
+
+
+@login_required
+@require_safe
+@transaction.non_atomic_requests
+def template_file(request, pk, sequence):
+    """One saved version as a report template file, for any staff account that can preview it."""
+    with one_reading():
+        reader = reading_account(request)
+        require_staff(reader)
+        revision = get_object_or_404(ReportTemplateRevision, template_id=pk, sequence=sequence)
+        body = report_template_files.export_file(revision)
+    response = HttpResponse(body, content_type="application/json; charset=utf-8")
+    response["Content-Disposition"] = content_disposition_header(
+        True, report_template_files.file_name(revision)
+    )
+    response["Content-Length"] = str(len(body))
+    response["X-Content-Type-Options"] = "nosniff"
+    return response

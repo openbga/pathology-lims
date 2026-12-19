@@ -9,11 +9,13 @@ from types import SimpleNamespace
 
 from django import forms
 from django.core import signing
+from django.core.exceptions import NON_FIELD_ERRORS
 from django.forms.utils import ErrorDict
 
 from core.forms import REASON_HELP, StyledForm
 from core.ids import whole_number
 
+from . import report_template_files as template_files
 from . import report_templates as templates
 from .forms import CodeField
 from .models import CODE_HELP, CODE_MAX
@@ -540,3 +542,60 @@ class TemplateForm(StyledForm, forms.Form):
             return
         for path, errors in exc.message_dict.items():
             self.add_error(self.paths.get(path, path if path in self.fields else None), errors)
+
+
+class TemplateFileForm(StyledForm, forms.Form):
+    """Choose a report template file. It is read here, so a file that cannot be read is refused
+    beside the field with what to correct."""
+
+    file = forms.FileField(
+        label="Template file",
+        widget=forms.FileInput(attrs={"accept": ".json,application/json"}),
+        help_text=(
+            "A report template file downloaded from this application, at most "
+            f"{template_files.MAX_BYTES // 1024} KB. Nothing is saved until you review it."
+        ),
+    )
+
+    @classmethod
+    def refused(cls, messages):
+        """An empty file field under the reasons the last file was not imported."""
+        form = cls()
+        form._errors = ErrorDict(
+            {NON_FIELD_ERRORS: form.error_class(list(messages), error_class="nonfield")}
+        )
+        return form
+
+    def clean_file(self):
+        return template_files.read_file(self.cleaned_data["file"])
+
+
+class TemplateImportForm(StyledForm, forms.Form):
+    """The reviewed file travels signed for the account that previewed it, for one hour."""
+
+    upload = forms.CharField(widget=forms.HiddenInput)
+    note = forms.CharField(
+        label="Note",
+        required=False,
+        max_length=2000,
+        widget=forms.Textarea(attrs={"rows": 2}),
+        help_text=(
+            "Optional. Why this template is imported, kept in the version's reason after where "
+            "the file came from. Leave out patient details."
+        ),
+    )
+
+    def __init__(self, *args, actor, **kwargs):
+        self.actor = actor
+        super().__init__(*args, **kwargs)
+
+    def clean(self):
+        cleaned = super().clean()
+        if "upload" in cleaned:
+            cleaned["read"], cleaned["reviewed"] = template_files.unsign(
+                self.actor, cleaned["upload"]
+            )
+        elif "upload" in self.errors:
+            del self.errors["upload"]
+            raise forms.ValidationError(template_files.EXPIRED)
+        return cleaned

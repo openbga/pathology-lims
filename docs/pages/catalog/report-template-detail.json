@@ -28,6 +28,13 @@
         "Compare the earlier and current wording and select [[Use current revision]] for each changed entry.",
         "Remove retired entries and choose active replacements as needed."
       ]
+    },
+    {
+      "title": "Copy a template to another installation",
+      "steps": [
+        "Select [[Download template file]].",
+        "On the other installation, open [[Report templates]] and select [[Import report template]]."
+      ]
     }
   ],
   "good_to_know": [
@@ -67,6 +74,10 @@
         {
           "label": "Version history",
           "description": "Lists versions in reverse order, with their exact previews, authors, times and reasons."
+        },
+        {
+          "label": "Download template file",
+          "description": "Downloads this version as a report template file (JSON in UTF-8, format pl.report-template-file/1) named after the code and version. Any staff role can download it. The file holds the wording, order, answer types, conditions and the scope by case type and procedure code and name, and names this laboratory and the time of download as its source. It holds no case answers. Another installation of this application can import it as a new template."
         },
         {
           "label": "Edit",
@@ -111,7 +122,7 @@
         },
         {
           "label": "Reason",
-          "description": "The reason supplied for this version. It appears when a reason was recorded."
+          "description": "The reason supplied for this version. It appears when a reason was recorded. For an imported template, version 1 starts with the imported file’s SHA-256 and the source the file names, followed by the note given at import."
         }
       ]
     },
@@ -153,6 +164,8 @@
     "catalog/templatetags/report_template_preview.py",
     "templates/includes/page_toc.html",
     "templates/includes/record_foot.html",
-    "catalog/tests/test_report_template_views.py"
+    "catalog/tests/test_report_template_views.py",
+    "catalog/report_template_files.py",
+    "catalog/tests/test_report_template_files.py"
   ]
 }

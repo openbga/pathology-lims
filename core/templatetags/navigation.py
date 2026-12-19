@@ -467,11 +467,13 @@ STAFF_NAV = (
             "catalog:gynecology-authority-withdraw",
             "catalog:report-template-list",
             "catalog:report-template-create",
+            "catalog:report-template-import",
             "catalog:report-template-detail",
             "catalog:report-template-edit",
             "catalog:report-template-retire",
             "catalog:report-template-history",
             "catalog:report-template-version",
+            "catalog:report-template-file",
         ),
     ),
     NavItem(

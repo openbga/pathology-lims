@@ -13,11 +13,17 @@ from django.views.decorators.http import require_http_methods
 from core.concurrency import one_reading, reading_account
 from core.lists import return_list_params
 
+from . import report_template_files as template_files
 from . import report_templates as templates
 from .forms import StatusFilter
 from .models import ReportTemplate
 from .permissions import require_catalog_keeper
-from .report_template_forms import RetireForm, TemplateForm
+from .report_template_forms import (
+    RetireForm,
+    TemplateFileForm,
+    TemplateForm,
+    TemplateImportForm,
+)
 from .report_template_views import LIST, _record_links
 from .views import _contention, _errors
 
@@ -158,3 +164,79 @@ def retire(request, pk):
             return redirect(context["detail_url"])
     context["unavailable"] = editor.stale or not record.is_active
     return render(request, "catalog/report_template_retire.html", context)
+
+
+def _reviewed(actor, read, note=""):
+    """Preview the file for this keeper: the confirmation form carries it signed."""
+    preview = template_files.preview_import(actor=actor, read=read)
+    form = TemplateImportForm(
+        {"upload": template_files.sign(actor, preview), "note": note}, actor=actor
+    )
+    form.is_valid()
+    return preview, form
+
+
+def _import(actor, form):
+    """The import, or the file shown again against the current lists with why nothing was
+    imported. A file that no longer previews goes back to the file field."""
+    read, reviewed = form.cleaned_data["read"], form.cleaned_data["reviewed"]
+    note = form.cleaned_data["note"]
+    try:
+        return template_files.import_template(actor=actor, read=read, note=note, **reviewed), None
+    except ValidationError as exc:
+        refusal = exc.messages
+    except DatabaseError as exc:
+        _contention(form, exc)
+        refusal = form.non_field_errors()
+    with one_reading():
+        try:
+            preview, form = _reviewed(actor, read, note)
+        except ValidationError as exc:
+            return None, (None, TemplateFileForm.refused([*refusal, *exc.messages]))
+    form.add_error(None, refusal)
+    return None, (preview, form)
+
+
+@login_required
+@require_http_methods(["GET", "HEAD", "POST"])
+@transaction.non_atomic_requests
+def import_file(request):
+    """Choose a file, review the template it holds, then import it whole or not at all."""
+    preview = None
+    confirming = request.method == "POST" and "upload" in request.POST
+    with one_reading():
+        actor = reading_account(request)
+        require_catalog_keeper(actor)
+        if confirming:
+            form = TemplateImportForm(request.POST, actor=actor)
+            if not form.is_valid() and "read" in form.cleaned_data:
+                # Only the note is refused: review the verified file again, the note beside it.
+                try:
+                    preview, form = _reviewed(
+                        actor, form.cleaned_data["read"], request.POST.get("note", "")
+                    )
+                except ValidationError as exc:
+                    form = TemplateFileForm.refused(exc.messages)
+            elif not form.is_valid():
+                # The signed file could not be read back: choose it again.
+                form = TemplateFileForm.refused(form.non_field_errors())
+        elif request.method == "POST":
+            form = TemplateFileForm(request.POST, request.FILES)
+            if form.is_valid():
+                try:
+                    preview, form = _reviewed(actor, form.cleaned_data["file"])
+                except ValidationError as exc:
+                    form.add_error("file", exc.messages)
+        else:
+            form = TemplateFileForm()
+    # The import opens its own READ COMMITTED transaction and rechecks the account and scope.
+    if confirming and preview is None and isinstance(form, TemplateImportForm):
+        saved, shown = _import(actor, form)
+        if saved:
+            messages.success(request, "Report template imported as version 1.")
+            return redirect(_record_links(request, saved.pk)["detail_url"])
+        preview, form = shown
+    context = _context(request, None, form, "Import report template")
+    context["preview"] = preview
+    context["submit_label"] = "Import report template" if preview else "Preview import"
+    return render(request, "catalog/report_template_import.html", context)

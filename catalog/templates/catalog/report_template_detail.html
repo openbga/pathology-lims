@@ -18,6 +18,7 @@
 {% block page_actions %}
   {% if retire_url %}<a class="btn btn-outline-danger" href="{{ retire_url }}">Retire report template</a>{% endif %}
   <a class="btn btn-outline-secondary" href="{{ history_url }}">Version history</a>
+  <a class="btn btn-outline-secondary" href="{{ file_url }}" download>{% icon name="download" %}Download template file</a>
   {% if edit_url %}<a class="btn btn-primary" href="{{ edit_url }}">{% if definition.is_active %}Edit{% else %}Restore report template{% endif %}</a>{% endif %}
 {% endblock %}
 {% block content %}

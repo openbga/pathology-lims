@@ -719,7 +719,7 @@ requirement below is built by exactly one roadmap item.
 | 41 | Intraoperative consultations with the call record and correlation | [Receipt, preliminary result and signed correlation](workflows.md#record-intraoperative-consultations) are [built](roadmap.md#intraoperative-consultations). |
 | 42 | Structured report templates the laboratory builds | [Authoring, preview and version history](workflows.md#set-up-report-templates) are [built](roadmap.md#structured-report-templates). |
 | 43 | Structured findings on cases and in reports, with required items checked | [Structured findings on cases and reports](roadmap.md#structured-findings-on-cases-and-reports) |
-| 44 | Template files exported and imported | [Template files: export and import](roadmap.md#template-files-export-and-import) |
+| 44 | Template files exported and imported | [Download and import](workflows.md#move-a-template-to-another-installation) are [built](roadmap.md#template-files-export-and-import) |
 | 45 | Code systems the laboratory loads, with versioned loads of their concepts | Built: [Code systems](workflows.md#code-systems) |
 | 46 | Retention rules by item type and retain-until dates | [Retention rules and retain-until dates](roadmap.md#retention-rules-and-retain-until-dates) |
 | 47 | Storage locations and filing of blocks and slides | [Storage locations and filing](roadmap.md#storage-locations-and-filing) |

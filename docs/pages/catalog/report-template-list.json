@@ -5,7 +5,7 @@
   ],
   "title": "Report templates",
   "purpose": "Find the laboratory’s report templates and open their saved definitions and version histories.",
-  "summary": "Find a report template by name or code. Open it to see its scope and questions. Laboratory supervisors and administrators can add templates here.",
+  "summary": "Find a report template by name or code. Open it to see its scope and questions. Laboratory supervisors and administrators can add templates here or import them from a file.",
   "tasks": [
     {
       "title": "Find a report template",
@@ -25,6 +25,13 @@
       "title": "Start a template",
       "steps": [
         "If you maintain reference data, select [[New report template]]."
+      ]
+    },
+    {
+      "title": "Import a template from a file",
+      "steps": [
+        "If you maintain reference data, select [[Import report template]] and choose the file.",
+        "Review the template and select [[Import report template]]."
       ]
     }
   ],
@@ -68,6 +75,10 @@
         {
           "label": "New report template",
           "description": "Opens the editor. Available only to Laboratory supervisors and Administrators, including from the empty list."
+        },
+        {
+          "label": "Import report template",
+          "description": "Opens the import page, where a report template file downloaded from this application becomes a new template after you review it. Available only to Laboratory supervisors and Administrators."
         }
       ]
     },
@@ -147,6 +158,7 @@
     "templates/includes/list_results.html",
     "templates/includes/sort_header.html",
     "templates/includes/pagination.html",
-    "catalog/tests/test_report_template_views.py"
+    "catalog/tests/test_report_template_views.py",
+    "catalog/report_template_editor.py"
   ]
 }

@@ -2658,9 +2658,11 @@ edits and retirements leave saved case narratives, draft history and signed repo
 ## Set up report templates
 
 Open **Reference data > Report templates** to find a template by name or code. Staff can open
-the saved **Definition preview** and **Version history**, including retired templates. Laboratory
+the saved **Definition preview** and **Version history**, including retired templates, and
+download a version as a [template file](#move-a-template-to-another-installation). Laboratory
 supervisors and administrators can create, edit, preview unsaved changes, retire and restore
-templates. Client portal accounts have no access. Setup starts with an empty template list.
+templates, and import a template file. Client portal accounts have no access. Setup starts with
+an empty template list.
 
 1. Select **New report template**. Enter a name and a permanent code. The application saves
    letters in the code as capitals. **Protocol name** and **Edition** are optional labels,
@@ -2738,11 +2740,49 @@ the template or a scope entry has since been renamed or retired. To make a retir
 active again, choose **Restore report template**, review the definition and scope and give a
 reason. Restoration adds a new active version.
 
-This release covers authoring and preview. Choosing a template for a case part, recording
-answers, signed report output and completeness checks are planned under
+### Move a template to another installation
+
+Any staff role can select **Download template file** on a template's page or on a version from
+**Version history**. The file holds that exact version. On the other installation, a laboratory
+supervisor or administrator opens **Report templates**, selects **Import report template**,
+chooses the file and selects **Preview import**. Nothing is saved yet. The preview matches each
+case type and procedure in the file by code to an active entry on this installation and shows
+this installation's names, the source the file names, the file's SHA-256 and the whole
+definition. **Import report template** creates a new active template at version 1. Its reason
+starts with the file's SHA-256 and source, followed by the optional **Note**.
+
+The import is all or nothing. Missing, retired or repeated case type and procedure codes and a
+template code already used here are listed together. Once those are resolved, the first problem
+in the definition is shown with its place, such as Section 2, question 1, unit, as the editor
+would refuse it. No template is created until the whole file passes. A file only creates a new
+template; it never changes an existing one. If a matched case type or procedure is renamed after
+the preview, nothing is imported and the preview is shown again with the current entries. If one
+is retired, nothing is imported and the file must be chosen again once the entry is active. The
+preview stays valid for one hour for the person who made it.
+
+The file is JSON in UTF-8 of at most 1024 KB, in the format `pl.report-template-file/1`. Every
+object has exactly the entries listed. Codes are matched as capitals.
+
+| Entry | Holds |
+| --- | --- |
+| `format` | `pl.report-template-file/1` |
+| `source` | `laboratory` (the exporting laboratory's name, at most 160 characters), `code` and `version` (the template version exported) and `exported_at` (ISO 8601). Each is one line; `code` and `exported_at` are not blank. The importing installation records these as the file states them |
+| `template` | `code`, `name`, `protocol_name`, `edition`, `case_types`, `procedures` and `sections` |
+| `case_types`, `procedures` | Lists of `code` (at most 20 characters) and `name` (one line of at most 120 characters, shown only in messages). At least one case type. An empty procedure list covers any procedure |
+| `sections` | In order, each with `key`, `name` and `items` |
+| `items` | In order, each with `key`, `question`, `kind` (`single`, `multiple`, `number`, `text` or `date`), `required` (true or false), `unit` (text, empty except for a number), `options` and `condition` |
+| `options` | In order, each with `key` and `label`. Only choice questions have options |
+| `condition` | `null`, or `item_key` and `option_key` of an option of an earlier choice question |
+
+Keys are text of at most 64 characters, each used once in the file. They only connect a condition
+to its question and option: the import gives every section, question and option a new identity.
+The [template limits](#set-up-report-templates) apply. A file in a protocol publisher's format
+cannot be imported ([open decision 4](roadmap.md#open-decisions)).
+
+This release covers authoring, preview and template files. Choosing a template for a case part,
+recording answers, signed report output and completeness checks are planned under
 [Structured findings on cases and reports](roadmap.md#structured-findings-on-cases-and-reports).
-[Template file export and import](roadmap.md#template-files-export-and-import) is a separate
-planned workflow. Existing cases, drafts and signed reports keep their recorded content.
+Existing cases, drafts and signed reports keep their recorded content.
 
 ## Sign out a case and issue the report
 
