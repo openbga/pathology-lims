@@ -2099,7 +2099,8 @@ change asks the administrator to confirm it is them and takes a reason. The
    **Also allow patient identity for this connection** lets the assistant reveal, with case work,
    one detail of one case's patient at a time: the name, other names, date of birth, address,
    phone or identifiers. Each detail appears in Access review as your reveal, **Read through
-   assistant**.
+   assistant**. With both clinical text and patient identity allowed, the assistant can also read
+   the diagnoses and text of one signed report version at a time, each also your reveal.
 5. To stop, open **Assistant connections** in the account menu and select **End connection**.
    Administrators end anyone's connection with a reason under **All assistant connections**.
 

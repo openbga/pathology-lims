@@ -882,7 +882,12 @@ now (`Client.allows_case_work`). A clinical-text look-up (`Tool.clinical_text`, 
 list) needs a connection also approved for clinical text and `Client.allows_clinical_text`; a
 patient-identity look-up (`Tool.patient_identity`, `assistants.patient_lookups`, one patient, never a
 list, with `allowed` set to `core.patient_information.may_view`) needs one approved for patient
-identity and `Client.allows_patient_identity`, and writes a reveal for each value it sends.
+identity and `Client.allows_patient_identity`, and writes a reveal for each value it sends. A
+signed-text look-up sets both flags (`assistants.report_lookups`, one report version, never a list,
+`allowed` set to `may_view`, clinical text and case work classes only): `Offer.approved` adds it only
+to a connection approved for both, and it reads the version as its page does
+(`reports.selectors.readable_version`, `version_content`), writing the read and the reveal of the
+version.
 Opening or reading a case writes its access record in the call's transaction, marked with the
 connection (`core.access.record_assistant_read`). Access review lists `Activity`
 under Assistants, with the rows a list returned and the classes sent.

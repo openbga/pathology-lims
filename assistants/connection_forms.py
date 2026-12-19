@@ -6,6 +6,12 @@ from accounts.confirmation import ConfirmIdentity
 from core.forms import StyledForm
 from core.lab_profile_forms import GroupedForm
 
+# Said under patient identity only where approving both brings signed text (registry.Offer).
+SIGNED_TEXT = (
+    " With clinical text too, the assistant can read as you the diagnoses and text of one signed "
+    "report version at a time, each recorded as a reveal of the version."
+)
+
 
 class ConsentForm(ConfirmIdentity, GroupedForm, StyledForm, forms.Form):
     """Approving asks again who is approving (accounts.confirmation); declining does not. Case
@@ -52,6 +58,8 @@ class ConsentForm(ConfirmIdentity, GroupedForm, StyledForm, forms.Form):
             del self.fields["clinical_text"]
         if not (offer.case_tools and offer.patient_tools):
             del self.fields["patient_identity"]
+        elif offer.signed_tools and "clinical_text" in self.fields:
+            self.fields["patient_identity"].help_text += SIGNED_TEXT
         if choices := [
             name
             for name in ("case_work", "clinical_text", "patient_identity")

@@ -81,7 +81,8 @@ def approve(
 ):
     """Recheck the confirmed choice under the account and policy gates. Case work is approved
     only where the assistant offers it now, with exactly its tools; clinical text and patient
-    identity likewise, and only with case work. Patient identity is offered only to an account
+    identity likewise, and only with case work; signed text comes with approving both
+    (registry.Offer.approved). Patient identity and signed text are offered only to an account
     that may see patient information, as held now (registry.offer).
 
     Return (connection, code) or (None, None). A refusal commits with its record too.
@@ -109,11 +110,7 @@ def approve(
         and (not case_work or bool(offered.case_tools))
         and (not clinical_text or (case_work and bool(offered.text_tools)))
         and (not patient_identity or (case_work and bool(offered.patient_tools)))
-        and tuple(tools)
-        == offered.tools
-        + (offered.case_tools if case_work else ())
-        + (offered.text_tools if clinical_text else ())
-        + (offered.patient_tools if patient_identity else ())
+        and tuple(tools) == offered.approved(case_work, clinical_text, patient_identity)
     ):
         base.record(
             Activity.Action.REFUSAL,

@@ -12,7 +12,9 @@ person, and used only while that registration still allows it: each call checks 
 text, one case's narrative, is a further step on the same terms (Client.allows_clinical_text): it is
 offered only with case work and used only by a connection approved for both. Patient identity
 (assistants.patient_lookups, Client.allows_patient_identity) is another such step, offered and used
-only for an account that may see patient information.
+only for an account that may see patient information. Signed text (assistants.report_lookups),
+one signed report version's narrative, which names the patient, needs both: it is offered only
+where clinical text and patient identity are, and used only by a connection approved for both.
 """
 
 import json
@@ -26,7 +28,7 @@ from django.views.decorators.debug import sensitive_variables
 from accounts.roles import ROLE_LABELS, ROLES
 from jobs.outbox import lab_name
 
-from . import case_lookups, patient_lookups, setup_lookups
+from . import case_lookups, patient_lookups, report_lookups, setup_lookups
 from .models import Activity, Client, Disclosure
 from .schema import Context, Field, InvalidArguments, Refusal, Result, Tool
 
@@ -43,7 +45,7 @@ class Offer:
     """What the approval page offers: the tools, and the sentence describing each; the case-work
     tools the person may also approve, with theirs; and the clinical-text and patient-identity
     tools they may approve on top of case work, with theirs (none unless the assistant allows
-    each)."""
+    each); and the signed-text tools that come with approving both, with theirs."""
 
     tools: tuple[str, ...]
     descriptions: tuple[str, ...]
@@ -53,6 +55,19 @@ class Offer:
     text_descriptions: tuple[str, ...] = ()
     patient_tools: tuple[str, ...] = ()
     patient_descriptions: tuple[str, ...] = ()
+    signed_tools: tuple[str, ...] = ()
+    signed_descriptions: tuple[str, ...] = ()
+
+    def approved(self, case_work=False, clinical_text=False, patient_identity=False):
+        """The tools a connection approved with these choices gets, in the offer's order: signed
+        text only with both clinical text and patient identity."""
+        return (
+            self.tools
+            + (self.case_tools if case_work else ())
+            + (self.text_tools if clinical_text else ())
+            + (self.patient_tools if patient_identity else ())
+            + (self.signed_tools if clinical_text and patient_identity else ())
+        )
 
 
 @dataclass(frozen=True)
@@ -93,18 +108,31 @@ IDENTITY = Tool(
 )
 TOOLS = {
     tool.name: tool
-    for tool in (IDENTITY, *setup_lookups.TOOLS, *case_lookups.TOOLS, *patient_lookups.TOOLS)
+    for tool in (
+        IDENTITY,
+        *setup_lookups.TOOLS,
+        *case_lookups.TOOLS,
+        *patient_lookups.TOOLS,
+        *report_lookups.TOOLS,
+    )
 }
 # Offered to every eligible account; case work, and clinical text and patient identity on top of
-# it, only where the assistant allows each.
+# it, only where the assistant allows each; signed text only with both.
 BASE_TOOLS = tuple(name for name, tool in TOOLS.items() if not tool.case_work)
 CASE_TOOLS = tuple(
     name
     for name, tool in TOOLS.items()
     if tool.case_work and not tool.clinical_text and not tool.patient_identity
 )
-TEXT_TOOLS = tuple(name for name, tool in TOOLS.items() if tool.clinical_text)
-PATIENT_TOOLS = tuple(name for name, tool in TOOLS.items() if tool.patient_identity)
+TEXT_TOOLS = tuple(
+    name for name, tool in TOOLS.items() if tool.clinical_text and not tool.patient_identity
+)
+PATIENT_TOOLS = tuple(
+    name for name, tool in TOOLS.items() if tool.patient_identity and not tool.clinical_text
+)
+SIGNED_TOOLS = tuple(
+    name for name, tool in TOOLS.items() if tool.clinical_text and tool.patient_identity
+)
 
 
 def _allowed(registration_id, client_id):
@@ -128,10 +156,11 @@ def _allowed(registration_id, client_id):
 def offer(user, policy, client):
     """The tools the approval page offers an eligible staff account: whoami and the set-up
     look-ups, which carry no patient information; through a registered assistant with case work
-    on, the case-work look-ups to approve separately; and, where it allows clinical text or
-    patient identity too, those look-ups to approve on top of case work. A look-up the account may
-    not use (Tool.allowed: patient identity only for an account that may see patient information)
-    is not offered, so the connection never gains it."""
+    on, the case-work look-ups to approve separately; where it allows clinical text or patient
+    identity too, those look-ups to approve on top of case work; and where it allows both, the
+    signed-text look-ups that come with approving both. A look-up the account may not use
+    (Tool.allowed: patient identity and signed text only for an account that may see patient
+    information) is not offered, so the connection never gains it."""
     case_work, clinical_text, identity = _allowed(client.registration_id, client.client_id)
 
     def usable(names, allowed=True):
@@ -140,6 +169,7 @@ def offer(user, policy, client):
     tools, cases = usable(BASE_TOOLS), usable(CASE_TOOLS, case_work)
     texts = usable(TEXT_TOOLS, clinical_text)
     patients = usable(PATIENT_TOOLS, case_work and identity)
+    signed = usable(SIGNED_TOOLS, case_work and clinical_text and identity)
     return Offer(
         tuple(tool.name for tool in tools),
         tuple(tool.title for tool in tools),
@@ -149,6 +179,8 @@ def offer(user, policy, client):
         tuple(tool.title for tool in texts),
         tuple(tool.name for tool in patients),
         tuple(tool.title for tool in patients),
+        tuple(tool.name for tool in signed),
+        tuple(tool.title for tool in signed),
     )
 
 
@@ -164,6 +196,7 @@ def catalog():
             "case_work": tool.case_work,
             "clinical_text": tool.clinical_text,
             "patient_identity": tool.patient_identity,
+            "signed_text": tool.clinical_text and tool.patient_identity,
         }
         for tool in TOOLS.values()
     ]

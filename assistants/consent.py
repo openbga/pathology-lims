@@ -132,6 +132,8 @@ def _snapshot(client, offer, policy):
         list(offer.text_descriptions),
         list(offer.patient_tools),
         list(offer.patient_descriptions),
+        list(offer.signed_tools),
+        list(offer.signed_descriptions),
     ]
     # Keep other registered callback addresses out of the browser's hidden field.
     return hashlib.sha256(json.dumps(fields).encode()).hexdigest()
@@ -226,10 +228,7 @@ def _authorize(request):
                 client=client,
                 redirect_uri=params["redirect_uri"],
                 challenge=params["code_challenge"],
-                tools=offer.tools
-                + (offer.case_tools if case_work else ())
-                + (offer.text_tools if clinical_text else ())
-                + (offer.patient_tools if patient_identity else ()),
+                tools=offer.approved(case_work, clinical_text, patient_identity),
                 case_work=case_work,
                 clinical_text=clinical_text,
                 patient_identity=patient_identity,
