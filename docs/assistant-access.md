@@ -11,13 +11,15 @@ microtomy queue and the person's own worklist. Where the laboratory also switche
 case's clinical history, clinical diagnosis, part sites and gross descriptions. Where the
 laboratory switches [patient identity](#patient-identity) on and a person who holds **Can view
 patient information** approves it, the assistant can find one patient by patient number or an
-identifier's exact value and reveal one identifying detail of one case's patient at a time. With both clinical text and patient identity approved, it can read the
+identifier's exact value and reveal one identifying detail of one case's patient at a time,
+including a case's clinical age at collection and a part's container label. With both clinical text and patient identity approved, it can read the
 [signed text](#signed-text) of one report version at a time. Case work, clinical text and patient
 identity are patient information. The application calls no AI model itself.
 
 This covers the [roadmap](roadmap.md) items "Assistant access (MCP), part 1: connections" and
 part 2, the laboratory set-up and case work, ported from OpenBGA Lab Ops, and the clinical text,
-patient identity, finding a patient and signed text from part 3.
+patient identity, finding a patient, the clinical age at collection, container labels and signed
+text from part 3.
 
 ## Set up the deployment
 
@@ -249,6 +251,8 @@ off at the start, and reaches an assistant only when all of these hold at the mo
 | --- | --- |
 | `find_patient` | One patient by `value`, a patient number (PT-000123) or the whole value of one of the patient's active identifiers, compared as **Find a patient** compares them (spaces, hyphens and letter case do not matter; part of a value finds nothing), optionally only identifiers of one `scheme`, by its code or name, which then matches no patient number; without one, a value that is a patient's number finds that patient by number alone. A blank scheme is any scheme. Never by name. The patient number, whether a demonstration record, sex, age range, whether active, whether the patient number matched, the names of the identifier schemes whose value matched, and the address of the patient's page. When more than one patient holds an identifier with the value it answers so, sends no patient and records nothing: name the scheme, or use **Find a patient** in the application. |
 | `read_case_patient` | One detail, asked for by name, of the patient of one case by its number: `name`, `other_names`, `birth_date` (with the age today), `address`, `phone`, or `identifiers` (each active identifier with its scheme, issuer and value). The detail's lines come as the patient's page shows them when revealed, with the case number, the patient number and the address of the patient's page. |
+| `read_collection_age` | The clinical age at collection of one case by its number, as the case froze it at accession and its page shows it when revealed: years from two years on, months or days below that, marked estimated when the date of birth was. With the case number, whether a demonstration record, the patient number and the address of the case's page. Nothing when the case has no age at collection. |
+| `read_container_label` | The container label of one part, by the case number and the part's letter, as the case's page shows it when revealed. With the case number, whether a demonstration record, the patient number, the part's letter and the address of the case's page. Nothing when no label was recorded. A consultation case's parts carry no container label, as on its page: the look-up says so. |
 
 `find_patient` answers with what the patient's page shows every staff role, and the schemes that
 matched, never an identifier's value or issuer, nor the patient's cases. Each match is recorded
@@ -265,10 +269,16 @@ assistant. Each value sent is recorded before the answer is built: a reveal of t
 each identifier, and a read of the case, all for the person and marked with the assistant.
 **Access review** shows each as **Revealed patient information** or a read, **Read through
 assistant**, on the person's and the patient's pages beside what the application showed them; the
-call's entry keeps the classes **Case work** and **Patient identity**, never a value. A patient
-cannot be found by name, and no look-up yet returns the clinical age at collection or a container's
-label, or answers for several patients at once. A connection approved before `find_patient`
-existed never gains it: the person approves a new one.
+call's entry keeps the classes **Case work** and **Patient identity**, never a value.
+
+`read_collection_age` and `read_container_label` are reveals on the case page's terms: one value of
+one case to a call, a cancelled case's too, where the person may open the case. The age sent is
+recorded as a reveal of the patient and a label as a reveal of the part, as the case's page records
+them, each with a read of the case, for the person and marked with the assistant. A case with no age
+at collection, or a part with no label, sends no value and records only the read of the case.
+
+A patient cannot be found by name, and no look-up answers for several patients at once. A
+connection approved before a look-up existed never gains it: the person approves a new one.
 
 ## Signed text
 
