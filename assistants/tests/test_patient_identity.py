@@ -29,7 +29,7 @@ from .test_lookups import call
 from .test_transport import _modern, bearer
 
 pytestmark = pytest.mark.django_db
-PATIENT_TOOLS = ("read_case_patient",)
+PATIENT_TOOLS = ("find_patient", "read_case_patient")
 
 
 @pytest.fixture
@@ -115,7 +115,10 @@ def test_only_a_person_who_may_see_patient_information_is_offered_it(
     policy = base.current_policy()
     offer = registry.offer(viewer_signer, policy, resolved)
     assert offer.patient_tools == PATIENT_TOOLS
-    assert offer.patient_descriptions == ("Reveal a detail of a case's patient",)
+    assert offer.patient_descriptions == (
+        "Find a patient by number or identifier",
+        "Reveal a detail of a case's patient",
+    )
     assert offer.text_tools == ()
     # The same assistant offers nothing of it to a pathologist without the capability.
     assert registry.offer(signer, policy, resolved).patient_tools == ()

@@ -44,9 +44,11 @@ class ConsentForm(ConfirmIdentity, GroupedForm, StyledForm, forms.Form):
         required=False,
         help_text="This names the patient, and needs case work. The assistant can reveal as you "
         "one identifying detail of one case's patient at a time: the name, other names, date of "
-        "birth with the age today, address, phone or active identifiers. Each detail it reveals is "
-        "recorded as a reveal by you through this assistant. Approving confirms it is you for "
-        "these reveals. Leave this clear to connect without patient identity.",
+        "birth with the age today, address, phone or active identifiers. It can also find one "
+        "patient by patient number or an identifier's exact value, never by name. Each detail it "
+        "reveals and each patient it finds is recorded as yours through this assistant. Approving "
+        "confirms it is you for these reveals. Leave this clear to connect without patient "
+        "identity.",
     )
     groups = ()
 

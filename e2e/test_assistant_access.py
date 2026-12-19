@@ -364,6 +364,7 @@ def test_allow_patient_identity_and_approve_it_with_case_work(
     main = page.get_by_role("main")
     notice = main.get_by_role("status").filter(has_text="allows case work")
     expect(notice).to_contain_text("It also allows patient identity")
+    expect(notice).to_contain_text("Find a patient by number or identifier")
     expect(notice).to_contain_text("Reveal a detail of a case's patient")
     identity = field(main, "Also allow patient identity for this connection")
     expect(identity).not_to_be_checked()
