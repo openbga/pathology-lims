@@ -77,6 +77,10 @@
       "title": "Actions",
       "items": [
         {
+          "label": "Loans and retrievals",
+          "description": "Opens the list of retrieval requests and loans of blocks and slides. Every staff role can use it."
+        },
+        {
           "label": "Find in archive",
           "description": "Opens the page that shows where a scanned block, slide, part or case is filed. Every staff role can use it."
         },

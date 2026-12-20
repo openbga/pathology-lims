@@ -1,4 +1,5 @@
-"""What the archive pages show: boxes, what each holds, where a block or slide is filed.
+"""What the archive pages show: boxes, what each holds, where a block or slide is filed, and the
+loans and retrieval requests of blocks and slides with their status.
 
 Every staff role reads them, as it reads the cases (cases.selectors.case_records). Identifiers are
 worked out from the material, never stored with a filing: a block's or slide's identifier never
@@ -7,10 +8,12 @@ changes (histology.models.block_label, slide_label).
 
 from dataclasses import dataclass
 
-from django.db.models import Count, Q
+from django.db.models import Count, Exists, OuterRef, Q
+from django.utils import timezone
 from django.views.decorators.debug import sensitive_variables
 
 from accounts.roles import require_staff
+from cases.days import laboratory_date
 from cases.models import Case
 from cases.selectors import case_records
 from core.models import AuditEvent
@@ -21,7 +24,7 @@ from reports.stage import signed_out
 from stations.identifiers import resolve
 from stations.models import Kind
 
-from .models import Box, Filing
+from .models import Box, Filing, Loan, LoanItem
 from .permissions import can_file
 
 KIND_LABELS = {Kind.BLOCK: "Block", Kind.SLIDE: "Slide"}
@@ -69,9 +72,9 @@ RETURNED = "Returned to the referring laboratory"
 
 
 def away(blocks, slides):
-    """{(kind, pk): why it is not on the shelf} for these block and slide ids: out on a send-out
-    or returned to the referring laboratory. Either can happen after an item is filed (a send-out
-    of a signed-out case); the filing stays, and the pages say where the item is."""
+    """{(kind, pk): why it is not on the shelf} for these block and slide ids: out on a send-out,
+    returned to the referring laboratory or out on a loan. Each can happen after an item is filed
+    (a send-out of a signed-out case); the filing stays, and the pages say where the item is."""
     from consultations.return_guards import effective
     from referrals.guards import outstanding
 
@@ -90,6 +93,8 @@ def away(blocks, slides):
         .values_list("receipt__block_id", "receipt__slide_id")
     ):
         found[(Kind.BLOCK, block) if block else (Kind.SLIDE, slide)] = RETURNED
+    for key in on_loan(blocks, slides):
+        found[key] = ON_LOAN_LABEL
     return found
 
 
@@ -103,7 +108,8 @@ def boxes(user):
 
 
 def items_of(filings):
-    """{filing pk: Item} for these filings, in two queries whatever their number."""
+    """{pk: Item} for these filings (or loan items: anything with a block_id or a slide_id), in two
+    queries whatever their number."""
     block_ids = [filing.block_id for filing in filings if filing.block_id]
     slide_ids = [filing.slide_id for filing in filings if filing.slide_id]
     fields = ("part__designator", "part__case__number", "part__case__patient_id")
@@ -251,6 +257,13 @@ def _open_filings(rows):
     }
 
 
+def _away(gone, filings, key):
+    """Where an item is instead of its shelf: out on a loan whether filed or not; out on a
+    send-out or returned only for a filed item, whose page would otherwise send staff to its box."""
+    reason = gone.get(key, "")
+    return reason if key in filings or reason == ON_LOAN_LABEL else ""
+
+
 def _rows(case, records):
     records = [record for record in records if record.item.kind in KIND_LABELS]
     filings = _open_filings(records)
@@ -268,12 +281,7 @@ def _rows(case, records):
                 case.is_demonstration,
             ),
             filings.get((record.item.kind, record.item.pk)),
-            _joined(
-                record.status,
-                gone.get((record.item.kind, record.item.pk))
-                if (record.item.kind, record.item.pk) in filings
-                else "",
-            ),
+            _joined(record.status, _away(gone, filings, (record.item.kind, record.item.pk))),
         )
         for record in records
     )
@@ -321,21 +329,220 @@ class Panel:
     rows: tuple
     signed_out: bool
     can_file: bool
+    loans: tuple = ()  # (loan, status label), newest first
 
 
 def case_panel(user, facts):
     """The Archive panel of a case's page: each block and slide and its box, once the case is
-    signed out or anything of it is filed. Drawn in the page's one reading."""
+    signed out or anything of it is filed, and the case's loans and retrieval requests. Drawn in
+    the page's one reading."""
     case = material.case_key(user, facts.pk)
     is_signed = case_records(user).filter(signed_out(), pk=case.pk).exists()
-    if (
-        not is_signed
-        and not Filing.objects.filter(
+    today = laboratory_date(timezone.now())
+    loans = tuple(
+        (loan, STATUS_LABELS[status_of(loan, today)])
+        for loan in loans_of(user).filter(case_id=case.pk).order_by("-requested_at", "-pk")
+    )
+    shelved = (
+        is_signed
+        or Filing.objects.filter(
             Q(block__part__case_id=case.pk) | Q(slide__part__case_id=case.pk), ended_at__isnull=True
         ).exists()
+    )
+    rows = _rows(case, material.items(case)) if shelved else ()
+    if not rows and not loans:
+        return None
+    return Panel(rows, is_signed, can_file(user), loans)
+
+
+# --- Loans and retrievals -----------------------------------------------------------------------
+
+# Status keys, in a loan's order, with their labels: the Status filter of Loans and retrievals,
+# the loan's page and the dashboard figures use the same conditions (loan_status).
+REQUESTED, AUTHORIZED, ON_LOAN, OVERDUE, RETURNED_ALL, CANCELLED = (
+    "requested",
+    "authorized",
+    "on_loan",
+    "overdue",
+    "returned",
+    "cancelled",
+)
+LOAN_STATUSES = (
+    (REQUESTED, "Requested"),
+    (AUTHORIZED, "Authorized, nothing sent"),
+    (ON_LOAN, "On loan"),
+    (OVERDUE, "Overdue"),
+    (RETURNED_ALL, "Returned"),
+    (CANCELLED, "Cancelled"),
+)
+STATUS_LABELS = dict(LOAN_STATUSES)
+ON_LOAN_LABEL = "On loan"
+
+
+def _out():
+    return Exists(LoanItem.objects.filter(loan_id=OuterRef("pk"), returned_at__isnull=True))
+
+
+def _sent():
+    return Exists(LoanItem.objects.filter(loan_id=OuterRef("pk")))
+
+
+def loan_status(key, today):
+    """The condition on loans_of rows that a loan has status `key` on the laboratory date
+    `today`. A loan is overdue from the day after its return date while an item is still out."""
+    live = Q(cancelled_at__isnull=True)
+    return {
+        REQUESTED: live & Q(authorized_at__isnull=True),
+        AUTHORIZED: live & Q(authorized_at__isnull=False, sent=False),
+        ON_LOAN: live & Q(out=True, due_on__gte=today),
+        OVERDUE: live & Q(out=True, due_on__lt=today),
+        RETURNED_ALL: live & Q(sent=True, out=False),
+        CANCELLED: Q(cancelled_at__isnull=False),
+    }[key]
+
+
+def loans_of(user):
+    """Every loan of a case this staff member may open (cancelled cases included, as the case's
+    own page reads them), each with `out` (an item still out) and `sent` (anything sent)."""
+    require_staff(user)
+    return Loan.objects.filter(case_id__in=case_records(user)).annotate(out=_out(), sent=_sent())
+
+
+def status_of(loan, today):
+    """The status key of one loan read through loans_of."""
+    if loan.cancelled_at is not None:
+        return CANCELLED
+    if loan.authorized_at is None:
+        return REQUESTED
+    if loan.out:
+        return OVERDUE if loan.due_on < today else ON_LOAN
+    return RETURNED_ALL if loan.sent else AUTHORIZED
+
+
+def on_loan(blocks, slides):
+    """{(kind, pk): loan id} for these block and slide ids that are out on a loan now."""
+    if not blocks and not slides:
+        return {}
+    return {
+        (Kind.BLOCK, block) if block else (Kind.SLIDE, slide): loan
+        for loan, block, slide in LoanItem.objects.filter(
+            Q(block_id__in=blocks) | Q(slide_id__in=slides), returned_at__isnull=True
+        ).values_list("loan_id", "block_id", "slide_id")
+    }
+
+
+@dataclass(frozen=True)
+class LoanRow:
+    """One block or slide sent out on a loan, with who sent it and, once back, who received it."""
+
+    item: Item
+    record: LoanItem
+    sent_by: str
+    returned_by: str
+
+
+@dataclass(frozen=True)
+class LoanPage:
+    loan: Loan
+    case_number: str
+    patient_id: int
+    status: str
+    rows: tuple
+    history: tuple
+    names: dict
+    can_change: bool
+
+    @property
+    def status_label(self):
+        return STATUS_LABELS[self.status]
+
+    @property
+    def out(self):
+        return [row for row in self.rows if row.record.is_out]
+
+    @property
+    def can_send(self):
+        return self.can_change and self.status in (AUTHORIZED, ON_LOAN, OVERDUE, RETURNED_ALL)
+
+    @property
+    def can_cancel(self):
+        return self.can_change and self.status in (REQUESTED, AUTHORIZED)
+
+
+LOAN_EVENTS = {
+    "archive.loan_requested": "Retrieval requested",
+    "archive.loan_authorized": "Loan recorded",
+    "archive.loan_cancelled": "Request cancelled",
+    "archive.loan_item_sent": "Sent out",
+    "archive.loan_item_returned": "Returned",
+}
+
+
+def _loan_history(loan, items, labels):
+    condition = Q(object_type=Loan._meta.label_lower, object_id=str(loan.pk))
+    if items:
+        condition |= Q(
+            object_type=LoanItem._meta.label_lower, object_id__in=[str(row.pk) for row in items]
+        )
+    entries = []
+    for event in (
+        AuditEvent.objects.filter(condition).select_related("actor").order_by("occurred_at", "id")
     ):
-        return None
-    rows = _rows(case, material.items(case))
-    if not rows:
-        return None
-    return Panel(rows, is_signed, can_file(user))
+        after = event.after or {}
+        key = (
+            (Kind.BLOCK, after.get("block"))
+            if after.get("block")
+            else (Kind.SLIDE, after.get("slide"))
+        )
+        entries.append(
+            {
+                "title": LOAN_EVENTS.get(event.action, "Changed"),
+                "at": event.occurred_at,
+                "actor": event.actor,
+                "reason": event.reason,
+                "detail": labels.get(key, ""),
+            }
+        )
+    return tuple(entries)
+
+
+def loan_page(user, pk, today):
+    loan = (
+        loans_of(user)
+        .select_related("case", "requested_by", "authorized_by", "cancelled_by")
+        .get(pk=pk)
+    )
+    records = list(
+        LoanItem.objects.filter(loan=loan)
+        .select_related("sent_by", "returned_by")
+        .order_by("sent_at", "pk")
+    )
+    items = items_of(records)
+    labels = {
+        (Kind.BLOCK, row.block_id) if row.block_id else (Kind.SLIDE, row.slide_id): items[
+            row.pk
+        ].identifier
+        for row in records
+    }
+    return LoanPage(
+        loan,
+        loan.case.number,
+        loan.case.patient_id,
+        status_of(loan, today),
+        tuple(
+            LoanRow(
+                items[row.pk],
+                row,
+                name_of(row.sent_by),
+                name_of(row.returned_by) if row.returned_by_id else "",
+            )
+            for row in records
+        ),
+        _loan_history(loan, records, labels),
+        {
+            "requested_by": name_of(loan.requested_by),
+            "authorized_by": name_of(loan.authorized_by) if loan.authorized_by_id else "",
+            "cancelled_by": name_of(loan.cancelled_by) if loan.cancelled_by_id else "",
+        },
+        can_file(user),
+    )

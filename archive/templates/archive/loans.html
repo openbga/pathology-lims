@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Loans and retrievals (archive.loan_views.loan_list, core.lists.list_response): page_obj of rows,
+each {loan (archive.models.Loan with case and its priority), status (the status label)}; today (the
+laboratory's date, for the return dates); can_file.
+{% endcomment %}
+{% block page_actions %}{% if can_file %}<a class="btn btn-primary" href="{% url 'archive:loan-create' %}">{% icon name="plus-lg" %}New request</a>{% endif %}{% endblock %}
+{% block content %}
+  {% if can_file %}{% url 'archive:loan-create' as create_url %}{% endif %}
+  {% panel title="Loans" table=True hidden_title=True %}
+    {% grid_toolbar label="Filter loans" grid="archive.loans" invalid=filter_form.errors chips=active_filters sort=sort %}
+    {% list_results items=page_obj noun="loans" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter to see loans." no_results_title="No loans match these filters" empty_title="No loans or retrieval requests yet" empty_body="Record a request to retrieve blocks or slides of a case, then the loan that answers it." action_url=create_url action_label="New request" %}
+      <div class="vr-table-wrap">
+        <table class="table table-hover vr-table" data-vr-grid="archive.loans" data-vr-grid-version="1" aria-labelledby="loans-heading">
+          <thead><tr>
+            {% sort_header label="Loan" asc="loan" desc="-loan" col="loan" locked=True %}
+            {% sort_header label="Case" asc="case" desc="-case" col="case" %}
+            <th scope="col" data-vr-col="status" data-vr-col-label="Status">Status</th>
+            {% sort_header label="Requested" asc="requested" desc="-requested" col="requested" %}
+            {% sort_header label="Needed by" asc="needed" desc="-needed" col="needed" priority="low" %}
+            {% sort_header label="Return by" asc="due" desc="-due" col="due" %}
+            {% sort_header label="Priority" asc="priority" desc="-priority" col="priority" priority="low" %}
+          </tr></thead>
+          <tbody>
+            {% for row in page_obj %}
+              <tr>
+                <th scope="row"><a class="vr-row-link vr-id" href="{% url 'archive:loan' row.loan.pk %}">Loan {{ row.loan.pk }}</a>{% if row.loan.case.is_demonstration %} <span class="vr-muted">Demonstration record</span>{% endif %}</th>
+                <td><span class="vr-id">{{ row.loan.case.number }}</span></td>
+                <td>{{ row.status }}</td>
+                <td><time datetime="{{ row.loan.requested_at|date:'c' }}">{{ row.loan.requested_at|date:"Y-m-d H:i T" }}</time></td>
+                <td>{{ row.loan.needed_by|date:"Y-m-d" }}</td>
+                <td>{% if row.loan.due_on %}{{ row.loan.due_on|date:"Y-m-d" }}{% if row.status == "Overdue" %} {% due_pill due=row.loan.due_on today=today plain=True %}{% endif %}{% else %}—{% endif %}</td>
+                <td>{{ row.loan.case.priority.name|default:"—" }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endlist_results %}
+  {% endpanel %}
+{% endblock %}

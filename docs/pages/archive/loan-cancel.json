@@ -1,0 +1,62 @@
+{
+  "id": "archive-loan-cancel",
+  "routes": [
+    "archive:loan-cancel"
+  ],
+  "title": "Cancel request",
+  "purpose": "Cancel a retrieval request, or a recorded loan with nothing sent, with a reason.",
+  "summary": "Cancel a request that is no longer wanted, with a reason, before anything is sent out on it.",
+  "tasks": [
+    {
+      "title": "Cancel the request",
+      "steps": [
+        "Write the [[Reason]] and select [[Cancel request]]."
+      ]
+    },
+    {
+      "title": "Keep the request",
+      "steps": [
+        "Select [[Cancel]] to return to the loan's page without cancelling it."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Once a block or slide is sent, the request cannot be cancelled. Record the return of each item instead.",
+    "The cancelled request stays listed with its reason. Leave patient names and identifiers out of it.",
+    "Nothing can be sent out on a cancelled request."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Reason",
+          "description": "Required, up to 1,000 characters. Why the request is cancelled. Kept as written and shown on the loan's page and in its history."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Who",
+          "description": "Histotechnologists, laboratory supervisors and administrators. Other staff are refused, and the server checks the role again when saving. Opening the form leaves an access record for the loan's case."
+        },
+        {
+          "label": "Unavailable",
+          "description": "Action unavailable shows for a request already cancelled or a loan with items sent."
+        },
+        {
+          "label": "Loan changed",
+          "description": "This loan changed shows when it changed after the form opened. Reload the loan and review it."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "archive/loan_views.py",
+    "archive/forms.py",
+    "archive/loans.py",
+    "archive/templates/archive/loan_form.html"
+  ]
+}

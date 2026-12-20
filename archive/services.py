@@ -7,9 +7,9 @@ item's open filing. Each change records an attributed audit event in its own tra
 the box's code, never patient information.
 
 A block or slide is filed once its case is signed out (reports.stage.signed_out). A withdrawn
-block, a rejected slide, an item out on a send-out, returned to a referring laboratory or recorded
-at an outside location is not filed. Filing an item already in another box moves it: the earlier
-filing ends and the new one names it.
+block, a rejected slide, an item out on a send-out or a loan (archive.loans), returned to a
+referring laboratory or recorded at an outside location is not filed (available_item). Filing an
+item already in another box moves it: the earlier filing ends and the new one names it.
 """
 
 from dataclasses import dataclass
@@ -32,7 +32,7 @@ from reports.stage import signed_out
 from stations.identifiers import resolve
 from stations.models import Kind
 
-from .models import PLACE_MAX, REASON_MAX, Box, Filing
+from .models import PLACE_MAX, REASON_MAX, Box, Filing, LoanItem
 from .permissions import require_filer
 
 BOX_CREATED = "archive.box_created"
@@ -50,6 +50,7 @@ NOT_SIGNED = (
     "{identifier} is on a case that is not signed out. File it once the case is signed out."
 )
 OUTSIDE = "{identifier} is recorded at a location outside the laboratory. Record its return first."
+ON_LOAN = "{identifier} is out on loan {loan}. Record its return first."
 STATUS = "{identifier} is {status}: it is not filed."
 PLACES = ("room", "cabinet", "drawer")
 
@@ -171,21 +172,19 @@ def _refused(identifier, message):
 
 
 @sensitive_variables("identifier")
-@transaction.atomic
-def file_item(*, actor, box_id, identifier):
-    """File the block or slide whose full identifier was scanned in box `box_id`."""
-    current = _held_filer(actor)
-    box_id = _id(box_id, BOX_MISSING)
-    identifier = _text("identifier", identifier).strip()
-    if box_id not in share_lock(Box, [box_id]):
-        raise ValidationError(BOX_MISSING)
+def available_item(current, identifier, *, not_signed):
+    """The block or slide whose full identifier was scanned, as (stations Item, case key), its row
+    locked (custody.material.one_item): on a signed-out case, neither withdrawn nor rejected, not
+    out on a send-out or a loan, not returned to a referring laboratory and not recorded at an
+    outside location. Each refusal names the field; `not_signed` words the one for a case not
+    signed out. Filing and sending out on a loan both check an item so."""
     item = resolve(current, identifier)
     if item is None:
         raise ValidationError({"identifier": UNKNOWN})
     if item.kind not in (Kind.BLOCK, Kind.SLIDE):
         raise ValidationError({"identifier": NOT_MATERIAL})
     if not Case.objects.filter(signed_out(), pk=item.case_id, cancelled_at__isnull=True).exists():
-        raise _refused(identifier, NOT_SIGNED)
+        raise _refused(identifier, not_signed)
     case = material.case_key(current, item.case_id)
     record = material.one_item(case, item.kind, item.pk, lock=True)
     if record.status:
@@ -198,6 +197,26 @@ def file_item(*, actor, box_id, identifier):
         raise ValidationError({"identifier": exc.messages}) from None
     if events.position(case.pk, item.kind, item.pk).kind == LocationKind.EXTERNAL:
         raise _refused(identifier, OUTSIDE)
+    loan = (
+        LoanItem.objects.filter(**{f"{item.kind}_id": item.pk}, returned_at__isnull=True)
+        .values_list("loan_id", flat=True)
+        .first()
+    )
+    if loan is not None:
+        raise _refused(identifier, ON_LOAN.replace("{loan}", str(loan)))
+    return item, case
+
+
+@sensitive_variables("identifier")
+@transaction.atomic
+def file_item(*, actor, box_id, identifier):
+    """File the block or slide whose full identifier was scanned in box `box_id`."""
+    current = _held_filer(actor)
+    box_id = _id(box_id, BOX_MISSING)
+    identifier = _text("identifier", identifier).strip()
+    if box_id not in share_lock(Box, [box_id]):
+        raise ValidationError(BOX_MISSING)
+    item, case = available_item(current, identifier, not_signed=NOT_SIGNED)
 
     open_filing = (
         Filing.objects.select_for_update(of=("self",))

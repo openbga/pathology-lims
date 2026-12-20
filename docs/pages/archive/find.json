@@ -42,7 +42,7 @@
       "items": [
         {
           "label": "Item",
-          "description": "The block or slide identifier. Beside it: Withdrawn, Rejected or Part rejected when that applies, and Out on a send-out or Returned to the referring laboratory when the item has left the laboratory since it was filed; the box still shows where it was filed."
+          "description": "The block or slide identifier. Beside it: Withdrawn, Rejected or Part rejected when that applies, and Out on a send-out or Returned to the referring laboratory when the item has left the laboratory since it was filed; the box still shows where it was filed. On loan shows for an item out on a loan, filed or not."
         },
         {
           "label": "Type",

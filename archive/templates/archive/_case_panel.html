@@ -1,15 +1,26 @@
 {% load ui %}
 {% comment %}
 The case page's Archive panel (registered in archive.apps through cases.actions.register_case_panel):
-`panel` is an archive.selectors.Panel (rows, each block and slide with its open filing or None;
-signed_out; can_file).
+`panel` is an archive.selectors.Panel (rows, each block and slide with its open filing or None, empty
+until the case is signed out or something of it is filed; signed_out; can_file; loans, each
+(loan, status label), newest first).
 {% endcomment %}
 {% panel title="Archive" heading_id="archive-heading" table=True %}
   {% fill actions %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'archive:boxes' %}">Archive boxes</a>{% endfill %}
+  {% if panel.rows %}
   {% if not panel.signed_out %}
   {% panel_section %}<p class="vr-muted mb-0">This case is not signed out. Its filed items stay where they are; nothing more is filed until it is.</p>{% endpanel_section %}
   {% elif panel.can_file %}
   {% panel_section %}<p class="vr-muted mb-0">To file an item, open a box in Archive and scan the item's label.</p>{% endpanel_section %}
   {% endif %}
   {% include "archive/_rows.html" with rows=panel.rows heading_id="archive-heading" only %}
+  {% endif %}
+  {% if panel.loans %}
+  {% panel_section %}
+    <h3 class="h6" id="case-loans-heading">Loans and retrieval requests</h3>
+    {% for loan, status in panel.loans %}
+      <p class="mb-0"><a href="{% url 'archive:loan' loan.pk %}">Loan {{ loan.pk }}</a> · {{ status }}{% if loan.due_on %} · Return by {{ loan.due_on|date:"Y-m-d" }}{% else %} · Needed by {{ loan.needed_by|date:"Y-m-d" }}{% endif %}</p>
+    {% endfor %}
+  {% endpanel_section %}
+  {% endif %}
 {% endpanel %}

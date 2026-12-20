@@ -1,0 +1,71 @@
+{
+  "id": "archive-loan-authorize",
+  "routes": [
+    "archive:loan-authorize"
+  ],
+  "title": "Record loan",
+  "purpose": "Record who borrows a requested case's blocks or slides, their written authorization and the date they are due back.",
+  "summary": "Record the borrower, the written authorization and the return date of a requested loan. Items are then scanned out on the loan's page.",
+  "tasks": [
+    {
+      "title": "Record the loan",
+      "steps": [
+        "Enter the [[Borrower]], [[Return by]] and [[Written authorization]].",
+        "Select [[Record loan]], then scan each block or slide on the loan's page."
+      ]
+    },
+    {
+      "title": "Go back without recording",
+      "steps": [
+        "Select [[Cancel]] to return to the loan's page. The loan stays requested."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The loan's details are written once. Check the return date before saving.",
+    "After the return date, the loan is overdue while any item is out.",
+    "The borrower and the authorization are kept on the loan, not in the change history."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Borrower",
+          "description": "Required, up to 200 characters. Who receives the material: a person or an organization."
+        },
+        {
+          "label": "Return by",
+          "description": "Required. The date the material is due back, on or after the day of the request."
+        },
+        {
+          "label": "Written authorization",
+          "description": "Required, up to 1,000 characters. Who authorized the loan in writing and where the document is kept."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Who",
+          "description": "Histotechnologists, laboratory supervisors and administrators. Other staff are refused, and the server checks the role again when saving. Opening the form leaves an access record for the loan's case."
+        },
+        {
+          "label": "Unavailable",
+          "description": "Action unavailable shows for a loan already recorded or a cancelled request."
+        },
+        {
+          "label": "Loan changed",
+          "description": "This loan changed shows when it was recorded or cancelled after the form opened. What you typed stays; reload the loan and review it."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "archive/loan_views.py",
+    "archive/forms.py",
+    "archive/loans.py",
+    "archive/templates/archive/loan_form.html"
+  ]
+}

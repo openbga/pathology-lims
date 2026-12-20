@@ -1,0 +1,148 @@
+{
+  "id": "archive-loan",
+  "routes": [
+    "archive:loan"
+  ],
+  "title": "Loan",
+  "purpose": "Follow one retrieval request and its loan: record the loan, scan blocks and slides out, record their return and read the history.",
+  "summary": "One request to retrieve blocks or slides of a case, the loan that answers it and each item sent out and returned. Histotechnologists, supervisors and administrators act on it here.",
+  "tasks": [
+    {
+      "title": "Record the loan",
+      "steps": [
+        "Select [[Record loan]], enter the borrower, the written authorization and the return date, and select [[Record loan]]."
+      ]
+    },
+    {
+      "title": "Send blocks and slides out",
+      "steps": [
+        "Scan each label into [[Identifier]], or type it and press Enter or select [[Send out]].",
+        "Each item is listed under [[Items]] as Out."
+      ]
+    },
+    {
+      "title": "Take items back",
+      "steps": [
+        "Select [[Record return]], scan each item and record its condition."
+      ]
+    },
+    {
+      "title": "Cancel a request",
+      "steps": [
+        "Before anything is sent, select [[Cancel request]], give a reason and select [[Cancel request]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only blocks and slides of the loan's case are sent, once the case is signed out. Withdrawn, rejected and items out of the laboratory are refused.",
+    "An item on loan stays filed in its box and shows On loan there. It cannot be filed again or lent twice until it is returned.",
+    "The loan is overdue from the day after Return by while any item is still out.",
+    "Nothing is deleted. A request with items sent cannot be cancelled: record their return instead."
+  ],
+  "sections": [
+    {
+      "title": "Header",
+      "items": [
+        {
+          "label": "Status",
+          "description": "Requested, Authorized, nothing sent, On loan, Overdue, Returned or Cancelled, worked out on today's date in the laboratory's time zone."
+        },
+        {
+          "label": "Case",
+          "description": "The case the loan is for. Case in the Request panel opens the case's Archive panel."
+        },
+        {
+          "label": "Return by or Needed by",
+          "description": "The return date once the loan is recorded, with how long until or since it while something is out; the date needed before."
+        },
+        {
+          "label": "Items out",
+          "description": "How many of the items sent are still out."
+        },
+        {
+          "label": "Record loan",
+          "description": "Shown to histotechnologists, laboratory supervisors and administrators while the loan is requested."
+        },
+        {
+          "label": "Send out",
+          "description": "Shown to the same roles once the loan is recorded and not cancelled. Submits the scanned identifier."
+        },
+        {
+          "label": "Record return",
+          "description": "Shown to the same roles while an item is out."
+        },
+        {
+          "label": "Cancel request",
+          "description": "Shown to the same roles until something is sent."
+        }
+      ]
+    },
+    {
+      "title": "Sending by scan",
+      "items": [
+        {
+          "label": "Identifier",
+          "description": "The full block or slide identifier, such as S26-000123-A1 or S26-000123-A1-2, in uppercase with hyphens. A scanner that ends with Enter submits it. Camera scans use the device camera; images stay on the device."
+        },
+        {
+          "label": "Sent",
+          "description": "A message names the item and the loan. The field is empty and focused for the next scan."
+        },
+        {
+          "label": "Refused",
+          "description": "Not done shows why: no block or slide found, a case or part scanned, an item of another case, a case not signed out, a withdrawn block or rejected slide, an item out on a send-out, out on a loan or returned to a referring laboratory, or an item recorded at an outside location."
+        }
+      ]
+    },
+    {
+      "title": "Request and loan",
+      "items": [
+        {
+          "label": "Requested by, Purpose, Needed by",
+          "description": "As recorded with the request, with who recorded it and when."
+        },
+        {
+          "label": "Borrower, Return by, Written authorization",
+          "description": "As recorded with the loan, with who recorded it and when. Not recorded yet until then."
+        },
+        {
+          "label": "Cancelled",
+          "description": "A cancelled request shows who cancelled it, when and the reason."
+        }
+      ]
+    },
+    {
+      "title": "Items and history",
+      "items": [
+        {
+          "label": "Items",
+          "description": "Each block or slide sent: when and by whom, when it came back and by whom, or Out, and its condition with the note."
+        },
+        {
+          "label": "History",
+          "description": "The request, the loan, each item sent and returned and a cancellation, with who did it and when, oldest first. Cancellation reasons and return notes are shown as written."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Who",
+          "description": "Every staff role reads the loan. Opening it leaves an access record for its case. Other staff are refused when they act, and the server checks the role again when saving."
+        },
+        {
+          "label": "Kept",
+          "description": "The request, the loan's details, each item sent and each return are written once and never deleted. Requested by, Borrower, Purpose and Written authorization are kept out of the change history."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "archive/loan_views.py",
+    "archive/loans.py",
+    "archive/selectors.py",
+    "archive/services.py",
+    "archive/templates/archive/loan.html"
+  ]
+}
