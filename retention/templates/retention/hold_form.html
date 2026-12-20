@@ -3,14 +3,16 @@
 {% comment %}
 Place or release a case's retention hold (retention.views._hold_page). Context: page_title,
 submit_label, case (pk, number, is_demonstration), hold (the open RetentionHold or None), release,
-form (None while blocked), blocked (why the action is unavailable), cancel_url, crumbs.
+form (None while blocked, unless a refused save is drawn again), blocked (why the action is
+unavailable), cancel_url, crumbs.
 {% endcomment %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block page_meta %}{% page_meta %}<li>{{ case.number }}{% if case.is_demonstration %} (demonstration){% endif %}</li>{% endpage_meta %}{% endblock %}
 {% block content %}
 {% if blocked %}
   {% notice tone="neutral" label="Action unavailable" %}<p>{{ blocked }}</p><p><a href="{{ cancel_url }}">Back to the case</a></p>{% endnotice %}
-{% else %}
+{% endif %}
+{% if form %}
 {% if release %}
   {% if hold %}
   {% panel title="Current hold" class="mb-3" %}

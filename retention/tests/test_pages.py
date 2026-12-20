@@ -256,4 +256,7 @@ def test_a_hold_placed_meanwhile_keeps_the_typing_and_names_the_change(client, c
     response = client.post(place, {"reason": "My own reason"})
     assert response.status_code == 200
     assert b"retention hold changed" in response.content and b"My own reason" in response.content
+    assert b"already on a retention hold" in response.content
+    response = client.post(place, {"reason": ""})
+    assert response.context["form"].errors and response.context["blocked"]
     assert RetentionHold.objects.filter(case=case).count() == 1
