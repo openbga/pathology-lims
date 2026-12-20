@@ -129,6 +129,19 @@ def test_the_case_page_shows_the_archive_panel_once_signed_out(
     assert panel(client.get(reverse("cases:detail", args=[case.pk]))) is None
 
 
+def test_the_panel_shows_on_a_case_not_signed_out_while_something_of_it_is_filed(
+    client, case, material, box, histotechnologist
+):
+    from histology.models import Block
+
+    block = Block.objects.filter(part__case=case).first()
+    Filing.objects.create(box=box, block=block, filed_by=histotechnologist)
+    client.force_login(histotechnologist)
+    shown = panel(client.get(reverse("cases:detail", args=[case.pk])))
+    assert shown is not None and not shown.signed_out
+    assert [row.filing.box for row in shown.rows if row.filing] == [box]
+
+
 def test_moving_a_box_from_its_page_keeps_the_typing_on_a_stale_form(client, box, supervisor):
     client.force_login(supervisor)
     url = reverse("archive:box-move", args=[box.pk])
@@ -199,6 +212,16 @@ def test_a_refused_scan_of_another_case_leaves_an_access_record(
     response = client.post(box_url(box), {"identifier": f"{case.number}-A1"})
     assert b"not signed out" in response.content
     assert case_noted(histotechnologist, case)
+
+
+def test_a_scan_posting_two_identifiers_notes_no_case(
+    client, case, material, box, histotechnologist
+):
+    client.force_login(histotechnologist)
+    identifier = f"{case.number}-A1"
+    response = client.post(box_url(box), {"identifier": [identifier, identifier]})
+    assert response.status_code == 200 and response.context["problem"] == services.UNKNOWN
+    assert not case_noted(histotechnologist, case)
 
 
 def test_the_box_list_keeps_its_query_budget_past_one_page(client, histotechnologist):

@@ -260,4 +260,4 @@ def test_an_item_out_on_a_send_out_is_not_filed_and_shows_out_once_filed(
     assert "send-out" in error.value.message_dict["identifier"][0]
     rows = {row.item.identifier: row for row in find(histotechnologist, signed.case.number).rows}
     assert rows[signed.block_id].filing.box == box and rows[signed.block_id].status == OUT
-    assert rows[signed.slide_id].filing is None
+    assert rows[signed.slide_id].filing is None and rows[signed.slide_id].status == ""
