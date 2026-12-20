@@ -1,0 +1,123 @@
+{
+  "id": "retention-rules",
+  "routes": [
+    "retention:rules"
+  ],
+  "title": "Retention rules",
+  "purpose": "Read how long the laboratory keeps each kind of item, counted from which event and on what source, and the history of those rules.",
+  "summary": "The laboratory's retention periods for reports, requisitions, slides, blocks and residual tissue. Each case shows its items' retain-until dates from these rules. Supervisors and administrators keep them.",
+  "tasks": [
+    {
+      "title": "Add a rule",
+      "steps": [
+        "Select [[New rule]], choose the item type, enter the period and what it is counted from, and name the source."
+      ]
+    },
+    {
+      "title": "Change or retire a rule",
+      "steps": [
+        "Select the item type in [[Rules]] to open the rule, change it, give a reason and save."
+      ]
+    },
+    {
+      "title": "Check what a change did",
+      "steps": [
+        "Read [[History]]: each change shows who made it, when, the reason, and the values before and after."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "No period ships with the software. The laboratory enters the periods that apply to it, from its own law, accreditation or policy.",
+    "Where several active rules cover one item type, each item is kept until the latest date they give.",
+    "Changing or retiring a rule changes the retain-until date of every item it covers. Nothing is stored on the case.",
+    "The application never deletes an item or a record when its date passes. Disposal is a separate, recorded step."
+  ],
+  "sections": [
+    {
+      "title": "Page",
+      "items": [
+        {
+          "label": "Items without a rule",
+          "description": "Shown while an item type has no active rule. Its items show No rule on the case page, and residual tissue shows only the sign-out minimum."
+        },
+        {
+          "label": "Demonstration values",
+          "description": "Shown on the public demonstration only: its rules are invented for the synthetic laboratory and are not advice on how long to keep anything."
+        },
+        {
+          "label": "New rule",
+          "description": "Laboratory supervisors and administrators only; not shown to other staff. Opens the new rule form."
+        },
+        {
+          "label": "Rules",
+          "description": "Active rules first, then retired ones, each group in item type order: Reports, Requisitions, Histopathology slides, Cytology slides, Blocks and Residual tissue. The count is the active rules. For supervisors and administrators the item type opens the rule's edit form."
+        },
+        {
+          "label": "Period",
+          "description": "The rule's period and the event it counts from, for example 10 years from receipt in the laboratory."
+        },
+        {
+          "label": "Source",
+          "description": "The law, regulation, accreditation standard or laboratory policy the laboratory cites for the period, as entered."
+        },
+        {
+          "label": "Status",
+          "description": "Active, or Retired: a retired rule gives no dates and stays listed with its history."
+        },
+        {
+          "label": "History",
+          "description": "Every rule added or changed, oldest first, with who, when, the reason (optional when adding) and each changed value before and after."
+        }
+      ]
+    },
+    {
+      "title": "How a retain-until date is worked out",
+      "items": [
+        {
+          "label": "Start",
+          "description": "Collection: the collection date on the requisition. Receipt in the laboratory: the day the specimens arrived, in the laboratory's time zone. Report signed: for a report version, the day that version was signed; for the requisition and material, the day the case's first report was signed."
+        },
+        {
+          "label": "Period",
+          "description": "Days are added as days. Months and years end on the same day of the month, or the last day of a shorter month: 1 year from 29 February ends on 28 February."
+        },
+        {
+          "label": "Several rules",
+          "description": "The latest date of the active rules for the item type applies, and the case page names that rule. If any of them counts from an event that has not happened yet (no report signed), the date is shown as waiting for it."
+        },
+        {
+          "label": "Residual tissue",
+          "description": "Each part with containers is residual tissue, kept at least until the case closes: its first report is signed, or it is cancelled. Before that it shows After sign-out."
+        },
+        {
+          "label": "Slides",
+          "description": "Slides of a gynecologic or non-gynecologic cytology case are cytology slides. Every other slide, including touch preparations and smears on a surgical case, is a histopathology slide."
+        },
+        {
+          "label": "Retention hold",
+          "description": "A hold on a case keeps every item of it whatever its date until the hold is released. It is placed and released on the case page."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Who",
+          "description": "Every staff role reads this page. Laboratory supervisors and administrators add and change rules; client portal accounts are refused."
+        },
+        {
+          "label": "Kept",
+          "description": "A rule is never deleted. Its item type never changes: to cover another item type, retire it and add a new rule."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "retention/views.py",
+    "retention/models.py",
+    "retention/dates.py",
+    "retention/permissions.py",
+    "retention/templates/retention/rules.html"
+  ]
+}

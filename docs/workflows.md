@@ -242,7 +242,9 @@ matches, select a fresh count. Reviewing the figures leaves signed reports uncha
    group), and decide whether staff confirm it is them before the first reveal of patient
    information in a session.
 4. Enter the laboratory's own statement of how long electronic records are kept in **Record
-   retention** (edited in the admin console). The statement schedules nothing.
+   retention** (edited in the admin console). The statement schedules nothing; the periods that
+   give items their retain-until dates are the
+   [retention rules](#retention-rules-and-retain-until-dates).
 5. In **Accounts & roles** (the admin console) create the staff accounts and give each its roles.
    Give **Can view patient information** only to the people who need it, to a person (with an
    optional last day) or to a role group. Give **Can review access records** separately to staff
@@ -371,6 +373,41 @@ history with who made it, when and why. A report of turnaround by case type, pat
 is [planned](roadmap.md#turnaround-report-by-case-type-pathologist-and-month). The demonstration
 has a Monday-to-Friday week, two holidays and targets for its case types, marked as demonstration
 values.
+
+## Retention rules and retain-until dates
+
+**Retention rules** (under Setup, read by every staff role) says how long the laboratory keeps each
+kind of item. No period ships with the product: until the laboratory enters its rules, no item has
+a retain-until date.
+
+1. A Laboratory supervisor or an Administrator selects **New rule**, chooses the item type
+   (Reports, Requisitions, Histopathology slides, Cytology slides, Blocks or Residual tissue),
+   enters the period in days, months or years, and chooses what it is counted from:
+   **Collection** (the collection date on the requisition), **Receipt in the laboratory**, or
+   **Report signed** (for a report version, the day it was signed; for the requisition and
+   material, the day the case's first report was signed). The rule names the source the
+   laboratory relies on. Where a regulation counts from the date of examination without defining
+   it, the laboratory chooses receipt or the signed report as its policy says.
+2. Several active rules can cover one item type, for example a federal and a longer state
+   period: each item is kept until the latest date they give. A rule's item type never changes;
+   a rule is retired with a reason rather than deleted.
+
+The case page's **Retention** panel lists each signed report version, the requisition, and each
+part (residual tissue), block and slide with its **Retain until** date and the rule that gives it.
+Slides of a cytology case are cytology slides; every other slide is a histopathology slide. A rule
+counting from a report not yet signed shows **After the first signed report**. Residual tissue is
+kept at least until the case closes, at its first signed report or its cancellation, and shows
+**After sign-out** until then. Dates are worked out on each visit from the rules as they stand, so
+a change moves the date of every item it covers.
+
+A Laboratory supervisor or an Administrator selects **Place retention hold** in that panel and
+gives a reason, for example a records request or a legal notice. Every item of the case is then
+kept whatever its date until someone selects **Release retention hold** and gives a reason. A hold
+changes no date and stops no work, and a signed-out or cancelled case can be held. Released holds
+stay listed on the case. Every change to the rules and every hold is kept in the history with who
+made it, when and why. The application never deletes an item or a record when its date passes;
+[disposal with authorization](roadmap.md#disposal-with-authorization) is planned. The
+demonstration's rules and its hold are marked as demonstration values.
 
 ## Code systems
 
@@ -1026,9 +1063,9 @@ Accessioning and client services staff can do so for parts.
    own author and time.
 
 If **Custody changed** appears, review the current facts and make your choice again before
-saving. Custody records where staff last recorded the item. [Filing by shelf and box](roadmap.md#storage-locations-and-filing),
-[retention](roadmap.md#retention-rules-and-retain-until-dates) and [loans](roadmap.md#loans-and-retrievals)
-are separate planned workflows. Legal chain of custody with seals is outside this workflow.
+saving. Custody records where staff last recorded the item. Items' [retain-until dates](#retention-rules-and-retain-until-dates) are a separate panel on the
+case. [Filing by shelf and box](roadmap.md#storage-locations-and-filing) and
+[loans](roadmap.md#loans-and-retrievals) are separate planned workflows. Legal chain of custody with seals is outside this workflow.
 
 ## Set up referral laboratories
 

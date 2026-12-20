@@ -1,0 +1,78 @@
+{
+  "id": "retention-hold-form",
+  "routes": [
+    "retention:hold-place",
+    "retention:hold-release"
+  ],
+  "title": "Retention hold",
+  "purpose": "Place a retention hold that keeps every item of a case whatever its retain-until date, or release it, each with a reason.",
+  "summary": "Keep every item of a case, its reports, requisition, residual tissue, blocks and slides, past their retain-until dates, or end that hold. Only supervisors and administrators can open this form.",
+  "tasks": [
+    {
+      "title": "Place a hold",
+      "steps": [
+        "On the case, select [[Place retention hold]] in the Retention panel.",
+        "Write the [[Reason]] and select [[Place retention hold]]."
+      ]
+    },
+    {
+      "title": "Release a hold",
+      "steps": [
+        "On the case, select [[Release retention hold]], check the [[Current hold]], write the [[Reason for release]] and select [[Release retention hold]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A hold changes no retain-until date and stops no work. It only keeps the items until it is released.",
+    "A signed-out or cancelled case can be held too.",
+    "A released hold stays listed on the case with both reasons. Leave patient names and identifiers out of them."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Reason",
+          "description": "Place only, required, up to 1,000 characters. Why the case's items are kept whatever their dates. Kept as written and shown on the case."
+        },
+        {
+          "label": "Current hold",
+          "description": "Release only: the open hold's reason, who placed it and when."
+        },
+        {
+          "label": "Reason for release",
+          "description": "Release only, required, up to 1,000 characters. Why the items may follow their retain-until dates again."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Who",
+          "description": "Laboratory supervisors and administrators. Other staff are refused, and the server checks the role again when saving. Opening the form leaves an access record for the case."
+        },
+        {
+          "label": "One hold at a time",
+          "description": "A case has at most one open hold. Place shows This case is already on a retention hold. while one is open; Release shows This case has no retention hold to release. when none is."
+        },
+        {
+          "label": "Changed meanwhile",
+          "description": "If someone placed or released a hold after the form opened, saving is refused with The case's retention hold changed. Reload the case and review it."
+        },
+        {
+          "label": "Kept",
+          "description": "A hold is never deleted. Its placement never changes and its release is written once; each is recorded in the change history with its reason."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "retention/views.py",
+    "retention/forms.py",
+    "retention/services.py",
+    "retention/models.py",
+    "retention/templates/retention/hold_form.html",
+    "retention/templates/retention/_case_panel.html"
+  ]
+}

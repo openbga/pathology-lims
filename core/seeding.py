@@ -32,6 +32,7 @@ SEED_APPS = (
     "reports",
     "snippets",
     "further_work",
+    "retention",  # holds a demonstration case (retention.seed)
 )
 PHASES = ("seed_setup", "seed_records")
 

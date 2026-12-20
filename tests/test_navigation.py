@@ -323,6 +323,7 @@ ROLE_MENUS = {
         "label-layouts",
         "quality",
         "locations",
+        "retention-rules",
         "text-snippets",
     },
     "histotechnologist": COMMON_MENU | {"processing", "microtomy", "staining", "stain-runs"},

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Place or release a case's retention hold (retention.views._hold_page). Context: page_title,
+submit_label, case (pk, number, is_demonstration), hold (the open RetentionHold or None), release,
+form (None while blocked), blocked (why the action is unavailable), cancel_url, crumbs.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}<li>{{ case.number }}{% if case.is_demonstration %} (demonstration){% endif %}</li>{% endpage_meta %}{% endblock %}
+{% block content %}
+{% if blocked %}
+  {% notice tone="neutral" label="Action unavailable" %}<p>{{ blocked }}</p><p><a href="{{ cancel_url }}">Back to the case</a></p>{% endnotice %}
+{% else %}
+{% if release %}
+  {% panel title="Current hold" class="mb-3" %}
+    <dl class="vr-facts">
+      {% fact label="Reason" value=hold.reason %}
+      {% fact label="Placed by" value=placed_by %}
+      {% fact label="Placed" %}<time datetime="{{ hold.placed_at|date:'c' }}">{{ hold.placed_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+    </dl>
+  {% endpanel %}
+{% else %}
+  {% panel title="What a hold does" class="mb-3" %}
+    <p class="mb-0">Every item of the case, its reports, requisition, residual tissue, blocks and slides, is kept whatever its retain-until date until the hold is released. A hold changes no date and stops no work.</p>
+  {% endpanel %}
+{% endif %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label %}
+  <fieldset class="vr-form-section">{% for field in form.hidden_fields %}{{ field }}{% endfor %}{% field field=form.reason %}</fieldset>
+{% endform_page %}
+{% endif %}
+{% endblock %}

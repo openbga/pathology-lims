@@ -66,8 +66,9 @@ time zone. The delay figures apply the current limit to every month. Set up your
 who records contact with the ordering client about an amended report.
 Choose the laboratory time zone before recording screening hours, and plan when to activate
 the laboratory's [screening workload policy](#upgrade-for-screening-workload).
-Write the laboratory's record retention statement (Setup > Record retention). The application
-never deletes records by itself, and the statement schedules nothing.
+Write the laboratory's record retention statement (Setup > Record retention), and enter the
+periods that apply to it in Setup > Retention rules: none ships. The application never deletes
+records by itself, and neither the statement nor the rules schedule anything.
 
 ## Take a backup
 

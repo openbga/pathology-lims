@@ -190,6 +190,8 @@ STAFF_NAV = (
             "coding:site-add",
             "coding:diagnosis-add",
             "coding:remove",
+            "retention:hold-place",
+            "retention:hold-release",
         ),
     ),
     NavItem(
@@ -558,6 +560,13 @@ STAFF_NAV = (
         ("referrals:laboratory-detail", "referrals:laboratory-create", "referrals:laboratory-edit"),
     ),
     NavItem("record-retention", "Record retention", "record-retention", "archive"),
+    NavItem(
+        "retention-rules",
+        "Retention rules",
+        "retention:rules",
+        "calendar3",
+        ("retention:rule-create", "retention:rule-edit"),
+    ),
     NavItem("scheduled-jobs", "Scheduled jobs", "jobs:overview", "arrow-counterclockwise"),
     NavItem(
         "announcements",
@@ -630,6 +639,7 @@ STAFF_SECTIONS = (
             "locations",
             "referral-laboratories",
             "record-retention",
+            "retention-rules",
             "scheduled-jobs",
             "announcements",
             "accounts-roles",
@@ -688,6 +698,8 @@ STAFF_MENU_ROLES = {
     "locations": ("supervisor", "admin"),  # custody.permissions
     "referral-laboratories": ROLES,  # every staff role reads the register
     "record-retention": ("admin",),
+    # Every staff role reads the rules; retention.permissions keeps them.
+    "retention-rules": ("supervisor", "admin"),
     "scheduled-jobs": ("admin",),
     "announcements": ("admin",),
     "accounts-roles": (),  # deployment-owner access is separate from lab roles
