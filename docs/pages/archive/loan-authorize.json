@@ -53,7 +53,7 @@
         },
         {
           "label": "Unavailable",
-          "description": "Action unavailable shows for a loan already recorded or a cancelled request. A request whose case was cancelled since is refused when saving."
+          "description": "Action unavailable shows for a loan already recorded, a cancelled request or a request whose case was cancelled since."
         },
         {
           "label": "Loan changed",

@@ -340,7 +340,15 @@ def test_a_lent_item_offers_no_removal_and_a_cancelled_case_says_so(
     assert blocked.context["blocked"] == services.LENT and blocked.context["form"] is None
 
     waiting = authorize(histotechnologist, request(histotechnologist, case))
+    pending = request(histotechnologist, case)
     cancel_case(actor=supervisor, case_id=case.pk, reason="Received in error")
+    page = client.get(loan_url(pending))
+    assert f"Case {case.number} is cancelled".encode() in page.content
+    assert f'href="{loan_url(pending, "archive:loan-authorize")}"'.encode() not in page.content
+    blocked = client.get(loan_url(pending, "archive:loan-authorize"))
+    assert blocked.context["blocked"] == (
+        f"Case {case.number} is cancelled: no material is requested from it."
+    )
     page = client.get(loan_url(waiting))
     assert page.context["page"].case_cancelled and page.context["form"] is None
     assert f"Case {case.number} is cancelled".encode() in page.content

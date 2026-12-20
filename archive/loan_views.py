@@ -269,7 +269,11 @@ def loan_authorize(request, pk):
     def blocked(page):
         if page.loan.cancelled_at is not None:
             return loans.IS_CANCELLED
-        return loans.ALREADY_AUTHORIZED if page.loan.authorized_at is not None else ""
+        if page.loan.authorized_at is not None:
+            return loans.ALREADY_AUTHORIZED
+        if page.case_cancelled:
+            return loans.CASE_CANCELLED.format(number=page.case_number)
+        return ""
 
     return _action(
         request,

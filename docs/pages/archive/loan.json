@@ -115,7 +115,7 @@
         },
         {
           "label": "Case cancelled",
-          "description": "A loan whose case was cancelled shows Case cancelled and no scan field: nothing is sent out on it. Cancel the request once anything out is back."
+          "description": "A loan whose case was cancelled shows Case cancelled, with no Record loan and no scan field: nothing is recorded or sent out on it. Cancel the request while nothing has been sent."
         }
       ]
     },
