@@ -1,7 +1,10 @@
 """Archive filing on the demonstration's synthetic laboratory: a histotechnologist scans the blocks
 and slides of a signed-out case into a demonstration box, moves the box with a reason, and a
-pathologist finds where they are filed. Plus the phone sweep of the archive pages, in both
-themes."""
+pathologist finds where they are filed. A histotechnologist answers the demonstration's retrieval
+request: records the loan, scans an item out and back in. Plus the phone sweep of the archive
+pages, in both themes."""
+
+import datetime
 
 import pytest
 from conftest import View
@@ -12,7 +15,8 @@ from test_documentation import help_id, open_help
 from test_phone_layout import check
 
 from accounts.models import User
-from archive.models import Box
+from archive import loans
+from archive.models import Box, Loan
 from archive.services import file_item
 from cases.seed import demo_cases
 from custody import material
@@ -94,6 +98,55 @@ def test_a_pathologist_finds_where_a_case_is_filed_but_cannot_file(page: Page, d
     assert help_id(page) == "archive-box"
 
 
+def test_histotechnologist_lends_a_signed_case_from_the_demonstration_request(
+    page: Page, demo, view: View
+):
+    case, labels = signed_demo(demo.password)
+    loan = Loan.objects.get(case=case)
+    sign_in(page, "demo_histotechnologist", demo.password)
+    work = page.get_by_role("region", name="Work", exact=True)
+    work.locator("[data-figure=retrieval_requests]").click()
+    expect(page.get_by_role("heading", level=1, name="Loans and retrievals")).to_be_visible()
+    page.get_by_role("link", name=f"Loan {loan.pk}", exact=True).click()
+    expect(page.get_by_role("heading", level=1, name=f"Loan {loan.pk}")).to_be_visible()
+    expect(page.get_by_text("Example Oncology Group (demonstration)")).to_be_visible()
+
+    page.get_by_role("link", name="Record loan").click()
+    field(page, "Borrower").fill("Example Teaching Hospital (demonstration)")
+    due = datetime.date.today() + datetime.timedelta(days=21)
+    field(page, "Return by").fill(due.isoformat())
+    field(page, "Written authorization").fill("Signed request form, demonstration loan binder")
+    page.get_by_role("button", name="Record loan").click()
+    expect(page.get_by_text("Loan recorded. Scan each block or slide out on it.")).to_be_visible()
+
+    scan(page, labels[0])
+    expect(page.get_by_text(f"{labels[0]} sent out on loan {loan.pk}.")).to_be_visible()
+    expect(field(page, "Identifier")).to_be_focused()
+    items = page.get_by_role("region", name="Items")
+    expect(items.get_by_role("row").filter(has_text=labels[0])).to_contain_text("Out")
+
+    page.get_by_role("link", name="Record return").click()
+    field(page, "Identifier").fill(labels[0])
+    page.get_by_label("Damaged").check()
+    page.get_by_role("button", name="Record return").click()
+    expect(page.get_by_text(loans.NOTE_NEEDED)).to_be_visible()
+    field(page, "Note").fill("Cracked coverslip")
+    page.get_by_role("button", name="Record return").click()
+    expect(page.get_by_text(f"{labels[0]} returned.")).to_be_visible()
+    expect(page.get_by_role("heading", level=1, name=f"Loan {loan.pk}")).to_be_visible()
+    expect(items.get_by_role("row").filter(has_text=labels[0])).to_contain_text(
+        "Damaged: Cracked coverslip"
+    )
+    history = page.get_by_role("region", name="History")
+    expect(history.get_by_text("Returned", exact=True)).to_be_visible()
+
+    page.goto(reverse("cases:detail", args=[case.pk]))
+    archive = page.get_by_role("region", name="Archive")
+    expect(archive.get_by_role("link", name=f"Loan {loan.pk}")).to_be_visible()
+    open_help(page)
+    assert help_id(page) == "cases-detail"
+
+
 PHONES = [{"width": 360, "height": 780}, {"width": 430, "height": 900}]
 
 
@@ -104,6 +157,23 @@ def test_archive_pages_fit_a_phone(page: Page, demo, phone, scheme):
     histotechnologist = User.objects.get(username="demo_histotechnologist")
     box = Box.objects.get(code="DEMO-BLK-001")
     filing = file_item(actor=histotechnologist, box_id=box.pk, identifier=labels[0]).filing
+    loan = Loan.objects.get(case=case)
+    loans.authorize_loan(
+        actor=histotechnologist,
+        loan_id=loan.pk,
+        expected_revision=loan.revision,
+        borrower="Example Teaching Hospital (demonstration)",
+        authorization="Signed request form, demonstration loan binder",
+        due_on=datetime.date.today() + datetime.timedelta(days=21),
+    )
+    loans.send_item(actor=histotechnologist, loan_id=loan.pk, identifier=labels[0])
+    waiting = loans.request_loan(
+        actor=histotechnologist,
+        case_number=case.number,
+        requester="Example Oncology Group (demonstration)",
+        purpose="Demonstration request: a second opinion.",
+        needed_by=datetime.date.today() + datetime.timedelta(days=7),
+    )
     page.set_viewport_size(phone)
     page.emulate_media(color_scheme=scheme)
     problems = []
@@ -115,6 +185,12 @@ def test_archive_pages_fit_a_phone(page: Page, demo, phone, scheme):
         reverse("archive:box-move", args=[box.pk]),
         reverse("archive:remove", args=[box.pk, filing.pk]),
         reverse("archive:find"),
+        reverse("archive:loans"),
+        reverse("archive:loan-create"),
+        reverse("archive:loan-authorize", args=[waiting.pk]),
+        reverse("archive:loan", args=[loan.pk]),
+        reverse("archive:loan-cancel", args=[loan.pk]),
+        reverse("archive:loan-return", args=[loan.pk]),
         reverse("cases:detail", args=[case.pk]),
     ):
         page.goto(url)

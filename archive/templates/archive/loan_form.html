@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+An action on one loan (archive.loan_views.loan_authorize, loan_cancel): page (archive.selectors.
+LoanPage), loan, form (AuthorizeForm or CancelForm; None while blocked, unless a refused save is
+drawn again), blocked (why the action is unavailable), page_title, submit_label, cancel_url, crumbs.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}<li>Loan <span class="vr-id">{{ loan.pk }}</span></li><li>Case <span class="vr-id">{{ page.case_number }}</span></li><li>{{ page.status_label }}</li>{% endpage_meta %}{% endblock %}
+{% block content %}
+{% if blocked %}
+  {% notice tone="neutral" label="Action unavailable" %}<p>{{ blocked }}</p><p><a href="{{ cancel_url }}">Back to the loan</a></p>{% endnotice %}
+{% endif %}
+{% if form %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label %}
+  {% if form.borrower %}
+    <p class="vr-muted">Requested by {{ loan.requester }}, needed by {{ loan.needed_by|date:"Y-m-d" }}. Once recorded, scan each block or slide out on the loan's page.</p>
+    {% include "includes/grouped_fields.html" %}
+  {% else %}
+    <p class="vr-muted">The request stays on record with the reason. Nothing can be sent out on it afterwards.</p>
+    <fieldset class="vr-form-section">{% field field=form.reason %}</fieldset>
+    {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+  {% endif %}
+{% endform_page %}
+{% endif %}
+{% endblock %}

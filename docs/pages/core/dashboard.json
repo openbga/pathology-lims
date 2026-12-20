@@ -211,6 +211,14 @@
           "description": "Counts eligible slides whose latest counted run ended with an unacceptable or missing result. The oldest is by that run’s end time. A plan alone does not remove a slide. Opens Control not acceptable in Stain runs. The ahead link applies Priority order to the same list. Seen on the Histotechnologist page."
         },
         {
+          "label": "Retrieval requests",
+          "description": "Counts requests to retrieve blocks or slides with no loan recorded and not cancelled. The oldest is by when the request was recorded. Opens Loans and retrievals with Status set to Requested. The ahead link applies Priority order to the same list. Seen on the Histotechnologist page."
+        },
+        {
+          "label": "Overdue loans",
+          "description": "Counts loans with a block or slide still out after their return date, in the laboratory's dates. The oldest is by the return date. Opens Loans and retrievals with Status set to Overdue. The ahead link applies Priority order to the same list. Seen on the Histotechnologist page."
+        },
+        {
           "label": "Cases sent back to histology",
           "description": "Counts cases sent back to histology and not marked ready again. Seen by Histotechnologists and Laboratory supervisors. The oldest is by when the case was sent back. Opens Staining and checking with Waiting for set to Sent back."
         },
@@ -318,6 +326,7 @@
   ],
   "sources": [
     "histology/tests/test_consultation_bench_review.py",
+    "archive/dashboard.py",
     "consultations/tests/test_material.py",
     "histology/rejections.py",
     "cytology/correlation_selectors.py",

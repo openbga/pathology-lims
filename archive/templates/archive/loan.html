@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+One loan (archive.loan_views.loan): page (archive.selectors.LoanPage: loan, case_number, status and
+status_label, rows (each item sent with its record, sent_by, returned_by), out, history, names
+(requested_by, authorized_by, cancelled_by), can_change, can_send, can_cancel), loan, form (the scan
+form while items can be sent, filers only), problem (why the last scan was refused), today, crumbs.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% if page.status == "overdue" %}{% status label=page.status_label tone="danger" %}{% elif page.status == "cancelled" %}{% status label=page.status_label tone="neutral" %}{% else %}{% status label=page.status_label tone="info" %}{% endif %}</li>
+  <li>Case <span class="vr-id">{{ page.case_number }}</span></li>
+  {% if loan.due_on %}<li>Return by {{ loan.due_on|date:"Y-m-d" }}{% if page.out %} {% due_pill due=loan.due_on today=today plain=True %}{% endif %}</li>{% else %}<li>Needed by {{ loan.needed_by|date:"Y-m-d" }}</li>{% endif %}
+  <li>{{ page.out|length }} of {{ page.rows|length }} item{{ page.rows|length|pluralize }} out</li>
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}
+  {% if page.can_cancel %}<a class="btn btn-outline-secondary" href="{% url 'archive:loan-cancel' loan.pk %}">Cancel request</a>{% endif %}
+  {% if page.can_change and page.status == "requested" and not page.case_cancelled %}
+    <a class="btn btn-primary" href="{% url 'archive:loan-authorize' loan.pk %}">Record loan</a>
+  {% elif page.can_change and page.out %}
+    {% if form %}<button class="btn btn-outline-secondary" type="submit" form="send-form">Send out</button>{% endif %}
+    <a class="btn btn-primary" href="{% url 'archive:loan-return' loan.pk %}">Record return</a>
+  {% elif form and page.status == "authorized" %}
+    <button class="btn btn-primary" type="submit" form="send-form">Send out</button>
+  {% elif form %}
+    <button class="btn btn-outline-secondary" type="submit" form="send-form">Send out</button>
+  {% endif %}
+{% endblock %}
+{% block content %}
+  {% include "archive/_scan_result.html" with problem=problem only %}
+  {% if loan.cancelled_at %}
+    {% notice tone="neutral" label="Cancelled" %}<p>{{ page.names.cancelled_by }} cancelled this request on <time datetime="{{ loan.cancelled_at|date:'c' }}">{{ loan.cancelled_at|date:"Y-m-d H:i T" }}</time>: {{ loan.cancel_reason }}</p>{% endnotice %}
+  {% elif page.case_cancelled %}
+    {% notice tone="neutral" label="Case cancelled" %}<p>Case {{ page.case_number }} is cancelled: nothing is recorded or sent out on this loan.{% if page.can_cancel %} Cancel the request.{% endif %}</p>{% endnotice %}
+  {% elif page.status == "requested" %}
+    {% notice tone="info" label="Requested" %}<p>Record the loan's borrower, written authorization and return date before sending anything out.</p>{% endnotice %}
+  {% elif not page.signed_out %}
+    {% notice tone="info" label="Not signed out" %}<p>Case {{ page.case_number }} is not signed out. Its blocks and slides are sent once it is.</p>{% endnotice %}
+  {% endif %}
+  {% if form %}
+    {% url 'archive:loan' loan.pk as send_url %}
+    {% form_page form=form id="send-form" action=send_url no_submit=True no_required_note=True %}
+      <fieldset class="vr-form-section">
+        <legend>Scan a block or slide out on this loan</legend>
+        <p class="vr-muted">Only blocks and slides of case {{ page.case_number }}, once it is signed out. Each item stays filed in its box and shows as on loan until it is returned.</p>
+        {% field field=form.identifier %}
+        {% include "includes/scan_camera.html" only %}
+      </fieldset>
+    {% endform_page %}
+  {% endif %}
+  {% record_layout stacked_lead=True %}
+    {% fill lead %}
+      {% panel title="Request" %}
+        <dl class="vr-facts">
+          {% fact label="Case" %}<a class="vr-id" href="{% url 'cases:detail' loan.case_id %}#archive-heading">{{ page.case_number }}</a>{% endfact %}
+          {% fact label="Requested by" value=loan.requester %}
+          {% fact label="Purpose" value=loan.purpose wide=True %}
+          {% fact label="Needed by" value=loan.needed_by|date:"Y-m-d" %}
+          {% fact label="Recorded" %}{{ page.names.requested_by }} · <time datetime="{{ loan.requested_at|date:'c' }}">{{ loan.requested_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+        </dl>
+      {% endpanel %}
+      {% panel title="Loan" %}
+        {% if loan.authorized_at %}
+          <dl class="vr-facts">
+            {% fact label="Borrower" value=loan.borrower %}
+            {% fact label="Return by" value=loan.due_on|date:"Y-m-d" %}
+            {% fact label="Written authorization" value=loan.authorization wide=True %}
+            {% fact label="Recorded" %}{{ page.names.authorized_by }} · <time datetime="{{ loan.authorized_at|date:'c' }}">{{ loan.authorized_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+          </dl>
+        {% else %}
+          <p class="vr-muted mb-0">{% if loan.cancelled_at %}No loan was recorded.{% else %}Not recorded yet.{% endif %}</p>
+        {% endif %}
+      {% endpanel %}
+    {% endfill %}
+  {% endrecord_layout %}
+  {% panel title="Items" heading_id="items-heading" count=page.rows|length table=True class="mt-3" %}
+    {% if page.rows %}
+      <div class="vr-table-wrap">
+        <table class="table vr-table" aria-labelledby="items-heading">
+          <thead><tr><th scope="col">Item</th><th scope="col">Type</th><th scope="col">Sent</th><th scope="col">Returned</th><th scope="col">Condition</th></tr></thead>
+          <tbody>{% for row in page.rows %}<tr>
+            <th scope="row"><span class="vr-id vr-id-wrap">{{ row.item.identifier }}</span>{% if row.item.is_demonstration %} <span class="vr-muted">Demonstration record</span>{% endif %}</th>
+            <td>{{ row.item.label }}</td>
+            <td><time datetime="{{ row.record.sent_at|date:'c' }}">{{ row.record.sent_at|date:"Y-m-d H:i T" }}</time> · {{ row.sent_by }}</td>
+            <td>{% if row.record.returned_at %}<time datetime="{{ row.record.returned_at|date:'c' }}">{{ row.record.returned_at|date:"Y-m-d H:i T" }}</time> · {{ row.returned_by }}{% else %}{% status label="Out" tone="warning" plain=True %}{% endif %}</td>
+            <td>{% if row.record.returned_at %}{{ row.record.get_condition_display }}{% if row.record.return_note %}: {{ row.record.return_note }}{% endif %}{% else %}—{% endif %}</td>
+          </tr>{% endfor %}</tbody>
+        </table>
+      </div>
+    {% else %}
+      {% if page.can_send %}
+        {% empty_state kind="empty" title="Nothing sent yet" body="Scan the label of each block or slide as it leaves the laboratory." %}
+      {% else %}
+        {% empty_state kind="empty" title="Nothing sent" body="Items are scanned out once the loan is recorded and the case is signed out." %}
+      {% endif %}
+    {% endif %}
+  {% endpanel %}
+  {% history_panel events=page.history class="mt-3" empty_title="No recorded changes" %}
+    {% for entry in page.history %}{% history_item title=entry.title at=entry.at actor=entry.actor reason=entry.reason changes=None by=None detail=entry.detail extra=None %}{% endfor %}
+  {% endhistory_panel %}
+{% endblock %}

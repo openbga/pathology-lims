@@ -6,7 +6,8 @@ from cases.models import NARRATIVE_HELP
 from catalog.models import CODE_MAX
 from core.forms import REASON_HELP, GroupedForm, SearchFilter, StyledForm
 
-from .models import PLACE_MAX, REASON_MAX, Box
+from .models import PARTY_MAX, PLACE_MAX, REASON_MAX, Box, Condition
+from .selectors import LOAN_STATUSES
 
 CODE_HELP = Box._meta.get_field("code").help_text
 SCAN_HELP = "Scan or type the full identifier in uppercase, including hyphens. Press Enter."
@@ -76,3 +77,126 @@ class RemoveForm(StyledForm, forms.Form):
 
 class BoxFilter(SearchFilter):
     pass
+
+
+# --- Loans and retrievals -----------------------------------------------------------------------
+
+DATE_WIDGET = {"type": "date"}
+PERSON_HELP = (
+    "A person or an organization, as they asked. Never a patient's name: patients' own requests "
+    "follow the laboratory's process. Shown on the loan's page; kept out of the change history."
+)
+
+
+def _date(label, help_text):
+    return forms.DateField(
+        label=label,
+        help_text=help_text,
+        widget=forms.DateInput(attrs=DATE_WIDGET, format="%Y-%m-%d"),
+    )
+
+
+def _narrative(label, help_text, rows=3):
+    return forms.CharField(
+        label=label,
+        max_length=REASON_MAX,
+        help_text=help_text,
+        widget=forms.Textarea(attrs={"rows": rows}),
+    )
+
+
+class RequestForm(GroupedForm, StyledForm, forms.Form):
+    groups = (
+        ("Case", (("case_number", "col-md-6"),)),
+        (
+            "Request",
+            (("requester", "col-md-6"), ("needed_by", "col-md-6"), ("purpose", "col-12")),
+        ),
+    )
+
+    case_number = forms.CharField(
+        label="Case number",
+        max_length=CODE_MAX,
+        help_text="The full case number, for example S26-000123. The loan is for this case's "
+        "blocks and slides.",
+        widget=forms.TextInput(attrs={"autocomplete": "off", "spellcheck": "false"}),
+    )
+    requester = forms.CharField(label="Requested by", max_length=PARTY_MAX, help_text=PERSON_HELP)
+    needed_by = _date("Needed by", "The date the requester needs the material.")
+    purpose = _narrative(
+        "Purpose",
+        "Why the material is requested, for example a second opinion or a tumor board. Shown on "
+        "the loan's page; kept out of the change history. Leave patient names and identifiers "
+        "out.",
+    )
+
+
+class AuthorizeForm(GroupedForm, StyledForm, forms.Form):
+    groups = (
+        ("Loan", (("borrower", "col-md-6"), ("due_on", "col-md-6"), ("authorization", "col-12"))),
+    )
+
+    expected_revision = forms.IntegerField(widget=forms.HiddenInput)
+    borrower = forms.CharField(
+        label="Borrower",
+        max_length=PARTY_MAX,
+        help_text="Who receives the material: a person or an organization, never a patient's "
+        "name. Shown on the loan's page; kept out of the change history.",
+    )
+    due_on = _date("Return by", "The date the material is due back. After it, the loan is overdue.")
+    authorization = _narrative(
+        "Written authorization",
+        "Who authorized the loan in writing and where that document is kept, for example the "
+        "signed request form's date and file. Shown on the loan's page; kept out of the change "
+        "history.",
+    )
+
+
+class CancelForm(StyledForm, forms.Form):
+    expected_revision = forms.IntegerField(widget=forms.HiddenInput)
+    reason = _narrative(
+        "Reason",
+        f"Why the request is cancelled, for example withdrawn by the requester. {NARRATIVE_HELP}",
+    )
+
+
+class ReturnForm(GroupedForm, StyledForm, forms.Form):
+    groups = (
+        ("Condition on return", (("condition", "col-12"), ("note", "col-12"))),
+        ("Item", (("identifier", "col-md-6"),)),
+    )
+
+    # The scan field without autofocus: the condition is chosen before the scan submits the form.
+    identifier = forms.CharField(
+        label="Identifier",
+        strip=False,
+        help_text=SCAN_HELP,
+        widget=forms.TextInput(
+            attrs={"autocomplete": "off", "autocorrect": "off", "spellcheck": "false"}
+        ),
+    )
+    condition = forms.ChoiceField(
+        label="Condition",
+        choices=Condition.choices,
+        initial=Condition.AS_SENT,
+        widget=forms.RadioSelect,
+    )
+    note = forms.CharField(
+        label="Note",
+        required=False,
+        max_length=REASON_MAX,
+        help_text=f"Required unless the item came back as sent: what is damaged or used up. "
+        f"{NARRATIVE_HELP}",
+        widget=forms.Textarea(attrs={"rows": 2}),
+    )
+
+
+class LoanFilter(SearchFilter):
+    status = forms.ChoiceField(
+        label="Status", required=False, choices=(("", "All statuses"), *LOAN_STATUSES)
+    )
+    ahead = forms.ChoiceField(
+        label="Priority order",
+        required=False,
+        choices=(("", "Any priority order"), ("yes", "Ahead of the default priority")),
+    )

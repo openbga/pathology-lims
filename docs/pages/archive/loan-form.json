@@ -1,0 +1,71 @@
+{
+  "id": "archive-loan-form",
+  "routes": [
+    "archive:loan-create"
+  ],
+  "title": "New request",
+  "purpose": "Record a request to retrieve blocks or slides of one case: who asked, why and by when.",
+  "summary": "Record who asked for blocks or slides of a case, why and by when. The request then waits for the loan to be recorded.",
+  "tasks": [
+    {
+      "title": "Record a request",
+      "steps": [
+        "Enter the full [[Case number]], [[Requested by]], [[Needed by]] and [[Purpose]].",
+        "Select [[Record request]]. The loan's page opens with the status Requested."
+      ]
+    },
+    {
+      "title": "Record the loan next",
+      "steps": [
+        "On the loan's page, select [[Record loan]] to add the borrower, the written authorization and the return date."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A request can be recorded before the case is signed out. Its blocks and slides are sent out only once it is.",
+    "One request covers one case. Record a request for each case asked for.",
+    "Requested by and Purpose are kept on the loan, not in the change history. Leave patient names and identifiers out of the purpose."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Case number",
+          "description": "Required. The full case number, such as S26-000123; letters may be typed in lowercase. A case that is not found, a part or item label, or a cancelled case is refused."
+        },
+        {
+          "label": "Requested by",
+          "description": "Required, up to 200 characters. A person or an organization, as they asked. Never a patient's name: patients' own requests follow the laboratory's process."
+        },
+        {
+          "label": "Needed by",
+          "description": "Required. The date the requester needs the material."
+        },
+        {
+          "label": "Purpose",
+          "description": "Required, up to 1,000 characters. Why the material is requested, for example a second opinion."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Who",
+          "description": "Histotechnologists, laboratory supervisors and administrators. Other staff are refused, and the server checks the role again when saving."
+        },
+        {
+          "label": "Kept",
+          "description": "The request never changes once recorded. A request no longer wanted is cancelled with a reason on the loan's page."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "archive/loan_views.py",
+    "archive/forms.py",
+    "archive/loans.py",
+    "templates/core/record_form.html"
+  ]
+}

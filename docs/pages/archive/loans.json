@@ -1,0 +1,106 @@
+{
+  "id": "archive-loans",
+  "routes": [
+    "archive:loans"
+  ],
+  "title": "Loans and retrievals",
+  "purpose": "Find requests to retrieve blocks and slides and the loans that answer them, filtered by status, case or priority order.",
+  "summary": "Every retrieval request and loan of blocks and slides, with its case, status and dates. Every staff role reads it; histotechnologists, supervisors and administrators record requests.",
+  "tasks": [
+    {
+      "title": "Record a retrieval request",
+      "steps": [
+        "Select [[New request]], enter the case number, who asked, by when and why, and select [[Record request]]."
+      ]
+    },
+    {
+      "title": "Find overdue loans",
+      "steps": [
+        "Set [[Status]] to Overdue. Each row opens its loan, where items are returned."
+      ]
+    },
+    {
+      "title": "Find the loans of a case",
+      "steps": [
+        "Type the full case number in the search box. The case's Archive panel lists them too."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A loan is overdue from the day after its Return by date while any block or slide is still out.",
+    "The list shows case numbers and dates only. Who asked, the borrower and the purpose are on each loan's page.",
+    "Loans are never deleted. A cancelled request stays listed with the status Cancelled."
+  ],
+  "sections": [
+    {
+      "title": "Columns",
+      "items": [
+        {
+          "label": "Loan",
+          "description": "The loan's number. Opens its page. Demonstration record marks a synthetic case of the demonstration."
+        },
+        {
+          "label": "Case",
+          "description": "The case whose blocks and slides were requested."
+        },
+        {
+          "label": "Status",
+          "description": "Worked out from the loan on today's date in the laboratory's time zone: Requested (no loan recorded yet), Authorized, nothing sent, On loan (something out, not past its return date), Overdue (something out after its return date), Returned (everything sent is back) or Cancelled."
+        },
+        {
+          "label": "Requested",
+          "description": "When the request was recorded. The list starts with the newest."
+        },
+        {
+          "label": "Needed by",
+          "description": "The date the requester needs the material."
+        },
+        {
+          "label": "Return by",
+          "description": "The date the material is due back, once the loan is recorded. An overdue loan shows how many days it is overdue."
+        },
+        {
+          "label": "Priority",
+          "description": "The case's priority."
+        }
+      ]
+    },
+    {
+      "title": "Filters",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Matches case numbers containing the text."
+        },
+        {
+          "label": "Status",
+          "description": "One status from the Status column. The Histotechnologist's dashboard opens this list with Requested or Overdue."
+        },
+        {
+          "label": "Priority order",
+          "description": "Ahead of the default priority keeps loans whose case has a priority before the laboratory's default."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Who",
+          "description": "Every staff role reads the list. New request is shown to histotechnologists, laboratory supervisors and administrators only. Client portal accounts are refused."
+        },
+        {
+          "label": "Cases",
+          "description": "Loans of a case cancelled after the request stay listed, since material may still be out."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "archive/loan_views.py",
+    "archive/loan_queues.py",
+    "archive/selectors.py",
+    "archive/forms.py",
+    "archive/templates/archive/loans.html"
+  ]
+}

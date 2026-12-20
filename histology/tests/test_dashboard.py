@@ -61,6 +61,8 @@ BENCH = [
     "slides_to_stain_again",
     "sent_back",
     FURTHER_QUEUE,
+    "retrieval_requests",  # archive.dashboard
+    "overdue_loans",
 ]
 CLIENTS = ["organizations_without_contact"]
 EXPECTED = {
@@ -322,6 +324,8 @@ def test_the_bench_counts_and_oldest_times(client, histo, make_user, bench):
         "slides_to_stain_again": (0, 0),
         "sent_back": (1, 0),  # back
         FURTHER_QUEUE: (0, None),
+        "retrieval_requests": (0, 0),
+        "overdue_loans": (0, 0),
     }
     cutting_block = Block.objects.get(part__case=bench["cutting"])
     assert bench_figures["blocks_to_cut"]["oldest_at"] == cutting_block.created_at

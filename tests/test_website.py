@@ -516,19 +516,21 @@ def test_template_authoring_and_file_transfer_are_built_and_findings_planned(sit
     )
 
 
-def test_archive_filing_is_built_and_loans_are_later(site):
+def test_archive_filing_and_loans_are_built_and_disposal_is_later(site):
     roadmap = (site / "roadmap" / "index.html").read_text()
     built = roadmap.split('id="built" aria-labelledby=')[1].split("</section>")[0]
     later = roadmap.split('id="later" aria-labelledby=')[1].split("</section>")[0]
-    assert 'id="storage-locations-and-filing"' in built
-    assert 'id="storage-locations-and-filing"' not in later
-    assert 'id="loans-and-retrievals"' in later
-    link = f"{builder.SOURCE_URL}docs/workflows.md#file-blocks-and-slides-in-the-archive"
-    assert f'href="{link}"' in built
-    assert (
-        "## File blocks and slides in the archive"
-        in (ROOT / "docs/workflows.md").read_text().splitlines()
-    )
+    for anchor in ("storage-locations-and-filing", "loans-and-retrievals"):
+        assert f'id="{anchor}"' in built
+        assert f'id="{anchor}"' not in later
+    assert 'id="disposal-with-authorization"' in later
+    workflows = (ROOT / "docs/workflows.md").read_text().splitlines()
+    for anchor, heading in (
+        ("file-blocks-and-slides-in-the-archive", "## File blocks and slides in the archive"),
+        ("lend-blocks-and-slides", "## Lend blocks and slides"),
+    ):
+        assert f'href="{builder.SOURCE_URL}docs/workflows.md#{anchor}"' in built
+        assert heading in workflows
 
 
 def test_each_capability_says_built_or_planned_and_planned_ones_link_to_the_roadmap():

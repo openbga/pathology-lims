@@ -1069,7 +1069,7 @@ If **Custody changed** appears, review the current facts and make your choice ag
 Custody records where staff last recorded the item. Items' [retain-until
 dates](#retention-rules-and-retain-until-dates) are a separate panel on the case, and so is
 [archive filing](#file-blocks-and-slides-in-the-archive) once the case is signed out.
-[Loans](roadmap.md#loans-and-retrievals) are a separate planned workflow. Legal chain of custody
+[Loans](#lend-blocks-and-slides) are recorded on their own pages. Legal chain of custody
 with seals is outside this workflow.
 
 ## File blocks and slides in the archive
@@ -1083,8 +1083,8 @@ Laboratory supervisors and Administrators add boxes, file items and move boxes.
 2. On the box's page, scan each block or slide label into **Identifier**. A scanner that ends with
    Enter files the item at once and leaves the field ready for the next. Only blocks and slides of
    signed-out cases are filed. A case number or part label, a withdrawn block, a rejected slide, an
-   item out on a send-out or returned to a referring laboratory, and an item recorded at a location
-   outside the laboratory are refused with the reason.
+   item out on a send-out or a loan or returned to a referring laboratory, and an item recorded at a
+   location outside the laboratory are refused with the reason.
 3. Scanning an item that is filed in another box moves it here; the other box lists it under
    **Left this box**. To take an item out without filing it elsewhere, select **Remove** beside it
    and give a reason, for example filed in error.
@@ -1099,6 +1099,36 @@ or returned to a referring laboratory after it was filed keeps its box, with **O
 location, and no filing is ever deleted: an item leaves a box only
 by being filed in another or removed with a reason, and the box keeps both. The demonstration starts
 with two empty boxes; sign out a case to file its blocks and slides.
+
+## Lend blocks and slides
+
+**Loans and retrievals** (from **Archive**, read by every staff role) lists each request to retrieve
+blocks or slides of a case and the loan that answers it, with its status: **Requested**,
+**Authorized, nothing sent**, **On loan**, **Overdue**, **Returned** or **Cancelled**. A loan is
+overdue from the day after its return date, in the laboratory's time zone, while any item is still
+out. Histotechnologists, Laboratory supervisors and Administrators record requests and loans.
+
+1. Select **New request** and enter the full **Case number**, **Requested by** (a person or an
+   organization, never a patient's name), **Needed by** and the **Purpose**. A request can wait for the case's sign-out; a
+   cancelled case takes none. One request covers one case.
+2. On the loan's page, select **Record loan** and enter the **Borrower**, **Return by** and the
+   **Written authorization**: who authorized the loan in writing and where that document is kept.
+   These details are written once.
+3. Scan each block or slide label into **Identifier** as it leaves. Only blocks and slides of the
+   loan's case, once it is signed out, are sent; an item of another case, a withdrawn block, a
+   rejected slide and an item already out of the laboratory are refused with the reason. An item on
+   loan stays filed in its box, shows **On loan** there and in the case's **Archive** panel, and
+   cannot be filed again or lent twice until it is back.
+4. When items come back, select **Record return**, scan each one and choose its **Condition**: **As
+   sent**, **Damaged**, **Tissue used up** or **Other**. Anything but As sent needs a note. The item
+   returns to the box it is filed in.
+
+Until something is sent, **Cancel request** ends a request with a reason. Requests, loans, items
+sent and returns are never deleted or changed; the loan's **History** shows who did each step and
+when. Requested by, Borrower, Purpose and Written authorization stay on the loan and out of the
+change history. An item on loan cannot be removed from its box. The Histotechnologist's dashboard counts **Retrieval requests** and **Overdue
+loans**, each opening this list with that status. The demonstration has one request waiting on
+DEMO-REQ-003's case; sign the case out to send its blocks and slides.
 
 ## Set up referral laboratories
 

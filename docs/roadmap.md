@@ -82,6 +82,7 @@ and requested local work before review.
 | [Turnaround targets and due dates](workflows.md#turnaround-targets-and-due-dates) | Supervisors set the laboratory's working days and holidays, and a target in working days for each case type and priority, counted from receipt or collection. Open cases show their due date on the case page and in the case list, worklist and unassigned list, with a Due filter for overdue cases and those due today. The Pathologist's and Laboratory supervisor's dashboards count them. No working week or target ships. |
 | [Retention rules and retain-until dates](workflows.md#retention-rules-and-retain-until-dates) | Supervisors set how long the laboratory keeps reports, requisitions, histopathology and cytology slides, blocks and residual tissue, counted from collection, receipt or the signed report, each with the laboratory's source. Each case lists every item's retain-until date, the latest date its active rules give, residual tissue a rule covers at least until sign-out. Supervisors place and release a retention hold on a case with a reason; held items are kept whatever the date. No period ships, and nothing is deleted. |
 | [Storage locations and filing](workflows.md#file-blocks-and-slides-in-the-archive) | Histotechnologists and supervisors add archive boxes with a permanent code and a room, cabinet and drawer, and scan signed-out blocks and slides into them. Moving a box moves its contents. Every staff role finds an item's box by scanning its label or a case number, and the case page lists each block and slide with its box. Filings are kept; an item leaves a box by being filed in another or removed with a reason. |
+| [Loans and retrievals](workflows.md#lend-blocks-and-slides) | Histotechnologists and supervisors record a request to retrieve a case's blocks or slides, then the loan: borrower, written authorization and return date. Signed-out items are scanned out and back in with their condition. An item on loan stays filed and cannot be filed again or lent twice. Loans and retrievals lists each loan's status, overdue ones included, and the Histotechnologist's dashboard counts open requests and overdue loans. |
 | Laboratory profile | An administrator keeps the laboratory's name, address, contacts, logo, certificates, director, security and privacy contacts, and retention statement. |
 | Accounts and sign-in | Administrators create staff and portal accounts. Require an authenticator with recovery codes if needed. The system enforces password and failed sign-in limits, warns before session limits, and lists sessions and sign-in history. Administrators can mark a password as compromised and deactivate an account, keeping a record of its access at deactivation. |
 | Roles and capabilities | The server checks eight staff roles: Administrator, Laboratory supervisor, Accessioning and client services, Pathologist, Pathologists' assistant, Histotechnologist, Cytotechnologist and Billing. Grant the explicit Can view patient information capability to a person or group. A grant can have an end date. |
@@ -514,7 +515,27 @@ leaves a box when it is filed in another or removed with a reason; filings are k
 - **Patient information:** none: identifiers and positions. Removal reasons are kept as written;
   staff leave patient names and identifiers out of them.
 - **Leaves out:** off-site storage providers' systems; printed box labels (the laboratory labels its
-  boxes with their codes); filing of residual tissue; loans and retrievals ([next](#loans-and-retrievals)).
+  boxes with their codes); filing of residual tissue; [loans and retrievals](#loans-and-retrievals) (built).
+
+### Loans and retrievals
+
+Histotechnologists and supervisors [record requests to retrieve blocks and
+slides](workflows.md#lend-blocks-and-slides) of one case, with the requester, purpose and the date
+needed, then the loan that answers it: the borrower, the written authorization and the date it is
+due back. Blocks and slides of the signed-out case are scanned out, and back in with their
+condition (as sent, damaged, tissue used up or other, with a note). An item on loan stays filed in
+its box and shows on loan there; it is neither filed again nor lent twice until it is back. A
+request is cancelled with a reason until something is sent. Loans and retrievals lists every loan
+by status, and a loan is overdue from the day after its return date while an item is out. The
+Histotechnologist's [dashboard](#dashboards) counts open retrieval requests and overdue loans.
+
+- **Depends on:** [Storage locations and filing](#storage-locations-and-filing) (built).
+- **Patient information:** the requester and the borrower may be people: they stay on the loan and
+  out of audit details (rule 3), with the purpose and the written authorization. Cancellation
+  reasons and return notes are kept as written; staff leave patient names and identifiers out.
+- **Leaves out:** patient requests for material, recorded as a loan with the purpose; a loan of
+  several cases (one request per case); lost material; holding loaned material back from bench work
+  other than filing; custody locations for loaned items.
 
 ## Why this order
 
@@ -568,8 +589,8 @@ an addendum or amendment for changes. Count completeness by template and month.
 The project plans to add these workflows before completing the first version with
 [charge capture and export](#charge-lines-and-their-export).
 
-- The archive, which already tracks [storage locations](#storage-locations-and-filing), would track
-  [loans](#loans-and-retrievals).
+- The archive, which already tracks [storage locations](#storage-locations-and-filing) and
+  [loans](#loans-and-retrievals), would record [disposal](#disposal-with-authorization).
 
 After the first version, [second review](#second-review-before-sign-out) comes first because
 the pathologist's worklist, draft history and sign-out are already in place. Referring practices
@@ -583,17 +604,6 @@ records](#remote-review-records), [multiple languages](#multiple-languages) and
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
 
-### Loans and retrievals
-
-Record requests to retrieve blocks or slides, including requester, purpose and due date. Record a
-loan's borrower, written authorization and due date. Scan items out and back in, and record their
-condition on return. List overdue loans and add Retrieval requests and overdue loans to the
-Histotechnologist's [dashboard](#dashboards) page.
-
-- **Depends on:** [Storage locations and filing](#storage-locations-and-filing) (built).
-- **Patient information:** the borrower is a person or organization (rule 3).
-- **Leaves out:** patient requests for material, recorded as a loan with the purpose.
-
 ### Disposal with authorization
 
 List items past their retain-until date that are neither held nor on loan. A holder of **Can
@@ -601,7 +611,7 @@ authorize disposal** (`authorize_disposal`) authorizes a batch and specifies the
 who carried it out and when. Mark items disposed of and retain their records.
 
 - **Basis:** 42 CFR §493.1105 (minimum periods; United States).
-- **Depends on:** Loans and retrievals.
+- **Depends on:** [Loans and retrievals](#loans-and-retrievals) (built).
 - **Port from:** OpenBGA Environmental LIMS `receipt/storage_models.py` (disposal reason and method).
 - **Patient information:** none.
 - **Leaves out:** disposal of electronic records.
@@ -1040,8 +1050,9 @@ The dashboards include these figures for [requisition follow-up](workflows.md#re
 [case delays](workflows.md#review-monthly-quality-indicators), [report delivery](workflows.md#find-report-versions-awaiting-delivery),
 [stain controls](workflows.md#record-stain-runs-and-controls),
 [amended reports](#amended-reports), [significant findings](#significant-findings-and-the-call-log),
-[further work](#further-work-ordered-from-the-microscope) and
-[cytology screening and workload](#cytotechnologists-dashboard).
+[further work](#further-work-ordered-from-the-microscope),
+[cytology screening and workload](#cytotechnologists-dashboard) and
+[loans](#loans-and-retrievals).
 
 | Figure | Page and section | What it counts | Opens |
 | --- | --- | --- | --- |
@@ -1064,13 +1075,14 @@ The dashboards include these figures for [requisition follow-up](workflows.md#re
 | Rescreens that changed the category | Staff with Can supervise cytology, Work > Cytology supervision | Each open case with a current rescreen awaiting a decision, including a prior unresolved category change followed by a matching rescreen. Shows the number ahead of the default priority and the oldest current rescreen. | [Rescreening, Changed](workflows.md#find-and-record-rescreens-and-decisions) |
 | Correlations and look-back reviews open | Staff with Can supervise cytology, Work > Cytology supervision | Each pending case pair within the reader's scope. Shows the number ahead of the default priority and the oldest finding signature, both based on the case that opened the review. A pair counts as demonstration work if either case is marked. | [Correlations and look-back reviews, Open](workflows.md#find-correlations-and-look-back-reviews) |
 | Workload limits due for reassessment | Staff with Can supervise cytology, Work > Cytology supervision | Active screeners and rescreeners whose assessed limit is overdue or due through 14 laboratory dates from today. Shows the configured reassessment period. | [Workload limits, Due for reassessment](workflows.md#assess-and-review-personal-limits) |
+| Retrieval requests | Histotechnologist, Work | Each request with no loan recorded and not cancelled. Age starts when the request was recorded. | Loans and retrievals, Requested |
+| Overdue loans | Histotechnologist, Work | Each loan with a block or slide still out after its return date, in laboratory dates. Age starts at the return date. | Loans and retrievals, Overdue |
 
 Later items add these figures to the dashboard pages that are built:
 
 | Figure | Page and section | What it counts | Opens | Added by |
 | --- | --- | --- | --- | --- |
 | Overdue and due today | Pathologist: Columns of my work figures | My cases past their due date, and due today | Worklist, with that due state | [Turnaround targets and due dates](workflows.md#turnaround-targets-and-due-dates) (built) |
-| Retrieval requests and overdue loans | Histotechnologist: Work | Open retrieval requests, the oldest by the date asked for; loans past their due date, the oldest by due date | Loans and retrievals, with that filter | [Loans and retrievals](#loans-and-retrievals) |
 | Overdue and due today | Laboratory supervisor: Work in progress by stage, columns | Cases past their due date, and due today, by stage | Cases, with that status and due state | [Turnaround targets and due dates](workflows.md#turnaround-targets-and-due-dates) (built) |
 | Turnaround within target | Laboratory supervisor: Performance | The last complete month and the one before, as on [Quality indicators for supervisors](#quality-indicators-for-supervisors) | Quality indicators | [Turnaround report by case type, pathologist and month](#turnaround-report-by-case-type-pathologist-and-month) |
 | Outbound messages that failed | Administrator: At risk | Outbox messages in a failed state; the oldest by first attempt | The outbox page, failed | [Outbound message outbox and resend](#outbound-message-outbox-and-resend) |

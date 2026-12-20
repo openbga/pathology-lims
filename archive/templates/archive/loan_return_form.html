@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Record a return on one loan (archive.loan_views.loan_return): page (archive.selectors.LoanPage, its
+out rows listed), loan, form (ReturnForm; None while nothing is out, unless a refused save is drawn
+again), blocked, page_title, submit_label, cancel_url, crumbs.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}<li>Loan <span class="vr-id">{{ loan.pk }}</span></li><li>Case <span class="vr-id">{{ page.case_number }}</span></li><li>{{ page.out|length }} item{{ page.out|length|pluralize }} out</li>{% endpage_meta %}{% endblock %}
+{% block content %}
+{% if blocked %}
+  {% notice tone="neutral" label="Action unavailable" %}<p>{{ blocked }}</p><p><a href="{{ cancel_url }}">Back to the loan</a></p>{% endnotice %}
+{% endif %}
+{% if form %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label %}
+  <p class="vr-muted">Choose the condition first when the item did not come back as sent: a scan submits the form. The item returns to the box it is filed in.</p>
+  {% include "includes/grouped_fields.html" %}
+  {% include "includes/scan_camera.html" only %}
+{% endform_page %}
+{% endif %}
+{% if page.out %}
+  {% panel title="Still out" heading_id="out-heading" count=page.out|length table=True class="mt-3" %}
+    <div class="vr-table-wrap">
+      <table class="table vr-table" aria-labelledby="out-heading">
+        <thead><tr><th scope="col">Item</th><th scope="col">Type</th><th scope="col">Sent</th></tr></thead>
+        <tbody>{% for row in page.out %}<tr>
+          <th scope="row"><span class="vr-id vr-id-wrap">{{ row.item.identifier }}</span></th>
+          <td>{{ row.item.label }}</td>
+          <td><time datetime="{{ row.record.sent_at|date:'c' }}">{{ row.record.sent_at|date:"Y-m-d H:i T" }}</time> · {{ row.sent_by }}</td>
+        </tr>{% endfor %}</tbody>
+      </table>
+    </div>
+  {% endpanel %}
+{% endif %}
+{% endblock %}

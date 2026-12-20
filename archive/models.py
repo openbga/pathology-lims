@@ -1,4 +1,5 @@
-"""Archive boxes and the filing of signed-out blocks and slides into them.
+"""Archive boxes and the filing of signed-out blocks and slides into them, and the loans of blocks
+and slides (below).
 
 A box has a permanent code (its label) and a position: room, cabinet and drawer. Moving a box
 changes its position, so everything filed in it moves with it. A filing places one block or one
@@ -125,3 +126,162 @@ class Filing(models.Model):
     @property
     def is_open(self):
         return self.ended_at is None
+
+
+# --- Loans and retrievals -----------------------------------------------------------------------
+#
+# A loan starts as a request to retrieve blocks or slides of one case: who asked, why and by when.
+# Recording the loan adds the borrower, the written authorization and the date the material is due
+# back; the request can be cancelled with a reason until something is sent. Each block or slide
+# scanned out is a LoanItem, ended once when it is scanned back in with its condition. Nothing is
+# deleted and what is written once never changes (migration 0004's triggers). The requester and
+# the borrower may be people: their names stay out of audit details (archive.loans).
+
+PARTY_MAX = 200
+
+
+class Condition(models.TextChoices):
+    AS_SENT = "as_sent", "As sent"
+    DAMAGED = "damaged", "Damaged"
+    DEPLETED = "depleted", "Tissue used up"
+    OTHER = "other", "Other"
+
+
+class Loan(models.Model):
+    case = models.ForeignKey("cases.Case", on_delete=models.PROTECT, related_name="+")
+    requester = models.CharField("Requested by", max_length=PARTY_MAX)
+    purpose = models.TextField("Purpose", max_length=REASON_MAX)
+    needed_by = models.DateField("Needed by")
+    requested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    requested_at = models.DateTimeField(default=timezone.now)
+    borrower = models.CharField("Borrower", max_length=PARTY_MAX, blank=True)
+    authorization = models.TextField("Written authorization", max_length=REASON_MAX, blank=True)
+    due_on = models.DateField("Return by", null=True)
+    authorized_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+", null=True
+    )
+    authorized_at = models.DateTimeField(null=True)
+    cancelled_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+", null=True
+    )
+    cancelled_at = models.DateTimeField(null=True)
+    cancel_reason = models.TextField(max_length=REASON_MAX, blank=True)
+    revision = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        ordering = ["-requested_at", "-pk"]
+        default_permissions = ()
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(requester__regex=r"\S", purpose__regex=r"\S"),
+                name="archive_loan_request",
+            ),
+            models.CheckConstraint(
+                condition=Q(
+                    borrower="",
+                    authorization="",
+                    due_on__isnull=True,
+                    authorized_by__isnull=True,
+                    authorized_at__isnull=True,
+                )
+                | Q(
+                    borrower__regex=r"\S",
+                    authorization__regex=r"\S",
+                    due_on__isnull=False,
+                    authorized_by__isnull=False,
+                    authorized_at__isnull=False,
+                    authorized_at__gte=F("requested_at"),
+                ),
+                name="archive_loan_authorized",
+            ),
+            models.CheckConstraint(
+                condition=Q(cancelled_at__isnull=True, cancelled_by__isnull=True, cancel_reason="")
+                | Q(
+                    cancelled_at__isnull=False,
+                    cancelled_at__gte=F("requested_at"),
+                    cancelled_by__isnull=False,
+                    cancel_reason__regex=r"\S",
+                ),
+                name="archive_loan_cancelled",
+            ),
+        ]
+        indexes = [
+            models.Index(
+                fields=["requested_at"],
+                condition=Q(authorized_at__isnull=True, cancelled_at__isnull=True),
+                name="archive_loan_requested",
+            )
+        ]
+
+    def __str__(self):
+        return f"Loan {self.pk}"
+
+
+class LoanItem(models.Model):
+    loan = models.ForeignKey(Loan, on_delete=models.PROTECT, related_name="items")
+    block = models.ForeignKey(
+        "histology.Block", on_delete=models.PROTECT, related_name="+", null=True
+    )
+    slide = models.ForeignKey(
+        "histology.Slide", on_delete=models.PROTECT, related_name="+", null=True
+    )
+    sent_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    sent_at = models.DateTimeField(default=timezone.now)
+    returned_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+", null=True
+    )
+    returned_at = models.DateTimeField(null=True)
+    condition = models.CharField(max_length=10, choices=Condition, blank=True)
+    return_note = models.TextField(max_length=REASON_MAX, blank=True)
+
+    class Meta:
+        ordering = ["sent_at", "pk"]
+        default_permissions = ()
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(block__isnull=False, slide__isnull=True)
+                | Q(block__isnull=True, slide__isnull=False),
+                name="archive_loanitem_one_item",
+            ),
+            models.UniqueConstraint(
+                fields=["block"],
+                condition=Q(block__isnull=False, returned_at__isnull=True),
+                name="archive_loanitem_one_open_block",
+                violation_error_message="This block is already out on loan.",
+            ),
+            models.UniqueConstraint(
+                fields=["slide"],
+                condition=Q(slide__isnull=False, returned_at__isnull=True),
+                name="archive_loanitem_one_open_slide",
+                violation_error_message="This slide is already out on loan.",
+            ),
+            models.CheckConstraint(
+                condition=Q(
+                    returned_at__isnull=True,
+                    returned_by__isnull=True,
+                    condition="",
+                    return_note="",
+                )
+                | Q(
+                    returned_at__isnull=False,
+                    returned_at__gte=F("sent_at"),
+                    returned_by__isnull=False,
+                    condition__in=Condition.values,
+                )
+                & (Q(condition=Condition.AS_SENT) | Q(return_note__regex=r"\S")),
+                name="archive_loanitem_return",
+            ),
+        ]
+        indexes = [
+            models.Index(
+                fields=["loan"], condition=Q(returned_at__isnull=True), name="archive_loanitem_out"
+            )
+        ]
+
+    @property
+    def is_out(self):
+        return self.returned_at is None

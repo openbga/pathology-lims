@@ -37,7 +37,13 @@ PAGES = {
         "At risk": ["Specimens in fixative too long"],
     },
     "histotechnologist": {
-        "Work": ["Blocks to cut", "Cases with slides to stain", "Cases with slides to check"],
+        "Work": [
+            "Blocks to cut",
+            "Cases with slides to stain",
+            "Cases with slides to check",
+            "Retrieval requests",
+            "Overdue loans",
+        ],
         "At risk": [
             "Cases with slides to cut again",
             "Slides to stain again after a control",
@@ -229,12 +235,17 @@ def test_histotechnologist_figures_from_the_seed(page: Page, demo):
     assert figure_count(cut_again) == 1
     assert figure_count(sent_back) == 0
     expect(sent_back).to_contain_text("None waiting")
+    # The demonstration's one retrieval request; no loan is out.
+    requests = page.locator("[data-figure=retrieval_requests]")
+    assert figure_count(requests) == 1
+    expect(requests).to_contain_text("1 demonstration record")
+    assert figure_count(page.locator("[data-figure=overdue_loans]")) == 0
 
 
 def test_histotechnologist_page_in_every_view(page: Page, demo, view: View):
     sign_in(page, "demo_histotechnologist", demo.password)
     rows = page.locator(".vr-queue-link")
-    expect(rows).to_have_count(6)
+    expect(rows).to_have_count(8)
     for row in rows.all():
         assert row.bounding_box()["height"] >= 44
         expect(row.locator(".vr-queue-copy small")).to_have_text(STATUS)

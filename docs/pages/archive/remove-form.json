@@ -50,6 +50,10 @@
         {
           "label": "Kept",
           "description": "The filing is never deleted. Its end is written once with who removed it, when and why."
+        },
+        {
+          "label": "On loan",
+          "description": "An item out on a loan cannot be removed: the form shows Action unavailable, and it comes back to this box when its return is recorded on the loan's page."
         }
       ]
     }
