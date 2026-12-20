@@ -13,7 +13,7 @@ again), blocked, page_title, submit_label, cancel_url, crumbs.
 {% endif %}
 {% if form %}
 {% form_page form=form cancel_url=cancel_url submit_label=submit_label %}
-  <p class="vr-muted">Scan each item as it comes back and record its condition. It returns to the box it is filed in.</p>
+  <p class="vr-muted">Choose the condition first when the item did not come back as sent: a scan submits the form. The item returns to the box it is filed in.</p>
   {% include "includes/grouped_fields.html" %}
   {% include "includes/scan_camera.html" only %}
 {% endform_page %}

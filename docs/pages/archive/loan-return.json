@@ -10,8 +10,8 @@
     {
       "title": "Record a return",
       "steps": [
-        "Scan the item's label into [[Identifier]].",
-        "Choose its [[Condition]], add a [[Note]] unless it came back as sent, and select [[Record return]].",
+        "If the item did not come back as sent, choose its [[Condition]] and write a [[Note]] first.",
+        "Scan the item's label into [[Identifier]], or type it and select [[Record return]]. A scan submits the form.",
         "The form opens again while items are still out; the loan's page opens after the last."
       ]
     },
@@ -23,6 +23,7 @@
     }
   ],
   "good_to_know": [
+    "Condition starts at As sent. Choose another before scanning: the scan records the return at once.",
     "A returned item goes back to the box it is filed in. Nothing has to be filed again.",
     "Damaged, Tissue used up and Other need a note. Leave patient names and identifiers out of it.",
     "A return is written once and never changes."

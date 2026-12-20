@@ -162,8 +162,8 @@ class CancelForm(StyledForm, forms.Form):
 
 class ReturnForm(GroupedForm, StyledForm, forms.Form):
     groups = (
-        ("Item", (("identifier", "col-md-6"),)),
         ("Condition on return", (("condition", "col-12"), ("note", "col-12"))),
+        ("Item", (("identifier", "col-md-6"),)),
     )
 
     identifier = ScanForm.base_fields["identifier"]
