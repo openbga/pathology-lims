@@ -174,7 +174,8 @@ def box(request, pk):
         page = _box_page(reader, pk)
         roles = menu_reading(request, reader)
         # A refusal can state a fact about the scanned item's case: note that case too.
-        scanned = resolve(reader, identifier.strip()) if problem and identifier else None
+        single = len(request.POST.getlist("identifier")) == 1
+        scanned = resolve(reader, identifier.strip()) if problem and single else None
     form = _scan_field(ScanForm(), problem) if page.can_file else None
     _note(request, [*page.items, *([scanned] if scanned else [])])
     response = render(

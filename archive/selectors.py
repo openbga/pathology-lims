@@ -268,7 +268,12 @@ def _rows(case, records):
                 case.is_demonstration,
             ),
             filings.get((record.item.kind, record.item.pk)),
-            _joined(record.status, gone.get((record.item.kind, record.item.pk))),
+            _joined(
+                record.status,
+                gone.get((record.item.kind, record.item.pk))
+                if (record.item.kind, record.item.pk) in filings
+                else "",
+            ),
         )
         for record in records
     )
@@ -322,8 +327,15 @@ def case_panel(user, facts):
     """The Archive panel of a case's page: each block and slide and its box, once the case is
     signed out or anything of it is filed. Drawn in the page's one reading."""
     case = material.case_key(user, facts.pk)
-    rows = _rows(case, material.items(case))
     is_signed = case_records(user).filter(signed_out(), pk=case.pk).exists()
-    if not rows or (not is_signed and not any(row.filing for row in rows)):
+    if (
+        not is_signed
+        and not Filing.objects.filter(
+            Q(block__part__case_id=case.pk) | Q(slide__part__case_id=case.pk), ended_at__isnull=True
+        ).exists()
+    ):
+        return None
+    rows = _rows(case, material.items(case))
+    if not rows:
         return None
     return Panel(rows, is_signed, can_file(user))
