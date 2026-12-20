@@ -402,14 +402,15 @@ cancellation, and shows **After sign-out** until then. An item no active rule co
 **No rule**. Dates are worked out on each visit from the rules as they stand, so
 a change moves the date of every item it covers.
 
-A Laboratory supervisor or an Administrator selects **Place retention hold** in that panel and
-gives a reason, for example a records request or a legal notice. Every item of the case is then
-kept whatever its date until someone selects **Release retention hold** and gives a reason. A hold
+A Laboratory supervisor or an Administrator selects **Place retention hold** in that panel and gives
+a reason, for example a records request or a legal notice. Every item of the case is then kept
+whatever its date until someone selects **Release retention hold** and gives a reason. A hold
 changes no date and stops no work, and a signed-out or cancelled case can be held. Released holds
-stay listed on the case's Retention panel with who placed and released each, when and why, and
-every change to the rules is kept in the page's history with who made it, when and why. The application never deletes an item or a record when its date passes;
-[disposal with authorization](roadmap.md#disposal-with-authorization) is planned. The
-demonstration's rules and its hold are marked as demonstration values.
+stay listed on the case's Retention panel with who placed and released each, when and why, and every
+change to the rules is kept in the page's history with who made it, when and why. The application
+never deletes an item or a record when its date passes; [disposal with
+authorization](roadmap.md#disposal-with-authorization) is planned. The demonstration's rules and its
+hold are marked as demonstration values.
 
 ## Code systems
 
@@ -1064,10 +1065,11 @@ Accessioning and client services staff can do so for parts.
    The original stays readable. The correction keeps the original handling time and records its
    own author and time.
 
-If **Custody changed** appears, review the current facts and make your choice again before
-saving. Custody records where staff last recorded the item. Items' [retain-until dates](#retention-rules-and-retain-until-dates) are a separate panel on the
-case. [Filing by shelf and box](roadmap.md#storage-locations-and-filing) and
-[loans](roadmap.md#loans-and-retrievals) are separate planned workflows. Legal chain of custody with seals is outside this workflow.
+If **Custody changed** appears, review the current facts and make your choice again before saving.
+Custody records where staff last recorded the item. Items' [retain-until
+dates](#retention-rules-and-retain-until-dates) are a separate panel on the case. [Filing by shelf
+and box](roadmap.md#storage-locations-and-filing) and [loans](roadmap.md#loans-and-retrievals) are
+separate planned workflows. Legal chain of custody with seals is outside this workflow.
 
 ## Set up referral laboratories
 

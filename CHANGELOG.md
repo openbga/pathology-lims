@@ -14,8 +14,8 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
   histopathology and cytology slides, blocks and residual tissue, counted from collection, receipt or
   the signed report, each with the source the laboratory relies on. A new Retention panel on the case
   page lists each report version, the requisition, and each part, block and slide with its
-  retain-until date, the latest date its active rules give; residual tissue is kept at least until
-  the case closes. Supervisors and administrators can place a retention hold on a case, and later release
+  retain-until date, the latest date its active rules give; residual tissue is kept at least until the
+  case closes. Supervisors and administrators can place a retention hold on a case, and later release
   it, each with a reason: held items are kept whatever their dates. No period is shipped, and the
   application deletes nothing when a date passes.
 
