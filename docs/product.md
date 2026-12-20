@@ -69,7 +69,7 @@ role. Superuser status alone grants no role.
 | Role | Group name | Work |
 | --- | --- | --- |
 | Administrator | `admin` | Laboratory settings, accounts and roles, security settings, scheduled jobs, announcements and routine work across roles. Pathologist sign-out requires direct membership and the sign-out capability |
-| Laboratory supervisor | `supervisor` | Keeps client organizations, sites, contacts, portal access, ordering clinicians, patients, identifier schemes, reference lists (case types, procedures, fixatives, priorities and patient sex values) and the stain and procedure catalog. Maintains deficiency reasons, amendment categories, gynecologic choices and personal release authority, accessions cases and records requisition follow-up. Reviews outstanding significant findings, monthly quality indicators and delayed cases by stage, including Further work. Grosses parts and submits blocks. Records processing runs and embedding. Cuts, stains and checks slides, completes further-work orders, rejects a slide and sends a case ready for review back to histology. Assigns and reassigns cases to pathologists. Corrects a case's accessioning details and its parts, cancels a case and moves a case to another patient, each with a reason. Sets label layouts. Codes part sites with the laboratory's code systems. Keeps the working days, holidays and turnaround targets that give open cases their due dates. Retention rules are planned |
+| Laboratory supervisor | `supervisor` | Keeps client organizations, sites, contacts, portal access, ordering clinicians, patients, identifier schemes, reference lists (case types, procedures, fixatives, priorities and patient sex values) and the stain and procedure catalog. Maintains deficiency reasons, amendment categories, gynecologic choices and personal release authority, accessions cases and records requisition follow-up. Reviews outstanding significant findings, monthly quality indicators and delayed cases by stage, including Further work. Grosses parts and submits blocks. Records processing runs and embedding. Cuts, stains and checks slides, completes further-work orders, rejects a slide and sends a case ready for review back to histology. Assigns and reassigns cases to pathologists. Corrects a case's accessioning details and its parts, cancels a case and moves a case to another patient, each with a reason. Sets label layouts. Codes part sites with the laboratory's code systems. Keeps the working days, holidays and turnaround targets that give open cases their due dates. Keeps the retention rules and places and releases a retention hold on a case |
 | Accessioning and client services | `client_services` | Keeps client organizations, sites, contacts, portal access, ordering clinicians and patients. Accessions cases and their parts, corrects their accessioning details and parts and cancels a case, each with a reason. Records deficiencies and decisions, client contacts and oral authorization follow-up. Selects copy recipients, records print and fax delivery and records who was told about an amended report. Records case communications. Codes part sites with the laboratory's code systems |
 | Pathologist | `pathologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Grosses parts, submits blocks, corrects a gross description and withdraws a block. Sends a case ready for review back to histology with a reason. Takes a case from the unassigned list, or takes over a colleague's case with a reason, and works from a worklist. Drafts the diagnosis of a case assigned to them, part by part, with a microscopic description and comment, and previews the report. Flags significant findings, records case communications and reviews outstanding findings on assigned cases. Signs out the case assigned to them, with the capability Can sign out cases and the password entered again, which issues its report, and reads and downloads report versions with Can view patient information. Orders further work on cases assigned to them before sign-out. With Can sign out cases, orders work after sign-out and signs addenda and amendments on cases they can access, including reports signed by a colleague. Codes part sites, and the diagnoses of the cases assigned to them, with the laboratory's code systems. Planned: reviews slides and records structured findings |
 | Pathologists' assistant | `pathologists_assistant` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Grosses parts, submits blocks, corrects a gross description and withdraws a block. Sends a case ready for review back to histology with a reason. Assigns and reassigns cases to pathologists |
@@ -232,7 +232,9 @@ Case --< Charge line
 | Custody event (built) | Item, action or scan outcome, from and to location as recorded, recorder and times, and any recorded handler or handover parties | Append-only. Corrections to the last handling entry require a reason and preserve the original event and handling time. |
 | Processing run (built) | Processor and program names, expected cassettes, scan attempts and first matches, and who started and ended the run and when | The roster is fixed at start. Each cassette counts once per run. Ending preserves the roster, scans and counts, including any missing cassettes. |
 | Embedding (built) | Block, staff member and time | One explicit record per block. The block can be recorded without a processing run. |
-| Retained item | Item, retention rule, retain-until date, location, state (kept, on loan, due for review, disposed of) | Disposal needs an authorization and is recorded; nothing is deleted automatically |
+| [Retention rule](workflows.md#retention-rules-and-retain-until-dates) (built) | Item type, period in days, months or years, counted from collection, receipt or the signed report, and the laboratory's source | Supervisors and administrators maintain the rules. Each change requires a reason and is recorded. A rule keeps its item type and is retired, never deleted. |
+| Retention hold (built) | Case, reason, who placed it and when, and its release with its own reason | Supervisors and administrators place and release holds. A hold is never deleted and its release is written once. |
+| Retained item | Item, retention rule, retain-until date, location, state (kept, on loan, due for review, disposed of) | The retain-until date is built and worked out from the rules. Location, loans and disposal are planned. Disposal needs an authorization and is recorded; nothing is deleted automatically |
 
 ## Life cycle of a case
 
@@ -512,13 +514,15 @@ Staff record copy delivery and amendment contact separately.
 
 ### Retention
 
-**Planned** ([Retention rules and retain-until dates](roadmap.md#retention-rules-and-retain-until-dates)
-and the items after it). Retention periods are the laboratory's settings by item type (reports,
-requisitions, histopathology slides, cytology slides, blocks, residual tissue), never shipped as
-defaults. Each retained item shows its retain-until date. Items due for disposal are listed; a
-holder of Can authorize disposal authorizes each disposal, which is recorded with who, when and how.
-Residual tissue is kept at least until the case is signed out. Nothing is deleted by the
-application.
+[Retention rules and retain-until dates](workflows.md#retention-rules-and-retain-until-dates) are
+built. Retention periods are the laboratory's settings by item type (reports, requisitions,
+histopathology slides, cytology slides, blocks, residual tissue), never shipped as defaults. Each
+item of a case shows its retain-until date, the latest date its active rules give, and residual
+tissue a rule covers is kept at least until the case closes. A retention hold on a case keeps every
+item whatever its date. **Planned** ([Storage locations and
+filing](roadmap.md#storage-locations-and-filing) and the items after it): items due for disposal are
+listed; a holder of Can authorize disposal authorizes each disposal, which is recorded with who,
+when and how. Nothing is deleted by the application.
 
 ## Quality indicators
 
@@ -721,7 +725,7 @@ requirement below is built by exactly one roadmap item.
 | 43 | Structured findings on cases and in reports, with required items checked | [Structured findings on cases and reports](roadmap.md#structured-findings-on-cases-and-reports) |
 | 44 | Template files exported and imported | [Download and import](workflows.md#move-a-template-to-another-installation) are [built](roadmap.md#template-files-export-and-import) |
 | 45 | Code systems the laboratory loads, with versioned loads of their concepts | Built: [Code systems](workflows.md#code-systems) |
-| 46 | Retention rules by item type and retain-until dates | [Retention rules and retain-until dates](roadmap.md#retention-rules-and-retain-until-dates) |
+| 46 | Retention rules by item type and retain-until dates | Built: [Retention rules and retain-until dates](workflows.md#retention-rules-and-retain-until-dates) |
 | 47 | Storage locations and filing of blocks and slides | [Storage locations and filing](roadmap.md#storage-locations-and-filing) |
 | 48 | Loans and retrievals | [Loans and retrievals](roadmap.md#loans-and-retrievals) |
 | 49 | Authorized disposal | [Disposal with authorization](roadmap.md#disposal-with-authorization) |

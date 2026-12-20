@@ -1,0 +1,41 @@
+{% load ui %}
+{% comment %}
+The case page's Retention panel (registered in retention.apps through
+cases.actions.register_case_panel): `panel` is a retention.dates.Panel (case_id; rows, each with
+identifier, label and kept: until, waits, basis; hold, the open hold or None; released, the
+released holds, newest first; has_rules; can_keep).
+{% endcomment %}
+{% panel title="Retention" heading_id="retention-heading" table=True %}
+  {% fill actions %}{% if panel.can_keep %}{% if panel.hold %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'retention:hold-release' panel.case_id %}">Release retention hold</a>{% else %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'retention:hold-place' panel.case_id %}">Place retention hold</a>{% endif %}{% endif %}{% endfill %}
+  {% if panel.hold %}
+  {% panel_section %}
+    {% notice tone="warning" label="On retention hold" %}<p>Every item of this case is kept whatever its retain-until date until the hold is released.</p><p class="mb-0">{{ panel.hold.reason }} · {{ panel.hold.placed_by }} · <time datetime="{{ panel.hold.placed_at|date:'c' }}">{{ panel.hold.placed_at|date:"Y-m-d H:i T" }}</time></p>{% endnotice %}
+  {% endpanel_section %}
+  {% endif %}
+  {% if not panel.has_rules %}
+  {% panel_section %}<p class="vr-muted mb-0">No retention rule is active, so no item has a retain-until date yet. <a href="{% url 'retention:rules' %}">Retention rules</a></p>{% endpanel_section %}
+  {% endif %}
+  <div class="vr-table-wrap">
+    <table class="table vr-table" aria-labelledby="retention-heading">
+      <thead><tr>
+        <th scope="col">Item</th><th scope="col">Type</th><th scope="col">Retain until</th><th scope="col">Rule</th>
+      </tr></thead>
+      <tbody>
+        {% for row in panel.rows %}
+          <tr>
+            <th scope="row"><span class="vr-id vr-id-wrap">{{ row.identifier }}</span></th>
+            <td>{{ row.label }}</td>
+            <td class="vr-nowrap">{% if row.kept.until %}<time datetime="{{ row.kept.until|date:'Y-m-d' }}">{{ row.kept.until|date:"Y-m-d" }}</time>{% elif row.kept.waits %}After {{ row.kept.waits }}{% else %}No rule{% endif %}</td>
+            <td>{{ row.kept.basis|default:"—" }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if panel.released %}
+  {% panel_section rule=True %}
+    <h3 class="h6">Released holds</h3>
+    <ul class="list-unstyled mb-0">{% for hold in panel.released %}<li>Placed <time datetime="{{ hold.placed_at|date:'c' }}">{{ hold.placed_at|date:"Y-m-d H:i T" }}</time> by {{ hold.placed_by }}: {{ hold.reason }}. Released <time datetime="{{ hold.released_at|date:'c' }}">{{ hold.released_at|date:"Y-m-d H:i T" }}</time> by {{ hold.released_by }}: {{ hold.release_reason }}.</li>{% endfor %}</ul>
+  {% endpanel_section %}
+  {% endif %}
+{% endpanel %}

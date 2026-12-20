@@ -8,6 +8,26 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
 ### High impact
 
+- **Added:** Retention rules, retain-until dates and retention holds (2026-12-19, Retention rules)
+
+  Laboratory supervisors and administrators set how long the laboratory keeps reports, requisitions,
+  histopathology and cytology slides, blocks and residual tissue, counted from collection, receipt or
+  the signed report, each with the source the laboratory relies on. A new Retention panel on the case
+  page lists each report version, the requisition, and each part, block and slide with its
+  retain-until date, the latest date its active rules give; residual tissue is kept at least until the
+  case closes. Supervisors and administrators can place a retention hold on a case, and later release
+  it, each with a reason: held items are kept whatever their dates. No period is shipped, and the
+  application deletes nothing when a date passes.
+
+  <details><summary>Technical notes</summary>
+
+  New app `retention`, with migrations `retention.0001_initial` (the rule and hold tables) and
+  `retention.0002_database_rules` (triggers that keep rules and holds from deletion, keep a rule's
+  item type fixed and write a hold's release once). Retain-until dates are worked out on each request
+  and never stored. No new setting, dependency or role.
+
+  </details>
+
 - **Added:** Let an allowed assistant read one case's clinical text (2026-12-18, Assistant access)
 
   An administrator can switch clinical text on for a registered assistant that already has case

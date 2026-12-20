@@ -486,7 +486,7 @@ def test_intraoperative_consultations_are_built_and_link_to_the_guides(site):
         assert f"## {heading}" in (ROOT / f"docs/{file}.md").read_text().splitlines()
 
 
-def test_template_authoring_is_built_and_findings_and_file_transfer_are_planned(site):
+def test_template_authoring_and_file_transfer_are_built_and_findings_planned(site):
     roadmap = (site / "roadmap" / "index.html").read_text()
     overview = (site / "index.html").read_text()
     built = roadmap.split('id="built" aria-labelledby=')[1].split("</section>")[0]
@@ -497,7 +497,8 @@ def test_template_authoring_is_built_and_findings_and_file_transfer_are_planned(
     assert "<h3>Structured report templates</h3>" in templates
     assert roadmap.count(marker) == 1
     assert 'id="structured-findings-on-cases-and-reports"' in next_items
-    assert 'id="template-files-export-and-import"' in later
+    assert 'id="template-files-export-and-import"' in built
+    assert 'id="template-files-export-and-import"' not in later
     for file, fragment, heading in (
         ("workflows", "set-up-report-templates", "Set up report templates"),
         ("operations", "upgrade-for-report-templates", "Upgrade for report templates"),

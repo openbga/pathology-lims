@@ -185,6 +185,7 @@ urlpatterns = [
     path("stain-runs/", include("stain_runs.urls")),
     path("scan/", include("stations.urls")),
     path("custody/", include("custody.urls")),
+    path("retention/", include("retention.urls")),
     path("referrals/", include("referrals.urls")),
     path("labels/", include("labels.urls")),
     path("review/", include("signout.urls")),

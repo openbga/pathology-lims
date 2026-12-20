@@ -94,6 +94,10 @@
           "description": "One row per part, block and slide, including inactive items. The row shows Location, Last staff handler, Last handled and Last handling entry. An outstanding item shows Out on a send-out and its recorded outside location. After its return, the row shows the internal location and the return as its latest handling entry until another handling entry is recorded. Unknown means no current location is known. Retired locations keep their code and show their current name. Select the item identifier for Custody history, including on a closed case."
         },
         {
+          "label": "Retention",
+          "description": "One row per signed report version, the requisition, and each part (residual tissue), block and slide, with its Retain until date and the Rule that gives it (Retention rules): the latest date of the active rules for its item type. After the first signed report or After sign-out means a rule waits for that event; on a case cancelled before any report was signed, rules counted from the signed report count from the cancellation day. Residual tissue that a rule covers is kept at least until the case closes. No rule means no active rule covers the item type. Worked out on each visit from the rules as they stand, never stored. An open retention hold shows On retention hold with its reason, who placed it and when: every item is kept whatever its date until it is released. Released holds are listed with both reasons."
+        },
+        {
           "label": "Processing and embedding",
           "description": "One row per cassette, including inactive cassettes. The cassette identifier opens its row on Slides while the case still has work pages. Only runs that counted it appear, with their state and scan attribution. An open case shows Out on a send-out for an outstanding cassette and keeps any earlier counts and embedding record. A return clears that status. Histotechnologists, laboratory supervisors and administrators can open the run and select Record embedding when the block is otherwise eligible. Closed cases keep the earlier processing and embedding history."
         },
@@ -198,6 +202,10 @@
         {
           "label": "Changed after you opened a form",
           "description": "The correction, cancel and move pages refuse to save over a change made meanwhile, and keep what was typed."
+        },
+        {
+          "label": "Place retention hold and Release retention hold",
+          "description": "Laboratory supervisors and administrators only, in the Retention panel, on any case including signed-out and cancelled ones. Each opens a form that asks for a reason (Retention hold)."
         }
       ]
     },
@@ -369,6 +377,8 @@
     "custody/permissions.py",
     "custody/templates/custody/_case_panel.html",
     "custody/templates/custody/_place.html",
+    "retention/dates.py",
+    "retention/templates/retention/_case_panel.html",
     "processing/pages.py",
     "processing/selectors.py",
     "processing/templates/processing/_case_panel.html",

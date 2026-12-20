@@ -1,0 +1,94 @@
+{
+  "id": "retention-rule-form",
+  "routes": [
+    "retention:rule-create",
+    "retention:rule-edit"
+  ],
+  "title": "Retention rule form",
+  "purpose": "Add a retention rule for one item type, or change its period, its start, its source or whether it is active.",
+  "summary": "Set how long the laboratory keeps one kind of item, counted from collection, receipt or the signed report, and the source it relies on. Only supervisors and administrators can open this form.",
+  "tasks": [
+    {
+      "title": "Add a rule",
+      "steps": [
+        "Choose the [[Item type]], enter the [[Period]] and its [[Unit]], and choose [[Counted from]].",
+        "Name the [[Source]] and select [[Create rule]]."
+      ]
+    },
+    {
+      "title": "Change a rule",
+      "steps": [
+        "Change the [[Period]], [[Unit]], [[Counted from]] or [[Source]], write the [[Reason for change]] and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Retire a rule",
+      "steps": [
+        "Clear [[Active]], write the [[Reason for change]] and select [[Save changes]]. It then gives no retain-until dates."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A rule's item type never changes. To cover another item type, retire this rule and add a new one.",
+    "Where several active rules cover one item type, items are kept until the latest date they give.",
+    "Saving changes the retain-until dates of every item the rule covers, on every case."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "paragraphs": [
+        "The new form is grouped as Items, Period and Source; the edit form as Period, Source, Status and Change record, and shows no item type field."
+      ],
+      "items": [
+        {
+          "label": "Item type",
+          "description": "New form only, required: Reports, Requisitions, Histopathology slides, Cytology slides, Blocks or Residual tissue. Fixed once saved."
+        },
+        {
+          "label": "Period",
+          "description": "Required, a whole number: from 1 to 100 years, 1,200 months or 36,500 days."
+        },
+        {
+          "label": "Unit",
+          "description": "Days, Months or Years (the default)."
+        },
+        {
+          "label": "Counted from",
+          "description": "Collection: the collection date on the requisition. Receipt in the laboratory (the default): the day the specimens reached the laboratory. Report signed: the day the report version was signed; for material and the requisition, the day the case's first report was signed."
+        },
+        {
+          "label": "Source",
+          "description": "Required, up to 300 characters: the law, regulation, accreditation standard or laboratory policy the period comes from, as the laboratory cites it."
+        },
+        {
+          "label": "Active",
+          "description": "Edit only. Clear it to retire the rule: it stays listed with its history and gives no dates. It can be ticked again."
+        },
+        {
+          "label": "Reason for change",
+          "description": "Edit only, required (A reason is required). Kept with the change in History on Retention rules. A save that changes nothing is refused with Change at least one detail before saving."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Who",
+          "description": "Laboratory supervisors and administrators. Other staff are refused, and the server checks the role again when saving."
+        },
+        {
+          "label": "Changed meanwhile",
+          "description": "If someone saved the rule after the form opened, saving is refused with This rule changed. Reload and review the current record. Your typing stays."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "retention/views.py",
+    "retention/forms.py",
+    "retention/services.py",
+    "retention/models.py",
+    "templates/core/record_form.html"
+  ]
+}

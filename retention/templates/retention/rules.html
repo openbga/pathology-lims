@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Retention rules (retention.views.rules, drawn from one reading): rules (RetentionRule, active ones
+first, then by item type), active_rules (their count), uncovered (labels of the item types no active
+rule covers), can_keep, demonstration (the sealed demonstration's values) and history (the rules'
+recorded changes, oldest first: title, at, actor, reason, changes, detail).
+{% endcomment %}
+{% block title %}Retention rules · {{ section }} · OpenBGA Pathology LIMS{% endblock %}
+{% block page_actions %}{% if can_keep %}<a class="btn btn-primary" href="{% url 'retention:rule-create' %}">{% icon name="plus-lg" %}New rule</a>{% endif %}{% endblock %}
+{% block content %}
+{% if demonstration and rules %}{% notice tone="neutral" label="Demonstration values" %}The periods and sources here are demonstration values, invented for the synthetic laboratory. They are not advice on how long to keep anything.{% endnotice %}{% endif %}
+{% if uncovered %}
+{% notice tone="info" label="Items without a rule" %}No active rule covers {{ uncovered|join:", "|lower }}. Their items show no retain-until date. No period ships with the software: the laboratory enters the periods that apply to it.{% endnotice %}
+{% endif %}
+{% panel title="Rules" heading_id="rules-heading" count=active_rules table=True %}
+  {% if rules %}
+  <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="rules-heading">
+    <thead><tr><th scope="col">Item type</th><th scope="col">Period</th><th scope="col">Source</th><th scope="col">Status</th></tr></thead>
+    <tbody>{% for rule in rules %}<tr>
+      <th scope="row">{% if can_keep %}<a class="vr-row-link" href="{% url 'retention:rule-edit' rule.pk %}" aria-label="Edit the rule for {{ rule.get_item_type_display|lower }}: {{ rule.period }}">{{ rule.get_item_type_display }}</a>{% else %}{{ rule.get_item_type_display }}{% endif %}</th>
+      <td>{{ rule.period }}</td>
+      <td>{{ rule.source }}</td>
+      <td>{% if rule.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Retired" tone="neutral" plain=True %}{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}
+  {% if can_keep %}{% url 'retention:rule-create' as create_url %}{% endif %}
+  {% empty_state kind="empty" title="No rules yet" body="Add how long the laboratory keeps each kind of item, the event the period starts from and the source it relies on. Where several active rules cover one kind of item, the latest date applies." action_url=create_url action_label="New rule" %}
+  {% endif %}
+{% endpanel %}
+{% history_panel events=history empty_title="No recorded changes" empty_body="Changes to the rules are listed here with their reasons." %}
+  {% for entry in history %}{% history_item title=entry.title at=entry.at actor=entry.actor reason=entry.reason changes=entry.changes by=None detail=entry.detail extra=None %}{% endfor %}
+{% endhistory_panel %}
+{% endblock %}

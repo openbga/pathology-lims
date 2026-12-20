@@ -80,6 +80,7 @@ and requested local work before review.
 | [Code systems](workflows.md#code-systems) | Supervisors record each code system the laboratory loads under its own licence: its name, canonical address and licence note. They load its concepts from the laboratory's CSV file under a version. Each load keeps who made it, when, the file's name and SHA-256 and what it added, changed, retired or restored. A concept a later load leaves out is retired and kept. Every staff role can look up the concepts. The product ships no code system. |
 | [Coded part sites and diagnoses](workflows.md#code-part-sites-and-diagnoses) | Accessioning staff, supervisors and pathologists code a part's site, and the case's pathologist codes each diagnosis draft, with active concepts of the loaded code systems. The text stays the record. Each code keeps the code system, version, code and display text as chosen, and a diagnosis code names the draft revision. Removing a code takes a reason and keeps it. Codes stop changing at sign-out. Uncoded diagnoses lists the drafts of open cases with no code. |
 | [Turnaround targets and due dates](workflows.md#turnaround-targets-and-due-dates) | Supervisors set the laboratory's working days and holidays, and a target in working days for each case type and priority, counted from receipt or collection. Open cases show their due date on the case page and in the case list, worklist and unassigned list, with a Due filter for overdue cases and those due today. The Pathologist's and Laboratory supervisor's dashboards count them. No working week or target ships. |
+| [Retention rules and retain-until dates](workflows.md#retention-rules-and-retain-until-dates) | Supervisors set how long the laboratory keeps reports, requisitions, histopathology and cytology slides, blocks and residual tissue, counted from collection, receipt or the signed report, each with the laboratory's source. Each case lists every item's retain-until date, the latest date its active rules give, residual tissue a rule covers at least until sign-out. Supervisors place and release a retention hold on a case with a reason; held items are kept whatever the date. No period ships, and nothing is deleted. |
 | Laboratory profile | An administrator keeps the laboratory's name, address, contacts, logo, certificates, director, security and privacy contacts, and retention statement. |
 | Accounts and sign-in | Administrators create staff and portal accounts. Require an authenticator with recovery codes if needed. The system enforces password and failed sign-in limits, warns before session limits, and lists sessions and sign-in history. Administrators can mark a password as compromised and deactivate an account, keeping a record of its access at deactivation. |
 | Roles and capabilities | The server checks eight staff roles: Administrator, Laboratory supervisor, Accessioning and client services, Pathologist, Pathologists' assistant, Histotechnologist, Cytotechnologist and Billing. Grant the explicit Can view patient information capability to a person or group. A grant can have an end date. |
@@ -474,6 +475,29 @@ new version's reason records the file's SHA-256 and the source the file names.
 - **Leaves out:** files in a protocol publisher's format; importing into an existing template or
   under another code; mapping a code to a different case type or procedure.
 
+### Retention rules and retain-until dates
+
+Supervisors [set retention rules](workflows.md#retention-rules-and-retain-until-dates) for
+reports, requisitions, histopathology and cytology slides, blocks and residual tissue. Each rule
+names the period, its starting event (collection, receipt in the laboratory or the signed report)
+and the laboratory's source. No period ships. Each case lists every item's retain-until date from
+the latest date its active rules give. Residual tissue a rule covers is kept at least until the
+case closes, and a cancelled case without a signed report counts from its cancellation. A
+supervisor places and releases a retention hold on a case, each with a reason, and held items are
+kept whatever the date.
+
+- **Basis:** 42 CFR §493.1105(a)(6) and (7) (United States); 10 NYCRR §58-1.11 (New York State);
+  RCPath and IBMS G031 v6, a recommendation (United Kingdom): examples of periods a laboratory
+  enters. The federal text counts reports from the date of reporting and slides and blocks from
+  the date of examination, which it does not define: the laboratory chooses receipt or the signed
+  report for it.
+- **Depends on:** [Locations and custody of parts, blocks and slides](workflows.md#track-material-custody) (built).
+- **Patient information:** none. Hold reasons are kept as written; staff leave patient names and
+  identifiers out of them.
+- **Leaves out:** shipped periods ([open decision](#open-decisions) 6); conditions within an item
+  type (a cytology slide with or without an abnormality); deletion of electronic records, which the
+  application never does.
+
 ## Why this order
 
 The laboratory can issue a signed surgical pathology report, and the referring practice can
@@ -540,30 +564,12 @@ records](#remote-review-records), [multiple languages](#multiple-languages) and
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
 
-### Retention rules and retain-until dates
-
-Let supervisors set retention rules for reports, requisitions, histopathology and cytology slides,
-blocks and residual tissue. Each rule names the period, its starting event (examination, report or
-collection) and the laboratory's source. Ship no defaults. Show each item's retain-until date
-using the longest applicable rule. Keep residual tissue at least until sign-out and keep items
-under a case hold regardless of date.
-
-- **Basis:** 42 CFR §493.1105(a)(6) and (7) (United States); 10 NYCRR §58-1.11 (New York State);
-  RCPath and IBMS G031 v6, a recommendation (United Kingdom): examples of periods a laboratory
-  enters.
-- **Depends on:** [Locations and custody of parts, blocks and slides](workflows.md#track-material-custody) (built).
-- **Port from:** OpenBGA Environmental LIMS `receipt/storage_models.py` (retention date and disposal
-  hold).
-- **Patient information:** none.
-- **Leaves out:** shipped periods ([open decision](#open-decisions) 6); deletion of electronic
-  records, which the application never does.
-
 ### Storage locations and filing
 
 Scan signed-out blocks and slides into labelled archive boxes. Record room, cabinet, drawer and
 box. Find each item's archive location by scan or case, and move a box and its contents together.
 
-- **Depends on:** Retention rules and retain-until dates.
+- **Depends on:** [Retention rules and retain-until dates](#retention-rules-and-retain-until-dates) (built).
 - **Port from:** OpenBGA Environmental LIMS `receipt/storage.py`.
 - **Patient information:** none.
 - **Leaves out:** off-site storage providers' systems.
@@ -1152,7 +1158,7 @@ contracts that apply to it.
 | Source | Read | Note |
 | --- | --- | --- |
 | [42 CFR §493.2](https://www.ecfr.gov/current/title-42/part-493/section-493.2), authorized person | 2026-12-12 | eCFR text as of 2026-12-10. State law determines who may order, receive results or do both. |
-| [42 CFR §493.1105](https://www.ecfr.gov/current/title-42/part-493/section-493.1105), retention requirements | 2026-12-12 | eCFR text as of 2026-12-10. Paragraph (a)(6) includes preliminary reports. Minimum periods include 10 years for pathology reports and histopathology slides, 5 for cytology slides and 2 for blocks. Keep tissue remnants until diagnosis. |
+| [42 CFR §493.1105](https://www.ecfr.gov/current/title-42/part-493/section-493.1105), retention requirements | 2026-12-12 | eCFR text as of 2026-12-10. Paragraph (a)(6) includes preliminary reports. Minimum periods include 10 years for pathology reports and histopathology slides, 5 for cytology slides and 2 for blocks. Keep tissue remnants until diagnosis. Read again on 2026-12-19 (govinfo, CFR as of 2025-10-01) before retention rules were built: reports count from the date of reporting, slides and blocks from the date of examination. |
 | [42 CFR §493.1232](https://www.ecfr.gov/current/title-42/part-493/section-493.1232), specimen identification and integrity | 2026-12-08 | eCFR text as of 2026-12-01 |
 | [42 CFR §493.1241](https://www.ecfr.gov/current/title-42/part-493/section-493.1241), test request | 2026-12-12 | eCFR text as of 2026-12-10. Written or electronic requests, requisition fields including Pap smear history, and accurate entry. For oral requests, seek written or electronic authorization within 30 days and keep it or document the attempts. |
 | [42 CFR §493.1242](https://www.ecfr.gov/current/title-42/part-493/section-493.1242), specimen submission, handling and referral | 2026-12-12 | eCFR text as of 2026-12-10. Paragraph (b) covers receipt date and time. Paragraph (c) covers referral to certified laboratories or those meeting equivalent requirements as determined by CMS. |
