@@ -38,6 +38,7 @@
 !further_work/**/*.py
 !referrals/**/*.py
 !snippets/**/*.py
+!retention/**/*.py
 !changelog.d/*.md
 !docs/pages/**/*.json
 !static/**
