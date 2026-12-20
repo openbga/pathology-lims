@@ -32,6 +32,8 @@ form while items can be sent, filers only), problem (why the last scan was refus
     {% notice tone="neutral" label="Cancelled" %}<p>{{ page.names.cancelled_by }} cancelled this request on <time datetime="{{ loan.cancelled_at|date:'c' }}">{{ loan.cancelled_at|date:"Y-m-d H:i T" }}</time>: {{ loan.cancel_reason }}</p>{% endnotice %}
   {% elif page.status == "requested" %}
     {% notice tone="info" label="Requested" %}<p>Record the loan's borrower, written authorization and return date before sending anything out.</p>{% endnotice %}
+  {% elif page.case_cancelled %}
+    {% notice tone="neutral" label="Case cancelled" %}<p>Case {{ page.case_number }} is cancelled: nothing is sent out on this loan. Cancel the request{% if page.out %} once its items are back{% endif %}.</p>{% endnotice %}
   {% elif not page.signed_out %}
     {% notice tone="info" label="Not signed out" %}<p>Case {{ page.case_number }} is not signed out. Its blocks and slides are sent once it is.</p>{% endnotice %}
   {% endif %}

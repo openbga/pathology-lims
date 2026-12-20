@@ -53,7 +53,7 @@
         },
         {
           "label": "On loan",
-          "description": "An item out on a loan cannot be removed: it comes back to this box when its return is recorded on the loan's page."
+          "description": "An item out on a loan cannot be removed: the form shows Action unavailable, and it comes back to this box when its return is recorded on the loan's page."
         }
       ]
     }

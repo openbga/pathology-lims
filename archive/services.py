@@ -257,6 +257,21 @@ def remove_item(*, actor, box_id, filing_id, reason):
     box_id = _id(box_id, BOX_MISSING)
     filing_id = _id(filing_id, FILING_CHANGED)
     reason = _reason(reason)
+    seen = Filing.objects.filter(pk=filing_id, box_id=box_id).values("block_id", "slide_id").first()
+    if seen is None:
+        raise ValidationError(FILING_CHANGED)
+    kind, item_id = (
+        (Kind.BLOCK, seen["block_id"]) if seen["block_id"] else (Kind.SLIDE, seen["slide_id"])
+    )
+    cases = (
+        Case.objects.filter(parts__blocks__pk=item_id)
+        if kind == Kind.BLOCK
+        else Case.objects.filter(parts__slides__pk=item_id)
+    )
+    case_id = cases.values_list("pk", flat=True).first()
+    # The item's row first, as filing and sending out on a loan lock it (available_item): a loan
+    # being written for this item meanwhile is then seen below.
+    material.one_item(material.case_key(current, case_id), kind, item_id, lock=True)
     filing = (
         Filing.objects.select_for_update()
         .filter(pk=filing_id, box_id=box_id, ended_at__isnull=True)
@@ -264,16 +279,8 @@ def remove_item(*, actor, box_id, filing_id, reason):
     )
     if filing is None:
         raise ValidationError(FILING_CHANGED)
-    if LoanItem.objects.filter(
-        block_id=filing.block_id, slide_id=filing.slide_id, returned_at__isnull=True
-    ).exists():
+    if LoanItem.objects.filter(**{f"{kind}_id": item_id}, returned_at__isnull=True).exists():
         raise ValidationError(LENT)
-    cases = (
-        Case.objects.filter(parts__blocks__pk=filing.block_id)
-        if filing.block_id
-        else Case.objects.filter(parts__slides__pk=filing.slide_id)
-    )
-    case_id = cases.values_list("pk", flat=True).first()
     before = _facts(filing, case_id)
     filing.ended_at = max(timezone.now(), filing.filed_at)
     filing.ended_by = current

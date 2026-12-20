@@ -112,6 +112,10 @@
         {
           "label": "Not signed out",
           "description": "A recorded loan whose case is not signed out shows Not signed out and no scan field: its blocks and slides are sent once the case is signed out."
+        },
+        {
+          "label": "Case cancelled",
+          "description": "A loan whose case was cancelled shows Case cancelled and no scan field: nothing is sent out on it. Cancel the request once anything out is back."
         }
       ]
     },

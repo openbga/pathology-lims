@@ -166,7 +166,15 @@ class ReturnForm(GroupedForm, StyledForm, forms.Form):
         ("Item", (("identifier", "col-md-6"),)),
     )
 
-    identifier = ScanForm.base_fields["identifier"]
+    # The scan field without autofocus: the condition is chosen before the scan submits the form.
+    identifier = forms.CharField(
+        label="Identifier",
+        strip=False,
+        help_text=SCAN_HELP,
+        widget=forms.TextInput(
+            attrs={"autocomplete": "off", "autocorrect": "off", "spellcheck": "false"}
+        ),
+    )
     condition = forms.ChoiceField(
         label="Condition",
         choices=Condition.choices,

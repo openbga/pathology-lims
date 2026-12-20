@@ -318,3 +318,33 @@ def test_a_refused_return_scan_empties_the_field_and_an_unsigned_case_sends_noth
     page = client.get(loan_url(waiting))
     assert page.context["form"] is None and not page.context["page"].signed_out
     assert f"Case {case.number} is not signed out.".encode() in page.content
+
+
+def test_a_lent_item_offers_no_removal_and_a_cancelled_case_says_so(
+    client, case, material, signed, box, histotechnologist, supervisor
+):
+    from archive import services
+    from cases.tests.issued import cancel_case
+
+    filing = services.file_item(
+        actor=histotechnologist, box_id=box.pk, identifier=signed.block_id
+    ).filing
+    loan = authorize(histotechnologist, request(histotechnologist, signed.case))
+    loans.send_item(actor=histotechnologist, loan_id=loan.pk, identifier=signed.block_id)
+    client.force_login(histotechnologist)
+    remove = reverse("archive:remove", args=[box.pk, filing.pk])
+    page = client.get(reverse("archive:box", args=[box.pk]))
+    assert f'href="{remove}"'.encode() not in page.content
+    assert b"Back when returned" in page.content
+    blocked = client.get(remove)
+    assert blocked.context["blocked"] == services.LENT and blocked.context["form"] is None
+
+    waiting = authorize(histotechnologist, request(histotechnologist, case))
+    cancel_case(actor=supervisor, case_id=case.pk, reason="Received in error")
+    page = client.get(loan_url(waiting))
+    assert page.context["page"].case_cancelled and page.context["form"] is None
+    assert f"Case {case.number} is cancelled".encode() in page.content
+    assert f"Case {case.number} is not signed out".encode() not in page.content
+    assert "autofocus" not in str(
+        client.get(loan_url(loan, "archive:loan-return")).context["form"]["identifier"]
+    )

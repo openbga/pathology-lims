@@ -93,7 +93,7 @@
         },
         {
           "label": "Remove",
-          "description": "Row action for filers. Takes the item out of the box with a reason. It is then filed nowhere until scanned into a box again."
+          "description": "Row action for filers. Takes the item out of the box with a reason. It is then filed nowhere until scanned into a box again. An item out on a loan shows Back when returned instead: it cannot be removed until its return is recorded."
         },
         {
           "label": "Left this box",

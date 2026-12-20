@@ -282,6 +282,10 @@ def remove(request, pk, filing_id):
         item = selectors.items_of([filing])[filing.pk]
         roles = menu_reading(request, reader)
     blocked = "" if filing.is_open else "This item is no longer in this box."
+    if not blocked and selectors.on_loan(
+        [filing.block_id] if filing.block_id else [], [filing.slide_id] if filing.slide_id else []
+    ):
+        blocked = services.LENT
     _note(request, [item])
     title = "Remove from box"
     return render(
