@@ -1,0 +1,4 @@
+{% load ui %}{% comment %}
+The refusal of the last scan, read with the empty identifier field (aria-describedby="scan-result").
+Context: problem.
+{% endcomment %}{% if problem %}{% notice id="scan-result" tone="danger" label="Not done" blocking=True %}{{ problem }}{% endnotice %}{% endif %}

@@ -1,0 +1,76 @@
+{
+  "id": "archive-move-form",
+  "routes": [
+    "archive:box-move"
+  ],
+  "title": "Move box",
+  "purpose": "Record an archive box's new room, cabinet or drawer with a reason. Everything filed in it moves with it.",
+  "summary": "Record where an archive box now sits. Everything filed in it moves with it. Only histotechnologists, laboratory supervisors and administrators can move boxes.",
+  "tasks": [
+    {
+      "title": "Move a box",
+      "steps": [
+        "On the box's page, select [[Move box]].",
+        "Change the [[Room]], [[Cabinet]] or [[Drawer]].",
+        "Write the [[Reason for move]] and select [[Move box]]."
+      ]
+    },
+    {
+      "title": "Correct a mistyped position",
+      "steps": [
+        "Select [[Move box]], fix the field, and write why in [[Reason for move]], for example Drawer entered wrongly."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The items in the box need no scanning: they move with it.",
+    "The box keeps its code. Each move is listed in the box's history with the old and new position.",
+    "If someone moved the box after the form opened, the save is refused. Reload and check the current position."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Room",
+          "description": "Required, up to 80 characters. Starts with the current room."
+        },
+        {
+          "label": "Cabinet",
+          "description": "Required, up to 80 characters. Starts with the current cabinet."
+        },
+        {
+          "label": "Drawer",
+          "description": "Optional, up to 80 characters. Starts with the current drawer; clear it when the box no longer sits in one."
+        },
+        {
+          "label": "Reason for move",
+          "description": "Required, up to 1,000 characters. Kept with the move in the box's history."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Who",
+          "description": "Histotechnologists, laboratory supervisors and administrators. Other staff are refused, and the server checks the role again when saving."
+        },
+        {
+          "label": "No change",
+          "description": "Give the box's new room, cabinet or drawer. shows when the position is the same as now."
+        },
+        {
+          "label": "Changed meanwhile",
+          "description": "This box changed. Reload it and review its position before saving again. shows when someone moved the box after the form opened. What you typed is kept."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "archive/views.py",
+    "archive/forms.py",
+    "archive/services.py",
+    "archive/templates/archive/move_form.html"
+  ]
+}

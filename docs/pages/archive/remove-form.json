@@ -1,0 +1,63 @@
+{
+  "id": "archive-remove-form",
+  "routes": [
+    "archive:remove"
+  ],
+  "title": "Remove from box",
+  "purpose": "Take a block or slide out of an archive box with a reason, for example when it was filed in error.",
+  "summary": "Take one block or slide out of an archive box with a reason. Only histotechnologists, laboratory supervisors and administrators can remove items.",
+  "tasks": [
+    {
+      "title": "Remove an item",
+      "steps": [
+        "On the box's page, select [[Remove]] beside the item in [[Contents]].",
+        "Write the [[Reason]] and select [[Remove from box]]."
+      ]
+    },
+    {
+      "title": "Move an item to another box instead",
+      "steps": [
+        "Open the other box from [[Archive]] and scan the item there. It leaves this box on its own."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "To put an item in another box, scan it into that box instead: it moves there without removing it here first.",
+    "A removed item is filed nowhere until someone scans it into a box again.",
+    "The removal stays listed under Left this box with its reason. Leave patient names and identifiers out of it."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Reason",
+          "description": "Required, up to 1,000 characters. Why the item leaves the box. Kept as written and shown on the box's page."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Who",
+          "description": "Histotechnologists, laboratory supervisors and administrators. Other staff are refused, and the server checks the role again when saving. Opening the form leaves an access record for the item's case."
+        },
+        {
+          "label": "No longer here",
+          "description": "This item is no longer in this box. shows when it was removed or filed in another box after the box's page was drawn."
+        },
+        {
+          "label": "Kept",
+          "description": "The filing is never deleted. Its end is written once with who removed it, when and why."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "archive/views.py",
+    "archive/forms.py",
+    "archive/services.py",
+    "archive/templates/archive/remove_form.html"
+  ]
+}

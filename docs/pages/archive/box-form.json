@@ -1,0 +1,77 @@
+{
+  "id": "archive-box-form",
+  "routes": [
+    "archive:box-create"
+  ],
+  "title": "New box",
+  "purpose": "Add an archive box with the code on its label and the room, cabinet and drawer it is kept in.",
+  "summary": "Add an archive box: the code on its label and where it is kept. Only histotechnologists, laboratory supervisors and administrators can add boxes.",
+  "tasks": [
+    {
+      "title": "Add a box",
+      "steps": [
+        "Enter the [[Box code]] printed on the box's label.",
+        "Enter the [[Room]] and the [[Cabinet]], and the [[Drawer]] if the box sits in one.",
+        "Select [[Create box]]. The box's page opens, ready to scan items into it."
+      ]
+    },
+    {
+      "title": "Fix a mistyped position later",
+      "steps": [
+        "Open the box and select [[Move box]], correct the room, cabinet or drawer, and give a reason."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The box code never changes once saved. Label the box first and enter the code exactly as printed.",
+    "Letters in the code are saved as capitals.",
+    "Room, cabinet and drawer can change later with Move box, which asks for a reason."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Box code",
+          "description": "Required, up to 20 characters: capital letters, digits, hyphens and underscores, starting with a letter or digit. Unique across all boxes. It never changes once saved."
+        },
+        {
+          "label": "Room",
+          "description": "Required, up to 80 characters. The room the box is kept in, as the laboratory names it."
+        },
+        {
+          "label": "Cabinet",
+          "description": "Required, up to 80 characters. The cabinet, rack or shelf unit in that room."
+        },
+        {
+          "label": "Drawer",
+          "description": "Optional, up to 80 characters. The drawer or shelf within the cabinet."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Who",
+          "description": "Histotechnologists, laboratory supervisors and administrators. Other staff are refused, and the server checks the role again when saving."
+        },
+        {
+          "label": "Code taken",
+          "description": "Another box already uses this code. shows when the code is in use, including by a box saved by someone else meanwhile."
+        },
+        {
+          "label": "Recorded",
+          "description": "Adding a box is kept in its history with who added it, when and where."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "archive/views.py",
+    "archive/forms.py",
+    "archive/services.py",
+    "archive/models.py",
+    "templates/core/record_form.html"
+  ]
+}

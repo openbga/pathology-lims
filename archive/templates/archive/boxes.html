@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Archive (archive.views.boxes, core.lists.list_response): page_obj of boxes with items (the count of
+blocks and slides filed in each), can_file.
+{% endcomment %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'archive:find' %}">{% icon name="search" %}Find in archive</a>{% if can_file %}<a class="btn btn-primary" href="{% url 'archive:box-create' %}">{% icon name="plus-lg" %}New box</a>{% endif %}{% endblock %}
+{% block content %}
+  {% if can_file %}{% url 'archive:box-create' as create_url %}{% endif %}
+  {% panel title="Boxes" table=True hidden_title=True %}
+    {% grid_toolbar label="Filter boxes" grid="archive.boxes" invalid=filter_form.errors chips=active_filters sort=sort %}
+    {% list_results items=page_obj noun="boxes" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter to see boxes." no_results_title="No boxes match these filters" empty_title="No boxes yet" empty_body="Add a box with its room, cabinet and drawer, then scan signed-out blocks and slides into it." action_url=create_url action_label="New box" %}
+      <div class="vr-table-wrap">
+        <table class="table table-hover vr-table" data-vr-grid="archive.boxes" data-vr-grid-version="1" aria-labelledby="boxes-heading">
+          <thead><tr>
+            {% sort_header label="Box" asc="code" desc="-code" col="code" locked=True %}
+            {% sort_header label="Room" asc="room" desc="-room" col="room" %}
+            {% sort_header label="Cabinet" asc="cabinet" desc="-cabinet" col="cabinet" %}
+            {% sort_header label="Drawer" asc="drawer" desc="-drawer" col="drawer" %}
+            {% sort_header label="Items" asc="items" desc="-items" col="items" %}
+          </tr></thead>
+          <tbody>
+            {% for box in page_obj %}
+              <tr>
+                <th scope="row"><a class="vr-row-link vr-id vr-id-wrap" href="{% url 'archive:box' box.pk %}">{{ box.code }}</a></th>
+                <td class="vr-break-anywhere">{{ box.room }}</td>
+                <td class="vr-break-anywhere">{{ box.cabinet }}</td>
+                <td class="vr-break-anywhere">{{ box.drawer|default:"—" }}</td>
+                <td>{{ box.items }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endlist_results %}
+  {% endpanel %}
+{% endblock %}

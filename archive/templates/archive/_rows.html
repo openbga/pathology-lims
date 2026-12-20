@@ -1,0 +1,15 @@
+{% comment %}
+Blocks and slides with where each is filed (the Archive panel of a case, Find in archive): rows
+(archive.selectors.Row: item, filing with its box or None, status), heading_id.
+{% endcomment %}
+<div class="vr-table-wrap">
+  <table class="table vr-table" aria-labelledby="{{ heading_id }}">
+    <thead><tr><th scope="col">Item</th><th scope="col">Type</th><th scope="col">Box</th><th scope="col">Position</th></tr></thead>
+    <tbody>{% for row in rows %}<tr>
+      <th scope="row"><span class="vr-id vr-id-wrap">{{ row.item.identifier }}</span>{% if row.status %} <span class="vr-muted">{{ row.status }}</span>{% endif %}</th>
+      <td>{{ row.item.label }}</td>
+      <td>{% if row.filing %}<a class="vr-id" href="{% url 'archive:box' row.filing.box.pk %}">{{ row.filing.box.code }}</a>{% else %}Not filed{% endif %}</td>
+      <td>{% if row.filing %}{{ row.filing.box.position }}{% else %}—{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table>
+</div>

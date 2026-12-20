@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Move an archive box (archive.views.box_move): box (as it stands), form (MoveForm), page_title,
+submit_label, cancel_url, crumbs.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}<li>Box <span class="vr-id">{{ box.code }}</span></li><li>Now at {{ box.position }}</li>{% endpage_meta %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label %}
+  <p class="vr-muted">Everything filed in the box moves with it.</p>
+  {% include "includes/grouped_fields.html" %}
+{% endform_page %}
+{% endblock %}

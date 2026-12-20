@@ -1,0 +1,122 @@
+"""Archive filing on the demonstration's synthetic laboratory: a histotechnologist scans the blocks
+and slides of a signed-out case into a demonstration box, moves the box with a reason, and a
+pathologist finds where they are filed. Plus the phone sweep of the archive pages, in both
+themes."""
+
+import pytest
+from conftest import View
+from django.urls import reverse
+from helpers import field, sign_in
+from playwright.sync_api import Page, expect
+from test_documentation import help_id, open_help
+from test_phone_layout import check
+
+from accounts.models import User
+from archive.models import Box
+from archive.services import file_item
+from cases.seed import demo_cases
+from custody import material
+from reports.seed import EXAMPLE
+from reports.tests.conftest import sign
+from stations.models import Kind
+
+pytestmark = pytest.mark.django_db(transaction=True)
+
+
+def signed_demo(password):
+    """Sign out the demonstration's example case in this test only, and return it with the
+    identifiers of its blocks and slides."""
+    author = User.objects.get(username="demo_pathologist")
+    case = demo_cases([EXAMPLE])[EXAMPLE]
+    sign(author, case, password=password)
+    key = material.case_key(author, case.pk)
+    labels = [
+        record.item.identifier
+        for record in material.items(key)
+        if record.item.kind in (Kind.BLOCK, Kind.SLIDE) and not record.status
+    ]
+    return case, labels
+
+
+def scan(page: Page, identifier: str):
+    field(page, "Identifier").fill(identifier)
+    field(page, "Identifier").press("Enter")
+
+
+def test_histotechnologist_files_a_signed_case_and_moves_the_box(page: Page, demo, view: View):
+    case, labels = signed_demo(demo.password)
+    assert labels
+    sign_in(page, "demo_histotechnologist", demo.password)
+    page.goto(reverse("archive:boxes"))
+    expect(page.get_by_role("heading", level=1, name="Archive")).to_be_visible()
+    page.get_by_role("link", name="DEMO-BLK-001").click()
+    expect(page.get_by_role("heading", level=1, name="Box DEMO-BLK-001")).to_be_visible()
+
+    scan(page, case.number)
+    expect(page.get_by_text("Scan the identifier of a block or a slide.")).to_be_visible()
+    expect(field(page, "Identifier")).to_be_focused()
+    for label in labels:
+        scan(page, label)
+        expect(page.get_by_text(f"{label} filed.")).to_be_visible()
+        expect(field(page, "Identifier")).to_be_focused()
+    contents = page.get_by_role("region", name="Contents")
+    for label in labels:
+        expect(contents.get_by_role("link", name=label, exact=True)).to_be_visible()
+
+    page.get_by_role("link", name="Move box").click()
+    field(page, "Drawer").fill("Drawer 4")
+    field(page, "Reason for move").fill("Drawer 1 is full")
+    page.get_by_role("button", name="Move box").click()
+    expect(page.get_by_text("Box moved. Everything filed in it moved with it.")).to_be_visible()
+    history = page.get_by_role("region", name="History")
+    expect(history.get_by_text("Drawer 1 is full")).to_be_visible()
+
+    page.goto(reverse("cases:detail", args=[case.pk]))
+    archive = page.get_by_role("region", name="Archive")
+    expect(archive.get_by_role("row").filter(has_text=labels[-1])).to_contain_text("Drawer 4")
+
+
+def test_a_pathologist_finds_where_a_case_is_filed_but_cannot_file(page: Page, demo):
+    case, labels = signed_demo(demo.password)
+    histotechnologist = User.objects.get(username="demo_histotechnologist")
+    box = Box.objects.get(code="DEMO-SLD-001")
+    file_item(actor=histotechnologist, box_id=box.pk, identifier=labels[-1])
+    sign_in(page, "demo_pathologist", demo.password)
+    page.goto(reverse("archive:find"))
+    scan(page, case.number)
+    found = page.get_by_role("region", name="Where it is filed")
+    expect(found.get_by_role("row").filter(has_text=labels[-1])).to_contain_text("DEMO-SLD-001")
+    expect(found.get_by_text("Not filed").first).to_be_visible()
+    page.goto(reverse("archive:box", args=[box.pk]))
+    expect(page.get_by_role("link", name="Move box")).to_have_count(0)
+    expect(page.get_by_role("button", name="File item")).to_have_count(0)
+    open_help(page)
+    assert help_id(page) == "archive-box"
+
+
+PHONES = [{"width": 360, "height": 780}, {"width": 430, "height": 900}]
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+@pytest.mark.parametrize("phone", PHONES, ids=lambda size: f"{size['width']}px")
+def test_archive_pages_fit_a_phone(page: Page, demo, phone, scheme):
+    case, labels = signed_demo(demo.password)
+    histotechnologist = User.objects.get(username="demo_histotechnologist")
+    box = Box.objects.get(code="DEMO-BLK-001")
+    filing = file_item(actor=histotechnologist, box_id=box.pk, identifier=labels[0]).filing
+    page.set_viewport_size(phone)
+    page.emulate_media(color_scheme=scheme)
+    problems = []
+    sign_in(page, "demo_histotechnologist", demo.password)
+    for url in (
+        reverse("archive:boxes"),
+        reverse("archive:box-create"),
+        reverse("archive:box", args=[box.pk]),
+        reverse("archive:box-move", args=[box.pk]),
+        reverse("archive:remove", args=[box.pk, filing.pk]),
+        reverse("archive:find"),
+        reverse("cases:detail", args=[case.pk]),
+    ):
+        page.goto(url)
+        check(page, url, problems)
+    assert not problems, "\n".join(problems)

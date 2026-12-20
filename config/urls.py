@@ -186,6 +186,7 @@ urlpatterns = [
     path("scan/", include("stations.urls")),
     path("custody/", include("custody.urls")),
     path("retention/", include("retention.urls")),
+    path("archive/", include("archive.urls")),
     path("referrals/", include("referrals.urls")),
     path("labels/", include("labels.urls")),
     path("review/", include("signout.urls")),

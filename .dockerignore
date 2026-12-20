@@ -39,6 +39,7 @@
 !referrals/**/*.py
 !snippets/**/*.py
 !retention/**/*.py
+!archive/**/*.py
 !changelog.d/*.md
 !docs/pages/**/*.json
 !static/**

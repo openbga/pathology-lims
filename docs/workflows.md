@@ -1067,9 +1067,38 @@ Accessioning and client services staff can do so for parts.
 
 If **Custody changed** appears, review the current facts and make your choice again before saving.
 Custody records where staff last recorded the item. Items' [retain-until
-dates](#retention-rules-and-retain-until-dates) are a separate panel on the case. [Filing by shelf
-and box](roadmap.md#storage-locations-and-filing) and [loans](roadmap.md#loans-and-retrievals) are
-separate planned workflows. Legal chain of custody with seals is outside this workflow.
+dates](#retention-rules-and-retain-until-dates) are a separate panel on the case, and so is
+[archive filing](#file-blocks-and-slides-in-the-archive) once the case is signed out.
+[Loans](roadmap.md#loans-and-retrievals) are a separate planned workflow. Legal chain of custody
+with seals is outside this workflow.
+
+## File blocks and slides in the archive
+
+**Archive** (under Records, read by every staff role) lists the laboratory's archive boxes with
+their room, cabinet and drawer and how many blocks and slides each holds. Histotechnologists,
+Laboratory supervisors and Administrators add boxes, file items and move boxes.
+
+1. Label the box, then select **New box** and enter the **Box code** printed on the label, the
+   **Room**, the **Cabinet** and, if it has one, the **Drawer**. The code never changes once saved.
+2. On the box's page, scan each block or slide label into **Identifier**. A scanner that ends with
+   Enter files the item at once and leaves the field ready for the next. Only blocks and slides of
+   signed-out cases are filed. A case number or part label, a withdrawn block, a rejected slide, an
+   item out on a send-out or returned to a referring laboratory, and an item recorded at a location
+   outside the laboratory are refused with the reason.
+3. Scanning an item that is filed in another box moves it here; the other box lists it under
+   **Left this box**. To take an item out without filing it elsewhere, select **Remove** beside it
+   and give a reason, for example filed in error.
+4. When a box changes place, select **Move box**, enter its new room, cabinet or drawer and a
+   reason. Everything filed in it moves with it, and the box's **History** keeps each move.
+
+To find an item, select **Find in archive** and scan its label, or a case number for every block
+and slide of the case. Each row names the box and its position, or **Not filed**. The case page's
+**Archive** panel lists the same for each block and slide once the case is signed out. An item sent out
+or returned to a referring laboratory after it was filed keeps its box, with **Out on a send-out** or
+**Returned to the referring laboratory** beside it. Filing does not change an item's last custody
+location, and no filing is ever deleted: an item leaves a box only
+by being filed in another or removed with a reason, and the box keeps both. The demonstration starts
+with two empty boxes; sign out a case to file its blocks and slides.
 
 ## Set up referral laboratories
 

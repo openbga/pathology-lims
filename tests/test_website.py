@@ -516,6 +516,21 @@ def test_template_authoring_and_file_transfer_are_built_and_findings_planned(sit
     )
 
 
+def test_archive_filing_is_built_and_loans_are_later(site):
+    roadmap = (site / "roadmap" / "index.html").read_text()
+    built = roadmap.split('id="built" aria-labelledby=')[1].split("</section>")[0]
+    later = roadmap.split('id="later" aria-labelledby=')[1].split("</section>")[0]
+    assert 'id="storage-locations-and-filing"' in built
+    assert 'id="storage-locations-and-filing"' not in later
+    assert 'id="loans-and-retrievals"' in later
+    link = f"{builder.SOURCE_URL}docs/workflows.md#file-blocks-and-slides-in-the-archive"
+    assert f'href="{link}"' in built
+    assert (
+        "## File blocks and slides in the archive"
+        in (ROOT / "docs/workflows.md").read_text().splitlines()
+    )
+
+
 def test_each_capability_says_built_or_planned_and_planned_ones_link_to_the_roadmap():
     tiles = re.findall(r"<li>\s*<span class=\"mark mark-(\w+)\">(.*?)</li>", OVERVIEW, re.S)
     assert {kind for kind, _ in tiles} == {"built", "planned"}
