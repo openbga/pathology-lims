@@ -38,7 +38,7 @@
       "items": [
         {
           "label": "Items without a rule",
-          "description": "Shown while an item type has no active rule. Its items show No rule on the case page, and residual tissue shows only the sign-out minimum."
+          "description": "Shown while an item type has no active rule. Its items show No rule on the case page."
         },
         {
           "label": "Demonstration values",
@@ -75,7 +75,7 @@
       "items": [
         {
           "label": "Start",
-          "description": "Collection: the collection date on the requisition. Receipt in the laboratory: the day the specimens arrived, in the laboratory's time zone. Report signed: for a report version, the day that version was signed; for the requisition and material, the day the case's first report was signed."
+          "description": "Collection: the collection date on the requisition. Receipt in the laboratory: the day the specimens arrived, in the laboratory's time zone. Report signed: for a report version, the day that version was signed; for the requisition and material, the day the case's first report was signed, or on a case cancelled before any report was signed, the day it was cancelled."
         },
         {
           "label": "Period",
@@ -87,7 +87,7 @@
         },
         {
           "label": "Residual tissue",
-          "description": "Each part with containers is residual tissue, kept at least until the case closes: its first report is signed, or it is cancelled. Before that it shows After sign-out."
+          "description": "Each part with containers is residual tissue. Where an active rule covers residual tissue, it is kept at least until the case closes: its first report is signed, or it is cancelled. Before that it shows After sign-out."
         },
         {
           "label": "Slides",

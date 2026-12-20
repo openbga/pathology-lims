@@ -4,8 +4,10 @@ case is stored.
 An item is kept until the latest date its kind's active rules give: the day its start event
 happened, in the laboratory's time zone, plus the rule's period (a month or year added to the 29th,
 30th or 31st ends on the last day of a shorter month). Where any applicable rule waits for an event
-that has not happened (no report signed yet), the date is not known until it has. Residual tissue
-is kept at least until the case closes: its first report is signed, or the case is cancelled.
+that has not happened (no report signed yet), the date is not known until it has. A cancelled case
+that has no signed report never will: its rules counted from the signed report count from the day
+it was cancelled. Where a rule covers residual tissue, it is kept at least until the case closes:
+its first report is signed, or the case is cancelled. An item no active rule covers has no date.
 A retention hold on the case keeps every item whatever the date (retention.services).
 
 Slides of a gynecologic or non-gynecologic cytology case are cytology slides; every other slide is
@@ -76,6 +78,8 @@ def retain_until(item_type, starts, rules, *, closed_on=None):
     """`starts`: {StartEvent: date or None}. `rules`: the active rules. `closed_on`: for residual
     tissue, the day the case closed, or None while it is open."""
     applicable = [rule for rule in rules if rule.item_type == item_type]
+    if not applicable:
+        return Kept(None, None)
     latest, deciding = None, None
     for rule in applicable:
         start = starts.get(rule.starts_from)
@@ -169,7 +173,9 @@ def case_rows(case, facts, rules):
         StartEvent.RECEIPT: _day(facts.received_at),
         StartEvent.REPORT: first_report,
     }
-    closed_on = first_report or _day(getattr(facts, "cancelled_at", None))
+    closed_on = first_report or _day(facts.cancelled_at)
+    # A cancelled case with no signed report will never have one: count from its cancellation.
+    starts[StartEvent.REPORT] = closed_on
     rows = [
         Row(
             number,

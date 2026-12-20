@@ -12,6 +12,7 @@ form (None while blocked), blocked (why the action is unavailable), cancel_url, 
   {% notice tone="neutral" label="Action unavailable" %}<p>{{ blocked }}</p><p><a href="{{ cancel_url }}">Back to the case</a></p>{% endnotice %}
 {% else %}
 {% if release %}
+  {% if hold %}
   {% panel title="Current hold" class="mb-3" %}
     <dl class="vr-facts">
       {% fact label="Reason" value=hold.reason %}
@@ -19,6 +20,7 @@ form (None while blocked), blocked (why the action is unavailable), cancel_url, 
       {% fact label="Placed" %}<time datetime="{{ hold.placed_at|date:'c' }}">{{ hold.placed_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
     </dl>
   {% endpanel %}
+  {% endif %}
 {% else %}
   {% panel title="What a hold does" class="mb-3" %}
     <p class="mb-0">Every item of the case, its reports, requisition, residual tissue, blocks and slides, is kept whatever its retain-until date until the hold is released. A hold changes no date and stops no work.</p>

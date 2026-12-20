@@ -74,7 +74,7 @@ def test_residual_tissue_is_kept_at_least_until_the_case_closes():
     early = retain_until(ItemType.RESIDUAL_TISSUE, STARTS, [weeks], closed_on=D(2026, 3, 9))
     assert early.until == D(2026, 3, 17) and early.rule is weeks
     no_rule = retain_until(ItemType.RESIDUAL_TISSUE, STARTS, [], closed_on=D(2026, 3, 9))
-    assert no_rule.until == D(2026, 3, 9) and no_rule.basis == UNTIL_CLOSED
+    assert no_rule.until is None and no_rule.waits == "" and no_rule.basis == ""
 
 
 def test_a_period_reads_in_words():

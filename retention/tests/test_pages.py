@@ -224,3 +224,36 @@ def test_a_stale_release_names_the_change(client, case, supervisor):
     )
     assert response.status_code == 200 and b"retention hold changed" in response.content
     assert RetentionHold.objects.filter(released_at__isnull=True).count() == 1
+
+
+def test_a_cancelled_case_counts_report_rules_from_its_cancellation(
+    client, case, material, supervisor, accessioner
+):
+    from cases.tests.issued import cancel_case
+
+    rule(supervisor, "block", 10, starts_from="report")
+    rule(supervisor, "residual_tissue", 14, unit="days", starts_from="report")
+    rule(supervisor, "requisition", 2)
+    cancel_case(actor=accessioner, case_id=case.pk, reason="Duplicate accession")
+    cancelled = timezone.localdate()
+    client.force_login(supervisor)
+    shown = panel(client.get(reverse("cases:detail", args=[case.pk])))
+    kinds = {row.item_type: row.kept for row in shown.rows}
+    assert kinds["block"].until == add_period(cancelled, 10, "years")
+    assert kinds["residual_tissue"].until == add_period(cancelled, 14, "days")
+    assert kinds["requisition"].until == add_period(
+        timezone.localdate(case.received_at), 2, "years"
+    )
+    slides = [row.kept for row in shown.rows if row.item_type == "histology_slide"]
+    assert slides and all(kept.until is None and not kept.waits for kept in slides)
+
+
+def test_a_hold_placed_meanwhile_keeps_the_typing_and_names_the_change(client, case, supervisor):
+    place = reverse("retention:hold-place", args=[case.pk])
+    client.force_login(supervisor)
+    assert client.get(place).status_code == 200
+    services.place_hold(actor=supervisor, case_id=case.pk, reason="Placed by a colleague")
+    response = client.post(place, {"reason": "My own reason"})
+    assert response.status_code == 200
+    assert b"retention hold changed" in response.content and b"My own reason" in response.content
+    assert RetentionHold.objects.filter(case=case).count() == 1

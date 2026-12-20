@@ -517,8 +517,8 @@ Staff record copy delivery and amendment contact separately.
 [Retention rules and retain-until dates](workflows.md#retention-rules-and-retain-until-dates) are
 built. Retention periods are the laboratory's settings by item type (reports, requisitions,
 histopathology slides, cytology slides, blocks, residual tissue), never shipped as defaults. Each
-item of a case shows its retain-until date from the longest applicable rule, and residual tissue is
-kept at least until the case closes. A retention hold on a case keeps every item whatever its date.
+item of a case shows its retain-until date, the latest date its active rules give, and residual
+tissue a rule covers is kept at least until the case closes. A retention hold on a case keeps every item whatever its date.
 **Planned** ([Storage locations and filing](roadmap.md#storage-locations-and-filing) and the items
 after it): items due for disposal are listed; a holder of Can authorize disposal authorizes each
 disposal, which is recorded with who, when and how. Nothing is deleted by the application.

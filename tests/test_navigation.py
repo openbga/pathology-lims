@@ -303,6 +303,7 @@ COMMON_MENU = {
     "reference-data",
     "referral-laboratories",
     "turnaround",
+    "retention-rules",
     "code-systems",
 }
 # The roles that keep clinicians also see the identifier schemes they choose from.
@@ -323,7 +324,6 @@ ROLE_MENUS = {
         "label-layouts",
         "quality",
         "locations",
-        "retention-rules",
         "text-snippets",
     },
     "histotechnologist": COMMON_MENU | {"processing", "microtomy", "staining", "stain-runs"},

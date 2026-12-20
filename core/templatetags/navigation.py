@@ -699,7 +699,7 @@ STAFF_MENU_ROLES = {
     "referral-laboratories": ROLES,  # every staff role reads the register
     "record-retention": ("admin",),
     # Every staff role reads the rules; retention.permissions keeps them.
-    "retention-rules": ("supervisor", "admin"),
+    "retention-rules": ROLES,
     "scheduled-jobs": ("admin",),
     "announcements": ("admin",),
     "accounts-roles": (),  # deployment-owner access is separate from lab roles

@@ -4,7 +4,7 @@ A rule names a kind of item, a period and the event the period starts from, with
 laboratory relies on. No rule ships with the software: the laboratory enters its own. Each item of
 a case is kept until the latest date its active rules give (retention.dates); a hold on the case
 keeps every item of it whatever the date. Rules are retired, never deleted, and keep their kind of
-item; a hold is released with its own reason, never removed (migration 0001's triggers).
+item; a hold is released with its own reason, never removed (migration 0002's triggers).
 """
 
 from django.conf import settings

@@ -62,7 +62,7 @@
         },
         {
           "label": "Kept",
-          "description": "A hold is never deleted. Its placement never changes and its release is written once; each is recorded in the change history with its reason."
+          "description": "A hold is never deleted. Its placement never changes and its release is written once. Released holds stay listed in the case's Retention panel with who placed and released each, when and why, and each change is kept in the audit record."
         }
       ]
     }

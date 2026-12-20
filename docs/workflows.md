@@ -395,17 +395,19 @@ a retain-until date.
 The case page's **Retention** panel lists each signed report version, the requisition, and each
 part (residual tissue), block and slide with its **Retain until** date and the rule that gives it.
 Slides of a cytology case are cytology slides; every other slide is a histopathology slide. A rule
-counting from a report not yet signed shows **After the first signed report**. Residual tissue is
-kept at least until the case closes, at its first signed report or its cancellation, and shows
-**After sign-out** until then. Dates are worked out on each visit from the rules as they stand, so
+counting from a report not yet signed shows **After the first signed report**; on a case cancelled
+before any report was signed, such a rule counts from the day of cancellation. Residual tissue that
+a rule covers is kept at least until the case closes, at its first signed report or its
+cancellation, and shows **After sign-out** until then. An item no active rule covers shows
+**No rule**. Dates are worked out on each visit from the rules as they stand, so
 a change moves the date of every item it covers.
 
 A Laboratory supervisor or an Administrator selects **Place retention hold** in that panel and
 gives a reason, for example a records request or a legal notice. Every item of the case is then
 kept whatever its date until someone selects **Release retention hold** and gives a reason. A hold
 changes no date and stops no work, and a signed-out or cancelled case can be held. Released holds
-stay listed on the case. Every change to the rules and every hold is kept in the history with who
-made it, when and why. The application never deletes an item or a record when its date passes;
+stay listed on the case's Retention panel with who placed and released each, when and why, and
+every change to the rules is kept in the page's history with who made it, when and why. The application never deletes an item or a record when its date passes;
 [disposal with authorization](roadmap.md#disposal-with-authorization) is planned. The
 demonstration's rules and its hold are marked as demonstration values.
 

@@ -250,7 +250,9 @@ def _hold_page(request, case_id, *, release):
             .first()
         )
     blocked = ""
-    if release and hold is None:
+    if form.is_bound and form.errors:
+        pass  # A refused save is drawn again with its reason and what was typed.
+    elif release and hold is None:
         blocked = "This case has no retention hold to release."
     elif not release and hold is not None:
         blocked = "This case is already on a retention hold."

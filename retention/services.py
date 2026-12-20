@@ -6,7 +6,7 @@ change holds the acting account, locks the row it writes (the rule, or the case 
 rechecks the revision the form was drawn with or the hold the page showed, refuses a save that
 changes nothing and records an attributed audit event with its reason in the same transaction.
 A rule keeps its item type and is retired, never deleted; a hold is released with its own reason,
-never removed (migration 0001).
+never removed (migration 0002).
 """
 
 from django.core.exceptions import ValidationError
