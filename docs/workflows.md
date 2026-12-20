@@ -1093,8 +1093,10 @@ Laboratory supervisors and Administrators add boxes, file items and move boxes.
 
 To find an item, select **Find in archive** and scan its label, or a case number for every block
 and slide of the case. Each row names the box and its position, or **Not filed**. The case page's
-**Archive** panel lists the same for each block and slide once the case is signed out. Filing does
-not change an item's last custody location, and no filing is ever deleted: an item leaves a box only
+**Archive** panel lists the same for each block and slide once the case is signed out. An item sent out
+or returned to a referring laboratory after it was filed keeps its box, with **Out on a send-out** or
+**Returned to the referring laboratory** beside it. Filing does not change an item's last custody
+location, and no filing is ever deleted: an item leaves a box only
 by being filed in another or removed with a reason, and the box keeps both. The demonstration starts
 with two empty boxes; sign out a case to file its blocks and slides.
 

@@ -231,3 +231,33 @@ def test_the_database_keeps_boxes_and_filings(signed, box, histotechnologist):
     services.remove_item(actor=histotechnologist, box_id=box.pk, filing_id=filing.pk, reason="X")
     with pytest.raises(IntegrityError), transaction.atomic():
         Filing.objects.filter(pk=filing.pk).update(removal_reason="Changed")
+
+
+def test_a_removal_names_its_own_box(signed, box, other_box, histotechnologist):
+    filing = file(histotechnologist, box, signed.block_id).filing
+    with pytest.raises(ValidationError) as error:
+        services.remove_item(
+            actor=histotechnologist, box_id=other_box.pk, filing_id=filing.pk, reason="Wrong box"
+        )
+    assert error.value.messages == [services.FILING_CHANGED]
+    filing.refresh_from_db()
+    assert filing.is_open
+
+
+def test_an_item_out_on_a_send_out_is_not_filed_and_shows_out_once_filed(
+    signed, box, histotechnologist, supervisor
+):
+    from archive.selectors import OUT, find
+    from referrals import dispatch
+    from referrals.tests.test_dispatch import outside as make_outside
+    from referrals.tests.test_dispatch import sending
+
+    file(histotechnologist, box, signed.block_id)
+    laboratory = make_outside.__wrapped__(supervisor)
+    dispatch.send(**sending(supervisor, signed.case, laboratory, signed.block, signed.slide))
+    with pytest.raises(ValidationError) as error:
+        file(histotechnologist, box, signed.slide_id)
+    assert "send-out" in error.value.message_dict["identifier"][0]
+    rows = {row.item.identifier: row for row in find(histotechnologist, signed.case.number).rows}
+    assert rows[signed.block_id].filing.box == box and rows[signed.block_id].status == OUT
+    assert rows[signed.slide_id].filing is None

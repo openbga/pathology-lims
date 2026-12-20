@@ -23,6 +23,7 @@ from core.lab_profile_views import menu_reading
 from core.lists import list_response
 from core.models import AccessKind
 from custody.material import valid_id
+from stations.identifiers import resolve
 from stations.views import CAMERA_POLICY
 
 from . import selectors, services
@@ -146,7 +147,7 @@ def _filed_message(request, filed):
 @login_required
 @require_http_methods(["GET", "POST"])
 def box(request, pk):
-    problem = ""
+    problem = identifier = ""
     if request.method == "POST":
         require_filer(request.user)
         posted = ScanForm(request.POST)
@@ -172,8 +173,10 @@ def box(request, pk):
         require_staff(reader)
         page = _box_page(reader, pk)
         roles = menu_reading(request, reader)
+        # A refusal can state a fact about the scanned item's case: note that case too.
+        scanned = resolve(reader, identifier.strip()) if problem and identifier else None
     form = _scan_field(ScanForm(), problem) if page.can_file else None
-    _note(request, page.items)
+    _note(request, [*page.items, *([scanned] if scanned else [])])
     response = render(
         request,
         "archive/box.html",

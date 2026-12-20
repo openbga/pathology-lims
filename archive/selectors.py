@@ -49,6 +49,10 @@ class Row:
     filing: Filing | None
     status: str = ""
 
+    @property
+    def filed_by(self):
+        return name_of(self.filing.filed_by) if self.filing else ""
+
 
 @dataclass(frozen=True)
 class Left:
@@ -58,6 +62,39 @@ class Left:
     filing: Filing
     ended_by: str
     moved_to: Box | None
+
+
+OUT = "Out on a send-out"
+RETURNED = "Returned to the referring laboratory"
+
+
+def away(blocks, slides):
+    """{(kind, pk): why it is not on the shelf} for these block and slide ids: out on a send-out
+    or returned to the referring laboratory. Either can happen after an item is filed (a send-out
+    of a signed-out case); the filing stays, and the pages say where the item is."""
+    from consultations.return_guards import effective
+    from referrals.guards import outstanding
+
+    if not blocks and not slides:
+        return {}
+    found = {}
+    for kind, pk in (
+        outstanding()
+        .filter(Q(kind=Kind.BLOCK, item_id__in=blocks) | Q(kind=Kind.SLIDE, item_id__in=slides))
+        .values_list("kind", "item_id")
+    ):
+        found[(kind, pk)] = OUT
+    for block, slide in (
+        effective()
+        .filter(Q(receipt__block_id__in=blocks) | Q(receipt__slide_id__in=slides))
+        .values_list("receipt__block_id", "receipt__slide_id")
+    ):
+        found[(Kind.BLOCK, block) if block else (Kind.SLIDE, slide)] = RETURNED
+    return found
+
+
+def _joined(*parts):
+    return " · ".join(part for part in parts if part)
 
 
 def boxes(user):
@@ -174,9 +211,25 @@ def box_page(user, pk):
                 successor.box if successor is not None else None,
             )
         )
+    gone = away(
+        [filing.block_id for filing in open_filings if filing.block_id],
+        [filing.slide_id for filing in open_filings if filing.slide_id],
+    )
     return BoxPage(
         box,
-        tuple(Row(items[filing.pk], filing) for filing in open_filings),
+        tuple(
+            Row(
+                items[filing.pk],
+                filing,
+                gone.get(
+                    (Kind.BLOCK, filing.block_id)
+                    if filing.block_id
+                    else (Kind.SLIDE, filing.slide_id),
+                    "",
+                ),
+            )
+            for filing in open_filings
+        ),
         tuple(left),
         _history(box),
         name_of(box.created_by),
@@ -201,6 +254,10 @@ def _open_filings(rows):
 def _rows(case, records):
     records = [record for record in records if record.item.kind in KIND_LABELS]
     filings = _open_filings(records)
+    gone = away(
+        [record.item.pk for record in records if record.item.kind == Kind.BLOCK],
+        [record.item.pk for record in records if record.item.kind == Kind.SLIDE],
+    )
     return tuple(
         Row(
             Item(
@@ -211,7 +268,7 @@ def _rows(case, records):
                 case.is_demonstration,
             ),
             filings.get((record.item.kind, record.item.pk)),
-            record.status,
+            _joined(record.status, gone.get((record.item.kind, record.item.pk))),
         )
         for record in records
     )

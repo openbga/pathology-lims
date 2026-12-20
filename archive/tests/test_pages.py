@@ -190,3 +190,25 @@ def test_the_box_list_and_page_keep_their_query_budget(client, signed, box, hist
         assert client.get(BOXES).status_code == 200
     assert len(large) <= len(small) + 1  # the blocks' query, once there is a block
     assert len(large_list) <= len(small_list)
+
+
+def test_a_refused_scan_of_another_case_leaves_an_access_record(
+    client, case, material, box, histotechnologist
+):
+    client.force_login(histotechnologist)
+    response = client.post(box_url(box), {"identifier": f"{case.number}-A1"})
+    assert b"not signed out" in response.content
+    assert case_noted(histotechnologist, case)
+
+
+def test_the_box_list_keeps_its_query_budget_past_one_page(client, histotechnologist):
+    client.force_login(histotechnologist)
+    services.create_box(actor=histotechnologist, code="BOX-000", room="R", cabinet="C")
+    with CaptureQueriesContext(connection) as small:
+        assert client.get(BOXES).status_code == 200
+    for index in range(1, 31):
+        services.create_box(actor=histotechnologist, code=f"BOX-{index:03d}", room="R", cabinet="C")
+    with CaptureQueriesContext(connection) as large:
+        response = client.get(BOXES)
+    assert response.context["page_obj"].paginator.count == 31
+    assert len(large) <= len(small)

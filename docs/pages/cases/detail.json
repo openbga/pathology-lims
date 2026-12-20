@@ -99,7 +99,7 @@
         },
         {
           "label": "Archive",
-          "description": "Shown once the case is signed out, or while anything of it is filed. One row per block and slide with the archive Box it is filed in and the box's Position (room, cabinet and drawer as they stand now), or Not filed. A withdrawn block or rejected slide shows that beside its identifier. The box code opens the box, and Archive boxes opens the list of boxes. Blocks and slides are filed from a box's page by scanning their labels."
+          "description": "Shown when the case has blocks or slides and is signed out, or while any of them is filed. One row per block and slide with the archive Box it is filed in and the box's Position (room, cabinet and drawer as they stand now), or Not filed. Withdrawn, Rejected or Part rejected shows beside the identifier when that applies, and Out on a send-out or Returned to the referring laboratory when the item left the laboratory after it was filed. The box code opens the box, and Archive boxes opens the list of boxes. Blocks and slides are filed from a box's page by scanning their labels."
         },
         {
           "label": "Processing and embedding",

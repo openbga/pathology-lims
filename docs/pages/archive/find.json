@@ -24,7 +24,8 @@
   "good_to_know": [
     "Not filed means the item is in no box: not yet filed, or removed.",
     "Blocks and slides are filed once their case is signed out. The page says so for a case that is not.",
-    "Each find leaves an access record for the case."
+    "Each find leaves an access record for the case.",
+    "An item sent out or returned after filing still names its box, with Out on a send-out or Returned to the referring laboratory beside it."
   ],
   "sections": [
     {
@@ -41,7 +42,7 @@
       "items": [
         {
           "label": "Item",
-          "description": "The block or slide identifier, with Withdrawn or Rejected beside it when that applies."
+          "description": "The block or slide identifier. Beside it: Withdrawn, Rejected or Part rejected when that applies, and Out on a send-out or Returned to the referring laboratory when the item has left the laboratory since it was filed; the box still shows where it was filed."
         },
         {
           "label": "Type",

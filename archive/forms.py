@@ -3,6 +3,7 @@
 from django import forms
 
 from cases.models import NARRATIVE_HELP
+from catalog.models import CODE_MAX
 from core.forms import REASON_HELP, GroupedForm, SearchFilter, StyledForm
 
 from .models import PLACE_MAX, REASON_MAX, Box
@@ -23,7 +24,7 @@ class BoxForm(GroupedForm, StyledForm, forms.Form):
         ("Position", (("room", "col-12"), ("cabinet", "col-md-6"), ("drawer", "col-md-6"))),
     )
 
-    code = forms.CharField(label="Box code", max_length=20, help_text=CODE_HELP)
+    code = forms.CharField(label="Box code", max_length=CODE_MAX, help_text=CODE_HELP)
     room = _place("Room", "The room the box is kept in, as the laboratory names it.")
     cabinet = _place("Cabinet", "The cabinet, rack or shelf unit in that room.")
     drawer = _place("Drawer", "Optional. The drawer or shelf within the cabinet.", required=False)
