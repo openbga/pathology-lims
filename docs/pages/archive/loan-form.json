@@ -36,7 +36,7 @@
         },
         {
           "label": "Requested by",
-          "description": "Required, up to 200 characters. A person or an organization, as they asked."
+          "description": "Required, up to 200 characters. A person or an organization, as they asked. Never a patient's name: patients' own requests follow the laboratory's process."
         },
         {
           "label": "Needed by",

@@ -167,6 +167,13 @@ def test_archive_pages_fit_a_phone(page: Page, demo, phone, scheme):
         due_on=datetime.date.today() + datetime.timedelta(days=21),
     )
     loans.send_item(actor=histotechnologist, loan_id=loan.pk, identifier=labels[0])
+    waiting = loans.request_loan(
+        actor=histotechnologist,
+        case_number=case.number,
+        requester="Example Oncology Group (demonstration)",
+        purpose="Demonstration request: a second opinion.",
+        needed_by=datetime.date.today() + datetime.timedelta(days=7),
+    )
     page.set_viewport_size(phone)
     page.emulate_media(color_scheme=scheme)
     problems = []
@@ -180,6 +187,7 @@ def test_archive_pages_fit_a_phone(page: Page, demo, phone, scheme):
         reverse("archive:find"),
         reverse("archive:loans"),
         reverse("archive:loan-create"),
+        reverse("archive:loan-authorize", args=[waiting.pk]),
         reverse("archive:loan", args=[loan.pk]),
         reverse("archive:loan-cancel", args=[loan.pk]),
         reverse("archive:loan-return", args=[loan.pk]),

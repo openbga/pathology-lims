@@ -147,6 +147,9 @@ def authorize_loan(*, actor, loan_id, expected_revision, borrower, authorization
         raise ValidationError(IS_CANCELLED)
     if loan.authorized_at is not None:
         raise ValidationError(ALREADY_AUTHORIZED)
+    case = Case.objects.values_list("number", "cancelled_at").get(pk=loan.case_id)
+    if case[1] is not None:
+        raise ValidationError(CASE_CANCELLED.format(number=case[0]))
     now = timezone.now()
     if due_on < laboratory_date(loan.requested_at):
         raise ValidationError({"due_on": RETURN_BEFORE_REQUEST})

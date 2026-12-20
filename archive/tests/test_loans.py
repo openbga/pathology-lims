@@ -358,3 +358,51 @@ def test_the_database_keeps_loans_and_what_was_written_once(signed, histotechnol
         LoanItem.objects.filter(loan=loan, returned_at__isnull=True).update(
             returned_at=timezone.now(), returned_by=supervisor, condition=Condition.OTHER
         )
+
+
+def test_a_half_written_loan_or_return_is_refused_by_the_database(
+    signed, histotechnologist, supervisor
+):
+    loan = request(histotechnologist, signed.case)
+    with pytest.raises(IntegrityError), transaction.atomic():
+        Loan.objects.filter(pk=loan.pk).update(
+            borrower=BORROWER,
+            authorization=AUTHORIZATION,
+            due_on=today(),
+            authorized_by=supervisor,
+        )
+    with pytest.raises(IntegrityError), transaction.atomic():
+        Loan.objects.filter(pk=loan.pk).update(cancelled_by=supervisor, cancel_reason="No")
+    loan = authorize(histotechnologist, loan)
+    row = loans.send_item(actor=histotechnologist, loan_id=loan.pk, identifier=signed.block_id)
+    with pytest.raises(IntegrityError), transaction.atomic():
+        LoanItem.objects.filter(pk=row.pk).update(returned_by=supervisor, condition="as_sent")
+
+
+def test_a_lent_item_stays_in_its_box_and_a_cancelled_case_takes_no_loan(
+    signed, box, histotechnologist, supervisor
+):
+    filing = services.file_item(
+        actor=histotechnologist, box_id=box.pk, identifier=signed.block_id
+    ).filing
+    loan = authorize(histotechnologist, request(histotechnologist, signed.case))
+    loans.send_item(actor=histotechnologist, loan_id=loan.pk, identifier=signed.block_id)
+    with pytest.raises(ValidationError) as refused:
+        services.remove_item(
+            actor=histotechnologist, box_id=box.pk, filing_id=filing.pk, reason="Filed in error"
+        )
+    assert refused.value.messages == [services.LENT]
+
+
+def test_a_request_on_a_case_cancelled_since_is_not_recorded_as_a_loan(
+    case, histotechnologist, supervisor
+):
+    from cases.tests.issued import cancel_case
+
+    loan = request(histotechnologist, case)
+    cancel_case(actor=supervisor, case_id=case.pk, reason="Received in error")
+    with pytest.raises(ValidationError) as refused:
+        authorize(histotechnologist, loan)
+    assert refused.value.messages == [
+        f"Case {case.number} is cancelled: no material is requested from it."
+    ]

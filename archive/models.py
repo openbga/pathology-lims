@@ -191,6 +191,7 @@ class Loan(models.Model):
                     authorization__regex=r"\S",
                     due_on__isnull=False,
                     authorized_by__isnull=False,
+                    authorized_at__isnull=False,
                     authorized_at__gte=F("requested_at"),
                 ),
                 name="archive_loan_authorized",
@@ -198,6 +199,7 @@ class Loan(models.Model):
             models.CheckConstraint(
                 condition=Q(cancelled_at__isnull=True, cancelled_by__isnull=True, cancel_reason="")
                 | Q(
+                    cancelled_at__isnull=False,
                     cancelled_at__gte=F("requested_at"),
                     cancelled_by__isnull=False,
                     cancel_reason__regex=r"\S",
@@ -265,6 +267,7 @@ class LoanItem(models.Model):
                     return_note="",
                 )
                 | Q(
+                    returned_at__isnull=False,
                     returned_at__gte=F("sent_at"),
                     returned_by__isnull=False,
                     condition__in=Condition.values,

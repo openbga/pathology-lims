@@ -451,6 +451,7 @@ class LoanPage:
     history: tuple
     names: dict
     can_change: bool
+    signed_out: bool = False  # whether the case is signed out (and not cancelled): items can go
 
     @property
     def status_label(self):
@@ -462,7 +463,11 @@ class LoanPage:
 
     @property
     def can_send(self):
-        return self.can_change and self.status in (AUTHORIZED, ON_LOAN, OVERDUE, RETURNED_ALL)
+        return (
+            self.can_change
+            and self.signed_out
+            and self.status in (AUTHORIZED, ON_LOAN, OVERDUE, RETURNED_ALL)
+        )
 
     @property
     def can_cancel(self):
@@ -545,4 +550,5 @@ def loan_page(user, pk, today):
             "cancelled_by": name_of(loan.cancelled_by) if loan.cancelled_by_id else "",
         },
         can_file(user),
+        Case.objects.filter(signed_out(), pk=loan.case_id, cancelled_at__isnull=True).exists(),
     )

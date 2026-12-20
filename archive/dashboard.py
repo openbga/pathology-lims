@@ -43,45 +43,53 @@ def _rows(status):
     return rows
 
 
+def _requested_at():
+    return F("requested_at")
+
+
+def _due_day():
+    return DayStart(F("due_on"), Value(settings.TIME_ZONE))
+
+
+REQUESTS_FIGURE = Figure(
+    key="retrieval_requests",
+    label="Retrieval requests",
+    roles=ROLES,
+    section=WORK,
+    area="archive",
+    icon="archive",
+    unit="request",
+    definition="Requests to retrieve blocks or slides with no loan recorded and not "
+    "cancelled. The oldest is by when the request was recorded.",
+    rows=_rows(REQUESTED),
+    url="archive:loans",
+    params={"status": REQUESTED},
+    oldest=_requested_at,
+    oldest_word="requested",
+    ahead="case__priority",
+    demonstration="case__is_demonstration",
+)
+OVERDUE_FIGURE = Figure(
+    key="overdue_loans",
+    label="Overdue loans",
+    roles=ROLES,
+    section=WORK,
+    area="archive",
+    icon="clock-history",
+    unit="loan",
+    definition="Loans with a block or slide still out after their return date, in the "
+    "laboratory's dates. The oldest is by the return date.",
+    rows=_rows(OVERDUE),
+    url="archive:loans",
+    params={"status": OVERDUE},
+    oldest=_due_day,
+    oldest_word="due",
+    ahead="case__priority",
+    demonstration="case__is_demonstration",
+    tone="danger",
+)
+
+
 def register_figures():
-    register(
-        Figure(
-            key="retrieval_requests",
-            label="Retrieval requests",
-            roles=ROLES,
-            section=WORK,
-            area="archive",
-            icon="archive",
-            unit="request",
-            definition="Requests to retrieve blocks or slides with no loan recorded and not "
-            "cancelled. The oldest is by when the request was recorded.",
-            rows=_rows(REQUESTED),
-            url="archive:loans",
-            params={"status": REQUESTED},
-            oldest=lambda: F("requested_at"),
-            oldest_word="requested",
-            ahead="case__priority",
-            demonstration="case__is_demonstration",
-        )
-    )
-    register(
-        Figure(
-            key="overdue_loans",
-            label="Overdue loans",
-            roles=ROLES,
-            section=WORK,
-            area="archive",
-            icon="clock-history",
-            unit="loan",
-            definition="Loans with a block or slide still out after their return date, in the "
-            "laboratory's dates. The oldest is by the return date.",
-            rows=_rows(OVERDUE),
-            url="archive:loans",
-            params={"status": OVERDUE},
-            oldest=lambda: DayStart(F("due_on"), Value(settings.TIME_ZONE)),
-            oldest_word="due",
-            ahead="case__priority",
-            demonstration="case__is_demonstration",
-            tone="danger",
-        )
-    )
+    register(REQUESTS_FIGURE)
+    register(OVERDUE_FIGURE)

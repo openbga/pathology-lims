@@ -20,8 +20,10 @@ form while items can be sent, filers only), problem (why the last scan was refus
   {% elif page.can_change and page.out %}
     {% if form %}<button class="btn btn-outline-secondary" type="submit" form="send-form">Send out</button>{% endif %}
     <a class="btn btn-primary" href="{% url 'archive:loan-return' loan.pk %}">Record return</a>
-  {% elif form %}
+  {% elif form and page.status == "authorized" %}
     <button class="btn btn-primary" type="submit" form="send-form">Send out</button>
+  {% elif form %}
+    <button class="btn btn-outline-secondary" type="submit" form="send-form">Send out</button>
   {% endif %}
 {% endblock %}
 {% block content %}
@@ -30,6 +32,8 @@ form while items can be sent, filers only), problem (why the last scan was refus
     {% notice tone="neutral" label="Cancelled" %}<p>{{ page.names.cancelled_by }} cancelled this request on <time datetime="{{ loan.cancelled_at|date:'c' }}">{{ loan.cancelled_at|date:"Y-m-d H:i T" }}</time>: {{ loan.cancel_reason }}</p>{% endnotice %}
   {% elif page.status == "requested" %}
     {% notice tone="info" label="Requested" %}<p>Record the loan's borrower, written authorization and return date before sending anything out.</p>{% endnotice %}
+  {% elif not page.signed_out %}
+    {% notice tone="info" label="Not signed out" %}<p>Case {{ page.case_number }} is not signed out. Its blocks and slides are sent once it is.</p>{% endnotice %}
   {% endif %}
   {% if form %}
     {% url 'archive:loan' loan.pk as send_url %}
@@ -85,7 +89,7 @@ form while items can be sent, filers only), problem (why the last scan was refus
       {% if page.can_send %}
         {% empty_state kind="empty" title="Nothing sent yet" body="Scan the label of each block or slide as it leaves the laboratory." %}
       {% else %}
-        {% empty_state kind="empty" title="Nothing sent" body="Items are scanned out once the loan is recorded." %}
+        {% empty_state kind="empty" title="Nothing sent" body="Items are scanned out once the loan is recorded and the case is signed out." %}
       {% endif %}
     {% endif %}
   {% endpanel %}

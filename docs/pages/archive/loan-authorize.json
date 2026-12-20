@@ -32,7 +32,7 @@
       "items": [
         {
           "label": "Borrower",
-          "description": "Required, up to 200 characters. Who receives the material: a person or an organization."
+          "description": "Required, up to 200 characters. Who receives the material: a person or an organization. Never a patient's name: patients' own requests follow the laboratory's process."
         },
         {
           "label": "Return by",
@@ -53,7 +53,7 @@
         },
         {
           "label": "Unavailable",
-          "description": "Action unavailable shows for a loan already recorded or a cancelled request."
+          "description": "Action unavailable shows for a loan already recorded or a cancelled request. A request whose case was cancelled since is refused when saving."
         },
         {
           "label": "Loan changed",

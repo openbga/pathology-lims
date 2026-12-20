@@ -298,3 +298,23 @@ def test_the_pages_and_the_figures_keep_their_query_budget(
     assert len(large_list) <= len(small_list)
     assert len(large_page) <= len(small_page) + 1  # the slides' query, once there is a slide
     assert len(large_dashboard) == len(small_dashboard)
+
+
+def test_a_refused_return_scan_empties_the_field_and_an_unsigned_case_sends_nothing(
+    client, case, material, signed, histotechnologist
+):
+    loan = authorize(histotechnologist, request(histotechnologist, signed.case))
+    loans.send_item(actor=histotechnologist, loan_id=loan.pk, identifier=signed.block_id)
+    client.force_login(histotechnologist)
+    response = client.post(
+        loan_url(loan, "archive:loan-return"),
+        {"identifier": signed.slide_id, "condition": "as_sent"},
+    )
+    form = response.context["form"]
+    assert form.errors["identifier"] == [f"{signed.slide_id} is not out on this loan."]
+    assert form["identifier"].value() == "" and form["condition"].value() == "as_sent"
+
+    waiting = authorize(histotechnologist, request(histotechnologist, case))
+    page = client.get(loan_url(waiting))
+    assert page.context["form"] is None and not page.context["page"].signed_out
+    assert f"Case {case.number} is not signed out.".encode() in page.content

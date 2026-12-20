@@ -65,7 +65,7 @@
         },
         {
           "label": "Send out",
-          "description": "Shown to the same roles once the loan is recorded and not cancelled. Submits the scanned identifier."
+          "description": "Shown to the same roles once the loan is recorded, not cancelled and its case signed out. Submits the scanned identifier. The main action until something is sent; a secondary one afterwards."
         },
         {
           "label": "Record return",
@@ -108,6 +108,10 @@
         {
           "label": "Cancelled",
           "description": "A cancelled request shows who cancelled it, when and the reason."
+        },
+        {
+          "label": "Not signed out",
+          "description": "A recorded loan whose case is not signed out shows Not signed out and no scan field: its blocks and slides are sent once the case is signed out."
         }
       ]
     },

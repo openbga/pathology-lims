@@ -1109,7 +1109,7 @@ overdue from the day after its return date, in the laboratory's time zone, while
 out. Histotechnologists, Laboratory supervisors and Administrators record requests and loans.
 
 1. Select **New request** and enter the full **Case number**, **Requested by** (a person or an
-   organization), **Needed by** and the **Purpose**. A request can wait for the case's sign-out; a
+   organization, never a patient's name), **Needed by** and the **Purpose**. A request can wait for the case's sign-out; a
    cancelled case takes none. One request covers one case.
 2. On the loan's page, select **Record loan** and enter the **Borrower**, **Return by** and the
    **Written authorization**: who authorized the loan in writing and where that document is kept.
@@ -1126,7 +1126,7 @@ out. Histotechnologists, Laboratory supervisors and Administrators record reques
 Until something is sent, **Cancel request** ends a request with a reason. Requests, loans, items
 sent and returns are never deleted or changed; the loan's **History** shows who did each step and
 when. Requested by, Borrower, Purpose and Written authorization stay on the loan and out of the
-change history. The Histotechnologist's dashboard counts **Retrieval requests** and **Overdue
+change history. An item on loan cannot be removed from its box. The Histotechnologist's dashboard counts **Retrieval requests** and **Overdue
 loans**, each opening this list with that status. The demonstration has one request waiting on
 DEMO-REQ-003's case; sign the case out to send its blocks and slides.
 

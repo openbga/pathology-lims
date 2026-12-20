@@ -83,8 +83,8 @@ class BoxFilter(SearchFilter):
 
 DATE_WIDGET = {"type": "date"}
 PERSON_HELP = (
-    "A person or an organization, as they asked. Shown on the loan's page; kept out of the change "
-    "history."
+    "A person or an organization, as they asked. Never a patient's name: patients' own requests "
+    "follow the laboratory's process. Shown on the loan's page; kept out of the change history."
 )
 
 
@@ -140,8 +140,8 @@ class AuthorizeForm(GroupedForm, StyledForm, forms.Form):
     borrower = forms.CharField(
         label="Borrower",
         max_length=PARTY_MAX,
-        help_text="Who receives the material: a person or an organization. Shown on the loan's "
-        "page; kept out of the change history.",
+        help_text="Who receives the material: a person or an organization, never a patient's "
+        "name. Shown on the loan's page; kept out of the change history.",
     )
     due_on = _date("Return by", "The date the material is due back. After it, the loan is overdue.")
     authorization = _narrative(

@@ -51,6 +51,7 @@ NOT_SIGNED = (
 )
 OUTSIDE = "{identifier} is recorded at a location outside the laboratory. Record its return first."
 ON_LOAN = "{identifier} is out on loan {loan}. Record its return first."
+LENT = "This item is out on a loan: it comes back to this box. Record its return first."
 STATUS = "{identifier} is {status}: it is not filed."
 PLACES = ("room", "cabinet", "drawer")
 
@@ -263,6 +264,10 @@ def remove_item(*, actor, box_id, filing_id, reason):
     )
     if filing is None:
         raise ValidationError(FILING_CHANGED)
+    if LoanItem.objects.filter(
+        block_id=filing.block_id, slide_id=filing.slide_id, returned_at__isnull=True
+    ).exists():
+        raise ValidationError(LENT)
     cases = (
         Case.objects.filter(parts__blocks__pk=filing.block_id)
         if filing.block_id

@@ -237,6 +237,10 @@ def _action(
     ):
         if loans.LOAN_CHANGED not in form.non_field_errors():
             form.add_error(None, loans.LOAN_CHANGED)
+    if form.is_bound and "identifier" in form.errors:
+        # A refused scan leaves the field empty for the next one, as the send form does.
+        form.data = form.data.copy()
+        form.data["identifier"] = ""
     _note(request, page)
     response = render(
         request,
