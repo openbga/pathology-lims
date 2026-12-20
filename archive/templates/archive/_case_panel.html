@@ -1,0 +1,15 @@
+{% load ui %}
+{% comment %}
+The case page's Archive panel (registered in archive.apps through cases.actions.register_case_panel):
+`panel` is an archive.selectors.Panel (rows, each block and slide with its open filing or None;
+signed_out; can_file).
+{% endcomment %}
+{% panel title="Archive" heading_id="archive-heading" table=True %}
+  {% fill actions %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'archive:boxes' %}">Archive boxes</a>{% endfill %}
+  {% if not panel.signed_out %}
+  {% panel_section %}<p class="vr-muted mb-0">This case is not signed out. Its filed items stay where they are; nothing more is filed until it is.</p>{% endpanel_section %}
+  {% elif panel.can_file %}
+  {% panel_section %}<p class="vr-muted mb-0">To file an item, open a box in Archive and scan the item's label.</p>{% endpanel_section %}
+  {% endif %}
+  {% include "archive/_rows.html" with rows=panel.rows heading_id="archive-heading" only %}
+{% endpanel %}

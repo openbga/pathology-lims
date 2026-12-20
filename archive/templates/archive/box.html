@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+One archive box (archive.views.box): page (archive.selectors.BoxPage: box, contents, the rows filed
+in it now, newest first; left, the filings that ended, newest first; history; created_by;
+can_file), form (the scan form, filers only), problem (why the last scan was refused), crumbs.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{{ box.position }}</li>
+  <li>{{ page.contents|length }} item{{ page.contents|length|pluralize }} filed</li>
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}
+  {% if page.can_file %}
+    <a class="btn btn-outline-secondary" href="{% url 'archive:box-move' box.pk %}">Move box</a>
+    <button class="btn btn-primary" type="submit" form="file-form">File item</button>
+  {% endif %}
+{% endblock %}
+{% block content %}
+  {% include "archive/_scan_result.html" with problem=problem only %}
+  {% if form %}
+    {% url 'archive:box' box.pk as file_url %}
+    {% form_page form=form id="file-form" action=file_url no_submit=True no_required_note=True %}
+      <fieldset class="vr-form-section">
+        <legend>Scan a block or slide into this box</legend>
+        <p class="vr-muted">Only blocks and slides of signed-out cases are filed. An item filed in another box moves here.</p>
+        {% field field=form.identifier %}
+        {% include "includes/scan_camera.html" only %}
+      </fieldset>
+    {% endform_page %}
+  {% endif %}
+  {% record_layout %}
+    {% fill lead %}
+      {% panel title="Box" class="h-100" %}
+        <dl class="vr-facts">
+          {% fact label="Box code" value=box.code class="vr-id" %}
+          {% fact label="Room" value=box.room %}
+          {% fact label="Cabinet" value=box.cabinet %}
+          {% fact label="Drawer" value=box.drawer empty="—" %}
+          {% fact label="Added" %}{{ page.created_by }} · <time datetime="{{ box.created_at|date:'c' }}">{{ box.created_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+        </dl>
+      {% endpanel %}
+    {% endfill %}
+  {% endrecord_layout %}
+  {% panel title="Contents" heading_id="contents-heading" count=page.contents|length table=True class="mt-3" %}
+    {% if page.contents %}
+      <div class="vr-table-wrap">
+        <table class="table vr-table" aria-labelledby="contents-heading">
+          <thead><tr><th scope="col">Item</th><th scope="col">Type</th><th scope="col">Filed</th>{% if page.can_file %}<th scope="col"><span class="visually-hidden">Actions</span></th>{% endif %}</tr></thead>
+          <tbody>{% for row in page.contents %}<tr>
+            <th scope="row"><a class="vr-row-link vr-id vr-id-wrap" href="{% url 'cases:detail' row.item.case_id %}#archive-heading">{{ row.item.identifier }}</a>{% if row.item.is_demonstration %} <span class="vr-muted">Demonstration record</span>{% endif %}</th>
+            <td>{{ row.item.label }}</td>
+            <td><time datetime="{{ row.filing.filed_at|date:'c' }}">{{ row.filing.filed_at|date:"Y-m-d H:i T" }}</time> · {{ row.filing.filed_by.get_full_name|default:row.filing.filed_by.get_username }}</td>
+            {% if page.can_file %}<td><a href="{% url 'archive:remove' box.pk row.filing.pk %}" aria-label="Remove {{ row.item.identifier }} from the box">Remove</a></td>{% endif %}
+          </tr>{% endfor %}</tbody>
+        </table>
+      </div>
+    {% else %}
+      {% empty_state kind="empty" title="Nothing filed in this box" body="Scan the label of a block or slide of a signed-out case to file it here." %}
+    {% endif %}
+  {% endpanel %}
+  {% if page.left %}
+  {% panel title="Left this box" heading_id="left-heading" count=page.left|length table=True class="mt-3" %}
+    <div class="vr-table-wrap">
+      <table class="table vr-table" aria-labelledby="left-heading">
+        <thead><tr><th scope="col">Item</th><th scope="col">Left</th><th scope="col">Why</th></tr></thead>
+        <tbody>{% for row in page.left %}<tr>
+          <th scope="row"><span class="vr-id vr-id-wrap">{{ row.item.identifier }}</span></th>
+          <td><time datetime="{{ row.filing.ended_at|date:'c' }}">{{ row.filing.ended_at|date:"Y-m-d H:i T" }}</time> · {{ row.ended_by }}</td>
+          <td>{% if row.moved_to %}Filed in box <a href="{% url 'archive:box' row.moved_to.pk %}">{{ row.moved_to.code }}</a>{% else %}Removed: {{ row.filing.removal_reason }}{% endif %}</td>
+        </tr>{% endfor %}</tbody>
+      </table>
+    </div>
+  {% endpanel %}
+  {% endif %}
+  {% history_panel events=page.history class="mt-3" empty_title="No recorded changes" %}
+    {% for entry in page.history %}{% history_item title=entry.title at=entry.at actor=entry.actor reason=entry.reason changes=entry.changes by=None detail=entry.detail extra=None %}{% endfor %}
+  {% endhistory_panel %}
+{% endblock %}

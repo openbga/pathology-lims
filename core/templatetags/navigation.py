@@ -319,6 +319,13 @@ STAFF_NAV = (
     NavItem("rescreen-policy", "Rescreening policy", "cytology:rescreen-policy", "search"),
     NavItem("workload-policy", "Workload policy", "cytology:workload-policy", "calendar3"),
     NavItem(
+        "archive",
+        "Archive",
+        "archive:boxes",
+        "inbox",
+        ("archive:find", "archive:box-create", "archive:box", "archive:box-move", "archive:remove"),
+    ),
+    NavItem(
         "stain-runs",
         "Stain runs",
         "stain_runs:runs",
@@ -611,6 +618,7 @@ STAFF_SECTIONS = (
             "my-workload",
             "workload-limits",
             "stain-runs",
+            "archive",
             "worklist",
             "unassigned",
             "uncoded",
@@ -675,6 +683,7 @@ STAFF_MENU_ROLES = {
     "workload-policy": ("admin",),
     "rescreen-policy": ("admin",),
     "stain-runs": ("supervisor", "histotechnologist"),
+    "archive": ROLES,  # every staff role reads it; archive.permissions.FILE_ROLES file
     # signout.permissions.LIST_ROLES: those who assign cases and those who take them.
     "worklist": ("supervisor", "pathologists_assistant", "pathologist"),
     "unassigned": ("supervisor", "pathologists_assistant", "pathologist"),

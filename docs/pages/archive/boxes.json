@@ -1,0 +1,115 @@
+{
+  "id": "archive-boxes",
+  "routes": [
+    "archive:boxes"
+  ],
+  "title": "Archive",
+  "purpose": "List the laboratory's archive boxes with where each is kept and how many blocks and slides it holds.",
+  "summary": "Every archive box with its room, cabinet and drawer and the number of blocks and slides filed in it. Open a box to file items or move it, or find where an item is filed.",
+  "tasks": [
+    {
+      "title": "Find where a block or slide is filed",
+      "steps": [
+        "Select [[Find in archive]].",
+        "Scan the item's label, or a case number for every block and slide of the case, and select [[Find]]."
+      ]
+    },
+    {
+      "title": "Add a box",
+      "steps": [
+        "Select [[New box]].",
+        "Enter the [[Box code]] from its label, the [[Room]], the [[Cabinet]] and, if it has one, the [[Drawer]], then select [[Create box]]."
+      ]
+    },
+    {
+      "title": "File items in a box",
+      "steps": [
+        "Select the box code in the list.",
+        "Scan each block or slide into the box on its page."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only blocks and slides of signed-out cases are filed.",
+    "A box's code never changes. Moving a box changes its room, cabinet or drawer, and everything filed in it moves with it.",
+    "Every staff role reads the archive. Histotechnologists, laboratory supervisors and administrators add boxes and file items."
+  ],
+  "sections": [
+    {
+      "title": "Columns",
+      "items": [
+        {
+          "label": "Box",
+          "description": "The box's code, as on its label. Select it to open the box."
+        },
+        {
+          "label": "Room",
+          "description": "The room the box is kept in, as the laboratory names it."
+        },
+        {
+          "label": "Cabinet",
+          "description": "The cabinet, rack or shelf unit in that room."
+        },
+        {
+          "label": "Drawer",
+          "description": "The drawer or shelf within the cabinet, or a dash when none is recorded."
+        },
+        {
+          "label": "Items",
+          "description": "How many blocks and slides are filed in the box now. Items removed or filed in another box are not counted."
+        }
+      ]
+    },
+    {
+      "title": "Search and sorting",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Matches part of the box code, room, cabinet or drawer."
+        },
+        {
+          "label": "Sorting",
+          "description": "By box code at first. Sort by any column from its header."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "items": [
+        {
+          "label": "Find in archive",
+          "description": "Opens the page that shows where a scanned block, slide, part or case is filed. Every staff role can use it."
+        },
+        {
+          "label": "New box",
+          "description": "Shown to histotechnologists, laboratory supervisors and administrators. Adds a box with its code and position."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Who",
+          "description": "Every staff role reads the list. Client portal accounts cannot open it."
+        },
+        {
+          "label": "Kept",
+          "description": "A box is never deleted, and its code never changes. Its moves are kept in its history."
+        },
+        {
+          "label": "Empty list",
+          "description": "No boxes yet shows until someone adds the first box. The demonstration starts with two empty boxes marked DEMO."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "archive/views.py",
+    "archive/selectors.py",
+    "archive/models.py",
+    "archive/permissions.py",
+    "archive/templates/archive/boxes.html",
+    "archive/seed.py"
+  ]
+}

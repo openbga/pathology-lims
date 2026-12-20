@@ -73,7 +73,7 @@ role. Superuser status alone grants no role.
 | Accessioning and client services | `client_services` | Keeps client organizations, sites, contacts, portal access, ordering clinicians and patients. Accessions cases and their parts, corrects their accessioning details and parts and cancels a case, each with a reason. Records deficiencies and decisions, client contacts and oral authorization follow-up. Selects copy recipients, records print and fax delivery and records who was told about an amended report. Records case communications. Codes part sites with the laboratory's code systems |
 | Pathologist | `pathologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Grosses parts, submits blocks, corrects a gross description and withdraws a block. Sends a case ready for review back to histology with a reason. Takes a case from the unassigned list, or takes over a colleague's case with a reason, and works from a worklist. Drafts the diagnosis of a case assigned to them, part by part, with a microscopic description and comment, and previews the report. Flags significant findings, records case communications and reviews outstanding findings on assigned cases. Signs out the case assigned to them, with the capability Can sign out cases and the password entered again, which issues its report, and reads and downloads report versions with Can view patient information. Orders further work on cases assigned to them before sign-out. With Can sign out cases, orders work after sign-out and signs addenda and amendments on cases they can access, including reports signed by a colleague. Codes part sites, and the diagnoses of the cases assigned to them, with the laboratory's code systems. Planned: reviews slides and records structured findings |
 | Pathologists' assistant | `pathologists_assistant` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Grosses parts, submits blocks, corrects a gross description and withdraws a block. Sends a case ready for review back to histology with a reason. Assigns and reassigns cases to pathologists |
-| Histotechnologist | `histotechnologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Cuts slides from blocks and makes touch and smear preparations from parts. Records slides stained and checked against their block, rejects a slide and cuts it again, and marks a case sent back ready again. Verifies labels at embedding, microtomy and staining, counts cassettes on processing runs and slides at case assembly, and records embedding. Counts slides on stain runs, records their control results and completes further-work orders. Planned: filing and loans |
+| Histotechnologist | `histotechnologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Cuts slides from blocks and makes touch and smear preparations from parts. Records slides stained and checked against their block, rejects a slide and cuts it again, and marks a case sent back ready again. Verifies labels at embedding, microtomy and staining, counts cassettes on processing runs and slides at case assembly, and records embedding. Counts slides on stain runs, records their control results and completes further-work orders. Adds and moves archive boxes and files signed-out blocks and slides in them. Planned: loans |
 | Cytotechnologist | `cytotechnologist` | Reads client organizations, clinicians and patients. Patient details include number, sex and age. Identifying details require Can view patient information. Finds open non-gynecologic cases in Screening and records their part details, direct slides, cell blocks and screening. Records direct slides and screening on the gynecologic workflow and signs eligible cases with personal release authority. [Records their own screening hours and reviews workload](workflows.md#record-and-review-screening-workload). |
 | Billing | `billing` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Planned: records bill-to and coverage details, reviews and exports charge lines |
 | Client portal account | none | Finds cases its organization ordered or received as explicit Portal copies within its current grant, checks holds, downloads signed report versions and manages its own report notices |
@@ -234,7 +234,8 @@ Case --< Charge line
 | Embedding (built) | Block, staff member and time | One explicit record per block. The block can be recorded without a processing run. |
 | [Retention rule](workflows.md#retention-rules-and-retain-until-dates) (built) | Item type, period in days, months or years, counted from collection, receipt or the signed report, and the laboratory's source | Supervisors and administrators maintain the rules. Each change requires a reason and is recorded. A rule keeps its item type and is retired, never deleted. |
 | Retention hold (built) | Case, reason, who placed it and when, and its release with its own reason | Supervisors and administrators place and release holds. A hold is never deleted and its release is written once. |
-| Retained item | Item, retention rule, retain-until date, location, state (kept, on loan, due for review, disposed of) | The retain-until date is built and worked out from the rules. Location, loans and disposal are planned. Disposal needs an authorization and is recorded; nothing is deleted automatically |
+| [Archive box and filing](workflows.md#file-blocks-and-slides-in-the-archive) (built) | Box code, room, cabinet and drawer; each block or slide filed, who filed it and when, and how it left (filed in another box, or removed with a reason) | Histotechnologists, supervisors and administrators add and move boxes and file items. A box keeps its code and is never deleted; a filing is never deleted and its end is written once. |
+| Retained item | Item, retention rule, retain-until date, location, state (kept, on loan, due for review, disposed of) | The retain-until date and the archive box are built and worked out from the rules and the filings. Loans and disposal are planned. Disposal needs an authorization and is recorded; nothing is deleted automatically |
 
 ## Life cycle of a case
 
@@ -519,8 +520,9 @@ built. Retention periods are the laboratory's settings by item type (reports, re
 histopathology slides, cytology slides, blocks, residual tissue), never shipped as defaults. Each
 item of a case shows its retain-until date, the latest date its active rules give, and residual
 tissue a rule covers is kept at least until the case closes. A retention hold on a case keeps every
-item whatever its date. **Planned** ([Storage locations and
-filing](roadmap.md#storage-locations-and-filing) and the items after it): items due for disposal are
+item whatever its date. Signed-out blocks and slides are [filed in archive
+boxes](workflows.md#file-blocks-and-slides-in-the-archive). **Planned** ([Loans and
+retrievals](roadmap.md#loans-and-retrievals) and the item after it): items due for disposal are
 listed; a holder of Can authorize disposal authorizes each disposal, which is recorded with who,
 when and how. Nothing is deleted by the application.
 
@@ -574,8 +576,9 @@ Processor interfaces and reagent tracking are outside this workflow.
 **Built.** Staff [track material custody](workflows.md#track-material-custody) for each part, block
 and slide. A station match records the handler and can confirm an active internal location. General
 lookups and unsuccessful checks are observations. Authorized staff can record a placement, move
-or handover and correct the last handling entry on an open case. [Archive filing](roadmap.md#storage-locations-and-filing)
-and [loans](roadmap.md#loans-and-retrievals) are planned.
+or handover and correct the last handling entry on an open case. [Archive
+filing](workflows.md#file-blocks-and-slides-in-the-archive) is built and [loans](roadmap.md#loans-and-retrievals)
+are planned.
 
 ## Patient information
 
@@ -726,7 +729,7 @@ requirement below is built by exactly one roadmap item.
 | 44 | Template files exported and imported | [Download and import](workflows.md#move-a-template-to-another-installation) are [built](roadmap.md#template-files-export-and-import) |
 | 45 | Code systems the laboratory loads, with versioned loads of their concepts | Built: [Code systems](workflows.md#code-systems) |
 | 46 | Retention rules by item type and retain-until dates | Built: [Retention rules and retain-until dates](workflows.md#retention-rules-and-retain-until-dates) |
-| 47 | Storage locations and filing of blocks and slides | [Storage locations and filing](roadmap.md#storage-locations-and-filing) |
+| 47 | Storage locations and filing of blocks and slides | Built: [File blocks and slides in the archive](workflows.md#file-blocks-and-slides-in-the-archive) |
 | 48 | Loans and retrievals | [Loans and retrievals](roadmap.md#loans-and-retrievals) |
 | 49 | Authorized disposal | [Disposal with authorization](roadmap.md#disposal-with-authorization) |
 | 50 | Turnaround targets and overdue cases | Built: due dates, Overdue and Due today ([Turnaround targets and due dates](workflows.md#turnaround-targets-and-due-dates)); the turnaround report is planned ([Turnaround report by case type, pathologist and month](roadmap.md#turnaround-report-by-case-type-pathologist-and-month)) |

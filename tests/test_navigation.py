@@ -304,6 +304,7 @@ COMMON_MENU = {
     "referral-laboratories",
     "turnaround",
     "retention-rules",
+    "archive",
     "code-systems",
 }
 # The roles that keep clinicians also see the identifier schemes they choose from.

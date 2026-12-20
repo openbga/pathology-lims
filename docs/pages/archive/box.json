@@ -1,0 +1,139 @@
+{
+  "id": "archive-box",
+  "routes": [
+    "archive:box"
+  ],
+  "title": "Box",
+  "purpose": "See an archive box's position and contents, scan signed-out blocks and slides into it, and read what left it and when it moved.",
+  "summary": "One archive box: where it is kept, the blocks and slides filed in it, the items that left it and its moves. Histotechnologists, supervisors and administrators file items here by scanning their labels.",
+  "tasks": [
+    {
+      "title": "File blocks and slides",
+      "steps": [
+        "Scan the label of a block or slide into [[Identifier]], or type it and press Enter or select [[File item]].",
+        "Scan the next one. The field is ready again after each scan."
+      ]
+    },
+    {
+      "title": "Move the box",
+      "steps": [
+        "Select [[Move box]], enter its new room, cabinet or drawer and a reason, and select [[Move box]]."
+      ]
+    },
+    {
+      "title": "Take an item out of the box",
+      "steps": [
+        "In [[Contents]], select [[Remove]] beside the item, give a reason and select [[Remove from box]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only blocks and slides of signed-out cases are filed. A case number or part label is refused: scan each block or slide.",
+    "Scanning an item filed in another box moves it here. The other box lists it under Left this box.",
+    "Withdrawn blocks, rejected slides and items out of the laboratory are not filed.",
+    "Moving the box moves everything filed in it. Nothing has to be scanned again."
+  ],
+  "sections": [
+    {
+      "title": "Header",
+      "items": [
+        {
+          "label": "Position",
+          "description": "Room, cabinet and drawer, separated by dots."
+        },
+        {
+          "label": "Items filed",
+          "description": "How many blocks and slides are in the box now."
+        },
+        {
+          "label": "Move box",
+          "description": "Shown to histotechnologists, laboratory supervisors and administrators. Opens the form to record a new position with a reason."
+        },
+        {
+          "label": "File item",
+          "description": "Shown to the same roles. Submits the scanned identifier."
+        }
+      ]
+    },
+    {
+      "title": "Filing by scan",
+      "items": [
+        {
+          "label": "Identifier",
+          "description": "The full block or slide identifier, such as S26-000123-A1 or S26-000123-A1-2, in uppercase with hyphens. A scanner that ends with Enter submits it. Use camera scans with the device camera; images stay on the device."
+        },
+        {
+          "label": "Filed",
+          "description": "A message names the item. The field is empty and focused for the next scan."
+        },
+        {
+          "label": "Already here",
+          "description": "Scanning an item already in this box changes nothing and says it is already filed in this box."
+        },
+        {
+          "label": "Moved here",
+          "description": "An item filed in another box moves here. The earlier filing ends and stays in the other box's record."
+        },
+        {
+          "label": "Refused",
+          "description": "Not done shows why: no block or slide found, a case or part scanned, a case not signed out, a withdrawn block or rejected slide, an item out on a send-out or returned to a referring laboratory, or an item recorded at an outside location."
+        }
+      ]
+    },
+    {
+      "title": "Panels",
+      "items": [
+        {
+          "label": "Box",
+          "description": "The code, room, cabinet, drawer, and who added the box and when."
+        },
+        {
+          "label": "Contents",
+          "description": "The blocks and slides filed now, newest first, with who filed each and when. The identifier opens the case at its Archive panel."
+        },
+        {
+          "label": "Remove",
+          "description": "Row action for filers. Takes the item out of the box with a reason. It is then filed nowhere until scanned into a box again."
+        },
+        {
+          "label": "Left this box",
+          "description": "Items that left: when, who, and either the box they were filed in next or the reason they were removed."
+        },
+        {
+          "label": "History",
+          "description": "When the box was added and each move, with the room, cabinet and drawer before and after, who moved it and why."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Who",
+          "description": "Every staff role reads the box. Histotechnologists, laboratory supervisors and administrators file, remove and move; the server checks the role again on each change."
+        },
+        {
+          "label": "Access record",
+          "description": "Opening the box leaves an access record for each case whose items it lists."
+        },
+        {
+          "label": "Kept",
+          "description": "A filing is never deleted. An ended filing never changes, and each filing, move and removal is kept in the audit record."
+        },
+        {
+          "label": "Custody",
+          "description": "Filing does not change the item's last custody location on the case page. The case's Archive panel shows the box."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "archive/views.py",
+    "archive/selectors.py",
+    "archive/services.py",
+    "archive/forms.py",
+    "archive/models.py",
+    "archive/templates/archive/box.html",
+    "archive/templates/archive/_scan_result.html"
+  ]
+}

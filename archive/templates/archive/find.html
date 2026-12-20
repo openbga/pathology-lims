@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Find in archive (archive.views.find): form (the scan form, always empty), problem (why the last
+scan found nothing), found (archive.selectors.Found: number, rows, signed_out) or None, crumbs.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_actions %}<button class="btn btn-primary" type="submit" form="find-form">Find</button>{% endblock %}
+{% block content %}
+  {% include "archive/_scan_result.html" with problem=problem only %}
+  {% url 'archive:find' as find_url %}
+  {% form_page form=form id="find-form" action=find_url no_submit=True no_required_note=True %}
+    <fieldset class="vr-form-section">
+      <legend>Scan a block, slide, part or case</legend>
+      {% field field=form.identifier %}
+      {% include "includes/scan_camera.html" only %}
+    </fieldset>
+  {% endform_page %}
+  {% if found %}
+  {% panel title="Where it is filed" heading_id="found-heading" table=True class="mt-3" %}
+    {% panel_section %}<p class="mb-0">Case <a class="vr-id" href="{% url 'cases:detail' found.case_id %}#archive-heading">{{ found.number }}</a></p>{% endpanel_section %}
+    {% if not found.signed_out %}{% panel_section %}<p class="vr-muted mb-0">Case {{ found.number }} is not signed out: its blocks and slides are filed once it is.</p>{% endpanel_section %}{% endif %}
+    {% if found.rows %}
+      {% include "archive/_rows.html" with rows=found.rows heading_id="found-heading" only %}
+    {% else %}
+      {% empty_state kind="empty" title="No blocks or slides" body="Nothing of this case or part is a block or a slide." %}
+    {% endif %}
+  {% endpanel %}
+  {% endif %}
+{% endblock %}

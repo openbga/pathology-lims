@@ -1,0 +1,88 @@
+{
+  "id": "archive-find",
+  "routes": [
+    "archive:find"
+  ],
+  "title": "Find in archive",
+  "purpose": "Find the archive box and position of a block or slide, or of every block and slide of a case or part, by scanning its label.",
+  "summary": "Scan a block or slide label, a part label or a case number to see which box each item is filed in and where that box is kept.",
+  "tasks": [
+    {
+      "title": "Find an item",
+      "steps": [
+        "Scan the label into [[Identifier]], or type it and select [[Find]].",
+        "Read the [[Box]] and [[Position]] in [[Where it is filed]]. Select the box code to open the box."
+      ]
+    },
+    {
+      "title": "Find everything of a case",
+      "steps": [
+        "Scan or type the case number, such as S26-000123, and select [[Find]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Not filed means the item is in no box: not yet filed, or removed.",
+    "Blocks and slides are filed once their case is signed out. The page says so for a case that is not.",
+    "Each find leaves an access record for the case."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Identifier",
+          "description": "A full case number, part, block or slide identifier in uppercase with hyphens. Use camera scans with the device camera; images stay on the device. The field is empty again after each find."
+        }
+      ]
+    },
+    {
+      "title": "Where it is filed",
+      "items": [
+        {
+          "label": "Item",
+          "description": "The block or slide identifier, with Withdrawn or Rejected beside it when that applies."
+        },
+        {
+          "label": "Type",
+          "description": "Block or Slide."
+        },
+        {
+          "label": "Box",
+          "description": "The box code, which opens the box, or Not filed."
+        },
+        {
+          "label": "Position",
+          "description": "The box's room, cabinet and drawer as they stand now."
+        },
+        {
+          "label": "Case",
+          "description": "The case number above the rows opens the case page at its Archive panel."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Who",
+          "description": "Every staff role. Client portal accounts cannot open the page."
+        },
+        {
+          "label": "Nothing found",
+          "description": "No case, part, block or slide found. Scan the full identifier again. shows for an identifier that names nothing."
+        },
+        {
+          "label": "Scope",
+          "description": "A case number shows every block and slide of the case; a part identifier shows those of the part; a block or slide identifier shows that item alone."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "archive/views.py",
+    "archive/selectors.py",
+    "archive/templates/archive/find.html",
+    "archive/templates/archive/_rows.html"
+  ]
+}

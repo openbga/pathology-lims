@@ -81,6 +81,7 @@ and requested local work before review.
 | [Coded part sites and diagnoses](workflows.md#code-part-sites-and-diagnoses) | Accessioning staff, supervisors and pathologists code a part's site, and the case's pathologist codes each diagnosis draft, with active concepts of the loaded code systems. The text stays the record. Each code keeps the code system, version, code and display text as chosen, and a diagnosis code names the draft revision. Removing a code takes a reason and keeps it. Codes stop changing at sign-out. Uncoded diagnoses lists the drafts of open cases with no code. |
 | [Turnaround targets and due dates](workflows.md#turnaround-targets-and-due-dates) | Supervisors set the laboratory's working days and holidays, and a target in working days for each case type and priority, counted from receipt or collection. Open cases show their due date on the case page and in the case list, worklist and unassigned list, with a Due filter for overdue cases and those due today. The Pathologist's and Laboratory supervisor's dashboards count them. No working week or target ships. |
 | [Retention rules and retain-until dates](workflows.md#retention-rules-and-retain-until-dates) | Supervisors set how long the laboratory keeps reports, requisitions, histopathology and cytology slides, blocks and residual tissue, counted from collection, receipt or the signed report, each with the laboratory's source. Each case lists every item's retain-until date, the latest date its active rules give, residual tissue a rule covers at least until sign-out. Supervisors place and release a retention hold on a case with a reason; held items are kept whatever the date. No period ships, and nothing is deleted. |
+| [Storage locations and filing](workflows.md#file-blocks-and-slides-in-the-archive) | Histotechnologists and supervisors add archive boxes with a permanent code and a room, cabinet and drawer, and scan signed-out blocks and slides into them. Moving a box moves its contents. Every staff role finds an item's box by scanning its label or a case number, and the case page lists each block and slide with its box. Filings are kept; an item leaves a box by being filed in another or removed with a reason. |
 | Laboratory profile | An administrator keeps the laboratory's name, address, contacts, logo, certificates, director, security and privacy contacts, and retention statement. |
 | Accounts and sign-in | Administrators create staff and portal accounts. Require an authenticator with recovery codes if needed. The system enforces password and failed sign-in limits, warns before session limits, and lists sessions and sign-in history. Administrators can mark a password as compromised and deactivate an account, keeping a record of its access at deactivation. |
 | Roles and capabilities | The server checks eight staff roles: Administrator, Laboratory supervisor, Accessioning and client services, Pathologist, Pathologists' assistant, Histotechnologist, Cytotechnologist and Billing. Grant the explicit Can view patient information capability to a person or group. A grant can have an end date. |
@@ -498,6 +499,23 @@ kept whatever the date.
   type (a cytology slide with or without an abnormality); deletion of electronic records, which the
   application never does.
 
+### Storage locations and filing
+
+Histotechnologists and supervisors [add archive boxes and file blocks and
+slides](workflows.md#file-blocks-and-slides-in-the-archive) by scanning each label into a box. A
+box has a permanent code, the code on its label, and a position: room, cabinet and drawer. Only
+blocks and slides of signed-out cases are filed; a withdrawn block, a rejected slide and an item
+out of the laboratory are refused. Scanning an item into another box moves it there, and moving a
+box moves everything filed in it. Every staff role finds an item's box and position by scanning
+its label or a case number, and the case page lists each block and slide with its box. An item
+leaves a box when it is filed in another or removed with a reason; filings are kept.
+
+- **Depends on:** [Retention rules and retain-until dates](#retention-rules-and-retain-until-dates) (built).
+- **Patient information:** none: identifiers and positions. Removal reasons are kept as written;
+  staff leave patient names and identifiers out of them.
+- **Leaves out:** off-site storage providers' systems; printed box labels (the laboratory labels its
+  boxes with their codes); filing of residual tissue; loans and retrievals ([next](#loans-and-retrievals)).
+
 ## Why this order
 
 The laboratory can issue a signed surgical pathology report, and the referring practice can
@@ -550,7 +568,8 @@ an addendum or amendment for changes. Count completeness by template and month.
 The project plans to add these workflows before completing the first version with
 [charge capture and export](#charge-lines-and-their-export).
 
-- The archive would track [storage locations](#storage-locations-and-filing) and [loans](#loans-and-retrievals).
+- The archive, which already tracks [storage locations](#storage-locations-and-filing), would track
+  [loans](#loans-and-retrievals).
 
 After the first version, [second review](#second-review-before-sign-out) comes first because
 the pathologist's worklist, draft history and sign-out are already in place. Referring practices
@@ -564,16 +583,6 @@ records](#remote-review-records), [multiple languages](#multiple-languages) and
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
 
-### Storage locations and filing
-
-Scan signed-out blocks and slides into labelled archive boxes. Record room, cabinet, drawer and
-box. Find each item's archive location by scan or case, and move a box and its contents together.
-
-- **Depends on:** [Retention rules and retain-until dates](#retention-rules-and-retain-until-dates) (built).
-- **Port from:** OpenBGA Environmental LIMS `receipt/storage.py`.
-- **Patient information:** none.
-- **Leaves out:** off-site storage providers' systems.
-
 ### Loans and retrievals
 
 Record requests to retrieve blocks or slides, including requester, purpose and due date. Record a
@@ -581,7 +590,7 @@ loan's borrower, written authorization and due date. Scan items out and back in,
 condition on return. List overdue loans and add Retrieval requests and overdue loans to the
 Histotechnologist's [dashboard](#dashboards) page.
 
-- **Depends on:** Storage locations and filing.
+- **Depends on:** [Storage locations and filing](#storage-locations-and-filing) (built).
 - **Patient information:** the borrower is a person or organization (rule 3).
 - **Leaves out:** patient requests for material, recorded as a loan with the purpose.
 
