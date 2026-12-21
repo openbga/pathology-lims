@@ -207,16 +207,18 @@ def reply(request, pk, review_pk):
     facts, review = seen["facts"], seen["review"]
     if review.reviewer_pk != seen["reader"].pk:
         raise PermissionDenied(NOT_THE_REVIEWER)
-    if _mine(seen["reader"], seen["current"]) and review.is_open and not review.has_reply:
-        messages.info(request, f"{OWN_CASE} {_note(facts)}")
-        return redirect(_page_url(pk))
-    if not seen["open"] or review.has_reply or not review.is_open:
+    mine = _mine(seen["reader"], seen["current"])
+    if not seen["open"] or review.has_reply or not review.is_open or mine:
+        # In the service's order: a case past review first, then the request, then the case's
+        # pathologist (who never reviews their own case).
         if not seen["open"]:
             messages.info(request, f"{NOT_OPEN} {_note(facts)}")
         elif not review.is_open:
             messages.info(request, f"This second review is closed. {_note(facts)}")
-        else:
+        elif review.has_reply:
             messages.info(request, f"You replied to this second review already. {_note(facts)}")
+        else:
+            messages.info(request, f"{OWN_CASE} {_note(facts)}")
         return redirect(_page_url(pk))
     form = ReplyReviewForm(initial={"seen": seen["mark"]})
     if request.method == "POST":

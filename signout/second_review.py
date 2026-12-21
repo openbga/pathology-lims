@@ -294,8 +294,9 @@ def _rows(queryset, *, flags=True):
     ):
         kept.setdefault((review_id, stage), []).append((revision_id, letters, number))
     cases = {review.case_id for review in reviews}
-    latest = set(_latest(cases).values()) if flags and reviews else set()
-    in_force = _in_force(cases) if flags and reviews else {}
+    latest_of = _latest(cases) if flags and reviews else {}
+    latest = set(latest_of.values())
+    in_force = _in_force(cases, latest_of) if flags and reviews else {}
     rows = []
     for review in reviews:
         named = parts.get(review.pk, [])
@@ -306,7 +307,8 @@ def _rows(queryset, *, flags=True):
         replied_ids = frozenset(pk for pk, _, _ in replied)
         # Earlier draft: a revision replied on is no longer its draft's latest in force (saved
         # again, removed, or a part moved away), or a draft the reply did not see now covers a
-        # part. A part rejected since changes no draft and raises no flag.
+        # part. Rejected parts are left out of `in_force`; a covered part can only be rejected
+        # once its draft is saved again or removed, which flags the reply already.
         changed = bool(
             flags
             and reply is not None
