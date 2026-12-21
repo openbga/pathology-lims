@@ -254,6 +254,11 @@ def reply(request, pk, review_pk):
     )
 
 
+def _may_resolve(review, reader):
+    """Resolved is offered after a reply by someone else than the reader."""
+    return review.has_reply and review.replied_by_pk != reader.pk
+
+
 # --- Resolve or withdraw ------------------------------------------------------------------------
 
 
@@ -274,7 +279,7 @@ def close(request, pk, review_pk):
     claim = f"{review.state}.{seen['mark']}"
     form = CloseReviewForm(
         initial={"seen": claim, "outcome": request.GET.get("outcome", "")},
-        replied=review.has_reply,
+        replied=_may_resolve(review, seen["reader"]),
     )
     if request.method == "POST":
         posted = CloseReviewForm(request.POST, replied=True)
@@ -302,7 +307,7 @@ def close(request, pk, review_pk):
         review = seen["review"]
         data = request.POST.copy()
         data["seen"] = f"{review.state}.{seen['mark']}"
-        form = CloseReviewForm(data, replied=review.has_reply)
+        form = CloseReviewForm(data, replied=_may_resolve(review, seen["reader"]))
         _redraw(form, posted, refused)
     title = "Resolve or withdraw a second review"
     return _render(

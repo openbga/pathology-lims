@@ -10,9 +10,9 @@ reader_pk, mine (the reader is the case's pathologist), open_case.
   {% panel_section rule=forloop.counter0 %}
     <h3>{{ review.title }} {% if review.outcome == "resolved" %}{% status label="Resolved" tone="success" plain=True %}{% elif review.outcome %}{% status label="Withdrawn" tone="neutral" plain=True %}{% elif review.has_reply %}{% status label="Replied" tone="info" plain=True %}{% else %}{% status label="Waiting for reply" tone="warning" plain=True %}{% endif %}</h3>
     {% include "signout/_review_facts.html" with review=review only %}
-    {% if open_case and review.is_open %}{% if review.reviewer_pk == reader_pk and not review.has_reply or mine %}<p class="mb-0">
-      {% if review.reviewer_pk == reader_pk and not review.has_reply %}<a class="btn btn-sm btn-primary" href="{% url 'signout:review-reply' case.pk review.pk %}">Reply<span class="visually-hidden"> to request {{ review.sequence }}</span></a>{% endif %}
-      {% if mine %}{% if review.has_reply %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'signout:review-close' case.pk review.pk %}?outcome=resolved">Resolve<span class="visually-hidden"> request {{ review.sequence }}</span></a>{% endif %}
+    {% if open_case and review.is_open %}{% if review.reviewer_pk == reader_pk and not review.has_reply and not mine or mine %}<p class="mb-0">
+      {% if review.reviewer_pk == reader_pk and not review.has_reply and not mine %}<a class="btn btn-sm btn-primary" href="{% url 'signout:review-reply' case.pk review.pk %}">Reply<span class="visually-hidden"> to request {{ review.sequence }}</span></a>{% endif %}
+      {% if mine %}{% if review.has_reply and review.replied_by_pk != reader_pk %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'signout:review-close' case.pk review.pk %}?outcome=resolved">Resolve<span class="visually-hidden"> request {{ review.sequence }}</span></a>{% endif %}
       <a class="btn btn-sm btn-outline-secondary" href="{% url 'signout:review-close' case.pk review.pk %}?outcome=withdrawn">Withdraw<span class="visually-hidden"> request {{ review.sequence }}</span></a>{% endif %}
     </p>{% endif %}{% endif %}
   {% endpanel_section %}

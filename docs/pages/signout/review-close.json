@@ -22,7 +22,7 @@
     }
   ],
   "good_to_know": [
-    "Resolved needs the reviewer's reply. Before the reply only Withdrawn is offered.",
+    "Resolved needs the reviewer's reply. Before the reply, or when you gave it yourself, only Withdrawn is offered.",
     "A closed request stays in the case's Second review panel and is not reopened. Ask again for another opinion.",
     "If the reply arrives or a draft changes while the page is open, nothing is saved; read the request again.",
     "Do not put the patient's name or identifiers in the note."
@@ -76,6 +76,10 @@
         {
           "label": "Changed meanwhile",
           "description": "The reply arrived or a draft changed after the page was drawn. Nothing is saved."
+        },
+        {
+          "label": "Your own reply",
+          "description": "If you replied to the request before the case became yours, only Withdrawn is offered: nobody resolves a review of their own case."
         }
       ]
     }

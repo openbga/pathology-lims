@@ -2,8 +2,9 @@
 closures.
 
 Every row is kept as written: an update or a delete is refused whatever path makes it
-(prevent_record_mutation, core 0002). A reply is refused once the request is closed, and a request
-is resolved only after its reply, here as in signout.second_review. Unapplying this migration
+(prevent_record_mutation, core 0002). A request names parts and draft revisions of its own case; its
+reviewer replies, not before the request and not once it is closed; and a request is resolved only
+after its reply, here as in signout.second_review. Unapplying this migration
 while any request is recorded is refused.
 """
 
@@ -27,8 +28,39 @@ FOR EACH ROW EXECUTE FUNCTION prevent_record_mutation();"""
         for table in TABLES
     )
     + """
+CREATE FUNCTION signout_second_review_own_case() RETURNS trigger AS $$
+DECLARE
+    named bigint;
+BEGIN
+    IF TG_TABLE_NAME = 'signout_secondreviewpart' THEN
+        named := (SELECT case_id FROM cases_part WHERE id = NEW.part_id);
+    ELSE
+        named := (SELECT case_id FROM signout_diagnosisrevision WHERE id = NEW.revision_id);
+    END IF;
+    IF named IS DISTINCT FROM (SELECT case_id FROM signout_secondreview WHERE id = NEW.review_id)
+    THEN
+        RAISE EXCEPTION 'A second review names parts and draft revisions of its own case.'
+            USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+CREATE TRIGGER signout_second_review_part_own_case BEFORE INSERT ON signout_secondreviewpart
+FOR EACH ROW EXECUTE FUNCTION signout_second_review_own_case();
+CREATE TRIGGER signout_second_review_revision_own_case
+BEFORE INSERT ON signout_secondreviewrevision
+FOR EACH ROW EXECUTE FUNCTION signout_second_review_own_case();
+
 CREATE FUNCTION signout_second_review_reply_open() RETURNS trigger AS $$
 BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM signout_secondreview
+        WHERE id = NEW.review_id AND reviewer_id = NEW.replied_by_id
+            AND requested_at <= NEW.replied_at
+    ) THEN
+        RAISE EXCEPTION 'The reviewer asked replies, not before the request.'
+            USING ERRCODE = 'check_violation';
+    END IF;
     IF EXISTS (SELECT 1 FROM signout_secondreviewclosure WHERE review_id = NEW.review_id) THEN
         RAISE EXCEPTION 'A closed second review takes no reply.'
             USING ERRCODE = 'check_violation';
@@ -59,6 +91,9 @@ FOR EACH ROW EXECUTE FUNCTION signout_second_review_resolved_after_reply();
 DROP = (
     "".join(f"DROP TRIGGER {table}_kept ON {table};" for table in TABLES)
     + """
+DROP TRIGGER signout_second_review_part_own_case ON signout_secondreviewpart;
+DROP TRIGGER signout_second_review_revision_own_case ON signout_secondreviewrevision;
+DROP FUNCTION signout_second_review_own_case();
 DROP TRIGGER signout_second_review_reply_open ON signout_secondreviewreply;
 DROP FUNCTION signout_second_review_reply_open();
 DROP TRIGGER signout_second_review_resolved_after_reply ON signout_secondreviewclosure;

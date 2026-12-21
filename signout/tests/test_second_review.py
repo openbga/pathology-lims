@@ -370,3 +370,82 @@ def test_validation_error_type_is_a_refusal(mine, pathologist):
         rules.ask_review(
             actor=pathologist, case_id=mine.pk, reviewer="x", parts=[], question="", seen=0
         )
+
+
+# --- Review fixes --------------------------------------------------------------------------------
+
+
+def test_a_reviewer_who_takes_the_case_over_neither_replies_nor_resolves_their_own_reply(
+    client, mine, ids, drafted, pathologist, pathologist_two
+):
+    first = ask(pathologist, mine, pathologist_two, [ids[0]])
+    second = ask(pathologist, mine, pathologist_two, [ids[1]])
+    reply(pathologist_two, second)
+    from signout.services import take_case
+
+    take_case(
+        actor=pathologist_two,
+        case_id=mine.pk,
+        seen=mine.assignments.get().pk,
+        reason="Specialty.",
+    )
+    refused("you cannot review your own case", lambda: reply(pathologist_two, first))
+    assert rules.asked_of(pathologist_two) == []
+    refused(
+        "You replied to this request yourself", lambda: close(pathologist_two, second, "resolved")
+    )
+    close(pathologist_two, second, "withdrawn", note="Took the case over.")
+    client.force_login(pathologist_two)
+    page = client.get(reverse("signout:review-close", args=[mine.pk, first.pk]))
+    assert b'value="resolved"' not in page.content
+
+
+def test_the_database_keeps_parts_revisions_and_replies_to_their_own_request(
+    mine, ids, drafted, pathologist, pathologist_two, another_case
+):
+    from django.utils import timezone
+
+    from signout.models import SecondReviewPart
+
+    made = ask(pathologist, mine, pathologist_two, [ids[0]])
+    elsewhere = another_case.parts.first()
+    with pytest.raises(DatabaseError), transaction.atomic():
+        SecondReviewPart.objects.create(review=made, part=elsewhere)
+    with pytest.raises(DatabaseError), transaction.atomic():
+        SecondReviewReply.objects.create(
+            review=made, replied_by=pathologist, replied_at=timezone.now(), text="Not mine."
+        )
+
+
+def test_a_cancelled_case_closes_its_review_pages(
+    client, mine, ids, drafted, pathologist, pathologist_two, supervisor
+):
+    from cases.tests.issued import cancel_case
+
+    made = ask(pathologist, mine, pathologist_two, [ids[0]])
+    cancel_case(actor=supervisor, case_id=mine.pk, reason="Duplicate requisition.")
+    client.force_login(pathologist_two)
+    reply_url = reverse("signout:review-reply", args=[mine.pk, made.pk])
+    assert client.get(reply_url).status_code == 404
+    assert reply_url.encode() not in client.get(reverse("signout:worklist")).content
+
+
+def test_the_review_list_reads_a_fixed_number_of_queries(
+    mine, ids, drafted, pathologist, pathologist_two, make_user, django_assert_max_num_queries
+):
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    def count():
+        with CaptureQueriesContext(connection) as seen:
+            rules.case_reviews(pathologist, mine.pk)
+        return len(seen)
+
+    made = ask(pathologist, mine, pathologist_two, [ids[0]])
+    reply(pathologist_two, made)
+    once = count()
+    for number in range(3):
+        other = make_user(f"patho-more-{number}", "pathologist")
+        extra = ask(pathologist, mine, other, ids)
+        reply(other, extra)
+    assert count() == once

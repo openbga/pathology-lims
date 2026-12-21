@@ -38,7 +38,7 @@ from dataclasses import dataclass
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
-from django.db.models import Max
+from django.db.models import Exists, F, Max, OuterRef
 from django.utils import timezone
 
 from accounts.acting import hold_actors, scope
@@ -58,7 +58,6 @@ from .models import (
     QUESTION_MAX,
     REPLY_MAX,
     Assignment,
-    Diagnosis,
     DiagnosisPart,
     DiagnosisRevision,
     ReviewOutcome,
@@ -99,6 +98,11 @@ TOO_LONG = "Keep this to {limit} characters."
 NO_REVIEW = "This second review is not a request of this case."
 NOT_REVIEWER = "This second review was asked of {person}: only they reply."
 REPLIED = "This second review has its reply already."
+OWN_CASE = (
+    "This case is now assigned to you: you cannot review your own case. Its pathologist can "
+    "withdraw the request."
+)
+OWN_REPLY = "You replied to this request yourself: withdraw it, or ask another pathologist."
 CLOSED = "This second review is closed already: it was {outcome} by {person} at {time}."
 NO_REPLY = "Wait for the reply before resolving, or withdraw the request."
 OUTCOME_REQUIRED = "Choose Resolved or Withdrawn."
@@ -111,8 +115,6 @@ REVIEW_MOVED = (
     "try again."
 )
 UNREAD = "Reload the page and try again."
-
-OPEN_REVIEWS = "Resolve or withdraw each open second review before sign-out: {count} open."
 
 
 def _read_committed():
@@ -172,26 +174,36 @@ def draft_mark(case_id):
     )
 
 
-def covering_revisions(case_id, part_ids):
-    """The latest revision of each draft in force of case `case_id` that covers one of
-    `part_ids`, as {revision id: (draft id, revision number)}."""
-    drafts = Diagnosis.objects.filter(
-        case_id=case_id,
-        removed_at__isnull=True,
-        pk__in=DiagnosisPart.objects.filter(part_id__in=part_ids, released_at__isnull=True).values(
-            "diagnosis_id"
-        ),
-    ).values_list("pk", "revision")
-    wanted = dict(drafts)
-    if not wanted:
-        return {}
+def _in_force(case_ids):
+    """For cases `case_ids`, read once: {part id: latest revision id of the draft in force that
+    covers it}, for parts that are not rejected."""
+    latest = dict(
+        DiagnosisRevision.objects.filter(
+            diagnosis__case_id__in=case_ids,
+            diagnosis__removed_at__isnull=True,
+            number=F("diagnosis__revision"),
+        ).values_list("diagnosis_id", "pk")
+    )
     return {
-        pk: (draft, number)
-        for pk, draft, number in DiagnosisRevision.objects.filter(
-            diagnosis_id__in=wanted
-        ).values_list("pk", "diagnosis_id", "number")
-        if wanted[draft] == number
+        part: latest[draft]
+        for part, draft in DiagnosisPart.objects.filter(
+            diagnosis__case_id__in=case_ids,
+            diagnosis__removed_at__isnull=True,
+            released_at__isnull=True,
+            part__rejection__isnull=True,
+        ).values_list("part_id", "diagnosis_id")
+        if draft in latest
     }
+
+
+def _covering(in_force, part_ids):
+    return {in_force[pk] for pk in part_ids if pk in in_force}
+
+
+def covering_revisions(case_id, part_ids):
+    """The ids of the latest revision of each draft in force of case `case_id` that covers one of
+    `part_ids` (rejected parts left out): what a question or a reply is about."""
+    return _covering(_in_force([case_id]), part_ids)
 
 
 def open_count(case_id):
@@ -217,6 +229,7 @@ class ReviewRow:
     asked: str  # "Diagnosis 3, revision 2; ..."
     reply: str
     replied_by: str
+    replied_by_pk: int | None
     replied_at: object
     replied: str
     replied_ids: frozenset
@@ -275,6 +288,7 @@ def _rows(queryset, *, flags=True):
         .values_list("review_id", "stage", "revision_id", "revision__parts", "revision__number")
     ):
         kept.setdefault((review_id, stage), []).append((revision_id, letters, number))
+    in_force = _in_force({review.case_id for review in reviews}) if flags and reviews else {}
     rows = []
     for review in reviews:
         named = parts.get(review.pk, [])
@@ -283,11 +297,7 @@ def _rows(queryset, *, flags=True):
         closure = getattr(review, "closure", None)
         replied = kept.get((review.pk, ReviewStage.REPLIED), [])
         replied_ids = frozenset(pk for pk, _, _ in replied)
-        changed = bool(
-            flags
-            and reply is not None
-            and set(covering_revisions(review.case_id, part_pks)) != replied_ids
-        )
+        changed = bool(flags and reply is not None and _covering(in_force, part_pks) != replied_ids)
         rows.append(
             ReviewRow(
                 pk=review.pk,
@@ -307,6 +317,7 @@ def _rows(queryset, *, flags=True):
                 ),
                 reply=reply.text if reply else "",
                 replied_by=pathologist_label(reply.replied_by) if reply else "",
+                replied_by_pk=reply.replied_by_id if reply else None,
                 replied_at=reply.replied_at if reply else None,
                 replied=_revisions_text((letters, number) for _, letters, number in replied),
                 replied_ids=replied_ids,
@@ -362,12 +373,23 @@ def asked_of(user):
     if not is_pathologist(own_roles(user)):
         return []
     open_cases = with_status(readable_cases(user)).filter(status__in=review_stages())
-    waiting = SecondReview.objects.filter(
-        reviewer_id=user.pk,
-        reply__isnull=True,
-        closure__isnull=True,
-        case__in=open_cases.values("pk"),
-    ).select_related("case", "requested_by")
+    waiting = (
+        SecondReview.objects.filter(
+            reviewer_id=user.pk,
+            reply__isnull=True,
+            closure__isnull=True,
+            case__in=open_cases.values("pk"),
+        )
+        .exclude(
+            # A case the reviewer has since taken over is their own: nobody reviews it.
+            Exists(
+                Assignment.objects.filter(
+                    case_id=OuterRef("case_id"), replaced_by__isnull=True, pathologist_id=user.pk
+                )
+            )
+        )
+        .select_related("case", "requested_by")
+    )
     rows = []
     reviews = list(waiting.order_by("requested_at", "pk"))
     letters = {}
@@ -588,7 +610,7 @@ def reply_review(*, actor, case_id, review_id, text, seen):
     text = _text("text", text, REPLY_MAX, REPLY_REQUIRED)
     current, readings = _hold(actor)
     with scope(list(readings.values())):
-        case, _assignment = _lock(current, case_id)
+        case, assignment = _lock(current, case_id)
         review, reply, closure = _locked_review(case.pk, review_id)
         if review.reviewer_id != current.pk:
             raise PermissionDenied(NOT_REVIEWER.format(person=pathologist_label(review.reviewer)))
@@ -596,6 +618,9 @@ def reply_review(*, actor, case_id, review_id, text, seen):
             raise _closed(closure)
         if reply is not None:
             raise ValidationError(REPLIED, code="replied")
+        if assignment is not None and assignment.pathologist_id == current.pk:
+            # The reviewer took the case over since: nobody reviews their own case.
+            raise ValidationError(OWN_CASE, code="own_case")
         _check_mark(case.pk, seen)
         part_ids = list(SecondReviewPart.objects.filter(review=review).values_list("part_id"))
         revisions = covering_revisions(case.pk, [pk for (pk,) in part_ids])
@@ -646,6 +671,8 @@ def close_review(*, actor, case_id, review_id, outcome, note, seen):
         _check_mark(case.pk, int(mark))
         if outcome == ReviewOutcome.RESOLVED and reply is None:
             raise ValidationError({"outcome": NO_REPLY})
+        if outcome == ReviewOutcome.RESOLVED and reply.replied_by_id == current.pk:
+            raise ValidationError({"outcome": OWN_REPLY})
         made = SecondReviewClosure.objects.create(
             review=review,
             outcome=outcome,

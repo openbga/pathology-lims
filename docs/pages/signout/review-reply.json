@@ -76,7 +76,7 @@
         },
         {
           "label": "Past review",
-          "description": "A signed-out or cancelled case takes no reply. Requests on cancelled cases leave your worklist."
+          "description": "A signed-out case takes no reply. A cancelled case's pages are no longer found, and its requests leave your worklist. A case you have taken over since is your own: you cannot reply."
         },
         {
           "label": "Drafts changed",
