@@ -83,6 +83,7 @@ and requested local work before review.
 | [Retention rules and retain-until dates](workflows.md#retention-rules-and-retain-until-dates) | Supervisors set how long the laboratory keeps reports, requisitions, histopathology and cytology slides, blocks and residual tissue, counted from collection, receipt or the signed report, each with the laboratory's source. Each case lists every item's retain-until date, the latest date its active rules give, residual tissue a rule covers at least until sign-out. Supervisors place and release a retention hold on a case with a reason; held items are kept whatever the date. No period ships, and nothing is deleted. |
 | [Storage locations and filing](workflows.md#file-blocks-and-slides-in-the-archive) | Histotechnologists and supervisors add archive boxes with a permanent code and a room, cabinet and drawer, and scan signed-out blocks and slides into them. Moving a box moves its contents. Every staff role finds an item's box by scanning its label or a case number, and the case page lists each block and slide with its box. Filings are kept; an item leaves a box by being filed in another or removed with a reason. |
 | [Loans and retrievals](workflows.md#lend-blocks-and-slides) | Histotechnologists and supervisors record a request to retrieve a case's blocks or slides, then the loan: borrower, written authorization and return date. Signed-out items are scanned out and back in with their condition. An item on loan stays filed and cannot be filed again or lent twice. Loans and retrievals lists each loan's status, overdue ones included, and the Histotechnologist's dashboard counts open requests and overdue loans. |
+| [Bill-to and coverage details](workflows.md#record-bill-to-and-coverage-details) | Billing staff record who a case is billed to and the coverage details from its requisition, all optional, and change them with a reason. Member numbers, subscriber details and the authorization reference need Can view patient information. Every staff role sees whether a case has details, and Billing's dashboard counts open cases without a bill-to party. |
 | Laboratory profile | An administrator keeps the laboratory's name, address, contacts, logo, certificates, director, security and privacy contacts, and retention statement. |
 | Accounts and sign-in | Administrators create staff and portal accounts. Require an authenticator with recovery codes if needed. The system enforces password and failed sign-in limits, warns before session limits, and lists sessions and sign-in history. Administrators can mark a password as compromised and deactivate an account, keeping a record of its access at deactivation. |
 | Roles and capabilities | The server checks eight staff roles: Administrator, Laboratory supervisor, Accessioning and client services, Pathologist, Pathologists' assistant, Histotechnologist, Cytotechnologist and Billing. Grant the explicit Can view patient information capability to a person or group. A grant can have an end date. |
@@ -561,6 +562,23 @@ neither filed nor lent again. Its records stay.
   refusing send-outs, custody moves and bench work on material already disposed of (only filing
   and loans refuse it).
 
+### Bill-to and coverage details on a case
+
+Billing staff [record who a case is billed
+to](workflows.md#record-bill-to-and-coverage-details) (its client organization, the patient, a payer
+or the laboratory's own option) and the coverage details from its requisition: payer, member and
+group numbers, subscriber and relationship, effective dates, a secondary coverage and an
+authorization reference. All are optional; a change needs a reason and each save is kept in the
+page's history. Every staff role sees on the case page whether details exist. Billing's start page
+counts Cases without a bill-to party under Work, with how many are ahead of the default priority
+and the oldest by receipt, and opens Cases, Open, Bill-to party None.
+
+- **Depends on:** Accession a case with its specimen parts (built).
+- **Patient information:** member numbers, subscriber details and the authorization reference are
+  marked fields (rule 1). Only staff with Can view patient information see or change them; opening
+  them is a reveal with an access record. Others see whether each is recorded.
+- **Leaves out:** eligibility checks; claims; payer lists; emergency access to coverage details.
+
 ## Why this order
 
 The laboratory can issue a signed surgical pathology report, and the referring practice can
@@ -644,23 +662,6 @@ the Laboratory supervisor's [dashboard](#dashboards) Performance section.
   received on a Friday and first signed on the Tuesday after counts as within target for that
   month, one signed on the Wednesday as outside it, and each figure opens the cases it counts.
 
-### Bill-to and coverage details on a case
-
-Let billing staff record who to bill (client, patient, payer or a laboratory-defined option) and
-any coverage information from the requisition. All fields are optional, including payer, member
-and group numbers, subscriber and relationship, effective dates, secondary coverage and
-authorization reference. Every staff role can see whether details exist.
-
-Give Billing (`billing`) a start page under the [dashboard rules](#dashboards). Cases without a
-bill-to party appears under Work and counts open cases without a bill-to party, including how many
-have priority ahead of the default. Show the oldest by receipt time and open Cases, Open,
-Bill-to none.
-
-- **Depends on:** Accession a case with its specimen parts (built).
-- **Patient information:** member numbers and subscriber details are marked fields (rule 1);
-  billing staff need Can view patient information to see them.
-- **Leaves out:** eligibility checks; claims; payer lists.
-
 ### Charge lines and their export
 
 Create charge lines from rules supervisors set for grossed parts, blocks, slides, stains,
@@ -675,7 +676,7 @@ and open Charge lines with To review or Ready. Under At risk, count cases signed
 laboratory day ago with no non-voided charge, show the oldest by signing time and open Cases,
 Signed out, No charge line.
 
-- **Depends on:** Bill-to and coverage details on a case; Sign out a case and issue the report (built).
+- **Depends on:** [Bill-to and coverage details on a case](#bill-to-and-coverage-details-on-a-case) (built); Sign out a case and issue the report (built).
 - **Port from:** OpenBGA Environmental LIMS `commercial/pricing.py` (charge lines from a rule at the
   price then in effect, as a pattern); OpenBGA Lab Ops `dataimport/importing.py` for loading the
   laboratory's code list.
@@ -1086,6 +1087,7 @@ The dashboards include these figures for [requisition follow-up](workflows.md#re
 | Workload limits due for reassessment | Staff with Can supervise cytology, Work > Cytology supervision | Active screeners and rescreeners whose assessed limit is overdue or due through 14 laboratory dates from today. Shows the configured reassessment period. | [Workload limits, Due for reassessment](workflows.md#assess-and-review-personal-limits) |
 | Retrieval requests | Histotechnologist, Work | Each request with no loan recorded and not cancelled. Age starts when the request was recorded. | Loans and retrievals, Requested |
 | Overdue loans | Histotechnologist, Work | Each loan with a block or slide still out after its return date, in laboratory dates. Age starts at the return date. | Loans and retrievals, Overdue |
+| Cases without a bill-to party | Billing, Work | Each open case with no bill-to party recorded, including a case with coverage details but no party. Age starts at receipt. | Cases, Open, Bill-to party None |
 
 Later items add these figures to the dashboard pages that are built:
 

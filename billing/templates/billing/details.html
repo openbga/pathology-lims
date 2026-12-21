@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+A case's Bill-to and coverage page (billing.views.details). Context: page_title, case (pk, number,
+is_demonstration, cancelled_at), form (a billing.forms.DetailsForm, None on a cancelled case),
+blocked (why the form is absent), withheld (the notice for an account without Can view patient
+information, else ""), recorded ((label, recorded) of each patient-information field, for that
+account only), stored (the BillingDetails or None), history (entries for history_item),
+submit_label, cancel_url, crumbs.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}<li>{{ case.number }}{% if case.is_demonstration %} (demonstration){% endif %}</li>{% if stored %}<li>Revision {{ stored.revision }}</li>{% endif %}{% endpage_meta %}{% endblock %}
+{% block content %}
+{% if blocked %}
+  {% notice tone="neutral" label="Action unavailable" %}<p>{{ blocked }}</p><p class="mb-0"><a href="{{ cancel_url }}">Back to the case</a></p>{% endnotice %}
+{% endif %}
+{% if withheld %}
+  {% notice tone="info" label="Patient information" %}<p>{{ withheld }}</p>{% if recorded %}<ul class="mb-0">{% for label, is_recorded in recorded %}<li>{{ label }}: {% if is_recorded %}recorded{% else %}not recorded{% endif %}</li>{% endfor %}</ul>{% endif %}{% endnotice %}
+{% endif %}
+{% if form %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label %}
+  {% include "includes/grouped_fields.html" %}
+{% endform_page %}
+{% endif %}
+{% history_panel events=history class="mt-3" empty_title="Nothing recorded yet" %}
+  {% for entry in history %}{% history_item title=entry.title at=entry.at actor=entry.actor reason=entry.reason changes=None by=None detail=None extra=None %}{% endfor %}
+{% endhistory_panel %}
+{% endblock %}

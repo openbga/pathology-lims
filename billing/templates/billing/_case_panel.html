@@ -1,0 +1,23 @@
+{% load ui %}
+{% comment %}
+The case page's Bill-to and coverage panel (registered in billing.apps through
+cases.actions.register_case_panel): `panel` is a billing.selectors.Panel (case_id, recorded,
+changed_at, changed_by; for billing staff, biller, bill_to, payer, secondary_payer and can_change).
+Never a member number, subscriber or authorization reference.
+{% endcomment %}
+{% panel title="Bill-to and coverage" heading_id="billing-heading" %}
+  {% fill actions %}{% if panel.can_change %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'billing:details' panel.case_id %}">{% if panel.recorded %}Change details{% else %}Record details{% endif %}</a>{% endif %}{% endfill %}
+  {% if panel.recorded %}
+  <dl class="vr-facts">
+    {% fact label="Details" %}Recorded{% endfact %}
+    {% fact label="Last changed" %}<time datetime="{{ panel.changed_at|date:'c' }}">{{ panel.changed_at|date:"Y-m-d H:i T" }}</time> · {{ panel.changed_by }}{% endfact %}
+    {% if panel.biller %}
+    {% fact label="Bill to" value=panel.bill_to|default:"Not recorded" %}
+    {% fact label="Payer" value=panel.payer|default:"Not recorded" %}
+    {% if panel.secondary_payer %}{% fact label="Secondary payer" value=panel.secondary_payer %}{% endif %}
+    {% endif %}
+  </dl>
+  {% else %}
+  <p class="vr-muted mb-0">No bill-to or coverage details recorded.</p>
+  {% endif %}
+{% endpanel %}

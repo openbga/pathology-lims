@@ -664,6 +664,11 @@ class CaseFilter(SearchFilter):
     clinician = forms.ChoiceField(
         required=False, choices=[("", "Any"), ("none", "None")], label="Ordering clinician"
     )
+    # Cases with no bill-to party recorded (billing.models.BillingDetails), as Billing's
+    # dashboard counts them.
+    bill_to = forms.ChoiceField(
+        required=False, choices=[("", "Any"), ("none", "None")], label="Bill-to party"
+    )
     # As on the histology queues: the cases whose priority comes before the default priority
     # (catalog.selectors.ahead_of_default), the count a dashboard figure gives beside its own.
     ahead = forms.ChoiceField(

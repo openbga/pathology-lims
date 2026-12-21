@@ -500,7 +500,18 @@ def test_patient_fields_count_the_marked_fields(db):
         "marking",
         "description",
     }
-    marked = 2 * len(PATIENT_FIELDS) + 15
+    # Member numbers, subscriber details and the authorization reference of a case's coverage
+    # (billing.apps).
+    assert patient_information.fields_of("billing.billingdetails") == {
+        "member_number",
+        "subscriber_name",
+        "subscriber_relationship",
+        "secondary_member_number",
+        "secondary_subscriber_name",
+        "secondary_subscriber_relationship",
+        "authorization_reference",
+    }
+    marked = 2 * len(PATIENT_FIELDS) + 22
     assert len(pairs) == len(patient_information.marked_pairs()) == marked
     assert fact("patient-fields").value == f"{marked} fields"
     # A field of the same name on another record kind is another field.

@@ -32,7 +32,7 @@ more roles. Client portal accounts belong to one organization and hold no role.
 | Pathologists' assistant | `pathologists_assistant` | Grosses parts with their blocks, assigns cases to pathologists and sends a case ready for review back to histology; reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Histotechnologist | `histotechnologist` | Cuts slides from blocks and makes preparations from parts, records staining, stain runs and controls, checks or rejects slides and cuts replacements; reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Cytotechnologist | `cytotechnologist` | Finds cases in Screening. Records part details, direct slides, cell blocks and screening for non-gynecologic cytology. Records direct slides and screening for gynecologic cytology and signs eligible cases with personal release authority. Reads client organizations, clinicians, patients, cases and the laboratory profile |
-| Billing | `billing` | Reads client organizations, clinicians, patients, cases and the laboratory profile |
+| Billing | `billing` | Records a case's [bill-to party and coverage details](#record-bill-to-and-coverage-details); member numbers, subscriber details and the authorization reference only with Can view patient information. Reads client organizations, clinicians, patients, cases and the laboratory profile |
 
 Pathologists, pathologists' assistants and supervisors gross; histotechnologists and supervisors
 cut, stain and check slides. Supervisors and pathologists' assistants assign cases to
@@ -99,6 +99,7 @@ the dashboard was calculated. Dashboards show counts and times without patient d
 | Laboratory supervisor | Work in progress by stage, including delayed cases when a limit is set. Unassigned cases ready for review | Cases sent back to histology, requisition holds and Significant findings without a call |
 | Cytotechnologist | [Non-gynecologic cases to screen](#find-cases-that-need-screening) and [Gynecologic cases to screen](#find-gynecologic-screening-work) | [My slides in the current 24 hours](#review-daily-hours-and-rolling-totals), when the allowance is available, and [My days without hours entered](#record-or-correct-screening-hours) |
 | Accessioning and client services | Cases without a requisition file; Cases without an ordering clinician; Clinicians without an urgent-findings contact; Active organizations without an active contact; Open deficiencies; Report versions not delivered | Amended reports without a client notice; Oral requests past the laboratory's limit, once an administrator sets it |
+| Billing | [Cases without a bill-to party](#record-bill-to-and-coverage-details) | |
 | Administrator | Emergency access uses awaiting review | Scheduled jobs needing attention; Email notices needing attention; Accounts without a required second factor; Laboratory certificates to renew |
 
 On **Pathologist**, eligible readers see **Gynecologic cases to confirm** under **Cytology
@@ -1162,6 +1163,35 @@ the items' case records stay. The permission is not given to any account or grou
 installation is upgraded; the laboratory grants it in the admin console. The demonstration's
 supervisor holds it. Nothing is due in the demonstration at first, as it signs out no case: sign a
 case out and add a retention rule of one day from collection for blocks to see its blocks listed.
+
+## Record bill-to and coverage details
+
+Every staff role sees on a case's page, in the **Bill-to and coverage** panel, whether its
+bill-to and coverage details are recorded, and when and by whom they last changed. Billing staff
+and administrators also see **Bill to**, **Payer** and any **Secondary payer** there.
+
+1. Billing selects **Record details** (or **Change details**) on any case that is not cancelled,
+   signed-out cases included.
+2. They choose **Bill to**: Client organization, Patient, Payer or Other, naming the laboratory's
+   own option, such as a research study, in **Other bill-to party**.
+3. They enter what the requisition gives of the primary and secondary coverage (payer, member and
+   group numbers, subscriber and their relationship to the patient, effective dates) and an
+   **Authorization reference**, and select **Save details**. Every field is optional; a change to
+   recorded details needs a **Reason for change**.
+
+Member numbers, subscribers, their relationship and the authorization reference are patient
+information. Only staff who also hold **Can view patient information** see or change them, and
+opening the form while any of them holds a value is a reveal: it leaves an access record for the
+patient and asks the laboratory's **Confirm it is you** first where it is on. Without the
+permission, billing staff see whether each is recorded and can change the other details, and
+saving keeps them as they are. Each save is listed in the page's history with who, when and the
+reason; the change history never holds the patient-information values.
+
+Billing's dashboard counts **Cases without a bill-to party**: open cases with no bill-to party,
+including those with coverage but no party. It opens **Cases** with Status Open and **Bill-to
+party** None, a filter every staff role can use. In the demonstration, one case is billed to a
+payer (recorded by `demo_admin`) and one to its client organization (by `demo_billing`, which
+does not hold Can view patient information).
 
 ## Set up referral laboratories
 

@@ -178,6 +178,10 @@ def _refine(queryset, cleaned):
         queryset = queryset.filter(~Exists(requisition_files()))
     if cleaned.get("clinician") == "none":
         queryset = queryset.filter(ordering_clinician__isnull=True)
+    if cleaned.get("bill_to") == "none":
+        from billing.selectors import with_bill_to
+
+        queryset = queryset.filter(~Exists(with_bill_to()))
     if cleaned.get("ahead") == "yes":
         from catalog.selectors import ahead_of_default
 
@@ -248,6 +252,7 @@ def _list(request, reader):
             "received_to",
             "files",
             "clinician",
+            "bill_to",
             "due",
         ),
         extra={"can_accession": can_accession(reader), **menu_reading(request, reader)},

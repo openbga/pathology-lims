@@ -67,6 +67,7 @@ testpaths = [
     "reports/tests",
     "intraoperative/tests",
     "retention/tests",
+    "billing/tests",
     "archive/tests",
 ]
 markers = [

@@ -176,7 +176,14 @@ def test_the_page_is_never_stored_and_says_when_it_was_calculated(client, staff)
     assert b"Calculated <time" in response.content
 
 
-def test_a_role_without_figures_says_so(client, staff):
+@pytest.fixture
+def billing_without_figures(monkeypatch):
+    """Billing's page as it was before its own figure (cases.dashboard, Cases without a bill-to
+    party): every role now has a figure, so a page without one is made for the test."""
+    monkeypatch.delitem(dashboards._FIGURES, "cases_without_bill_to")
+
+
+def test_a_role_without_figures_says_so(client, staff, billing_without_figures):
     response = page(client, staff("nofig", "billing"))
     assert response.context["sections"] == []
     body = response.content.decode()
@@ -422,7 +429,7 @@ def test_times_are_written_in_the_laboratory_zone_whatever_zone_is_active(settin
     ],
 )
 def test_the_default_page_is_the_first_held_role_whose_page_has_a_figure(
-    client, staff, roles, opens
+    client, staff, roles, opens, billing_without_figures
 ):
     user = staff(f"default-{'-'.join(roles)}", roles[0])
     for role in roles[1:]:

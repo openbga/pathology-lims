@@ -1,7 +1,8 @@
 """The cases' figures on the dashboards (core.dashboards): the Laboratory supervisor's Work in
 progress by stage, and Accessioning and client services' open cases without a requisition file or
-without an ordering clinician (docs/roadmap.md, "Laboratory supervisor's dashboard" and
-"Accessioning and client services dashboard").
+without an ordering clinician, and Billing's open cases without a bill-to party (docs/roadmap.md,
+"Laboratory supervisor's dashboard", "Accessioning and client services dashboard" and "Bill-to and
+coverage details on a case").
 
 Each counts the open cases (cases.selectors.open_cases) through the case list's own filters
 (cases.views.LIST_FILTERS) with the parameters of the link it opens, so a figure and the list it
@@ -23,6 +24,7 @@ from .turnaround import figure_due
 OPEN_CASES = {"status": "open"}
 WITHOUT_FILES = {**OPEN_CASES, "files": "none"}
 WITHOUT_CLINICIAN = {**OPEN_CASES, "clinician": "none"}
+WITHOUT_BILL_TO = {**OPEN_CASES, "bill_to": "none"}
 
 
 def _filtered_cases(reader, params):
@@ -190,6 +192,24 @@ FIGURES = {
         rows=_cases(WITHOUT_CLINICIAN),
         url="cases:list",
         params=WITHOUT_CLINICIAN,
+        oldest=lambda: F("received_at"),
+        oldest_word="received",
+        ahead="priority",
+        demonstration="is_demonstration",
+    ),
+    "cases_without_bill_to": Figure(
+        key="cases_without_bill_to",
+        label="Cases without a bill-to party",
+        roles=("billing",),
+        section=WORK,
+        area="cases",
+        icon="tag",
+        unit="case",
+        definition="Open cases with no bill-to party recorded under Bill-to and coverage. The "
+        "oldest is by when the case was received.",
+        rows=_cases(WITHOUT_BILL_TO),
+        url="cases:list",
+        params=WITHOUT_BILL_TO,
         oldest=lambda: F("received_at"),
         oldest_word="received",
         ahead="priority",

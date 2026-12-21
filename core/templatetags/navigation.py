@@ -192,6 +192,7 @@ STAFF_NAV = (
             "coding:remove",
             "retention:hold-place",
             "retention:hold-release",
+            "billing:details",
         ),
     ),
     NavItem(

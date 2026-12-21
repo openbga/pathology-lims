@@ -166,6 +166,10 @@
           "description": "Counts open cases with no ordering clinician recorded. Seen on the Accessioning and client services page. The oldest is by when the case was received. Opens the case list with Status set to Open (before sign-out) and Ordering clinician set to None."
         },
         {
+          "label": "Cases without a bill-to party",
+          "description": "Counts open cases with no bill-to party recorded under Bill-to and coverage, including cases with coverage details but no party chosen. Seen on the Billing page. The oldest is by when the case was received. Opens the case list with Status set to Open (before sign-out) and Bill-to party set to None."
+        },
+        {
           "label": "Report versions not delivered",
           "description": "Accessioning and client services. Each signed version with at least one outstanding print or fax delivery counts once. Voiding a delivery puts its version back in the count if it had left it. The oldest is by when the version was signed. Ahead uses the case priority. Opens Versions not yet delivered by hand."
         },

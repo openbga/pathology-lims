@@ -1,0 +1,102 @@
+{
+  "id": "billing-details",
+  "routes": [
+    "billing:details"
+  ],
+  "title": "Bill-to and coverage",
+  "purpose": "Record who a case is billed to and the coverage details from its requisition, and change them later with a reason.",
+  "summary": "Record who to bill for a case and any coverage details from its requisition. Only billing staff and administrators can open this page; member numbers and subscriber details also need Can view patient information.",
+  "tasks": [
+    {
+      "title": "Record who to bill",
+      "steps": [
+        "On the case, select [[Record details]] in the Bill-to and coverage panel.",
+        "Choose [[Bill to]]. For a party the laboratory names itself, choose [[Other]] and write it in [[Other bill-to party]].",
+        "Fill in any coverage details you have and select [[Save details]]."
+      ]
+    },
+    {
+      "title": "Change recorded details",
+      "steps": [
+        "On the case, select [[Change details]].",
+        "Change the details, write the [[Reason for change]] and select [[Save details]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every field is optional. A case with coverage but no bill-to party still counts as Cases without a bill-to party.",
+    "Without Can view patient information, member numbers, subscribers and the authorization reference are left off the form and saving keeps them.",
+    "With that permission, opening the form while any of them is recorded leaves an access record for the patient.",
+    "A cancelled case keeps its details but they no longer change."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Bill to",
+          "description": "Optional: Not recorded, Client organization, Patient, Payer or Other. Not recorded leaves the case on Billing's dashboard."
+        },
+        {
+          "label": "Other bill-to party",
+          "description": "Required with Other and kept only with it, up to 100 characters: the laboratory's own option, such as a research study. Choosing another party clears it."
+        },
+        {
+          "label": "Primary coverage and Secondary coverage",
+          "description": "The same optional fields for each: Payer (up to 200 characters), Group number (up to 100), Member number (up to 100), Subscriber (up to 200), Subscriber's relationship to the patient (up to 100, as the requisition gives it), Effective from and Effective to (dates; a coverage cannot end before it starts)."
+        },
+        {
+          "label": "Authorization reference",
+          "description": "Optional, up to 100 characters: the payer's reference for an authorization, as on the requisition."
+        },
+        {
+          "label": "Reason for change",
+          "description": "Not needed for the first record. Required to change recorded details, and kept with the change in the history."
+        },
+        {
+          "label": "Patient information",
+          "description": "Member number, Subscriber, Subscriber's relationship to the patient (for both coverages) and Authorization reference hold patient information. They appear only with Can view patient information. Without it, the page lists whether each is recorded, never its value."
+        },
+        {
+          "label": "History",
+          "description": "Each save: Details recorded or Details changed, who, when and the reason. The change history never holds the values of the patient-information fields."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Who",
+          "description": "Billing staff and administrators. Other staff and client portal accounts are refused, and the server checks the role again when saving. Every staff role sees in the case's Bill-to and coverage panel whether details are recorded."
+        },
+        {
+          "label": "Access records",
+          "description": "With Can view patient information, opening the form while a patient-information field holds a value is a reveal: it leaves an access record for the patient, and the laboratory's Confirm it is you rule applies. Otherwise opening the page leaves an access record for the case."
+        },
+        {
+          "label": "Nothing to save",
+          "description": "The first save needs at least one detail. A change that alters nothing is refused with Change at least one detail before saving."
+        },
+        {
+          "label": "Changed meanwhile",
+          "description": "If someone saved the details after the form opened, saving is refused with This case's bill-to and coverage details changed. Review them as they are now. The typing is kept: open the page again to see the details as saved."
+        },
+        {
+          "label": "Cancelled case",
+          "description": "The page shows This case is cancelled, so its bill-to and coverage details no longer change, with the history and no form."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "billing/views.py",
+    "billing/forms.py",
+    "billing/services.py",
+    "billing/models.py",
+    "billing/selectors.py",
+    "billing/permissions.py",
+    "billing/templates/billing/details.html",
+    "billing/templates/billing/_case_panel.html"
+  ]
+}
