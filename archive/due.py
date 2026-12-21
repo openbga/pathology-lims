@@ -7,9 +7,11 @@ An item is due on the laboratory date `today` when:
 - the case has no open retention hold;
 - its retain-until date, worked out from the active rules as they stand (retention.dates), is
   before `today`; an item no active rule covers has no date and is never due;
-- it is neither a withdrawn block nor a rejected slide;
+- it is neither a withdrawn block, a rejected slide nor a slide of a withdrawn block;
 - it is not out on a loan or a send-out and not returned to a referring laboratory
   (archive.selectors.away);
+- it was not received from a referring laboratory: received material is owed back until its
+  return is recorded (consultations.return_guards.due), and is then away;
 - it is in no disposal that is authorized or carried out (a cancelled one released it).
 
 An item recorded at a location outside the laboratory is refused when a batch is authorized or
@@ -177,6 +179,19 @@ def _taken(blocks, slides, exclude_disposal):
     }
 
 
+def _owed(blocks, slides):
+    """The received blocks and slides not yet returned to the referring laboratory: they belong
+    to it, so they are never due for disposal here."""
+    from consultations.return_guards import due
+
+    return {
+        (Kind.BLOCK, block) if block else (Kind.SLIDE, slide)
+        for block, slide in due()
+        .filter(Q(block_id__in=blocks) | Q(slide_id__in=slides))
+        .values_list("block_id", "slide_id")
+    }
+
+
 def due_cases(today, *, case_ids=None, exclude_disposal=None):
     """The cases with blocks or slides due for disposal on `today`, each with its due items,
     oldest retain-until date first. `case_ids` narrows them to those cases; `exclude_disposal`
@@ -197,13 +212,19 @@ def due_cases(today, *, case_ids=None, exclude_disposal=None):
         )
     )
     slides = list(
-        Slide.objects.filter(part__case_id__in=slide_cases, rejected_at__isnull=True).values_list(
+        Slide.objects.filter(part__case_id__in=slide_cases, rejected_at__isnull=True)
+        .exclude(block__withdrawn_at__isnull=False)
+        .values_list(
             "pk", "part__case_id", "part__designator", "part__sequence", "block__number", "number"
         )
     )
     block_ids = [row[0] for row in blocks]
     slide_ids = [row[0] for row in slides]
-    unavailable = set(away(block_ids, slide_ids)) | _taken(block_ids, slide_ids, exclude_disposal)
+    unavailable = (
+        set(away(block_ids, slide_ids))
+        | _owed(block_ids, slide_ids)
+        | _taken(block_ids, slide_ids, exclude_disposal)
+    )
     items = {}
     for pk, case_id, designator, sequence, number in blocks:
         if (Kind.BLOCK, pk) in unavailable:

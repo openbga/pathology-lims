@@ -21,7 +21,7 @@
     }
   ],
   "good_to_know": [
-    "Each item is checked again: one now held, lent, out of the laboratory or no longer past its date stops the record. Cancel the disposal and authorize the rest again.",
+    "Each item is checked again: one now held, lent, out on a send-out, at an outside location or no longer past its date stops the record. Cancel the disposal and authorize the rest again.",
     "Each item's filing ends, so it leaves its box. Its records stay.",
     "Once recorded, the disposal cannot be cancelled or recorded again."
   ],

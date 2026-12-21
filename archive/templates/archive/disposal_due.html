@@ -10,7 +10,7 @@ retain_until), can_authorize, crumbs.
 {% block content %}
   {% panel title="Cases with material due" table=True hidden_title=True %}
     {% grid_toolbar label="Filter cases" grid="archive.disposal-due" invalid=filter_form.errors chips=active_filters sort=sort %}
-    {% list_results items=page_obj noun="cases" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter to see cases." no_results_title="No cases match these filters" empty_title="Nothing is due for disposal" empty_body="Blocks and slides appear here once their case is signed out or cancelled and their retain-until date has passed, unless the case is on a retention hold or the item is on loan, out of the laboratory or already authorized." %}
+    {% list_results items=page_obj noun="cases" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter to see cases." no_results_title="No cases match these filters" empty_title="Nothing is due for disposal" empty_body="Blocks and slides appear here once their case is signed out or cancelled and their retain-until date has passed, unless the case is on a retention hold or the item is on loan, out on a send-out, received from a referring laboratory or already authorized." %}
       <div class="vr-table-wrap">
         <table class="table table-hover vr-table" data-vr-grid="archive.disposal-due" data-vr-grid-version="1" aria-labelledby="due-heading">
           <thead><tr>

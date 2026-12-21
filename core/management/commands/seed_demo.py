@@ -523,10 +523,9 @@ def seeded_authority(username):
     Derived from the seed's own definitions, so the announcement can only describe what the seed
     built: the staff role in the account's name (this command), Can view patient information for
     every staff role but billing (PATIENT_INFORMATION_ROLES), Can use emergency access for billing
-    (EMERGENCY_ROLES), signing and cytology supervision for the pathologist, rescreening for the
-    laboratory supervisor, access review and disposal authorization for the laboratory supervisor,
-    personal release authority for the cytotechnologist, and the portal grant
-    (clients.seed).
+    (EMERGENCY_ROLES), signing and cytology supervision for the pathologist, rescreening, access
+    review and disposal authorization for the laboratory supervisor, personal release authority
+    for the cytotechnologist, and the portal grant (clients.seed).
     A portal grant is (account code, linked contact's email, site codes or None for the whole
     organization).
     """

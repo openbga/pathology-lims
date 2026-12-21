@@ -1137,9 +1137,9 @@ DEMO-REQ-003's case; sign the case out to send its blocks and slides.
 and slides are past their [retain-until date](#retention-rules-and-retain-until-dates) today, in the
 laboratory's time zone, oldest first. An item is due once its case is signed out or cancelled and
 its date has passed, unless the case is on a retention hold, the item is a withdrawn block or a
-rejected slide, it is on loan, out on a send-out or returned to a referring laboratory, or it is in
-a disposal that is not cancelled. Nothing is stored: retiring or lengthening a rule takes items off
-the list at once. Residual tissue, requisitions and reports are not disposed of here.
+rejected slide, it is on loan or out on a send-out, it was received from a referring laboratory
+(owed back until its return, and away after it), or it is in a disposal that is not cancelled.
+Nothing is stored: retiring or lengthening a rule takes items off the list at once. Residual tissue, requisitions and reports are not disposed of here.
 
 1. A holder of **Can authorize disposal** selects **Authorize disposal**, enters the **Method** (for
    example incineration by the clinical waste contractor) and keeps or clears each case offered.
@@ -1150,7 +1150,7 @@ the list at once. Residual tissue, requisitions and reports are not disposed of 
    disposal's page shows, disposes of it by the method, then selects **Record disposal** and gives
    the day it was done: today or earlier, not before the authorization. They are recorded as the
    person who carried it out. Each item is checked again on that day: one placed on a hold, lent,
-   out of the laboratory or no longer past its date stops the record.
+   out on a send-out, at an outside location or no longer past its date stops the record.
 3. Once recorded, each item's filing ends with the reason *Disposed of* and the disposal's number,
    and the item shows **Disposed of** on its case's **Archive** panel and in **Find in archive**. It
    cannot be filed or lent again. Until then it shows **Authorized for disposal**.

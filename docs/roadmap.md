@@ -542,8 +542,8 @@ Histotechnologist's [dashboard](#dashboards) counts open retrieval requests and 
 
 Every staff role sees [the blocks and slides due for
 disposal](workflows.md#dispose-of-blocks-and-slides): those of a signed-out or cancelled case past
-their retain-until date, unless the case is on a retention hold or the item is on loan, out of the
-laboratory or already in a disposal. A holder of **Can authorize disposal** (`authorize_disposal`)
+their retain-until date, unless the case is on a retention hold or the item is on loan, out on a
+send-out, received from a referring laboratory or already in a disposal. A holder of **Can authorize disposal** (`authorize_disposal`)
 authorizes a batch of up to 100 cases with the method, and cancels one with a reason until it is
 carried out. A histotechnologist or supervisor records the day they carried it out; each item is
 checked again, its filing ends, it shows as disposed of and it is neither filed nor lent again. Its
@@ -557,7 +557,9 @@ records stay.
   as written; staff leave patient names and identifiers out of them.
 - **Leaves out:** disposal of electronic records; residual tissue and paper requisitions; withdrawn
   blocks and rejected slides; holding material authorized for disposal back from bench work, filing
-  or loans until the disposal is recorded (the record then refuses an item lent meanwhile).
+  or loans until the disposal is recorded (the record then refuses an item lent meanwhile);
+  refusing send-outs, custody moves and bench work on material already disposed of (only filing
+  and loans refuse it).
 
 ## Why this order
 

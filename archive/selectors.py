@@ -331,8 +331,9 @@ class Panel:
 
 def case_panel(user, facts):
     """The Archive panel of a case's page: each block and slide and its box, once the case is
-    signed out or anything of it is filed, and the case's loans and retrieval requests. Drawn in
-    the page's one reading."""
+    signed out, anything of it is filed or in a disposal not cancelled (a cancelled case's material
+    can be disposed of), and the case's loans and retrieval requests. Drawn in the page's one
+    reading."""
     case = material.case_key(user, facts.pk)
     is_signed = case_records(user).filter(signed_out(), pk=case.pk).exists()
     today = laboratory_date(timezone.now())
@@ -344,6 +345,9 @@ def case_panel(user, facts):
         is_signed
         or Filing.objects.filter(
             Q(block__part__case_id=case.pk) | Q(slide__part__case_id=case.pk), ended_at__isnull=True
+        ).exists()
+        or DisposalItem.objects.filter(
+            Q(block__part__case_id=case.pk) | Q(slide__part__case_id=case.pk), released=False
         ).exists()
     )
     rows = _rows(case, material.items(case)) if shelved else ()

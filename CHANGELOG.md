@@ -32,7 +32,8 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
   A new Disposals page, opened from Archive, lists each disposal of blocks and slides with its status,
   method and dates, and Due for disposal lists the cases whose blocks and slides are past their
   retain-until date, oldest first. An item is due once its case is signed out or cancelled, unless the
-  case is on a retention hold or the item is on loan or out of the laboratory. Staff with the new
+  case is on a retention hold or the item is on loan, out on a send-out or received from a referring
+  laboratory. Staff with the new
   Can authorize disposal permission authorize a batch of cases with the method of disposal and can
   cancel it with a reason until it is carried out. A histotechnologist, laboratory supervisor or
   administrator then records the day they carried it out: each item is checked again, leaves its

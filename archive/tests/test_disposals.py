@@ -12,6 +12,27 @@ from archive import disposals, loans, selectors, services
 from archive.due import due_cases, latest_start
 from archive.models import Disposal, DisposalItem, Filing
 from cases.days import laboratory_date
+from cases.tests.issued import cancel_case
+from consultations import return_selectors, returns
+from consultations.tests.arrivals import consultation_args as consultation_args
+from consultations.tests.conftest import (
+    consultation_type as consultation_type,
+)
+from consultations.tests.conftest import (
+    receiving_location as receiving_location,
+)
+from consultations.tests.conftest import (
+    referring_lab as referring_lab,
+)
+from consultations.tests.conftest import (
+    referring_pathologist as referring_pathologist,
+)
+from consultations.tests.conftest import (
+    referring_site as referring_site,
+)
+from consultations.tests.return_helpers import cancel, commit_checks, submit
+from consultations.tests.return_helpers import mixed as mixed
+from consultations.tests.return_helpers import outside as outside
 from core.models import AuditEvent
 from retention.dates import add_period
 from retention.services import place_hold, release_hold
@@ -186,6 +207,39 @@ def test_only_closed_unheld_material_past_its_date_and_in_the_laboratory_is_due(
         rule.is_active = False
         rule.save(update_fields=["is_active"])
     assert due_ids() == {}
+
+
+def test_material_received_from_a_referring_laboratory_is_never_due(
+    mixed, outside, due_rules, authorizer, supervisor
+):
+    # A received block and a slide received with it, on a cancelled consultation case past its
+    # rules: they are owed back to the referring laboratory, so neither is due.
+    cancel(supervisor, mixed)
+    later = today() + datetime.timedelta(days=400)
+    assert due_ids(later) == {}
+    with pytest.raises(ValidationError) as refused:
+        authorize(authorizer, mixed)
+    assert refused.value.message_dict == {
+        "cases": [disposals.NOTHING_DUE.format(numbers=mixed.number)]
+    }
+    # Once returned, an item is away: still never due.
+    block, slide, _tissue = return_selectors.options(supervisor, mixed.pk).actionable
+    returns.record(**submit(supervisor, mixed, outside, slide))
+    commit_checks()
+    assert due_ids(later) == {}
+    assert not Disposal.objects.exists()
+
+
+def test_a_cancelled_case_shows_its_material_in_a_disposal(slide_case, due_rules, authorizer):
+    # A cancelled case's material is never filed, but it can be disposed of: its Archive panel
+    # shows each item's disposal state.
+    case, slide = slide_case
+    cancel_case(actor=authorizer, case_id=case.pk, reason="Synthetic duplicate order.")
+    assert selectors.case_panel(authorizer, case) is None
+    authorize(authorizer, case)
+    panel = selectors.case_panel(authorizer, case)
+    assert panel is not None and not panel.signed_out
+    assert {row.status for row in panel.rows} == {selectors.AUTHORIZED_LABEL}
 
 
 def test_material_of_an_open_case_is_not_due(slide_case, due_rules):

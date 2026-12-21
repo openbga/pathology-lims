@@ -22,7 +22,7 @@
   ],
   "good_to_know": [
     "An item is due once its case is signed out or cancelled and its retain-until date is before today, unless the case is on a retention hold.",
-    "Withdrawn blocks, rejected slides, items on loan or out of the laboratory, and items already in a disposal that is not cancelled are left out.",
+    "Withdrawn blocks, rejected slides, items on loan or out on a send-out, material received from a referring laboratory, and items already in a disposal that is not cancelled are left out.",
     "Nothing is stored: the list is worked out from the rules each time. Changing or retiring a rule changes it at once.",
     "Only blocks and slides are listed. Residual tissue, requisitions and reports are not disposed of here."
   ],
