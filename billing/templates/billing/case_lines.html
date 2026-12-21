@@ -5,20 +5,21 @@ A case's Charge lines (billing.charge_views.case_lines, drawn from one reading):
 is_demonstration, cancelled_at), rows (line: ChargeLine with rule, created_by, reviewed_by,
 voided_by; state: billing.models.LineState; tone), to_review (ids of the lines to review), can_bill
 (billing staff: add, review and void), can_make (billing staff on a case that is not cancelled),
-active_rules (whether any rule is active), blocked (why no line can be made), crumbs.
+active_rules (whether any rule is active), blocked (why no line can be made: a cancelled case, or
+a demonstration case outside the sealed demonstration), crumbs.
 {% endcomment %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block page_meta %}{% page_meta %}<li>{{ case.number }}{% if case.is_demonstration %} (demonstration){% endif %}</li>{% endpage_meta %}{% endblock %}
 {% block page_actions %}{% if can_make %}<a class="btn btn-outline-secondary" href="{% url 'billing:line-add' case.pk %}">{% icon name="plus-lg" %}Add line</a><form method="post" action="{% url 'billing:lines-make' case.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-primary" type="submit">Make lines from rules</button></form>{% endif %}{% endblock %}
 {% block content %}
 {% if blocked %}
-  {% notice tone="neutral" label="Cancelled case" %}<p class="mb-0">{{ blocked }}</p>{% endnotice %}
+  {% notice tone="neutral" label="No new lines" %}<p class="mb-0">{{ blocked }}</p>{% endnotice %}
 {% elif can_make and not active_rules %}
   {% notice tone="info" label="No active rules" %}<p class="mb-0">No charge rule is active, so no line can be made from rules. A supervisor adds rules under <a href="{% url 'billing:rules' %}">Charge rules</a>; lines can still be added by hand.</p>{% endnotice %}
 {% endif %}
 {% panel title="Lines" heading_id="lines-heading" count=rows|length table=True %}
   {% if can_bill and to_review %}{% panel_section %}
-    <form method="post" action="{% url 'billing:lines-review' case.pk %}" class="d-flex flex-wrap align-items-center gap-2">{% csrf_token %}{% for pk in to_review %}<input type="hidden" name="lines" value="{{ pk }}">{% endfor %}<p class="me-auto">Check each line to review against the case. Void a line that does not apply first, then mark the rest reviewed.</p><button class="btn btn-primary" type="submit">Mark {{ to_review|length }} line{{ to_review|length|pluralize }} reviewed</button></form>
+    <form method="post" action="{% url 'billing:lines-review' case.pk %}" class="d-flex flex-wrap align-items-center gap-2">{% csrf_token %}{% for pk in to_review %}<input type="hidden" name="lines" value="{{ pk }}">{% endfor %}<span class="me-auto">Check each line to review against the case. Void a line that does not apply first, then mark the rest reviewed.</span><button class="btn btn-primary" type="submit">Mark {{ to_review|length }} line{{ to_review|length|pluralize }} reviewed</button></form>
   {% endpanel_section %}{% endif %}
   {% if rows %}
   <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="lines-heading">

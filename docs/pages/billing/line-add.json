@@ -65,7 +65,7 @@
         },
         {
           "label": "Cancelled case",
-          "description": "The page shows This case is cancelled: it takes no new charge lines. Its lines can still be voided. A refused save drawn again keeps your typing."
+          "description": "The page shows This case is cancelled: it takes no new charge lines. Its lines can still be reviewed or voided. A demonstration case outside the demonstration is refused the same way. A refused save drawn again keeps your typing."
         },
         {
           "label": "Access records",

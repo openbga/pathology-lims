@@ -360,7 +360,7 @@ def test_a_procedure_rule_leaves_out_a_part_rejected_at_receipt(
     assert [line.source_id for line in made] == [second.pk]
 
 
-def test_a_laboratory_never_exports_a_demonstration_case(
+def test_a_demonstration_case_is_charged_only_in_the_sealed_demonstration(
     supervisor,
     biller,
     viewer_biller,
@@ -369,6 +369,7 @@ def test_a_laboratory_never_exports_a_demonstration_case(
     punch,
     formalin,
     demonstration_patient,
+    monkeypatch,
 ):
     from histology.tests.helpers import accession_case
 
@@ -382,10 +383,33 @@ def test_a_laboratory_never_exports_a_demonstration_case(
         )
         for extra in ({}, {"patient": demonstration_patient, "demonstration": True})
     ]
+    real, demonstration = cases
+    with pytest.raises(ValidationError, match="demonstration case"):
+        charges.make_lines(actor=biller, case_id=demonstration.pk)
+    with pytest.raises(ValidationError, match="demonstration case"):
+        charges.add_line(
+            actor=biller,
+            case_id=demonstration.pk,
+            code="ZZ-X",
+            description="Extra",
+            units=1,
+            component="",
+            service_date=TODAY,
+            reason="Testing",
+        )
+    assert not ChargeLine.objects.filter(case=demonstration).exists()
+
+    # In the sealed demonstration its cases take lines and an export takes them.
+    monkeypatch.setattr(charges, "sealed_demonstration", lambda: True)
     days = []
     for case in cases:
         [line] = charges.make_lines(actor=biller, case_id=case.pk)
         charges.review_lines(actor=biller, case_id=case.pk, line_ids=[line.pk])
         days.append(line.service_date)
+    monkeypatch.undo()
+    # Lines made while sealed never reach a laboratory's own export.
     export = charges.export_lines(actor=viewer_biller, period_from=min(days), period_to=max(days))
-    assert [line.case_id for line in export.lines.all()] == [cases[0].pk]
+    assert [line.case_id for line in export.lines.all()] == [real.pk]
+    monkeypatch.setattr(charges, "sealed_demonstration", lambda: True)
+    export = charges.export_lines(actor=viewer_biller, period_from=min(days), period_to=max(days))
+    assert [line.case_id for line in export.lines.all()] == [demonstration.pk]

@@ -71,11 +71,7 @@ CANCELLED = (
 
 
 def _demonstration():
-    from core import demo
-    from core.models import Lab
-
-    lab = Lab.objects.first()
-    return lab is not None and demo.is_sealed(lab)
+    return charges.sealed_demonstration()
 
 
 # --- Charge rules -------------------------------------------------------------------------------
@@ -250,6 +246,16 @@ def _case(reader, case_id):
     return found
 
 
+def _closed_to_lines(case):
+    """Why the case takes no new line, or "": cancelled, or a demonstration case outside the
+    sealed demonstration (billing.charges._locked_case refuses both)."""
+    if case.cancelled_at is not None:
+        return CANCELLED
+    if case.is_demonstration and not charges.sealed_demonstration():
+        return charges.DEMONSTRATION
+    return ""
+
+
 def _case_crumbs(case, *tail):
     back = reverse("cases:detail", args=[case.pk])
     if not tail:
@@ -286,7 +292,7 @@ def case_lines(request, case_id):
     rows = _rows(lines)
     to_review = [row["line"].pk for row in rows if row["state"] == LineState.TO_REVIEW]
     access.note(request, AccessKind.RECORD, target=Case(pk=case.pk), patient_id=case.patient_id)
-    open_case = case.cancelled_at is None
+    blocked = _closed_to_lines(case)
     return render(
         request,
         "billing/case_lines.html",
@@ -297,9 +303,9 @@ def case_lines(request, case_id):
             "rows": rows,
             "to_review": to_review,
             "can_bill": biller,
-            "can_make": biller and open_case,
+            "can_make": biller and not blocked,
             "active_rules": active_rules,
-            "blocked": "" if open_case else CANCELLED,
+            "blocked": blocked,
             "crumbs": _case_crumbs(case),
         },
     )
@@ -373,6 +379,7 @@ def line_add(request, case_id):
         case = _case(reader, case_id)
         roles = menu_reading(request, reader)
     access.note(request, AccessKind.RECORD, target=Case(pk=case.pk), patient_id=case.patient_id)
+    blocked = _closed_to_lines(case)
     title = "Add a charge line"
     return render(
         request,
@@ -382,8 +389,8 @@ def line_add(request, case_id):
             "page_title": title,
             "submit_label": "Add line",
             "case": case,
-            "form": form if case.cancelled_at is None or form.is_bound else None,
-            "blocked": "" if case.cancelled_at is None else CANCELLED,
+            "form": form if not blocked or form.is_bound else None,
+            "blocked": blocked,
             "line": None,
             "cancel_url": back,
             "crumbs": _case_crumbs(case, (title, None)),

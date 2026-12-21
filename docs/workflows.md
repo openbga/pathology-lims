@@ -1199,40 +1199,40 @@ does not hold Can view patient information).
 rule**, chooses **Charged for** (Part grossed, Block, Slide, Stain with its stain, Procedure with
 its procedure, or Case signed out) and enters the laboratory's own **Code**, **Description**,
 **Units** for each item and an optional **Component**, such as technical or professional. What a
-rule is charged for never changes; the rest changes with a reason, and a rule is retired by
-clearing **Active**. No code ships with the software. Billing staff and supervisors read the
-rules.
+rule is charged for never changes; the rest changes with a reason, and a rule is retired by clearing
+**Active**. No code ships with the software. Billing staff and supervisors read the rules.
 
 1. Billing opens a case's **Charge lines** from the line count in the case page's **Bill-to and
-   coverage** panel and selects **Make lines from rules**. Each active rule gives one line for
-   each item it finds: each part with its grossing (dated the day it was grossed), each block the
-   laboratory made and did not withdraw, each slide it cut or prepared that was not rejected
-   (dated the day it was cut), each slide of the rule's stain that was stained and not rejected
-   (the day it was stained), each part obtained by the rule's procedure and not rejected at
-   receipt (the day the case was received), or the case once its original report is signed (the day it was signed). A line
-   copies the rule's code, description, units and component as they are then. Pressing again adds
-   only what is missing, and a voided line is never made again.
+   coverage** panel and selects **Make lines from rules**. Each active rule gives one line for each
+   item it finds: each part with its grossing (dated the day it was grossed), each block the
+   laboratory made and did not withdraw, each slide it cut or prepared that was not rejected (dated
+   the day it was cut), each slide of the rule's stain that was stained and not rejected (the day it
+   was stained), each part obtained by the rule's procedure and not rejected at receipt (the day the
+   case was received), or the case once its original report is signed (the day it was signed). A
+   line copies the rule's code, description, units and component as they are then. Pressing again
+   adds only what is missing, and a voided line is never made again.
 2. **Add line** records a charge no rule gives, with its service date and a **Reason for adding**.
 3. They check the lines **To review** against the case, select **Void** with a reason for any that
    does not apply, then **Mark N lines reviewed**. The lines are then **Ready**.
 4. Under **Charge lines**, **Exports** lists each export. Billing staff who also hold **Can view
    patient information** select **New export**, give the first and last service date, and select
    **Export lines**: every ready line of that period goes into the export once (outside the
-   demonstration, never a line of a demonstration case). **Download** gives
-   the export's CSV file: each line with its case, client organization, ordering clinician, the
-   patient's details and the case's bill-to and coverage details as they are when it is
-   downloaded. Each download is a reveal of every case's patient, with an access record, after
-   **Confirm it is you** where the laboratory asks for it.
+   demonstration, never a line of a demonstration case). **Download** gives the export's CSV file:
+   each line with its case, client organization, ordering clinician, the patient's details and the
+   case's bill-to and coverage details as they are when it is downloaded. Each download is a reveal
+   of every case's patient, with an access record, after **Confirm it is you** where the laboratory
+   asks for it.
 
-A cancelled case takes no new line, but its lines can still be reviewed or voided. An exported line no longer
-changes: correct an exported charge in the billing system. The **Charge lines** list, which
-billing staff and supervisors open, filters by **State** (To review, Ready, Exported, Voided) and
-service dates. Billing's dashboard counts **Charge lines to review** and **Ready lines not
-exported** under Work, and under At risk **Signed-out cases without a charge line**: cases signed
-out before the laboratory's working day before today (yesterday while the working week is not
-set) with no line that is not voided. It opens **Cases** with Status Signed out and **Charge
-line** None a laboratory day after sign-out. The demonstration's rules use invented `DEMO-`
-codes; `demo_billing` has made lines on two cases and reviewed one case's lines.
+A cancelled case takes no new line, but its lines can still be reviewed or voided. Outside the
+demonstration, a demonstration case takes no line at all. An exported line no longer changes:
+correct an exported charge in the billing system. The **Charge lines** list, which billing staff and
+supervisors open, filters by **State** (To review, Ready, Exported, Voided) and service dates.
+Billing's dashboard counts **Charge lines to review** and **Ready lines not exported** under Work,
+and under At risk **Signed-out cases without a charge line**: cases signed out before the
+laboratory's working day before today (yesterday while the working week is not set) with no line
+that is not voided. It opens **Cases** with Status Signed out and **Charge line** None a laboratory
+day after sign-out. The demonstration's rules use invented `DEMO-` codes; `demo_billing` has made
+lines on two cases and reviewed one case's lines.
 
 ## Set up referral laboratories
 

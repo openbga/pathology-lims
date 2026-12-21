@@ -378,17 +378,35 @@ def test_the_figures_count_the_lists_they_open(client, signed, block_rule, signe
         assert client.get(item["url"]).context["page_obj"].paginator.count == item["count"]
 
 
-def test_portal_accounts_open_none_of_the_charge_pages(client, signed, portal_user):
+def test_portal_accounts_open_none_of_the_charge_pages(
+    client, signed, block_rule, biller, viewer_biller, portal_user
+):
+    case = signed.case
+    [line] = charges.make_lines(actor=biller, case_id=case.pk)
+    charges.review_lines(actor=biller, case_id=case.pk, line_ids=[line.pk])
+    export = charges.export_lines(
+        actor=viewer_biller, period_from=line.service_date, period_to=line.service_date
+    )
     client.force_login(portal_user)
     for url in (
-        lines_url(signed.case),
+        lines_url(case),
+        reverse("billing:line-add", args=[case.pk]),
+        reverse("billing:line-void", args=[case.pk, line.pk]),
         reverse("billing:lines"),
         reverse("billing:rules"),
+        reverse("billing:rule-create"),
+        reverse("billing:rule-edit", args=[block_rule.pk]),
         reverse("billing:exports"),
         reverse("billing:export-create"),
-        reverse("billing:export-file", args=[1]),
+        reverse("billing:export-file", args=[export.pk]),
     ):
-        assert client.get(url).status_code in (302, 403), url
+        assert client.get(url).status_code == 403, url
+    for url in (
+        reverse("billing:lines-make", args=[case.pk]),
+        reverse("billing:lines-review", args=[case.pk]),
+    ):
+        assert client.post(url, {"lines": [line.pk]}).status_code == 403, url
+    assert not AccessRecord.objects.filter(account=portal_user).exists()
 
 
 @pytest.mark.confirmation

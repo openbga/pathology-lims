@@ -14,6 +14,9 @@ laboratory date of the service:
   the case was received.
 - Case signed out: the case, on the day its original report was signed.
 
+Outside the sealed demonstration (core.demo), a demonstration case takes no new line and an export
+leaves out any it has, so nothing synthetic reaches a laboratory's billing system.
+
 Who: billing staff (billing.permissions), checked again on the account as the change holds it.
 Exporting also needs Can view patient information: the file holds patient and coverage details.
 
@@ -61,6 +64,10 @@ from .rules import charge_values
 
 CASE_MISSING = "Choose a case from the list."
 CANCELLED = "This case is cancelled: it takes no new charge lines."
+DEMONSTRATION = (
+    "This is a demonstration case: outside the demonstration it takes no charge lines, so none "
+    "reaches the billing system."
+)
 LINES_CHANGED = "These charge lines changed. Review them as they are now."
 EXPORTED = "This line was exported. Correct an exported charge in the billing system."
 VOIDED = "This line is already voided."
@@ -94,13 +101,15 @@ def _locked_case(case_id, *, open_only=True):
     case = (
         Case.objects.select_for_update()
         .filter(pk=case_id)
-        .only("pk", "number", "cancelled_at", "received_at")
+        .only("pk", "number", "cancelled_at", "received_at", "is_demonstration")
         .first()
     )
     if case is None:
         raise ValidationError(CASE_MISSING)
     if open_only and case.cancelled_at is not None:
         raise ValidationError(CANCELLED)
+    if open_only and case.is_demonstration and not sealed_demonstration():
+        raise ValidationError(DEMONSTRATION)
     return case
 
 
@@ -308,7 +317,7 @@ def void_line(*, actor, case_id, line_id, reason):
     return line
 
 
-def _sealed_demonstration():
+def sealed_demonstration():
     from core import demo
     from core.models import Lab
 
@@ -333,9 +342,10 @@ def export_lines(*, actor, period_from, period_to):
     ready = ChargeLine.objects.select_for_update(of=("self",)).filter(
         STATE_CONDITIONS[LineState.READY], service_date__range=(start, end)
     )
-    if not _sealed_demonstration():
+    if not sealed_demonstration():
         # Demonstration cases left in a laboratory's own installation never reach its billing
-        # system (as core.quality leaves them out of its indicators).
+        # system (as core.quality leaves them out of its indicators). They take no new line
+        # (_locked_case); this keeps out any made while the installation was sealed.
         ready = ready.filter(case__is_demonstration=False)
     lines = list(ready.order_by("pk").only("pk"))
     if not lines:

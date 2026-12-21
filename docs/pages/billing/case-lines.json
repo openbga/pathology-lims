@@ -55,8 +55,8 @@
           "description": "Billing staff only, on each line that is not voided and not exported. Opens a form that asks for a reason."
         },
         {
-          "label": "Cancelled case",
-          "description": "A notice says the case is cancelled and takes no new charge lines. Make lines from rules and Add line are not shown."
+          "label": "No new lines",
+          "description": "Shown on a cancelled case, and on a demonstration case outside the demonstration: the case takes no new charge lines, so Make lines from rules and Add line are not shown. A cancelled case's lines can still be reviewed or voided."
         },
         {
           "label": "No active rules",
