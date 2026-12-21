@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Resolve or withdraw a second review, as the case's pathologist. Context: crumbs, case, review
+(ReviewRow), drafts (the drafts in force covering its parts), form (CloseReviewForm), action,
+cancel_url.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% panel title=review.title class="mb-3" %}
+  {% include "signout/_review_facts.html" with review=review only %}
+  {% if own_reply %}<p class="mb-0">You gave this reply yourself before the case became yours, so you can only withdraw the request. Ask another pathologist for a review you can resolve.</p>{% endif %}
+  {% if not review.has_reply %}<p class="mb-0">{{ review.reviewer }} has not replied yet. You can withdraw the request; resolving it waits for the reply.</p>{% endif %}
+{% endpanel %}
+{% panel title="Resolve or withdraw" class="vr-narrow mb-3" %}
+  {% form_page form=form action=action cancel_url=cancel_url submit_label="Save" note="A closed request no longer holds the sign-out. It stays in the case's Second review panel." %}
+    <fieldset class="vr-form-section">{{ form.seen }}{% field field=form.outcome %}{% field field=form.note %}</fieldset>
+  {% endform_page %}
+{% endpanel %}
+{% include "signout/_review_drafts.html" with drafts=drafts title="Current drafts" only %}
+{% endblock %}

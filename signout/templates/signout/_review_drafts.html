@@ -1,0 +1,19 @@
+{% load ui %}
+{% comment %}
+The diagnosis drafts a second review page shows, with their revision numbers.
+Context: drafts (signout.selectors.DraftRow list), title.
+{% endcomment %}
+{% panel title=title class="mb-3" %}
+  {% for draft in drafts %}
+  {% panel_section rule=forloop.counter0 %}
+    <h3>Part{{ draft.part_pks|length|pluralize }} {{ draft.parts }}</h3>
+    <dl class="vr-facts">
+      {% fact label="Diagnosis" %}{{ draft.text|linebreaksbr }}{% endfact %}
+      {% if draft.microscopic %}{% fact label="Microscopic description" %}{{ draft.microscopic|linebreaksbr }}{% endfact %}{% endif %}
+      {% if draft.comment %}{% fact label="Comment" %}{{ draft.comment|linebreaksbr }}{% endfact %}{% endif %}
+      {% fact label="Draft" %}Revision {{ draft.revision }}, saved by {{ draft.updated_by }} at <time datetime="{{ draft.updated_at|date:'c' }}">{{ draft.updated_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+    </dl>
+  {% endpanel_section %}
+  {% empty %}<p class="mb-0">No diagnosis draft covers these parts now.</p>
+  {% endfor %}
+{% endpanel %}

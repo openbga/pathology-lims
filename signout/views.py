@@ -75,6 +75,7 @@ from .permissions import (
 )
 from .previous_cases import check_previous_open
 from .relation_views import recorded_link_panel
+from .second_review import asked_of, case_reviews
 from .selectors import (
     GROUPS,
     HISTOLOGY,
@@ -213,6 +214,8 @@ def worklist(request):
                 "own": own,
                 "narrowed": narrowed,
                 "whose_url": whose_url,
+                # Requests waiting for the reader's own reply (signout.second_review).
+                "asked": asked_of(reader) if own else [],
             },
             present=present_rows,
         )
@@ -322,6 +325,7 @@ def case_page(request, pk):
             ),
             **roles,
         }
+        context.update(_reviews(reader, facts, context))
         context.update(_header(context))
         recorded = (
             recorded_link_index(reader, pk)
@@ -448,6 +452,19 @@ def _work(reader, facts, roles, open_case, current, can_take):
             part for part in parts if part.pk not in covered and not statuses[part.pk].rejected
         ],
         "holding": any(status.holding for status in statuses.values()),
+    }
+
+
+def _reviews(reader, facts, context):
+    """The case's second reviews for those who read drafts, and whether the reader may ask for
+    one: the case's pathologist on an open case with a draft (signout.second_review)."""
+    if not context["read_drafts"] or facts.gynecology_workflow:
+        return {"show_reviews": False}
+    return {
+        "show_reviews": True,
+        "reviews": case_reviews(reader, facts.pk),
+        "can_ask": context["assigned_to_reader"] and bool(context["drafts"]),
+        "reader_pk": reader.pk,
     }
 
 

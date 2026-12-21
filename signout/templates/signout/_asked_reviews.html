@@ -1,0 +1,10 @@
+{% load ui %}
+{% comment %}
+On a pathologist's own worklist: the second reviews waiting for their reply, oldest first.
+Context: asked (signout.second_review.AskedRow list, never empty here).
+{% endcomment %}
+{% panel title="Second reviews asked of you" count=asked|length %}
+  <ul class="list-unstyled mb-0">{% for row in asked %}
+    <li><p{% if forloop.last %} class="mb-0"{% else %} class="mb-2"{% endif %}><a href="{% url 'signout:review-reply' row.case_pk row.pk %}">{{ row.case_number }}{% if row.case_is_demonstration %} (demonstration){% endif %}, {{ row.parts_phrase }}</a>: asked by {{ row.requested_by }} at <time datetime="{{ row.requested_at|date:'c' }}">{{ row.requested_at|date:"Y-m-d H:i T" }}</time></p></li>
+  {% endfor %}</ul>
+{% endpanel %}

@@ -1,0 +1,109 @@
+{
+  "id": "signout-review-ask",
+  "routes": [
+    "signout:review-ask"
+  ],
+  "title": "Ask for a second review",
+  "purpose": "Ask another pathologist of the laboratory to review one or more drafted parts before sign-out.",
+  "summary": "The case's pathologist names a colleague, the drafted parts and a question. The case stays assigned to you, and it cannot be signed out until you resolve or withdraw the request.",
+  "tasks": [
+    {
+      "title": "Ask a colleague about a part",
+      "steps": [
+        "Choose the [[Reviewer]], tick the [[Parts]] to review and type the [[Question]].",
+        "Select [[Ask for a second review]]. The request appears on the reviewer's worklist."
+      ]
+    },
+    {
+      "title": "Leave without asking",
+      "steps": [
+        "Select [[Cancel]] to return to the case. Nothing is saved."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only parts with a diagnosis draft are offered. The draft revisions shown are kept with the question.",
+    "If a draft is saved, changed or removed after you opened this page, nothing is saved and the page shows the drafts as they are now.",
+    "You cannot ask the same colleague again about a part while their reply to an earlier request about it is awaited.",
+    "Do not put the patient's name or identifiers in the question."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Reviewer",
+          "description": "Active accounts that hold the Pathologist role themselves, other than you. Required."
+        },
+        {
+          "label": "Parts",
+          "description": "The case's parts that a diagnosis draft in force covers. Choose at least one."
+        },
+        {
+          "label": "Question",
+          "description": "Required, up to 4000 characters. Kept as written with the draft revisions that covered the chosen parts when you asked. Only staff who read diagnosis drafts see it; it never reaches a report or the client portal."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "items": [
+        {
+          "label": "Ask for a second review",
+          "description": "Records the request and returns to the case with Second review asked of the reviewer. The case's assignment and who may sign it out do not change."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the case and saves nothing."
+        },
+        {
+          "label": "Diagnosis drafts",
+          "description": "Below the form: the case's drafts in force with their revision numbers, as the request will record them."
+        }
+      ]
+    },
+    {
+      "title": "Refusals",
+      "items": [
+        {
+          "label": "Not the case's pathologist",
+          "description": "Only the pathologist the case is assigned to asks for a second review. Others get a refusal."
+        },
+        {
+          "label": "Past review",
+          "description": "A signed-out or cancelled case takes no request."
+        },
+        {
+          "label": "Yourself or not a pathologist",
+          "description": "You cannot ask yourself. The reviewer must be active and hold the Pathologist role when you save."
+        },
+        {
+          "label": "No draft",
+          "description": "A part without a diagnosis draft is refused: draft its diagnosis first."
+        },
+        {
+          "label": "Already asked",
+          "description": "The same reviewer has not replied yet to an earlier request about one of the parts. Wait for the reply or withdraw that request."
+        },
+        {
+          "label": "Drafts changed",
+          "description": "A draft was saved or removed after the page was drawn. Nothing is saved and what you typed is kept."
+        },
+        {
+          "label": "No other pathologist",
+          "description": "Shown when no other active account holds the Pathologist role."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "signout/urls.py",
+    "signout/review_views.py",
+    "signout/second_review.py",
+    "signout/forms.py",
+    "signout/models.py",
+    "signout/permissions.py",
+    "signout/templates/signout/review_ask.html",
+    "signout/templates/signout/_review_drafts.html"
+  ]
+}

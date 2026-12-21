@@ -428,7 +428,7 @@ keeps earlier cases on their original route.
 
 - **Depends on:** Labels for containers, cassettes and slides; [Locations and custody of parts, blocks and slides](workflows.md#track-material-custody) (built).
 - **Patient information:** Outside item wording follows protected reveal controls. The referring case number is the order reference and is printed on the signed report. Its diagnosis transcription stays in staff history.
-- **Separate workflows:** [Send-outs](#send-out-tests-to-another-laboratory) track material sent out for testing. [Second opinions within the laboratory](#second-review-before-sign-out) are planned.
+- **Separate workflows:** [Send-outs](#send-out-tests-to-another-laboratory) track material sent out for testing. [Second opinions within the laboratory](#second-review-before-sign-out) have their own workflow.
 
 ### Intraoperative consultations
 
@@ -600,6 +600,28 @@ risk.
   prices, claims and payments; voiding a line once exported (the billing system corrects it);
   making lines without a person pressing Make lines from rules.
 
+### Second review before sign-out
+
+The case's pathologist [asks another pathologist](workflows.md#ask-for-a-second-review) of the
+laboratory to review one or more drafted parts, with a question. The request appears on the
+reviewer's worklist, and the reviewer replies once. The question and the reply are kept with the
+draft revisions they were about, with who asked and replied and when. A reply is marked as given on
+an earlier draft when the drafts of its parts change afterwards, and the pathologist can ask again.
+Before signing, the case's pathologist resolves each request after its reply, or withdraws it, with
+a note: an open request holds the sign-out. Asking leaves the assignment and signing authority
+unchanged, and nothing of the exchange is changed or deleted.
+
+- **Basis:** CAP and ADASP guidance on timely case review and documenting outcomes (United
+  States, 2026). The laboratory chooses which cases to review.
+- **Depends on:** [assignment](workflows.md#assign-a-case-to-a-pathologist),
+  [diagnosis drafts](workflows.md#draft-the-diagnosis-by-part) and
+  [sign-out](workflows.md#sign-out-a-case-and-issue-the-report) (all built).
+- **Patient information:** only staff who read drafts see the exchange; it stays out of reports
+  and the portal. Questions, replies and notes are narrative, audited as written; their help says
+  not to repeat a patient's name or identifiers.
+- **Leaves out:** automatic selection, a second signature, review after sign-out and the
+  gynecologic route (which has its own screening review).
+
 ## Why this order
 
 The laboratory can issue a signed surgical pathology report, and the referring practice can
@@ -649,9 +671,9 @@ an addendum or amendment for changes. Count completeness by template and month.
 
 ## Later
 
-After the first version, [second review](#second-review-before-sign-out) comes first because
-the pathologist's worklist, draft history and sign-out are already in place. Referring practices
-could then [submit an order](#surgical-pathology-orders-in-the-client-portal) before specimens
+After the first version, [second review](#second-review-before-sign-out) came first because
+the pathologist's worklist, draft history and sign-out were already in place. Referring practices
+could next [submit an order](#surgical-pathology-orders-in-the-client-portal) before specimens
 arrive. Staff could [trace a reagent lot to slides](#reagent-and-antibody-lots-on-stain-runs)
 and [match paper receipts to cases after an outage](#paper-receipts-after-an-outage).
 
@@ -679,25 +701,6 @@ the Laboratory supervisor's [dashboard](#dashboards) Performance section.
 - **Acceptance:** with a target of 2 working days from receipt for routine surgical cases, a case
   received on a Friday and first signed on the Tuesday after counts as within target for that
   month, one signed on the Wednesday as outside it, and each figure opens the cases it counts.
-
-### Second review before sign-out
-
-Let the assigned pathologist ask another pathologist in the laboratory to review one or more
-parts. Show the request on the reviewer's worklist. Record who asked and who replied, when
-and which draft revisions they reviewed. Keep the question and reply with those revisions.
-If a draft changes, flag the earlier opinion and let the pathologist request another review.
-
-Before signing, the assigned pathologist records how they resolved the question or why they
-withdrew the request. Asking for a review leaves the assignment and signing authority unchanged.
-
-- **Basis:** CAP and ADASP guidance on timely case review and documenting outcomes (United
-  States, 2026). The laboratory chooses which cases to review.
-- **Depends on:** [assignment](workflows.md#assign-a-case-to-a-pathologist),
-  [diagnosis drafts](workflows.md#draft-the-diagnosis-by-part) and
-  [sign-out](workflows.md#sign-out-a-case-and-issue-the-report) (all built).
-- **Patient information:** limit the exchange to staff who can read drafts. Apply
-  [rules 1 and 4](#patient-information-in-every-item). Keep it out of reports and the portal.
-- **Leaves out:** automatic selection, a second signature and review after sign-out.
 
 ### Surgical pathology orders in the client portal
 

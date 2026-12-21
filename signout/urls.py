@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import diagnosis_views, marker_views, relation_views, views
+from . import diagnosis_views, marker_views, relation_views, review_views, views
 
 app_name = "signout"
 urlpatterns = [
@@ -27,6 +27,17 @@ urlpatterns = [
         name="previous-relation",
     ),
     path("cases/<int:pk>/preview/", diagnosis_views.preview, name="preview"),
+    path("cases/<int:pk>/second-reviews/new/", review_views.ask, name="review-ask"),
+    path(
+        "cases/<int:pk>/second-reviews/<int:review_pk>/reply/",
+        review_views.reply,
+        name="review-reply",
+    ),
+    path(
+        "cases/<int:pk>/second-reviews/<int:review_pk>/close/",
+        review_views.close,
+        name="review-close",
+    ),
     path(
         "cases/<int:pk>/markers/slides/<int:slide_pk>/",
         marker_views.marker_slide,

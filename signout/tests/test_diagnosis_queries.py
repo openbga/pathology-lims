@@ -65,7 +65,9 @@ def test_the_review_page_query_count_does_not_grow_with_parts_and_drafts(
     small, _ = queries(client, reverse("signout:case", args=[mine.pk]))
     large, response = queries(client, reverse("signout:case", args=[big_case.pk]))
     assert large <= small + SLACK, (small, large)
-    assert large <= 60
+    # A fixed ceiling as well. The second review panel added four reads that don't grow with the
+    # case (its requests, their open count for the sign-out, and two role checks).
+    assert large <= 64
     if role != "billing":
         assert "Diagnosis 8" in response.content.decode()
 

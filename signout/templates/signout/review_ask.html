@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Ask another pathologist for a second review of one or more parts. Context: crumbs, case, form
+(AskReviewForm), drafts (the case's drafts in force), no_reviewers, action, cancel_url.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% if no_reviewers %}{% notice tone="warning" label="No other pathologist" %}No other active account holds the Pathologist role, so there is nobody to ask.{% endnotice %}{% endif %}
+{% panel title="Request" class="vr-narrow mb-3" %}
+  {% form_page form=form action=action cancel_url=cancel_url submit_label="Ask for a second review" note="The case stays assigned to you, and only you sign it out. The case cannot be signed out until you resolve or withdraw the request." %}
+    <fieldset class="vr-form-section">{{ form.seen }}{% field field=form.reviewer %}{% field field=form.parts %}{% field field=form.question %}</fieldset>
+  {% endform_page %}
+{% endpanel %}
+{% include "signout/_review_drafts.html" with drafts=drafts title="Diagnosis drafts" only %}
+{% endblock %}

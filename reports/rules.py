@@ -7,7 +7,8 @@ for review (every slide checked, not sent back to histology): any other status i
 earlier stage, Signed out, and any stage another app registers, so a cancelled case (Cancelled, a
 closed stage tested before the others, pull request #19) is never signed out.
 No deficiency holds the case or a part. Every remaining part is covered
-by a diagnosis draft in force, and the case has no report version yet. The signer's account has a
+by a diagnosis draft in force, every second review of the case is resolved or withdrawn
+(signout.second_review), and the case has no report version yet. The signer's account has a
 usable password, which signing asks for again. The laboratory's profile
 is recorded with its address: the report names the place where the work was done (roadmap), so a
 missing profile or a blank address refuses a sign-out as the other rules do.
@@ -36,6 +37,7 @@ NOT_READY = (
 )
 HELD = "Resolve all requisition holds on this case and its parts before sign-out."
 NOT_COVERED = "Every part still in review needs a diagnosis. Without one: part {parts}."
+OPEN_REVIEWS = "Resolve or withdraw each open second review before sign-out. Open: {count}."
 NO_PASSWORD = (
     "Your account has no password, so it cannot sign. Set a password on Change password first."
 )
@@ -71,6 +73,7 @@ def refusals(
     laboratory,
     password=True,
     consultation=False,
+    reviewing=0,
 ):
     """Why account `signer_pk` may not sign out a case now, from one reading: a list of exceptions,
     the one a sign-out raises first (empty: it may). `roles` are the account's own role names (not
@@ -79,7 +82,8 @@ def refusals(
     None; `uncovered` the letters of its parts no draft in force covers, in letter order;
     `signed_number` the number of its signed version, or None; `laboratory` the laboratory's
     address lines (laboratory_address: None for no profile); `password` whether the account has a
-    usable password, which a signature asks for again."""
+    usable password, which a signature asks for again; `reviewing` how many of the case's second
+    reviews are open (signout.second_review.open_count)."""
     found = []
     if not is_pathologist(roles):
         found.append(PermissionDenied(NOT_ALLOWED))
@@ -112,6 +116,8 @@ def refusals(
         found.append(ValidationError(NOT_YOURS.format(person=person), code="not_yours"))
     if uncovered:
         found.append(ValidationError(NOT_COVERED.format(parts=", ".join(uncovered)), code="parts"))
+    if reviewing:
+        found.append(ValidationError(OPEN_REVIEWS.format(count=reviewing), code="reviews"))
     if laboratory is None:
         found.append(ValidationError(NO_LABORATORY, code="no_laboratory"))
     elif not laboratory:

@@ -1,0 +1,21 @@
+{% load ui %}
+{% comment %}
+One second review's facts: the question with the revisions it was asked about, the reply with the
+revisions it was given on (flagged when the drafts changed after it), and how it was closed.
+Context: review (signout.second_review.ReviewRow).
+{% endcomment %}
+<dl class="vr-facts">
+  {% fact label="Reviewer" value=review.reviewer %}
+  {% fact label="Asked by" %}{{ review.requested_by }} at <time datetime="{{ review.requested_at|date:'c' }}">{{ review.requested_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+  {% fact label="Question" %}{{ review.question|linebreaksbr }}{% endfact %}
+  {% fact label="Asked about" value=review.asked|default:"No draft" %}
+  {% if review.has_reply %}
+  {% fact label="Reply" %}{{ review.reply|linebreaksbr }}{% endfact %}
+  {% fact label="Replied" %}{{ review.replied_by }} at <time datetime="{{ review.replied_at|date:'c' }}">{{ review.replied_at|date:"Y-m-d H:i T" }}</time>, on {{ review.replied|default:"no draft" }}{% endfact %}
+  {% endif %}
+  {% if review.outcome %}
+  {% fact label=review.outcome_label %}{{ review.note|linebreaksbr }}{% endfact %}
+  {% fact label="Closed" %}{{ review.closed_by }} at <time datetime="{{ review.closed_at|date:'c' }}">{{ review.closed_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+  {% endif %}
+</dl>
+{% if review.changed_since_reply %}{% notice tone="warning" label="Earlier draft" %}The diagnosis drafts of {{ review.parts_phrase }} changed after this reply. The reply was given on an earlier draft.{% if review.is_open %} Ask for another review if you need an opinion on the current draft.{% endif %}{% endnotice %}{% endif %}

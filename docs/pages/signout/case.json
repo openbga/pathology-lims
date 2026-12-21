@@ -364,6 +364,39 @@
       ]
     },
     {
+      "title": "Second review",
+      "items": [
+        {
+          "label": "Ask for a second review",
+          "description": "Shown to the case's pathologist on an open case with a diagnosis draft. Opens a form to ask another pathologist about one or more drafted parts. The assignment and who signs do not change."
+        },
+        {
+          "label": "Requests",
+          "description": "Each request with its number, parts and state: Waiting for reply, Replied, Resolved or Withdrawn. It shows the reviewer, who asked and when, the question, the reply and the draft revisions each was about."
+        },
+        {
+          "label": "Earlier draft",
+          "description": "Shown when the drafts of a request's parts changed after its reply. Ask again if you need an opinion on the current draft."
+        },
+        {
+          "label": "Reply",
+          "description": "Shown to the reviewer asked, until they reply."
+        },
+        {
+          "label": "Resolve and Withdraw",
+          "description": "Shown to the case's pathologist on an open request. Resolve appears once the reviewer has replied."
+        },
+        {
+          "label": "Sign-out",
+          "description": "An open request holds the sign-out: Not ready to sign out says how many are open."
+        },
+        {
+          "label": "Who sees it",
+          "description": "Pathologists, pathologists' assistants, supervisors and administrators, as for draft text. It never reaches a report or the client portal."
+        }
+      ]
+    },
+    {
       "title": "Specimen parts",
       "items": [
         {
@@ -466,6 +499,9 @@
     }
   ],
   "sources": [
+    "signout/second_review.py",
+    "signout/templates/signout/_second_reviews.html",
+    "signout/templates/signout/_review_facts.html",
     "intraoperative/selectors.py",
     "intraoperative/views.py",
     "intraoperative/templates/intraoperative/history.html",
