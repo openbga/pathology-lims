@@ -170,6 +170,18 @@
           "description": "Counts open cases with no bill-to party recorded under Bill-to and coverage, including cases with coverage details but no party chosen. Seen on the Billing page. The oldest is by when the case was received. Opens the case list with Status set to Open (before sign-out) and Bill-to party set to None."
         },
         {
+          "label": "Charge lines to review",
+          "description": "Work. Counts charge lines that are neither reviewed nor voided. Seen on the Billing page. The oldest is by service date. Opens Charge lines with State set to To review."
+        },
+        {
+          "label": "Ready lines not exported",
+          "description": "Work. Counts charge lines that are reviewed, not voided and not taken by an export. Seen on the Billing page. The oldest is by service date. Opens Charge lines with State set to Ready."
+        },
+        {
+          "label": "Signed-out cases without a charge line",
+          "description": "At risk. Counts cases whose original report was signed before the start of the laboratory's working day before today (yesterday while the working week is not set) and that have no charge line that is not voided. Seen on the Billing page. The oldest is by when the case was signed out. Opens the case list with Status set to Signed out and Charge line set to None a laboratory day after sign-out."
+        },
+        {
           "label": "Report versions not delivered",
           "description": "Accessioning and client services. Each signed version with at least one outstanding print or fax delivery counts once. Voiding a delivery puts its version back in the count if it had left it. The oldest is by when the version was signed. Ahead uses the case priority. Opens Versions not yet delivered by hand."
         },

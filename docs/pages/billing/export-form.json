@@ -1,0 +1,74 @@
+{
+  "id": "billing-export-form",
+  "routes": [
+    "billing:export-create"
+  ],
+  "title": "New charge export",
+  "purpose": "Take every ready charge line with a service date in a period into one export for the billing system.",
+  "summary": "Choose a period of service dates. The export takes every ready line in it, once. Only billing staff who can view patient information can open this form.",
+  "tasks": [
+    {
+      "title": "Export the ready lines of a period",
+      "steps": [
+        "Enter the [[From]] and [[To]] service dates.",
+        "Select [[Export lines]]. The export is recorded, and you return to Charge exports to download its file."
+      ]
+    },
+    {
+      "title": "Download the file",
+      "steps": [
+        "After saving, select [[Download]] on the new export's row in Charge exports. You may be asked to confirm it is you first."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only ready lines are taken: reviewed, not voided and not exported. Lines still to review wait for the next export.",
+    "A line goes into one export only. Once taken, it cannot be voided and no later export takes it again.",
+    "The export is refused when no ready line has a service date in the period.",
+    "The file holds patient details and coverage details. Each download is recorded as a read of every patient in it."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "From",
+          "description": "Required: the first service date of the period."
+        },
+        {
+          "label": "To",
+          "description": "Required: the last service date of the period, included. It cannot be before From (End date must be on or after the start date)."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "What an export takes",
+          "description": "Every ready line, reviewed and not voided and not yet exported, with a service date from From to To. The lines are tied to the new export together; its Lines count is how many."
+        },
+        {
+          "label": "No ready lines",
+          "description": "Refused with No ready lines have a service date in this period. Nothing is recorded. Check the period, or review lines first on the cases' Charge lines pages."
+        },
+        {
+          "label": "Who",
+          "description": "Billing staff who also hold Can view patient information. Other staff roles are refused, and the server checks again when saving."
+        },
+        {
+          "label": "File",
+          "description": "The file is downloaded from Charge exports, not here. It holds each line with the case, client, ordering clinician, patient details and the case's bill-to and coverage details as they are when downloaded."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "billing/charge_views.py",
+    "billing/forms.py",
+    "billing/charges.py",
+    "billing/selectors.py",
+    "billing/permissions.py",
+    "billing/templates/billing/export_form.html"
+  ]
+}

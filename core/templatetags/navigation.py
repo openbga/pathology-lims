@@ -320,6 +320,19 @@ STAFF_NAV = (
     NavItem("rescreen-policy", "Rescreening policy", "cytology:rescreen-policy", "search"),
     NavItem("workload-policy", "Workload policy", "cytology:workload-policy", "calendar3"),
     NavItem(
+        "charge-lines",
+        "Charge lines",
+        "billing:lines",
+        "list-check",
+        (
+            "billing:case-lines",
+            "billing:line-add",
+            "billing:line-void",
+            "billing:exports",
+            "billing:export-create",
+        ),
+    ),
+    NavItem(
         "archive",
         "Archive",
         "archive:boxes",
@@ -593,6 +606,13 @@ STAFF_NAV = (
         "calendar3",
         ("retention:rule-create", "retention:rule-edit"),
     ),
+    NavItem(
+        "charge-rules",
+        "Charge rules",
+        "billing:rules",
+        "tag",
+        ("billing:rule-create", "billing:rule-edit"),
+    ),
     NavItem("scheduled-jobs", "Scheduled jobs", "jobs:overview", "arrow-counterclockwise"),
     NavItem(
         "announcements",
@@ -638,6 +658,7 @@ STAFF_SECTIONS = (
             "workload-limits",
             "stain-runs",
             "archive",
+            "charge-lines",
             "worklist",
             "unassigned",
             "uncoded",
@@ -667,6 +688,7 @@ STAFF_SECTIONS = (
             "referral-laboratories",
             "record-retention",
             "retention-rules",
+            "charge-rules",
             "scheduled-jobs",
             "announcements",
             "accounts-roles",
@@ -728,6 +750,9 @@ STAFF_MENU_ROLES = {
     "record-retention": ("admin",),
     # Every staff role reads the rules; retention.permissions keeps them.
     "retention-rules": ROLES,
+    # billing.permissions.CHARGE_READERS: billing staff work the lines; the keepers set the rules.
+    "charge-lines": ("billing", "supervisor"),
+    "charge-rules": ("billing", "supervisor"),
     "scheduled-jobs": ("admin",),
     "announcements": ("admin",),
     "accounts-roles": (),  # deployment-owner access is separate from lab roles

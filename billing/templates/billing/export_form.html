@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+New charge export (billing.charge_views.export_create). Context: page_title, submit_label, form
+(billing.forms.ExportForm), cancel_url, crumbs.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% notice tone="info" label="What an export takes" %}<p class="mb-0">Every ready line, reviewed and not voided, with a service date in the period goes into the export once. Its file holds each line with the patient's details and the case's bill-to and coverage details, and each download is recorded as a read of every patient in it.</p>{% endnotice %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label %}
+  {% include "includes/grouped_fields.html" %}
+{% endform_page %}
+{% endblock %}

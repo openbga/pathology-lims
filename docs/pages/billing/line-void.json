@@ -1,0 +1,72 @@
+{
+  "id": "billing-line-void",
+  "routes": [
+    "billing:line-void"
+  ],
+  "title": "Void a charge line",
+  "purpose": "Void a charge line that does not apply, with the reason, so that it is never exported.",
+  "summary": "Void a charge line that does not apply to this case. A voided line is kept with its reason and never exported. Only billing staff can open this form.",
+  "tasks": [
+    {
+      "title": "Void a line",
+      "steps": [
+        "Check the line shown at the top of the page.",
+        "Write the [[Reason for voiding]] and select [[Void line]]."
+      ]
+    },
+    {
+      "title": "Find a line to void",
+      "steps": [
+        "On the case's Charge lines page, select [[Void]] on the line's row. Lines that are voided or exported have no Void action."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A voided line cannot be undone, and making lines from rules never makes it again.",
+    "A line that an export has taken cannot be voided. Correct an exported charge in the billing system.",
+    "Leave patient names and identifiers out of the reason. It is shown on the case's Charge lines page."
+  ],
+  "sections": [
+    {
+      "title": "Page",
+      "items": [
+        {
+          "label": "Line",
+          "description": "The line to void: its Code, Description, Item (when it has one), Units and Service date."
+        },
+        {
+          "label": "Reason for voiding",
+          "description": "Required, up to 1,000 characters: why the charge does not apply. Shown under Voided on the Charge lines page."
+        },
+        {
+          "label": "Action unavailable",
+          "description": "Shown instead of the form for a line already voided (This line is already voided.) or already exported (This line was exported. Correct an exported charge in the billing system.). A refused save drawn again keeps your typing."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Who",
+          "description": "Billing staff (administrators through their operational roles). Others are refused, and the server checks the role again when saving."
+        },
+        {
+          "label": "Cancelled case",
+          "description": "Voiding is still allowed on a cancelled case."
+        },
+        {
+          "label": "Access records",
+          "description": "Opening the page leaves an access record for the case."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "billing/charge_views.py",
+    "billing/forms.py",
+    "billing/charges.py",
+    "billing/permissions.py",
+    "billing/templates/billing/line_form.html"
+  ]
+}

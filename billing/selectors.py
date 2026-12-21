@@ -11,7 +11,7 @@ from core.models import AuditEvent
 from core.signoffs import name_of
 
 from .models import BillingDetails
-from .permissions import can_bill
+from .permissions import can_bill, can_read_charges
 
 DETAILS_TYPE = BillingDetails._meta.label_lower
 ACTIONS = {
@@ -32,6 +32,8 @@ class Panel:
     payer: str
     secondary_payer: str
     can_change: bool
+    # Billing staff and the charge rules' keepers: the case's charge lines (Totals), else None.
+    charges: object = None
 
 
 def with_bill_to():
@@ -61,6 +63,7 @@ def case_panel(user, facts):
         .first()
     )
     biller = can_bill(user)
+    reads_charges = can_read_charges(user)
     return Panel(
         case_id=facts.pk,
         recorded=details is not None,
@@ -71,6 +74,7 @@ def case_panel(user, facts):
         payer=details.payer if details and biller else "",
         secondary_payer=details.secondary_payer if details and biller else "",
         can_change=biller and facts.cancelled_at is None,
+        charges=charge_totals(facts.pk) if reads_charges else None,
     )
 
 
@@ -107,3 +111,214 @@ def history(details):
         for event in events
         for changed in [(event.after or {}).get("changed") or []]
     )
+
+
+# --- Charge lines -------------------------------------------------------------------------------
+
+
+def charge_lines(reader):
+    """The charge lines of the cases `reader` may open (cases.selectors.case_records), for the
+    Charge lines list and Billing's dashboard; the reader's role is checked by the caller."""
+    from .models import ChargeLine
+
+    return ChargeLine.objects.filter(case_id__in=case_records(reader))
+
+
+def with_charge():
+    """On Case (OuterRef("pk")): its lines that are not voided."""
+    from .models import ChargeLine
+
+    return ChargeLine.objects.filter(case_id=OuterRef("pk"), voided_at__isnull=True)
+
+
+def signed_cutoff(now, turnaround=None):
+    """The moment before which a case signed out without a charge line is late: the start of the
+    laboratory's working day before today (cases.turnaround), or of yesterday while the working
+    week is not set. A case signed out on Thursday is late from Tuesday when Friday and Monday are
+    the working days before it; one signed out on Friday is late from Tuesday too."""
+    import datetime
+
+    from cases import turnaround as lab_days
+    from cases.days import day_start, laboratory_date
+
+    calendar = turnaround if turnaround is not None else lab_days.load()
+    today = laboratory_date(now)
+    if calendar.weekdays:
+        day = calendar.before(today, 1)
+    else:
+        day = today - datetime.timedelta(days=1)
+    return day_start(day)
+
+
+def signed_before(cutoff):
+    """On Case: its original report was signed before `cutoff`."""
+    from django.db.models import Exists
+
+    from reports.models import ReportVersion, VersionKind
+
+    return Exists(
+        ReportVersion.objects.filter(
+            report__case_id=OuterRef("pk"), kind=VersionKind.ORIGINAL, signed_at__lt=cutoff
+        )
+    )
+
+
+def first_signed():
+    """On Case: when its original report was signed."""
+    from django.db.models import Subquery
+
+    from reports.models import ReportVersion, VersionKind
+
+    return Subquery(
+        ReportVersion.objects.filter(
+            report__case_id=OuterRef("pk"), kind=VersionKind.ORIGINAL
+        ).values("signed_at")[:1]
+    )
+
+
+@dataclass(frozen=True)
+class Totals:
+    lines: int
+    to_review: int
+    ready: int
+
+
+def charge_totals(case_id):
+    """How many lines the case has, and how many are to review and ready: the case page's panel."""
+    from django.db.models import Count
+
+    from .models import STATE_CONDITIONS, ChargeLine, LineState
+
+    counts = ChargeLine.objects.filter(case_id=case_id).aggregate(
+        lines=Count("pk", filter=~STATE_CONDITIONS[LineState.VOIDED]),
+        to_review=Count("pk", filter=STATE_CONDITIONS[LineState.TO_REVIEW]),
+        ready=Count("pk", filter=STATE_CONDITIONS[LineState.READY]),
+    )
+    return Totals(**counts)
+
+
+# The export file's columns, in order: the line, the case, the patient and the coverage.
+EXPORT_COLUMNS = (
+    ("export", "Export"),
+    ("line", "Line"),
+    ("case_number", "Case number"),
+    ("case_type", "Case type"),
+    ("item", "Item"),
+    ("service_date", "Service date"),
+    ("code", "Code"),
+    ("description", "Description"),
+    ("units", "Units"),
+    ("component", "Component"),
+    ("client_account", "Client account number"),
+    ("client", "Client organization"),
+    ("ordering_clinician", "Ordering clinician"),
+    ("patient_number", "Patient number"),
+    ("family_name", "Family name"),
+    ("given_names", "Given names"),
+    ("birth_date", "Date of birth"),
+    ("sex", "Sex"),
+    ("address_line1", "Street address"),
+    ("address_line2", "Apartment, building or PO box"),
+    ("city", "City or town"),
+    ("region", "State, province or region"),
+    ("postal_code", "Postal code"),
+    ("country", "Country"),
+    ("bill_to", "Bill to"),
+    ("payer", "Payer"),
+    ("member_number", "Member number"),
+    ("group_number", "Group number"),
+    ("subscriber_name", "Subscriber"),
+    ("subscriber_relationship", "Subscriber's relationship to the patient"),
+    ("effective_from", "Effective from"),
+    ("effective_to", "Effective to"),
+    ("secondary_payer", "Secondary payer"),
+    ("secondary_member_number", "Secondary member number"),
+    ("secondary_group_number", "Secondary group number"),
+    ("secondary_subscriber_name", "Secondary subscriber"),
+    ("secondary_subscriber_relationship", "Secondary subscriber's relationship to the patient"),
+    ("secondary_effective_from", "Secondary effective from"),
+    ("secondary_effective_to", "Secondary effective to"),
+    ("authorization_reference", "Authorization reference"),
+)
+COVERAGE_COLUMNS = (
+    "payer",
+    "member_number",
+    "group_number",
+    "subscriber_name",
+    "subscriber_relationship",
+    "effective_from",
+    "effective_to",
+    "secondary_payer",
+    "secondary_member_number",
+    "secondary_group_number",
+    "secondary_subscriber_name",
+    "secondary_subscriber_relationship",
+    "secondary_effective_from",
+    "secondary_effective_to",
+    "authorization_reference",
+)
+
+
+def _text(value):
+    if value is None:
+        return ""
+    if hasattr(value, "isoformat"):
+        return value.isoformat()
+    return str(value)
+
+
+def export_rows(export):
+    """The export's file as rows of text, a heading row first: each line with its case, the
+    patient's details and the case's bill-to and coverage details as they are when the file is
+    read. Only for an account the view has checked (billing.permissions.require_exporter); the
+    view notes the read of each case. Returns (rows, cases): cases as (case id, patient id)."""
+    from .models import ChargeLine
+
+    lines = (
+        ChargeLine.objects.filter(export=export)
+        .select_related(
+            "case__case_type",
+            "case__client",
+            "case__ordering_clinician",
+            "case__patient",
+            "case__billing_details",
+        )
+        .order_by("case__case_type__prefix", "case__year", "case__sequence", "service_date", "pk")
+    )
+    rows = [[label for _, label in EXPORT_COLUMNS]]
+    cases = {}
+    for line in lines:
+        case, patient = line.case, line.case.patient
+        details = getattr(case, "billing_details", None)
+        cases[case.pk] = case.patient_id
+        clinician = case.ordering_clinician
+        values = {
+            "export": export.pk,
+            "line": line.pk,
+            "case_number": case.number,
+            "case_type": case.case_type.name,
+            "item": line.item,
+            "service_date": line.service_date,
+            "code": line.code,
+            "description": line.description,
+            "units": line.units,
+            "component": line.component,
+            "client_account": case.client.account_number,
+            "client": case.client.name,
+            "ordering_clinician": clinician.display_name if clinician else "",
+            "patient_number": patient.number,
+            "family_name": patient.family_name,
+            "given_names": patient.given_names,
+            "birth_date": patient.birth_date,
+            "sex": case.sex_label,
+            "address_line1": patient.address_line1,
+            "address_line2": patient.address_line2,
+            "city": patient.city,
+            "region": patient.region,
+            "postal_code": patient.postal_code,
+            "country": patient.country,
+            "bill_to": details.bill_to_label if details else "",
+            **{name: getattr(details, name) if details else "" for name in COVERAGE_COLUMNS},
+        }
+        rows.append([_text(values[name]) for name, _ in EXPORT_COLUMNS])
+    return rows, cases

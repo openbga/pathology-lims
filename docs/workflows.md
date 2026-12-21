@@ -32,7 +32,7 @@ more roles. Client portal accounts belong to one organization and hold no role.
 | Pathologists' assistant | `pathologists_assistant` | Grosses parts with their blocks, assigns cases to pathologists and sends a case ready for review back to histology; reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Histotechnologist | `histotechnologist` | Cuts slides from blocks and makes preparations from parts, records staining, stain runs and controls, checks or rejects slides and cuts replacements; reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Cytotechnologist | `cytotechnologist` | Finds cases in Screening. Records part details, direct slides, cell blocks and screening for non-gynecologic cytology. Records direct slides and screening for gynecologic cytology and signs eligible cases with personal release authority. Reads client organizations, clinicians, patients, cases and the laboratory profile |
-| Billing | `billing` | Records a case's [bill-to party and coverage details](#record-bill-to-and-coverage-details); member numbers, subscriber details and the authorization reference only with Can view patient information. Reads client organizations, clinicians, patients, cases and the laboratory profile |
+| Billing | `billing` | Records a case's [bill-to party and coverage details](#record-bill-to-and-coverage-details); member numbers, subscriber details and the authorization reference only with Can view patient information. Makes, reviews and voids a case's [charge lines](#charge-lines-and-their-export) and, with Can view patient information, exports them. Reads client organizations, clinicians, patients, cases and the laboratory profile |
 
 Pathologists, pathologists' assistants and supervisors gross; histotechnologists and supervisors
 cut, stain and check slides. Supervisors and pathologists' assistants assign cases to
@@ -99,7 +99,7 @@ the dashboard was calculated. Dashboards show counts and times without patient d
 | Laboratory supervisor | Work in progress by stage, including delayed cases when a limit is set. Unassigned cases ready for review | Cases sent back to histology, requisition holds and Significant findings without a call |
 | Cytotechnologist | [Non-gynecologic cases to screen](#find-cases-that-need-screening) and [Gynecologic cases to screen](#find-gynecologic-screening-work) | [My slides in the current 24 hours](#review-daily-hours-and-rolling-totals), when the allowance is available, and [My days without hours entered](#record-or-correct-screening-hours) |
 | Accessioning and client services | Cases without a requisition file; Cases without an ordering clinician; Clinicians without an urgent-findings contact; Active organizations without an active contact; Open deficiencies; Report versions not delivered | Amended reports without a client notice; Oral requests past the laboratory's limit, once an administrator sets it |
-| Billing | [Cases without a bill-to party](#record-bill-to-and-coverage-details) | |
+| Billing | [Cases without a bill-to party](#record-bill-to-and-coverage-details); [Charge lines to review; Ready lines not exported](#charge-lines-and-their-export) | [Signed-out cases without a charge line](#charge-lines-and-their-export) |
 | Administrator | Emergency access uses awaiting review | Scheduled jobs needing attention; Email notices needing attention; Accounts without a required second factor; Laboratory certificates to renew |
 
 On **Pathologist**, eligible readers see **Gynecologic cases to confirm** under **Cytology
@@ -1192,6 +1192,46 @@ including those with coverage but no party. It opens **Cases** with Status Open 
 party** None, a filter every staff role can use. In the demonstration, one case is billed to a
 payer (recorded by `demo_admin`) and one to its client organization (by `demo_billing`, which
 does not hold Can view patient information).
+
+## Charge lines and their export
+
+**Charge rules** (under Setup) say what the laboratory charges for. A supervisor selects **New
+rule**, chooses **Charged for** (Part grossed, Block, Slide, Stain with its stain, Procedure with
+its procedure, or Case signed out) and enters the laboratory's own **Code**, **Description**,
+**Units** for each item and an optional **Component**, such as technical or professional. What a
+rule is charged for never changes; the rest changes with a reason, and a rule is retired by
+clearing **Active**. No code ships with the software. Billing staff and supervisors read the
+rules.
+
+1. Billing opens a case's **Charge lines** from the line count in the case page's **Bill-to and
+   coverage** panel and selects **Make lines from rules**. Each active rule gives one line for
+   each item it finds: each part with its grossing (dated the day it was grossed), each block the
+   laboratory made and did not withdraw, each slide it cut or prepared that was not rejected
+   (dated the day it was cut), each slide of the rule's stain that was stained and not rejected
+   (the day it was stained), each part obtained by the rule's procedure (the day the case was
+   received), or the case once its original report is signed (the day it was signed). A line
+   copies the rule's code, description, units and component as they are then. Pressing again adds
+   only what is missing, and a voided line is never made again.
+2. **Add line** records a charge no rule gives, with its service date and a **Reason for adding**.
+3. They check the lines **To review** against the case, select **Void** with a reason for any that
+   does not apply, then **Mark N lines reviewed**. The lines are then **Ready**.
+4. Under **Charge lines**, **Exports** lists each export. Billing staff who also hold **Can view
+   patient information** select **New export**, give the first and last service date, and select
+   **Export lines**: every ready line of that period goes into the export once. **Download** gives
+   the export's CSV file: each line with its case, client organization, ordering clinician, the
+   patient's details and the case's bill-to and coverage details as they are when it is
+   downloaded. Each download is a reveal of every case's patient, with an access record, after
+   **Confirm it is you** where the laboratory asks for it.
+
+A cancelled case takes no new line, but its lines can still be voided. An exported line no longer
+changes: correct an exported charge in the billing system. The **Charge lines** list, which
+billing staff and supervisors open, filters by **State** (To review, Ready, Exported, Voided) and
+service dates. Billing's dashboard counts **Charge lines to review** and **Ready lines not
+exported** under Work, and under At risk **Signed-out cases without a charge line**: cases signed
+out before the laboratory's working day before today (yesterday while the working week is not
+set) with no line that is not voided. It opens **Cases** with Status Signed out and **Charge
+line** None a laboratory day after sign-out. The demonstration's rules use invented `DEMO-`
+codes; `demo_billing` has made lines on two cases and reviewed one case's lines.
 
 ## Set up referral laboratories
 

@@ -75,7 +75,14 @@ PAGES = {
             "Amended reports without a client notice",
         ],
     },
-    "billing": {"Work": ["Cases without a bill-to party"]},
+    "billing": {
+        "Work": [
+            "Cases without a bill-to party",
+            "Charge lines to review",
+            "Ready lines not exported",
+        ],
+        "At risk": ["Signed-out cases without a charge line"],
+    },
 }
 # role -> section -> the tables (figure captions) the section shows besides its links.
 TABLES = {

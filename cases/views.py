@@ -182,6 +182,13 @@ def _refine(queryset, cleaned):
         from billing.selectors import with_bill_to
 
         queryset = queryset.filter(~Exists(with_bill_to()))
+    if cleaned.get("charge_line") == "late":
+        from django.utils import timezone
+
+        from billing.selectors import signed_before, signed_cutoff, with_charge
+
+        cutoff = signed_cutoff(timezone.now())
+        queryset = queryset.filter(signed_before(cutoff)).filter(~Exists(with_charge()))
     if cleaned.get("ahead") == "yes":
         from catalog.selectors import ahead_of_default
 
@@ -253,6 +260,7 @@ def _list(request, reader):
             "files",
             "clinician",
             "bill_to",
+            "charge_line",
             "due",
         ),
         extra={"can_accession": can_accession(reader), **menu_reading(request, reader)},

@@ -26,3 +26,22 @@ def test_the_demonstration_bills_one_case_to_a_payer_and_one_to_its_client(
     call_command("seed_demo", verbosity=0)
     assert BillingDetails.objects.count() == 2
     assert AuditEvent.objects.filter(action="billingdetails.recorded").count() == 2
+
+
+def test_the_demonstration_has_invented_charge_rules_and_lines_on_two_cases(
+    demo_credentials,  # noqa: F811
+):
+    from billing.models import ChargeLine, ChargeRule, LineState
+    from billing.seed import CHARGED_CASES
+
+    call_command("seed_demo", verbosity=0)
+    codes = set(ChargeRule.objects.values_list("code", flat=True))
+    assert codes and all(code.startswith("DEMO-") for code in codes)
+    cases = demo_cases(CHARGED_CASES)
+    first, second = (cases[key] for key in CHARGED_CASES)
+    reviewed = ChargeLine.objects.filter(case=first)
+    assert reviewed.exists() and {line.state for line in reviewed} == {LineState.READY}
+    assert {line.state for line in ChargeLine.objects.filter(case=second)} == {LineState.TO_REVIEW}
+    count = ChargeLine.objects.count()
+    call_command("seed_demo", verbosity=0)
+    assert ChargeLine.objects.count() == count and ChargeRule.objects.count() == len(codes)

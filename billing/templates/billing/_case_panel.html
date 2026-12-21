@@ -2,7 +2,8 @@
 {% comment %}
 The case page's Bill-to and coverage panel (registered in billing.apps through
 cases.actions.register_case_panel): `panel` is a billing.selectors.Panel (case_id, recorded,
-changed_at, changed_by; for billing staff, biller, bill_to, payer, secondary_payer and can_change).
+changed_at, changed_by; for billing staff, biller, bill_to, payer, secondary_payer and can_change;
+for billing staff and the charge rules' keepers, charges: billing.selectors.Totals).
 Never a member number, subscriber or authorization reference.
 {% endcomment %}
 {% panel title="Bill-to and coverage" heading_id="billing-heading" %}
@@ -18,6 +19,11 @@ Never a member number, subscriber or authorization reference.
     {% endif %}
   </dl>
   {% else %}
-  <p class="vr-muted mb-0">No bill-to or coverage details recorded.</p>
+  <p class="vr-muted{% if not panel.charges %} mb-0{% endif %}">No bill-to or coverage details recorded.</p>
+  {% endif %}
+  {% if panel.charges %}
+  <dl class="vr-facts">
+    {% fact label="Charge lines" %}<a href="{% url 'billing:case-lines' panel.case_id %}">{% if panel.charges.lines %}{{ panel.charges.lines }} line{{ panel.charges.lines|pluralize }}{% else %}No lines{% endif %}</a>{% if panel.charges.lines %} · {{ panel.charges.to_review }} to review · {{ panel.charges.ready }} ready{% endif %}{% endfact %}
+  </dl>
   {% endif %}
 {% endpanel %}

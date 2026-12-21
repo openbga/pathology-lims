@@ -76,6 +76,10 @@
           "description": "More filters: None keeps cases with no bill-to party recorded under Bill-to and coverage, including cases with coverage details but no party. Any removes the filter. Billing's dashboard opens the list this way."
         },
         {
+          "label": "Charge line",
+          "description": "More filters: None a laboratory day after sign-out keeps signed-out cases whose original report was signed before the start of the laboratory's working day before today (yesterday while the working week is not set) and that have no charge line that is not voided. A voided line does not count. Any removes the filter. Billing's dashboard opens the list this way."
+        },
+        {
           "label": "Priority order",
           "description": "More filters: Ahead of the default priority keeps cases whose priority comes before the laboratory's default priority. The dashboards' ahead counts open the list this way."
         },
@@ -127,6 +131,7 @@
     "cases/templates/cases/_due_cell.html",
     "histology/status.py",
     "reports/tests/test_gynecology_gates.py",
-    "billing/selectors.py"
+    "billing/selectors.py",
+    "billing/dashboard.py"
   ]
 }

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Add or void a charge line of a case (billing.charge_views.line_add, line_void). Context:
+page_title, submit_label, case (pk, number, is_demonstration, cancelled_at), line (the ChargeLine
+to void, None when adding), form (None while blocked, unless a refused save is drawn again),
+blocked (why the action is unavailable), cancel_url, crumbs.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}<li>{{ case.number }}{% if case.is_demonstration %} (demonstration){% endif %}</li>{% endpage_meta %}{% endblock %}
+{% block content %}
+{% if blocked %}
+  {% notice tone="neutral" label="Action unavailable" %}<p>{{ blocked }}</p><p class="mb-0"><a href="{{ cancel_url }}">Back to the charge lines</a></p>{% endnotice %}
+{% endif %}
+{% if line %}
+  {% panel title="Line" class="mb-3" %}
+    <dl class="vr-facts">
+      {% fact label="Code" value=line.code %}
+      {% fact label="Description" value=line.description %}
+      {% if line.item %}{% fact label="Item" value=line.item %}{% endif %}
+      {% fact label="Units" value=line.units %}
+      {% fact label="Service date" %}{{ line.service_date|date:"Y-m-d" }}{% endfact %}
+    </dl>
+  {% endpanel %}
+{% endif %}
+{% if form %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label %}
+  {% if line %}<fieldset class="vr-form-section">{% field field=form.reason %}</fieldset>{% else %}{% include "includes/grouped_fields.html" %}{% endif %}
+{% endform_page %}
+{% endif %}
+{% endblock %}

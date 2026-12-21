@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+A case's Charge lines (billing.charge_views.case_lines, drawn from one reading): case (pk, number,
+is_demonstration, cancelled_at), rows (line: ChargeLine with rule, created_by, reviewed_by,
+voided_by; state: billing.models.LineState; tone), to_review (ids of the lines to review), can_bill
+(billing staff: add, review and void), can_make (billing staff on a case that is not cancelled),
+active_rules (whether any rule is active), blocked (why no line can be made), crumbs.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}<li>{{ case.number }}{% if case.is_demonstration %} (demonstration){% endif %}</li>{% endpage_meta %}{% endblock %}
+{% block page_actions %}{% if can_make %}<a class="btn btn-outline-secondary" href="{% url 'billing:line-add' case.pk %}">{% icon name="plus-lg" %}Add line</a><form method="post" action="{% url 'billing:lines-make' case.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-primary" type="submit">Make lines from rules</button></form>{% endif %}{% endblock %}
+{% block content %}
+{% if blocked %}
+  {% notice tone="neutral" label="Cancelled case" %}<p class="mb-0">{{ blocked }}</p>{% endnotice %}
+{% elif can_make and not active_rules %}
+  {% notice tone="info" label="No active rules" %}<p class="mb-0">No charge rule is active, so no line can be made from rules. A supervisor adds rules under <a href="{% url 'billing:rules' %}">Charge rules</a>; lines can still be added by hand.</p>{% endnotice %}
+{% endif %}
+{% panel title="Lines" heading_id="lines-heading" count=rows|length table=True %}
+  {% if can_bill and to_review %}{% panel_section %}
+    <form method="post" action="{% url 'billing:lines-review' case.pk %}" class="d-flex flex-wrap align-items-center gap-2">{% csrf_token %}{% for pk in to_review %}<input type="hidden" name="lines" value="{{ pk }}">{% endfor %}<p class="mb-0 me-auto">Check each line to review against the case. Void a line that does not apply first, then mark the rest reviewed.</p><button class="btn btn-primary" type="submit">Mark {{ to_review|length }} line{{ to_review|length|pluralize }} reviewed</button></form>
+  {% endpanel_section %}{% endif %}
+  {% if rows %}
+  <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="lines-heading">
+    <thead><tr><th scope="col">Code</th><th scope="col">Description</th><th scope="col">Item</th><th scope="col">Units</th><th scope="col">Service date</th><th scope="col">State</th>{% if can_bill %}<th scope="col"><span class="visually-hidden">Actions</span></th>{% endif %}</tr></thead>
+    <tbody>{% for row in rows %}{% with line=row.line %}<tr>
+      <th scope="row"><div><span class="vr-id">{{ line.code }}</span>{% if line.component %}<span class="vr-sub">{{ line.component }}</span>{% endif %}</div></th>
+      <td><div>{{ line.description }}<span class="vr-sub">{% if line.rule_id %}From a rule{% else %}Added by {{ line.created_by.get_full_name|default:line.created_by.username }}: {{ line.added_reason }}{% endif %}</span></div></td>
+      <td><span class="vr-id">{{ line.item|default:"—" }}</span></td>
+      <td>{{ line.units }}</td>
+      <td>{{ line.service_date|date:"Y-m-d" }}</td>
+      <td><div>{% status label=row.state.label tone=row.tone plain=True %}{% if line.voided_at %}<span class="vr-sub">{{ line.void_reason }}</span>{% elif line.export_id %}<span class="vr-sub">Export {{ line.export_id }}</span>{% elif line.reviewed_at %}<span class="vr-sub">{{ line.reviewed_by.get_full_name|default:line.reviewed_by.username }}</span>{% endif %}</div></td>
+      {% if can_bill %}<td>{% if not line.voided_at and not line.export_id %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'billing:line-void' case.pk line.pk %}" aria-label="Void line {{ line.code }}{% if line.item %} for {{ line.item }}{% endif %}">Void</a>{% endif %}</td>{% endif %}
+    </tr>{% endwith %}{% endfor %}</tbody>
+  </table></div>
+  {% else %}
+  {% empty_state kind="empty" title="No charge lines yet" body="Make the lines from the laboratory's charge rules, or add a line by hand with its reason." %}
+  {% endif %}
+{% endpanel %}
+{% endblock %}
