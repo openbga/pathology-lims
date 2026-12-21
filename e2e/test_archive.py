@@ -11,7 +11,7 @@ import re
 import pytest
 from conftest import View
 from django.urls import reverse
-from helpers import field, sign_in, sign_out
+from helpers import field, sign_in
 from playwright.sync_api import Page, expect
 from test_documentation import help_id, open_help
 from test_phone_layout import check
@@ -201,11 +201,15 @@ def test_supervisor_authorizes_and_histotechnologist_records_a_disposal(
     expect(page.get_by_role("link", name=case.number)).to_be_visible()
     open_help(page)
     assert help_id(page) == "archive-disposal-due"
+    # The open panel follows navigation and would cover the form's buttons.
+    page.locator("#vr-documentation").get_by_role("button", name="Close documentation").click()
+    expect(page.locator("#vr-documentation")).to_be_hidden()
     page.goto(reverse("archive:disposal-authorize"))
     expect(page.get_by_role("heading", level=1, name="Authorize disposal")).to_be_visible()
     expect(page.get_by_label(re.compile(f"^{case.number}: "))).to_be_checked()
     field(page, "Method").fill("Incineration by the clinical waste contractor (demonstration)")
     page.get_by_role("button", name="Authorize disposal").click()
+    expect(page.get_by_role("heading", level=1, name=re.compile(r"^Disposal \d+$"))).to_be_visible()
     disposal = Disposal.objects.get()
     expect(page.get_by_role("heading", level=1, name=f"Disposal {disposal.pk}")).to_be_visible()
     expect(page.get_by_text(f"Disposal {disposal.pk} authorized for")).to_be_visible()
@@ -213,7 +217,7 @@ def test_supervisor_authorizes_and_histotechnologist_records_a_disposal(
     for label in blocks:
         expect(items.get_by_text(label, exact=True)).to_be_visible()
 
-    sign_out(page)
+    page.context.clear_cookies()
     sign_in(page, "demo_histotechnologist", demo.password)
     page.goto(reverse("archive:disposal", args=[disposal.pk]))
     page.get_by_role("link", name="Record disposal").click()
@@ -226,7 +230,8 @@ def test_supervisor_authorizes_and_histotechnologist_records_a_disposal(
 
     page.goto(reverse("cases:detail", args=[case.pk]))
     archive = page.get_by_role("region", name="Archive")
-    expect(archive.get_by_role("row").filter(has_text=blocks[0])).to_contain_text("Disposed of")
+    row = archive.get_by_role("row", name=re.compile(rf"^{re.escape(blocks[0])} "))
+    expect(row).to_contain_text("Disposed of")
 
 
 PHONES = [{"width": 360, "height": 780}, {"width": 430, "height": 900}]
