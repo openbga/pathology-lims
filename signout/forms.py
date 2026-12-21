@@ -1,5 +1,5 @@
 """Forms of the sign-out pages: the worklist's and the unassigned list's filters, the forms that
-assign, reassign and take a case, and the diagnosis draft."""
+assign, reassign and take a case, the diagnosis draft, and the second review's requests."""
 
 from django import forms
 
@@ -7,7 +7,16 @@ from cases.turnaround import STATES as DUE_STATES
 from catalog.models import CaseType, Priority
 from core.forms import REASON_HELP, SearchFilter, StyledForm
 
-from .models import COMMENT_MAX, DIAGNOSIS_MAX, MAX_REASON, MICROSCOPIC_MAX
+from .models import (
+    CLOSING_MAX,
+    COMMENT_MAX,
+    DIAGNOSIS_MAX,
+    MAX_REASON,
+    MICROSCOPIC_MAX,
+    QUESTION_MAX,
+    REPLY_MAX,
+    ReviewOutcome,
+)
 from .selectors import GROUPS
 
 GROUP_CHOICES = [("", "Any worklist stage"), *GROUPS.items()]
@@ -242,3 +251,90 @@ class RemoveConfirmForm(StyledForm, forms.Form):
 
     # A confirmation for a reviewed draft carries both the revision and the opaque review token.
     revision = forms.CharField(widget=forms.HiddenInput)
+
+
+# --- Second review ------------------------------------------------------------------------------
+
+REVIEW_HELP = (
+    "Only staff who read diagnosis drafts see it; it never reaches a report or the client portal. "
+    "Do not repeat the patient's name or identifiers here."
+)
+KEPT_WITH_REVISIONS = "Kept as written with the draft revisions it was about."
+
+
+class AskReviewForm(StyledForm, forms.Form):
+    """Ask another pathologist for a second review. `seen` is the case's draft history the page
+    showed (signout.second_review.draft_mark); `part_choices` are the parts a draft covers, as
+    (id, label); `reviewer_choices` the accounts that may be asked (second_review.reviewers)."""
+
+    seen = ClaimField(widget=forms.HiddenInput, min_value=0, max_value=2**63 - 1)
+    reviewer = forms.ModelChoiceField(
+        queryset=None,
+        label="Reviewer",
+        empty_label="Choose a pathologist",
+        help_text="Another account that holds the Pathologist role. The case stays yours.",
+    )
+    parts = forms.TypedMultipleChoiceField(
+        coerce=int,
+        widget=forms.CheckboxSelectMultiple,
+        label="Parts",
+        help_text="Parts with a diagnosis draft. The reviewer reads the drafts that cover them.",
+    )
+    question = NarrativeField(
+        label="Question",
+        max_length=QUESTION_MAX,
+        widget=forms.Textarea(attrs={"rows": 4}),
+        help_text=f"What you want the reviewer to look at. {KEPT_WITH_REVISIONS} {REVIEW_HELP}",
+    )
+
+    def __init__(self, *args, part_choices=(), reviewer_queryset=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        field = self.fields["reviewer"]
+        field.queryset = reviewer_queryset
+        field.label_from_instance = _account_label
+        self.fields["parts"].choices = list(part_choices)
+        self.fields["parts"].widget.attrs["class"] = "form-check-input"
+
+
+class ReplyReviewForm(StyledForm, forms.Form):
+    """The reviewer's reply. `seen` is the case's draft history the page showed."""
+
+    seen = ClaimField(widget=forms.HiddenInput, min_value=0, max_value=2**63 - 1)
+    text = NarrativeField(
+        label="Reply",
+        max_length=REPLY_MAX,
+        widget=forms.Textarea(attrs={"rows": 6}),
+        help_text=(
+            f"Your opinion on the drafts shown. You reply once. {KEPT_WITH_REVISIONS} {REVIEW_HELP}"
+        ),
+    )
+
+
+class CloseReviewForm(StyledForm, forms.Form):
+    """Resolve or withdraw a request. `seen` is the request's state and the case's draft history
+    the page showed ("replied.12")."""
+
+    seen = forms.CharField(widget=forms.HiddenInput, max_length=40, strip=False)
+    outcome = forms.ChoiceField(
+        label="Outcome",
+        choices=ReviewOutcome.choices,
+        widget=forms.RadioSelect,
+        help_text="Resolved needs the reviewer's reply. Withdraw a request you no longer need.",
+    )
+    note = NarrativeField(
+        label="Note",
+        max_length=CLOSING_MAX,
+        widget=forms.Textarea(attrs={"rows": 4}),
+        help_text=(
+            "How you resolved the question, or why you withdraw the request. Kept as written. "
+            f"{REVIEW_HELP}"
+        ),
+    )
+
+    def __init__(self, *args, replied=True, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not replied:
+            self.fields["outcome"].choices = [
+                (ReviewOutcome.WITHDRAWN, ReviewOutcome.WITHDRAWN.label)
+            ]
+            self.fields["outcome"].initial = ReviewOutcome.WITHDRAWN

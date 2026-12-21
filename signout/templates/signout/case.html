@@ -78,6 +78,7 @@
     {% else %}<p>No diagnosis is drafted yet.</p>{% endif %}
   {% endpanel %}
   {% endif %}
+  {% if show_reviews %}{% include "signout/_second_reviews.html" with case=case reviews=reviews can_ask=can_ask reader_pk=reader_pk mine=mine open_case=open_case only %}{% endif %}
   {% if read_drafts %}{% include "signout/_marker_results.html" with rows=marker_rows case_id=case.pk only %}{% endif %}
   {% panel title="Specimen parts" %}
     {% fill actions %}{% include "intraoperative/_case_actions.html" with case_id=case.pk consultation=intraoperative only %}{% endfill %}

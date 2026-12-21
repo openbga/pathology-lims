@@ -161,7 +161,7 @@ from intraoperative import reporting as operative
 from jobs import report_notices
 from jobs.locks import hold_group_names, share_lock
 from requisitions.status import holds, issue_sequence, rejected_parts
-from signout import marker_projection
+from signout import marker_projection, second_review
 from signout.models import Assignment, Diagnosis, DiagnosisPart, DiagnosisRevision
 from signout.permissions import GYNECOLOGY_UNAVAILABLE, is_pathologist, own_roles
 
@@ -572,6 +572,8 @@ def _sign(actor, case_id, seen, verified):
             laboratory=laboratory_address(),
             password=confirmation.read(current).password,
             consultation=consultation,
+            # Asked, replied and closed under the case lock held here (signout.second_review).
+            reviewing=second_review.open_count(case.pk),
         )
         if problems:
             raise problems[0]

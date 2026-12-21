@@ -1,0 +1,93 @@
+{
+  "id": "signout-review-close",
+  "routes": [
+    "signout:review-close"
+  ],
+  "title": "Resolve or withdraw a second review",
+  "purpose": "Record how a second review's question was resolved, or why the request is withdrawn.",
+  "summary": "The case's pathologist closes each request before sign-out: Resolved after the reviewer's reply, or Withdrawn at any time, with a note. A closed request no longer holds the sign-out.",
+  "tasks": [
+    {
+      "title": "Resolve a request",
+      "steps": [
+        "Read the reply. A warning shows if the drafts changed after it.",
+        "Choose [[Resolved]], say how in [[Note]] and select [[Save]]."
+      ]
+    },
+    {
+      "title": "Withdraw a request",
+      "steps": [
+        "Choose [[Withdrawn]], say why in [[Note]] and select [[Save]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Resolved needs the reviewer's reply. Before the reply only Withdrawn is offered.",
+    "A closed request stays in the case's Second review panel and is not reopened. Ask again for another opinion.",
+    "If the reply arrives or a draft changes while the page is open, nothing is saved; read the request again.",
+    "Do not put the patient's name or identifiers in the note."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Outcome",
+          "description": "Resolved (only after the reply) or Withdrawn. Required."
+        },
+        {
+          "label": "Note",
+          "description": "Required, up to 2000 characters: how the question was resolved, or why you withdraw the request. Kept as written."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "items": [
+        {
+          "label": "Save",
+          "description": "Closes the request and returns to the case with Second review resolved or withdrawn."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the case and saves nothing."
+        },
+        {
+          "label": "Earlier draft",
+          "description": "Shown when the drafts of the parts changed after the reply: the reply was given on an earlier draft."
+        },
+        {
+          "label": "Current drafts",
+          "description": "The drafts in force covering the parts asked about, with their revision numbers."
+        }
+      ]
+    },
+    {
+      "title": "Refusals",
+      "items": [
+        {
+          "label": "Not the case's pathologist",
+          "description": "Only the pathologist the case is assigned to now closes a request, also one an earlier pathologist asked."
+        },
+        {
+          "label": "Closed already",
+          "description": "A request is closed once. The message says how, by whom and when."
+        },
+        {
+          "label": "Changed meanwhile",
+          "description": "The reply arrived or a draft changed after the page was drawn. Nothing is saved."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "signout/urls.py",
+    "signout/review_views.py",
+    "signout/second_review.py",
+    "signout/forms.py",
+    "signout/models.py",
+    "signout/permissions.py",
+    "signout/templates/signout/review_close.html",
+    "signout/templates/signout/_review_facts.html"
+  ]
+}

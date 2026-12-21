@@ -47,7 +47,8 @@
     "Assigned cases includes Ready for review, Further work and earlier stages. It excludes signed and cancelled cases.",
     "The list shows the patient's number, not the name. Holders of Can view patient information reveal a name one row at a time with [[Reveal]]; each reveal is recorded.",
     "A case stays on its pathologist's list even if that account is deactivated or loses the Pathologist role. It is also on the unassigned list until someone reassigns it.",
-    "Supervisors and pathologists' assistants who do not hold the Pathologist role start with no list and must choose a pathologist."
+    "Supervisors and pathologists' assistants who do not hold the Pathologist role start with no list and must choose a pathologist.",
+    "Second reviews a colleague asks of you appear above your cases until you reply."
   ],
   "sections": [
     {
@@ -130,6 +131,10 @@
         {
           "label": "No cases assigned to you",
           "description": "Shown when you have no open case. Cases arrive when someone assigns them to you or you take one from the unassigned list."
+        },
+        {
+          "label": "Second reviews asked of you",
+          "description": "On your own worklist, above the cases: each second review waiting for your reply on a case still in review, oldest first, with the parts and who asked. Select one to reply."
         }
       ]
     },
@@ -209,6 +214,8 @@
     }
   ],
   "sources": [
+    "signout/second_review.py",
+    "signout/templates/signout/_asked_reviews.html",
     "cytology/primary_views.py",
     "reports/gynecology_release.py",
     "signout/urls.py",

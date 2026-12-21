@@ -1,0 +1,21 @@
+{% load ui %}
+{% comment %}
+The case page's Second review panel, for those who read drafts. Context: case (CaseFacts),
+reviews (ReviewRow list), can_ask (the case's pathologist on an open case with a draft),
+reader_pk, mine (the reader is the case's pathologist), open_case.
+{% endcomment %}
+{% panel title="Second review" %}
+  {% fill actions %}{% if can_ask %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'signout:review-ask' case.pk %}">Ask for a second review</a>{% endif %}{% endfill %}
+  {% for review in reviews %}
+  {% panel_section rule=forloop.counter0 %}
+    <h3>{{ review.title }} {% if review.outcome == "resolved" %}{% status label="Resolved" tone="success" plain=True %}{% elif review.outcome %}{% status label="Withdrawn" tone="neutral" plain=True %}{% elif review.has_reply %}{% status label="Replied" tone="info" plain=True %}{% else %}{% status label="Waiting for reply" tone="warning" plain=True %}{% endif %}</h3>
+    {% include "signout/_review_facts.html" with review=review only %}
+    {% if open_case and review.is_open %}{% if review.reviewer_pk == reader_pk and not review.has_reply or mine %}<p class="mb-0">
+      {% if review.reviewer_pk == reader_pk and not review.has_reply %}<a class="btn btn-sm btn-primary" href="{% url 'signout:review-reply' case.pk review.pk %}">Reply<span class="visually-hidden"> to request {{ review.sequence }}</span></a>{% endif %}
+      {% if mine %}{% if review.has_reply %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'signout:review-close' case.pk review.pk %}?outcome=resolved">Resolve<span class="visually-hidden"> request {{ review.sequence }}</span></a>{% endif %}
+      <a class="btn btn-sm btn-outline-secondary" href="{% url 'signout:review-close' case.pk review.pk %}?outcome=withdrawn">Withdraw<span class="visually-hidden"> request {{ review.sequence }}</span></a>{% endif %}
+    </p>{% endif %}{% endif %}
+  {% endpanel_section %}
+  {% empty %}<p class="mb-0">No second review is asked.{% if can_ask %} Select Ask for a second review to ask another pathologist about one or more parts. The case stays assigned to you.{% endif %}</p>
+  {% endfor %}
+{% endpanel %}

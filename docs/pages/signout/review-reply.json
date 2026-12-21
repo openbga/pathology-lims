@@ -1,0 +1,100 @@
+{
+  "id": "signout-review-reply",
+  "routes": [
+    "signout:review-reply"
+  ],
+  "title": "Reply to a second review",
+  "purpose": "Read a colleague's question and the drafts it is about, and record your opinion.",
+  "summary": "The reviewer reads the question and the current drafts of the parts asked about, then records one reply. The case's pathologist then resolves the request.",
+  "tasks": [
+    {
+      "title": "Reply to a request",
+      "steps": [
+        "Read the question and the [[Drafts to review]]. Select the case number for the parts, blocks and slides.",
+        "Type your opinion in [[Reply]] and select [[Record the reply]]."
+      ]
+    },
+    {
+      "title": "Find requests waiting for you",
+      "steps": [
+        "Open your [[Worklist]]. [[Second reviews asked of you]] lists each request waiting for your reply."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "You reply once. The reply is kept with the draft revisions shown on this page.",
+    "If the case's pathologist changes a draft after your reply, the reply is marked as given on an earlier draft.",
+    "If a draft changes while the page is open, nothing is saved and the page shows the drafts as they are now.",
+    "Do not put the patient's name or identifiers in the reply."
+  ],
+  "sections": [
+    {
+      "title": "Shown",
+      "items": [
+        {
+          "label": "Request",
+          "description": "The request's number and parts, who asked and when, the question and the draft revisions it was asked about."
+        },
+        {
+          "label": "Drafts to review",
+          "description": "The diagnosis drafts in force that cover the parts asked about, with their revision numbers. No draft covers these parts now when they were removed."
+        }
+      ]
+    },
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Reply",
+          "description": "Required, up to 4000 characters. Kept as written. Only staff who read diagnosis drafts see it; it never reaches a report or the client portal."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "items": [
+        {
+          "label": "Record the reply",
+          "description": "Saves the reply with the revisions shown and returns to the case with Reply recorded."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the case and saves nothing."
+        }
+      ]
+    },
+    {
+      "title": "Refusals",
+      "items": [
+        {
+          "label": "Not the reviewer",
+          "description": "Only the pathologist asked replies. Others are refused."
+        },
+        {
+          "label": "Replied or closed",
+          "description": "A request with a reply, or one the case's pathologist withdrew, returns to the case with a note."
+        },
+        {
+          "label": "Past review",
+          "description": "A signed-out or cancelled case takes no reply. Requests on cancelled cases leave your worklist."
+        },
+        {
+          "label": "Drafts changed",
+          "description": "A draft was saved or removed after the page was drawn. Nothing is saved and what you typed is kept."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "signout/urls.py",
+    "signout/review_views.py",
+    "signout/second_review.py",
+    "signout/forms.py",
+    "signout/models.py",
+    "signout/permissions.py",
+    "signout/templates/signout/review_reply.html",
+    "signout/templates/signout/_review_facts.html",
+    "signout/templates/signout/_review_drafts.html",
+    "signout/templates/signout/_asked_reviews.html"
+  ]
+}

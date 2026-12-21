@@ -413,3 +413,146 @@ class MarkerResultRevision(models.Model):
                 name="marker_output_mode",
             ),
         ]
+
+
+# --- Second review before sign-out ---------------------------------------------------------------
+
+QUESTION_MAX = 4000
+REPLY_MAX = 4000
+CLOSING_MAX = 2000
+
+
+class SecondReview(models.Model):
+    """The case's pathologist asks another pathologist of the laboratory to review one or more
+    parts (SecondReviewPart) before sign-out, with a question. The reviewer replies once
+    (SecondReviewReply), and the case's pathologist closes the request once (SecondReviewClosure):
+    resolved, after a reply, or withdrawn. The draft revisions the question was asked about and
+    the reply was given on are kept (SecondReviewRevision). A case is not signed out while one of
+    its requests is open (reports.rules).
+
+    Nothing here is changed or deleted: every row is kept as written (migration 0008). Asking
+    for a review changes neither the case's assignment nor who may sign it out."""
+
+    case = models.ForeignKey(
+        "cases.Case", on_delete=models.PROTECT, related_name="second_reviews", editable=False
+    )
+    # 1, 2, ... for the case's requests, in the order they were asked under the case lock.
+    sequence = models.PositiveIntegerField(editable=False)
+    requested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+", editable=False
+    )
+    requested_at = models.DateTimeField(editable=False)
+    reviewer = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+", editable=False
+    )
+    question = models.TextField(max_length=QUESTION_MAX, help_text=NARRATIVE_HELP)
+
+    class Meta:
+        default_permissions = ()
+        ordering = ["case", "sequence"]
+        constraints = [
+            models.UniqueConstraint(fields=["case", "sequence"], name="second_review_sequence"),
+            models.CheckConstraint(condition=Q(sequence__gte=1), name="second_review_sequence_1"),
+            models.CheckConstraint(condition=Q(question__regex=r"\S"), name="second_review_asks"),
+            models.CheckConstraint(
+                condition=~Q(reviewer=F("requested_by")), name="second_review_another_person"
+            ),
+        ]
+        indexes = [models.Index(fields=["reviewer", "case"], name="second_review_by_reviewer")]
+
+    def __str__(self):
+        return f"Second review {self.sequence} of case {self.case_id}"
+
+
+class SecondReviewPart(models.Model):
+    """A part a request asks about."""
+
+    review = models.ForeignKey(
+        SecondReview, on_delete=models.PROTECT, related_name="parts", editable=False
+    )
+    part = models.ForeignKey("cases.Part", on_delete=models.PROTECT, related_name="+")
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.UniqueConstraint(fields=["review", "part"], name="second_review_part_once")
+        ]
+
+
+class ReviewStage(models.TextChoices):
+    ASKED = "asked", "Asked about"
+    REPLIED = "replied", "Replied on"
+
+
+class SecondReviewRevision(models.Model):
+    """A draft revision covering a part of the request when it was asked, or when the reviewer
+    replied: what the question and the reply were about."""
+
+    Stage = ReviewStage
+
+    review = models.ForeignKey(
+        SecondReview, on_delete=models.PROTECT, related_name="revisions", editable=False
+    )
+    stage = models.CharField(max_length=8, choices=ReviewStage.choices)
+    revision = models.ForeignKey(DiagnosisRevision, on_delete=models.PROTECT, related_name="+")
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.UniqueConstraint(
+                fields=["review", "stage", "revision"], name="second_review_revision_once"
+            ),
+            models.CheckConstraint(
+                condition=Q(stage__in=ReviewStage.values), name="second_review_revision_stage"
+            ),
+        ]
+
+
+class SecondReviewReply(models.Model):
+    """The reviewer's reply: one per request."""
+
+    review = models.OneToOneField(
+        SecondReview, on_delete=models.PROTECT, related_name="reply", editable=False
+    )
+    replied_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+", editable=False
+    )
+    replied_at = models.DateTimeField(editable=False)
+    text = models.TextField(max_length=REPLY_MAX, help_text=NARRATIVE_HELP)
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.CheckConstraint(condition=Q(text__regex=r"\S"), name="second_review_replies"),
+        ]
+
+
+class ReviewOutcome(models.TextChoices):
+    RESOLVED = "resolved", "Resolved"
+    WITHDRAWN = "withdrawn", "Withdrawn"
+
+
+class SecondReviewClosure(models.Model):
+    """How the case's pathologist closed a request: how the question was resolved, or why it was
+    withdrawn. One per request; a closed request no longer holds the sign-out."""
+
+    Outcome = ReviewOutcome
+
+    review = models.OneToOneField(
+        SecondReview, on_delete=models.PROTECT, related_name="closure", editable=False
+    )
+    outcome = models.CharField(max_length=10, choices=ReviewOutcome.choices)
+    note = models.TextField(max_length=CLOSING_MAX, help_text=NARRATIVE_HELP)
+    closed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+", editable=False
+    )
+    closed_at = models.DateTimeField(editable=False)
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(outcome__in=ReviewOutcome.values), name="second_review_outcome"
+            ),
+            models.CheckConstraint(condition=Q(note__regex=r"\S"), name="second_review_closes"),
+        ]

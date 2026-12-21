@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+The reviewer's reply to a second review. Context: crumbs, case, review (ReviewRow), drafts (the
+drafts in force covering its parts), form (ReplyReviewForm), action, cancel_url.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% panel title=review.title class="mb-3" %}
+  {% include "signout/_review_facts.html" with review=review only %}
+  <p class="mb-0">The parts, blocks and slides are on the case's review page, <a href="{% url 'signout:case' case.pk %}">{{ case.number }}</a>.</p>
+{% endpanel %}
+{% include "signout/_review_drafts.html" with drafts=drafts title="Drafts to review" only %}
+{% panel title="Your reply" class="vr-narrow mb-3" %}
+  {% form_page form=form action=action cancel_url=cancel_url submit_label="Record the reply" note="Your reply is kept with the draft revisions shown above. The case's pathologist then resolves the request." %}
+    <fieldset class="vr-form-section">{{ form.seen }}{% field field=form.text %}</fieldset>
+  {% endform_page %}
+{% endpanel %}
+{% endblock %}

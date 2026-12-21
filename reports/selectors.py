@@ -77,7 +77,7 @@ from further_work.selectors import Reference
 from histology.checking import handoffs, histology_work
 from intraoperative import reporting as operative
 from requisitions.status import holds, issue_sequence
-from signout import marker_projection
+from signout import marker_projection, second_review
 from signout.models import Assignment, DiagnosisPart, DiagnosisRevision
 from signout.permissions import GYNECOLOGY_UNAVAILABLE, can_read_drafts, own_roles
 
@@ -564,6 +564,7 @@ def _blockers(user, case, assignment, uncovered, signed_number, destinations):
         laboratory=laboratory_address(),
         password=confirmation.read(user).password,
         consultation=case["consultation_workflow"],
+        reviewing=second_review.open_count(case["pk"]),
     )
     messages = [message_of(problem) for problem in problems]
     if (

@@ -2988,13 +2988,42 @@ recording answers, signed report output and completeness checks are planned unde
 [Structured findings on cases and reports](roadmap.md#structured-findings-on-cases-and-reports).
 Existing cases, drafts and signed reports keep their recorded content.
 
+## Ask for a second review
+
+Before sign-out, the case's pathologist can ask another pathologist of the laboratory for their
+opinion on one or more parts. On the case's **Pathologist** page, **Ask for a second review** (in
+the **Second review** panel, shown once a part has a diagnosis draft) opens a form: choose the
+**Reviewer** (another active account that holds the Pathologist role), tick the drafted **Parts**
+and type the **Question**. The request records who asked, when, and the draft revision of each
+draft covering those parts. The case stays assigned to its pathologist, who alone signs it out.
+
+The request appears under **Second reviews asked of you** at the top of the reviewer's
+**Worklist**. **Reply** shows the question and the current drafts of the parts; the reviewer
+records one reply, kept with the draft revisions it was given on. If a draft of those parts is
+later changed or removed, the request is marked **Earlier draft**: the reply was given on an earlier
+draft, and the pathologist can ask again. The same reviewer is not asked twice about a part while
+their reply is awaited.
+
+Before signing, the case's pathologist closes each request on the **Resolve or withdraw** page:
+**Resolved**, after the reply, saying how the question was resolved, or **Withdrawn** at any time,
+saying why. A request is closed once, and the pathologist the case is assigned to at that moment
+closes it, also when a colleague asked it before a reassignment. While a request is open, the case
+shows **Not ready to sign out**. The laboratory decides which cases to review: nothing selects them
+automatically, and there is no second signature or review after sign-out.
+
+Only staff who read diagnosis drafts (pathologists, pathologists' assistants, supervisors and
+administrators) see the exchange. It never reaches a report or the client portal, and nothing in
+it is changed or deleted. Write no patient name or identifier in a question, reply or note: they
+are kept as written.
+
 ## Sign out a case and issue the report
 
 The case's pathologist signs a case out from its **Pathologist** page. **Sign out** is the main
 action only when the case may be signed out now; otherwise the page shows **Not ready to sign out**
 with each reason: the case is not [Ready for review](#record-stained-slides-and-mark-the-case-ready),
-a remaining part has no diagnosis, there is an open requisition hold, the case is
-assigned to someone else or to nobody, or the signer lacks the role or the capability. Signing needs the Pathologist role together with **Can
+a remaining part has no diagnosis, there is an open requisition hold, a
+[second review](#ask-for-a-second-review) is open, the case is assigned to someone else or to
+nobody, or the signer lacks the role or the capability. Signing needs the Pathologist role together with **Can
 sign out cases**, which no role implies, and the case must be assigned to the person signing:
 nobody signs for another account. A pathologist who will not sign has the case reassigned to the
 one who does. The [cytology review](#review-and-issue-the-cytology-report) also checks current
