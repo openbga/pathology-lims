@@ -93,6 +93,10 @@ NON_PAGE_ROUTES = {
     "emergency:end",
     # Access review: POST-only reveal on the patient report.
     "access_review:reveal",
+    # Charge lines: POST-only actions on a case's Charge lines, and an export's CSV file.
+    "billing:lines-make",
+    "billing:lines-review",
+    "billing:export-file",
 }
 
 # Items whose label is not the title (h1) of the page they open, with the title expected. The
@@ -115,6 +119,19 @@ def plain_static_storage(settings):
 @pytest.fixture
 def admin_user(staff):
     return staff("nav-admin", "admin")
+
+
+@pytest.fixture
+def patient_biller(staff):
+    """New charge export needs billing with the explicit patient grant: its file holds patient
+    details."""
+    user = staff("nav-biller", "billing")
+    user.user_permissions.add(
+        Permission.objects.get(
+            content_type__app_label="accounts", codename="view_patient_information"
+        )
+    )
+    return user
 
 
 @pytest.fixture
@@ -336,12 +353,14 @@ ROLE_MENUS = {
         "quality",
         "locations",
         "text-snippets",
+        "charge-lines",
+        "charge-rules",
     },
     "histotechnologist": COMMON_MENU | {"processing", "microtomy", "staining", "stain-runs"},
     "cytotechnologist": COMMON_MENU | {"screening", "my-workload"},
     "pathologist": COMMON_MENU | {"grossing", "worklist", "unassigned", "uncoded", "text-snippets"},
     "client_services": CLIENT_SERVICES_MENU,
-    "billing": COMMON_MENU,
+    "billing": COMMON_MENU | {"charge-lines", "charge-rules"},
     "admin": STAFF_KEYS
     - {
         "accounts-roles",
@@ -512,6 +531,7 @@ def test_pages_without_arguments_mark_their_declared_item(
     signing_pathologist,
     cytology_supervisor,
     disposal_authorizer,
+    patient_biller,
 ):
     rendered = 0
     for name, key in ROUTE_ITEMS.items():
@@ -532,6 +552,8 @@ def test_pages_without_arguments_mark_their_declared_item(
             account = access_reviewer
         elif name == "archive:disposal-authorize":
             account = disposal_authorizer
+        elif name == "billing:export-create":
+            account = patient_biller
         elif key in {"workload-limits", "rescreening", "correlation", "cytology-statistics"}:
             account = cytology_supervisor
         client.force_login(account)

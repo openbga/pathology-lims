@@ -1,0 +1,113 @@
+{
+  "id": "billing-rules",
+  "routes": [
+    "billing:rules"
+  ],
+  "title": "Charge rules",
+  "purpose": "Read the charge codes the laboratory makes charge lines from, what each charges for, and the history of changes to them.",
+  "summary": "The laboratory's charge rules: each gives a code, description and units for one kind of item on a case. Supervisors keep them; billing staff read them.",
+  "tasks": [
+    {
+      "title": "Add a rule",
+      "steps": [
+        "Select [[New rule]], choose what the rule is [[Charged for]], and enter the [[Code]], [[Description]] and [[Units]].",
+        "Select [[Create rule]]. The rule applies the next time someone selects [[Make lines from rules]] on a case."
+      ]
+    },
+    {
+      "title": "Change or retire a rule",
+      "steps": [
+        "Select the rule's code in [[Rules]] to open it.",
+        "Change the details, or clear [[Active]] to retire it, write the [[Reason for change]] and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Check what changed and why",
+      "steps": [
+        "Read [[History]] under the rules: each entry shows who changed what, when, the reason, and the values before and after."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "No charge code ships with the software. The laboratory enters its own codes, as its billing system knows them.",
+    "A retired rule makes no new lines. Lines already made keep the code, description and units the rule had then.",
+    "What a rule is charged for, and its stain or procedure, never change. To charge for something else, retire the rule and add a new one.",
+    "Only supervisors and administrators add or change rules. Billing staff read them. Other staff roles are refused."
+  ],
+  "sections": [
+    {
+      "title": "Page",
+      "items": [
+        {
+          "label": "Demonstration values",
+          "description": "Shown on the public demonstration only: the codes and descriptions are invented for the synthetic laboratory and are not codes of any code set."
+        },
+        {
+          "label": "New rule",
+          "description": "Supervisors and administrators only; not shown to billing staff. Opens the new rule form."
+        },
+        {
+          "label": "Rules",
+          "description": "Active rules first, then retired ones, each group by what it is charged for and then by code. The count is the active rules. For supervisors and administrators the code opens the rule's edit form; billing staff see the code as plain text."
+        },
+        {
+          "label": "Code",
+          "description": "The laboratory's own charge code."
+        },
+        {
+          "label": "Charged for",
+          "description": "Part grossed, Block, Slide, Stain or Procedure, or Case signed out. A Stain rule names its stain (for example Stain: ZZ-DEMO) and a Procedure rule names its procedure."
+        },
+        {
+          "label": "Description",
+          "description": "What the code charges for, as the billing system words it."
+        },
+        {
+          "label": "Units",
+          "description": "How many units each item of a case gets, from 1 to 999."
+        },
+        {
+          "label": "Component",
+          "description": "Optional part of the charge, such as technical or professional. A dash means none."
+        },
+        {
+          "label": "Status",
+          "description": "Active, or Retired: a retired rule makes no new lines and stays listed with its history."
+        },
+        {
+          "label": "History",
+          "description": "Every rule added or changed, oldest first: who, when, the reason (optional when adding), and each changed value before and after. A new rule shows its description."
+        },
+        {
+          "label": "No rules yet",
+          "description": "Shown while no rule exists. Supervisors and administrators also see a New rule action."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Who",
+          "description": "Billing staff, supervisors and administrators read this page. Supervisors and administrators (the keepers of the reference lists) add and change rules. Other staff roles and client portal accounts are refused."
+        },
+        {
+          "label": "Kept",
+          "description": "A rule is never deleted. Retire it with Active cleared on its edit form."
+        },
+        {
+          "label": "What a rule finds",
+          "description": "On a case, Make lines from rules adds a line for each item an active rule finds: each part with a grossing record (Part grossed), each block the laboratory made, each slide the laboratory cut or prepared, each stained slide of the rule's stain, each part obtained by the rule's procedure, or the case itself once signed out. Received blocks and slides, withdrawn blocks and rejected slides are left out."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "billing/charge_views.py",
+    "billing/charges.py",
+    "billing/rules.py",
+    "billing/models.py",
+    "billing/permissions.py",
+    "billing/templates/billing/rules.html"
+  ]
+}

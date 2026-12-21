@@ -33,6 +33,9 @@ NON_PAGE_ROUTES = {
     "reports:download": "Binary PDF download of a signed report version; the case's pages that "
     "list its versions explain it",
     "cytology:statistics-csv": "CSV download explained on Annual cytology statistics",
+    "billing:lines-make": "POST-only Make lines from rules, explained on a case's Charge lines",
+    "billing:lines-review": "POST-only Mark lines reviewed, explained on a case's Charge lines",
+    "billing:export-file": "CSV download explained on Charge exports and New charge export",
     "catalog:report-template-file": "JSON file download explained on the report template and "
     "version pages",
     "portal:download": "Binary PDF download explained on the portal Cases list and case page",

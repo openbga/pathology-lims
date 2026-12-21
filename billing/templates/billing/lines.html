@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Charge lines (billing.charge_views.line_list, core.lists.list_response): page_obj of rows, each
+{line (ChargeLine with its case), state (billing.models.LineState), tone}.
+{% endcomment %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'billing:exports' %}">{% icon name="download" %}Exports</a>{% endblock %}
+{% block content %}
+  {% panel title="Charge lines" heading_id="charge-lines-heading" table=True hidden_title=True %}
+    {% grid_toolbar label="Filter charge lines" grid="billing.lines" invalid=filter_form.errors chips=active_filters sort=sort %}
+    {% list_results items=page_obj noun="charge lines" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter to see charge lines." no_results_title="No charge lines match these filters" empty_title="No charge lines yet" empty_body="Billing staff make a case's lines from the charge rules on its Charge lines page, or add them by hand." %}
+      <div class="vr-table-wrap">
+        <table class="table table-hover vr-table" data-vr-grid="billing.lines" data-vr-grid-version="1" aria-labelledby="charge-lines-heading">
+          <thead><tr>
+            {% sort_header label="Case" asc="case" desc="-case" col="case" locked=True %}
+            {% sort_header label="Code" asc="code" desc="-code" col="code" %}
+            <th scope="col" data-vr-col="description" data-vr-col-label="Description">Description</th>
+            <th scope="col" data-vr-col="item" data-vr-col-label="Item" data-vr-col-priority="low">Item</th>
+            {% sort_header label="Units" asc="units" desc="-units" col="units" priority="low" %}
+            {% sort_header label="Service date" asc="service" desc="-service" col="service" %}
+            <th scope="col" data-vr-col="state" data-vr-col-label="State">State</th>
+          </tr></thead>
+          <tbody>
+            {% for row in page_obj %}{% with line=row.line %}
+              <tr>
+                <th scope="row"><a class="vr-row-link vr-id" href="{% url 'billing:case-lines' line.case_id %}">{{ line.case.number }}</a>{% if line.case.is_demonstration %} <span class="vr-muted">Demonstration record</span>{% endif %}</th>
+                <td><span class="vr-id">{{ line.code }}</span></td>
+                <td>{{ line.description }}</td>
+                <td><span class="vr-id">{{ line.item|default:"—" }}</span></td>
+                <td>{{ line.units }}</td>
+                <td>{{ line.service_date|date:"Y-m-d" }}</td>
+                <td>{% status label=row.state.label tone=row.tone plain=True %}</td>
+              </tr>
+            {% endwith %}{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endlist_results %}
+  {% endpanel %}
+{% endblock %}

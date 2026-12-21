@@ -579,6 +579,27 @@ and the oldest by receipt, and opens Cases, Open, Bill-to party None.
   them is a reveal with an access record. Others see whether each is recorded.
 - **Leaves out:** eligibility checks; claims; payer lists; emergency access to coverage details.
 
+### Charge lines and their export
+
+Supervisors set [charge rules](workflows.md#charge-lines-and-their-export) for each part grossed,
+block, slide, slide of a stain, part obtained by a procedure, or a case once signed out, with the
+laboratory's code, description, units and an optional component; no code ships. On a case's
+Charge lines page billing staff make the lines from the active rules (one per rule and item, never
+again once voided), add a line with a reason, mark the lines reviewed and void one with a reason.
+Billing staff with Can view patient information export every ready line of a period of service
+dates once, to a CSV file with the patient's and the case's bill-to and coverage details, and each
+export is recorded. Billing's start page counts Charge lines to review and Ready lines not exported
+under Work, and Signed-out cases without a charge line a laboratory day after sign-out under At
+risk.
+
+- **Depends on:** [Bill-to and coverage details on a case](#bill-to-and-coverage-details-on-a-case) (built); Sign out a case and issue the report (built).
+- **Patient information:** each download of an export file is a reveal of every case's patient
+  with an access record, after Confirm it is you where the laboratory asks for it; the lines and
+  their audit events name case numbers and item identifiers only.
+- **Leaves out:** shipped procedure codes or descriptions ([open decision](#open-decisions) 9);
+  prices, claims and payments; voiding a line once exported (the billing system corrects it);
+  making lines without a person pressing Make lines from rules.
+
 ## Why this order
 
 The laboratory can issue a signed surgical pathology report, and the referring practice can
@@ -628,9 +649,6 @@ an addendum or amendment for changes. Count completeness by template and month.
 
 ## Later
 
-The project plans to add these workflows before completing the first version with
-[charge capture and export](#charge-lines-and-their-export).
-
 After the first version, [second review](#second-review-before-sign-out) comes first because
 the pathologist's worklist, draft history and sign-out are already in place. Referring practices
 could then [submit an order](#surgical-pathology-orders-in-the-client-portal) before specimens
@@ -661,29 +679,6 @@ the Laboratory supervisor's [dashboard](#dashboards) Performance section.
 - **Acceptance:** with a target of 2 working days from receipt for routine surgical cases, a case
   received on a Friday and first signed on the Tuesday after counts as within target for that
   month, one signed on the Wednesday as outside it, and each figure opens the cases it counts.
-
-### Charge lines and their export
-
-Create charge lines from rules supervisors set for grossed parts, blocks, slides, stains,
-procedures or case sign-out. Each line carries the laboratory's code and description, units,
-component if used, and service date. Billing staff review the lines and give a reason to add or
-void one. Export ready lines for a selected period to CSV for the billing system and record each
-export. This item completes the first version.
-
-Add Charge lines to review and Ready lines not exported to Billing's Work section. Count
-unreviewed lines and reviewed lines in no export, respectively. Show the oldest by service date
-and open Charge lines with To review or Ready. Under At risk, count cases signed out more than one
-laboratory day ago with no non-voided charge, show the oldest by signing time and open Cases,
-Signed out, No charge line.
-
-- **Depends on:** [Bill-to and coverage details on a case](#bill-to-and-coverage-details-on-a-case) (built); Sign out a case and issue the report (built).
-- **Port from:** OpenBGA Environmental LIMS `commercial/pricing.py` (charge lines from a rule at the
-  price then in effect, as a pattern); OpenBGA Lab Ops `dataimport/importing.py` for loading the
-  laboratory's code list.
-- **Patient information:** the export holds patient and coverage details for the billing system:
-  only billing may run it, with Can view patient information, and each export is an access record.
-- **Leaves out:** shipped procedure codes or descriptions ([open decision](#open-decisions) 9);
-  prices, claims and payments. This item completes the first version.
 
 ### Second review before sign-out
 
@@ -952,7 +947,7 @@ moving an idea to [Later](#later). Reviewed 2026-12-12.
 | --- | --- |
 | Interpreting slides, images or results, suggested diagnoses, automated scoring, automatic release of diagnoses | The product stores and presents what people record; a pathologist makes and signs every diagnosis |
 | Whole-slide image viewing, storage and analysis | A separate image system handles these tasks. [Links to slide images](#identifiers-and-links-from-other-systems) are planned |
-| Claims, payments, denials and collections | The laboratory handles these in its billing system. [Charge export](#charge-lines-and-their-export) is planned |
+| Claims, payments, denials and collections | The laboratory handles these in its billing system. [Charge export](#charge-lines-and-their-export) is built |
 | Blood bank and transfusion | Out of scope for this product |
 | Dictation and speech recognition | Other tools do this |
 | Document control, training, competency, proficiency testing, internal audits and corrective action | OpenBGA Lab Ops keeps quality records for a laboratory |
@@ -1088,6 +1083,9 @@ The dashboards include these figures for [requisition follow-up](workflows.md#re
 | Retrieval requests | Histotechnologist, Work | Each request with no loan recorded and not cancelled. Age starts when the request was recorded. | Loans and retrievals, Requested |
 | Overdue loans | Histotechnologist, Work | Each loan with a block or slide still out after its return date, in laboratory dates. Age starts at the return date. | Loans and retrievals, Overdue |
 | Cases without a bill-to party | Billing, Work | Each open case with no bill-to party recorded, including a case with coverage details but no party. Age starts at receipt. | Cases, Open, Bill-to party None |
+| Charge lines to review | Billing, Work | Each charge line neither reviewed nor voided. Age starts at the oldest service date. | Charge lines, To review |
+| Ready lines not exported | Billing, Work | Each reviewed charge line not voided that no export has taken. Age starts at the oldest service date. | Charge lines, Ready |
+| Signed-out cases without a charge line | Billing, At risk | Each case signed out before the laboratory's working day before today (yesterday while the working week is not set) with no charge line that is not voided. Age starts at the earliest signing. | Cases, Signed out, Charge line None a laboratory day after sign-out |
 
 Later items add these figures to the dashboard pages that are built:
 

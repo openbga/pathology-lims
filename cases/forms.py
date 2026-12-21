@@ -669,6 +669,13 @@ class CaseFilter(SearchFilter):
     bill_to = forms.ChoiceField(
         required=False, choices=[("", "Any"), ("none", "None")], label="Bill-to party"
     )
+    # Signed-out cases with no charge line that is not voided a laboratory day after sign-out
+    # (billing.selectors.signed_cutoff), as Billing's dashboard counts them.
+    charge_line = forms.ChoiceField(
+        required=False,
+        choices=[("", "Any"), ("late", "None a laboratory day after sign-out")],
+        label="Charge line",
+    )
     # As on the histology queues: the cases whose priority comes before the default priority
     # (catalog.selectors.ahead_of_default), the count a dashboard figure gives beside its own.
     ahead = forms.ChoiceField(

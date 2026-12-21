@@ -98,6 +98,14 @@ the first-reveal confirmation and an access record. Emergency access does not op
 staff without the capability see whether each is recorded, and every staff role sees whether a
 case has details at all.
 
+A charge export's file holds, for each line, the patient's number, names, date of birth, sex and
+address and the case's bill-to and coverage details, for the laboratory's billing system. Only
+billing staff with the capability run an export or download its file; each download is a reveal
+of every case's patient in it, after the first-reveal confirmation, and leaves an access record for
+each case and one for the file. The file is answered no-store, cells a spreadsheet would read as a
+formula are kept as text, and the export's audit event names line identifiers and the period
+only. Charge lines themselves hold codes, case numbers and item identifiers, never patient details.
+
 [Previous cases](workflows.md#review-and-link-previous-cases) limits the diagnosis
 editor's view of earlier cases to case numbers, report status and authorized signed findings.
 The assigned pathologist needs **Can view patient information** and any required confirmation

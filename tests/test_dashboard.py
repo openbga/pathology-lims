@@ -178,9 +178,16 @@ def test_the_page_is_never_stored_and_says_when_it_was_calculated(client, staff)
 
 @pytest.fixture
 def billing_without_figures(monkeypatch):
-    """Billing's page as it was before its own figure (cases.dashboard, Cases without a bill-to
-    party): every role now has a figure, so a page without one is made for the test."""
-    monkeypatch.delitem(dashboards._FIGURES, "cases_without_bill_to")
+    """Billing's page as it was before its own figures (cases.dashboard, Cases without a bill-to
+    party; billing.dashboard, the charge figures): every role now has a figure, so a page without
+    one is made for the test."""
+    for key in (
+        "cases_without_bill_to",
+        "charge_lines_to_review",
+        "ready_lines_not_exported",
+        "signed_cases_without_charge",
+    ):
+        monkeypatch.delitem(dashboards._FIGURES, key)
 
 
 def test_a_role_without_figures_says_so(client, staff, billing_without_figures):

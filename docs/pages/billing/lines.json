@@ -1,0 +1,124 @@
+{
+  "id": "billing-lines",
+  "routes": [
+    "billing:lines"
+  ],
+  "title": "Charge lines",
+  "purpose": "Find charge lines across the cases you may open by state, service date, case number or code, and open a case's lines.",
+  "summary": "Every charge line of the laboratory's cases, with its state. Use it to see what still needs review and what is ready for an export. Billing staff, supervisors and administrators can read it.",
+  "tasks": [
+    {
+      "title": "Find the lines waiting for review",
+      "steps": [
+        "Set [[State]] to To review and select [[Apply]].",
+        "Select a case number to open its Charge lines page, where billing staff review the lines."
+      ]
+    },
+    {
+      "title": "See what is ready for an export",
+      "steps": [
+        "Set [[State]] to Ready and select [[Apply]]. These lines have been reviewed and no export has taken them."
+      ]
+    },
+    {
+      "title": "Find the lines of a case or code",
+      "steps": [
+        "Type the case number or the charge code in [[Search]] and select [[Apply]]."
+      ]
+    },
+    {
+      "title": "Limit lines to a service period",
+      "steps": [
+        "Open [[More filters]], enter [[Service from]] and [[Service to]], and select [[Apply]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Making, reviewing and voiding lines happens on each case's Charge lines page, not here. This list only reads.",
+    "A line leaves Ready when an export takes it. It then shows as Exported, and is no longer counted as ready.",
+    "Voided lines stay in the list. Choose the Voided state to see them.",
+    "You see the lines of the cases you are allowed to open."
+  ],
+  "sections": [
+    {
+      "title": "Search and actions",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Finds a line by its case number or its code (part of either). It does not search descriptions or items."
+        },
+        {
+          "label": "State",
+          "description": "All states, To review, Ready, Exported or Voided. To review: not reviewed and not voided. Ready: reviewed, not voided, not exported. Exported: taken by an export. Voided: voided, whether or not it was ever reviewed."
+        },
+        {
+          "label": "Service from and Service to",
+          "description": "More filters: keep lines whose service date falls on or between the two dates. Either may be left empty."
+        },
+        {
+          "label": "Exports",
+          "description": "Opens Charge exports."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "items": [
+        {
+          "label": "Case",
+          "description": "The case number, which opens the case's Charge lines page. Demonstration records are marked. Sortable."
+        },
+        {
+          "label": "Code",
+          "description": "The line's charge code. Sortable."
+        },
+        {
+          "label": "Description",
+          "description": "The line's description."
+        },
+        {
+          "label": "Item",
+          "description": "What the line charges for, such as a part, block or slide identifier. A dash for a line added by hand."
+        },
+        {
+          "label": "Units",
+          "description": "How many units. Sortable."
+        },
+        {
+          "label": "Service date",
+          "description": "The laboratory day of the service. Sortable; the list starts with the oldest."
+        },
+        {
+          "label": "State",
+          "description": "To review, Ready, Exported or Voided."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Who",
+          "description": "Billing staff, supervisors and administrators. Other staff roles and client portal accounts are refused."
+        },
+        {
+          "label": "Dashboards",
+          "description": "Billing's dashboard figures Charge lines to review and Ready lines not exported open this list with State set to To review or Ready."
+        },
+        {
+          "label": "Empty list",
+          "description": "No charge lines yet means no case has a line. No charge lines match these filters means the filters leave none; clear them to start again."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "billing/charge_views.py",
+    "billing/forms.py",
+    "billing/models.py",
+    "billing/selectors.py",
+    "billing/permissions.py",
+    "billing/dashboard.py",
+    "billing/templates/billing/lines.html"
+  ]
+}

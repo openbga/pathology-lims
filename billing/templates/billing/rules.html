@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Charge rules (billing.charge_views.rule_list, drawn from one reading): rules (ChargeRule with its
+stain and procedure, active ones first), active_rules (their count), can_keep, demonstration (the
+sealed demonstration's values) and history (the rules' recorded changes, oldest first: title, at,
+actor, reason, changes, detail).
+{% endcomment %}
+{% block title %}Charge rules · {{ section }} · OpenBGA Pathology LIMS{% endblock %}
+{% block page_actions %}{% if can_keep %}<a class="btn btn-primary" href="{% url 'billing:rule-create' %}">{% icon name="plus-lg" %}New rule</a>{% endif %}{% endblock %}
+{% block content %}
+{% if demonstration and rules %}{% notice tone="neutral" label="Demonstration values" %}The codes and descriptions here are demonstration values, invented for the synthetic laboratory. They are not codes of any code set.{% endnotice %}{% endif %}
+{% panel title="Rules" heading_id="rules-heading" count=active_rules table=True %}
+  {% if rules %}
+  <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="rules-heading">
+    <thead><tr><th scope="col">Code</th><th scope="col">Charged for</th><th scope="col">Description</th><th scope="col">Units</th><th scope="col">Component</th><th scope="col">Status</th></tr></thead>
+    <tbody>{% for rule in rules %}<tr>
+      <th scope="row" class="vr-id">{% if can_keep %}<a class="vr-row-link" href="{% url 'billing:rule-edit' rule.pk %}" aria-label="Edit the rule {{ rule.code }}: {{ rule.charged_for }}">{{ rule.code }}</a>{% else %}{{ rule.code }}{% endif %}</th>
+      <td>{{ rule.charged_for }}</td>
+      <td>{{ rule.description }}</td>
+      <td>{{ rule.units }}</td>
+      <td>{{ rule.component|default:"—" }}</td>
+      <td>{% if rule.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Retired" tone="neutral" plain=True %}{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}
+  {% if can_keep %}{% url 'billing:rule-create' as create_url %}{% endif %}
+  {% empty_state kind="empty" title="No rules yet" body="Add the laboratory's charge codes for what it charges: each part grossed, block, slide, slide of a stain, part obtained by a procedure, or a case once signed out. No code ships with the software." action_url=create_url action_label="New rule" %}
+  {% endif %}
+{% endpanel %}
+{% history_panel events=history empty_title="No recorded changes" empty_body="Changes to the rules are listed here with their reasons." %}
+  {% for entry in history %}{% history_item title=entry.title at=entry.at actor=entry.actor reason=entry.reason changes=entry.changes by=None detail=entry.detail extra=None %}{% endfor %}
+{% endhistory_panel %}
+{% endblock %}

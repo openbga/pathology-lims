@@ -1,0 +1,84 @@
+{
+  "id": "billing-line-add",
+  "routes": [
+    "billing:line-add"
+  ],
+  "title": "Add a charge line",
+  "purpose": "Add a charge line to a case by hand, with the reason it is needed.",
+  "summary": "Add a charge no rule makes for this case, with its service date and the reason. Only billing staff can open this form.",
+  "tasks": [
+    {
+      "title": "Add a line by hand",
+      "steps": [
+        "Enter the [[Code]], [[Description]], [[Units]] and [[Service date]], and the [[Component]] if there is one.",
+        "Write the [[Reason for adding]] and select [[Add line]]. The line starts as To review."
+      ]
+    },
+    {
+      "title": "Review the new line",
+      "steps": [
+        "Back on the Charge lines page, check the line, then select [[Mark N lines reviewed]] when it is correct."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The line is not linked to a rule, so Make lines from rules never replaces or repeats it.",
+    "Leave patient names and identifiers out of the reason. It is kept with the line and its history.",
+    "A cancelled case takes no new lines: the page says so and shows no form."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Code",
+          "description": "Required, up to 40 characters: the laboratory's own charge code."
+        },
+        {
+          "label": "Description",
+          "description": "Required, up to 200 characters."
+        },
+        {
+          "label": "Units",
+          "description": "Required, a whole number from 1 to 999. Starts at 1."
+        },
+        {
+          "label": "Component",
+          "description": "Optional, up to 40 characters, such as technical or professional."
+        },
+        {
+          "label": "Service date",
+          "description": "Required: the day the work was done. An export takes the line by this date."
+        },
+        {
+          "label": "Reason for adding",
+          "description": "Required, up to 1,000 characters: why the line is needed. Shown with the line on the case's Charge lines page and kept in its history."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Who",
+          "description": "Billing staff (administrators through their operational roles). Others are refused, and the server checks the role again when saving."
+        },
+        {
+          "label": "Cancelled case",
+          "description": "The page shows This case is cancelled: it takes no new charge lines. Its lines can still be reviewed or voided. A demonstration case outside the demonstration is refused the same way. A refused save drawn again keeps your typing."
+        },
+        {
+          "label": "Access records",
+          "description": "Opening the page leaves an access record for the case."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "billing/charge_views.py",
+    "billing/forms.py",
+    "billing/charges.py",
+    "billing/permissions.py",
+    "billing/templates/billing/line_form.html"
+  ]
+}

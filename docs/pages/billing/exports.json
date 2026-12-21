@@ -1,0 +1,104 @@
+{
+  "id": "billing-exports",
+  "routes": [
+    "billing:exports"
+  ],
+  "title": "Charge exports",
+  "purpose": "See the exports of charge lines made for the billing system, how many lines each took, and download an export's file.",
+  "summary": "The exports that took reviewed charge lines for the billing system, newest first. Billing staff who can view patient information run exports and download their files.",
+  "tasks": [
+    {
+      "title": "Run an export",
+      "steps": [
+        "Select [[New export]], enter the service dates and select [[Export lines]].",
+        "On this page, select [[Download]] on the new export's row to get its file."
+      ]
+    },
+    {
+      "title": "Download an export's file again",
+      "steps": [
+        "Select [[Download]] on the export's row. If asked [[Confirm it is you]] first, confirm: you return to this page, then select [[Download]] again."
+      ]
+    },
+    {
+      "title": "Check what is waiting to be exported",
+      "steps": [
+        "Read the Ready lines notice, then select the count of ready lines to see them in Charge lines."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every download is recorded as a read of the patient on every case in the file, and of the export file. You may be asked to confirm it is you first.",
+    "The file shows each case's patient and bill-to and coverage details as they are when you download it, not when the export was run.",
+    "An export keeps its lines: a line in an export cannot be voided, and no later export takes it again.",
+    "Without Can view patient information you can see the exports but not run one or download a file."
+  ],
+  "sections": [
+    {
+      "title": "Page",
+      "items": [
+        {
+          "label": "Patient information",
+          "description": "A notice shown to readers who cannot export: the file holds patient and coverage details, so only billing staff with Can view patient information run exports and download files."
+        },
+        {
+          "label": "Ready lines",
+          "description": "How many ready lines (reviewed, not voided, not exported) no export has taken, counted over the cases you may open. The count opens them in Charge lines with State Ready."
+        },
+        {
+          "label": "New export",
+          "description": "Only billing staff with Can view patient information. Opens the new export form."
+        },
+        {
+          "label": "Exports",
+          "description": "Newest first. Each row is Export and its number, the Service dates of the period, the number of Lines it took, and when it was exported and by whom."
+        },
+        {
+          "label": "Download",
+          "description": "Only billing staff with Can view patient information. Downloads the export's CSV file. See Charge export file below."
+        },
+        {
+          "label": "No exports yet",
+          "description": "Shown until the first export. An export takes every ready line with a service date in its period into one file for the billing system."
+        }
+      ]
+    },
+    {
+      "title": "Charge export file",
+      "items": [
+        {
+          "label": "Contents",
+          "description": "One row per line, ordered by case number and service date, under a heading row: the export and line numbers, the case number and type, item, service date, code, description, units and component; client account number and organization and the ordering clinician; the patient's number, family and given names, date of birth, sex and address; and the case's bill-to party and primary and secondary coverage (including member numbers, subscribers and authorization reference)."
+        },
+        {
+          "label": "As of the download",
+          "description": "Patient, case and bill-to and coverage details are read when the file is downloaded, so a later download shows them as they are then. The set of lines is fixed when the export is run."
+        },
+        {
+          "label": "Access records",
+          "description": "Each download leaves an access record of the file and a reveal of the patient of every case in it. The laboratory's Confirm it is you rule, when on, asks you to confirm before the file is sent."
+        },
+        {
+          "label": "Spreadsheets",
+          "description": "A cell a spreadsheet would read as a formula is kept as text, so opening the file does not run anything."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Who",
+          "description": "Billing staff, supervisors and administrators read the list. Only billing staff who also hold Can view patient information run exports and download files. Other staff roles get an error, and the server checks again."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "billing/charge_views.py",
+    "billing/charges.py",
+    "billing/selectors.py",
+    "billing/permissions.py",
+    "billing/templates/billing/exports.html"
+  ]
+}

@@ -1,0 +1,112 @@
+{
+  "id": "billing-rule-form",
+  "routes": [
+    "billing:rule-create",
+    "billing:rule-edit"
+  ],
+  "title": "Charge rule form",
+  "purpose": "Add a charge rule for one kind of item, or change its code, description, units, component or whether it is active.",
+  "summary": "Set the charge code, description and units the laboratory charges for one kind of item on a case. Only supervisors and administrators can open this form.",
+  "tasks": [
+    {
+      "title": "Add a rule",
+      "steps": [
+        "Choose [[Charged for]]. For a stain or procedure rule, also choose the [[Stain]] or [[Procedure]].",
+        "Enter the [[Code]], [[Description]] and [[Units]], and the [[Component]] if the billing system splits the charge.",
+        "Select [[Create rule]]."
+      ]
+    },
+    {
+      "title": "Change a rule",
+      "steps": [
+        "Change the [[Code]], [[Description]], [[Units]] or [[Component]], write the [[Reason for change]] and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Retire a rule",
+      "steps": [
+        "Clear [[Active]], write the [[Reason for change]] and select [[Save changes]]. The rule then makes no new lines."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "What a rule is charged for, and its stain or procedure, never change once saved. Retire the rule and add a new one instead.",
+    "A change reaches only lines made afterwards. Lines already made keep the code, description and units they were made with.",
+    "A save that changes nothing is refused, and so is one on a rule that someone else saved after you opened it. Reload and try again."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "paragraphs": [
+        "The new form is grouped as Charged for and Charge. The edit form shows Charge, Status and Change record, and has no Charged for, Stain or Procedure field."
+      ],
+      "items": [
+        {
+          "label": "Charged for",
+          "description": "New form only, required: Part grossed, Block, Slide, Stain, Procedure or Case signed out. Each item of a case that the event finds gets a line. Fixed once saved."
+        },
+        {
+          "label": "Stain",
+          "description": "New form only. Required with Stain, and only from the active stains. Each slide of this stain gets a line. Ignored for other events."
+        },
+        {
+          "label": "Procedure",
+          "description": "New form only. Required with Procedure, and only from the active procedures. Each part obtained by this procedure and not rejected at receipt gets a line. Ignored for other events."
+        },
+        {
+          "label": "Code",
+          "description": "Required, up to 40 characters: the laboratory's own charge code, for example DEMO-BLOCK."
+        },
+        {
+          "label": "Description",
+          "description": "Required, up to 200 characters."
+        },
+        {
+          "label": "Units",
+          "description": "Required, a whole number from 1 to 999, for each item. New rules start at 1."
+        },
+        {
+          "label": "Component",
+          "description": "Optional, up to 40 characters: the part of the charge where the billing system splits one, such as technical or professional."
+        },
+        {
+          "label": "Active",
+          "description": "Edit only. Clear it to retire the rule: it stays listed with its history and makes no new lines. It can be ticked again."
+        },
+        {
+          "label": "Reason for change",
+          "description": "Edit only, required. Kept with the change in History on Charge rules. A save that changes nothing is refused with Change at least one detail before saving."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Who",
+          "description": "Supervisors and administrators (the keepers of the reference lists). Other staff are refused, and the server checks the role again when saving."
+        },
+        {
+          "label": "Lines already made",
+          "description": "Changing or retiring a rule does not change its lines. Each line holds the code, description, units and component the rule gave when the line was made."
+        },
+        {
+          "label": "Changed meanwhile",
+          "description": "If someone saved the rule after the form opened, saving is refused with This rule changed. Reload and review the current record. Your typing stays."
+        },
+        {
+          "label": "Retired rule",
+          "description": "On a retired rule the edit form shows an Inactive notice: This rule is retired and makes no new lines."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "billing/charge_views.py",
+    "billing/forms.py",
+    "billing/rules.py",
+    "billing/models.py",
+    "billing/permissions.py",
+    "templates/core/record_form.html"
+  ]
+}

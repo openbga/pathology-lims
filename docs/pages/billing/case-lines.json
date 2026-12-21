@@ -1,0 +1,121 @@
+{
+  "id": "billing-case-lines",
+  "routes": [
+    "billing:case-lines"
+  ],
+  "title": "Charge lines of a case",
+  "purpose": "See a case's charge lines and their states, make the lines from the charge rules, add a line by hand, review lines and void a line.",
+  "summary": "The charges for one case: each line has a code, an item, a service date and a state. Billing staff make, review and void lines here; supervisors read them.",
+  "tasks": [
+    {
+      "title": "Make the lines for a case",
+      "steps": [
+        "Select [[Make lines from rules]]. One line is made for each active rule and item that has none.",
+        "Check the new lines against the case."
+      ]
+    },
+    {
+      "title": "Review the lines",
+      "steps": [
+        "Void any line that does not apply (select [[Void]] on its row).",
+        "Select [[Mark N lines reviewed]], where N is the number of lines to review. The lines become Ready for an export."
+      ]
+    },
+    {
+      "title": "Add a line no rule makes",
+      "steps": [
+        "Select [[Add line]], fill in the charge and the reason for adding it, and select [[Add line]] again to save."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Making lines again adds only what is missing. A line you voided is never made again, even though its rule still finds the item.",
+    "A cancelled case takes no new lines, made or added. Its lines can still be reviewed or voided.",
+    "Marking reviewed takes every line shown as To review at once. If any changed in the meantime, none is marked: reload and look again.",
+    "A line that an export has taken cannot be voided. Correct an exported charge in the billing system."
+  ],
+  "sections": [
+    {
+      "title": "Actions",
+      "items": [
+        {
+          "label": "Make lines from rules",
+          "description": "Billing staff only, on a case that is not cancelled. Adds one line for each active charge rule and item the rule finds that has no line yet, voided or not. Each line copies the rule's code, description, units and component as they are then. Says No new charge lines when nothing is missing."
+        },
+        {
+          "label": "Add line",
+          "description": "Billing staff only, on a case that is not cancelled. Opens a form to add a line by hand, with a reason."
+        },
+        {
+          "label": "Mark N lines reviewed",
+          "description": "Billing staff only; shown while any line is To review. Marks all the lines shown as To review as reviewed, with your name. If any is no longer to review, nothing is marked."
+        },
+        {
+          "label": "Void",
+          "description": "Billing staff only, on each line that is not voided and not exported. Opens a form that asks for a reason."
+        },
+        {
+          "label": "No new lines",
+          "description": "Shown on a cancelled case, and on a demonstration case outside the demonstration: the case takes no new charge lines, so Make lines from rules and Add line are not shown. A cancelled case's lines can still be reviewed or voided."
+        },
+        {
+          "label": "No active rules",
+          "description": "Shown to billing staff while no charge rule is active: no line can be made from rules, but lines can still be added by hand. Links to Charge rules."
+        }
+      ]
+    },
+    {
+      "title": "Lines",
+      "items": [
+        {
+          "label": "Code",
+          "description": "The charge code, with its component below it when there is one."
+        },
+        {
+          "label": "Description",
+          "description": "The line's description. Below it: From a rule, or for a line added by hand, who added it and the reason."
+        },
+        {
+          "label": "Item",
+          "description": "What the line charges for, such as a part, block or slide identifier, or the case. A dash for a line added by hand."
+        },
+        {
+          "label": "Units",
+          "description": "How many units, from 1 to 999."
+        },
+        {
+          "label": "Service date",
+          "description": "The laboratory day of the service. For a line made from a rule: the day the part was grossed, the block made, the slide cut or stained, the case received (Procedure), or the case's original report signed (Case signed out)."
+        },
+        {
+          "label": "State",
+          "description": "To review (made or added, not yet reviewed), Ready (reviewed, not voided, not exported; below it who reviewed it), Exported (below it Export and its number) or Voided (below it the reason). Lines are listed by service date."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Who",
+          "description": "Billing staff, supervisors and administrators read this page. Only billing staff make, add, review and void lines (administrators through their operational roles); the server checks the role again. Other staff roles are refused."
+        },
+        {
+          "label": "Access records",
+          "description": "Opening the page leaves an access record for the case. No line holds patient information; lines name case numbers and item identifiers only."
+        },
+        {
+          "label": "Lines kept",
+          "description": "A line is never deleted. Voiding keeps it with the reason, who voided it and when."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "billing/charge_views.py",
+    "billing/charges.py",
+    "billing/models.py",
+    "billing/permissions.py",
+    "billing/templates/billing/case_lines.html"
+  ]
+}

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Charge exports (billing.charge_views.export_list, core.lists.list_response): page_obj of
+ChargeExport with exported_by; can_export (billing staff with Can view patient information: run an
+export and download its file); ready (how many ready lines no export has taken).
+{% endcomment %}
+{% block page_actions %}{% if can_export %}<a class="btn btn-primary" href="{% url 'billing:export-create' %}">{% icon name="plus-lg" %}New export</a>{% endif %}{% endblock %}
+{% block content %}
+  {% if not can_export %}{% notice tone="info" label="Patient information" %}<p class="mb-0">An export file holds patient and coverage details for the billing system. Billing staff with Can view patient information run exports and download their files.</p>{% endnotice %}{% endif %}
+  {% notice tone="neutral" label="Ready lines" %}<p class="mb-0"><a href="{% url 'billing:lines' %}?state=ready">{{ ready }} ready line{{ ready|pluralize }}</a> not exported.</p>{% endnotice %}
+  {% if can_export %}{% url 'billing:export-create' as create_url %}{% endif %}
+  {% panel title="Exports" heading_id="exports-heading" table=True hidden_title=True %}
+    {% list_results items=page_obj noun="exports" filtered=q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter to see exports." no_results_title="No exports match" empty_title="No exports yet" empty_body="An export takes every ready line with a service date in its period into one file for the billing system." action_url=create_url action_label="New export" %}
+      <div class="vr-table-wrap">
+        <table class="table vr-table" aria-labelledby="exports-heading">
+          <thead><tr><th scope="col">Export</th><th scope="col">Service dates</th><th scope="col">Lines</th><th scope="col">Exported</th>{% if can_export %}<th scope="col"><span class="visually-hidden">File</span></th>{% endif %}</tr></thead>
+          <tbody>
+            {% for export in page_obj %}
+              <tr>
+                <th scope="row" class="vr-id">Export {{ export.pk }}</th>
+                <td>{{ export.period_from|date:"Y-m-d" }} to {{ export.period_to|date:"Y-m-d" }}</td>
+                <td>{{ export.line_count }}</td>
+                <td><div><time datetime="{{ export.exported_at|date:'c' }}">{{ export.exported_at|date:"Y-m-d H:i T" }}</time><span class="vr-sub">{{ export.exported_by.get_full_name|default:export.exported_by.username }}</span></div></td>
+                {% if can_export %}<td><a class="btn btn-sm btn-outline-secondary" href="{% url 'billing:export-file' export.pk %}" aria-label="Download the file of export {{ export.pk }}">{% icon name="download" %}Download</a></td>{% endif %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endlist_results %}
+  {% endpanel %}
+{% endblock %}

@@ -99,7 +99,7 @@
         },
         {
           "label": "Bill-to and coverage",
-          "description": "Every staff role sees whether bill-to and coverage details are recorded, when they last changed and by whom, or No bill-to or coverage details recorded. Billing staff and administrators also see Bill to, Payer and any Secondary payer. Member numbers, subscribers and the authorization reference never appear here."
+          "description": "Every staff role sees whether bill-to and coverage details are recorded, when they last changed and by whom, or No bill-to or coverage details recorded. Billing staff and administrators also see Bill to, Payer and any Secondary payer. Member numbers, subscribers and the authorization reference never appear here. Billing staff, supervisors and administrators also see Charge lines: how many lines the case has that are not voided, how many are to review and how many are ready. The line count (No lines when there are none) opens the case's Charge lines."
         },
         {
           "label": "Archive",
