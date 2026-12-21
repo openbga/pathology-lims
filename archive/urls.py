@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import loan_views, views
+from . import disposal_views, loan_views, views
 
 app_name = "archive"
 urlpatterns = [
@@ -16,4 +16,10 @@ urlpatterns = [
     path("loans/<int:pk>/record/", loan_views.loan_authorize, name="loan-authorize"),
     path("loans/<int:pk>/cancel/", loan_views.loan_cancel, name="loan-cancel"),
     path("loans/<int:pk>/return/", loan_views.loan_return, name="loan-return"),
+    path("disposals/", disposal_views.disposal_list, name="disposals"),
+    path("disposals/due/", disposal_views.due_list, name="disposal-due"),
+    path("disposals/new/", disposal_views.disposal_authorize, name="disposal-authorize"),
+    path("disposals/<int:pk>/", disposal_views.disposal, name="disposal"),
+    path("disposals/<int:pk>/record/", disposal_views.disposal_record, name="disposal-record"),
+    path("disposals/<int:pk>/cancel/", disposal_views.disposal_cancel, name="disposal-cancel"),
 ]

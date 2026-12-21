@@ -1,0 +1,95 @@
+{
+  "id": "archive-disposals",
+  "routes": [
+    "archive:disposals"
+  ],
+  "title": "Disposals",
+  "purpose": "Find the disposals of blocks and slides: authorized, disposed of or cancelled.",
+  "summary": "Every disposal of blocks and slides past their retain-until date, with its status, method and dates. Every staff role reads it; holders of Can authorize disposal authorize new ones.",
+  "tasks": [
+    {
+      "title": "See what is due",
+      "steps": [
+        "Select [[Due for disposal]] for the cases whose blocks and slides are past their retain-until date."
+      ]
+    },
+    {
+      "title": "Authorize a disposal",
+      "steps": [
+        "Select [[Authorize disposal]], give the method, choose the cases and select [[Authorize disposal]]."
+      ]
+    },
+    {
+      "title": "Find disposals waiting to be carried out",
+      "steps": [
+        "Set [[Status]] to Authorized. Each row opens its disposal, where it is recorded."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Disposals are never deleted. A cancelled disposal stays listed with the status Cancelled.",
+    "The list shows counts and dates only. Each disposal's page lists its blocks and slides.",
+    "Nothing is marked disposed of until a histotechnologist, supervisor or administrator records the disposal on its page."
+  ],
+  "sections": [
+    {
+      "title": "Columns",
+      "items": [
+        {
+          "label": "Disposal",
+          "description": "The disposal's number. Opens its page."
+        },
+        {
+          "label": "Status",
+          "description": "Authorized (not yet carried out), Disposed of (recorded as carried out) or Cancelled."
+        },
+        {
+          "label": "Method",
+          "description": "How the material is disposed of, as given when it was authorized."
+        },
+        {
+          "label": "Items",
+          "description": "How many blocks and slides the disposal covers."
+        },
+        {
+          "label": "Authorized",
+          "description": "When it was authorized. The list starts with the newest."
+        },
+        {
+          "label": "Disposed of on",
+          "description": "The day it was carried out, once recorded."
+        }
+      ]
+    },
+    {
+      "title": "Filters",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Matches methods containing the text."
+        },
+        {
+          "label": "Status",
+          "description": "One status from the Status column."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Who",
+          "description": "Every staff role reads the list. Authorize disposal is shown only to staff with the Can authorize disposal permission. Client portal accounts are refused."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "archive/disposal_views.py",
+    "archive/disposals.py",
+    "archive/due.py",
+    "archive/selectors.py",
+    "archive/forms.py",
+    "archive/templates/archive/disposals.html"
+  ]
+}

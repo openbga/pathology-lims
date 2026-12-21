@@ -1,5 +1,5 @@
-"""What the archive pages show: boxes, what each holds, where a block or slide is filed, and the
-loans and retrieval requests of blocks and slides with their status.
+"""What the archive pages show: boxes, what each holds, where a block or slide is filed, the
+loans and retrieval requests of blocks and slides with their status, and their disposals.
 
 Every staff role reads them, as it reads the cases (cases.selectors.case_records). Identifiers are
 worked out from the material, never stored with a filing: a block's or slide's identifier never
@@ -24,7 +24,7 @@ from reports.stage import signed_out
 from stations.identifiers import resolve
 from stations.models import Kind
 
-from .models import Box, Filing, Loan, LoanItem
+from .models import Box, Disposal, DisposalItem, Filing, Loan, LoanItem
 from .permissions import can_file
 
 KIND_LABELS = {Kind.BLOCK: "Block", Kind.SLIDE: "Slide"}
@@ -217,25 +217,18 @@ def box_page(user, pk):
                 successor.box if successor is not None else None,
             )
         )
-    gone = away(
-        [filing.block_id for filing in open_filings if filing.block_id],
-        [filing.slide_id for filing in open_filings if filing.slide_id],
-    )
+    blocks = [filing.block_id for filing in open_filings if filing.block_id]
+    slides = [filing.slide_id for filing in open_filings if filing.slide_id]
+    gone = away(blocks, slides)
+    disposed = disposal_states(blocks, slides)
+
+    def status(filing):
+        key = (Kind.BLOCK, filing.block_id) if filing.block_id else (Kind.SLIDE, filing.slide_id)
+        return _joined(disposed.get(key, ""), gone.get(key, ""))
+
     return BoxPage(
         box,
-        tuple(
-            Row(
-                items[filing.pk],
-                filing,
-                gone.get(
-                    (Kind.BLOCK, filing.block_id)
-                    if filing.block_id
-                    else (Kind.SLIDE, filing.slide_id),
-                    "",
-                ),
-            )
-            for filing in open_filings
-        ),
+        tuple(Row(items[filing.pk], filing, status(filing)) for filing in open_filings),
         tuple(left),
         _history(box),
         name_of(box.created_by),
@@ -267,10 +260,10 @@ def _away(gone, filings, key):
 def _rows(case, records):
     records = [record for record in records if record.item.kind in KIND_LABELS]
     filings = _open_filings(records)
-    gone = away(
-        [record.item.pk for record in records if record.item.kind == Kind.BLOCK],
-        [record.item.pk for record in records if record.item.kind == Kind.SLIDE],
-    )
+    blocks = [record.item.pk for record in records if record.item.kind == Kind.BLOCK]
+    slides = [record.item.pk for record in records if record.item.kind == Kind.SLIDE]
+    gone = away(blocks, slides)
+    disposed = disposal_states(blocks, slides)
     return tuple(
         Row(
             Item(
@@ -281,7 +274,11 @@ def _rows(case, records):
                 case.is_demonstration,
             ),
             filings.get((record.item.kind, record.item.pk)),
-            _joined(record.status, _away(gone, filings, (record.item.kind, record.item.pk))),
+            _joined(
+                record.status,
+                disposed.get((record.item.kind, record.item.pk), ""),
+                _away(gone, filings, (record.item.kind, record.item.pk)),
+            ),
         )
         for record in records
     )
@@ -334,8 +331,9 @@ class Panel:
 
 def case_panel(user, facts):
     """The Archive panel of a case's page: each block and slide and its box, once the case is
-    signed out or anything of it is filed, and the case's loans and retrieval requests. Drawn in
-    the page's one reading."""
+    signed out, anything of it is filed or in a disposal not cancelled (a cancelled case's material
+    can be disposed of), and the case's loans and retrieval requests. Drawn in the page's one
+    reading."""
     case = material.case_key(user, facts.pk)
     is_signed = case_records(user).filter(signed_out(), pk=case.pk).exists()
     today = laboratory_date(timezone.now())
@@ -347,6 +345,9 @@ def case_panel(user, facts):
         is_signed
         or Filing.objects.filter(
             Q(block__part__case_id=case.pk) | Q(slide__part__case_id=case.pk), ended_at__isnull=True
+        ).exists()
+        or DisposalItem.objects.filter(
+            Q(block__part__case_id=case.pk) | Q(slide__part__case_id=case.pk), released=False
         ).exists()
     )
     rows = _rows(case, material.items(case)) if shelved else ()
@@ -553,4 +554,158 @@ def loan_page(user, pk, today):
         can_file(user),
         Case.objects.filter(signed_out(), pk=loan.case_id, cancelled_at__isnull=True).exists(),
         loan.case.cancelled_at is not None,
+    )
+
+
+# --- Disposal -----------------------------------------------------------------------------------
+
+DISPOSED_LABEL = "Disposed of"
+AUTHORIZED_LABEL = "Authorized for disposal"
+
+
+def disposal_states(blocks, slides):
+    """{(kind, pk): "Disposed of" or "Authorized for disposal"} for these block and slide ids in
+    a disposal that is not cancelled."""
+    if not blocks and not slides:
+        return {}
+    return {
+        (Kind.BLOCK, block) if block else (Kind.SLIDE, slide): (
+            DISPOSED_LABEL if recorded else AUTHORIZED_LABEL
+        )
+        for block, slide, recorded in DisposalItem.objects.filter(
+            Q(block_id__in=blocks) | Q(slide_id__in=slides), released=False
+        ).values_list("block_id", "slide_id", "disposal__recorded_at")
+    }
+
+
+# Status keys of a disposal with their labels: the Status filter of Disposals and the disposal's
+# page use the same conditions (disposal_status).
+D_AUTHORIZED, D_DISPOSED, D_CANCELLED = "authorized", "disposed", "cancelled"
+DISPOSAL_STATUSES = (
+    (D_AUTHORIZED, "Authorized"),
+    (D_DISPOSED, "Disposed of"),
+    (D_CANCELLED, "Cancelled"),
+)
+DISPOSAL_LABELS = dict(DISPOSAL_STATUSES)
+
+
+def disposal_status(key):
+    return {
+        D_AUTHORIZED: Q(recorded_at__isnull=True, cancelled_at__isnull=True),
+        D_DISPOSED: Q(recorded_at__isnull=False),
+        D_CANCELLED: Q(cancelled_at__isnull=False),
+    }[key]
+
+
+def disposal_status_of(disposal):
+    if disposal.cancelled_at is not None:
+        return D_CANCELLED
+    return D_DISPOSED if disposal.recorded_at is not None else D_AUTHORIZED
+
+
+def disposals_of(user):
+    """Every disposal, each with `item_count`: every staff role reads them. A disposal's items
+    may belong to many cases; the list shows counts only."""
+    require_staff(user)
+    return Disposal.objects.annotate(item_count=Count("items"))
+
+
+@dataclass(frozen=True)
+class DisposalRow:
+    """One block or slide of a disposal, with its retain-until date and, while it is filed, its
+    box."""
+
+    item: Item
+    record: DisposalItem
+    filing: Filing | None
+
+
+@dataclass(frozen=True)
+class DisposalPage:
+    disposal: Disposal
+    status: str
+    rows: tuple
+    history: tuple
+    names: dict
+    can_record: bool
+    can_cancel: bool
+
+    @property
+    def status_label(self):
+        return DISPOSAL_LABELS[self.status]
+
+    @property
+    def blocks(self):
+        return sum(1 for row in self.rows if row.item.kind == Kind.BLOCK)
+
+    @property
+    def slides(self):
+        return sum(1 for row in self.rows if row.item.kind == Kind.SLIDE)
+
+
+DISPOSAL_EVENTS = {
+    "archive.disposal_authorized": "Disposal authorized",
+    "archive.disposal_recorded": "Disposal recorded",
+    "archive.disposal_cancelled": "Disposal cancelled",
+}
+
+
+def _disposal_history(disposal):
+    return tuple(
+        {
+            "title": DISPOSAL_EVENTS.get(event.action, "Changed"),
+            "at": event.occurred_at,
+            "actor": event.actor,
+            "reason": event.reason,
+        }
+        for event in AuditEvent.objects.filter(
+            object_type=Disposal._meta.label_lower, object_id=str(disposal.pk)
+        )
+        .select_related("actor")
+        .order_by("occurred_at", "id")
+    )
+
+
+def disposal_page(user, pk):
+    from .permissions import can_authorize_disposal
+
+    disposal = (
+        disposals_of(user).select_related("authorized_by", "disposed_by", "cancelled_by").get(pk=pk)
+    )
+    records = list(DisposalItem.objects.filter(disposal=disposal).order_by("pk"))
+    items = items_of(records)
+    filings = {
+        (Kind.BLOCK, f.block_id) if f.block_id else (Kind.SLIDE, f.slide_id): f
+        for f in Filing.objects.filter(
+            Q(block_id__in=[row.block_id for row in records if row.block_id])
+            | Q(slide_id__in=[row.slide_id for row in records if row.slide_id]),
+            ended_at__isnull=True,
+        ).select_related("box")
+    }
+    rows = sorted(
+        (
+            DisposalRow(
+                items[row.pk],
+                row,
+                filings.get(
+                    (Kind.BLOCK, row.block_id) if row.block_id else (Kind.SLIDE, row.slide_id)
+                ),
+            )
+            for row in records
+        ),
+        key=lambda row: row.item.identifier,
+    )
+    status = disposal_status_of(disposal)
+    return DisposalPage(
+        disposal,
+        status,
+        tuple(rows),
+        _disposal_history(disposal),
+        {
+            "authorized_by": name_of(disposal.authorized_by),
+            "disposed_by": name_of(disposal.disposed_by) if disposal.disposed_by_id else "",
+            "cancelled_by": name_of(disposal.cancelled_by) if disposal.cancelled_by_id else "",
+        },
+        status == D_AUTHORIZED and can_file(user),
+        status == D_AUTHORIZED and can_authorize_disposal(user),
     )

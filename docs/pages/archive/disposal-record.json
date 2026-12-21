@@ -1,0 +1,64 @@
+{
+  "id": "archive-disposal-record",
+  "routes": [
+    "archive:disposal-record"
+  ],
+  "title": "Record disposal",
+  "purpose": "Record that you carried out an authorized disposal, and on which day.",
+  "summary": "Say on which day the disposal was carried out. You are recorded as the person who did it, and its blocks and slides are marked disposed of.",
+  "tasks": [
+    {
+      "title": "Record the disposal",
+      "steps": [
+        "Check [[Disposed of on]] and select [[Record disposal]]."
+      ]
+    },
+    {
+      "title": "Go back",
+      "steps": [
+        "Select [[Cancel]] to return to the disposal without recording it."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Each item is checked again: one now held, lent, out on a send-out, at an outside location or no longer past its date stops the record. Cancel the disposal and authorize the rest again.",
+    "Each item's filing ends, so it leaves its box. Its records stay.",
+    "Once recorded, the disposal cannot be cancelled or recorded again."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Disposed of on",
+          "description": "Required. Today or an earlier day, not before the disposal was authorized. Today is filled in."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Who",
+          "description": "Histotechnologists, laboratory supervisors and administrators. Other staff are refused, and the server checks the role again when saving. Opening the form leaves an access record for each case whose blocks or slides it covers."
+        },
+        {
+          "label": "Unavailable",
+          "description": "Action unavailable shows for a disposal already recorded or cancelled."
+        },
+        {
+          "label": "Disposal changed",
+          "description": "This disposal changed shows when it changed after the form opened. Reload it and review it."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "archive/disposal_views.py",
+    "archive/disposals.py",
+    "archive/due.py",
+    "archive/selectors.py",
+    "archive/forms.py",
+    "archive/templates/archive/disposal_form.html"
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "id": "archive-disposal-authorize",
+  "routes": [
+    "archive:disposal-authorize"
+  ],
+  "title": "Authorize disposal",
+  "purpose": "Authorize the disposal of the due blocks and slides of chosen cases, with the method.",
+  "summary": "Choose the cases whose due blocks and slides are disposed of together and say how. Nothing is marked disposed of until someone records it.",
+  "tasks": [
+    {
+      "title": "Authorize a disposal",
+      "steps": [
+        "Enter the [[Method]].",
+        "Clear any case in [[Cases]] whose material is kept for now.",
+        "Select [[Authorize disposal]]. The disposal's page opens."
+      ]
+    },
+    {
+      "title": "Leave without authorizing",
+      "steps": [
+        "Select [[Cancel]] to return to Disposals. Nothing is recorded."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every due block and slide of each chosen case is included, as Due for disposal lists it.",
+    "One disposal takes up to 100 cases, the oldest first. Authorize another for the rest.",
+    "The material stays where it is, filed or not, until the disposal is recorded."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Method",
+          "description": "Required, up to 160 characters. How the material is disposed of, for example incineration by the clinical waste contractor. Shown on the disposal and kept in its history."
+        },
+        {
+          "label": "Cases",
+          "description": "Required: at least one. Each shows its number, how many blocks and slides are due and the date they were kept until. All are chosen at first."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Who",
+          "description": "Staff with the Can authorize disposal permission, whatever their role. Roles alone never give it, the administrator's included. Others are refused, and the server checks the permission again when saving."
+        },
+        {
+          "label": "Checked when saved",
+          "description": "The server works out what is due again. Nothing is due now names a case whose material was held, lent or authorized meanwhile. An item recorded at a location outside the laboratory refuses its case: record its return, or clear the case."
+        },
+        {
+          "label": "Action unavailable",
+          "description": "Shows when nothing is due for disposal."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "archive/disposal_views.py",
+    "archive/disposals.py",
+    "archive/due.py",
+    "archive/selectors.py",
+    "archive/forms.py",
+    "archive/templates/archive/disposal_authorize.html"
+  ]
+}

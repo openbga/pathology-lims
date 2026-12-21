@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Disposals (archive.disposal_views.disposal_list, core.lists.list_response): page_obj of rows, each
+{disposal (archive.models.Disposal with item_count), status (the status label)}; can_authorize.
+{% endcomment %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'archive:disposal-due' %}">Due for disposal</a>{% if can_authorize %}<a class="btn btn-primary" href="{% url 'archive:disposal-authorize' %}">Authorize disposal</a>{% endif %}{% endblock %}
+{% block content %}
+  {% if can_authorize %}{% url 'archive:disposal-authorize' as create_url %}{% endif %}
+  {% panel title="Disposals" table=True hidden_title=True %}
+    {% grid_toolbar label="Filter disposals" grid="archive.disposals" invalid=filter_form.errors chips=active_filters sort=sort %}
+    {% list_results items=page_obj noun="disposals" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter to see disposals." no_results_title="No disposals match these filters" empty_title="No disposals yet" empty_body="Blocks and slides past their retain-until date are listed under Due for disposal. A holder of Can authorize disposal authorizes a batch of them." action_url=create_url action_label="Authorize disposal" %}
+      <div class="vr-table-wrap">
+        <table class="table table-hover vr-table" data-vr-grid="archive.disposals" data-vr-grid-version="1" aria-labelledby="disposals-heading">
+          <thead><tr>
+            {% sort_header label="Disposal" asc="disposal" desc="-disposal" col="disposal" locked=True %}
+            <th scope="col" data-vr-col="status" data-vr-col-label="Status">Status</th>
+            <th scope="col" data-vr-col="method" data-vr-col-label="Method">Method</th>
+            {% sort_header label="Items" asc="items" desc="-items" col="items" %}
+            {% sort_header label="Authorized" asc="authorized" desc="-authorized" col="authorized" %}
+            {% sort_header label="Disposed of on" asc="disposed" desc="-disposed" col="disposed" priority="low" %}
+          </tr></thead>
+          <tbody>
+            {% for row in page_obj %}
+              <tr>
+                <th scope="row"><a class="vr-row-link vr-id" href="{% url 'archive:disposal' row.disposal.pk %}">Disposal {{ row.disposal.pk }}</a></th>
+                <td>{{ row.status }}</td>
+                <td>{{ row.disposal.method }}</td>
+                <td>{{ row.disposal.item_count }}</td>
+                <td><time datetime="{{ row.disposal.authorized_at|date:'c' }}">{{ row.disposal.authorized_at|date:"Y-m-d H:i T" }}</time></td>
+                <td>{{ row.disposal.disposed_on|date:"Y-m-d"|default:"—" }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endlist_results %}
+  {% endpanel %}
+{% endblock %}

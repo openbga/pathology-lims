@@ -171,6 +171,8 @@ DEMO_LISTS = [
     "/custody/locations/",
     "/archive/",
     "/archive/loans/",
+    "/archive/disposals/",
+    "/archive/disposals/due/",
     "/referrals/laboratories/",
     "/processing/",
     "/stain-runs/",

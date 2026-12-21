@@ -1,0 +1,94 @@
+{
+  "id": "archive-disposal",
+  "routes": [
+    "archive:disposal"
+  ],
+  "title": "Disposal",
+  "purpose": "Follow one disposal: its method and who authorized it, its blocks and slides and where each is filed, who carried it out and when.",
+  "summary": "One authorized batch of blocks and slides past their retain-until date. Histotechnologists, supervisors and administrators record it here once carried out; holders of Can authorize disposal cancel it.",
+  "tasks": [
+    {
+      "title": "Carry it out",
+      "steps": [
+        "Collect each item from the box listed under [[Items]] and dispose of it by the method given.",
+        "Select [[Record disposal]], give the day and select [[Record disposal]]."
+      ]
+    },
+    {
+      "title": "Cancel it",
+      "steps": [
+        "Before it is recorded, select [[Cancel disposal]], give a reason and select [[Cancel disposal]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Recording it ends each item's filing with the reason Disposed of and the disposal's number. Each item then shows Disposed of on its case and cannot be filed or lent again.",
+    "The records of each block and slide stay: the case, its history and this disposal.",
+    "Until it is recorded, each item shows Authorized for disposal on its case's Archive panel."
+  ],
+  "sections": [
+    {
+      "title": "Header",
+      "items": [
+        {
+          "label": "Status",
+          "description": "Authorized, Disposed of or Cancelled."
+        },
+        {
+          "label": "Items",
+          "description": "How many blocks and slides it covers."
+        },
+        {
+          "label": "Disposed of on",
+          "description": "The day it was carried out, once recorded."
+        },
+        {
+          "label": "Record disposal",
+          "description": "Shown to histotechnologists, laboratory supervisors and administrators while it is authorized."
+        },
+        {
+          "label": "Cancel disposal",
+          "description": "Shown to staff with the Can authorize disposal permission while it is authorized."
+        }
+      ]
+    },
+    {
+      "title": "Panels",
+      "items": [
+        {
+          "label": "Authorization",
+          "description": "The method, who authorized it and when."
+        },
+        {
+          "label": "Disposal",
+          "description": "Who carried it out (the person who recorded it), the day and when it was recorded."
+        },
+        {
+          "label": "Items",
+          "description": "Each block and slide with the retain-until date it had when authorized and, while it is still filed, its box and position."
+        },
+        {
+          "label": "History",
+          "description": "Authorization, record and cancellation, with who and when, and the cancellation's reason."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Who",
+          "description": "Every staff role reads it. Opening it leaves an access record for each case whose blocks or slides it lists. Client portal accounts are refused."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "archive/disposal_views.py",
+    "archive/disposals.py",
+    "archive/due.py",
+    "archive/selectors.py",
+    "archive/forms.py",
+    "archive/templates/archive/disposal.html"
+  ]
+}

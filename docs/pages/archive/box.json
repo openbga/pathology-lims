@@ -89,7 +89,7 @@
         },
         {
           "label": "Contents",
-          "description": "The blocks and slides filed now, newest first, with who filed each and when. The identifier opens the case at its Archive panel. Out on a send-out or Returned to the referring laboratory beside an item means it left the laboratory after it was filed: it stays listed until someone removes it or scans it into a box again. On loan means it is out on a loan and comes back to this box when its return is recorded."
+          "description": "The blocks and slides filed now, newest first, with who filed each and when. The identifier opens the case at its Archive panel. Out on a send-out or Returned to the referring laboratory beside an item means it left the laboratory after it was filed: it stays listed until someone removes it or scans it into a box again. On loan means it is out on a loan and comes back to this box when its return is recorded. Authorized for disposal means it is in a disposal not yet carried out; recording the disposal ends its filing here."
         },
         {
           "label": "Remove",

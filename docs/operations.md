@@ -806,6 +806,22 @@ reverse the migration once a template, version or associated audit event exists,
 retirement. Keep the schema and roll forward once it holds history. See
 [Recover production](#recover-production) if database recovery is needed.
 
+## Upgrade for disposal
+
+Back up PostgreSQL and apply migrations before the updated application serves requests, as for the
+other upgrades. `accounts.0009_authorize_disposal` declares the **Can authorize disposal**
+permission without giving it to any account or group; grant it in the admin console to the staff
+who authorize disposals. `archive.0005_disposals` adds the disposal tables and
+`archive.0006_disposal_rules` the database guards that keep a disposal and its items and write
+their record and cancellation once. Nothing is due until the laboratory has active
+[retention rules](workflows.md#retention-rules-and-retain-until-dates) for blocks or slides, and no
+disposal is created by the upgrade.
+
+On an unused installation, inspect the reversal with
+`python manage.py migrate archive 0004_loan_rules --plan`. Reversing `accounts.0009` removes the
+permission and every grant of it. Once a disposal exists, keep the schema and roll forward. See
+[Recover production](#recover-production) if database recovery is needed.
+
 ## Security settings
 
 Setup > Security settings shows administrators the values this deployment runs with, among them

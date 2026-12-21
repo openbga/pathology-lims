@@ -1,10 +1,12 @@
 """Archive filing on the demonstration's synthetic laboratory: a histotechnologist scans the blocks
 and slides of a signed-out case into a demonstration box, moves the box with a reason, and a
 pathologist finds where they are filed. A histotechnologist answers the demonstration's retrieval
-request: records the loan, scans an item out and back in. Plus the phone sweep of the archive
-pages, in both themes."""
+request: records the loan, scans an item out and back in. A supervisor authorizes the disposal of a
+signed-out case's blocks past their retain-until date and a histotechnologist records it. Plus the
+phone sweep of the archive pages, in both themes."""
 
 import datetime
+import re
 
 import pytest
 from conftest import View
@@ -16,7 +18,8 @@ from test_phone_layout import check
 
 from accounts.models import User
 from archive import loans
-from archive.models import Box, Loan
+from archive.disposals import authorize_disposal
+from archive.models import Box, Disposal, Loan
 from archive.services import file_item
 from cases.seed import demo_cases
 from custody import material
@@ -39,6 +42,43 @@ def signed_demo(password):
         for record in material.items(key)
         if record.item.kind in (Kind.BLOCK, Kind.SLIDE) and not record.status
     ]
+    return case, labels
+
+
+def due_demo(password):
+    """The example case signed out with its blocks past their retain-until date: its collection
+    day corrected ten days back (the demonstration's cases are collected the day they are seeded),
+    its demonstration hold released and the blocks' rules replaced by one day from collection."""
+    from cases.models import Case
+    from cases.tests import issued
+    from cases.tests.test_corrections_concurrency import details_of
+    from retention.models import RetentionHold, RetentionRule
+    from retention.services import create_rule, release_hold
+
+    supervisor = User.objects.get(username="demo_supervisor")
+    record = Case.objects.get(pk=demo_cases([EXAMPLE])[EXAMPLE].pk)
+    issued.correct_case(
+        actor=supervisor,
+        case_id=record.pk,
+        expected_revision=record.revision,
+        expected_patient=record.patient_id,
+        reason="Demonstration: the requisition gives an earlier collection day.",
+        **details_of(record, collected_on=record.collected_on - datetime.timedelta(days=10)),
+    )
+    case, labels = signed_demo(password)
+    for hold in RetentionHold.objects.filter(case=case, released_at=None):
+        release_hold(
+            actor=supervisor, case_id=case.pk, hold_id=hold.pk, reason="Demonstration: closed"
+        )
+    RetentionRule.objects.filter(item_type="block").update(is_active=False)
+    create_rule(
+        actor=supervisor,
+        item_type="block",
+        amount=1,
+        unit="days",
+        starts_from="collection",
+        source="Demonstration value, invented for the synthetic laboratory",
+    )
     return case, labels
 
 
@@ -147,13 +187,65 @@ def test_histotechnologist_lends_a_signed_case_from_the_demonstration_request(
     assert help_id(page) == "cases-detail"
 
 
+def test_supervisor_authorizes_and_histotechnologist_records_a_disposal(
+    page: Page, demo, view: View
+):
+    case, labels = due_demo(demo.password)
+    blocks = [label for label in labels if label.count("-") == 2]
+    sign_in(page, "demo_supervisor", demo.password)
+    page.goto(reverse("archive:boxes"))
+    page.get_by_role("link", name="Disposals", exact=True).click()
+    expect(page.get_by_role("heading", level=1, name="Disposals")).to_be_visible()
+    page.get_by_role("link", name="Due for disposal").first.click()
+    expect(page.get_by_role("heading", level=1, name="Due for disposal")).to_be_visible()
+    expect(page.get_by_role("link", name=case.number)).to_be_visible()
+    open_help(page)
+    assert help_id(page) == "archive-disposal-due"
+    # The open panel follows navigation and would cover the form's buttons.
+    page.locator("#vr-documentation").get_by_role("button", name="Close documentation").click()
+    expect(page.locator("#vr-documentation")).to_be_hidden()
+    page.goto(reverse("archive:disposal-authorize"))
+    expect(page.get_by_role("heading", level=1, name="Authorize disposal")).to_be_visible()
+    expect(page.get_by_label(re.compile(f"^{case.number}: "))).to_be_checked()
+    field(page, "Method").fill("Incineration by the clinical waste contractor (demonstration)")
+    page.get_by_role("button", name="Authorize disposal").click()
+    expect(page.get_by_role("heading", level=1, name=re.compile(r"^Disposal \d+$"))).to_be_visible()
+    disposal = Disposal.objects.get()
+    expect(page.get_by_role("heading", level=1, name=f"Disposal {disposal.pk}")).to_be_visible()
+    expect(page.get_by_text(f"Disposal {disposal.pk} authorized for")).to_be_visible()
+    items = page.get_by_role("region", name="Items")
+    for label in blocks:
+        expect(items.get_by_text(label, exact=True)).to_be_visible()
+
+    page.context.clear_cookies()
+    sign_in(page, "demo_histotechnologist", demo.password)
+    page.goto(reverse("archive:disposal", args=[disposal.pk]))
+    page.get_by_role("link", name="Record disposal").click()
+    expect(field(page, "Disposed of on")).to_have_value(datetime.date.today().isoformat())
+    page.get_by_role("button", name="Record disposal").click()
+    expect(page.get_by_text("Disposal recorded.")).to_be_visible()
+    expect(page.get_by_text("Disposed of", exact=True).first).to_be_visible()
+    history = page.get_by_role("region", name="History")
+    expect(history.get_by_text("Disposal recorded", exact=True)).to_be_visible()
+
+    page.goto(reverse("cases:detail", args=[case.pk]))
+    archive = page.get_by_role("region", name="Archive")
+    row = archive.get_by_role("row", name=re.compile(rf"^{re.escape(blocks[0])} "))
+    expect(row).to_contain_text("Disposed of")
+
+
 PHONES = [{"width": 360, "height": 780}, {"width": 430, "height": 900}]
 
 
 @pytest.mark.parametrize("scheme", ["light", "dark"])
 @pytest.mark.parametrize("phone", PHONES, ids=lambda size: f"{size['width']}px")
 def test_archive_pages_fit_a_phone(page: Page, demo, phone, scheme):
-    case, labels = signed_demo(demo.password)
+    case, labels = due_demo(demo.password)
+    disposal = authorize_disposal(
+        actor=User.objects.get(username="demo_supervisor"),
+        case_ids=[case.pk],
+        method="Incineration by the clinical waste contractor (demonstration)",
+    )
     histotechnologist = User.objects.get(username="demo_histotechnologist")
     box = Box.objects.get(code="DEMO-BLK-001")
     filing = file_item(actor=histotechnologist, box_id=box.pk, identifier=labels[0]).filing
@@ -191,6 +283,10 @@ def test_archive_pages_fit_a_phone(page: Page, demo, phone, scheme):
         reverse("archive:loan", args=[loan.pk]),
         reverse("archive:loan-cancel", args=[loan.pk]),
         reverse("archive:loan-return", args=[loan.pk]),
+        reverse("archive:disposals"),
+        reverse("archive:disposal-due"),
+        reverse("archive:disposal", args=[disposal.pk]),
+        reverse("archive:disposal-record", args=[disposal.pk]),
         reverse("cases:detail", args=[case.pk]),
     ):
         page.goto(url)

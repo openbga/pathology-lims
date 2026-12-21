@@ -81,6 +81,10 @@
           "description": "Opens the list of retrieval requests and loans of blocks and slides. Every staff role can use it."
         },
         {
+          "label": "Disposals",
+          "description": "Opens the list of disposals of blocks and slides past their retain-until date, and from it Due for disposal. Every staff role can use it."
+        },
+        {
           "label": "Find in archive",
           "description": "Opens the page that shows where a scanned block, slide, part or case is filed. Every staff role can use it."
         },

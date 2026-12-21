@@ -515,7 +515,8 @@ leaves a box when it is filed in another or removed with a reason; filings are k
 - **Patient information:** none: identifiers and positions. Removal reasons are kept as written;
   staff leave patient names and identifiers out of them.
 - **Leaves out:** off-site storage providers' systems; printed box labels (the laboratory labels its
-  boxes with their codes); filing of residual tissue; [loans and retrievals](#loans-and-retrievals) (built).
+  boxes with their codes); filing of residual tissue; [loans and
+  retrievals](#loans-and-retrievals) and [disposal](#disposal-with-authorization) (built).
 
 ### Loans and retrievals
 
@@ -536,6 +537,29 @@ Histotechnologist's [dashboard](#dashboards) counts open retrieval requests and 
 - **Leaves out:** patient requests for material, recorded as a loan with the purpose; a loan of
   several cases (one request per case); lost material; holding loaned material back from bench work
   other than filing; custody locations for loaned items.
+
+### Disposal with authorization
+
+Every staff role sees [the blocks and slides due for
+disposal](workflows.md#dispose-of-blocks-and-slides): those of a signed-out or cancelled case past
+their retain-until date, unless the case is on a retention hold or the item is on loan, out on a
+send-out, received from a referring laboratory or already in a disposal. A holder of **Can authorize
+disposal** (`authorize_disposal`) authorizes a batch of up to 100 cases with the method, and cancels
+one with a reason until it is carried out. A histotechnologist or supervisor records the day they
+carried it out; each item is checked again, its filing ends, it shows as disposed of and it is
+neither filed nor lent again. Its records stay.
+
+- **Basis:** 42 CFR §493.1105 (minimum periods; United States).
+- **Depends on:** [Loans and retrievals](#loans-and-retrievals) (built).
+- **Ported from:** OpenBGA Environmental LIMS `receipt/storage_models.py` at `c97dfc7d`
+  (the disposal method, and who disposed of the item and when).
+- **Patient information:** none: identifiers, dates and the method. Cancellation reasons are kept
+  as written; staff leave patient names and identifiers out of them.
+- **Leaves out:** disposal of electronic records; residual tissue and paper requisitions; withdrawn
+  blocks and rejected slides; holding material authorized for disposal back from bench work, filing
+  or loans until the disposal is recorded (the record then refuses an item lent meanwhile);
+  refusing send-outs, custody moves and bench work on material already disposed of (only filing
+  and loans refuse it).
 
 ## Why this order
 
@@ -589,9 +613,6 @@ an addendum or amendment for changes. Count completeness by template and month.
 The project plans to add these workflows before completing the first version with
 [charge capture and export](#charge-lines-and-their-export).
 
-- The archive, which already tracks [storage locations](#storage-locations-and-filing) and
-  [loans](#loans-and-retrievals), would record [disposal](#disposal-with-authorization).
-
 After the first version, [second review](#second-review-before-sign-out) comes first because
 the pathologist's worklist, draft history and sign-out are already in place. Referring practices
 could then [submit an order](#surgical-pathology-orders-in-the-client-portal) before specimens
@@ -603,18 +624,6 @@ records](#remote-review-records), [multiple languages](#multiple-languages) and
 [clinical pathology](#clinical-sections-and-tests-with-result-components).
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
-
-### Disposal with authorization
-
-List items past their retain-until date that are neither held nor on loan. A holder of **Can
-authorize disposal** (`authorize_disposal`) authorizes a batch and specifies the method. Record
-who carried it out and when. Mark items disposed of and retain their records.
-
-- **Basis:** 42 CFR §493.1105 (minimum periods; United States).
-- **Depends on:** [Loans and retrievals](#loans-and-retrievals) (built).
-- **Port from:** OpenBGA Environmental LIMS `receipt/storage_models.py` (disposal reason and method).
-- **Patient information:** none.
-- **Leaves out:** disposal of electronic records.
 
 ### Turnaround report by case type, pathologist and month
 
