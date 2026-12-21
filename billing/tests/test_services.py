@@ -69,6 +69,9 @@ def test_billing_records_details_and_the_audit_withholds_patient_information(vie
     last = events()[-1]
     assert last.action == "billingdetails.changed" and last.reason == "Card corrected"
     assert "ZZMBR" not in str(last.before) + str(last.after)
+    # A marked value is withheld on both sides: the event names the field that changed.
+    assert last.after["changed"] == ["member_number"]
+    assert events()[0].after["changed"] == sorted(COVERAGE)
 
 
 def test_only_billing_staff_record_details(case, pathologist, supervisor, accessioner, portal_user):
@@ -168,3 +171,19 @@ def test_a_cancelled_case_takes_no_details(biller, supervisor, case):
     with pytest.raises(ValidationError, match="cancelled"):
         record(biller, case, revision=1, reason="Patient pays", bill_to="patient")
     assert BillingDetails.objects.get().bill_to == "client"
+
+
+def test_a_role_taken_away_while_the_change_waits_refuses_it(biller, case, monkeypatch):
+    from accounts import acting
+
+    held = acting.hold_actor
+
+    def without_role(actor):
+        current = held(actor)
+        current.groups.clear()
+        return held(actor)
+
+    monkeypatch.setattr(services, "hold_actor", without_role)
+    with pytest.raises(PermissionDenied):
+        record(biller, case, bill_to="client")
+    assert not BillingDetails.objects.exists()

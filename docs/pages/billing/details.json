@@ -59,7 +59,7 @@
         },
         {
           "label": "History",
-          "description": "Each save: Details recorded or Details changed, who, when and the reason. The change history never holds the values of the patient-information fields."
+          "description": "Each save: Details recorded or Details changed, who, when, the reason and the fields it changed (Changed: Member number, Payer). The change history never holds the values of the patient-information fields."
         }
       ]
     },
@@ -72,7 +72,11 @@
         },
         {
           "label": "Access records",
-          "description": "With Can view patient information, opening the form while a patient-information field holds a value is a reveal: it leaves an access record for the patient, and the laboratory's Confirm it is you rule applies. Otherwise opening the page leaves an access record for the case."
+          "description": "With Can view patient information, opening the form while a patient-information field holds a value is a reveal: it leaves an access record for the patient, and the laboratory's Confirm it is you rule applies. A refused save drawn again shows only what was typed and is not a reveal. Otherwise opening the page leaves an access record for the case."
+        },
+        {
+          "label": "Access changed meanwhile",
+          "description": "If Can view patient information ended after the form opened, nothing is saved: the page shows Not saved and draws the form again from what is stored, without the patient-information fields."
         },
         {
           "label": "Nothing to save",

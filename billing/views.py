@@ -40,6 +40,10 @@ WITHHELD = (
     "keeps them as they are."
 )
 CANCELLED = "This case is cancelled, so its bill-to and coverage details no longer change."
+CAPABILITY_CHANGED = (
+    "Your access to patient information changed after the form opened. Review the details as "
+    "they are now and save again."
+)
 
 
 def _case(reader, case_id):
@@ -97,6 +101,10 @@ def details(request, case_id):
                     reason=data["reason"],
                     **form.details(),
                 )
+            except PermissionDenied:
+                # Can view patient information ended (or the role) after the form was drawn: the
+                # form is drawn again below for the account as it is now, or the role is refused.
+                form.viewer = None
             except ValidationError as exc:
                 _errors(form, exc)
             except DatabaseError as exc:
@@ -113,20 +121,30 @@ def details(request, case_id):
         case = _case(reader, case_id)
         stored = BillingDetails.objects.filter(case_id=case.pk).first()
         open_case = case.cancelled_at is None
+        # Only a form drawn from what is stored shows the stored values: a refused save is drawn
+        # again with what was typed, and reveals nothing.
+        from_stored = form is None or form.viewer != viewer
         revealing = (
-            open_case and viewer and stored is not None and any(getattr(stored, n) for n in MARKED)
+            from_stored
+            and open_case
+            and viewer
+            and stored is not None
+            and any(getattr(stored, n) for n in MARKED)
         )
         if revealing and not reveal_confirmation.may_reveal(request):
             return reveal_confirmation_views.ask(request)
-        if form is None or form.viewer != viewer:
+        if from_stored:
             # A form drawn for a capability the account no longer holds (or now holds) is drawn
             # again from what is stored.
+            refused = CAPABILITY_CHANGED if form is not None else ""
             form = DetailsForm(initial=_initial(stored), viewer=viewer)
-        elif services.CHANGED not in form.non_field_errors():
-            # A form refused by its own checks, drawn before someone else saved the details.
-            posted = form.cleaned_data.get("expected_revision")
-            if posted is not None and posted != (stored.revision if stored else 0):
-                form.add_error(None, services.CHANGED)
+        else:
+            refused = ""
+            if services.CHANGED not in form.non_field_errors():
+                # A form refused by its own checks, drawn before someone else saved the details.
+                posted = form.cleaned_data.get("expected_revision")
+                if posted is not None and posted != (stored.revision if stored else 0):
+                    form.add_error(None, services.CHANGED)
         roles = menu_reading(request, reader)
         number = case.number + (" (demonstration)" if case.is_demonstration else "")
         response = render(
@@ -138,6 +156,7 @@ def details(request, case_id):
                 "case": case,
                 "form": form if open_case else None,
                 "blocked": "" if open_case else CANCELLED,
+                "refused": refused,
                 "withheld": "" if viewer else WITHHELD,
                 "recorded": () if viewer else _recorded(stored),
                 "stored": stored,

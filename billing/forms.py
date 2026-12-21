@@ -59,7 +59,7 @@ CoverageFields = type("CoverageFields", (forms.Form,), {**_coverage(), **_covera
 
 class DetailsForm(GroupedForm, StyledForm, CoverageFields):
     groups = (
-        ("Bill to", (("bill_to", "col-md-6"), ("bill_to_other", "col-md-6"))),
+        ("Who to bill", (("bill_to", "col-md-6"), ("bill_to_other", "col-md-6"))),
         ("Primary coverage", _layout()),
         ("Secondary coverage", _layout("secondary_")),
         ("Authorization", (("authorization_reference", "col-md-6"),)),

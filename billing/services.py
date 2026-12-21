@@ -8,7 +8,7 @@ account, locks the case and then its details, refuses a cancelled case, rechecks
 form was drawn with (0 before anything is recorded), refuses a save that changes nothing, and
 records an attributed audit event in the same transaction. Changing recorded details needs a
 reason; the first record does not. The audit event withholds the marked values
-(core.patient_information): it says that one changed, never what it held.
+(core.patient_information) and names the fields that changed, never what a marked one held.
 """
 
 import datetime
@@ -154,12 +154,16 @@ def record_details(*, actor, case_id, expected_revision, reason="", **data):
         details.changed_at = timezone.now()
     details.full_clean(exclude=["case", "recorded_by", "changed_by"])
     details.save()
+    audited = snapshot(details)
+    # Which fields changed, by name: a marked value is withheld on both sides, so the names are
+    # what tells a change of one apart (as patients.services.update_patient records).
+    audited["changed"] = sorted(name for name in EDITABLE if values[name] != after[name])
     record_event(
         actor=actor,
         action="billingdetails.recorded" if first else "billingdetails.changed",
         obj=details,
         before=before,
-        after=snapshot(details),
+        after=audited,
         reason=reason,
     )
     return details

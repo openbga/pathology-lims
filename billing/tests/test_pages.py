@@ -282,3 +282,49 @@ def test_the_list_filter_and_the_figure_count_cases_without_a_bill_to_party(
     dashboard = client.get(reverse("dashboard"))
     assert "Cases without a bill-to party" in text(dashboard)
     assert "status=open&amp;bill_to=none" in dashboard.content.decode()
+
+
+def test_a_refused_save_is_drawn_again_with_the_typing_and_reveals_nothing(
+    client, viewer_biller, case
+):
+    recorded(viewer_biller, case)
+    client.force_login(viewer_biller)
+    response = client.post(page(case), {**FORM, "expected_revision": "1", "member_number": "ZZT-1"})
+    assert response.status_code == 200 and "reason" in response.context["form"].errors
+    assert "ZZT-1" in text(response) and MEMBER not in text(response)
+    assert not revealed(viewer_biller).exists()
+    assert AccessRecord.objects.filter(kind=AccessKind.RECORD, object_type="cases.case").exists()
+
+
+def test_the_history_names_the_fields_that_changed(client, viewer_biller, case):
+    recorded(viewer_biller, case)
+    services.record_details(
+        actor=viewer_biller,
+        case_id=case.pk,
+        expected_revision=1,
+        reason="New card",
+        member_number="ZZMBR-78",
+        secondary_payer="Synthetic Supplemental Plan",
+    )
+    client.force_login(viewer_biller)
+    body = text(client.get(page(case)))
+    assert "Changed: Member number, Secondary payer" in body
+
+
+def test_a_capability_that_ended_before_the_save_draws_the_form_again(
+    client, viewer_biller, case, monkeypatch
+):
+    from billing import views
+
+    recorded(viewer_biller, case)
+    client.force_login(viewer_biller)
+    calls = iter([True])  # the form is drawn with the capability; the account then has none
+    monkeypatch.setattr(views, "may_view", lambda user: next(calls, False))
+    monkeypatch.setattr(services, "may_view", lambda user: False)
+    response = client.post(page(case), {**FORM, "expected_revision": "1", "reason": "Card"})
+    assert response.status_code == 200
+    assert response.context["refused"] == views.CAPABILITY_CHANGED
+    assert views.CAPABILITY_CHANGED in text(response)
+    assert "member_number" not in response.context["form"].fields
+    assert MEMBER not in text(response) and not revealed(viewer_biller).exists()
+    assert BillingDetails.objects.get().revision == 1
