@@ -102,7 +102,7 @@ EXPECTED = {
         "report_versions_not_delivered",
         "amended_reports_without_notice",
     ],
-    "billing": [],
+    "billing": ["cases_without_bill_to"],
 }
 PATIENT_NAMES = ("Zzcasefamily", "Qqcasegiven")
 

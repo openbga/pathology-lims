@@ -10,6 +10,8 @@ from django.urls import URLResolver, get_resolver
 # with reveal controls in it is not a plain editing form either, and stays a page: Move to
 # another patient (cases:move) compares two patients whose names and dates of birth are revealed
 # in place, after Confirm it is you when asked, and its comparison has an address of its own.
+# Bill-to and coverage (billing:details) is opened as a reveal of the patient's coverage details
+# when the reader may see them, as Correct details of a patient (patients:edit) is: a page.
 FORM_SURFACES = {
     "clients:client-create": "lg",
     "clients:client-edit": "lg",

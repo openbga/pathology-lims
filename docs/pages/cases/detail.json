@@ -98,6 +98,10 @@
           "description": "One row per signed report version, the requisition, and each part (residual tissue), block and slide, with its Retain until date and the Rule that gives it (Retention rules): the latest date of the active rules for its item type. After the first signed report or After sign-out means a rule waits for that event; on a case cancelled before any report was signed, rules counted from the signed report count from the cancellation day. Residual tissue that a rule covers is kept at least until the case closes. No rule means no active rule covers the item type. Worked out on each visit from the rules as they stand, never stored. An open retention hold shows On retention hold with its reason, who placed it and when: every item is kept whatever its date until it is released. Released holds are listed with both reasons."
         },
         {
+          "label": "Bill-to and coverage",
+          "description": "Every staff role sees whether bill-to and coverage details are recorded, when they last changed and by whom, or No bill-to or coverage details recorded. Billing staff and administrators also see Bill to, Payer and any Secondary payer. Member numbers, subscribers and the authorization reference never appear here."
+        },
+        {
           "label": "Archive",
           "description": "Shown when the case has blocks or slides and is signed out, while any of them is filed or in a disposal that is not cancelled, or when the case has a loan or retrieval request. One row per block and slide with the archive Box it is filed in and the box's Position (room, cabinet and drawer as they stand now), or Not filed. Withdrawn, Rejected or Part rejected shows beside the identifier when that applies, and Out on a send-out or Returned to the referring laboratory when the item left the laboratory after it was filed. On loan shows beside an item out on a loan, filed or not. Authorized for disposal shows beside an item in a disposal not yet carried out, and Disposed of once the disposal is recorded. The box code opens the box, and Archive boxes opens the list of boxes. Blocks and slides are filed from a box's page by scanning their labels. Loans and retrieval requests lists each loan of the case, newest first, with its status and its return date or the date needed, each opening the loan; it shows even before the case is signed out."
         },
@@ -210,6 +214,10 @@
         {
           "label": "Place retention hold and Release retention hold",
           "description": "Laboratory supervisors and administrators only, in the Retention panel, on any case including signed-out and cancelled ones. Each opens a form that asks for a reason (Retention hold)."
+        },
+        {
+          "label": "Record details and Change details",
+          "description": "Billing staff and administrators only, in the Bill-to and coverage panel, on any case that is not cancelled, signed-out cases included. Each opens Bill-to and coverage."
         }
       ]
     },
@@ -383,6 +391,8 @@
     "custody/templates/custody/_place.html",
     "retention/dates.py",
     "retention/templates/retention/_case_panel.html",
+    "billing/selectors.py",
+    "billing/templates/billing/_case_panel.html",
     "archive/selectors.py",
     "archive/templates/archive/_case_panel.html",
     "processing/pages.py",

@@ -67,6 +67,7 @@ INSTALLED_APPS = [
     "assistants",
     "intraoperative",
     "retention",
+    "billing",
     "archive",
 ]
 MIDDLEWARE = [

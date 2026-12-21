@@ -21,9 +21,9 @@
       ]
     },
     {
-      "title": "Find open cases missing a requisition file or clinician",
+      "title": "Find open cases missing a requisition file, clinician or bill-to party",
       "steps": [
-        "Open [[More filters]]. Set [[Requisition files]] or [[Ordering clinician]] to None.",
+        "Open [[More filters]]. Set [[Requisition files]], [[Ordering clinician]] or [[Bill-to party]] to None.",
         "Set [[Status]] to Open (before sign-out) to leave out signed-out cases, then select [[Apply]]."
       ]
     },
@@ -70,6 +70,10 @@
         {
           "label": "Ordering clinician",
           "description": "More filters: None keeps cases with no ordering clinician recorded. Any removes the filter."
+        },
+        {
+          "label": "Bill-to party",
+          "description": "More filters: None keeps cases with no bill-to party recorded under Bill-to and coverage, including cases with coverage details but no party. Any removes the filter. Billing's dashboard opens the list this way."
         },
         {
           "label": "Priority order",
@@ -122,6 +126,7 @@
     "cases/turnaround.py",
     "cases/templates/cases/_due_cell.html",
     "histology/status.py",
-    "reports/tests/test_gynecology_gates.py"
+    "reports/tests/test_gynecology_gates.py",
+    "billing/selectors.py"
   ]
 }
