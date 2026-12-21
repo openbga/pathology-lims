@@ -59,7 +59,7 @@
         },
         {
           "label": "History",
-          "description": "Each save: Details recorded or Details changed, who, when, the reason and the fields it changed (Changed: Member number, Payer). The change history never holds the values of the patient-information fields."
+          "description": "Each save: Details recorded or Details changed, who, when, the reason and the fields it set (Recorded: Bill to, Payer) or changed (Changed: Member number). The change history never holds the values of the patient-information fields."
         }
       ]
     },

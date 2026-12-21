@@ -97,7 +97,12 @@ def history(details):
             "at": event.occurred_at,
             "actor": event.actor,
             "reason": event.reason,
-            "detail": "Changed: " + ", ".join(_label(n) for n in changed) if changed else "",
+            "detail": (
+                ("Recorded: " if event.action == "billingdetails.recorded" else "Changed: ")
+                + ", ".join(_label(n) for n in changed)
+                if changed
+                else ""
+            ),
         }
         for event in events
         for changed in [(event.after or {}).get("changed") or []]
