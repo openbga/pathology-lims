@@ -130,6 +130,16 @@ def patient_supervisor(staff):
 
 
 @pytest.fixture
+def disposal_authorizer(staff):
+    """Authorizing a disposal needs the explicit grant."""
+    user = staff("nav-disposer", "supervisor")
+    user.user_permissions.add(
+        Permission.objects.get(content_type__app_label="accounts", codename="authorize_disposal")
+    )
+    return user
+
+
+@pytest.fixture
 def access_reviewer(staff):
     """Only the access review pages need the explicit grant."""
     user = staff("nav-reviewer", "supervisor")
@@ -501,6 +511,7 @@ def test_pages_without_arguments_mark_their_declared_item(
     access_reviewer,
     signing_pathologist,
     cytology_supervisor,
+    disposal_authorizer,
 ):
     rendered = 0
     for name, key in ROUTE_ITEMS.items():
@@ -519,6 +530,8 @@ def test_pages_without_arguments_mark_their_declared_item(
             account = signing_pathologist
         elif key == "access-review":
             account = access_reviewer
+        elif name == "archive:disposal-authorize":
+            account = disposal_authorizer
         elif key in {"workload-limits", "rescreening", "correlation", "cytology-statistics"}:
             account = cytology_supervisor
         client.force_login(account)
