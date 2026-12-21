@@ -134,8 +134,9 @@ def with_charge():
 def signed_cutoff(now, turnaround=None):
     """The moment before which a case signed out without a charge line is late: the start of the
     laboratory's working day before today (cases.turnaround), or of yesterday while the working
-    week is not set. A case signed out on Thursday is late from Tuesday when Friday and Monday are
-    the working days before it; one signed out on Friday is late from Tuesday too."""
+    week is not set. With a Monday-to-Friday week, a case signed out on Thursday is late from
+    Saturday (Friday is the working day before it), and one signed out on Friday is late from
+    Tuesday (Monday is)."""
     import datetime
 
     from cases import turnaround as lab_days
@@ -216,6 +217,7 @@ EXPORT_COLUMNS = (
     ("family_name", "Family name"),
     ("given_names", "Given names"),
     ("birth_date", "Date of birth"),
+    ("birth_date_estimated", "Date of birth estimated"),
     ("sex", "Sex"),
     ("address_line1", "Street address"),
     ("address_line2", "Apartment, building or PO box"),
@@ -310,6 +312,7 @@ def export_rows(export):
             "family_name": patient.family_name,
             "given_names": patient.given_names,
             "birth_date": patient.birth_date,
+            "birth_date_estimated": "yes" if patient.birth_date_estimated else "no",
             "sex": case.sex_label,
             "address_line1": patient.address_line1,
             "address_line2": patient.address_line2,

@@ -680,8 +680,8 @@ Where research found no source, the product chooses the option that is cheapest 
 
 ## First version
 
-The first version is complete when the roadmap item "Charge lines and their export" ships. Each
-requirement below is built by exactly one roadmap item.
+The first version is complete when every requirement below is built. Each is built by exactly one
+roadmap item.
 
 | # | Requirement | Roadmap item |
 | --- | --- | --- |

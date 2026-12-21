@@ -1208,8 +1208,8 @@ rules.
    each item it finds: each part with its grossing (dated the day it was grossed), each block the
    laboratory made and did not withdraw, each slide it cut or prepared that was not rejected
    (dated the day it was cut), each slide of the rule's stain that was stained and not rejected
-   (the day it was stained), each part obtained by the rule's procedure (the day the case was
-   received), or the case once its original report is signed (the day it was signed). A line
+   (the day it was stained), each part obtained by the rule's procedure and not rejected at
+   receipt (the day the case was received), or the case once its original report is signed (the day it was signed). A line
    copies the rule's code, description, units and component as they are then. Pressing again adds
    only what is missing, and a voided line is never made again.
 2. **Add line** records a charge no rule gives, with its service date and a **Reason for adding**.
@@ -1217,13 +1217,14 @@ rules.
    does not apply, then **Mark N lines reviewed**. The lines are then **Ready**.
 4. Under **Charge lines**, **Exports** lists each export. Billing staff who also hold **Can view
    patient information** select **New export**, give the first and last service date, and select
-   **Export lines**: every ready line of that period goes into the export once. **Download** gives
+   **Export lines**: every ready line of that period goes into the export once (outside the
+   demonstration, never a line of a demonstration case). **Download** gives
    the export's CSV file: each line with its case, client organization, ordering clinician, the
    patient's details and the case's bill-to and coverage details as they are when it is
    downloaded. Each download is a reveal of every case's patient, with an access record, after
    **Confirm it is you** where the laboratory asks for it.
 
-A cancelled case takes no new line, but its lines can still be voided. An exported line no longer
+A cancelled case takes no new line, but its lines can still be reviewed or voided. An exported line no longer
 changes: correct an exported charge in the billing system. The **Charge lines** list, which
 billing staff and supervisors open, filters by **State** (To review, Ready, Exported, Voided) and
 service dates. Billing's dashboard counts **Charge lines to review** and **Ready lines not

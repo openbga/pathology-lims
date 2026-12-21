@@ -317,3 +317,75 @@ def test_an_export_takes_each_ready_line_of_its_period_once(
     assert sorted(event.after["lines"]) == sorted(line.pk for line in made[:4])
     with pytest.raises(ValidationError, match="No ready lines"):
         charges.export_lines(actor=viewer_biller, period_from=start, period_to=end)
+
+
+# --- Review fixes: a cancelled case's lines, rejected parts, demonstration cases ------------------
+
+
+def test_lines_made_before_a_cancellation_can_still_be_reviewed(
+    supervisor, biller, case, parts, punch
+):
+    rule(supervisor, ChargeEvent.PROCEDURE, "ZZ-P", procedure=punch.pk)
+    made = charges.make_lines(actor=biller, case_id=case.pk)
+    assert made
+    cancel_case(actor=supervisor, case_id=case.pk, reason="Duplicate requisition")
+    reviewed = charges.review_lines(
+        actor=biller, case_id=case.pk, line_ids=[line.pk for line in made]
+    )
+    assert {line.state for line in reviewed} == {LineState.READY}
+
+
+def test_a_procedure_rule_leaves_out_a_part_rejected_at_receipt(
+    supervisor, biller, accessioner, accession_args, punch, formalin
+):
+    from catalog.services import create_reason
+    from histology.tests.helpers import accession_case
+    from requisitions.tests.helpers import decided, raised
+
+    case = accession_case(
+        actor=accessioner,
+        **accession_args(
+            parts=[
+                {"site_text": f"Skin {n}", "procedure": punch, "fixative": formalin}
+                for n in range(2)
+            ]
+        ),
+    )
+    first, second = case.parts.order_by("sequence")
+    reason = create_reason(actor=supervisor, code="LEAK", name="Leaking container")
+    issue = raised(accessioner, case, reason, first)
+    decided(accessioner, issue, "reject", reviewed_material=True)
+    rule(supervisor, ChargeEvent.PROCEDURE, "ZZ-P", procedure=punch.pk)
+    made = charges.make_lines(actor=biller, case_id=case.pk)
+    assert [line.source_id for line in made] == [second.pk]
+
+
+def test_a_laboratory_never_exports_a_demonstration_case(
+    supervisor,
+    biller,
+    viewer_biller,
+    accessioner,
+    accession_args,
+    punch,
+    formalin,
+    demonstration_patient,
+):
+    from histology.tests.helpers import accession_case
+
+    rule(supervisor, ChargeEvent.PROCEDURE, "ZZ-P", procedure=punch.pk)
+    cases = [
+        accession_case(
+            actor=accessioner,
+            **accession_args(
+                parts=[{"site_text": "Skin", "procedure": punch, "fixative": formalin}], **extra
+            ),
+        )
+        for extra in ({}, {"patient": demonstration_patient, "demonstration": True})
+    ]
+    days = []
+    for case in cases:
+        [line] = charges.make_lines(actor=biller, case_id=case.pk)
+        charges.review_lines(actor=biller, case_id=case.pk, line_ids=[line.pk])
+        days.append(line.service_date)
+    export = charges.export_lines(actor=viewer_biller, period_from=min(days), period_to=max(days))
+    assert [line.case_id for line in export.lines.all()] == [cases[0].pk]

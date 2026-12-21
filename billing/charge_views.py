@@ -64,7 +64,10 @@ STATE_TONES = {
     LineState.EXPORTED: "neutral",
     LineState.VOIDED: "neutral",
 }
-CANCELLED = "This case is cancelled: it takes no new charge lines. Its lines can still be voided."
+CANCELLED = (
+    "This case is cancelled: it takes no new charge lines. Its lines can still be reviewed or "
+    "voided."
+)
 
 
 def _demonstration():

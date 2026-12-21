@@ -376,3 +376,41 @@ def test_the_figures_count_the_lists_they_open(client, signed, block_rule, signe
     assert to_review["oldest_at"] == day_start(made[1].service_date)
     for item in (to_review, ready):
         assert client.get(item["url"]).context["page_obj"].paginator.count == item["count"]
+
+
+def test_portal_accounts_open_none_of_the_charge_pages(client, signed, portal_user):
+    client.force_login(portal_user)
+    for url in (
+        lines_url(signed.case),
+        reverse("billing:lines"),
+        reverse("billing:rules"),
+        reverse("billing:exports"),
+        reverse("billing:export-create"),
+        reverse("billing:export-file", args=[1]),
+    ):
+        assert client.get(url).status_code in (302, 403), url
+
+
+@pytest.mark.confirmation
+def test_with_the_rule_on_an_export_file_asks_first_and_reveals_nothing(
+    client, make_user, signed, biller, block_rule
+):
+    from cases.tests.conftest import PASSWORD
+    from core.models import RevealConfirmationRule
+
+    holder = make_user("exporter-confirming", "billing", grant=True)
+    [line] = charges.make_lines(actor=biller, case_id=signed.case.pk)
+    charges.review_lines(actor=biller, case_id=signed.case.pk, line_ids=[line.pk])
+    export = charges.export_lines(
+        actor=holder, period_from=line.service_date, period_to=line.service_date
+    )
+    RevealConfirmationRule.objects.create(pk=1, first_reveal=True, revision=1)
+    response = client.post(
+        reverse("account_login"), {"login": holder.username, "password": PASSWORD}
+    )
+    assert response.status_code == 302
+    response = client.get(reverse("billing:export-file", args=[export.pk]))
+    assert response.status_code == 302
+    assert response["Location"].startswith("/account/confirm-reveal/")
+    assert not response.get("Content-Disposition")
+    assert not AccessRecord.objects.filter(account=holder).exclude(kind=AccessKind.RECORD).exists()

@@ -30,7 +30,7 @@
   ],
   "good_to_know": [
     "Making lines again adds only what is missing. A line you voided is never made again, even though its rule still finds the item.",
-    "A cancelled case takes no new lines, made or added. Its lines can still be voided.",
+    "A cancelled case takes no new lines, made or added. Its lines can still be reviewed or voided.",
     "Marking reviewed takes every line shown as To review at once. If any changed in the meantime, none is marked: reload and look again.",
     "A line that an export has taken cannot be voided. Correct an exported charge in the billing system."
   ],

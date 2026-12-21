@@ -18,7 +18,7 @@ active_rules (whether any rule is active), blocked (why no line can be made), cr
 {% endif %}
 {% panel title="Lines" heading_id="lines-heading" count=rows|length table=True %}
   {% if can_bill and to_review %}{% panel_section %}
-    <form method="post" action="{% url 'billing:lines-review' case.pk %}" class="d-flex flex-wrap align-items-center gap-2">{% csrf_token %}{% for pk in to_review %}<input type="hidden" name="lines" value="{{ pk }}">{% endfor %}<p class="mb-0 me-auto">Check each line to review against the case. Void a line that does not apply first, then mark the rest reviewed.</p><button class="btn btn-primary" type="submit">Mark {{ to_review|length }} line{{ to_review|length|pluralize }} reviewed</button></form>
+    <form method="post" action="{% url 'billing:lines-review' case.pk %}" class="d-flex flex-wrap align-items-center gap-2">{% csrf_token %}{% for pk in to_review %}<input type="hidden" name="lines" value="{{ pk }}">{% endfor %}<p class="me-auto">Check each line to review against the case. Void a line that does not apply first, then mark the rest reviewed.</p><button class="btn btn-primary" type="submit">Mark {{ to_review|length }} line{{ to_review|length|pluralize }} reviewed</button></form>
   {% endpanel_section %}{% endif %}
   {% if rows %}
   <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="lines-heading">

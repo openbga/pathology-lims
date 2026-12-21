@@ -51,7 +51,7 @@
         },
         {
           "label": "Procedure",
-          "description": "New form only. Required with Procedure, and only from the active procedures. Each part obtained by this procedure gets a line. Ignored for other events."
+          "description": "New form only. Required with Procedure, and only from the active procedures. Each part obtained by this procedure and not rejected at receipt gets a line. Ignored for other events."
         },
         {
           "label": "Code",

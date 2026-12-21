@@ -25,6 +25,7 @@
     "Only ready lines are taken: reviewed, not voided and not exported. Lines still to review wait for the next export.",
     "A line goes into one export only. Once taken, it cannot be voided and no later export takes it again.",
     "The export is refused when no ready line has a service date in the period.",
+    "Outside the demonstration, lines of demonstration cases are never exported.",
     "The file holds patient details and coverage details. Each download is recorded as a read of every patient in it."
   ],
   "sections": [

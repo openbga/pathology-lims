@@ -17,7 +17,7 @@
     {
       "title": "Download an export's file again",
       "steps": [
-        "Select [[Download]] on the export's row. If asked [[Confirm it is you]] first, confirm and the file downloads."
+        "Select [[Download]] on the export's row. If asked [[Confirm it is you]] first, confirm: you return to this page, then select [[Download]] again."
       ]
     },
     {

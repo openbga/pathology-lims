@@ -10,7 +10,8 @@ laboratory date of the service:
   the day it was cut.
 - Stain: each slide of the rule's stain that was stained and not rejected, on the day it was
   stained (a received slide stained here too).
-- Procedure: each part obtained by the rule's procedure, on the day the case was received.
+- Procedure: each part obtained by the rule's procedure and not rejected at receipt, on the day
+  the case was received.
 - Case signed out: the case, on the day its original report was signed.
 
 Who: billing staff (billing.permissions), checked again on the account as the change holds it.
@@ -20,10 +21,12 @@ How. Making the lines (`make_lines`) locks the case, refuses a cancelled one, an
 each rule and item that has none, voided or not: a voided line is never made again, and a second
 press adds only what is missing. Each line copies the rule's code, description, units and
 component as they are then. Adding a line (`add_line`) needs a reason. Reviewing (`review_lines`)
-takes the lines the page showed to review, and refuses if any is no longer to review. Voiding
+takes the lines the page showed to review, and refuses if any is no longer to review; like
+voiding, it works on a cancelled case too, so lines made before a cancellation are settled. Voiding
 (`void_line`) needs a reason and refuses an exported line: correct an exported charge in the
 billing system. An export (`export_lines`) takes every ready line (reviewed, not voided, not
-exported) with a service date in the period, once. Each change records an attributed audit event
+exported) with a service date in the period, once; outside the sealed demonstration, never a line
+of a demonstration case. Each change records an attributed audit event
 in its transaction; none holds patient information (the lines name case numbers and item
 identifiers only).
 
@@ -124,7 +127,9 @@ def items(case, rule):
             for pk, designator, at in rows.values_list("part_id", "part__designator", "grossed_at")
         ]
     if rule.event == ChargeEvent.PROCEDURE:
-        rows = case.parts.filter(procedure_id=rule.procedure_id).order_by("sequence")
+        rows = case.parts.filter(procedure_id=rule.procedure_id, rejection__isnull=True).order_by(
+            "sequence"
+        )
         received = laboratory_date(case.received_at)
         return [
             Item(SourceKind.PART, pk, f"{number}-{designator}", received)
@@ -253,7 +258,7 @@ def review_lines(*, actor, case_id, line_ids):
     then ready for an export. Refused whole if any is no longer to review."""
     actor = _held(actor, require_biller)
     ids = _ids(line_ids)
-    case = _locked_case(case_id)
+    case = _locked_case(case_id, open_only=False)
     lines = list(
         ChargeLine.objects.select_for_update()
         .filter(case=case, pk__in=ids)
@@ -303,6 +308,14 @@ def void_line(*, actor, case_id, line_id, reason):
     return line
 
 
+def _sealed_demonstration():
+    from core import demo
+    from core.models import Lab
+
+    lab = Lab.objects.filter(pk=1).first()
+    return lab is not None and demo.is_sealed(lab)
+
+
 def _date(name, value):
     if not isinstance(value, datetime.date) or isinstance(value, datetime.datetime):
         raise ValidationError({name: "Give a date."})
@@ -317,12 +330,14 @@ def export_lines(*, actor, period_from, period_to):
     start, end = _date("period_from", period_from), _date("period_to", period_to)
     if end < start:
         raise ValidationError({"period_to": PERIOD_ORDER})
-    lines = list(
-        ChargeLine.objects.select_for_update(of=("self",))
-        .filter(STATE_CONDITIONS[LineState.READY], service_date__range=(start, end))
-        .order_by("pk")
-        .only("pk")
+    ready = ChargeLine.objects.select_for_update(of=("self",)).filter(
+        STATE_CONDITIONS[LineState.READY], service_date__range=(start, end)
     )
+    if not _sealed_demonstration():
+        # Demonstration cases left in a laboratory's own installation never reach its billing
+        # system (as core.quality leaves them out of its indicators).
+        ready = ready.filter(case__is_demonstration=False)
+    lines = list(ready.order_by("pk").only("pk"))
     if not lines:
         raise ValidationError(NOTHING_READY)
     export = ChargeExport.objects.create(

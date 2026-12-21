@@ -13,7 +13,7 @@ blocked (why the action is unavailable), cancel_url, crumbs.
   {% notice tone="neutral" label="Action unavailable" %}<p>{{ blocked }}</p><p class="mb-0"><a href="{{ cancel_url }}">Back to the charge lines</a></p>{% endnotice %}
 {% endif %}
 {% if line %}
-  {% panel title="Line" class="mb-3" %}
+  {% panel title="Line" %}
     <dl class="vr-facts">
       {% fact label="Code" value=line.code %}
       {% fact label="Description" value=line.description %}
