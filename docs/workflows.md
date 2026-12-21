@@ -1139,7 +1139,8 @@ laboratory's time zone, oldest first. An item is due once its case is signed out
 its date has passed, unless the case is on a retention hold, the item is a withdrawn block or a
 rejected slide, it is on loan or out on a send-out, it was received from a referring laboratory
 (owed back until its return, and away after it), or it is in a disposal that is not cancelled.
-Nothing is stored: retiring or lengthening a rule takes items off the list at once. Residual tissue, requisitions and reports are not disposed of here.
+Nothing is stored: retiring or lengthening a rule takes items off the list at once. Residual tissue,
+requisitions and reports are not disposed of here.
 
 1. A holder of **Can authorize disposal** selects **Authorize disposal**, enters the **Method** (for
    example incineration by the clinical waste contractor) and keeps or clears each case offered.

@@ -515,8 +515,8 @@ leaves a box when it is filed in another or removed with a reason; filings are k
 - **Patient information:** none: identifiers and positions. Removal reasons are kept as written;
   staff leave patient names and identifiers out of them.
 - **Leaves out:** off-site storage providers' systems; printed box labels (the laboratory labels its
-  boxes with their codes); filing of residual tissue; [loans and retrievals](#loans-and-retrievals) and
-  [disposal](#disposal-with-authorization) (built).
+  boxes with their codes); filing of residual tissue; [loans and
+  retrievals](#loans-and-retrievals) and [disposal](#disposal-with-authorization) (built).
 
 ### Loans and retrievals
 
@@ -543,11 +543,11 @@ Histotechnologist's [dashboard](#dashboards) counts open retrieval requests and 
 Every staff role sees [the blocks and slides due for
 disposal](workflows.md#dispose-of-blocks-and-slides): those of a signed-out or cancelled case past
 their retain-until date, unless the case is on a retention hold or the item is on loan, out on a
-send-out, received from a referring laboratory or already in a disposal. A holder of **Can authorize disposal** (`authorize_disposal`)
-authorizes a batch of up to 100 cases with the method, and cancels one with a reason until it is
-carried out. A histotechnologist or supervisor records the day they carried it out; each item is
-checked again, its filing ends, it shows as disposed of and it is neither filed nor lent again. Its
-records stay.
+send-out, received from a referring laboratory or already in a disposal. A holder of **Can authorize
+disposal** (`authorize_disposal`) authorizes a batch of up to 100 cases with the method, and cancels
+one with a reason until it is carried out. A histotechnologist or supervisor records the day they
+carried it out; each item is checked again, its filing ends, it shows as disposed of and it is
+neither filed nor lent again. Its records stay.
 
 - **Basis:** 42 CFR §493.1105 (minimum periods; United States).
 - **Depends on:** [Loans and retrievals](#loans-and-retrievals) (built).
