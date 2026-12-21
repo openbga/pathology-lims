@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Due for disposal (archive.disposal_views.due_list, core.lists.list_response with page_of): page_obj
+of archive.due.DueCase rows (case_id, number, is_demonstration, items, blocks, slides,
+retain_until), can_authorize, crumbs.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_actions %}{% if can_authorize %}<a class="btn btn-primary" href="{% url 'archive:disposal-authorize' %}">Authorize disposal</a>{% endif %}{% endblock %}
+{% block content %}
+  {% panel title="Cases with material due" table=True hidden_title=True %}
+    {% grid_toolbar label="Filter cases" grid="archive.disposal-due" invalid=filter_form.errors chips=active_filters sort=sort %}
+    {% list_results items=page_obj noun="cases" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter to see cases." no_results_title="No cases match these filters" empty_title="Nothing is due for disposal" empty_body="Blocks and slides appear here once their case is signed out or cancelled and their retain-until date has passed, unless the case is on a retention hold or the item is on loan, out of the laboratory or already authorized." %}
+      <div class="vr-table-wrap">
+        <table class="table table-hover vr-table" data-vr-grid="archive.disposal-due" data-vr-grid-version="1" aria-labelledby="due-heading">
+          <thead><tr>
+            {% sort_header label="Case" asc="case" desc="-case" col="case" locked=True %}
+            {% sort_header label="Items" asc="items" desc="-items" col="items" %}
+            <th scope="col" data-vr-col="blocks" data-vr-col-label="Blocks">Blocks</th>
+            <th scope="col" data-vr-col="slides" data-vr-col-label="Slides">Slides</th>
+            {% sort_header label="Kept until" asc="kept" desc="-kept" col="kept" %}
+          </tr></thead>
+          <tbody>
+            {% for row in page_obj %}
+              <tr>
+                <th scope="row"><a class="vr-row-link vr-id" href="{% url 'cases:detail' row.case_id %}#retention-heading">{{ row.number }}</a>{% if row.is_demonstration %} <span class="vr-muted">Demonstration record</span>{% endif %}</th>
+                <td>{{ row.items|length }}</td>
+                <td>{{ row.blocks }}</td>
+                <td>{{ row.slides }}</td>
+                <td>{{ row.retain_until|date:"Y-m-d" }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endlist_results %}
+  {% endpanel %}
+{% endblock %}

@@ -422,7 +422,10 @@ def test_the_seed_adds_no_patient_when_the_laboratory_already_has_patients(demo,
 # Expected memberships and direct grants, independent of the seed's own role lists.
 DEMO_AUTHORITY = {
     "demo_admin": ({"admin"}, {"view_patient_information"}),
-    "demo_supervisor": ({"supervisor"}, {"review_access_records", "view_patient_information"}),
+    "demo_supervisor": (
+        {"supervisor"},
+        {"review_access_records", "authorize_disposal", "view_patient_information"},
+    ),
     "demo_pathologist": ({"pathologist"}, {"sign_out_cases", "view_patient_information"}),
     "demo_pathologists_assistant": ({"pathologists_assistant"}, {"view_patient_information"}),
     "demo_histotechnologist": ({"histotechnologist"}, {"view_patient_information"}),

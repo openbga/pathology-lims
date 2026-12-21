@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+An action on one disposal (archive.disposal_views.disposal_record, disposal_cancel): page
+(archive.selectors.DisposalPage), disposal, form (DisposalRecordForm or DisposalCancelForm; None
+while blocked, unless a refused save is drawn again), blocked (why the action is unavailable),
+page_title, submit_label, cancel_url, crumbs.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}<li>Disposal <span class="vr-id">{{ disposal.pk }}</span></li><li>{{ page.status_label }}</li><li>{{ page.blocks }} block{{ page.blocks|pluralize }}, {{ page.slides }} slide{{ page.slides|pluralize }}</li>{% endpage_meta %}{% endblock %}
+{% block content %}
+{% if blocked %}
+  {% notice tone="neutral" label="Action unavailable" %}<p>{{ blocked }}</p><p><a href="{{ cancel_url }}">Back to the disposal</a></p>{% endnotice %}
+{% endif %}
+{% if form %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label %}
+  {% if form.disposed_on %}
+    <p class="vr-muted">Method: {{ disposal.method }}. You are recorded as the person who carried it out. Each item is checked again: one now on a retention hold, on loan or out of the laboratory stops the record. Each item's filing then ends and it shows as disposed of; its records stay.</p>
+    <fieldset class="vr-form-section">{% field field=form.disposed_on %}</fieldset>
+  {% else %}
+    <p class="vr-muted">The disposal stays on record with the reason. Its blocks and slides are no longer authorized and can be authorized again.</p>
+    <fieldset class="vr-form-section">{% field field=form.reason %}</fieldset>
+  {% endif %}
+  {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+{% endform_page %}
+{% endif %}
+{% endblock %}

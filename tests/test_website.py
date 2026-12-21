@@ -516,18 +516,22 @@ def test_template_authoring_and_file_transfer_are_built_and_findings_planned(sit
     )
 
 
-def test_archive_filing_and_loans_are_built_and_disposal_is_later(site):
+def test_archive_filing_loans_and_disposal_are_built(site):
     roadmap = (site / "roadmap" / "index.html").read_text()
     built = roadmap.split('id="built" aria-labelledby=')[1].split("</section>")[0]
     later = roadmap.split('id="later" aria-labelledby=')[1].split("</section>")[0]
-    for anchor in ("storage-locations-and-filing", "loans-and-retrievals"):
+    for anchor in (
+        "storage-locations-and-filing",
+        "loans-and-retrievals",
+        "disposal-with-authorization",
+    ):
         assert f'id="{anchor}"' in built
         assert f'id="{anchor}"' not in later
-    assert 'id="disposal-with-authorization"' in later
     workflows = (ROOT / "docs/workflows.md").read_text().splitlines()
     for anchor, heading in (
         ("file-blocks-and-slides-in-the-archive", "## File blocks and slides in the archive"),
         ("lend-blocks-and-slides", "## Lend blocks and slides"),
+        ("dispose-of-blocks-and-slides", "## Dispose of blocks and slides"),
     ):
         assert f'href="{builder.SOURCE_URL}docs/workflows.md#{anchor}"' in built
         assert heading in workflows
@@ -557,7 +561,8 @@ def test_each_capability_says_built_or_planned_and_planned_ones_link_to_the_road
     assert status["Consultation cases on outside material"] == "built"
     assert status["Intraoperative consultations"] == "built"
     assert status["Structured report templates"] == "built"
-    assert status["Structured reports and archive"] == "planned"
+    assert status["Structured findings"] == "planned"
+    assert status["Archive, retention and disposal"] == "built"
     assert status["Cytology dashboard"] == "built"
     assert status["Specimen label printing"] == "built"
     assert status["Scanning at each station"] == "built"

@@ -1,0 +1,64 @@
+{
+  "id": "archive-disposal-cancel",
+  "routes": [
+    "archive:disposal-cancel"
+  ],
+  "title": "Cancel disposal",
+  "purpose": "Cancel a disposal that has not been carried out, with a reason.",
+  "summary": "Cancel an authorized disposal before it is recorded. Its blocks and slides can then be authorized again.",
+  "tasks": [
+    {
+      "title": "Cancel the disposal",
+      "steps": [
+        "Write the [[Reason]] and select [[Cancel disposal]]."
+      ]
+    },
+    {
+      "title": "Keep it",
+      "steps": [
+        "Select [[Cancel]] to return to the disposal without cancelling it."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The cancelled disposal stays listed with its reason. Leave patient names and identifiers out of it.",
+    "A disposal already recorded cannot be cancelled.",
+    "Its blocks and slides return to Due for disposal while they are still past their retain-until date."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Reason",
+          "description": "Required, up to 1,000 characters. Why it is cancelled. Kept as written and shown on the disposal's page and in its history."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Who",
+          "description": "Staff with the Can authorize disposal permission, whatever their role. Roles alone never give it, the administrator's included. Others are refused, and the server checks the permission again when saving. Opening the form leaves an access record for each case whose blocks or slides it covers."
+        },
+        {
+          "label": "Unavailable",
+          "description": "Action unavailable shows for a disposal already recorded or cancelled."
+        },
+        {
+          "label": "Disposal changed",
+          "description": "This disposal changed shows when it changed after the form opened. Reload it and review it."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "archive/disposal_views.py",
+    "archive/disposals.py",
+    "archive/due.py",
+    "archive/selectors.py",
+    "archive/forms.py",
+    "archive/templates/archive/disposal_form.html"
+  ]
+}

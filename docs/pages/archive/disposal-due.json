@@ -1,0 +1,86 @@
+{
+  "id": "archive-disposal-due",
+  "routes": [
+    "archive:disposal-due"
+  ],
+  "title": "Due for disposal",
+  "purpose": "List the cases whose blocks and slides are past their retain-until date and free to be disposed of.",
+  "summary": "Each case with blocks or slides due for disposal today, with how many and the date they were kept until. Every staff role reads it.",
+  "tasks": [
+    {
+      "title": "Authorize their disposal",
+      "steps": [
+        "Select [[Authorize disposal]]. The form offers the cases listed here, oldest first."
+      ]
+    },
+    {
+      "title": "Check why a case is listed",
+      "steps": [
+        "Select the case number. Its Retention panel shows each item's retain-until date and the rule that gives it."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "An item is due once its case is signed out or cancelled and its retain-until date is before today, unless the case is on a retention hold.",
+    "Withdrawn blocks, rejected slides, items on loan or out of the laboratory, and items already in a disposal that is not cancelled are left out.",
+    "Nothing is stored: the list is worked out from the rules each time. Changing or retiring a rule changes it at once.",
+    "Only blocks and slides are listed. Residual tissue, requisitions and reports are not disposed of here."
+  ],
+  "sections": [
+    {
+      "title": "Columns",
+      "items": [
+        {
+          "label": "Case",
+          "description": "The case number. Opens the case at its Retention panel. Demonstration record marks a synthetic case of the demonstration."
+        },
+        {
+          "label": "Items",
+          "description": "How many of its blocks and slides are due."
+        },
+        {
+          "label": "Blocks",
+          "description": "How many blocks are due."
+        },
+        {
+          "label": "Slides",
+          "description": "How many slides are due."
+        },
+        {
+          "label": "Kept until",
+          "description": "The latest retain-until date of its due items. The list starts with the oldest."
+        }
+      ]
+    },
+    {
+      "title": "Filters",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Matches case numbers containing the text."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Who",
+          "description": "Every staff role reads the list. Authorize disposal is shown only to staff with the Can authorize disposal permission. Client portal accounts are refused."
+        },
+        {
+          "label": "Outside the laboratory",
+          "description": "An item recorded at a location outside the laboratory is listed but refused when the disposal is authorized. Record its return first."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "archive/disposal_views.py",
+    "archive/disposals.py",
+    "archive/due.py",
+    "archive/selectors.py",
+    "archive/forms.py",
+    "archive/templates/archive/disposal_due.html"
+  ]
+}

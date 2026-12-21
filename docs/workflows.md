@@ -408,9 +408,9 @@ whatever its date until someone selects **Release retention hold** and gives a r
 changes no date and stops no work, and a signed-out or cancelled case can be held. Released holds
 stay listed on the case's Retention panel with who placed and released each, when and why, and every
 change to the rules is kept in the page's history with who made it, when and why. The application
-never deletes an item or a record when its date passes; [disposal with
-authorization](roadmap.md#disposal-with-authorization) is planned. The demonstration's rules and its
-hold are marked as demonstration values.
+never deletes an item or a record when its date passes; blocks and slides past it are [disposed of
+with an authorization](#dispose-of-blocks-and-slides). The demonstration's rules and its hold are
+marked as demonstration values.
 
 ## Code systems
 
@@ -1129,6 +1129,38 @@ when. Requested by, Borrower, Purpose and Written authorization stay on the loan
 change history. An item on loan cannot be removed from its box. The Histotechnologist's dashboard counts **Retrieval requests** and **Overdue
 loans**, each opening this list with that status. The demonstration has one request waiting on
 DEMO-REQ-003's case; sign the case out to send its blocks and slides.
+
+## Dispose of blocks and slides
+
+**Disposals** (from **Archive**, read by every staff role) lists each disposal with its status:
+**Authorized**, **Disposed of** or **Cancelled**. **Due for disposal** lists the cases whose blocks
+and slides are past their [retain-until date](#retention-rules-and-retain-until-dates) today, in the
+laboratory's time zone, oldest first. An item is due once its case is signed out or cancelled and
+its date has passed, unless the case is on a retention hold, the item is a withdrawn block or a
+rejected slide, it is on loan, out on a send-out or returned to a referring laboratory, or it is in
+a disposal that is not cancelled. Nothing is stored: retiring or lengthening a rule takes items off
+the list at once. Residual tissue, requisitions and reports are not disposed of here.
+
+1. A holder of **Can authorize disposal** selects **Authorize disposal**, enters the **Method** (for
+   example incineration by the clinical waste contractor) and keeps or clears each case offered.
+   Every due block and slide of each chosen case is included; one disposal takes up to 100 cases.
+   A case with an item recorded at a location outside the laboratory is refused until its return
+   is recorded.
+2. A Histotechnologist, Laboratory supervisor or Administrator collects each item from the box the
+   disposal's page shows, disposes of it by the method, then selects **Record disposal** and gives
+   the day it was done: today or earlier, not before the authorization. They are recorded as the
+   person who carried it out. Each item is checked again on that day: one placed on a hold, lent,
+   out of the laboratory or no longer past its date stops the record.
+3. Once recorded, each item's filing ends with the reason *Disposed of* and the disposal's number,
+   and the item shows **Disposed of** on its case's **Archive** panel and in **Find in archive**. It
+   cannot be filed or lent again. Until then it shows **Authorized for disposal**.
+
+Until it is recorded, a holder of Can authorize disposal can **Cancel disposal** with a reason; its
+items can then be authorized again. Disposals and their items are never deleted or changed, and
+the items' case records stay. The permission is not given to any account or group when an
+installation is upgraded; the laboratory grants it in the admin console. The demonstration's
+supervisor holds it. Nothing is due in the demonstration at first, as it signs out no case: sign a
+case out and add a retention rule of one day from collection for blocks to see its blocks listed.
 
 ## Set up referral laboratories
 

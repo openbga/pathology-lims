@@ -6,8 +6,8 @@ from cases.models import NARRATIVE_HELP
 from catalog.models import CODE_MAX
 from core.forms import REASON_HELP, GroupedForm, SearchFilter, StyledForm
 
-from .models import PARTY_MAX, PLACE_MAX, REASON_MAX, Box, Condition
-from .selectors import LOAN_STATUSES
+from .models import METHOD_MAX, PARTY_MAX, PLACE_MAX, REASON_MAX, Box, Condition
+from .selectors import DISPOSAL_STATUSES, LOAN_STATUSES
 
 CODE_HELP = Box._meta.get_field("code").help_text
 SCAN_HELP = "Scan or type the full identifier in uppercase, including hyphens. Press Enter."
@@ -200,3 +200,72 @@ class LoanFilter(SearchFilter):
         required=False,
         choices=(("", "Any priority order"), ("yes", "Ahead of the default priority")),
     )
+
+
+# --- Disposal -----------------------------------------------------------------------------------
+
+
+class DisposalAuthorizeForm(GroupedForm, StyledForm, forms.Form):
+    """The method and the cases of a disposal: `due` are the archive.due.DueCase rows offered,
+    each chosen at first."""
+
+    groups = (("Disposal", (("method", "col-12"),)), ("Cases", (("cases", "col-12"),)))
+
+    method = forms.CharField(
+        label="Method",
+        max_length=METHOD_MAX,
+        help_text="How the material is disposed of, as the laboratory records it, for example "
+        "incineration by the clinical waste contractor.",
+    )
+    cases = forms.TypedMultipleChoiceField(
+        label="Cases",
+        coerce=int,
+        widget=forms.CheckboxSelectMultiple(attrs={"class": "form-check-input"}),
+        help_text="Every block and slide due on each case chosen is included. Clear a case to "
+        "keep its material for now.",
+        error_messages={"required": "Choose at least one case."},
+    )
+
+    def __init__(self, *args, due=(), **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["cases"].choices = [(case.case_id, due_label(case)) for case in due]
+        if not self.is_bound:
+            self.initial["cases"] = [case.case_id for case in due]
+
+
+def due_label(case):
+    """ "S26-000123: 2 blocks, 3 slides, kept until 2026-01-02"."""
+    counts = [
+        f"{count} {noun}{'' if count == 1 else 's'}"
+        for count, noun in ((case.blocks, "block"), (case.slides, "slide"))
+        if count
+    ]
+    return f"{case.number}: {', '.join(counts)}, kept until {case.retain_until:%Y-%m-%d}"
+
+
+class DisposalRecordForm(StyledForm, forms.Form):
+    expected_revision = forms.IntegerField(widget=forms.HiddenInput)
+    disposed_on = _date(
+        "Disposed of on",
+        "The day you disposed of the material: today or earlier, not before the disposal was "
+        "authorized.",
+    )
+
+
+class DisposalCancelForm(StyledForm, forms.Form):
+    expected_revision = forms.IntegerField(widget=forms.HiddenInput)
+    reason = _narrative(
+        "Reason",
+        f"Why the disposal is cancelled, for example a records request arrived. Its blocks and "
+        f"slides can then be authorized again. {NARRATIVE_HELP}",
+    )
+
+
+class DisposalFilter(SearchFilter):
+    status = forms.ChoiceField(
+        label="Status", required=False, choices=(("", "All statuses"), *DISPOSAL_STATUSES)
+    )
+
+
+class DueFilter(SearchFilter):
+    pass

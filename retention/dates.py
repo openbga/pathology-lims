@@ -129,7 +129,8 @@ def _day(moment):
     return timezone.localdate(moment) if moment else None
 
 
-def _slide_type(case_kind):
+def slide_type(case_kind):
+    """The item type of a slide of a case of this kind."""
     return ItemType.CYTOLOGY_SLIDE if case_kind in CYTOLOGY else ItemType.HISTOLOGY_SLIDE
 
 
@@ -163,19 +164,30 @@ def _holds(case_id):
     ]
 
 
+def case_starts(collected_on, received_at, first_signed_at, cancelled_at):
+    """({StartEvent: date or None}, the day the case closed or None) for a case collected on
+    `collected_on`, received at `received_at`, whose first report version was signed at
+    `first_signed_at` (or None) and cancelled at `cancelled_at` (or None). Material and the
+    requisition count Report signed from the first signed report. A cancelled case with no
+    signed report will never have one: it counts from its cancellation."""
+    closed_on = _day(first_signed_at) or _day(cancelled_at)
+    return {
+        StartEvent.COLLECTION: collected_on,
+        StartEvent.RECEIPT: _day(received_at),
+        StartEvent.REPORT: closed_on,
+    }, closed_on
+
+
 def case_rows(case, facts, rules):
     """The case's records and material with their retain-until dates: its report versions, its
     requisition, then each part, block and slide in custody order (custody.material)."""
     versions = _versions(case.pk)
-    first_report = _day(versions[0][1]) if versions else None
-    starts = {
-        StartEvent.COLLECTION: facts.collected_on,
-        StartEvent.RECEIPT: _day(facts.received_at),
-        StartEvent.REPORT: first_report,
-    }
-    closed_on = first_report or _day(facts.cancelled_at)
-    # A cancelled case with no signed report will never have one: count from its cancellation.
-    starts[StartEvent.REPORT] = closed_on
+    starts, closed_on = case_starts(
+        facts.collected_on,
+        facts.received_at,
+        versions[0][1] if versions else None,
+        facts.cancelled_at,
+    )
     rows = [
         Row(
             number,
@@ -193,11 +205,10 @@ def case_rows(case, facts, rules):
             retain_until(ItemType.REQUISITION, starts, rules),
         )
     )
-    slide_type = _slide_type(facts.case_kind)
     types = {
         Kind.PART: ItemType.RESIDUAL_TISSUE,
         Kind.BLOCK: ItemType.BLOCK,
-        Kind.SLIDE: slide_type,
+        Kind.SLIDE: slide_type(facts.case_kind),
     }
     for record in material.items(case):
         item_type = types[record.item.kind]

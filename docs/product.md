@@ -96,7 +96,7 @@ person can have a last day.
 | Can sign out cases | `sign_out_cases` | Built ([Sign out a case and issue the report](workflows.md#sign-out-a-case-and-issue-the-report)) | Requires direct Pathologist membership. Sign out an assigned case. On the non-gynecologic cytology workflow, add, change or remove the diagnosis of an assigned case. On an accessible signed case, [sign an addendum](workflows.md#sign-an-addendum) or [amend an issued report](workflows.md#amend-a-signed-report). Each signature requires the password again and an authenticator or recovery code where the account has an authenticator |
 | Can supervise cytology | `supervise_cytology` | Built | Review [screening workload and set personal limits](workflows.md#assess-and-review-personal-limits). Record [decisions on changed rescreens](workflows.md#find-and-record-rescreens-and-decisions) and review [annual cytology statistics](workflows.md#review-annual-cytology-statistics). With direct Pathologist membership and Can sign out cases, [confirm and sign](workflows.md#record-and-release-gynecologic-screening) another person's screening on an assigned case and amend gynecologic findings on accessible issued reports |
 | Can rescreen gynecologic cytology | `rescreen_gynecologic_cytology` | Built | Independently [review selected gynecologic cases](workflows.md#rescreen-negative-gynecologic-cases) within case scope and record personal workload. The grant covers the rescreening review. Primary screening, diagnosis drafting, patient identity and signing retain their own access checks |
-| Can authorize disposal | `authorize_disposal` | Planned ([Disposal with authorization](roadmap.md#disposal-with-authorization)) | Authorize the disposal of blocks, slides and tissue whose retention has ended |
+| Can authorize disposal | `authorize_disposal` | Built ([Dispose of blocks and slides](workflows.md#dispose-of-blocks-and-slides)) | Authorize the disposal of blocks and slides past their retain-until date, with the method, and cancel a disposal not yet carried out. Recording that it was carried out is histotechnologists' and supervisors' work |
 
 On the Grossing and Slides workflow, a pathologist without **Can sign out cases** can prepare
 diagnoses for an assigned case. On the non-gynecologic cytology workflow, diagnosis changes
@@ -236,7 +236,7 @@ Case --< Charge line
 | Retention hold (built) | Case, reason, who placed it and when, and its release with its own reason | Supervisors and administrators place and release holds. A hold is never deleted and its release is written once. |
 | [Archive box and filing](workflows.md#file-blocks-and-slides-in-the-archive) (built) | Box code, room, cabinet and drawer; each block or slide filed, who filed it and when, and how it left (filed in another box, or removed with a reason) | Histotechnologists, supervisors and administrators add and move boxes and file items. A box keeps its code and is never deleted; a filing is never deleted and its end is written once. |
 | [Loan](workflows.md#lend-blocks-and-slides) (built) | Case, requester, purpose and date needed; borrower, written authorization and return date; each block or slide sent, who sent it and when, and its return with the condition | Histotechnologists, supervisors and administrators record requests and loans and scan items. The request, the loan's details, each item sent and each return are written once; nothing is deleted. A request is cancelled with a reason until something is sent. |
-| Retained item | Item, retention rule, retain-until date, location, state (kept, on loan, due for review, disposed of) | The retain-until date, the archive box and whether an item is on loan are built and worked out from the rules, the filings and the loans. Disposal is planned. Disposal needs an authorization and is recorded; nothing is deleted automatically |
+| Retained item | Item, retention rule, retain-until date, location, state (kept, on loan, due for review, disposed of) | The retain-until date, the archive box, whether an item is on loan and the disposal of blocks and slides are built and worked out from the rules, the filings, the loans and the disposals. Disposal needs an authorization and is recorded; nothing is deleted automatically |
 
 ## Life cycle of a case
 
@@ -523,10 +523,10 @@ item of a case shows its retain-until date, the latest date its active rules giv
 tissue a rule covers is kept at least until the case closes. A retention hold on a case keeps every
 item whatever its date. Signed-out blocks and slides are [filed in archive
 boxes](workflows.md#file-blocks-and-slides-in-the-archive) and [lent and
-returned](workflows.md#lend-blocks-and-slides). **Planned** ([Disposal with
-authorization](roadmap.md#disposal-with-authorization)): items due for disposal are
-listed; a holder of Can authorize disposal authorizes each disposal, which is recorded with who,
-when and how. Nothing is deleted by the application.
+returned](workflows.md#lend-blocks-and-slides). Blocks and slides past their retain-until date
+are [listed as due for disposal](workflows.md#dispose-of-blocks-and-slides); a holder of Can
+authorize disposal authorizes each disposal with its method, and it is recorded with who carried it
+out and when. Nothing is deleted by the application.
 
 ## Quality indicators
 
@@ -733,7 +733,7 @@ requirement below is built by exactly one roadmap item.
 | 46 | Retention rules by item type and retain-until dates | Built: [Retention rules and retain-until dates](workflows.md#retention-rules-and-retain-until-dates) |
 | 47 | Storage locations and filing of blocks and slides | Built: [File blocks and slides in the archive](workflows.md#file-blocks-and-slides-in-the-archive) |
 | 48 | Loans and retrievals | Built: [Lend blocks and slides](workflows.md#lend-blocks-and-slides) |
-| 49 | Authorized disposal | [Disposal with authorization](roadmap.md#disposal-with-authorization) |
+| 49 | Authorized disposal | Built: [Dispose of blocks and slides](workflows.md#dispose-of-blocks-and-slides) |
 | 50 | Turnaround targets and overdue cases | Built: due dates, Overdue and Due today ([Turnaround targets and due dates](workflows.md#turnaround-targets-and-due-dates)); the turnaround report is planned ([Turnaround report by case type, pathologist and month](roadmap.md#turnaround-report-by-case-type-pathologist-and-month)) |
 | 51 | Bill-to and coverage details as entered | [Bill-to and coverage details on a case](roadmap.md#bill-to-and-coverage-details-on-a-case) |
 | 52 | Charge lines captured from the work, and their export | [Charge lines and their export](roadmap.md#charge-lines-and-their-export) |

@@ -50,3 +50,41 @@ def other_box(histotechnologist):  # noqa: F405
     return create_box(
         actor=histotechnologist, code="BOX-002", room="Archive room B", cabinet="Cabinet 4"
     )
+
+
+def grant_disposal(user):
+    """`user` with Can authorize disposal, given directly."""
+    from django.contrib.auth.models import Permission
+
+    from accounts.roles import AUTHORIZE_DISPOSAL_CAPABILITY
+
+    user.user_permissions.add(
+        Permission.objects.get(
+            codename=AUTHORIZE_DISPOSAL_CAPABILITY, content_type__app_label="accounts"
+        )
+    )
+    return user
+
+
+@pytest.fixture
+def authorizer(make_user):  # noqa: F405
+    """A laboratory supervisor who may authorize disposal."""
+    return grant_disposal(make_user("disposer", "supervisor"))
+
+
+@pytest.fixture
+def due_rules(supervisor):  # noqa: F405
+    """Retention rules that keep blocks and histopathology slides one day from collection."""
+    from retention.services import create_rule
+
+    return [
+        create_rule(
+            actor=supervisor,
+            item_type=item_type,
+            amount=1,
+            unit="days",
+            starts_from="collection",
+            source="Invented test policy",
+        )
+        for item_type in ("block", "histology_slide")
+    ]

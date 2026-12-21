@@ -335,6 +335,12 @@ STAFF_NAV = (
             "archive:loan-authorize",
             "archive:loan-cancel",
             "archive:loan-return",
+            "archive:disposals",
+            "archive:disposal-due",
+            "archive:disposal-authorize",
+            "archive:disposal",
+            "archive:disposal-record",
+            "archive:disposal-cancel",
         ),
     ),
     NavItem(

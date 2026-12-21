@@ -4,7 +4,7 @@
 Archive (archive.views.boxes, core.lists.list_response): page_obj of boxes with items (the count of
 blocks and slides filed in each), can_file.
 {% endcomment %}
-{% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'archive:loans' %}">Loans and retrievals</a><a class="btn btn-outline-secondary" href="{% url 'archive:find' %}">{% icon name="search" %}Find in archive</a>{% if can_file %}<a class="btn btn-primary" href="{% url 'archive:box-create' %}">{% icon name="plus-lg" %}New box</a>{% endif %}{% endblock %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'archive:loans' %}">Loans and retrievals</a><a class="btn btn-outline-secondary" href="{% url 'archive:disposals' %}">Disposals</a><a class="btn btn-outline-secondary" href="{% url 'archive:find' %}">{% icon name="search" %}Find in archive</a>{% if can_file %}<a class="btn btn-primary" href="{% url 'archive:box-create' %}">{% icon name="plus-lg" %}New box</a>{% endif %}{% endblock %}
 {% block content %}
   {% if can_file %}{% url 'archive:box-create' as create_url %}{% endif %}
   {% panel title="Boxes" table=True hidden_title=True %}

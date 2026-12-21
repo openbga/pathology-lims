@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+One disposal (archive.disposal_views.disposal): page (archive.selectors.DisposalPage: disposal,
+status and status_label, rows (each item with its record and, while filed, its filing and box),
+blocks, slides, history, names (authorized_by, disposed_by, cancelled_by), can_record,
+can_cancel), disposal, crumbs.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% if page.status == "disposed" %}{% status label=page.status_label tone="success" %}{% elif page.status == "cancelled" %}{% status label=page.status_label tone="neutral" %}{% else %}{% status label=page.status_label tone="info" %}{% endif %}</li>
+  <li>{{ page.blocks }} block{{ page.blocks|pluralize }}, {{ page.slides }} slide{{ page.slides|pluralize }}</li>
+  {% if disposal.disposed_on %}<li>Disposed of on {{ disposal.disposed_on|date:"Y-m-d" }}</li>{% endif %}
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}
+  {% if page.can_cancel %}<a class="btn btn-outline-secondary" href="{% url 'archive:disposal-cancel' disposal.pk %}">Cancel disposal</a>{% endif %}
+  {% if page.can_record %}<a class="btn btn-primary" href="{% url 'archive:disposal-record' disposal.pk %}">Record disposal</a>{% endif %}
+{% endblock %}
+{% block content %}
+  {% if disposal.cancelled_at %}
+    {% notice tone="neutral" label="Cancelled" %}<p>{{ page.names.cancelled_by }} cancelled this disposal on <time datetime="{{ disposal.cancelled_at|date:'c' }}">{{ disposal.cancelled_at|date:"Y-m-d H:i T" }}</time>: {{ disposal.cancel_reason }}</p>{% endnotice %}
+  {% elif page.status == "authorized" %}
+    {% notice tone="info" label="Authorized" %}<p>Dispose of each block and slide below by the method given, then record the disposal. Nothing is marked disposed of until then.</p>{% endnotice %}
+  {% endif %}
+  {% record_layout stacked_lead=True %}
+    {% fill lead %}
+      {% panel title="Authorization" %}
+        <dl class="vr-facts">
+          {% fact label="Method" value=disposal.method wide=True %}
+          {% fact label="Authorized" %}{{ page.names.authorized_by }} · <time datetime="{{ disposal.authorized_at|date:'c' }}">{{ disposal.authorized_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+        </dl>
+      {% endpanel %}
+      {% panel title="Disposal" %}
+        {% if disposal.recorded_at %}
+          <dl class="vr-facts">
+            {% fact label="Carried out by" value=page.names.disposed_by %}
+            {% fact label="Disposed of on" value=disposal.disposed_on|date:"Y-m-d" %}
+            {% fact label="Recorded" %}<time datetime="{{ disposal.recorded_at|date:'c' }}">{{ disposal.recorded_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+          </dl>
+        {% else %}
+          <p class="vr-muted mb-0">{% if disposal.cancelled_at %}Not carried out.{% else %}Not recorded yet.{% endif %}</p>
+        {% endif %}
+      {% endpanel %}
+    {% endfill %}
+  {% endrecord_layout %}
+  {% panel title="Items" heading_id="items-heading" count=page.rows|length table=True class="mt-3" %}
+    <div class="vr-table-wrap">
+      <table class="table vr-table" aria-labelledby="items-heading">
+        <thead><tr><th scope="col">Item</th><th scope="col">Type</th><th scope="col">Kept until</th><th scope="col">Box</th></tr></thead>
+        <tbody>{% for row in page.rows %}<tr>
+          <th scope="row"><span class="vr-id vr-id-wrap">{{ row.item.identifier }}</span>{% if row.item.is_demonstration %} <span class="vr-muted">Demonstration record</span>{% endif %}</th>
+          <td>{{ row.item.label }}</td>
+          <td>{{ row.record.retain_until|date:"Y-m-d" }}</td>
+          <td>{% if row.filing %}<a class="vr-id" href="{% url 'archive:box' row.filing.box_id %}">{{ row.filing.box.code }}</a> <span class="vr-muted">{{ row.filing.box.position }}</span>{% else %}—{% endif %}</td>
+        </tr>{% endfor %}</tbody>
+      </table>
+    </div>
+  {% endpanel %}
+  {% history_panel events=page.history class="mt-3" empty_title="No recorded changes" %}
+    {% for entry in page.history %}{% history_item title=entry.title at=entry.at actor=entry.actor reason=entry.reason changes=None by=None detail=None extra=None %}{% endfor %}
+  {% endhistory_panel %}
+{% endblock %}

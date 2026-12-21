@@ -285,3 +285,108 @@ class LoanItem(models.Model):
     @property
     def is_out(self):
         return self.returned_at is None
+
+
+# --- Disposal -----------------------------------------------------------------------------------
+#
+# A holder of Can authorize disposal authorizes a batch of blocks and slides past their
+# retain-until date (archive.due) with the method of disposal. Each item is a DisposalItem with the
+# date it was kept until. Histotechnologists and supervisors then record who carried the disposal
+# out and on which day; a batch not yet carried out can be cancelled with a reason, which releases
+# its items. Nothing is deleted and what is written once never changes (migration 0006's
+# triggers); a disposed item's records stay.
+
+METHOD_MAX = 160
+
+
+class Disposal(models.Model):
+    method = models.CharField("Method", max_length=METHOD_MAX)
+    authorized_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    authorized_at = models.DateTimeField(default=timezone.now)
+    disposed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+", null=True
+    )
+    disposed_on = models.DateField("Disposed of on", null=True)
+    recorded_at = models.DateTimeField(null=True)
+    cancelled_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+", null=True
+    )
+    cancelled_at = models.DateTimeField(null=True)
+    cancel_reason = models.TextField(max_length=REASON_MAX, blank=True)
+    revision = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        ordering = ["-authorized_at", "-pk"]
+        default_permissions = ()
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(method__regex=r"\S"), name="archive_disposal_method"
+            ),
+            models.CheckConstraint(
+                condition=Q(
+                    disposed_by__isnull=True, disposed_on__isnull=True, recorded_at__isnull=True
+                )
+                | Q(
+                    disposed_by__isnull=False,
+                    disposed_on__isnull=False,
+                    recorded_at__gte=F("authorized_at"),
+                ),
+                name="archive_disposal_carried_out",
+            ),
+            models.CheckConstraint(
+                condition=Q(cancelled_at__isnull=True, cancelled_by__isnull=True, cancel_reason="")
+                | Q(
+                    cancelled_at__isnull=False,
+                    cancelled_at__gte=F("authorized_at"),
+                    cancelled_by__isnull=False,
+                    cancel_reason__regex=r"\S",
+                ),
+                name="archive_disposal_cancelled",
+            ),
+            models.CheckConstraint(
+                condition=Q(recorded_at__isnull=True) | Q(cancelled_at__isnull=True),
+                name="archive_disposal_one_end",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Disposal {self.pk}"
+
+
+class DisposalItem(models.Model):
+    disposal = models.ForeignKey(Disposal, on_delete=models.PROTECT, related_name="items")
+    block = models.ForeignKey(
+        "histology.Block", on_delete=models.PROTECT, related_name="+", null=True
+    )
+    slide = models.ForeignKey(
+        "histology.Slide", on_delete=models.PROTECT, related_name="+", null=True
+    )
+    # The date the item was kept until when the batch was authorized (retention.dates).
+    retain_until = models.DateField()
+    # True once the batch is cancelled: the item may be authorized again.
+    released = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["pk"]
+        default_permissions = ()
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(block__isnull=False, slide__isnull=True)
+                | Q(block__isnull=True, slide__isnull=False),
+                name="archive_disposalitem_one_item",
+            ),
+            models.UniqueConstraint(
+                fields=["block"],
+                condition=Q(block__isnull=False, released=False),
+                name="archive_disposalitem_one_block",
+                violation_error_message="This block is already authorized for disposal.",
+            ),
+            models.UniqueConstraint(
+                fields=["slide"],
+                condition=Q(slide__isnull=False, released=False),
+                name="archive_disposalitem_one_slide",
+                violation_error_message="This slide is already authorized for disposal.",
+            ),
+        ]

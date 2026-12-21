@@ -8,7 +8,8 @@ the box's code, never patient information.
 
 A block or slide is filed once its case is signed out (reports.stage.signed_out). A withdrawn
 block, a rejected slide, an item out on a send-out or a loan (archive.loans), returned to a
-referring laboratory or recorded at an outside location is not filed (available_item). Filing an
+referring laboratory, recorded at an outside location or disposed of (archive.disposals) is not
+filed (available_item). Filing an
 item already in another box moves it: the earlier filing ends and the new one names it.
 """
 
@@ -32,7 +33,7 @@ from reports.stage import signed_out
 from stations.identifiers import resolve
 from stations.models import Kind
 
-from .models import PLACE_MAX, REASON_MAX, Box, Filing, LoanItem
+from .models import PLACE_MAX, REASON_MAX, Box, DisposalItem, Filing, LoanItem
 from .permissions import require_filer
 
 BOX_CREATED = "archive.box_created"
@@ -53,6 +54,7 @@ OUTSIDE = "{identifier} is recorded at a location outside the laboratory. Record
 ON_LOAN = "{identifier} is out on loan {loan}. Record its return first."
 LENT = "This item is out on a loan: it comes back to this box. Record its return first."
 STATUS = "{identifier} is {status}: it is not filed."
+DISPOSED = "{identifier} was disposed of (disposal {disposal})."
 PLACES = ("room", "cabinet", "drawer")
 
 
@@ -176,9 +178,9 @@ def _refused(identifier, message):
 def available_item(current, identifier, *, not_signed):
     """The block or slide whose full identifier was scanned, as (stations Item, case key), its row
     locked (custody.material.one_item): on a signed-out case, neither withdrawn nor rejected, not
-    out on a send-out or a loan, not returned to a referring laboratory and not recorded at an
-    outside location. Each refusal names the field; `not_signed` words the one for a case not
-    signed out. Filing and sending out on a loan both check an item so."""
+    out on a send-out or a loan, not returned to a referring laboratory, not recorded at an
+    outside location and not disposed of. Each refusal names the field; `not_signed` words the one
+    for a case not signed out. Filing and sending out on a loan both check an item so."""
     item = resolve(current, identifier)
     if item is None:
         raise ValidationError({"identifier": UNKNOWN})
@@ -190,6 +192,15 @@ def available_item(current, identifier, *, not_signed):
     record = material.one_item(case, item.kind, item.pk, lock=True)
     if record.status:
         raise _refused(identifier, STATUS.replace("{status}", record.status.lower()))
+    disposal = (
+        DisposalItem.objects.filter(
+            **{f"{item.kind}_id": item.pk}, released=False, disposal__recorded_at__isnull=False
+        )
+        .values_list("disposal_id", flat=True)
+        .first()
+    )
+    if disposal is not None:
+        raise _refused(identifier, DISPOSED.replace("{disposal}", str(disposal)))
     held = {"blocks" if item.kind == Kind.BLOCK else "slides": [item.pk]}
     try:
         guards.require_internal(**held)
