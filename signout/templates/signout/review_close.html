@@ -9,6 +9,7 @@ cancel_url.
 {% block content %}
 {% panel title=review.title class="mb-3" %}
   {% include "signout/_review_facts.html" with review=review only %}
+  {% if own_reply %}<p class="mb-0">You gave this reply yourself before the case became yours, so you can only withdraw the request. Ask another pathologist for a review you can resolve.</p>{% endif %}
   {% if not review.has_reply %}<p class="mb-0">{{ review.reviewer }} has not replied yet. You can withdraw the request; resolving it waits for the reply.</p>{% endif %}
 {% endpanel %}
 {% panel title="Resolve or withdraw" class="vr-narrow mb-3" %}

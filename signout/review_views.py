@@ -28,6 +28,7 @@ from core.patient_information import handles_patient_information
 from .forms import AskReviewForm, CloseReviewForm, ReplyReviewForm, freeze_choices
 from .permissions import can_read_drafts, is_pathologist, own_roles
 from .second_review import (
+    OWN_CASE,
     ask_review,
     close_review,
     draft_mark,
@@ -206,6 +207,9 @@ def reply(request, pk, review_pk):
     facts, review = seen["facts"], seen["review"]
     if review.reviewer_pk != seen["reader"].pk:
         raise PermissionDenied(NOT_THE_REVIEWER)
+    if _mine(seen["reader"], seen["current"]) and review.is_open and not review.has_reply:
+        messages.info(request, f"{OWN_CASE} {_note(facts)}")
+        return redirect(_page_url(pk))
     if not seen["open"] or review.has_reply or not review.is_open:
         if not seen["open"]:
             messages.info(request, f"{NOT_OPEN} {_note(facts)}")
@@ -321,5 +325,6 @@ def close(request, pk, review_pk):
             "review": review,
             "drafts": seen["drafts"],
             "action": reverse("signout:review-close", args=[pk, review_pk]),
+            "own_reply": review.has_reply and not _may_resolve(review, seen["reader"]),
         },
     )

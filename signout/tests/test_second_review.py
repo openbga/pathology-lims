@@ -449,3 +449,21 @@ def test_the_review_list_reads_a_fixed_number_of_queries(
         extra = ask(pathologist, mine, other, ids)
         reply(other, extra)
     assert count() == once
+
+
+def test_the_pages_tell_a_reviewer_who_took_the_case_over(
+    client, mine, ids, drafted, pathologist, pathologist_two
+):
+    from signout.services import take_case
+
+    waiting = ask(pathologist, mine, pathologist_two, [ids[0]])
+    answered = ask(pathologist, mine, pathologist_two, [ids[1]])
+    reply(pathologist_two, answered)
+    take_case(
+        actor=pathologist_two, case_id=mine.pk, seen=mine.assignments.get().pk, reason="Leave."
+    )
+    client.force_login(pathologist_two)
+    page = client.get(reverse("signout:review-reply", args=[mine.pk, waiting.pk]), follow=True)
+    assert b"you cannot review your own case" in page.content
+    page = client.get(reverse("signout:review-close", args=[mine.pk, answered.pk]))
+    assert b"You gave this reply yourself" in page.content

@@ -174,16 +174,21 @@ def draft_mark(case_id):
     )
 
 
-def _in_force(case_ids):
-    """For cases `case_ids`, read once: {part id: latest revision id of the draft in force that
-    covers it}, for parts that are not rejected."""
-    latest = dict(
+def _latest(case_ids):
+    """{draft id: its latest revision id} for the drafts in force of cases `case_ids`."""
+    return dict(
         DiagnosisRevision.objects.filter(
             diagnosis__case_id__in=case_ids,
             diagnosis__removed_at__isnull=True,
             number=F("diagnosis__revision"),
         ).values_list("diagnosis_id", "pk")
     )
+
+
+def _in_force(case_ids, latest=None):
+    """For cases `case_ids`: {part id: latest revision id of the draft in force that covers it},
+    for parts that are not rejected."""
+    latest = _latest(case_ids) if latest is None else latest
     return {
         part: latest[draft]
         for part, draft in DiagnosisPart.objects.filter(
@@ -288,7 +293,9 @@ def _rows(queryset, *, flags=True):
         .values_list("review_id", "stage", "revision_id", "revision__parts", "revision__number")
     ):
         kept.setdefault((review_id, stage), []).append((revision_id, letters, number))
-    in_force = _in_force({review.case_id for review in reviews}) if flags and reviews else {}
+    cases = {review.case_id for review in reviews}
+    latest = set(_latest(cases).values()) if flags and reviews else set()
+    in_force = _in_force(cases) if flags and reviews else {}
     rows = []
     for review in reviews:
         named = parts.get(review.pk, [])
@@ -297,7 +304,14 @@ def _rows(queryset, *, flags=True):
         closure = getattr(review, "closure", None)
         replied = kept.get((review.pk, ReviewStage.REPLIED), [])
         replied_ids = frozenset(pk for pk, _, _ in replied)
-        changed = bool(flags and reply is not None and _covering(in_force, part_pks) != replied_ids)
+        # Earlier draft: a revision replied on is no longer its draft's latest in force (saved
+        # again, removed, or a part moved away), or a draft the reply did not see now covers a
+        # part. A part rejected since changes no draft and raises no flag.
+        changed = bool(
+            flags
+            and reply is not None
+            and (replied_ids - latest or _covering(in_force, part_pks) - replied_ids)
+        )
         rows.append(
             ReviewRow(
                 pk=review.pk,
