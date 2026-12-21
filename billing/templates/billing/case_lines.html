@@ -4,7 +4,8 @@
 A case's Charge lines (billing.charge_views.case_lines, drawn from one reading): case (pk, number,
 is_demonstration, cancelled_at), rows (line: ChargeLine with rule, created_by, reviewed_by,
 voided_by; state: billing.models.LineState; tone), to_review (ids of the lines to review), can_bill
-(billing staff: add, review and void), can_make (billing staff on a case that is not cancelled),
+(billing staff: add, review and void), can_make (billing staff on a case that is not cancelled, and not a demonstration case outside
+the sealed demonstration),
 active_rules (whether any rule is active), blocked (why no line can be made: a cancelled case, or
 a demonstration case outside the sealed demonstration), crumbs.
 {% endcomment %}
