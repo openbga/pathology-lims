@@ -45,10 +45,11 @@ def signed_demo(password):
     return case, labels
 
 
-def due_demo(password):
-    """The example case signed out with its blocks past their retain-until date: its collection
-    day corrected ten days back (the demonstration's cases are collected the day they are seeded),
-    its demonstration hold released and the blocks' rules replaced by one day from collection."""
+def pass_retention():
+    """Put the example case's blocks past their retain-until date, before it is signed out: its
+    collection day corrected ten days back (the demonstration's cases are collected the day they
+    are seeded), its demonstration hold released and the blocks' rules replaced by one day from
+    collection. The blocks are due for disposal once the case is signed out."""
     from cases.models import Case
     from cases.tests import issued
     from cases.tests.test_corrections_concurrency import details_of
@@ -65,10 +66,9 @@ def due_demo(password):
         reason="Demonstration: the requisition gives an earlier collection day.",
         **details_of(record, collected_on=record.collected_on - datetime.timedelta(days=10)),
     )
-    case, labels = signed_demo(password)
-    for hold in RetentionHold.objects.filter(case=case, released_at=None):
+    for hold in RetentionHold.objects.filter(case=record, released_at=None):
         release_hold(
-            actor=supervisor, case_id=case.pk, hold_id=hold.pk, reason="Demonstration: closed"
+            actor=supervisor, case_id=record.pk, hold_id=hold.pk, reason="Demonstration: closed"
         )
     RetentionRule.objects.filter(item_type="block").update(is_active=False)
     create_rule(
@@ -79,7 +79,12 @@ def due_demo(password):
         starts_from="collection",
         source="Demonstration value, invented for the synthetic laboratory",
     )
-    return case, labels
+
+
+def due_demo(password):
+    """The example case signed out with its blocks past their retain-until date."""
+    pass_retention()
+    return signed_demo(password)
 
 
 def scan(page: Page, identifier: str):
