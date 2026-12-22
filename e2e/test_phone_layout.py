@@ -288,6 +288,24 @@ def post_announcement():
     )
 
 
+def cancelled_disposal(case):
+    """A row for each disposal list (the demo laboratory has none): authorizing the disposal of
+    the case's due blocks lists it under Disposals, and cancelling it makes them due again."""
+    from accounts.models import User
+    from archive.disposals import authorize_disposal, cancel_disposal
+
+    supervisor = User.objects.get(username="demo_supervisor")
+    disposal = authorize_disposal(
+        actor=supervisor, case_ids=[case.pk], method="Example phone disposal method"
+    )
+    cancel_disposal(
+        actor=supervisor,
+        disposal_id=disposal.pk,
+        expected_revision=disposal.revision,
+        reason="Example phone cancellation",
+    )
+
+
 def check_list_layout(page, url, phone, problems, *, private=False):
     row = page.locator("table.vr-table tbody tr").first
     expect(row).to_be_visible()
@@ -305,6 +323,7 @@ def test_list_rows_come_first_behind_one_filter_and_sort_button(page: Page, demo
     behind one "Filter and sort" button that opens a bottom sheet holding the whole toolbar and
     the sort links."""
     from test_amendment_contacts import amended_demo
+    from test_archive import pass_retention
     from test_cytology_grossing import add_cell_block, fresh_part
 
     from accounts.models import User
@@ -354,7 +373,9 @@ def test_list_rows_come_first_behind_one_filter_and_sort_button(page: Page, demo
     sign_in(page, signed_in, demo.password)
     page.goto(UNCODED)
     check_list_layout(page, UNCODED, phone, problems)
+    pass_retention()
     case, _ = amended_demo(demo.password)
+    cancelled_disposal(case)
     from datetime import timedelta
 
     from django.utils import timezone
