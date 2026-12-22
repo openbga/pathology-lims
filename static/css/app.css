@@ -2640,8 +2640,12 @@ a.vr-navlink[aria-current="page"]:hover {
 }
 
 /* A table's totals: heavier than the rows they add up, on the header's fill. */
-.vr-table > tfoot > tr > * {
-  background: var(--vr-th-bg);
+.vr-table > tfoot > tr {
+  --vr-row-fill: var(--vr-th-bg);
+}
+
+.vr-table > tfoot > tr > :is(th[scope="row"], td) {
+  background: var(--vr-row-fill);
   font-weight: var(--vr-font-weight-semibold);
 }
 
