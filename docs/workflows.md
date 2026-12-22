@@ -231,8 +231,8 @@ A case sent back from review counts its second time in histology there, and its 
 review there. Times are elapsed, so they include nights, closed days and holds. A stage's median
 covers the cases that entered it, so the four medians need not add up to the whole. **Timed** and
 **Not timed** open their cases, with each case's own times, and those lists return to this page.
-Stage times are recorded from accession
-onward: a case accessioned before the laboratory had this version is counted under **Not timed**.
+Stage times are recorded from accession onward: a case accessioned before the laboratory had this
+version is counted under **Not timed**.
 
 ### How the other figures are counted
 

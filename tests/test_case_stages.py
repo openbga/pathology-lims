@@ -38,7 +38,8 @@ def passed(case):
 
 
 def test_every_open_stage_counts_in_one_column():
-    assert sorted(code for codes in stages.COVERS.values() for code in codes) == sorted(open_codes())
+    covered = [code for codes in stages.COVERS.values() for code in codes]
+    assert sorted(covered) == sorted(open_codes())
 
 
 def test_the_history_follows_a_case_out_of_review_and_back(
