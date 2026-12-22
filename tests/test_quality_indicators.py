@@ -617,17 +617,15 @@ def test_one_statement_each_and_constant_page_and_list_queries(
 
 @pytest.fixture
 def issue_report(receive, assistant, supervisor, signer, synthetic_pdf):
-    def issue(receipt, at, **options):
+    def issue(receipt, at, by=signer, **options):
         case = receive(receipt, **options)
         part = case.parts.get()
         gross(assistant, part)
-        assign_case(actor=supervisor, case_id=case.pk, pathologist=signer.pk, seen=None)
+        assign_case(actor=supervisor, case_id=case.pk, pathologist=by.pk, seen=None)
         with patch("signout.diagnosis._database_clock", return_value=at - TICK):
-            save_diagnosis(
-                actor=signer, case_id=case.pk, parts=[part.pk], text="Synthetic finding."
-            )
+            save_diagnosis(actor=by, case_id=case.pk, parts=[part.pk], text="Synthetic finding.")
         with patch("reports.services._database_clock", return_value=at):
-            return case, sign(signer, case)
+            return case, sign(by, case)
 
     return issue
 

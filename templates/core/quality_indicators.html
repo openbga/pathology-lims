@@ -65,7 +65,7 @@
           </tr>
           {% elif table.columns %}
           <tr>
-            <th scope="row">{{ row.month.first|date:"M Y" }}{% if row.month.partial %}<span class="vr-sub">To date</span>{% endif %}</th>
+            <th scope="row">{% if row.breakdown_url %}<a href="{{ row.breakdown_url }}" aria-label="{{ row.month.first|date:'M Y' }} by case type and pathologist">{{ row.month.first|date:"M Y" }}</a>{% else %}{{ row.month.first|date:"M Y" }}{% endif %}{% if row.month.partial %}<span class="vr-sub">To date</span>{% endif %}</th>
             {% for cell in row.cells %}<td class="text-end"><a href="{{ cell.url }}" aria-label="{{ cell.label }}">{{ cell.count|floatformat:"0g" }}</a></td>{% endfor %}
             {% if table.key == "intraoperative-timing" or table.key == "turnaround" %}
               <td class="text-end">{% if row.rate is not None %}{{ row.rate }}%{% else %}<span aria-hidden="true" class="vr-muted">—</span><span class="visually-hidden">Unavailable</span>{% endif %}</td>
@@ -95,7 +95,7 @@
     {% elif table.key == "open" %}
       Cases open just before month end or the calculation time, including those on hold. The current delay limit, corrected receipts and cancellations can change earlier counts.
     {% elif table.key == "turnaround" %}
-      The month is when the first report was signed. Within target means signed on or before the due date. The share divides these by first reports with a target. Every month uses the current working days, holidays and <a href="{% url 'catalog:turnaround' %}">turnaround targets</a>{% if sealed %} (demonstration values){% endif %}.
+      Select a month to see it by case type and pathologist. The month is when the first report was signed. Within target means signed on or before the due date. The share divides these by first reports with a target. Every month uses the current working days, holidays and <a href="{% url 'catalog:turnaround' %}">turnaround targets</a>{% if sealed %} (demonstration values){% endif %}.
     {% elif table.key == "deficiencies" %}
       Each reason counts issues raised that month per 100 cases received that month. Several issues can involve one case or a case received earlier. Counts begin when your laboratory starts recording deficiencies.
     {% elif table.key == "amendments" %}

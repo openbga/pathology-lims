@@ -107,8 +107,16 @@
           "description": "The target's last working day after receipt or collection, using the working days, holidays and targets in force now. A case signed on this date is within target. A dash means the case has no target."
         },
         {
+          "label": "Working days",
+          "description": "The laboratory's working days from the day after receipt or collection, as the target says, through the day of signing. A case signed on a closed day after its due date is past target even if this equals the target. A dash means the case has no target."
+        },
+        {
           "label": "Target",
           "description": "The working days allowed for the case's type and priority, and whether they count from receipt or collection. A dash means no active target covers them. In the demonstration laboratory it is marked as a demonstration value."
+        },
+        {
+          "label": "Case type or Pathologist below the heading",
+          "description": "Shown when the count came from Turnaround by case type and pathologist. The list then holds only the cases of that case type, or those whose first report that pathologist signed, and the link above the list returns to that page."
         }
       ]
     },

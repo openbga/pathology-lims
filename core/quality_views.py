@@ -16,6 +16,7 @@ from django.utils.crypto import constant_time_compare
 from django.utils.http import urlencode
 from django.views.decorators.http import require_safe
 
+from accounts.models import User
 from accounts.roles import require_role
 from cases import dashboard, status
 from cases.days import delay_cutoff, laboratory_date, laboratory_zone
@@ -32,6 +33,7 @@ from .forms import SearchFilter
 from .ids import whole_number
 from .lab_profile_views import case_delay_text
 from .lists import list_response
+from .lookups import staff_label
 from .models import Lab
 
 logger = logging.getLogger(__name__)
@@ -97,6 +99,9 @@ LIST_TITLES = {
         "awaiting-correlation",
     ): "Intraoperative consultations awaiting signed correlation",
 }
+TURNAROUND_BREAKDOWN = "Turnaround by case type and pathologist"
+BREAKDOWN_TITLES = {"case_type": "By case type", "pathologist": "By pathologist"}
+BREAKDOWN_COLUMNS = {"case_type": "Case type", "pathologist": "Pathologist"}
 REASON_GROUPS = {
     "deficiencies": (DeficiencyReason, "receipts", quality.per_hundred),
     "amendments": (AmendmentCategory, "originals", quality.per_thousand),
@@ -126,7 +131,17 @@ def _fingerprint(signer, tally):
 
 
 def _count(
-    metric, cohort, month, days, number, reason=None, *, cutoff=None, minutes=None, targets=None
+    metric,
+    cohort,
+    month,
+    days,
+    number,
+    reason=None,
+    *,
+    cutoff=None,
+    minutes=None,
+    targets=None,
+    group=None,
 ):
     params = {}
     if cutoff is not None:
@@ -145,6 +160,7 @@ def _count(
         params["days"] = days
     if metric == TURNAROUND:
         params["targets"] = targets
+        params.update(group or {})
     if reason:
         params["reason"] = reason
     return {
@@ -178,6 +194,7 @@ def _row(scope, month, metric, totals):
         for cohort, heading in TURNAROUND_COLUMNS.items():
             row[cohort]["label"] = f"{row[cohort]['count']} · {heading} · {month.key}"
         row["rate"] = quality.per_hundred(totals["within"], totals["all"])
+        row["breakdown_url"] = reverse("quality-turnaround", args=[month.key])
     elif metric in INTRAOPERATIVE:
         row["cells"] = [row[cohort] for cohort in INTRAOPERATIVE[metric]]
         for cohort, heading in INTRAOPERATIVE[metric].items():
@@ -284,6 +301,83 @@ def indicators(request):
         )
 
 
+def _group_name(by, fields):
+    if by == "case_type":
+        return f"{fields['code']} · {fields['name']}"
+    return staff_label(User(**{key: fields[key] for key in quality.BREAKDOWNS[by][1]}))
+
+
+def _breakdown_row(scope, month, totals, name, group=None):
+    cells = []
+    for cohort, heading in TURNAROUND_COLUMNS.items():
+        cell = _count(
+            TURNAROUND,
+            cohort,
+            month,
+            None,
+            totals[cohort],
+            targets=scope.turnaround.version,
+            group=group,
+        )
+        cells.append({**cell, "label": f"{cell['count']} · {heading} · {name} · {month.key}"})
+    return {
+        "name": name,
+        "cells": cells,
+        "rate": quality.per_hundred(totals["within"], totals["all"]),
+        "median_days": totals["median_days"],
+    }
+
+
+@transaction.non_atomic_requests
+@login_required
+@require_safe
+def turnaround(request, month):
+    """One month of Turnaround within target by case type and by the pathologist who signed."""
+    with one_reading():
+        now = timezone.now()
+        scope = quality.reading(reading_account(request), now)
+        index = next((i for i, period in enumerate(scope.months) if period.key == month), None)
+        if index is None:
+            return _unavailable(request)
+        if not scope.turnaround.configured:
+            return _unavailable(request, stale=True, targets=True)
+        period = scope.months[index]
+        (totals,) = quality.turnaround_breakdown(scope, period)
+        total = _breakdown_row(scope, period, totals, "All")
+        tables = [
+            {
+                "key": by,
+                "title": title,
+                "column": BREAKDOWN_COLUMNS[by],
+                "rows": [
+                    _breakdown_row(
+                        scope, period, row, _group_name(by, row), group={by: row["group"]}
+                    )
+                    for row in quality.turnaround_breakdown(scope, period, by)
+                ],
+                "total": total,
+            }
+            for by, title in BREAKDOWN_TITLES.items()
+        ]
+        return render(
+            request,
+            "core/quality_turnaround.html",
+            {
+                "page_title": TURNAROUND_BREAKDOWN,
+                "tables": tables,
+                "columns": TURNAROUND_COLUMNS.values(),
+                "month": period,
+                "earlier": scope.months[index + 1].key if index + 1 < len(scope.months) else None,
+                "later": scope.months[index - 1].key if index else None,
+                "calculated_at": now,
+                "calculated_text": laboratory_time(now),
+                "zone": laboratory_zone().key,
+                "sealed": scope.sealed,
+                "return_url": reverse("quality-indicators", fragment=TURNAROUND),
+            },
+        )
+
+
 def _unavailable(request, *, stale=False, stage=False, intraoperative=False, targets=False):
     return render(
         request,
@@ -344,7 +438,7 @@ def records(request, month, metric, cohort):
         if metric in DELAY:
             selection.add("days")
         if metric == TURNAROUND:
-            selection.add("targets")
+            selection.update({"targets"}, quality.BREAKDOWNS)
         if metric in INTRAOPERATIVE:
             selection.add("reading")
         if metric == INTRAOPERATIVE_TIMING:
@@ -374,7 +468,19 @@ def records(request, month, metric, cohort):
             label = reason_model.objects.filter(pk=reason).values("code", "name").first()
             if label is None:
                 return _unavailable(request)
-        rows = quality.records(scope, period, metric, cohort, reason)
+        group = group_text = None
+        return_url = reverse("quality-indicators", fragment=metric)
+        for by in quality.BREAKDOWNS:
+            if by not in request.GET:
+                continue
+            pk = whole_number(request.GET[by])
+            fields = quality.breakdown_fields(by, pk) if pk and pk <= 2**63 - 1 else None
+            if group or fields is None:
+                return _unavailable(request)
+            group = (by, pk)
+            group_text = f"{BREAKDOWN_COLUMNS[by]}: {_group_name(by, fields)}"
+            return_url = reverse("quality-turnaround", args=[period.key], fragment=by)
+        rows = quality.records(scope, period, metric, cohort, reason, group)
         kind = cohort if cohort in {"receipts", "originals"} else metric
         return _list(
             request,
@@ -386,6 +492,8 @@ def records(request, month, metric, cohort):
             targets=scope.turnaround,
             month=period,
             reason_label=label,
+            group_text=group_text,
+            return_label=TURNAROUND_BREAKDOWN if group else QUALITY,
             end_text=(
                 period.end.astimezone(laboratory_zone()).strftime("%Y-%m-%d %H:%M:%S.%f %Z")
                 if metric == "findings"
@@ -393,7 +501,7 @@ def records(request, month, metric, cohort):
             ),
             days=scope.days if metric in DELAY else None,
             sealed=scope.sealed,
-            return_url=reverse("quality-indicators", fragment=metric),
+            return_url=return_url,
         )
 
 
@@ -426,6 +534,7 @@ def _intraoperative_records(request, scope, month, metric, cohort, title, select
         cutoff=cutoff,
         cutoff_text=_local_instant(cutoff),
         minutes=scope.minutes if metric == INTRAOPERATIVE_TIMING else None,
+        return_label=QUALITY,
         sealed=scope.sealed,
         return_url=reverse("quality-indicators", fragment=metric),
     )

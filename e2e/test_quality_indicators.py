@@ -322,6 +322,30 @@ def test_supervisor_opens_the_cases_signed_within_target(page: Page, demo: Lab, 
     expect(row).to_contain_text("2 working days from receipt")
     fits(page, view)
 
+    # The month opens by case type and pathologist, and a row's count opens the same case.
+    page.locator("main").get_by_role("link", name="Quality indicators", exact=True).click()
+    current.get_by_role("link", name=re.compile("by case type and pathologist$")).press("Enter")
+    title = "Turnaround by case type and pathologist"
+    expect(page.get_by_role("heading", level=1, name=title)).to_be_visible()
+    expect(page.get_by_role("link", name="Next month")).to_have_count(0)
+    for table in ("By case type", "By pathologist"):
+        rows = page.get_by_role("table", name=table).locator("tbody tr, tfoot tr")
+        expect(rows).to_have_count(2)
+        for index in range(2):
+            expect(rows.nth(index).get_by_role("link")).to_have_text(["1", "1", "0", "0"])
+            expect(rows.nth(index).get_by_text("100.0%", exact=True)).to_be_visible()
+    fits(page, view)
+    signer = rows.first.locator("th").inner_text()
+    assert "(demo_pathologist)" in signer
+    rows.first.get_by_role("link", name=re.compile("^1 · Within target · ")).press("Enter")
+    expect(page.locator("main .vr-page-meta")).to_contain_text(f"Pathologist: {signer}")
+    expect(page.locator("main .vr-row-link")).to_have_text(case.number)
+    fits(page, view)
+    page.locator("main").get_by_role("link", name=title, exact=True).press("Enter")
+    page.get_by_role("link", name="Previous month").press("Enter")
+    expect(page.locator("main .vr-empty-title")).to_have_text(["No first reports signed"] * 2)
+    fits(page, view)
+
 
 def test_supervisor_follows_exact_versions_behind_monthly_amendments(
     page: Page, demo: Lab, view: View

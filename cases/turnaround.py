@@ -25,7 +25,8 @@ dashboard count use the same condition and agree. A page reads the calendar and 
 
 Signed cases. The monthly Turnaround within target (core.quality) judges a first signing by the
 same rule: it is within target on or before the due date, and past it once N or more working days
-lie strictly between the start day and the day of signing. measured gives a query both numbers.
+lie strictly between the start day and the day of signing. measured gives a query both numbers, and
+the working days the case took.
 """
 
 import datetime
@@ -161,7 +162,9 @@ class Turnaround:
         expression `ended`: "allowed", the target's working days (null without a target), and
         "elapsed", the working days strictly between the start day and `ended` (0 or less when it
         ended by its start day). The case ended within its target when elapsed < allowed, which
-        is when `ended` is no later than due."""
+        is when `ended` is no later than due. "taken" is the working days after the start day
+        through `ended`: the count a reader makes on the calendar, not what decides the target (a
+        case due on a Friday and signed that Saturday took no more working days and is past)."""
 
         def covers(target):
             return Q(
@@ -183,13 +186,15 @@ class Turnaround:
                 default=started,
                 output_field=DateField(),
             )
+        before = through(started)
         return {
             "allowed": Case(
                 *(When(covers(target), then=Value(target.working_days)) for target in targets),
                 output_field=IntegerField(),
             ),
             # Through the day before `ended`, less those through the start day.
-            "elapsed": through(ExpressionWrapper(ended - Value(1), DateField())) - through(started),
+            "elapsed": through(ExpressionWrapper(ended - Value(1), DateField())) - before,
+            "taken": through(ended) - before,
         }
 
     def window(self, working_days, today):

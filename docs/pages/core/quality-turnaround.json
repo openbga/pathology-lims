@@ -1,0 +1,124 @@
+{
+  "id": "core-quality-turnaround",
+  "routes": [
+    "quality-turnaround"
+  ],
+  "title": "Turnaround by case type and pathologist",
+  "purpose": "Compare one month's first signings with their turnaround targets by case type and by the pathologist who signed.",
+  "summary": "See which case types, and whose cases, were first signed within or past their turnaround target in one month. Select any count to see its cases.",
+  "tasks": [
+    {
+      "title": "Find the cases signed past target",
+      "steps": [
+        "In [[By case type]], compare [[Share within]] and [[Median working days]] between the rows.",
+        "Select the count under [[Past target]] to see each case with its due date, first signing and working days."
+      ]
+    },
+    {
+      "title": "Compare months",
+      "steps": [
+        "Select [[Previous month]] or [[Next month]]. The page covers the month to date and the 12 months before it.",
+        "Select [[Quality indicators]] above the tables to see all the months together."
+      ]
+    },
+    {
+      "title": "Find cases without a target",
+      "steps": [
+        "Look for counts under [[No target]] in [[By case type]].",
+        "Select the count to see the cases. A supervisor can add a target on [[Turnaround targets]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The days run from receipt or collection, so they include the time before a case reached its pathologist.",
+    "Case mix and small counts affect a row. A row with one case shows that case's days.",
+    "Changing the working days, holidays or targets, or correcting a case, can change earlier months.",
+    "[[All]] matches the month's row in [[Turnaround within target]] on [[Quality indicators]] when both are calculated from the same records."
+  ],
+  "sections": [
+    {
+      "title": "Reading the page",
+      "items": [
+        {
+          "label": "Calculated",
+          "description": "The calculation time and the laboratory's time zone. The month in progress is marked to date and stops at the calculation time."
+        },
+        {
+          "label": "Previous month, Next month",
+          "description": "Open the same page for the month before or after. The buttons stop at the oldest and newest month that Quality indicators shows."
+        },
+        {
+          "label": "Records included",
+          "description": "Cases whose first report was signed in the month, each once. Later versions add nothing. Cancelled cases are left out. Demonstration cases count only in the demonstration laboratory."
+        },
+        {
+          "label": "No first reports signed",
+          "description": "No case had its first report signed in the month."
+        },
+        {
+          "label": "List unavailable",
+          "description": "The month is outside the 13 months shown, or the working days are not set or no target is active. Return to Quality indicators."
+        },
+        {
+          "label": "Who can open it",
+          "description": "Laboratory supervisors and administrators. The page and its lists show counts, case numbers and dates, with no patient details."
+        }
+      ]
+    },
+    {
+      "title": "By case type and By pathologist",
+      "items": [
+        {
+          "label": "Case type",
+          "description": "The code and current name of the case type. The case type and priority together decide a case's target."
+        },
+        {
+          "label": "Pathologist",
+          "description": "The name and username of the pathologist who signed the case's first report, whoever it was assigned to before and whoever signed a later version."
+        },
+        {
+          "label": "With a target",
+          "description": "Cases whose case type and priority have an active target. This is the comparison count for Share within."
+        },
+        {
+          "label": "Within target",
+          "description": "Cases first signed on or before their due date."
+        },
+        {
+          "label": "Past target",
+          "description": "Cases first signed after their due date."
+        },
+        {
+          "label": "No target",
+          "description": "Cases with no active target for their case type and priority. They are left out of Share within and Median working days."
+        },
+        {
+          "label": "Share within",
+          "description": "Cases within target as a percentage of cases with a target, to one decimal place. A dash means the row has no case with a target."
+        },
+        {
+          "label": "Median working days",
+          "description": "The middle number of working days taken by the cases with a target, or the average of the two middle ones. Working days run from the day after receipt or collection, as the target says, through the day of signing. With a Monday-to-Friday week, a case received on a Friday and signed on the Tuesday after took 2. A dash means the row has no case with a target."
+        },
+        {
+          "label": "All",
+          "description": "The month's totals. The counts of each table's rows add up to them. The median is taken over all the month's cases with a target."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "config/urls.py",
+    "core/quality_views.py",
+    "core/quality.py",
+    "cases/turnaround.py",
+    "cases/days.py",
+    "core/lookups.py",
+    "accounts/roles.py",
+    "reports/models.py",
+    "templates/core/quality_turnaround.html",
+    "templates/core/_quality_turnaround_row.html",
+    "templates/core/quality_unavailable.html",
+    "tests/test_quality_turnaround.py"
+  ]
+}

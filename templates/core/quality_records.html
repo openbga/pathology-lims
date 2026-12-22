@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load ui %}
 {% block page_meta %}
-  {% if reason_label %}{% page_meta %}<li class="vr-id vr-id-wrap">{{ reason_label.code }} · {{ reason_label.name }}</li>{% endpage_meta %}{% endif %}
+  {% if reason_label %}{% page_meta %}<li class="vr-id vr-id-wrap">{{ reason_label.code }} · {{ reason_label.name }}</li>{% endpage_meta %}{% elif group_text %}{% page_meta %}<li class="vr-break-anywhere">{{ group_text }}</li>{% endpage_meta %}{% endif %}
 {% endblock %}
 {% block page_intro %}
   <p class="vr-page-intro">
@@ -10,7 +10,7 @@
     {% elif kind == "intraoperative" %}
       <a href="{{ return_url }}">Quality indicators</a> · Received in {{ month.first|date:"F Y" }} · Calculated <time datetime="{{ cutoff|date:'c' }}">{{ cutoff_text }}</time>{% if minutes %} · Target {{ minutes }} minute{{ minutes|pluralize }}{% if sealed %} (demonstration value){% endif %}{% endif %}
     {% else %}
-      <a href="{{ return_url }}">Quality indicators</a> · {{ month.first|date:"F Y" }}{% if month.partial %} before <time class="vr-nowrap" datetime="{{ month.end|date:'c' }}">{{ end_text }}</time>{% endif %}{% if days %} · Limit {{ days }} calendar day{{ days|pluralize }}{% if sealed %} (demonstration value){% endif %}{% endif %}
+      <a href="{{ return_url }}">{{ return_label }}</a> · {{ month.first|date:"F Y" }}{% if month.partial %} before <time class="vr-nowrap" datetime="{{ month.end|date:'c' }}">{{ end_text }}</time>{% endif %}{% if days %} · Limit {{ days }} calendar day{{ days|pluralize }}{% if sealed %} (demonstration value){% endif %}{% endif %}
     {% endif %}
   </p>
 {% endblock %}
@@ -55,6 +55,7 @@
           {% sort_header label="Received" asc="received" desc="-received" col="received" %}
           <th scope="col" data-vr-col="due" data-vr-col-label="Due">Due</th>
           {% sort_header label="First signed" asc="signed" desc="-signed" col="signed" %}
+          <th scope="col" class="text-end" data-vr-col="days" data-vr-col-label="Working days">Working days</th>
           <th scope="col" data-vr-col="target" data-vr-col-label="Target">Target</th>
         {% else %}
           {% sort_header label="Received" asc="received" desc="-received" col="received" %}
@@ -99,6 +100,7 @@
             <td class="vr-nowrap"><time datetime="{{ row.received_at|date:'c' }}">{{ row.received_at|date:"Y-m-d H:i T" }}</time></td>
             <td class="vr-nowrap">{% if row.due %}<time datetime="{{ row.due|date:'Y-m-d' }}">{{ row.due|date:"Y-m-d" }}</time>{% else %}—{% endif %}</td>
             <td class="vr-nowrap"><time datetime="{{ row.signed_at|date:'c' }}">{{ row.signed_at|date:"Y-m-d H:i T" }}</time></td>
+            <td class="text-end">{% if row.target %}{{ row.working_days }}{% else %}—{% endif %}</td>
             <td class="vr-wrap">{% if row.target %}{{ row.target.text }}{% if sealed %} (demonstration value){% endif %}{% else %}—{% endif %}</td>
           {% else %}
             <td class="vr-nowrap"><time datetime="{{ row.received_at|date:'c' }}">{{ row.received_at|date:"Y-m-d H:i T" }}</time></td>
@@ -110,7 +112,7 @@
     </table></div>
   {% endlist_results %}
   {% fill footer %}
-    <p class="vr-muted small mb-0">Times use {{ zone }}. Each visit checks current access and records.{% if kind == "open" %} Ages use {{ month.day|date:"Y-m-d" }}. A case may have since signed out.{% elif kind == "turnaround" %} Due dates use the current working days, holidays and targets. A dash means no target covers the case type and priority.{% elif kind == "slides" %} Only events in this period are shown.{% elif kind == "findings" %} Each row is one flag. A dash means no linked call remained on record at the cutoff.{% elif kind == "intraoperative" %} Each row is one consultation. A dash means it had no effective recorded report at calculation time. Correlation uses signed records.{% endif %}</p>
+    <p class="vr-muted small mb-0">Times use {{ zone }}. Each visit checks current access and records.{% if kind == "open" %} Ages use {{ month.day|date:"Y-m-d" }}. A case may have since signed out.{% elif kind == "turnaround" %} Due dates use the current working days, holidays and targets. Working days run from the day after receipt or collection through the day of signing. A dash means no target covers the case type and priority.{% elif kind == "slides" %} Only events in this period are shown.{% elif kind == "findings" %} Each row is one flag. A dash means no linked call remained on record at the cutoff.{% elif kind == "intraoperative" %} Each row is one consultation. A dash means it had no effective recorded report at calculation time. Correlation uses signed records.{% endif %}</p>
   {% endfill %}
 {% endpanel %}
 {% endblock %}

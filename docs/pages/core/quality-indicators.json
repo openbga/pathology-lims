@@ -13,7 +13,7 @@
         "Check the case delay limit beside [[Calculated]]. An administrator can set it in [[Laboratory profile]] under [[Time limits]].",
         "In [[First reports signed]], select [[Past the limit]] for a month to see late first sign-outs. Select [[All first sign-outs]] to see the comparison group.",
         "In [[Open cases]], check [[Age measured on]] and select a count under [[Past the limit]] to see the cases still open past the limit on that date.",
-        "In [[Turnaround within target]], select a count under [[Past target]] to see each case with its due date and first signing."
+        "In [[Turnaround within target]], select a count under [[Past target]] to see each case with its due date, or select the month to see it by case type and pathologist."
       ]
     },
     {
@@ -122,6 +122,10 @@
         "Every month uses the working days, holidays and targets in force now. Changing one, or correcting a case's priority, receipt or collection date, can change earlier months."
       ],
       "items": [
+        {
+          "label": "Month",
+          "description": "Select a month to open Turnaround by case type and pathologist for it: the same counts in one row for each case type and each pathologist who signed, with the median working days."
+        },
         {
           "label": "With a target",
           "description": "Cases first signed that month whose case type and priority have an active target. This is the comparison count for Share within."

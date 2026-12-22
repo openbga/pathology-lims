@@ -200,6 +200,23 @@ first set the working days. A list opened from an earlier calculation then asks 
 The supervisor's dashboard shows the last complete month beside the one before, under
 **Performance**.
 
+### See a month by case type and pathologist
+
+In **Turnaround within target**, select a month to open **Turnaround by case type and pathologist**.
+**Previous month** and **Next month** move through the same 13 months. Each table gives one row to
+each case type, or to each pathologist who signed a first report that month, with the same counts
+as the monthly table. **All** repeats the month's totals, and each table's rows add up to them.
+Select a count to see its cases.
+
+A case counts under the pathologist who signed its first report, whoever it was assigned to before. **Median working days** covers the cases with a target. It
+counts the laboratory's working days from the day after receipt or collection, as the target says,
+through the day of signing. A case received on a Friday and signed on the Tuesday after took 2. A
+case due on a Friday and signed that Saturday is past target, although the Saturday adds no working
+day. The days include the time before a case reached its pathologist, and case mix and small counts
+affect them. The laboratory interprets the figures.
+
+### How the other figures are counted
+
 For **Significant findings communicated**, each row and its linked lists share a cutoff.
 Use the start of the next month in laboratory time or **Calculated** for this month. Only entries
 recorded before it count. A correction keeps the first recording time. A retraction removes
@@ -384,9 +401,10 @@ history with who made it, when and why.
 
 Supervisors can compare first signings with the targets month by month under
 [Turnaround within target](#review-monthly-quality-indicators). With the example above, a case first
-signed on the Tuesday is within target and one signed on the Wednesday is past it. A
-[breakdown by case type and pathologist](roadmap.md#turnaround-report-by-case-type-pathologist-and-month),
-with the time spent in each stage, is planned. The demonstration has a Monday-to-Friday week, two
+signed on the Tuesday is within target and one signed on the Wednesday is past it. Select a month
+there to [see it by case type and pathologist](#see-a-month-by-case-type-and-pathologist). The
+[time cases spend in each stage](roadmap.md#time-in-each-stage-by-case-type-pathologist-and-month)
+is planned. The demonstration has a Monday-to-Friday week, two
 holidays and targets for its case types, marked as demonstration values.
 
 ## Retention rules and retain-until dates

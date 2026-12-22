@@ -61,7 +61,7 @@ STAFF_NAV = (
         "Quality indicators",
         "quality-indicators",
         "calendar3",
-        ("quality-records",),
+        ("quality-records", "quality-turnaround"),
     ),
     # Clients
     NavItem(
