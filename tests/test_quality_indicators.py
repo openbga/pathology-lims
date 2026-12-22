@@ -80,7 +80,9 @@ def receive(accessioner, accession_args):
         ):
             return accession_case(
                 actor=accessioner,
-                **accession_args(received_at=at, collected_on=laboratory_date(at), **changes),
+                **accession_args(
+                    received_at=at, **{"collected_on": laboratory_date(at), **changes}
+                ),
             )
 
     return make

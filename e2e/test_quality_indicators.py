@@ -57,6 +57,8 @@ def test_supervisor_follows_live_stage_and_monthly_counts(page: Page, demo: Lab,
     for section, path in (
         ("First reports signed", "signed/all"),
         ("Open cases", "open/delayed"),
+        ("Turnaround within target", "turnaround/all"),
+        ("Turnaround within target", "turnaround/outside"),
         ("Requisition deficiencies", "deficiencies/reason"),
         ("Requisition deficiencies", "deficiencies/receipts"),
         ("Slides rejected", "slides/rejected"),
@@ -106,7 +108,7 @@ def test_admin_finds_quality_and_changes_the_delay_limit(page: Page, demo: Lab, 
     expect(dialog).to_be_hidden()
     expect(page.locator("main")).to_contain_text("Case delay limit cleared")
     open_quality(page, view)
-    expect(page.get_by_role("table")).to_have_count(5)
+    expect(page.get_by_role("table")).to_have_count(6)
     expect(page.get_by_role("table", name="Open cases")).to_have_count(0)
     expect(page.get_by_role("table", name="Amended reports")).to_be_visible()
     expect(page.get_by_role("table", name="Significant findings communicated")).to_be_visible()
@@ -289,6 +291,36 @@ def test_visitor_can_follow_a_first_sign_out_after_a_fresh_seed(page: Page, demo
     expect(row).to_have_attribute("href", f"/cases/{case.pk}/")
     expect(page.locator("main")).to_contain_text("First signed")
     assert not page.console_errors
+
+
+def test_supervisor_opens_the_cases_signed_within_target(page: Page, demo: Lab, view: View):
+    from cases.seed import demo_cases
+
+    reference = "DEMO-REQ-003"
+    case = demo_cases([reference])[reference]
+    sign_in(page, "demo_pathologist", demo.password)
+    open_review(page, case)
+    header(page).get_by_role("link", name="Sign out", exact=True).click()
+    field(page, "Your password").fill(demo.password)
+    sign_button(page).click()
+    expect(
+        page.get_by_role("heading", level=1, name=f"{case.number}-R1", exact=True)
+    ).to_be_visible()
+
+    # Received and signed the same day, so within any target counted in working days.
+    switch_to(page, "demo_supervisor", demo.password)
+    open_quality(page, view)
+    current = page.get_by_role("table", name="Turnaround within target").locator("tbody tr").first
+    expect(current.get_by_text("100.0%", exact=True)).to_be_visible()
+    current.get_by_role("link", name=re.compile("^1 · Within target · ")).press("Enter")
+    expect(
+        page.get_by_role("heading", level=1, name="First reports signed within target")
+    ).to_be_visible()
+    row = page.locator("main table[data-vr-grid] tbody tr")
+    expect(row).to_have_count(1)
+    expect(row).to_contain_text(case.number)
+    expect(row).to_contain_text("2 working days from receipt")
+    fits(page, view)
 
 
 def test_supervisor_follows_exact_versions_behind_monthly_amendments(

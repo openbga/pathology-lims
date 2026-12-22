@@ -22,12 +22,20 @@ from D(N) up to the day before D(N-1) (D(0) is T itself) when T is a working day
 builds that condition for every active target as one Q on Case, so a list's Due filter and a
 dashboard count use the same condition and agree. A page reads the calendar and the targets once
 (load), in its own reading.
+
+Signed cases. The monthly Turnaround within target (core.quality) judges a first signing by the
+same rule: it is within target on or before the due date, and past it once N or more working days
+lie strictly between the start day and the day of signing. measured gives a query both numbers.
 """
 
 import datetime
+import hashlib
+import json
 from dataclasses import dataclass
 
-from django.db.models import Q
+from django.contrib.postgres.fields import ArrayField
+from django.db.models import Case, DateField, F, Func, IntegerField, Q, Value, When
+from django.db.models.functions import TruncDate
 
 from .days import laboratory_date, laboratory_zone
 
@@ -52,6 +60,20 @@ class Target:
         days = f"{self.working_days} working day{'s' if self.working_days != 1 else ''}"
         start = "receipt" if self.starts_from == "received" else "collection"
         return f"{days} from {start}"
+
+
+class WorkingDaysBetween(Func):
+    """How many working days lie strictly between two dates. Takes the two dates, the working days
+    of the week (ISO numbers, Monday 1) and the holidays. 0 when either date is null."""
+
+    template = (
+        "(SELECT COUNT(*) FROM (VALUES (%(expressions)s))"
+        " AS span (started, ended, weekdays, holidays)"
+        " CROSS JOIN LATERAL generate_series(1, span.ended - span.started - 1) AS step"
+        " WHERE EXTRACT(ISODOW FROM span.started + step)::integer = ANY(span.weekdays)"
+        " AND span.started + step <> ALL(span.holidays))"
+    )
+    output_field = IntegerField()
 
 
 @dataclass(frozen=True)
@@ -101,6 +123,53 @@ class Turnaround:
             return None, None
         start = laboratory_date(received_at) if target.starts_from == "received" else collected_on
         return self.add(start, target.working_days), target
+
+    @property
+    def version(self):
+        """A short digest of the working days, holidays and active targets, so that a link can
+        tell whether its count was worked out from the ones in force now."""
+        facts = [
+            sorted(self.weekdays),
+            sorted(day.isoformat() for day in self.holidays),
+            sorted([*key, row.working_days, row.starts_from] for key, row in self.targets.items()),
+        ]
+        return hashlib.sha256(json.dumps(facts).encode()).hexdigest()[:16]
+
+    def measured(self, ended, path=""):
+        """Aliases for rows that reach their case by the ORM `path`, given the laboratory date
+        expression `ended`: "allowed", the target's working days (null without a target), and
+        "elapsed", the working days strictly between the start day and `ended`. The case ended
+        within its target when elapsed < allowed, which is when `ended` is no later than due."""
+
+        def covers(target):
+            return Q(
+                **{
+                    f"{path}case_type_id": target.case_type_id,
+                    f"{path}priority_id": target.priority_id,
+                }
+            )
+
+        starts = {
+            "received": TruncDate(f"{path}received_at", tzinfo=laboratory_zone()),
+            "collected": F(f"{path}collected_on"),
+        }
+        targets = self.targets.values()
+        started = Case(
+            *(When(covers(target), then=starts[target.starts_from]) for target in targets),
+            output_field=DateField(),
+        )
+        return {
+            "allowed": Case(
+                *(When(covers(target), then=Value(target.working_days)) for target in targets),
+                output_field=IntegerField(),
+            ),
+            "elapsed": WorkingDaysBetween(
+                started,
+                ended,
+                Value([day + 1 for day in sorted(self.weekdays)], ArrayField(IntegerField())),
+                Value(sorted(self.holidays), ArrayField(DateField())),
+            ),
+        }
 
     def window(self, working_days, today):
         """For a target of `working_days` on the laboratory's day `today`: (overdue_before,

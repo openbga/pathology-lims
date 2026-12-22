@@ -536,8 +536,9 @@ slide rejections, amended versions per 1,000 first reports by category, signific
 and the time to their first recorded communication, and intraoperative correlation outcomes by
 receipt month. When the laboratory sets an intraoperative reporting target, a separate figure
 shows the share reported within it, including pending consultations in the denominator. The
-optional case delay limit applies to late first sign-outs and open cases. The supervisor
-dashboard also shows delayed cases by stage. The laboratory chooses its objectives and
+optional case delay limit applies to late first sign-outs and open cases. Once the laboratory sets
+its working days and turnaround targets, another figure shows the share of cases first signed within
+target. The supervisor dashboard also shows that share and delayed cases by stage. The laboratory chooses its objectives and
 interprets the figures.
 
 ## Identifiers and labels
@@ -734,7 +735,7 @@ roadmap item.
 | 47 | Storage locations and filing of blocks and slides | Built: [File blocks and slides in the archive](workflows.md#file-blocks-and-slides-in-the-archive) |
 | 48 | Loans and retrievals | Built: [Lend blocks and slides](workflows.md#lend-blocks-and-slides) |
 | 49 | Authorized disposal | Built: [Dispose of blocks and slides](workflows.md#dispose-of-blocks-and-slides) |
-| 50 | Turnaround targets and overdue cases | Built: due dates, Overdue and Due today ([Turnaround targets and due dates](workflows.md#turnaround-targets-and-due-dates)); the turnaround report is planned ([Turnaround report by case type, pathologist and month](roadmap.md#turnaround-report-by-case-type-pathologist-and-month)) |
+| 50 | Turnaround targets and overdue cases | Built: due dates, Overdue and Due today ([Turnaround targets and due dates](workflows.md#turnaround-targets-and-due-dates)); the monthly share signed within target is built ([Quality indicators](workflows.md#review-monthly-quality-indicators)); the breakdown is planned ([Turnaround report by case type, pathologist and month](roadmap.md#turnaround-report-by-case-type-pathologist-and-month)) |
 | 51 | Bill-to and coverage details as entered | Built: [Record bill-to and coverage details](workflows.md#record-bill-to-and-coverage-details) |
 | 52 | Charge lines captured from the work, and their export | Built: [Charge lines and their export](workflows.md#charge-lines-and-their-export) |
 | 53 | A dashboard per role, first for the histology bench, on rules shared by every dashboard | Dashboards by role, starting with the histology bench (built) |

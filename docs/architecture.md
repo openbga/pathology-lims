@@ -720,6 +720,10 @@ using the state of each entry just before the same period cutoff. It measures ti
 recording for the communication that still counts, using the retained first recording time
 through corrections. The application stores no monthly totals.
 
+Turnaround within target counts working days in the query, by the rule that gives an open case its
+due date (`cases/turnaround.py`). Its links carry a digest of the working days, holidays and active
+targets, and a change to any of them invalidates earlier links.
+
 Intraoperative timing and correlation both select effective receipts by the month of actual
 receipt in laboratory time. They share the calculation instant across all cohorts and use the
 latest original or amended signed facts when available at that instant. Before first issue,

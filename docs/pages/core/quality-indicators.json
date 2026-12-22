@@ -4,7 +4,7 @@
     "quality-indicators"
   ],
   "title": "Quality indicators",
-  "purpose": "Review monthly case delays, requisition deficiencies, slide rejections, amended reports, calls about significant findings and intraoperative consultations.",
+  "purpose": "Review monthly case delays, turnaround against target, requisition deficiencies, slide rejections, amended reports, calls about significant findings and intraoperative consultations.",
   "summary": "Laboratory supervisors and administrators can compare this month to date with the previous 12 calendar months. Select any count to see the records it includes.",
   "tasks": [
     {
@@ -12,7 +12,8 @@
       "steps": [
         "Check the case delay limit beside [[Calculated]]. An administrator can set it in [[Laboratory profile]] under [[Time limits]].",
         "In [[First reports signed]], select [[Past the limit]] for a month to see late first sign-outs. Select [[All first sign-outs]] to see the comparison group.",
-        "In [[Open cases]], check [[Age measured on]] and select a count under [[Past the limit]] to see the cases still open past the limit on that date."
+        "In [[Open cases]], check [[Age measured on]] and select a count under [[Past the limit]] to see the cases still open past the limit on that date.",
+        "In [[Turnaround within target]], select a count under [[Past target]] to see each case with its due date and first signing."
       ]
     },
     {
@@ -111,6 +112,35 @@
         {
           "label": "Past the limit",
           "description": "Cases open at the cutoff whose age in calendar days since receipt exceeded the current limit on the date shown. For the live breakdown by stage, open Work in progress by stage on the supervisor dashboard."
+        }
+      ]
+    },
+    {
+      "title": "Turnaround within target",
+      "paragraphs": [
+        "Shown once the working days are set and at least one target is active on Turnaround targets. Each case counts in the month its first report was signed, in the laboratory's time zone. Later versions add nothing.",
+        "Every month uses the working days, holidays and targets in force now. Changing one, or correcting a case's priority, receipt or collection date, can change earlier months."
+      ],
+      "items": [
+        {
+          "label": "With a target",
+          "description": "Cases first signed that month whose case type and priority have an active target. This is the comparison count for Share within."
+        },
+        {
+          "label": "Within target",
+          "description": "Cases signed on or before their due date, the target's last working day after receipt or collection. With 2 working days from receipt and a Monday-to-Friday week, a case received on a Friday and signed on the Tuesday after is within target."
+        },
+        {
+          "label": "Past target",
+          "description": "Cases signed after their due date. In the same example, a case signed on the Wednesday is past target."
+        },
+        {
+          "label": "No target",
+          "description": "Cases first signed that month with no active target for their case type and priority. They are left out of Share within."
+        },
+        {
+          "label": "Share within",
+          "description": "Cases within target as a percentage of cases with a target. A dash means no case first signed that month has a target."
         }
       ]
     },
@@ -259,6 +289,7 @@
     "core/quality_views.py",
     "core/quality.py",
     "cases/days.py",
+    "cases/turnaround.py",
     "cases/selectors.py",
     "core/templatetags/navigation.py",
     "accounts/roles.py",
@@ -277,6 +308,7 @@
     "signout/templates/signout/_row_cells.html",
     "tests/test_quality_indicators.py",
     "tests/test_quality_findings.py",
+    "tests/test_quality_turnaround.py",
     "intraoperative/quality.py",
     "intraoperative/tests/test_quality.py"
   ]

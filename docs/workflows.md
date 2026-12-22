@@ -172,6 +172,7 @@ Use **Quality indicators** above the list to return to the table for a new calcu
 | --- | --- |
 | First reports signed | Compare first sign-outs past the limit with all first sign-outs in the month. The signing date determines the month, even if the case arrived earlier. Later versions add no cases. |
 | Open cases | Check how many cases were past the limit among all cases open at month end or at calculation time. A case must have been entered and received before that cutoff and still unsigned just before it. A case on an earlier list may since have signed out. |
+| Turnaround within target | Compare cases first signed on or before their due date with all cases first signed that month that have a [turnaround target](#turnaround-targets-and-due-dates). **No target** counts the rest apart. Each list shows the case's due date and target. |
 | Requisition deficiencies | For each reason, compare issues raised in the month with cases received that month. One case can have several issues or arrive in an earlier month, so a rate can exceed 100 per 100 cases. The list preserves the reason as recorded, even after a rename. |
 | Slides rejected | Compare slides rejected in the month with all slides checked or rejected that month. A slide checked and rejected in one month counts once in the total. If the rejection comes in a later month, it counts in that month's total too. Unstained slides are excluded. A recut needs its own check or rejection. |
 | Amended reports | For each category, count amended versions signed that month per 1,000 cases whose first report was signed that month. Each amendment counts, including repeat corrections and corrections to cases first signed earlier. Select the counts to open exact amended versions or first reports. Earlier lists show category wording as it was signed, even after a rename or retirement. |
@@ -189,6 +190,12 @@ Demonstration cases count here only in the demonstration laboratory.
 the receipt date to first signing or the date shown for open cases. Receipt is day zero.
 A case exactly at the limit is still within it. **Amended reports** is available with or without
 a delay limit. The laboratory sets its own objectives and interprets these figures.
+
+**Turnaround within target** appears once the working days are set and a target is active.
+Every month uses the working days, holidays and targets in force now, so changing one can change
+earlier months. A list opened from an earlier calculation then asks you to calculate again.
+The supervisor's dashboard shows the last complete month beside the one before, under
+**Performance**.
 
 For **Significant findings communicated**, each row and its linked lists share a cutoff.
 Use the start of the next month in laboratory time or **Calculated** for this month. Only entries
@@ -370,10 +377,14 @@ unassigned list show a **Due** column and a **Due** filter: **Overdue** once the
 passed, **Due today** on it. Signed-out and cancelled cases are never overdue. Due dates are worked
 out on each visit from the targets and holidays as they stand, so a change moves the due date of
 every open case it covers. Every change to the working days and the targets is kept in the page's
-history with who made it, when and why. A report of turnaround by case type, pathologist and month
-is [planned](roadmap.md#turnaround-report-by-case-type-pathologist-and-month). The demonstration
-has a Monday-to-Friday week, two holidays and targets for its case types, marked as demonstration
-values.
+history with who made it, when and why.
+
+Supervisors can compare first signings with the targets month by month under
+[Turnaround within target](#review-monthly-quality-indicators). With the example above, a case first
+signed on the Tuesday is within target and one signed on the Wednesday is past it. A
+[breakdown by case type and pathologist](roadmap.md#turnaround-report-by-case-type-pathologist-and-month),
+with the time spent in each stage, is planned. The demonstration has a Monday-to-Friday week, two
+holidays and targets for its case types, marked as demonstration values.
 
 ## Retention rules and retain-until dates
 

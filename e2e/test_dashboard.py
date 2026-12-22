@@ -89,7 +89,7 @@ TABLES = {
     "histotechnologist": {"Work": ["Further work to cut and stain"]},
     "supervisor": {
         "Work": ["Work in progress by stage"],
-        "Performance": ["Slides rejected"],
+        "Performance": ["Turnaround within target", "Slides rejected"],
     },
 }
 RECENT_ORGANIZATIONS = ("client_services",)  # the roles whose page shows the recent panel

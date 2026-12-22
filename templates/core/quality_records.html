@@ -51,6 +51,11 @@
           {% sort_header label="Received" asc="received" desc="-received" col="received" %}
           {% sort_header label="Reported" asc="reported" desc="-reported" col="reported" %}
           <th scope="col" data-vr-col="outcome" data-vr-col-label="Correlation">Correlation</th>
+        {% elif kind == "turnaround" %}
+          {% sort_header label="Received" asc="received" desc="-received" col="received" %}
+          <th scope="col" data-vr-col="due" data-vr-col-label="Due">Due</th>
+          {% sort_header label="First signed" asc="signed" desc="-signed" col="signed" %}
+          <th scope="col" data-vr-col="target" data-vr-col-label="Target">Target</th>
         {% else %}
           {% sort_header label="Received" asc="received" desc="-received" col="received" %}
           {% if kind == "signed" %}{% sort_header label="First signed" asc="signed" desc="-signed" col="signed" %}{% endif %}
@@ -90,6 +95,11 @@
             <td><time class="vr-break-anywhere" datetime="{{ row.received_at|date:'c' }}">{{ row.received_text }}</time></td>
             <td>{% if row.reported_at %}<time class="vr-break-anywhere" datetime="{{ row.reported_at|date:'c' }}">{{ row.reported_text }}</time>{% else %}—{% endif %}</td>
             <td class="vr-wrap">{{ row.outcome_label }}</td>
+          {% elif kind == "turnaround" %}
+            <td class="vr-nowrap"><time datetime="{{ row.received_at|date:'c' }}">{{ row.received_at|date:"Y-m-d H:i T" }}</time></td>
+            <td class="vr-nowrap">{% if row.due %}<time datetime="{{ row.due|date:'Y-m-d' }}">{{ row.due|date:"Y-m-d" }}</time>{% else %}—{% endif %}</td>
+            <td class="vr-nowrap"><time datetime="{{ row.signed_at|date:'c' }}">{{ row.signed_at|date:"Y-m-d H:i T" }}</time></td>
+            <td class="vr-wrap">{{ row.target.text|default:"—" }}</td>
           {% else %}
             <td class="vr-nowrap"><time datetime="{{ row.received_at|date:'c' }}">{{ row.received_at|date:"Y-m-d H:i T" }}</time></td>
             {% if kind == "signed" %}<td class="vr-nowrap"><time datetime="{{ row.signed_at|date:'c' }}">{{ row.signed_at|date:"Y-m-d H:i T" }}</time></td>{% endif %}
@@ -100,7 +110,7 @@
     </table></div>
   {% endlist_results %}
   {% fill footer %}
-    <p class="vr-muted small mb-0">Times use {{ zone }}. Each visit checks current access and records.{% if kind == "open" %} Ages use {{ month.day|date:"Y-m-d" }}. A case may have since signed out.{% elif kind == "slides" %} Only events in this period are shown.{% elif kind == "findings" %} Each row is one flag. A dash means no linked call remained on record at the cutoff.{% elif kind == "intraoperative" %} Each row is one consultation. A dash means it had no effective recorded report at calculation time. Correlation uses signed records.{% endif %}</p>
+    <p class="vr-muted small mb-0">Times use {{ zone }}. Each visit checks current access and records.{% if kind == "open" %} Ages use {{ month.day|date:"Y-m-d" }}. A case may have since signed out.{% elif kind == "turnaround" %} Due dates use the current working days, holidays and targets. A dash means no target covers the case type and priority.{% elif kind == "slides" %} Only events in this period are shown.{% elif kind == "findings" %} Each row is one flag. A dash means no linked call remained on record at the cutoff.{% elif kind == "intraoperative" %} Each row is one consultation. A dash means it had no effective recorded report at calculation time. Correlation uses signed records.{% endif %}</p>
   {% endfill %}
 {% endpanel %}
 {% endblock %}

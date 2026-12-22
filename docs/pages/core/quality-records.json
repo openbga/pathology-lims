@@ -65,7 +65,7 @@
         },
         {
           "label": "List unavailable",
-          "description": "The selected period or filters are no longer available, or the laboratory changed or cleared the limit used for that count. Return to Quality indicators for a current count."
+          "description": "The selected period or filters are no longer available, or the laboratory changed or cleared the limit, working days, holidays or turnaround targets used for that count. Return to Quality indicators for a current count."
         }
       ]
     },
@@ -92,6 +92,23 @@
         {
           "label": "Calendar days",
           "description": "Age from receipt through the date shown below the list. Open cases past the limit includes only cases older than the current limit on that date."
+        }
+      ]
+    },
+    {
+      "title": "First reports with a turnaround target, signed within target, signed past target and without a turnaround target",
+      "items": [
+        {
+          "label": "Received, First signed",
+          "description": "The receipt and first signing times for cases whose first report was signed in the month. The newest first signing appears first."
+        },
+        {
+          "label": "Due",
+          "description": "The target's last working day after receipt or collection, using the working days, holidays and targets in force now. A case signed on this date is within target. A dash means the case has no target."
+        },
+        {
+          "label": "Target",
+          "description": "The working days allowed for the case's type and priority, and whether they count from receipt or collection. A dash means no active target covers them."
         }
       ]
     },
@@ -242,6 +259,7 @@
     "core/quality_views.py",
     "core/quality.py",
     "cases/days.py",
+    "cases/turnaround.py",
     "cases/selectors.py",
     "core/templatetags/navigation.py",
     "accounts/roles.py",
@@ -264,6 +282,7 @@
     "templates/includes/list_results.html",
     "templates/includes/pagination.html",
     "tests/test_quality_findings.py",
+    "tests/test_quality_turnaround.py",
     "intraoperative/quality.py",
     "intraoperative/tests/test_quality.py"
   ]

@@ -685,10 +685,9 @@ records](#remote-review-records), [multiple languages](#multiple-languages) and
 
 ### Turnaround report by case type, pathologist and month
 
-Report turnaround by case type, pathologist and month, in the laboratory's working days, with time
-in accessioning, grossing, histology and review. Add turnaround within target to [Quality
-indicators for supervisors](#quality-indicators-for-supervisors) and Turnaround within target to
-the Laboratory supervisor's [dashboard](#dashboards) Performance section.
+Break [Turnaround within target](workflows.md#review-monthly-quality-indicators) (built, for the
+laboratory as a whole by month) down by case type and pathologist. Report the working days cases
+took and the time spent in accessioning, grossing, histology and review.
 
 - **Basis:** 42 CFR §493.1291(h) (deciding whether to notify when results are delayed; United
   States).
@@ -698,9 +697,9 @@ the Laboratory supervisor's [dashboard](#dashboards) Performance section.
 - **Port from:** OpenBGA Environmental LIMS `receipt/scheduling.py`.
 - **Patient information:** none: counts and case numbers.
 - **Leaves out:** notices to clients about delays; shipped targets.
-- **Acceptance:** with a target of 2 working days from receipt for routine surgical cases, a case
-  received on a Friday and first signed on the Tuesday after counts as within target for that
-  month, one signed on the Wednesday as outside it, and each figure opens the cases it counts.
+- **Acceptance:** for a month with cases of two case types signed by two pathologists, each row's
+  within and past target counts open the cases they count and add up to the month's counts on
+  Quality indicators. A case sent back from review counts its second time in histology there.
 
 ### Surgical pathology orders in the client portal
 
@@ -1089,6 +1088,7 @@ The dashboards include these figures for [requisition follow-up](workflows.md#re
 | Charge lines to review | Billing, Work | Each charge line neither reviewed nor voided. Age starts at the oldest service date. | Charge lines, To review |
 | Ready lines not exported | Billing, Work | Each reviewed charge line not voided that no export has taken. Age starts at the oldest service date. | Charge lines, Ready |
 | Signed-out cases without a charge line | Billing, At risk | Each case signed out before the laboratory's working day before today (yesterday while the working week is not set) with no charge line that is not voided. Age starts at the earliest signing. | Cases, Signed out, Charge line None a laboratory day after sign-out |
+| Turnaround within target | Laboratory supervisor, Performance | Cases first signed in the last complete month on or before their due date, as a share of cases first signed that month with a target, beside the month before. Hidden until the working days are set and a target is active. | First reports signed within target, for that month |
 
 Later items add these figures to the dashboard pages that are built:
 
@@ -1096,7 +1096,6 @@ Later items add these figures to the dashboard pages that are built:
 | --- | --- | --- | --- | --- |
 | Overdue and due today | Pathologist: Columns of my work figures | My cases past their due date, and due today | Worklist, with that due state | [Turnaround targets and due dates](workflows.md#turnaround-targets-and-due-dates) (built) |
 | Overdue and due today | Laboratory supervisor: Work in progress by stage, columns | Cases past their due date, and due today, by stage | Cases, with that status and due state | [Turnaround targets and due dates](workflows.md#turnaround-targets-and-due-dates) (built) |
-| Turnaround within target | Laboratory supervisor: Performance | The last complete month and the one before, as on [Quality indicators for supervisors](#quality-indicators-for-supervisors) | Quality indicators | [Turnaround report by case type, pathologist and month](#turnaround-report-by-case-type-pathologist-and-month) |
 | Outbound messages that failed | Administrator: At risk | Outbox messages in a failed state; the oldest by first attempt | The outbox page, failed | [Outbound message outbox and resend](#outbound-message-outbox-and-resend) |
 
 ### Planned cytology dashboard figures
@@ -1130,7 +1129,7 @@ See [Sources](#sources) for the editions and dates consulted.
 | Delayed cases | Share of first sign-outs past the limit and number of open cases past the limit | Calendar days from receipt to first signing, month end or the current calculation, in the laboratory's time zone | Built |
 | Requisition deficiencies | Issues raised per 100 cases received, by reason | Issues raised and cases received in the same month, counted independently | Built |
 | Slides rejected | Share of checked or rejected slides that were rejected | Month of checking or rejection, counting each eligible slide once per month | Built |
-| Turnaround within target | Cases whose first version was signed within the target for their case type and priority, as a share of cases signed in the month that have a target; cases without a target counted apart | Working days on the laboratory's calendar, from receipt or collection as the laboratory sets each target; month of signing | [Turnaround report by case type, pathologist and month](#turnaround-report-by-case-type-pathologist-and-month) |
+| Turnaround within target | Cases whose first version was signed within the target for their case type and priority, as a share of cases signed in the month that have a target; cases without a target counted apart | Working days on the laboratory's calendar, from receipt or collection as the laboratory sets each target; month of signing | Built. The [breakdown by case type and pathologist](#turnaround-report-by-case-type-pathologist-and-month) is planned. |
 | Amended reports | Amended versions signed in the month for every 1,000 cases whose first version was signed in the month, by category | Month of signing. Several amendments can count for one case, including a case first signed in an earlier month. | Built |
 | Significant findings communicated | Unretracted flags raised in the month, with and without a current linked communication at the cutoff, and the median hours to the first recording that still counts | From flag to first recording. Use the start of the next laboratory month or the calculation time for the current month. | Built. See [Significant findings and the call log](#significant-findings-and-the-call-log). |
 | Intraoperative consultations | Reports within the laboratory's optional target as a share of all consultations, including pending. Shows signed agreement, deferred, minor and major outcomes, with pending shown separately. | Exact elapsed time from receipt to reporting. Uses laboratory month of receipt and the same calculation instant for every month. | Built. See [Intraoperative consultations](#intraoperative-consultations). |
