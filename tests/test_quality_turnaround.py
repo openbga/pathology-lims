@@ -3,6 +3,7 @@ by month, with the cases behind each count and the supervisor's dashboard figure
 
 from datetime import date, timedelta
 from decimal import Decimal
+from unittest.mock import patch
 
 import pytest
 from django.db import connection
@@ -318,8 +319,9 @@ def test_the_breakdown_adds_up_to_the_month_and_each_count_opens_its_cases(
     )
     target(quick)
     target(weekend, days=5)
-    # A later version, whoever signs it, moves nothing.
-    addendum(colleague, quick, first)
+    # A later version signed the same month, whoever signs it, moves nothing.
+    with patch("reports.services._database_clock", return_value=moment(3, 27)):
+        addendum(colleague, quick, first)
     issue_report(friday, moment(4, 1))  # another month
 
     march = series(review)[1]

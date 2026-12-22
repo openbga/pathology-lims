@@ -116,7 +116,7 @@
         },
         {
           "label": "Case type or Pathologist below the heading",
-          "description": "Shown when the count came from Turnaround by case type and pathologist. The list then holds only the cases of that case type, or those whose first report that pathologist signed, and the link above the list returns to that page."
+          "description": "Shown when the count came from the row of one case type or pathologist in Turnaround by case type and pathologist. The list then holds only the cases of that case type, or those whose first report that pathologist signed, and the link above the list returns to that page."
         }
       ]
     },

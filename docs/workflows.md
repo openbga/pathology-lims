@@ -168,7 +168,7 @@ in the menu. Check **Calculated** and the laboratory time zone. Each table start
 up to that instant. The previous 12 complete calendar months follow, newest first.
 
 Select a count to see the records behind it, or a case number in that list to open the case.
-Use the link above the list to return to the table it came from for a new calculation.
+Use the link above the list to return to the tables for a new calculation.
 
 | Table | What to compare |
 | --- | --- |
@@ -206,7 +206,8 @@ In **Turnaround within target**, select a month to open **Turnaround by case typ
 **Previous month** and **Next month** move through the same 13 months. Each table gives one row to
 each case type, or to each pathologist who signed a first report that month, with the same counts
 as the monthly table. **All** repeats the month's totals, and each table's rows add up to them.
-Select a count to see its cases.
+Select a count to see its cases. A list from an **All** count is the month's own and returns to
+**Quality indicators**.
 
 A case counts under the pathologist who signed its first report, whoever it was assigned to before.
 **Median working days** covers the cases with a target. It counts the laboratory's working days
