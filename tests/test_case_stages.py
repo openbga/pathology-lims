@@ -115,7 +115,7 @@ def test_a_refused_change_and_a_cancellation_record_no_stage(
 def test_a_case_from_before_the_history_never_starts_one(
     accessioner, accession_args, assistant, punch, formalin
 ):
-    with patch("cases.stages.note"):
+    with patch("cases.stages.start"):
         case = accession_case(
             actor=accessioner,
             **accession_args(

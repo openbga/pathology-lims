@@ -171,7 +171,7 @@ def test_a_case_from_before_stage_times_is_counted_apart_and_leaves_the_medians_
     review, issue, target
 ):
     timed = issue(moment(3, 4, 8), 1, 3, 6)
-    with patch("cases.stages.note"):
+    with patch("cases.stages.start"):
         older = issue(moment(3, 1, 8), 1, 30, 90)
     target(timed)
     row = breakdown(review)["stages-case_type"]["All"]

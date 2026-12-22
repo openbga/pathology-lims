@@ -167,7 +167,7 @@ def test_source_guards_leave_legacy_and_surgical_material_on_their_existing_rout
     heads = executor.loader.graph.leaf_nodes()
     try:
         executor.migrate([("cytology", None)])
-        with patch("cases.stages.note"):  # no stage history then either
+        with patch("cases.stages.start"):  # no stage history then either
             legacy = accession_case(actor=accessioner, **accession_args(case_type=nongyn))
     finally:
         MigrationExecutor(connection).migrate(heads)

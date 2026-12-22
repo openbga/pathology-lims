@@ -852,7 +852,7 @@ def accession_receipt(
             intake(case, new_parts)
         if files:
             _attach_scans(current, case.pk, files)
-        stages.note(case.pk, first=True)
+        stages.start(case.pk, outside=outside)
         return _receipt(case), True
 
 
