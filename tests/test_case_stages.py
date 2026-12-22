@@ -9,7 +9,7 @@ from django.db import DatabaseError, IntegrityError, transaction
 
 from cases import stages
 from cases.models import StageChange
-from cases.status import status_of
+from cases.status import open_codes, status_of
 from cases.tests.issued import cancel_case
 from further_work import services as further
 from further_work.tests.test_domain import action, placement
@@ -35,6 +35,10 @@ def passed(case):
     assert [row.previous_id for row in rows] == [None, *(row.pk for row in rows)][: len(rows)]
     assert [row.reached_at for row in rows] == sorted(row.reached_at for row in rows)
     return [row.stage for row in rows]
+
+
+def test_every_open_stage_counts_in_one_column():
+    assert sorted(code for codes in stages.COVERS.values() for code in codes) == sorted(open_codes())
 
 
 def test_the_history_follows_a_case_out_of_review_and_back(
