@@ -4,14 +4,21 @@
     "quality-turnaround"
   ],
   "title": "Turnaround by case type and pathologist",
-  "purpose": "Compare one month's first signings with their turnaround targets by case type and by the pathologist who signed.",
-  "summary": "See which case types, and whose cases, were first signed within or past their turnaround target in one month. Select any count to see its cases.",
+  "purpose": "Compare one month's first signings with their turnaround targets, and the time cases spent in each stage, by case type and by the pathologist who signed.",
+  "summary": "See which case types, and whose cases, were first signed within or past their turnaround target in one month, and where their time went. Select any count to see its cases.",
   "tasks": [
     {
       "title": "Find the cases signed past target",
       "steps": [
         "In [[By case type]], compare [[Share within]] and [[Median working days]] between the rows.",
         "Select the count under [[Past target]] to see each case with its due date, first signing and working days."
+      ]
+    },
+    {
+      "title": "Find the stage that takes longest",
+      "steps": [
+        "In [[Time in each stage by case type]], compare [[Accessioning]], [[Grossing]], [[Histology]] and [[Review]] along a row.",
+        "Select the count under [[Timed]] to see each case with its own time in each stage."
       ]
     },
     {
@@ -31,6 +38,7 @@
   ],
   "good_to_know": [
     "The days run from receipt or collection, so they include the time before a case reached its pathologist.",
+    "Stage times are elapsed: nights, closed days and holds count. Median working days counts only the laboratory's working days, so the two do not match.",
     "Case mix and small counts affect a row. A row with one case shows that case's days.",
     "Changing the working days, holidays or targets, or correcting a case, can change earlier months.",
     "[[All]] matches the month's row in [[Turnaround within target]] on [[Quality indicators]] when both are calculated from the same records."
@@ -105,6 +113,43 @@
           "description": "The month's totals. The counts of each table's rows add up to them. The median is taken over all the month's cases with a target."
         }
       ]
+    },
+    {
+      "title": "Time in each stage by case type and by pathologist",
+      "items": [
+        {
+          "label": "Timed",
+          "description": "Cases whose stages were recorded from accession. The medians cover these cases. They are counted whether or not they have a target."
+        },
+        {
+          "label": "Not timed",
+          "description": "Cases accessioned before the laboratory's version recorded stage times. Their times are unknown and left out of the medians."
+        },
+        {
+          "label": "Accessioning",
+          "description": "From receipt until the case was recorded."
+        },
+        {
+          "label": "Grossing",
+          "description": "From then until every part was grossed. On a cytology case, until its first preparation. A consultation on outside slides or blocks that needs no grossing has no time here."
+        },
+        {
+          "label": "Histology",
+          "description": "While the case was In histology, or at Further work ordered before signing. A case sent back from review counts its second time in histology here too. Cytology screening counts here, because a cytology case is ready for review only once it is screened. A gynecologic case stays In histology until it is signed."
+        },
+        {
+          "label": "Review",
+          "description": "While the case was Ready for review, up to its first signing. If the case left review and came back, both times count."
+        },
+        {
+          "label": "Median and dash",
+          "description": "Each time is the middle one of the row's timed cases that entered the stage, or the average of the two middle ones. The four medians need not add up to the whole time. A dash means no timed case entered the stage. Below a day a time shows hours and minutes, above it days of 24 hours and hours."
+        },
+        {
+          "label": "All",
+          "description": "All the month's first signings. Timed and Not timed add up to With a target and No target together."
+        }
+      ]
     }
   ],
   "sources": [
@@ -119,6 +164,10 @@
     "templates/core/quality_turnaround.html",
     "templates/core/_quality_turnaround_row.html",
     "templates/core/quality_unavailable.html",
-    "tests/test_quality_turnaround.py"
+    "tests/test_quality_turnaround.py",
+    "cases/stages.py",
+    "cases/status.py",
+    "templates/core/_quality_stage_row.html",
+    "tests/test_quality_stages.py"
   ]
 }

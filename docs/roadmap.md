@@ -56,7 +56,7 @@ and requested local work before review.
 | [Client portal home with its cases and reports](workflows.md#check-work-on-portal-home) | New reports counts signed versions the account has yet to open from today and the preceding 29 dates in the laboratory's time zone. Cases in progress counts received cases still open, including held cases. Cases held for a requisition problem counts each held case once. Addenda and amended reports counts recent addenda and amendments the account can access, including ones already opened. Each count leads to the matching Cases queue. |
 | [Report-ready notices](workflows.md#report-ready-notices) | With email configured, eligible portal accounts and Results and reports contacts at the ordering organization or a Portal copy destination can get the laboratory name, case number and a portal link. Portal users can turn notices off. The signed report stays in the portal. |
 | [Dashboards by role](workflows.md#the-dashboard) | Staff can switch between dashboards for their roles. Each count in Work or At risk opens the matching records. It shows how long the oldest has waited and how many have a priority above the laboratory default. Histotechnologists see blocks to cut, slides to stain, check or cut again, and cases sent back to histology. Pathologists and their assistants see cases to gross. An administrator sets a time limit for specimens in fixative. The dashboard flags any that exceed it before grossing. |
-| [Quality indicators for supervisors](workflows.md#review-monthly-quality-indicators) | Supervisors and administrators can compare monthly requisition deficiencies, slide rejections, report amendment rates, case delays and turnaround within target. Each count opens its records. A month of turnaround opens by case type and by the pathologist who signed, with the median working days. An optional limit also shows delayed cases by stage on the supervisor dashboard. See [how the figures are counted](#quality-indicators-for-supervisors). |
+| [Quality indicators for supervisors](workflows.md#review-monthly-quality-indicators) | Supervisors and administrators can compare monthly requisition deficiencies, slide rejections, report amendment rates, case delays and turnaround within target. Each count opens its records. A month of turnaround opens by case type and by the pathologist who signed, with the median working days and the median time in accessioning, grossing, histology and review. An optional limit also shows delayed cases by stage on the supervisor dashboard. See [how the figures are counted](#quality-indicators-for-supervisors). |
 | Staff dashboards | Supervisors see work by stage and cases sent back to histology. They can compare the share of slides rejected in the last 28 laboratory days with the preceding 28 days. Supervisors and histotechnologists can look up rejected slides by date. Accessioning staff see open cases missing a requisition file or ordering clinician, clinicians missing an urgent contact, organizations without active contacts and new clients. The case list can show only open cases and filter for missing files or ordering clinicians. Administrators see emergency access reviews, scheduled jobs and email notices needing attention, accounts missing a required second factor and certificates due for renewal. |
 | Pathologist's dashboard | Pathologists can check which of their cases are ready for review and which are still in histology. They also see how many cases are ready but unassigned. Pathologists' assistants and supervisors see that count too. Staff can filter both worklists and unassigned cases by priorities above the laboratory default. |
 | [Client organizations](workflows.md#client-organizations-and-portal-access) | Record a client's specialty, parent organization, account numbers, sites and each contact's responsibilities. The organization record includes a timeline. Clients can include practices, clinics, surgery centers, hospitals, health systems, referring laboratories, research institutions, public health agencies and internal departments. |
@@ -683,25 +683,6 @@ records](#remote-review-records), [multiple languages](#multiple-languages) and
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
 
-### Time in each stage by case type, pathologist and month
-
-Add the time cases spent in accessioning, grossing, histology and review to
-[Turnaround by case type and pathologist](workflows.md#see-a-month-by-case-type-and-pathologist)
-(built, with each month's counts against target and median working days). Record when a case
-becomes ready for review, and when it is sent back.
-
-- **Basis:** 42 CFR §493.1291(h) (deciding whether to notify when results are delayed; United
-  States).
-- **Depends on:** Turnaround targets and due dates (built); a recorded time a case became ready for
-  review, which the product does not store yet, so time in histology and in review can be told
-  apart ([dashboard](#dashboards) rule 6). This item adds it.
-- **Port from:** OpenBGA Environmental LIMS `receipt/scheduling.py`.
-- **Patient information:** none: counts and case numbers.
-- **Leaves out:** notices to clients about delays; shipped targets.
-- **Acceptance:** for a month with cases of two case types signed by two pathologists, each row
-  shows the time in each stage. A case sent back from review counts its second time in histology
-  there.
-
 ### Surgical pathology orders in the client portal
 
 Let the laboratory enable ordering for a portal account linked to an authorized clinician at a
@@ -1130,7 +1111,7 @@ See [Sources](#sources) for the editions and dates consulted.
 | Delayed cases | Share of first sign-outs past the limit and number of open cases past the limit | Calendar days from receipt to first signing, month end or the current calculation, in the laboratory's time zone | Built |
 | Requisition deficiencies | Issues raised per 100 cases received, by reason | Issues raised and cases received in the same month, counted independently | Built |
 | Slides rejected | Share of checked or rejected slides that were rejected | Month of checking or rejection, counting each eligible slide once per month | Built |
-| Turnaround within target | Cases whose first version was signed within the target for their case type and priority, as a share of cases signed in the month that have a target; cases without a target counted apart | Working days on the laboratory's calendar, from receipt or collection as the laboratory sets each target; month of signing | Built, with a [breakdown by case type and pathologist](workflows.md#see-a-month-by-case-type-and-pathologist). [Time in each stage](#time-in-each-stage-by-case-type-pathologist-and-month) is planned. |
+| Turnaround within target | Cases whose first version was signed within the target for their case type and priority, as a share of cases signed in the month that have a target; cases without a target counted apart | Working days on the laboratory's calendar, from receipt or collection as the laboratory sets each target; month of signing | Built, with a [breakdown by case type and pathologist](workflows.md#see-a-month-by-case-type-and-pathologist). The breakdown also shows the median time in each stage. |
 | Amended reports | Amended versions signed in the month for every 1,000 cases whose first version was signed in the month, by category | Month of signing. Several amendments can count for one case, including a case first signed in an earlier month. | Built |
 | Significant findings communicated | Unretracted flags raised in the month, with and without a current linked communication at the cutoff, and the median hours to the first recording that still counts | From flag to first recording. Use the start of the next laboratory month or the calculation time for the current month. | Built. See [Significant findings and the call log](#significant-findings-and-the-call-log). |
 | Intraoperative consultations | Reports within the laboratory's optional target as a share of all consultations, including pending. Shows signed agreement, deferred, minor and major outcomes, with pending shown separately. | Exact elapsed time from receipt to reporting. Uses laboratory month of receipt and the same calculation instant for every month. | Built. See [Intraoperative consultations](#intraoperative-consultations). |

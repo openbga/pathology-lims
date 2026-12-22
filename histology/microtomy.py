@@ -40,6 +40,7 @@ from django.db.models import Max
 from django.utils import timezone
 
 from accounts.acting import hold_actors, scope
+from cases import stages
 from cases.models import Case, Part
 from cases.selectors import readable_cases
 from cases.services import lock_case_parts
@@ -354,6 +355,7 @@ def cut_ordered_locked(*, actor, part, block, kind, revision, first):
 
 
 @transaction.atomic
+@stages.follow
 def cut_slides(*, actor, case_id, cuts, kind, stain=None, stain_seen=None):
     """Cut slides from blocks of one case: `cuts` names each block, the first number the form
     showed for it and how many slides (0 cuts none from that block, whose row is still
@@ -439,6 +441,7 @@ def cut_slides(*, actor, case_id, cuts, kind, stain=None, stain_seen=None):
 
 
 @transaction.atomic
+@stages.follow
 def prepare_from_part(*, actor, case_id, part_id, first, count, kind, stain=None, stain_seen=None):
     """Make touch or smear preparations from a part directly, numbered among the part's own
     preparations (A-1, A-2) from `first`, the number the form showed."""
@@ -478,6 +481,7 @@ def replacement_kind(kind, from_block):
 
 
 @transaction.atomic
+@stages.follow
 def cut_again(*, actor, case_id, slide_id, first, stain=None, stain_seen=None, ordered=None):
     """Cut one slide again in place of a rejected slide to be cut again (histology.checking): from
     the same block, or the same part for a preparation, numbered next (`first`, the number the

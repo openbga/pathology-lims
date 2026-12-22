@@ -20,7 +20,7 @@ from accounts.acting import hold_actors, scope
 from accounts.models import User
 from accounts.roles import ROLES, has_role
 from attachments.services import attach
-from cases import corrections
+from cases import corrections, stages
 from cases.models import Case, CaseCorrection
 from cases.permissions import require_accessioner
 from cases.services import CANCELLED, ISOLATION, lock_case_parts
@@ -491,6 +491,7 @@ def _cancel(actor, case, reason):
 
 @sensitive_variables()
 @transaction.atomic
+@stages.follow
 def decide(
     *,
     actor,

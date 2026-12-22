@@ -95,6 +95,7 @@ from patients.services import (
     hold_identifiers,
 )
 
+from . import stages
 from .days import laboratory_date, wall_time
 from .models import MAX_PARTS, Case, Part, ReceivedVia, case_label, designator_for
 from .numbering import take_number
@@ -851,6 +852,7 @@ def accession_receipt(
             intake(case, new_parts)
         if files:
             _attach_scans(current, case.pk, files)
+        stages.start(case.pk, outside=outside)
         return _receipt(case), True
 
 

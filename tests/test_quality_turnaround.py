@@ -397,7 +397,7 @@ def test_the_month_to_date_and_the_months_beside_it(review, issue_report, target
         context = review.get(reverse("quality-turnaround", args=[month])).context
         assert (context["earlier"], context["later"]) == (earlier, later)
     empty = review.get(reverse("quality-turnaround", args=["2024-02"]))
-    assert empty.content.count(b'vr-empty-title">No first reports signed') == 2
+    assert empty.content.count(b'vr-empty-title">No first reports signed') == 4
 
 
 def test_the_breakdown_refuses_other_roles_months_and_records(

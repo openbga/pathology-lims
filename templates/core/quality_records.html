@@ -57,6 +57,10 @@
           {% sort_header label="First signed" asc="signed" desc="-signed" col="signed" %}
           <th scope="col" class="text-end" data-vr-col="days" data-vr-col-label="Working days">Working days</th>
           <th scope="col" data-vr-col="target" data-vr-col-label="Target">Target</th>
+        {% elif kind == "stages" %}
+          {% sort_header label="Received" asc="received" desc="-received" col="received" %}
+          {% sort_header label="First signed" asc="signed" desc="-signed" col="signed" %}
+          {% for key, label in stage_columns.items %}<th scope="col" class="text-end" data-vr-col="{{ key }}" data-vr-col-label="{{ label }}">{{ label }}</th>{% endfor %}
         {% else %}
           {% sort_header label="Received" asc="received" desc="-received" col="received" %}
           {% if kind == "signed" %}{% sort_header label="First signed" asc="signed" desc="-signed" col="signed" %}{% endif %}
@@ -102,6 +106,10 @@
             <td class="vr-nowrap"><time datetime="{{ row.signed_at|date:'c' }}">{{ row.signed_at|date:"Y-m-d H:i T" }}</time></td>
             <td class="text-end">{% if row.target %}{{ row.working_days }}{% else %}—{% endif %}</td>
             <td class="vr-wrap">{% if row.target %}{{ row.target.text }}{% if sealed %} (demonstration value){% endif %}{% else %}—{% endif %}</td>
+          {% elif kind == "stages" %}
+            <td class="vr-nowrap"><time datetime="{{ row.received_at|date:'c' }}">{{ row.received_at|date:"Y-m-d H:i T" }}</time></td>
+            <td class="vr-nowrap"><time datetime="{{ row.signed_at|date:'c' }}">{{ row.signed_at|date:"Y-m-d H:i T" }}</time></td>
+            {% for time in row.times %}<td class="text-end vr-nowrap">{{ time|default:"—" }}</td>{% endfor %}
           {% else %}
             <td class="vr-nowrap"><time datetime="{{ row.received_at|date:'c' }}">{{ row.received_at|date:"Y-m-d H:i T" }}</time></td>
             {% if kind == "signed" %}<td class="vr-nowrap"><time datetime="{{ row.signed_at|date:'c' }}">{{ row.signed_at|date:"Y-m-d H:i T" }}</time></td>{% endif %}
@@ -112,7 +120,7 @@
     </table></div>
   {% endlist_results %}
   {% fill footer %}
-    <p class="vr-muted small mb-0">Times use {{ zone }}. Each visit checks current access and records.{% if kind == "open" %} Ages use {{ month.day|date:"Y-m-d" }}. A case may have since signed out.{% elif kind == "turnaround" %} Due dates use the current working days, holidays and targets. Working days run from the day after receipt or collection through the day of signing. A dash means no target covers the case type and priority.{% elif kind == "slides" %} Only events in this period are shown.{% elif kind == "findings" %} Each row is one flag. A dash means no linked call remained on record at the cutoff.{% elif kind == "intraoperative" %} Each row is one consultation. A dash means it had no effective recorded report at calculation time. Correlation uses signed records.{% endif %}</p>
+    <p class="vr-muted small mb-0">Times use {{ zone }}. Each visit checks current access and records.{% if kind == "open" %} Ages use {{ month.day|date:"Y-m-d" }}. A case may have since signed out.{% elif kind == "turnaround" %} Due dates use the current working days, holidays and targets. Working days run from the day after receipt or collection through the day of signing. A dash means no target covers the case type and priority.{% elif kind == "stages" %} Stage times are elapsed, nights and closed days included. A dash means the case never entered the stage, or was accessioned before stage times were recorded.{% elif kind == "slides" %} Only events in this period are shown.{% elif kind == "findings" %} Each row is one flag. A dash means no linked call remained on record at the cutoff.{% elif kind == "intraoperative" %} Each row is one consultation. A dash means it had no effective recorded report at calculation time. Correlation uses signed records.{% endif %}</p>
   {% endfill %}
 {% endpanel %}
 {% endblock %}

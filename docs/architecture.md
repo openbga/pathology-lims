@@ -725,6 +725,13 @@ due date (`cases/turnaround.py`). Its links carry a digest of the working days, 
 targets, and a change to any of them invalidates earlier links. The breakdown of one month by case
 type and by signing pathologist groups the same rows, so each table adds up to the month.
 
+A case's stage is worked out from its records and never stored (`cases/status.py`), but the time it
+changed is. `cases/stages.py` adds a `StageChange` when a change leaves a case at another open stage,
+in that change's transaction and under its case lock. A service that can move a case's stage wears
+`stages.follow`, or calls `stages.note` after its last write. Rows are never changed or deleted, and
+each names the one before it. A case's history starts at accession or not at all, so the time in each
+stage leaves out cases accessioned earlier instead of estimating them.
+
 Intraoperative timing and correlation both select effective receipts by the month of actual
 receipt in laboratory time. They share the calculation instant across all cohorts and use the
 latest original or amended signed facts when available at that instant. Before first issue,

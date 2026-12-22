@@ -982,6 +982,14 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
   Both appear once the working days are set and a turnaround target is active, and use the working
   days, holidays and targets in force now for every month.
 
+- **Added:** See the time cases spend in each stage (2026-12-22, Quality indicators)
+
+  Turnaround by case type and pathologist now also shows the median time a month's cases spent in
+  accessioning, grossing, histology and review before their first signing. A case sent back from review
+  counts its second time in histology there. Select a count to see each case with its own times. Stage
+  times are recorded for cases accessioned from this version on. Earlier cases, including those still
+  open at the upgrade, are counted as not timed.
+
 - **Added:** Download and import report template files (2026-12-19, Reference data)
 
   Staff can download a report template version as a file, and supervisors and administrators can review and import such a file as a new template.

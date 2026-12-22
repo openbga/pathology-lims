@@ -329,7 +329,7 @@ def test_supervisor_opens_the_cases_signed_within_target(page: Page, demo: Lab, 
     expect(page.get_by_role("heading", level=1, name=title)).to_be_visible()
     expect(page.get_by_role("link", name="Next month")).to_have_count(0)
     for table in ("By case type", "By pathologist"):
-        rows = page.get_by_role("table", name=table).locator("tbody tr, tfoot tr")
+        rows = page.get_by_role("table", name=table, exact=True).locator("tbody tr, tfoot tr")
         expect(rows).to_have_count(2)
         for index in range(2):
             expect(rows.nth(index).get_by_role("link")).to_have_text(["1", "1", "0", "0"])
@@ -342,8 +342,22 @@ def test_supervisor_opens_the_cases_signed_within_target(page: Page, demo: Lab, 
     expect(page.locator("main .vr-row-link")).to_have_text(case.number)
     fits(page, view)
     page.locator("main").get_by_role("link", name=title, exact=True).press("Enter")
+
+    # The same row shows the time in each stage, and its count opens the case with its own times.
+    stages = page.get_by_role("table", name="Time in each stage by pathologist", exact=True)
+    row = stages.locator("tbody tr")
+    expect(row.get_by_role("link")).to_have_text(["1", "0"])
+    expect(row).to_contain_text(re.compile(r"\d+ (d|h|min)"))
+    fits(page, view)
+    row.get_by_role("link", name=re.compile("^1 · Timed · ")).press("Enter")
+    expect(page.get_by_role("heading", level=1)).to_have_text("First reports with stage times")
+    expect(page.locator("main .vr-page-meta")).to_contain_text(f"Pathologist: {signer}")
+    expect(page.locator("main .vr-row-link")).to_have_text(case.number)
+    fits(page, view)
+    page.locator("main").get_by_role("link", name=title, exact=True).press("Enter")
+    expect(page).to_have_url(re.compile("#stages-pathologist$"))
     page.get_by_role("link", name="Previous month").press("Enter")
-    expect(page.locator("main .vr-empty-title")).to_have_text(["No first reports signed"] * 2)
+    expect(page.locator("main .vr-empty-title")).to_have_text(["No first reports signed"] * 4)
     fits(page, view)
 
 

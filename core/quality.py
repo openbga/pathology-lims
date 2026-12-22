@@ -30,6 +30,7 @@ from django.db.models.functions import Coalesce, TruncDate, TruncMonth
 from accounts.roles import require_role
 from cases.days import day_start, delay_cutoff, laboratory_date, laboratory_zone
 from cases.selectors import readable_cases
+from cases.stages import SPENT, spent
 from cases.turnaround import NONE, Turnaround
 from cases.turnaround import load as load_turnaround
 from histology.models import Slide
@@ -222,6 +223,52 @@ def turnaround_breakdown(scope, month, by=None):
     path, fields = BREAKDOWNS[by]
     names = {field: F(f"{path}__{field}") for field in fields}
     return list(rows.values(group=F(f"{path}_id"), **names).annotate(**figures).order_by(*fields))
+
+
+# Whether a first signing's stages were recorded from accession (cases.stages), so it can be timed.
+STAGE_COHORTS = {
+    "timed": Q(accessioning__isnull=False),
+    "untimed": Q(accessioning__isnull=True),
+}
+
+
+def _staged(scope, month):
+    """The month's first signings with the time each case spent in each stage before it."""
+    return (
+        _originals(scope)
+        .filter(month.during("signed_at"))
+        .annotate(**spent("report__case__", F("signed_at")))
+    )
+
+
+def stage_breakdown(scope, month):
+    """{by: {group: figures}} for each BREAKDOWNS key, with the month's own figures under None: the
+    STAGE_COHORTS counts and the median time in each stage (None where no case entered it).
+
+    The inner query is the one the linked lists show. One statement groups it every way at once."""
+    groups = {by: F(f"{path}_id") for by, (path, _) in BREAKDOWNS.items()}
+    rows = _staged(scope, month).order_by().values("pk", *SPENT, **groups)
+    sql, params = rows.query.get_compiler(connection=connection, elide_empty=False).as_sql()
+    medians = ", ".join(f"PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY {key})" for key in SPENT)
+    names = ", ".join(groups)
+    found = {by: {} for by in groups}
+    with connection.cursor() as cursor:
+        cursor.execute(
+            f"""
+            SELECT {names}, COUNT(accessioning), COUNT(*) - COUNT(accessioning), {medians}
+            FROM ({sql}) AS staged
+            GROUP BY GROUPING SETS ({", ".join(f"({by})" for by in groups)}, ())
+            """,
+            params,
+        )
+        for row in cursor:
+            keys, figures = row[: len(groups)], row[len(groups) :]
+            entry = dict(zip((*STAGE_COHORTS, *SPENT), figures, strict=True))
+            # Every first signing has a case type and a signer: a null key is a wider grouping.
+            for by, key in zip(groups, keys, strict=True):
+                if key is not None or not any(keys):
+                    found[by][key] = entry
+    return found
 
 
 def breakdown_fields(by, pk):
@@ -442,7 +489,8 @@ def _case_fields(path=""):
 
 def records(scope, month, metric, cohort, reason=None, group=None):
     """The list's narrow projection, without the case, report or rejection narrative. `group` is
-    a (BREAKDOWNS key, record) pair that keeps a turnaround list to one row of the breakdown."""
+    a (BREAKDOWNS key, record) pair that keeps a turnaround or stage list to one row of the
+    breakdown."""
     if metric == "findings":
         groups = {
             "all": Q(),
@@ -465,6 +513,17 @@ def records(scope, month, metric, cohort, reason=None, group=None):
             collected_on=F("report__case__collected_on"),
             case_type_id=F("report__case__case_type_id"),
             priority_id=F("report__case__priority_id"),
+            **_case_fields("report__case__"),
+        )
+    if metric == "stages":
+        rows = _staged(scope, month).filter(STAGE_COHORTS[cohort])
+        if group:
+            by, record = group
+            rows = rows.filter(**{f"{BREAKDOWNS[by][0]}_id": record})
+        return rows.values(
+            "signed_at",
+            *SPENT,
+            received_at=F("report__case__received_at"),
             **_case_fields("report__case__"),
         )
     if metric == "signed":
