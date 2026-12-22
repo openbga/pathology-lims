@@ -217,6 +217,22 @@ Saturday is past target, although the Saturday adds no working day. The days inc
 before a case reached its pathologist, and case mix and small counts affect them. The laboratory
 interprets the figures.
 
+**Time in each stage** gives the same rows the median time their cases spent in four stages before
+the first signing:
+
+| Stage | From | Until |
+| --- | --- | --- |
+| Accessioning | Receipt | The case is recorded |
+| Grossing | The case is recorded | Every part is grossed. On a cytology case this is the wait for the first preparation. Outside material that needs no grossing has no time here. |
+| Histology | The case is In histology, or at Further work before signing | It is ready for review. Cytology screening counts here. |
+| Review | The case is ready for review | It leaves review, or its first report is signed |
+
+A case sent back from review counts its second time in histology there, and its second time in
+review there. Times are elapsed, so they include nights, closed days and holds. A stage's median
+covers the cases that entered it, so the four medians need not add up to the whole. **Timed** and
+**Not timed** open their cases, with each case's own times. Stage times are recorded from accession
+onward: a case accessioned before the laboratory had this version is counted under **Not timed**.
+
 ### How the other figures are counted
 
 For **Significant findings communicated**, each row and its linked lists share a cutoff.
@@ -404,9 +420,8 @@ history with who made it, when and why.
 Supervisors can compare first signings with the targets month by month under
 [Turnaround within target](#review-monthly-quality-indicators). With the example above, a case first
 signed on the Tuesday is within target and one signed on the Wednesday is past it. Select a month
-there to [see it by case type and pathologist](#see-a-month-by-case-type-and-pathologist). The
-[time cases spend in each stage](roadmap.md#time-in-each-stage-by-case-type-pathologist-and-month)
-is planned. The demonstration has a Monday-to-Friday week, two
+there to [see it by case type and pathologist](#see-a-month-by-case-type-and-pathologist), with the
+time its cases spent in each stage. The demonstration has a Monday-to-Friday week, two
 holidays and targets for its case types, marked as demonstration values.
 
 ## Retention rules and retain-until dates

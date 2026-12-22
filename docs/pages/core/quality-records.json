@@ -121,6 +121,23 @@
       ]
     },
     {
+      "title": "First reports with stage times and without stage times",
+      "items": [
+        {
+          "label": "Received, First signed",
+          "description": "The receipt and first signing times for cases whose first report was signed in the month. The newest first signing appears first."
+        },
+        {
+          "label": "Accessioning, Grossing, Histology, Review",
+          "description": "The elapsed time this case spent in each stage before its first signing, nights and closed days included. Every visit to a stage counts. A dash means the case never entered the stage, or was accessioned before stage times were recorded."
+        },
+        {
+          "label": "Turnaround by case type and pathologist",
+          "description": "The link above the list returns to the table for a new calculation. The case type or pathologist of the row appears below the heading."
+        }
+      ]
+    },
+    {
       "title": "Cases received",
       "items": [
         {
@@ -292,6 +309,8 @@
     "tests/test_quality_findings.py",
     "tests/test_quality_turnaround.py",
     "intraoperative/quality.py",
-    "intraoperative/tests/test_quality.py"
+    "intraoperative/tests/test_quality.py",
+    "cases/stages.py",
+    "tests/test_quality_stages.py"
   ]
 }
