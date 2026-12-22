@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block page_dateline %}
+<p class="vr-dateline"><span>Calculated <time datetime="{{ calculated_at|date:'c' }}">{{ calculated_text }}</time></span><span>{{ zone }}</span>{% if sealed %}<span>Demonstration records included</span>{% endif %}</p>
+{% endblock %}
+{% block page_intro %}
+<p class="vr-page-intro"><a href="{{ return_url }}">Quality indicators</a> · First reports signed in {{ month.first|date:"F Y" }}{% if month.partial %} to date{% endif %}</p>
+{% endblock %}
+{% block page_actions %}
+  {% if earlier %}<a class="btn btn-outline-secondary" href="{% url 'quality-turnaround' earlier %}">Previous month</a>{% endif %}
+  {% if later %}<a class="btn btn-outline-secondary" href="{% url 'quality-turnaround' later %}">Next month</a>{% endif %}
+{% endblock %}
+{% block content %}
+{% for table in tables %}
+{% panel title=table.title heading_id=table.key table=True class="mb-3" %}
+  {% if table.rows %}
+    <div class="vr-table-wrap">
+      <table class="table vr-table" aria-labelledby="{{ table.key }}">
+        <thead><tr>
+          <th scope="col">{{ table.column }}</th>
+          {% for label in columns %}<th scope="col" class="text-end">{{ label }}</th>{% endfor %}
+          <th scope="col" class="text-end">Share within</th>
+          <th scope="col" class="text-end">Median working days</th>
+        </tr></thead>
+        <tbody>{% for row in table.rows %}{% include "core/_quality_turnaround_row.html" with row=row only %}{% endfor %}</tbody>
+        <tfoot>{% include "core/_quality_turnaround_row.html" with row=table.total only %}</tfoot>
+      </table>
+    </div>
+  {% else %}
+    {% empty_state title="No first reports signed" body="No case had its first report signed in this period." %}
+  {% endif %}
+  {% fill footer %}
+  <p class="vr-muted small mb-0">
+    {% if table.key == "case_type" %}
+      The case type and priority decide each case's target. The median covers cases with a target and counts working days from the day after receipt or collection through the day of signing.
+    {% else %}
+      Each case counts under the pathologist who signed its first report, whoever it was assigned to before. The days include the time before the case reached the pathologist.
+    {% endif %}
+  </p>
+  {% endfill %}
+{% endpanel %}
+{% endfor %}
+{% panel title="Reading the figures" heading_id="reading" %}
+  <p>Every month uses the current working days, holidays and <a href="{% url 'catalog:turnaround' %}">turnaround targets</a>{% if sealed %} (demonstration values){% endif %}. Cancelled cases{% if not sealed %} and demonstration records{% endif %} are left out. Each list checks access and records again when opened.</p>
+  <p>Case mix and small counts affect these figures. Your laboratory sets its own objectives and interprets them.</p>
+{% endpanel %}
+{% endblock %}

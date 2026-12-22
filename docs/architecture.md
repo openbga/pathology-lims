@@ -722,7 +722,8 @@ through corrections. The application stores no monthly totals.
 
 Turnaround within target counts working days in the query, by the rule that gives an open case its
 due date (`cases/turnaround.py`). Its links carry a digest of the working days, holidays and active
-targets, and a change to any of them invalidates earlier links.
+targets, and a change to any of them invalidates earlier links. The breakdown of one month by case
+type and by signing pathologist groups the same rows, so each table adds up to the month.
 
 Intraoperative timing and correlation both select effective receipts by the month of actual
 receipt in laboratory time. They share the calculation instant across all cohorts and use the

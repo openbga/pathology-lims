@@ -966,6 +966,13 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
 ### Medium impact
 
+- **Added:** Break turnaround down by case type and pathologist (2026-12-22, Quality indicators)
+
+  In Turnaround within target on Quality indicators, select a month to see it by case type and by the
+  pathologist who signed the first report. Each row compares the cases signed within and past their
+  target, counts those without one and gives the median working days. Select a count to see its
+  cases, which now also show the working days each one took.
+
 - **Added:** See the share of cases signed within their turnaround target (2026-12-22, Quality indicators)
 
   Quality indicators has a new table, Turnaround within target. For each month it compares the cases

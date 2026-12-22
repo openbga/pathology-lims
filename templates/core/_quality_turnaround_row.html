@@ -1,0 +1,11 @@
+{% comment %}
+One row of Turnaround by case type and pathologist: its name, a linked count for each cohort, the
+share within target and the median working days. Parameters:
+  row   name, cells (url, label, count), rate and median_days (each None without a target)
+{% endcomment %}
+<tr>
+  <th scope="row" class="vr-wrap vr-break-anywhere">{{ row.name }}</th>
+  {% for cell in row.cells %}<td class="text-end"><a href="{{ cell.url }}" aria-label="{{ cell.label }}">{{ cell.count|floatformat:"0g" }}</a></td>{% endfor %}
+  <td class="text-end">{% if row.rate is not None %}{{ row.rate }}%{% else %}<span aria-hidden="true" class="vr-muted">—</span><span class="visually-hidden">Unavailable</span>{% endif %}</td>
+  <td class="text-end">{% if row.median_days is not None %}{{ row.median_days|floatformat:"-1" }}{% else %}<span aria-hidden="true" class="vr-muted">—</span><span class="visually-hidden">Unavailable</span>{% endif %}</td>
+</tr>

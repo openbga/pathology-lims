@@ -43,6 +43,11 @@ urlpatterns = [
     path("", views.dashboard, name="dashboard"),
     path("quality-indicators/", quality_views.indicators, name="quality-indicators"),
     path(
+        "quality-indicators/<str:month>/turnaround/",
+        quality_views.turnaround,
+        name="quality-turnaround",
+    ),
+    path(
         "quality-indicators/<str:month>/<str:metric>/<str:cohort>/",
         quality_views.records,
         name="quality-records",

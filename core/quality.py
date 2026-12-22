@@ -10,12 +10,14 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from django.db import connection
 from django.db.models import (
+    Aggregate,
     BigIntegerField,
     Case,
     CharField,
     Count,
     F,
     FilteredRelation,
+    FloatField,
     OuterRef,
     Q,
     QuerySet,
@@ -172,7 +174,7 @@ def _turnaround(scope, period):
     return (
         _originals(scope)
         .filter(period.during("signed_at"))
-        .alias(**scope.turnaround.measured(F("signed_day"), "report__case__"))
+        .annotate(**scope.turnaround.measured(F("signed_day"), "report__case__"))
     )
 
 
@@ -189,6 +191,48 @@ def turnaround_counts(scope):
     for entry in counted:
         rows[entry.pop("month")] = entry
     return list(rows.values())
+
+
+class Median(Aggregate):
+    """The middle value, or the mean of the two middle values."""
+
+    template = "PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY %(expressions)s)"
+    output_field = FloatField()  # of whole numbers: exact, whole or a half
+
+
+# What a month's Turnaround within target is broken down by: the path from a first report to the
+# record, and that record's fields a row is named from. A case keeps its type for good. The
+# pathologist is the one who signed the first report.
+BREAKDOWNS = {
+    "case_type": ("report__case__case_type", ("code", "name")),
+    "pathologist": ("signed_by", ("first_name", "last_name", "username")),
+}
+
+
+def turnaround_breakdown(scope, month, by=None):
+    """The month's first signings in one row for each `by` (a BREAKDOWNS key), or in one row for
+    all of them: turnaround_counts' cohorts and the median working days of cases with a target."""
+    figures = {
+        **{key: Count("pk", filter=condition) for key, condition in TURNAROUND_COHORTS.items()},
+        "median_days": Median("taken", filter=TURNAROUND_COHORTS["all"]),
+    }
+    rows = _turnaround(scope, month).order_by()
+    if by is None:
+        return [rows.aggregate(**figures)]
+    path, fields = BREAKDOWNS[by]
+    names = {field: F(f"{path}__{field}") for field in fields}
+    return list(rows.values(group=F(f"{path}_id"), **names).annotate(**figures).order_by(*fields))
+
+
+def breakdown_fields(by, pk):
+    """What names the row of `pk`, or None unless a first report has been signed for it."""
+    path, fields = BREAKDOWNS[by]
+    return (
+        ReportVersion.objects.filter(sequence=1, **{f"{path}_id": pk})
+        .order_by()
+        .values(**{field: F(f"{path}__{field}") for field in fields})
+        .first()
+    )
 
 
 def _backlog(scope):
@@ -396,8 +440,9 @@ def _case_fields(path=""):
     }
 
 
-def records(scope, month, metric, cohort, reason=None):
-    """The list's narrow projection, without the case, report or rejection narrative."""
+def records(scope, month, metric, cohort, reason=None, group=None):
+    """The list's narrow projection, without the case, report or rejection narrative. `group` is
+    a (BREAKDOWNS key, record) pair that keeps a turnaround list to one row of the breakdown."""
     if metric == "findings":
         groups = {
             "all": Q(),
@@ -409,17 +454,18 @@ def records(scope, month, metric, cohort, reason=None):
     if metric == "amendments":
         return _report_records(scope, month, cohort, reason)
     if metric == "turnaround":
-        return (
-            _turnaround(scope, month)
-            .filter(TURNAROUND_COHORTS[cohort])
-            .values(
-                "signed_at",
-                received_at=F("report__case__received_at"),
-                collected_on=F("report__case__collected_on"),
-                case_type_id=F("report__case__case_type_id"),
-                priority_id=F("report__case__priority_id"),
-                **_case_fields("report__case__"),
-            )
+        rows = _turnaround(scope, month).filter(TURNAROUND_COHORTS[cohort])
+        if group:
+            by, record = group
+            rows = rows.filter(**{f"{BREAKDOWNS[by][0]}_id": record})
+        return rows.values(
+            "signed_at",
+            working_days=F("taken"),
+            received_at=F("report__case__received_at"),
+            collected_on=F("report__case__collected_on"),
+            case_type_id=F("report__case__case_type_id"),
+            priority_id=F("report__case__priority_id"),
+            **_case_fields("report__case__"),
         )
     if metric == "signed":
         return (
