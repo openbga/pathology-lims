@@ -6,6 +6,7 @@ import csv
 import datetime
 import html
 import io
+import re
 from unittest.mock import patch
 
 import pytest
@@ -178,6 +179,36 @@ def test_billing_makes_reviews_adds_and_voids_lines_on_the_case_page(
     # A void page of a voided line offers no form.
     response = client.get(void)
     assert response.context["form"] is None and charges.VOIDED in text(response)
+
+
+def test_the_case_page_buttons_post_the_lines_shown_to_review(
+    client, signed, block_rule, signed_rule, biller
+):
+    """Make lines from rules and Mark reviewed, posted as the page draws them, the browser's way."""
+
+    def posted(body, url):
+        [form] = re.findall(rf'<form method="post" action="{re.escape(url)}".*?</form>', body, re.S)
+        inputs = re.findall(r'<input type="hidden" name="(\w+)" value="([^"]*)"', form)
+        assert any(name == "csrfmiddlewaretoken" for name, _ in inputs)
+        return form, [value for name, value in inputs if name == "lines"]
+
+    case = signed.case
+    make = reverse("billing:lines-make", args=[case.pk])
+    review = reverse("billing:lines-review", args=[case.pk])
+    client.force_login(biller)
+    body = text(client.get(lines_url(case)))
+    form, lines = posted(body, make)
+    assert "Make lines from rules" in form and lines == []
+    assert review not in body  # nothing to review yet
+    client.post(make)
+
+    shown = ChargeLine.objects.filter(case=case).values_list("pk", flat=True)
+    form, lines = posted(text(client.get(lines_url(case))), review)
+    assert "Mark 2 lines reviewed" in form
+    assert sorted(map(int, lines)) == sorted(shown)
+    client.post(review, {"lines": lines})
+    assert {line.state for line in ChargeLine.objects.filter(case=case)} == {LineState.READY}
+    assert review not in text(client.get(lines_url(case)))
 
 
 def test_the_keeper_reads_a_case_lines_and_other_roles_are_refused(
