@@ -37,6 +37,7 @@ from .forms import (
     ExportFilter,
     ExportForm,
     LineForm,
+    ReviewLinesForm,
     RuleEditForm,
     RuleForm,
     VoidForm,
@@ -291,6 +292,7 @@ def case_lines(request, case_id):
         active_rules = ChargeRule.objects.filter(is_active=True).exists()
     rows = _rows(lines)
     to_review = [row["line"].pk for row in rows if row["state"] == LineState.TO_REVIEW]
+    count = len(to_review)
     access.note(request, AccessKind.RECORD, target=Case(pk=case.pk), patient_id=case.patient_id)
     blocked = _closed_to_lines(case)
     return render(
@@ -302,6 +304,8 @@ def case_lines(request, case_id):
             "case": case,
             "rows": rows,
             "to_review": to_review,
+            "review_form": ReviewLinesForm(initial={"lines": to_review}),
+            "review_label": f"Mark {count} line{'s' if count != 1 else ''} reviewed",
             "can_bill": biller,
             "can_make": biller and not blocked,
             "active_rules": active_rules,

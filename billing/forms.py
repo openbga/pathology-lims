@@ -258,6 +258,12 @@ class VoidForm(StyledForm, forms.Form):
     )
 
 
+class ReviewLinesForm(forms.Form):
+    """The lines a case's page showed to review, carried by its Mark reviewed button."""
+
+    lines = forms.Field(widget=forms.MultipleHiddenInput)
+
+
 class ExportForm(GroupedForm, StyledForm, forms.Form):
     groups = (("Service dates", (("period_from", "col-md-6"), ("period_to", "col-md-6"))),)
 
