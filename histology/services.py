@@ -42,6 +42,7 @@ from django.utils import timezone
 
 from accounts.acting import hold_actors, scope
 from attachments.services import attach
+from cases import stages
 from cases.days import laboratory_zone
 from cases.models import Case, Part
 from cases.services import lock_case_parts
@@ -339,6 +340,7 @@ def _create_blocks(current, part, notes, first, now):
 
 
 @transaction.atomic
+@stages.follow
 def gross_part(
     *,
     actor,
@@ -403,6 +405,7 @@ def gross_part(
 
 
 @transaction.atomic
+@stages.follow
 def add_blocks(*, actor, case_id, part_id, first_number, blocks):
     """Add blocks to a part grossed earlier. `first_number` is the number the form showed for the
     first of them: when it is no longer the part's next, the change is refused."""
@@ -477,6 +480,7 @@ def correct_grossing(
 
 
 @transaction.atomic
+@stages.follow
 def withdraw_block(*, actor, case_id, block_id, expected_revision, reason):
     """Withdraw a block that should not have been made, with a reason, while nothing has been made
     from it. It keeps its number, which is never given again."""

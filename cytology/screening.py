@@ -20,6 +20,7 @@ from django.views.decorators.debug import sensitive_variables
 
 from accounts.acting import hold_actor
 from accounts.models import User
+from cases import stages
 from cases.models import Case
 from cases.selectors import case_records
 from cases.services import lock_case_parts
@@ -414,6 +415,7 @@ def _locked(actor, case_id, slide_id, block_id):
 
 @sensitive_variables()
 @transaction.atomic
+@stages.follow
 def record_screening(
     *, actor, case_id, evidence, slide_id=None, block_id=None, action="screen", notes="", reason=""
 ):

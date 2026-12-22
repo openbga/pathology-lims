@@ -20,6 +20,7 @@ from accounts.models import User
 from accounts.roles import require_role
 from cases import dashboard, status
 from cases.days import delay_cutoff, laboratory_date, laboratory_zone
+from cases.stages import SPENT
 from histology.models import slide_code
 from intraoperative import quality as intraoperative_quality
 from reports.models import AmendmentCategory
@@ -51,6 +52,8 @@ TURNAROUND_COLUMNS = {
     "outside": "Past target",
     "untargeted": "No target",
 }
+STAGES = "stages"
+STAGE_COLUMNS = {"timed": "Timed", "untimed": "Not timed"}
 INTRAOPERATIVE_HEADERS = {
     INTRAOPERATIVE_TIMING: ("All", "Reported", "Pending", "Within target"),
     INTRAOPERATIVE_OUTCOMES: ("Agreement", "Deferred", "Minor", "Major", "Pending"),
@@ -75,6 +78,8 @@ LIST_TITLES = {
     (TURNAROUND, "within"): "First reports signed within target",
     (TURNAROUND, "outside"): "First reports signed past target",
     (TURNAROUND, "untargeted"): "First reports without a turnaround target",
+    (STAGES, "timed"): "First reports with stage times",
+    (STAGES, "untimed"): "First reports without stage times",
     ("deficiencies", "receipts"): "Cases received",
     ("deficiencies", "all"): "Deficiencies raised",
     ("deficiencies", "reason"): "Deficiencies by reason",
@@ -101,6 +106,10 @@ LIST_TITLES = {
 }
 TURNAROUND_BREAKDOWN = "Turnaround by case type and pathologist"
 BREAKDOWN_TITLES = {"case_type": "By case type", "pathologist": "By pathologist"}
+STAGE_TITLES = {
+    "case_type": "Time in each stage by case type",
+    "pathologist": "Time in each stage by pathologist",
+}
 BREAKDOWN_COLUMNS = {"case_type": "Case type", "pathologist": "Pathologist"}
 REASON_GROUPS = {
     "deficiencies": (DeficiencyReason, "receipts", quality.per_hundred),
@@ -160,7 +169,7 @@ def _count(
         params["days"] = days
     if metric == TURNAROUND:
         params["targets"] = targets
-        params.update(group or {})
+    params.update(group or {})
     if reason:
         params["reason"] = reason
     return {
@@ -322,10 +331,31 @@ def _breakdown_row(scope, month, totals, name, group=None):
         cells.append({**cell, "label": f"{cell['count']} · {heading} · {name} · {month.key}"})
     return {
         "name": name,
+        "group": group and next(iter(group.values())),
         "cells": cells,
         "rate": quality.per_hundred(totals["within"], totals["all"]),
         "median_days": totals["median_days"],
     }
+
+
+def _elapsed(time):
+    """A stage's time as the tables show it, to the unit that matters: "3 d 4 h", "5 h 20 min",
+    "12 min". None when the case, or every case of a row, never entered the stage."""
+    if time is None:
+        return None
+    minutes = int(time.total_seconds() // 60)
+    days, hours, minutes = minutes // 1440, minutes // 60 % 24, minutes % 60
+    if days:
+        return f"{days} d {hours} h"
+    return f"{hours} h {minutes} min" if hours else f"{minutes} min"
+
+
+def _stage_row(month, figures, name, group=None):
+    cells = []
+    for cohort, heading in STAGE_COLUMNS.items():
+        cell = _count(STAGES, cohort, month, None, figures[cohort], group=group)
+        cells.append({**cell, "label": f"{cell['count']} · {heading} · {name} · {month.key}"})
+    return {"name": name, "cells": cells, "times": [_elapsed(figures[key]) for key in SPENT]}
 
 
 @transaction.non_atomic_requests
@@ -359,6 +389,21 @@ def turnaround(request, month):
             }
             for by, title in BREAKDOWN_TITLES.items()
         ]
+        spent = quality.stage_breakdown(scope, period)
+        stages = [
+            {
+                "key": f"{STAGES}-{by}",
+                "title": title,
+                "column": BREAKDOWN_COLUMNS[by],
+                # The same first signings and groups as the table above, from one reading.
+                "rows": [
+                    _stage_row(period, spent[by][row["group"]], row["name"], {by: row["group"]})
+                    for row in table["rows"]
+                ],
+                "total": _stage_row(period, spent[by][None], "All"),
+            }
+            for table, (by, title) in zip(tables, STAGE_TITLES.items(), strict=True)
+        ]
         return render(
             request,
             "core/quality_turnaround.html",
@@ -366,6 +411,8 @@ def turnaround(request, month):
                 "page_title": TURNAROUND_BREAKDOWN,
                 "tables": tables,
                 "columns": TURNAROUND_COLUMNS.values(),
+                "stages": stages,
+                "stage_columns": [*STAGE_COLUMNS.values(), *SPENT.values()],
                 "month": period,
                 "earlier": scope.months[index + 1].key if index + 1 < len(scope.months) else None,
                 "later": scope.months[index - 1].key if index else None,
@@ -438,7 +485,9 @@ def records(request, month, metric, cohort):
         if metric in DELAY:
             selection.add("days")
         if metric == TURNAROUND:
-            selection.update({"targets"}, quality.BREAKDOWNS)
+            selection.add("targets")
+        if metric in {TURNAROUND, STAGES}:
+            selection.update(quality.BREAKDOWNS)
         if metric in INTRAOPERATIVE:
             selection.add("reading")
         if metric == INTRAOPERATIVE_TIMING:
@@ -470,6 +519,10 @@ def records(request, month, metric, cohort):
                 return _unavailable(request)
         group = group_text = None
         return_url = reverse("quality-indicators", fragment=metric)
+        if metric == STAGES:
+            return_url = reverse(
+                "quality-turnaround", args=[period.key], fragment=f"{STAGES}-case_type"
+            )
         for by in quality.BREAKDOWNS:
             if by not in request.GET:
                 continue
@@ -479,7 +532,8 @@ def records(request, month, metric, cohort):
                 return _unavailable(request)
             group = (by, pk)
             group_text = f"{BREAKDOWN_COLUMNS[by]}: {_group_name(by, fields)}"
-            return_url = reverse("quality-turnaround", args=[period.key], fragment=by)
+            fragment = f"{STAGES}-{by}" if metric == STAGES else by
+            return_url = reverse("quality-turnaround", args=[period.key], fragment=fragment)
         rows = quality.records(scope, period, metric, cohort, reason, group)
         kind = cohort if cohort in {"receipts", "originals"} else metric
         return _list(
@@ -493,7 +547,7 @@ def records(request, month, metric, cohort):
             month=period,
             reason_label=label,
             group_text=group_text,
-            return_label=TURNAROUND_BREAKDOWN if group else QUALITY,
+            return_label=TURNAROUND_BREAKDOWN if group or metric == STAGES else QUALITY,
             end_text=(
                 period.end.astimezone(laboratory_zone()).strftime("%Y-%m-%d %H:%M:%S.%f %Z")
                 if metric == "findings"
@@ -618,7 +672,7 @@ def _list(request, rows, title, kind, selection, day, targets=None, **context):
     else:
         columns["received"] = "received_at"
         default_sort = "-received" if kind == "receipts" else "received"
-        if kind in {"signed", TURNAROUND}:
+        if kind in {"signed", TURNAROUND, STAGES}:
             columns["signed"] = "signed_at"
             default_sort = "-signed"
         elif kind == "stage":
@@ -640,6 +694,7 @@ def _list(request, rows, title, kind, selection, day, targets=None, **context):
                 "grid": f"quality.{kind}",
                 "noun": noun,
                 "hidden": hidden.hidden_fields(),
+                "stage_columns": SPENT,
                 "clear_url": clear_url,
                 "zone": laboratory_zone().key,
                 **context,
@@ -658,6 +713,8 @@ def _present(rows, kind, day, targets):
             row["due"], row["target"] = targets.due(
                 row["case_type_id"], row["priority_id"], row["received_at"], row["collected_on"]
             )
+        elif kind == STAGES:
+            row["times"] = [_elapsed(row.pop(key)) for key in SPENT]
         elif kind == "findings":
             # Django's date filter omits the zone in a repeated local hour.
             row["flagged_text"] = laboratory_time(row["recorded_at"])

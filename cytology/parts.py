@@ -19,6 +19,7 @@ from django.views.decorators.debug import sensitive_variables
 
 from accounts.acting import hold_actor
 from accounts.models import User
+from cases import stages
 from cases.models import Part
 from cases.selectors import case_records
 from cases.services import lock_case_parts
@@ -259,6 +260,7 @@ def _append(user, case, part, prior, values):
 
 @transaction.atomic
 @sensitive_variables()
+@stages.follow
 def record_part(*, actor, case_id, part_id, evidence, volume="", adequacy="", reason=""):
     """Record the complete values for this part, correcting a previous entry with a reason."""
     if not at_read_committed():

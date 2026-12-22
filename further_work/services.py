@@ -13,6 +13,7 @@ from django.db.models import Max
 from django.views.decorators.debug import sensitive_variables
 
 from accounts.acting import hold_actor
+from cases import stages
 from cases.selectors import readable_cases
 from cases.services import closed_stage, lock_case_parts
 from catalog.models import CaseKind, CaseType, Procedure, Stain, StainKind, StainRevision
@@ -69,6 +70,7 @@ def _change(actor, action, case_id, order_id, token):
                 [SUBMISSION_LOCK, claim.pk.int % (2**31)],
             )
         yield current, claim
+        stages.note(case_id)
 
 
 def _hold_revision(revision_id):

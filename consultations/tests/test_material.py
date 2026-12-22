@@ -11,7 +11,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
-from cases.models import Case
+from cases.models import Case, StageChange
 from cases.selectors import case_facts, readable_cases
 from cases.status import ACCESSIONED, status_of, with_status
 from catalog.selectors import current_revision
@@ -67,6 +67,7 @@ def assert_stage(user, case, stage, *, complete=False):
     ready = stage == READY_FOR_REVIEW
     assert row == dict(status=stage, physical=complete or ready, ready=ready)
     assert case_facts(user, case.pk).status == stage
+    assert StageChange.objects.filter(case=case).last().stage == stage
     with connection.cursor() as cursor:
         cursor.execute(
             "SELECT consultations_material_complete(%s), further_work_ready(%s)",

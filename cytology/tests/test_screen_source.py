@@ -1,6 +1,7 @@
 """Screening evidence must keep identifying the reviewed source, cell block and slides."""
 
 from concurrent.futures import ThreadPoolExecutor
+from unittest.mock import patch
 
 import pytest
 from django.core.exceptions import ValidationError
@@ -8,8 +9,9 @@ from django.db import IntegrityError, connection, transaction
 from django.db.migrations.executor import MigrationExecutor
 from django.db.models import F
 
-from cases.models import Part
+from cases.models import Part, StageChange
 from cases.tests import issued
+from cases.tests.test_correction_services import other_patient as other_patient
 from cytology.screening import record_screening
 from cytology.workflow import has_workflow
 from histology.models import Block, Slide
@@ -165,7 +167,8 @@ def test_source_guards_leave_legacy_and_surgical_material_on_their_existing_rout
     heads = executor.loader.graph.leaf_nodes()
     try:
         executor.migrate([("cytology", None)])
-        legacy = accession_case(actor=accessioner, **accession_args(case_type=nongyn))
+        with patch("cases.stages.note"):  # no stage history then either
+            legacy = accession_case(actor=accessioner, **accession_args(case_type=nongyn))
     finally:
         MigrationExecutor(connection).migrate(heads)
     ordinary = accession_case(actor=accessioner, **accession_args())
@@ -182,3 +185,40 @@ def test_source_guards_leave_legacy_and_surgical_material_on_their_existing_rout
             assert Part.objects.filter(pk=part.pk).update(site_text="Revised again.") == 1
             assert Block.objects.filter(pk=cell.pk).update(content_note="Revised.") == 1
             assert Slide.objects.filter(pk=slide.pk).update(revision=1) == 1
+
+
+def test_each_change_that_opens_or_ends_review_is_recorded_as_a_stage(
+    screener,
+    cyto_case,
+    cyto_parts,
+    checked_direct,
+    histotechnologist,
+    he,
+    supervisor,
+    other_patient,
+    accessioner,
+):
+    user, case = screener, cyto_case
+
+    def passed():
+        return list(
+            StageChange.objects.filter(case=case).order_by("pk").values_list("stage", flat=True)
+        )
+
+    details(user, cyto_parts[1])
+    done(histotechnologist, case, *cut(histotechnologist, case, block(user, cyto_parts[1])))
+    screen(user, case)
+    assert passed() == ["accessioned", "in_histology"]
+    screen(user, case, "B1")
+    expected = ["accessioned", "in_histology", "ready_for_review"]
+    assert passed() == expected
+    # A later part record, a corrected source and a move each end the coverage of a screening.
+    details(user, cyto_parts[0], "Revised observation.", reason="Clearer.")
+    assert passed() == [*expected, "in_histology"]
+    screen(user, case, reason="Read again.")
+    correct_source(accessioner, cyto_parts[0], "Revised source.")
+    screen(user, case, reason="Read again.")
+    issued.move_case(
+        actor=supervisor, case_id=case.pk, to_patient=other_patient.pk, reason="Wrong record."
+    )
+    assert passed() == [*expected, *["in_histology", "ready_for_review"] * 2, "in_histology"]

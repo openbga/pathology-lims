@@ -1,0 +1,10 @@
+{% comment %}
+One row of Time in each stage: its name, a linked count of the cases timed and not timed, and the
+median time in each stage. Parameters:
+  row   name, cells (url, label, count) and times (each None when no case entered the stage)
+{% endcomment %}
+<tr>
+  <th scope="row" class="vr-wrap vr-break-anywhere">{{ row.name }}</th>
+  {% for cell in row.cells %}<td class="text-end"><a href="{{ cell.url }}" aria-label="{{ cell.label }}">{{ cell.count|floatformat:"0g" }}</a></td>{% endfor %}
+  {% for time in row.times %}<td class="text-end vr-nowrap">{% if time %}{{ time }}{% else %}<span aria-hidden="true" class="vr-muted">—</span><span class="visually-hidden">Unavailable</span>{% endif %}</td>{% endfor %}
+</tr>

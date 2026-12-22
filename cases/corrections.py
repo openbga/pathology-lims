@@ -72,6 +72,7 @@ from patients.services import (
 )
 from referrals.guards import require_returns
 
+from . import stages
 from .models import Case, CaseCorrection, CorrectionKind, Laterality, Part
 from .permissions import require_accessioner
 from .services import (
@@ -862,6 +863,7 @@ def _part_labels(values):
 
 @sensitive_variables()
 @transaction.atomic
+@stages.follow
 def correct_part(*, actor, case_id, part_id, shown, reason, **details):
     """Correct the details of part `part_id` of case `case_id` (PART_FIELDS; those not given stay
     as they are). `shown`: the evidence the form was issued with (issue, form "part"): verified
@@ -1213,6 +1215,7 @@ def _apply_move(current, case, *, left_id, left_number, joined, reason, merge=No
     )
     for finish in finishing:
         finish(timing[0])
+    stages.note(case.pk)  # a screening made for the patient the case left no longer covers it
     return correction
 
 

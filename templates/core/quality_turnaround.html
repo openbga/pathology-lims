@@ -40,6 +40,33 @@
   {% endfill %}
 {% endpanel %}
 {% endfor %}
+{% for table in stages %}
+{% panel title=table.title heading_id=table.key table=True class="mb-3" %}
+  {% if table.rows %}
+    <div class="vr-table-wrap">
+      <table class="table vr-table" aria-labelledby="{{ table.key }}">
+        <thead><tr>
+          <th scope="col">{{ table.column }}</th>
+          {% for label in stage_columns %}<th scope="col" class="text-end">{{ label }}</th>{% endfor %}
+        </tr></thead>
+        <tbody>{% for row in table.rows %}{% include "core/_quality_stage_row.html" with row=row only %}{% endfor %}</tbody>
+        <tfoot>{% include "core/_quality_stage_row.html" with row=table.total only %}</tfoot>
+      </table>
+    </div>
+  {% else %}
+    {% empty_state title="No first reports signed" body="No case had its first report signed in this period." %}
+  {% endif %}
+  {% fill footer %}
+  <p class="vr-muted small mb-0">
+    {% if table.key == "stages-case_type" %}
+      Median elapsed time per case, nights and closed days included. A second visit to a stage adds to the first. Not timed counts cases accessioned before stage times were recorded.
+    {% else %}
+      Each case counts under the pathologist who signed its first report. Accessioning, grossing and histology are the laboratory's time before review.
+    {% endif %}
+  </p>
+  {% endfill %}
+{% endpanel %}
+{% endfor %}
 {% panel title="Reading the figures" heading_id="reading" %}
   <p>Every month uses the current working days, holidays and <a href="{% url 'catalog:turnaround' %}">turnaround targets</a>{% if sealed %} (demonstration values){% endif %}. Cancelled cases{% if not sealed %} and demonstration records{% endif %} are left out. Each list checks access and records again when opened.</p>
   <p>Case mix and small counts affect these figures. Your laboratory sets its own objectives and interprets them.</p>

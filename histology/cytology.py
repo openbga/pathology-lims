@@ -16,6 +16,7 @@ from django.utils.crypto import constant_time_compare, salted_hmac
 from django.views.decorators.debug import sensitive_variables
 
 from accounts.acting import hold_actor
+from cases import stages
 from cases.models import Case, Part
 from cases.selectors import open_cases
 from catalog.models import StainRevision
@@ -181,6 +182,7 @@ def _source(current, case_id, part_id, action, evidence, *, kind=None):
 
 @sensitive_variables()
 @transaction.atomic
+@stages.follow
 def record_direct(*, actor, case_id, part_id, evidence, kind, stain_revision_id):
     """Record a single direct preparation against the exact catalog choice reviewed."""
     current = _hold(actor)
@@ -202,6 +204,7 @@ def record_direct(*, actor, case_id, part_id, evidence, kind, stain_revision_id)
 
 @sensitive_variables()
 @transaction.atomic
+@stages.follow
 def record_cell_block(*, actor, case_id, part_id, evidence, content_note):
     """Add the part's next block, without creating or changing a grossing record."""
     current = _hold(actor)

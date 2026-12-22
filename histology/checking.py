@@ -40,6 +40,7 @@ from django.utils.crypto import constant_time_compare, salted_hmac
 from accounts.acting import hold_actors, scope
 from accounts.roles import require_role
 from attachments.models import Attachment
+from cases import stages
 from cases.models import Case
 from cases.selectors import readable_cases
 from cases.status import label_of
@@ -258,6 +259,7 @@ def _record_stained_locked(current, slides):
 
 
 @transaction.atomic
+@stages.follow
 def record_checked(*, actor, case_id, slides, by_scan=False):
     """Record the slides named (of one case) checked against their block now by the acting
     account. Each must be stained. All or none."""
@@ -344,6 +346,7 @@ def rejection_token(actor, case_id, slide, history, *, orders):
 
 
 @transaction.atomic
+@stages.follow
 def reject_slide(
     *, actor, case_id, slide_id, expected_revision, reason, to_cut_again, seen_controls=None
 ):
@@ -522,6 +525,7 @@ def handoff_state(case_id):
 
 
 @transaction.atomic
+@stages.follow
 def send_back(*, actor, case_id, reason, seen_handoffs, seen_work=None):
     """Send a case that is ready for review back to histology, with a reason. It stays in
     histology, whatever its slides, until histology marks it ready again. `seen_handoffs` is the
@@ -569,6 +573,7 @@ def send_back(*, actor, case_id, reason, seen_handoffs, seen_work=None):
 
 
 @transaction.atomic
+@stages.follow
 def mark_ready_again(*, actor, case_id, send_back_id):
     """Resolve a send-back once material is complete. Screening can still be pending.
     `send_back_id` is the send-back the page showed: one marked ready meanwhile is refused."""

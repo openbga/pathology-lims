@@ -456,3 +456,32 @@ class CaseCorrection(models.Model):
     def __str__(self):
         # Never a patient or a value: the case's number and what was done.
         return f"{self.get_kind_display()} on {self.case.number}"
+
+
+class StageChange(models.Model):
+    """A stage a case reached before it was signed or cancelled, and when (cases.stages). The
+    change that moved the case names who made it in its own audit event. A case accessioned before
+    this history existed has no rows."""
+
+    case = models.ForeignKey(Case, on_delete=models.PROTECT, related_name="stage_changes")
+    stage = models.CharField(max_length=30)  # a code registered in cases.status
+    reached_at = models.DateTimeField()
+    # The stage the case left. Null only for the first, recorded at accession.
+    previous = models.OneToOneField(
+        "self", on_delete=models.PROTECT, null=True, blank=True, related_name="next"
+    )
+
+    class Meta:
+        # Written only by cases.stages: no model permission to grant, and no admin.
+        default_permissions = ()
+        ordering = ["case", "pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["case"],
+                condition=Q(previous__isnull=True),
+                name="case_stage_history_starts_once",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.stage} on {self.case.number}"
