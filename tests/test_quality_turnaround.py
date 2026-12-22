@@ -5,16 +5,16 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
-from django.contrib.postgres.fields import ArrayField
 from django.db import connection
-from django.db.models import DateField, IntegerField, Value
+from django.db.models import DateField, Value
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
-from cases.turnaround import Turnaround, WorkingDaysBetween
+from cases.turnaround import Turnaround, WorkingDaysThrough
 from catalog.models import Priority
 from catalog.turnaround import create_target, save_calendar, update_target
 from core import quality
+from core.dashboards import share
 from core.models import AccessRecord, Lab
 from histology.tests.test_rejected_slides import seal
 from reports.tests.addenda import synthetic_pdf as synthetic_pdf
@@ -94,21 +94,23 @@ def test_the_query_agrees_with_the_due_date(lab, weekdays, holidays):
         for start in (date(2024, 3, 20) + timedelta(days=n) for n in range(7))
         for after in range(-1, 22)
     ]
-    elapsed = Lab.objects.annotate(
+    days = sorted({day for start, end in pairs for day in (start, end - timedelta(days=1))})
+    found = Lab.objects.annotate(
         **{
-            f"pair_{index}": WorkingDaysBetween(
-                Value(start, DateField()),
-                Value(end, DateField()),
-                Value([day + 1 for day in weekdays], ArrayField(IntegerField())),
-                Value(sorted(holidays), ArrayField(DateField())),
-            )
-            for index, (start, end) in enumerate(pairs)
+            f"day_{day:%Y%m%d}": WorkingDaysThrough(Value(day, DateField()), weekdays, holidays)
+            for day in days
         }
     ).values()[0]
-    for index, (start, end) in enumerate(pairs):
-        for days in (1, 2, 5):
-            within = elapsed[f"pair_{index}"] < days
-            assert within == (end <= calendar.add(start, days)), (start, end, days)
+    through = {day: found[f"day_{day:%Y%m%d}"] for day in days}
+    for start, end in pairs:
+        elapsed = through[end - timedelta(days=1)] - through[start]
+        for allowed in (1, 2, 5):
+            assert (elapsed < allowed) == (end <= calendar.add(start, allowed)), (start, end)
+
+
+def test_the_dashboard_rounds_a_share_as_quality_indicators_does():
+    assert share(1, 16) == f"{quality.per_hundred(1, 16)}%" == "6.3%"
+    assert share(0, 0) is None and share(2, 2) == "100.0%"
 
 
 def test_friday_receipt_is_within_two_days_on_tuesday_and_past_on_wednesday(
@@ -213,7 +215,10 @@ def test_demonstration_cases_count_only_in_the_sealed_laboratory(
     seal(lab, supervisor)
     march = series(review)[1]
     assert sum(row["demonstration"] for row in records(review, march["within"], 2)) == 1
-    assert figure(review)[0]["count"] == 2
+    shown = figure(review)[0]
+    assert shown["count"] == 2
+    assert shown["rate"]["denominator_label"] == "With a demonstration target"
+    assert b"from receipt (demonstration value)" in review.get(march["within"]["url"]).content
 
 
 def test_only_supervisors_read_the_figure_and_its_lists_without_patient_details(
@@ -261,4 +266,5 @@ def test_one_statement_for_all_months_and_constant_queries(
     scope = quality.reading(supervisor, moment(4, 11, 12))
     with CaptureQueriesContext(connection) as queries:
         assert len(quality.turnaround_counts(scope)) == 13
-    assert len(queries) == 1
+    # A subquery for each case makes the planner compile the statement on every visit.
+    assert len(queries) == 1 and "generate_series" not in queries[0]["sql"]

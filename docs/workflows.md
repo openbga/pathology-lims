@@ -139,8 +139,10 @@ The supervisor's page also has **Performance**: the share of slides rejected in 
 laboratory days among the slides checked or rejected in those days, beside the 28 days before,
 leaving out unstained slides. Each period opens **Rejected slides**, a list under **Staining and
 checking** for supervisors and histotechnologists with each rejected slide's case, stain, who
-rejected it, when and why. The laboratory decides what the share means; the page makes no
-compliance claim. Accessioning and client services also lists the most recently added client
+rejected it, when and why. Once the working days are set and a target is active, it also shows
+**Turnaround within target**: the share of cases first signed by their due date in the last complete
+month, beside the month before. Each month opens those cases. The laboratory decides what the shares
+mean; the page makes no compliance claim. Accessioning and client services also lists the most recently added client
 organizations. An administrator can open every role's page. Other roles see a message that their
 page counts no work yet. If a section cannot be calculated, it says so and the others are still
 shown. Client portal accounts are sent to the portal home instead.
@@ -193,7 +195,8 @@ a delay limit. The laboratory sets its own objectives and interprets these figur
 
 **Turnaround within target** appears once the working days are set and a target is active.
 Every month uses the working days, holidays and targets in force now, so changing one can change
-earlier months. A list opened from an earlier calculation then asks you to calculate again.
+earlier months. Keep past holidays listed, and enter those of the previous 12 months when you
+first set the working days. A list opened from an earlier calculation then asks you to calculate again.
 The supervisor's dashboard shows the last complete month beside the one before, under
 **Performance**.
 

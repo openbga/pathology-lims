@@ -285,7 +285,7 @@
       "items": [
         {
           "label": "Turnaround within target",
-          "description": "A small table of two periods: the last complete calendar month and the month before. Columns: Period, Share (within target as a percentage of cases with a target, or a dash when there are none), Within target and With a target. A case counts in the month its first report was signed and is within target when signed on or before its due date in the laboratory's working days. Both months use the working days, holidays and targets in force now. Cancelled cases, and demonstration records outside the demonstration, are left out. Each period opens the cases signed within target. Hidden until the working days are set and a target is active on Turnaround targets."
+          "description": "A small table of two periods: the last complete calendar month and the month before. Columns: Period, Share (within target as a percentage of cases with a target, or a dash when there are none), Within target and With a target (With a demonstration target in the demonstration laboratory). A case counts in the month its first report was signed and is within target when signed on or before its due date in the laboratory's working days. Both months use the working days, holidays and targets in force now. Cancelled cases, and demonstration records outside the demonstration, are left out. Each period opens the cases signed within target. Hidden until the working days are set and a target is active on Turnaround targets."
         },
         {
           "label": "Slides rejected",

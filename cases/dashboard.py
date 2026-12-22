@@ -157,6 +157,7 @@ def _within_target(reading):
     targets = for_reading(reading)
     scope = quality.scope_of(reading.reader, reading.now, reading.lab, targets)
     months = scope.months[1:3]
+    demonstration = "demonstration " if scope.sealed else ""
     current, previous = quality.turnaround_counts(replace(scope, months=months))
     url, previous_url = (
         reverse(
@@ -174,7 +175,7 @@ def _within_target(reading):
         "period": months[0].first.strftime("%b %Y"),
         "previous_period": months[1].first.strftime("%b %Y"),
         "numerator_label": "Within target",
-        "denominator_label": "With a target",
+        "denominator_label": f"With a {demonstration}target",
         "url": url,
         "previous_url": previous_url,
     }

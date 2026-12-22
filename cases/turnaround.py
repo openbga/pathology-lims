@@ -33,8 +33,17 @@ import hashlib
 import json
 from dataclasses import dataclass
 
-from django.contrib.postgres.fields import ArrayField
-from django.db.models import Case, DateField, F, Func, IntegerField, Q, Value, When
+from django.db.models import (
+    Case,
+    DateField,
+    ExpressionWrapper,
+    F,
+    Func,
+    IntegerField,
+    Q,
+    Value,
+    When,
+)
 from django.db.models.functions import TruncDate
 
 from .days import laboratory_date, laboratory_zone
@@ -62,18 +71,30 @@ class Target:
         return f"{days} from {start}"
 
 
-class WorkingDaysBetween(Func):
-    """How many working days lie strictly between two dates. Takes the two dates, the working days
-    of the week (ISO numbers, Monday 1) and the holidays. 0 when either date is null."""
+class WorkingDaysThrough(Func):
+    """How many working days fall from 0001-01-01, a Monday, through a date: its whole weeks and
+    the days of its last week, less the holidays so far. Arithmetic alone, with no subquery: the
+    planner overestimates one per case and spends longer compiling the count than running it."""
 
-    template = (
-        "(SELECT COUNT(*) FROM (VALUES (%(expressions)s))"
-        " AS span (started, ended, weekdays, holidays)"
-        " CROSS JOIN LATERAL generate_series(1, span.ended - span.started - 1) AS step"
-        " WHERE EXTRACT(ISODOW FROM span.started + step)::integer = ANY(span.weekdays)"
-        " AND span.started + step <> ALL(span.holidays))"
-    )
     output_field = IntegerField()
+
+    def __init__(self, day, weekdays, holidays):
+        # Tuples, so that the expression can be hashed.
+        super().__init__(day, weekdays=tuple(weekdays), holidays=tuple(holidays))
+
+    def as_sql(self, compiler, connection, **context):
+        day, params = compiler.compile(self.source_expressions[0])
+        weekdays = self.extra["weekdays"]
+        so_far = [sum(day <= last for day in weekdays) for last in range(7)]
+        # Only a holiday on a working day of the week takes one away. width_bucket counts the
+        # sorted dates up to `day`.
+        holidays = sorted(d for d in self.extra["holidays"] if d.weekday() in weekdays)
+        since = f"({day} - DATE '0001-01-01')"
+        return (
+            f"({since} / 7 * %s + (%s::integer[])[{since} %% 7 + 1]"
+            f" - width_bucket({day}, %s::date[]))",
+            (*params, len(weekdays), so_far, *params, *params, holidays),
+        )
 
 
 @dataclass(frozen=True)
@@ -138,8 +159,9 @@ class Turnaround:
     def measured(self, ended, path=""):
         """Aliases for rows that reach their case by the ORM `path`, given the laboratory date
         expression `ended`: "allowed", the target's working days (null without a target), and
-        "elapsed", the working days strictly between the start day and `ended`. The case ended
-        within its target when elapsed < allowed, which is when `ended` is no later than due."""
+        "elapsed", the working days strictly between the start day and `ended` (0 or less when it
+        ended by its start day). The case ended within its target when elapsed < allowed, which
+        is when `ended` is no later than due."""
 
         def covers(target):
             return Q(
@@ -149,26 +171,25 @@ class Turnaround:
                 }
             )
 
-        starts = {
-            "received": TruncDate(f"{path}received_at", tzinfo=laboratory_zone()),
-            "collected": F(f"{path}collected_on"),
-        }
+        def through(day):
+            return WorkingDaysThrough(day, sorted(self.weekdays), sorted(self.holidays))
+
         targets = self.targets.values()
-        started = Case(
-            *(When(covers(target), then=starts[target.starts_from]) for target in targets),
-            output_field=DateField(),
-        )
+        started = TruncDate(f"{path}received_at", tzinfo=laboratory_zone())
+        collected = [covers(target) for target in targets if target.starts_from == "collected"]
+        if collected:
+            started = Case(
+                *(When(condition, then=F(f"{path}collected_on")) for condition in collected),
+                default=started,
+                output_field=DateField(),
+            )
         return {
             "allowed": Case(
                 *(When(covers(target), then=Value(target.working_days)) for target in targets),
                 output_field=IntegerField(),
             ),
-            "elapsed": WorkingDaysBetween(
-                started,
-                ended,
-                Value([day + 1 for day in sorted(self.weekdays)], ArrayField(IntegerField())),
-                Value(sorted(self.holidays), ArrayField(DateField())),
-            ),
+            # Through the day before `ended`, less those through the start day.
+            "elapsed": through(ExpressionWrapper(ended - Value(1), DateField())) - through(started),
         }
 
     def window(self, working_days, today):

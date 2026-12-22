@@ -14,7 +14,8 @@ from .turnaround import HOLIDAY_NAME_MAX
 WEEKDAY_CHOICES = [(day, day.capitalize()) for day in WEEKDAYS]
 HOLIDAYS_HELP = (
     "One holiday per line: the date as YYYY-MM-DD, a space, then its name, for example "
-    "2027-01-01 New Year's Day. Leave empty for none. A holiday is never a working day."
+    "2027-01-01 New Year's Day. Leave empty for none. A holiday is never a working day. "
+    "Keep past holidays: Quality indicators counts the previous 12 months with them."
 )
 
 

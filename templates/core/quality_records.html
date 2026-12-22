@@ -99,7 +99,7 @@
             <td class="vr-nowrap"><time datetime="{{ row.received_at|date:'c' }}">{{ row.received_at|date:"Y-m-d H:i T" }}</time></td>
             <td class="vr-nowrap">{% if row.due %}<time datetime="{{ row.due|date:'Y-m-d' }}">{{ row.due|date:"Y-m-d" }}</time>{% else %}—{% endif %}</td>
             <td class="vr-nowrap"><time datetime="{{ row.signed_at|date:'c' }}">{{ row.signed_at|date:"Y-m-d H:i T" }}</time></td>
-            <td class="vr-wrap">{{ row.target.text|default:"—" }}</td>
+            <td class="vr-wrap">{% if row.target %}{{ row.target.text }}{% if sealed %} (demonstration value){% endif %}{% else %}—{% endif %}</td>
           {% else %}
             <td class="vr-nowrap"><time datetime="{{ row.received_at|date:'c' }}">{{ row.received_at|date:"Y-m-d H:i T" }}</time></td>
             {% if kind == "signed" %}<td class="vr-nowrap"><time datetime="{{ row.signed_at|date:'c' }}">{{ row.signed_at|date:"Y-m-d H:i T" }}</time></td>{% endif %}

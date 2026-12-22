@@ -108,7 +108,7 @@
         },
         {
           "label": "Target",
-          "description": "The working days allowed for the case's type and priority, and whether they count from receipt or collection. A dash means no active target covers them."
+          "description": "The working days allowed for the case's type and priority, and whether they count from receipt or collection. A dash means no active target covers them. In the demonstration laboratory it is marked as a demonstration value."
         }
       ]
     },

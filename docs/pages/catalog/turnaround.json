@@ -76,7 +76,7 @@
         },
         {
           "label": "Holidays",
-          "description": "Each listed holiday's date and name, in date order. A holiday is never a working day, whatever day of the week it falls on."
+          "description": "Each listed holiday's date and name, in date order. A holiday is never a working day, whatever day of the week it falls on. Keep past holidays: Turnaround within target in Quality indicators counts the previous 12 months with this list."
         },
         {
           "label": "Targets",
