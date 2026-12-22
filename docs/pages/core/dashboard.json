@@ -83,7 +83,7 @@
       "paragraphs": [
         "A page has the sections Work, At risk and Performance. A section with no figure for your role is left out. Figures are grouped by area under the section heading. Areas include Clients, Clinicians, Cases, Review, Grossing, Microtomy, Staining and checking, Screening, Cytology supervision, Laboratory profile, Security settings, Emergency access and Scheduled jobs.",
         "Most figures are a link showing the label and a count. Under the label it shows its status (Waiting, Needs attention or Overdue), then Oldest followed by what the oldest is measured from and how long ago, then the number ahead of the laboratory's default priority (for example, 3 ahead of Routine; in Queue definitions the same count is a link that opens the list with only those cases), then the number of demonstration records. A figure at zero is neutral and says None waiting. Parts of that line are left out when they do not apply. Some figures have no oldest or ahead count; their entries below say so.",
-        "Two figures are small tables instead: Work in progress by stage and Slides rejected. Their columns are described under Work and Performance.",
+        "Three figures are small tables instead: Work in progress by stage, Turnaround within target and Slides rejected. Their columns are described under Work and Performance.",
         "A figure and the list it opens count the same records with the same filters, among the records you may open. A record can be in more than one figure. The case queue figures under Screening and Cytology supervision count demonstration cases and show how many are ahead of the default priority. Their ahead links in Queue definitions open the respective queue with the priority filter applied. Ahead of the default priority counts records whose priority is listed before the laboratory's default priority; it is left out when no priority is marked default or none is ahead. Demonstration counts demonstration records and is left out when there are none.",
         "Figures for the Administrator count what the page they open judges (Scheduled jobs, Security settings, Laboratory profile, Emergency access). They show a count and no ahead line. Only Emergency access uses awaiting review also shows its oldest start and its demonstration records; the others show no oldest or demonstration line.",
         "Ages are written as under 1 hour, then hours while under a day, then calendar days in the laboratory's time zone.",
@@ -279,10 +279,14 @@
     {
       "title": "Performance",
       "paragraphs": [
-        "Seen by Laboratory supervisors. The laboratory interprets this figure. It makes no compliance claim and sets no target or threshold.",
-        "For calendar months, open Quality indicators from the menu. These monthly figures are separate from the dashboard's 28-day comparison."
+        "Seen by Laboratory supervisors. The laboratory interprets these figures. They make no compliance claim, and the software sets no target or threshold.",
+        "For more months, open Quality indicators from the menu. Turnaround within target uses the same calendar months. Slides rejected compares two 28-day periods, separate from the monthly figures."
       ],
       "items": [
+        {
+          "label": "Turnaround within target",
+          "description": "A small table of two periods: the last complete calendar month and the month before. Columns: Period, Share (within target as a percentage of cases with a target, or a dash when there are none), Within target and With a target (With a demonstration target in the demonstration laboratory). A case counts in the month its first report was signed and is within target when signed on or before its due date in the laboratory's working days. Both months use the working days, holidays and targets in force now. Cancelled cases, and demonstration records outside the demonstration, are left out. Each period opens the cases signed within target. Hidden until the working days are set and a target is active on Turnaround targets."
+        },
         {
           "label": "Slides rejected",
           "description": "A small table of two periods: the last 28 laboratory days and the 28 days before. Columns: Period, Share (rejected as a percentage of checked or rejected, or a dash when there are none), Rejected and Checked or rejected. Unstained slides, cancelled cases and demonstration records outside the demonstration are left out. Each period opens the Rejected slides list for those dates. Received slides without a local stain request are excluded from both periods and from the linked Stained slides view. They still appear in the Rejected slides list when appropriate filters are used."

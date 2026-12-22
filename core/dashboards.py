@@ -266,10 +266,12 @@ def laboratory_time(moment):
 
 
 def share(count, denominator):
-    """`count` of `denominator` as a percentage with one decimal, or None when there is none."""
-    if not denominator:
-        return None
-    return f"{100 * count / denominator:.1f}%"
+    """`count` of `denominator` as a percentage with one decimal, or None when there is none.
+    Rounded as Quality indicators rounds it, so the two show one share for the same counts."""
+    from .quality import per_hundred
+
+    rate = per_hundred(count, denominator)
+    return None if rate is None else f"{rate}%"
 
 
 def _table_rows(rows, reading):

@@ -37,6 +37,7 @@
   "good_to_know": [
     "No working week or target ships with the software. Until the working days are set and a target is active, cases have no due date.",
     "Due dates are worked out from what is here now: changing a target or a holiday moves the due date of every open case it covers.",
+    "Changing a target or a holiday also changes earlier months in the supervisors' [[Turnaround within target]] figures.",
     "The start day does not count: 1 working day from receipt means the next working day.",
     "A retired target keeps its history and gives no due dates; add another for its case type and priority to give them again."
   ],
@@ -75,7 +76,7 @@
         },
         {
           "label": "Holidays",
-          "description": "Each listed holiday's date and name, in date order. A holiday is never a working day, whatever day of the week it falls on."
+          "description": "Each listed holiday's date and name, in date order. A holiday is never a working day, whatever day of the week it falls on. Keep past holidays: Turnaround within target in Quality indicators counts the previous 12 months with this list."
         },
         {
           "label": "Targets",

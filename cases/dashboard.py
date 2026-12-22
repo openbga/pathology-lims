@@ -7,19 +7,31 @@ coverage details on a case").
 Each counts the open cases (cases.selectors.open_cases) through the case list's own filters
 (cases.views.LIST_FILTERS) with the parameters of the link it opens, so a figure and the list it
 opens count the same cases. Work in progress by stage adds an Overdue / Due today column
-(cases.turnaround) once the laboratory has set its working week and a target. Counts, case numbers
-and times only: no patient.
+(cases.turnaround) once the laboratory has set its working week and a target. Turnaround within
+target, under the supervisor's Performance, shows two months of Quality indicators. Counts, case
+numbers and times only: no patient.
 """
+
+from dataclasses import replace
 
 from django.db.models import Count, F, Min, Q
 from django.urls import reverse
 
 from accounts.roles import require_role
 from catalog.selectors import ahead_of_default
-from core.dashboards import DUE_STATES, STAGES, WORK, Figure, figure_url, register
+from core.dashboards import (
+    DUE_STATES,
+    PERFORMANCE,
+    RATE,
+    STAGES,
+    WORK,
+    Figure,
+    figure_url,
+    register,
+)
 
 from .days import day_start, delay_cutoff, laboratory_date
-from .turnaround import figure_due
+from .turnaround import figure_due, for_reading
 
 OPEN_CASES = {"status": "open"}
 WITHOUT_FILES = {**OPEN_CASES, "files": "none"}
@@ -138,6 +150,37 @@ def _by_stage(reading):
     return {"count": sum(row["count"] for row in table), "rows": table, "due_columns": bool(due)}
 
 
+def _within_target(reading):
+    """The last complete month and the one before, as Quality indicators counts them."""
+    from core import quality
+
+    targets = for_reading(reading)
+    scope = quality.scope_of(reading.reader, reading.now, reading.lab, targets)
+    months = scope.months[1:3]
+    demonstration = "demonstration " if scope.sealed else ""
+    current, previous = quality.turnaround_counts(replace(scope, months=months))
+    url, previous_url = (
+        reverse(
+            "quality-records",
+            args=[month.key, "turnaround", "within"],
+            query={"targets": targets.version},
+        )
+        for month in months
+    )
+    return {
+        "count": current["within"],
+        "denominator": current["all"],
+        "previous": previous["within"],
+        "previous_denominator": previous["all"],
+        "period": months[0].first.strftime("%b %Y"),
+        "previous_period": months[1].first.strftime("%b %Y"),
+        "numerator_label": "Within target",
+        "denominator_label": f"With a {demonstration}target",
+        "url": url,
+        "previous_url": previous_url,
+    }
+
+
 FIGURES = {
     "work_by_stage": Figure(
         key="work_by_stage",
@@ -160,6 +203,30 @@ FIGURES = {
         kind=STAGES,
         url="cases:list",
         params=OPEN_CASES,
+    ),
+    "turnaround_within_target": Figure(
+        key="turnaround_within_target",
+        label="Turnaround within target",
+        roles=("supervisor",),
+        section=PERFORMANCE,
+        area="cases",
+        icon="clock-history",
+        unit="case",
+        definition="Cases whose first report was signed in the month on or before the due date "
+        "their turnaround target gives, as a share of the cases first signed in that month that "
+        "have a target: the last complete month beside the one before. Days are the laboratory's "
+        "working days, from receipt or collection as each target says, and both months use the "
+        "working days, holidays and targets in force now. Cancelled cases are left out, and so "
+        "are demonstration records unless this is the sealed demonstration database. Quality "
+        "indicators has the other months and the cases without a target. The laboratory "
+        "interprets this figure; it makes no compliance claim.",
+        rows=None,
+        values=_within_target,
+        kind=RATE,
+        url="quality-indicators",
+        fragment="turnaround",
+        shown=lambda reading: for_reading(reading).configured,
+        absent="Shown once the working days are set and a target is active on Turnaround targets.",
     ),
     "cases_without_files": Figure(
         key="cases_without_files",

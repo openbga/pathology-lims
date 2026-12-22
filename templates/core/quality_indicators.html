@@ -36,7 +36,7 @@
             <th scope="col" class="text-end">Median hours to first recording</th>
           {% elif table.columns %}
             {% for label in table.columns %}<th scope="col" class="text-end">{{ label }}</th>{% endfor %}
-            {% if table.key == "intraoperative-timing" %}<th scope="col" class="text-end">Share within</th>{% endif %}
+            {% if table.key == "intraoperative-timing" or table.key == "turnaround" %}<th scope="col" class="text-end">Share within</th>{% endif %}
           {% elif table.key == "slides" %}
             <th scope="col" class="text-end">Rejected</th>
             <th scope="col" class="text-end">Checked or rejected</th>
@@ -67,7 +67,7 @@
           <tr>
             <th scope="row">{{ row.month.first|date:"M Y" }}{% if row.month.partial %}<span class="vr-sub">To date</span>{% endif %}</th>
             {% for cell in row.cells %}<td class="text-end"><a href="{{ cell.url }}" aria-label="{{ cell.label }}">{{ cell.count|floatformat:"0g" }}</a></td>{% endfor %}
-            {% if table.key == "intraoperative-timing" %}
+            {% if table.key == "intraoperative-timing" or table.key == "turnaround" %}
               <td class="text-end">{% if row.rate is not None %}{{ row.rate }}%{% else %}<span aria-hidden="true" class="vr-muted">—</span><span class="visually-hidden">Unavailable</span>{% endif %}</td>
             {% endif %}
           </tr>
@@ -94,6 +94,8 @@
       The month is when the first report was signed. A delay means more than {{ days }} calendar day{{ days|pluralize }} from receipt to first signing, using the current limit for every month.
     {% elif table.key == "open" %}
       Cases open just before month end or the calculation time, including those on hold. The current delay limit, corrected receipts and cancellations can change earlier counts.
+    {% elif table.key == "turnaround" %}
+      The month is when the first report was signed. Within target means signed on or before the due date. The share divides these by first reports with a target. Every month uses the current working days, holidays and <a href="{% url 'catalog:turnaround' %}">turnaround targets</a>{% if sealed %} (demonstration values){% endif %}.
     {% elif table.key == "deficiencies" %}
       Each reason counts issues raised that month per 100 cases received that month. Several issues can involve one case or a case received earlier. Counts begin when your laboratory starts recording deficiencies.
     {% elif table.key == "amendments" %}

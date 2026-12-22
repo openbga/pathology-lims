@@ -42,6 +42,13 @@ INTRAOPERATIVE = {
     INTRAOPERATIVE_TIMING: intraoperative_quality.TIMING_COHORTS,
     INTRAOPERATIVE_OUTCOMES: intraoperative_quality.OUTCOME_COHORTS,
 }
+TURNAROUND = "turnaround"
+TURNAROUND_COLUMNS = {
+    "all": "With a target",
+    "within": "Within target",
+    "outside": "Past target",
+    "untargeted": "No target",
+}
 INTRAOPERATIVE_HEADERS = {
     INTRAOPERATIVE_TIMING: ("All", "Reported", "Pending", "Within target"),
     INTRAOPERATIVE_OUTCOMES: ("Agreement", "Deferred", "Minor", "Major", "Pending"),
@@ -49,6 +56,7 @@ INTRAOPERATIVE_HEADERS = {
 TITLES = {
     "signed": "First reports signed",
     "open": "Open cases",
+    TURNAROUND: "Turnaround within target",
     "deficiencies": "Requisition deficiencies",
     "slides": "Slides rejected",
     "amendments": "Amended reports",
@@ -61,6 +69,10 @@ LIST_TITLES = {
     ("signed", "delayed"): "First reports signed after the limit",
     ("open", "all"): "All open cases",
     ("open", "delayed"): "Open cases past the limit",
+    (TURNAROUND, "all"): "First reports with a turnaround target",
+    (TURNAROUND, "within"): "First reports signed within target",
+    (TURNAROUND, "outside"): "First reports signed past target",
+    (TURNAROUND, "untargeted"): "First reports without a turnaround target",
     ("deficiencies", "receipts"): "Cases received",
     ("deficiencies", "all"): "Deficiencies raised",
     ("deficiencies", "reason"): "Deficiencies by reason",
@@ -113,7 +125,9 @@ def _fingerprint(signer, tally):
     return signer.signature(f"{tally.total}/{tally.checksum}")
 
 
-def _count(metric, cohort, month, days, number, reason=None, *, cutoff=None, minutes=None):
+def _count(
+    metric, cohort, month, days, number, reason=None, *, cutoff=None, minutes=None, targets=None
+):
     params = {}
     if cutoff is not None:
         params["at"] = _instant(cutoff)
@@ -129,6 +143,8 @@ def _count(metric, cohort, month, days, number, reason=None, *, cutoff=None, min
         number = number.total
     if metric in DELAY:
         params["days"] = days
+    if metric == TURNAROUND:
+        params["targets"] = targets
     if reason:
         params["reason"] = reason
     return {
@@ -155,8 +171,14 @@ def _row(scope, month, metric, totals):
                 number,
                 cutoff=scope.months[0].end if metric in INTRAOPERATIVE else None,
                 minutes=scope.minutes,
+                targets=scope.turnaround.version,
             )
-    if metric in INTRAOPERATIVE:
+    if metric == TURNAROUND:
+        row["cells"] = [row[cohort] for cohort in TURNAROUND_COLUMNS]
+        for cohort, heading in TURNAROUND_COLUMNS.items():
+            row[cohort]["label"] = f"{row[cohort]['count']} · {heading} · {month.key}"
+        row["rate"] = quality.per_hundred(totals["within"], totals["all"])
+    elif metric in INTRAOPERATIVE:
         row["cells"] = [row[cohort] for cohort in INTRAOPERATIVE[metric]]
         for cohort, heading in INTRAOPERATIVE[metric].items():
             link = row[cohort]
@@ -211,6 +233,7 @@ def indicators(request):
         for metric, aggregate in (
             ("signed", quality.signed_counts),
             ("open", quality.open_counts),
+            (TURNAROUND, quality.turnaround_counts),
             ("deficiencies", quality.deficiency_counts),
             ("slides", quality.slide_counts),
             ("amendments", quality.amendment_counts),
@@ -220,11 +243,15 @@ def indicators(request):
         ):
             if metric in DELAY and scope.days is None:
                 continue
+            if metric == TURNAROUND and not scope.turnaround.configured:
+                continue
             if metric == INTRAOPERATIVE_TIMING and scope.minutes is None:
                 continue
             table = {"key": metric, "title": TITLES[metric]}
             if metric in INTRAOPERATIVE:
                 table["columns"] = INTRAOPERATIVE_HEADERS[metric]
+            elif metric == TURNAROUND:
+                table["columns"] = TURNAROUND_COLUMNS.values()
             try:
                 with transaction.atomic():
                     series = aggregate(scope)
@@ -257,7 +284,7 @@ def indicators(request):
         )
 
 
-def _unavailable(request, *, stale=False, stage=False, intraoperative=False):
+def _unavailable(request, *, stale=False, stage=False, intraoperative=False, targets=False):
     return render(
         request,
         "core/quality_unavailable.html",
@@ -266,6 +293,7 @@ def _unavailable(request, *, stale=False, stage=False, intraoperative=False):
             "stale": stale,
             "stage": stage,
             "intraoperative": intraoperative,
+            "targets": targets,
         },
         status=409 if stale else 400,
     )
@@ -315,6 +343,8 @@ def records(request, month, metric, cohort):
         selection = {"at"}
         if metric in DELAY:
             selection.add("days")
+        if metric == TURNAROUND:
+            selection.add("targets")
         if metric in INTRAOPERATIVE:
             selection.add("reading")
         if metric == INTRAOPERATIVE_TIMING:
@@ -331,6 +361,10 @@ def records(request, month, metric, cohort):
             return _unavailable(request)
         if metric in DELAY and _limit_changed(request.GET, scope.days):
             return _unavailable(request, stale=True)
+        if metric == TURNAROUND and not (
+            scope.turnaround.configured and request.GET.get("targets") == scope.turnaround.version
+        ):
+            return _unavailable(request, stale=True, targets=True)
         reason = label = None
         if cohort == "reason":
             reason = whole_number(request.GET.get("reason"))
@@ -349,6 +383,7 @@ def records(request, month, metric, cohort):
             kind,
             selection,
             period.day,
+            targets=scope.turnaround,
             month=period,
             reason_label=label,
             end_text=(
@@ -439,7 +474,7 @@ def delayed_cases(request, stage):
         )
 
 
-def _list(request, rows, title, kind, selection, day, **context):
+def _list(request, rows, title, kind, selection, day, targets=None, **context):
     """Keep the fixed cohort on Apply and Clear all as well as sort and paging."""
     params = {key: value for key, value in request.GET.items() if key in selection}
     clear_url = request.path + ("?" + urlencode(params) if params else "")
@@ -474,7 +509,7 @@ def _list(request, rows, title, kind, selection, day, **context):
     else:
         columns["received"] = "received_at"
         default_sort = "-received" if kind == "receipts" else "received"
-        if kind == "signed":
+        if kind in {"signed", TURNAROUND}:
             columns["signed"] = "signed_at"
             default_sort = "-signed"
         elif kind == "stage":
@@ -488,7 +523,7 @@ def _list(request, rows, title, kind, selection, day, **context):
             template="core/quality_records.html",
             title=title,
             placeholder=placeholder,
-            present=lambda page: _present(page, kind, day),
+            present=lambda page: _present(page, kind, day, targets),
             extra={
                 "kind": kind,
                 "report_rows": report_rows,
@@ -504,12 +539,16 @@ def _list(request, rows, title, kind, selection, day, **context):
         )
 
 
-def _present(rows, kind, day):
+def _present(rows, kind, day, targets):
     result = []
     for row in rows:
         if kind in {"open", "signed", "stage"}:
             snapshot = laboratory_date(row["signed_at"]) if kind == "signed" else day
             row["age"] = (snapshot - laboratory_date(row["received_at"])).days
+        elif kind == TURNAROUND:
+            row["due"], row["target"] = targets.due(
+                row["case_type_id"], row["priority_id"], row["received_at"], row["collected_on"]
+            )
         elif kind == "findings":
             # Django's date filter omits the zone in a repeated local hour.
             row["flagged_text"] = laboratory_time(row["recorded_at"])

@@ -28,6 +28,8 @@ from django.db.models.functions import Coalesce, TruncDate, TruncMonth
 from accounts.roles import require_role
 from cases.days import day_start, delay_cutoff, laboratory_date, laboratory_zone
 from cases.selectors import readable_cases
+from cases.turnaround import NONE, Turnaround
+from cases.turnaround import load as load_turnaround
 from histology.models import Slide
 from histology.rejections import stained_kinds
 from reports.call_models import COMMUNICATIONS, CallEntry, CallKind
@@ -79,15 +81,20 @@ class Reading:
     days: int | None
     sealed: bool
     minutes: int | None = None
+    turnaround: Turnaround = NONE
 
     def during(self, field):
         return between(field, self.months[-1].start, self.months[0].end)
 
 
 def reading(reader, now):
+    return scope_of(reader, now, Lab.objects.filter(pk=1).first(), load_turnaround())
+
+
+def scope_of(reader, now, lab, targets):
+    """The scope from a laboratory row and turnaround targets the caller has already read."""
     require_role(reader, "supervisor")
     cases = readable_cases(reader)
-    lab = Lab.objects.filter(pk=1).first()
     sealed = lab is not None and demo.is_sealed(lab)
     if not sealed:
         cases = cases.filter(is_demonstration=False)
@@ -97,6 +104,7 @@ def reading(reader, now):
         getattr(lab, "case_delay_days", None),
         sealed,
         getattr(lab, "intraoperative_report_minutes", None),
+        targets,
     )
 
 
@@ -149,6 +157,38 @@ def signed_counts(scope):
         _originals(scope).filter(scope.during("signed_at")),
         [_signed(month, scope.days) for month in scope.months],
     )
+
+
+TURNAROUND_COHORTS = {
+    "all": Q(allowed__isnull=False),
+    "within": Q(elapsed__lt=F("allowed")),
+    "outside": Q(elapsed__gte=F("allowed")),
+    "untargeted": Q(allowed__isnull=True),
+}
+
+
+def _turnaround(scope, period):
+    """First signings of the period measured against the targets and working days in force now."""
+    return (
+        _originals(scope)
+        .filter(period.during("signed_at"))
+        .alias(**scope.turnaround.measured(F("signed_day"), "report__case__"))
+    )
+
+
+def turnaround_counts(scope):
+    rows = {month.first: dict.fromkeys(TURNAROUND_COHORTS, 0) for month in scope.months}
+    counted = (
+        _turnaround(scope, scope)
+        .order_by()
+        .values(month=_month("signed_at"))
+        .annotate(
+            **{key: Count("pk", filter=condition) for key, condition in TURNAROUND_COHORTS.items()}
+        )
+    )
+    for entry in counted:
+        rows[entry.pop("month")] = entry
+    return list(rows.values())
 
 
 def _backlog(scope):
@@ -368,6 +408,19 @@ def records(scope, month, metric, cohort, reason=None):
         return rows.values("sequence", "recorded_at", "first_call", **_case_fields("case__"))
     if metric == "amendments":
         return _report_records(scope, month, cohort, reason)
+    if metric == "turnaround":
+        return (
+            _turnaround(scope, month)
+            .filter(TURNAROUND_COHORTS[cohort])
+            .values(
+                "signed_at",
+                received_at=F("report__case__received_at"),
+                collected_on=F("report__case__collected_on"),
+                case_type_id=F("report__case__case_type_id"),
+                priority_id=F("report__case__priority_id"),
+                **_case_fields("report__case__"),
+            )
+        )
     if metric == "signed":
         return (
             _originals(scope)
