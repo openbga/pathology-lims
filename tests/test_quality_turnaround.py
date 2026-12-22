@@ -166,6 +166,7 @@ def test_each_target_counts_from_its_own_start_and_cases_without_one_stand_apart
     assert counts(march) == [1, 0, 1, 1]
     (row,) = records(review, march["outside"], 1)
     assert (row["case_pk"], row["due"]) == (collected.pk, date(2024, 3, 22))
+    assert row["working_days"] == 3  # Thursday, Friday and Monday, not Monday alone
     (row,) = records(review, march["untargeted"], 1)
     assert (row["case_pk"], row["due"], row["target"]) == (routine.pk, None, None)
 
@@ -303,7 +304,7 @@ def numbers(row):
 
 
 def test_the_breakdown_adds_up_to_the_month_and_each_count_opens_its_cases(
-    review, issue_report, target, signer, colleague, biopsy
+    review, issue_report, target, colleague, biopsy
 ):
     friday = moment(3, 22, 9)
     quick, first = issue_report(friday, moment(3, 25))  # 1 working day, within
@@ -318,7 +319,7 @@ def test_the_breakdown_adds_up_to_the_month_and_each_count_opens_its_cases(
     target(quick)
     target(weekend, days=5)
     # A later version, whoever signs it, moves nothing.
-    addendum(signer, quick, first)
+    addendum(colleague, quick, first)
     issue_report(friday, moment(4, 1))  # another month
 
     march = series(review)[1]

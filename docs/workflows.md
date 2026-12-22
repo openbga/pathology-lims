@@ -168,13 +168,13 @@ in the menu. Check **Calculated** and the laboratory time zone. Each table start
 up to that instant. The previous 12 complete calendar months follow, newest first.
 
 Select a count to see the records behind it, or a case number in that list to open the case.
-Use **Quality indicators** above the list to return to the table for a new calculation.
+Use the link above the list to return to the table it came from for a new calculation.
 
 | Table | What to compare |
 | --- | --- |
 | First reports signed | Compare first sign-outs past the limit with all first sign-outs in the month. The signing date determines the month, even if the case arrived earlier. Later versions add no cases. |
 | Open cases | Check how many cases were past the limit among all cases open at month end or at calculation time. A case must have been entered and received before that cutoff and still unsigned just before it. A case on an earlier list may since have signed out. |
-| Turnaround within target | Compare cases first signed on or before their due date with all cases first signed that month that have a [turnaround target](#turnaround-targets-and-due-dates). **No target** counts the rest apart. Each list shows the case's due date and target. |
+| Turnaround within target | Compare cases first signed on or before their due date with all cases first signed that month that have a [turnaround target](#turnaround-targets-and-due-dates). **No target** counts the rest apart. Each list shows the case's due date, the working days it took and its target. Select a month to [see it by case type and pathologist](#see-a-month-by-case-type-and-pathologist). |
 | Requisition deficiencies | For each reason, compare issues raised in the month with cases received that month. One case can have several issues or arrive in an earlier month, so a rate can exceed 100 per 100 cases. The list preserves the reason as recorded, even after a rename. |
 | Slides rejected | Compare slides rejected in the month with all slides checked or rejected that month. A slide checked and rejected in one month counts once in the total. If the rejection comes in a later month, it counts in that month's total too. Unstained slides are excluded. A recut needs its own check or rejection. |
 | Amended reports | For each category, count amended versions signed that month per 1,000 cases whose first report was signed that month. Each amendment counts, including repeat corrections and corrections to cases first signed earlier. Select the counts to open exact amended versions or first reports. Earlier lists show category wording as it was signed, even after a rename or retirement. |
@@ -208,12 +208,13 @@ each case type, or to each pathologist who signed a first report that month, wit
 as the monthly table. **All** repeats the month's totals, and each table's rows add up to them.
 Select a count to see its cases.
 
-A case counts under the pathologist who signed its first report, whoever it was assigned to before. **Median working days** covers the cases with a target. It
-counts the laboratory's working days from the day after receipt or collection, as the target says,
-through the day of signing. A case received on a Friday and signed on the Tuesday after took 2. A
-case due on a Friday and signed that Saturday is past target, although the Saturday adds no working
-day. The days include the time before a case reached its pathologist, and case mix and small counts
-affect them. The laboratory interprets the figures.
+A case counts under the pathologist who signed its first report, whoever it was assigned to before.
+**Median working days** covers the cases with a target. It counts the laboratory's working days
+from the day after receipt or collection, as the target says, through the day of signing. A case
+received on a Friday and signed on the Tuesday after took 2. A case due on a Friday and signed that
+Saturday is past target, although the Saturday adds no working day. The days include the time
+before a case reached its pathologist, and case mix and small counts affect them. The laboratory
+interprets the figures.
 
 ### How the other figures are counted
 

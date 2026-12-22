@@ -1114,8 +1114,8 @@ The laboratory chooses its objectives and interprets the figures.
 An administrator can set **Days before a case counts as delayed** in **Laboratory profile**.
 The limit starts unset. The demo uses 20 calendar days as an example. The current limit applies
 to every month and to **Delayed cases** on the supervisor dashboard. The figures and lists
-exclude patient details. They include no benchmarks, per-person comparisons, cytology program
-statistics or export. One month of Turnaround within target also opens
+exclude patient details. They include no benchmarks, cytology program statistics or export. Only
+Turnaround within target compares people: a month opens
 [by case type and by the pathologist who signed](workflows.md#see-a-month-by-case-type-and-pathologist).
 
 The final draft of ISO 15189:2022 (international, clauses 5.5 d and 8.8.2) informed the

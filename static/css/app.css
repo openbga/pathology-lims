@@ -693,7 +693,7 @@ time,
 .vr-count,
 .vr-timeline-meta,
 .vr-navlink-count,
-.vr-table > tbody > tr > .text-end {
+.vr-table > :is(tbody, tfoot) > tr > .text-end {
   font-family: var(--vr-font-data);
   font-feature-settings: var(--vr-data-features);
   font-variant-numeric: tabular-nums slashed-zero;
@@ -2637,6 +2637,12 @@ a.vr-navlink[aria-current="page"]:hover {
   box-shadow: var(--vr-border-width) 0 0 var(--vr-row-fill);
   vertical-align: top;
   white-space: nowrap;
+}
+
+/* A table's totals: heavier than the rows they add up, on the header's fill. */
+.vr-table > tfoot > tr > * {
+  background: var(--vr-th-bg);
+  font-weight: var(--vr-font-weight-semibold);
 }
 
 /* One sizing rule for every list (the tables grid.js presents, table[data-vr-grid]), so a list

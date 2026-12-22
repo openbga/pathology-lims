@@ -32,6 +32,7 @@ STAFF = [
     "/lab/profile/oral-authorization-limit/",
     "/lab/profile/case-delay/",
     "/quality-indicators/",
+    "/quality-indicators/{month}/turnaround/",
     "/lab/profile/logo/",
     "/lab/profile/certificates/new/",
     "/lab/contacts/privacy/",
@@ -103,11 +104,15 @@ def check(page: Page, where: str, problems: list):
 
 @pytest.mark.parametrize("phone", PHONES, ids=lambda size: f"{size['width']}px")
 def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone):
+    from django.utils import timezone
+
+    from cases.days import laboratory_date
     from clients.models import Client
     from snippets.models import Snippet, Target
 
     snippet = Snippet.objects.get(owner__isnull=True, target=Target.COMMENT, code="DEMO-NOTE").pk
     organization = Client.objects.get(account_number="EXDERM").pk
+    month = laboratory_date(timezone.now()).strftime("%Y-%m")
     page.set_viewport_size(phone)
     problems = []
     for url in ANONYMOUS:
@@ -116,7 +121,7 @@ def test_frame_pages_fit_a_phone_with_44px_targets(page: Page, demo: Lab, phone)
 
     sign_in(page, "demo_admin", demo.password)
     for url in STAFF:
-        page.goto(url.format(organization=organization, snippet=snippet))
+        page.goto(url.format(organization=organization, snippet=snippet, month=month))
         check(page, url, problems)
 
     # Surfaces that open over a page: the navigation drawer, page help and a form dialog.

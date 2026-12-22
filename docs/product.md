@@ -538,8 +538,9 @@ receipt month. When the laboratory sets an intraoperative reporting target, a se
 shows the share reported within it, including pending consultations in the denominator. The
 optional case delay limit applies to late first sign-outs and open cases. Once the laboratory sets
 its working days and turnaround targets, another figure shows the share of cases first signed within
-target, and each month opens by case type and by the pathologist who signed. The supervisor dashboard also shows that share and delayed cases by stage. The laboratory chooses its objectives and
-interprets the figures.
+target, and each month opens by case type and by the pathologist who signed. The supervisor
+dashboard also shows that share and delayed cases by stage. The laboratory chooses its objectives
+and interprets the figures.
 
 ## Identifiers and labels
 
