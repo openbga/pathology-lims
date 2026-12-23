@@ -1,0 +1,75 @@
+{
+  "id": "external-systems-image-add",
+  "routes": [
+    "external_systems:image-add"
+  ],
+  "title": "Link an image to a slide",
+  "purpose": "Link one slide to its image in the laboratory's image system.",
+  "summary": "Paste the address of this slide's image. The header shows the full slide identifier and stain to check against the image.",
+  "tasks": [
+    {
+      "title": "Link the image",
+      "steps": [
+        "Check the slide identifier in the header against the image system.",
+        "Choose the [[External system]] and paste the [[Image address]].",
+        "Select [[Link image]], then open the new link to check it."
+      ]
+    },
+    {
+      "title": "Leave without linking",
+      "steps": [
+        "Select [[Cancel]] to return to the case's Slide images page."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Never paste an address that contains a patient's name, a password or a sign-in token. Staff who open the case can read it.",
+    "The address must be on the chosen system's own host. The application does not check that the image exists or shows this slide.",
+    "A slide has one link at a time. Remove the current link before adding another."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "External system",
+          "description": "Required. Active systems only. Already chosen when the laboratory has one."
+        },
+        {
+          "label": "Image address",
+          "description": "Required, up to 500 characters. Starts with https:// in lower case, on the system's host and port, with no user name, password or spaces. Kept exactly as pasted."
+        }
+      ]
+    },
+    {
+      "title": "Saving",
+      "items": [
+        {
+          "label": "Link image",
+          "description": "Saves the link with your name and the time, and returns to Slide images. It is refused if someone linked the slide first, the system was retired or the case was cancelled."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to Slide images without saving."
+        }
+      ]
+    },
+    {
+      "title": "Who",
+      "paragraphs": [
+        "Histotechnologists, Laboratory supervisors and Administrators, before and after sign-out. Opening this page leaves an access record of the case."
+      ]
+    }
+  ],
+  "sources": [
+    "external_systems/urls.py",
+    "external_systems/views.py",
+    "external_systems/forms.py",
+    "external_systems/models.py",
+    "external_systems/services.py",
+    "external_systems/addresses.py",
+    "external_systems/selectors.py",
+    "external_systems/permissions.py",
+    "external_systems/templates/external_systems/image_form.html"
+  ]
+}

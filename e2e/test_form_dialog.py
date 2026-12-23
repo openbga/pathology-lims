@@ -12,6 +12,7 @@ from playwright.sync_api import Locator, Page, expect
 from test_consultation_returns import CONSULTATION_RETURN_DIALOGS
 from test_correlation_pages import CORRELATION_DIALOGS
 from test_cytology_pages import CYTOLOGY_DIALOGS
+from test_external_systems import EXTERNAL_SYSTEM_DIALOGS
 from test_further_work import FURTHER_WORK_DIALOGS
 from test_gynecology_history import GYNECOLOGY_HISTORY_DIALOGS
 from test_gynecology_setup import GYNECOLOGY_SETUP_DIALOGS
@@ -626,6 +627,7 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         | CONSULTATION_RETURN_DIALOGS
         | INTRAOPERATIVE_DIALOGS
         | OUTAGE_DIALOGS
+        | EXTERNAL_SYSTEM_DIALOGS
     )
     assert set(paths) | {"emergency:start"} | specialized == set(FORM_SURFACES), (
         "A form route was added or removed: update this test."

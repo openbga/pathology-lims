@@ -58,6 +58,7 @@ from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import menu_reading
 from core.models import AccessKind
 from core.patient_information import handles_patient_information
+from external_systems.selectors import with_images
 from further_work.presentation import review_history
 from histology.selectors import case_blocks, case_slides, part_grossings
 from histology.status import READY_FOR_REVIEW
@@ -258,7 +259,7 @@ def _read(request, pk, draft_pk=None, *, work=True, posted=False):
     if work:
         grossings = part_grossings(reader, pk)
         blocks = case_blocks(reader, pk)
-        slides = case_slides(reader, pk)
+        slides = with_images(case_slides(reader, pk))
         if seen.may_draft and blocks and facts.intraoperative_count:
             seen.frozen_blocks = frozen_block_ids(reader, pk)
         if seen.may_draft or (posted and seen.keeps_typing):

@@ -1,0 +1,99 @@
+{
+  "id": "external-systems-form",
+  "routes": [
+    "external_systems:create",
+    "external_systems:edit"
+  ],
+  "title": "External system form",
+  "purpose": "Add an external system, correct its name or web address, or retire it.",
+  "summary": "Enter the system's name and web address. Changing or retiring a system needs a reason and can stop its image links opening.",
+  "tasks": [
+    {
+      "title": "Add a system",
+      "steps": [
+        "Enter the [[Name]] staff will see.",
+        "Enter the [[Web address]] staff open it at, starting with https://.",
+        "Select [[Create external system]]."
+      ]
+    },
+    {
+      "title": "Move a system to a new address",
+      "steps": [
+        "Change the [[Web address]].",
+        "Enter the [[Reason for change]] and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Retire a system",
+      "steps": [
+        "Clear [[Active]], enter the [[Reason for change]] and select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only Administrators can add or change an external system.",
+    "After a move to another host, earlier links stay on record and do not open. Staff remove each one and link the slide again.",
+    "A retired system takes no new link and its links do not open. Make it active again to restore them.",
+    "Nothing is deleted. Each change keeps its reason in the change history."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Name",
+          "description": "Required, up to 120 characters. Two active systems cannot share a name, ignoring case."
+        },
+        {
+          "label": "Web address",
+          "description": "Required, up to 500 characters. Starts with https:// in lower case, with no user name, password, spaces, ? or #. Image links must use the same host and port."
+        },
+        {
+          "label": "Active",
+          "description": "Edit only. Clear to retire the system, or select to restore it. A new system starts active."
+        },
+        {
+          "label": "Reason for change",
+          "description": "Edit only. Required, up to 1,000 characters."
+        }
+      ]
+    },
+    {
+      "title": "Page header",
+      "items": [
+        {
+          "label": "Image links",
+          "description": "Edit only. How many slides link to this system now."
+        }
+      ]
+    },
+    {
+      "title": "Saving",
+      "items": [
+        {
+          "label": "Create external system / Save changes",
+          "description": "Saves and returns to External systems. A save that changes nothing is refused."
+        },
+        {
+          "label": "Changed by someone else",
+          "description": "If another change was saved after you opened the form, nothing is saved and your entries stay. Reload to see the current details."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to External systems without saving."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "external_systems/urls.py",
+    "external_systems/views.py",
+    "external_systems/forms.py",
+    "external_systems/models.py",
+    "external_systems/services.py",
+    "external_systems/addresses.py",
+    "external_systems/selectors.py",
+    "external_systems/permissions.py",
+    "external_systems/templates/external_systems/system_form.html"
+  ]
+}

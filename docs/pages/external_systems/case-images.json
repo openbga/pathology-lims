@@ -1,0 +1,106 @@
+{
+  "id": "external-systems-case-images",
+  "routes": [
+    "external_systems:images"
+  ],
+  "title": "Slide images",
+  "purpose": "Open the images linked to a case's slides, and link, correct or remove them.",
+  "summary": "The case's slides and their images in the laboratory's image system. Each image opens in a new tab, under that system's own sign-in.",
+  "tasks": [
+    {
+      "title": "Open a slide's image",
+      "steps": [
+        "In the slide's row, select the link in the [[Image]] column. It names the image system and opens in a new tab."
+      ]
+    },
+    {
+      "title": "Link a slide to its image",
+      "steps": [
+        "Select [[Link image]] in the slide's row.",
+        "Paste the address copied from the image system and select [[Link image]]."
+      ]
+    },
+    {
+      "title": "Correct a wrong link",
+      "steps": [
+        "Select [[Remove link]] in the slide's row and give a reason.",
+        "Select [[Link image]] and paste the right address."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every staff role that can open the case can open its images here. Only Histotechnologists, Laboratory supervisors and Administrators change the links.",
+    "The application does not check what an image shows. Open a new link to confirm it is this slide.",
+    "A link does not open when its system was retired or moved to another host. The row says which.",
+    "Links are no part of the report and can change after sign-out."
+  ],
+  "sections": [
+    {
+      "title": "Slides",
+      "items": [
+        {
+          "label": "Slide",
+          "description": "The slide's short identifier, such as A1-1. Every slide of the case is listed, rejected and unstained ones too."
+        },
+        {
+          "label": "Stain",
+          "description": "The stain the slide was cut for, or its kind when it has none."
+        },
+        {
+          "label": "Status",
+          "description": "The slide's step in histology, such as Checked or Rejected."
+        },
+        {
+          "label": "Image",
+          "description": "A link named after the image system, a note saying why the link does not open, or No image linked."
+        },
+        {
+          "label": "Link image",
+          "description": "Shown on a slide with no link, to those who can change links, while a system is active."
+        },
+        {
+          "label": "Remove link",
+          "description": "Shown on a slide with a link, to those who can change links. It asks for a reason."
+        }
+      ]
+    },
+    {
+      "title": "Notices and links",
+      "items": [
+        {
+          "label": "No active external system",
+          "description": "Shown to those who can change links. An Administrator adds the image system in External systems first."
+        },
+        {
+          "label": "Slides",
+          "description": "Opens the case's Slides page."
+        }
+      ]
+    },
+    {
+      "title": "Image history",
+      "paragraphs": [
+        "Every link added to or removed from the case's slides, oldest first, with who, when, the system and address, and the reason for a removal. Nothing is deleted."
+      ]
+    },
+    {
+      "title": "Rules",
+      "paragraphs": [
+        "Opening this page leaves an access record of the case. Opening an image does not: the image system keeps its own records. A cancelled case answers as missing."
+      ]
+    }
+  ],
+  "sources": [
+    "external_systems/urls.py",
+    "external_systems/views.py",
+    "external_systems/forms.py",
+    "external_systems/models.py",
+    "external_systems/services.py",
+    "external_systems/addresses.py",
+    "external_systems/selectors.py",
+    "external_systems/permissions.py",
+    "external_systems/templates/external_systems/case_images.html",
+    "external_systems/templates/external_systems/_image.html",
+    "histology/selectors.py"
+  ]
+}

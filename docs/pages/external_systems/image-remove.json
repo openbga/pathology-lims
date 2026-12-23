@@ -1,0 +1,78 @@
+{
+  "id": "external-systems-image-remove",
+  "routes": [
+    "external_systems:image-remove"
+  ],
+  "title": "Remove an image link",
+  "purpose": "Remove a slide's image link with a reason that stays in the case's image history.",
+  "summary": "Remove a link that shows the wrong image or is out of date. The link and the reason stay in Image history.",
+  "tasks": [
+    {
+      "title": "Remove the link",
+      "steps": [
+        "Check the slide in the header and the address shown.",
+        "Type why in [[Reason for removal]] and select [[Remove image link]]."
+      ]
+    },
+    {
+      "title": "Keep the link",
+      "steps": [
+        "Select [[Cancel]] to return to the case's Slide images page."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Removing a link does not touch the image in the image system.",
+    "A reason is required. Do not name the patient in it.",
+    "Once the link is removed, the slide can be linked to another image."
+  ],
+  "sections": [
+    {
+      "title": "The link",
+      "items": [
+        {
+          "label": "External system",
+          "description": "The system the link belongs to."
+        },
+        {
+          "label": "Image address",
+          "description": "The address as it was pasted."
+        }
+      ]
+    },
+    {
+      "title": "Form",
+      "items": [
+        {
+          "label": "Reason for removal",
+          "description": "Required, up to 1,000 characters."
+        },
+        {
+          "label": "Remove image link",
+          "description": "Removes the link and returns to Slide images. A link someone removed meanwhile answers as missing."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to Slide images without removing anything."
+        }
+      ]
+    },
+    {
+      "title": "Who",
+      "paragraphs": [
+        "Histotechnologists, Laboratory supervisors and Administrators, before and after sign-out. Opening this page leaves an access record of the case."
+      ]
+    }
+  ],
+  "sources": [
+    "external_systems/urls.py",
+    "external_systems/views.py",
+    "external_systems/forms.py",
+    "external_systems/models.py",
+    "external_systems/services.py",
+    "external_systems/addresses.py",
+    "external_systems/selectors.py",
+    "external_systems/permissions.py",
+    "external_systems/templates/external_systems/image_form.html"
+  ]
+}

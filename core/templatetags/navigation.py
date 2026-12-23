@@ -190,6 +190,9 @@ STAFF_NAV = (
             "coding:site-add",
             "coding:diagnosis-add",
             "coding:remove",
+            "external_systems:images",
+            "external_systems:image-add",
+            "external_systems:image-remove",
             "retention:hold-place",
             "retention:hold-release",
             "billing:details",
@@ -633,6 +636,13 @@ STAFF_NAV = (
         "building",
         ("referrals:laboratory-detail", "referrals:laboratory-create", "referrals:laboratory-edit"),
     ),
+    NavItem(
+        "external-systems",
+        "External systems",
+        "external_systems:list",
+        "building",
+        ("external_systems:create", "external_systems:edit"),
+    ),
     NavItem("record-retention", "Record retention", "record-retention", "archive"),
     NavItem(
         "retention-rules",
@@ -726,6 +736,7 @@ STAFF_SECTIONS = (
             "label-layouts",
             "locations",
             "referral-laboratories",
+            "external-systems",
             "record-retention",
             "retention-rules",
             "charge-rules",
@@ -791,6 +802,7 @@ STAFF_MENU_ROLES = {
     "label-layouts": ("supervisor",),  # labels.permissions.MANAGE_ROLES
     "locations": ("supervisor", "admin"),  # custody.permissions
     "referral-laboratories": ROLES,  # every staff role reads the register
+    "external-systems": ("admin",),  # external_systems.permissions.KEEPER_ROLES
     "record-retention": ("admin",),
     # Every staff role reads the rules; retention.permissions keeps them.
     "retention-rules": ROLES,

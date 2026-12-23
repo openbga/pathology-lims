@@ -699,6 +699,22 @@ is left and the count agrees with the paper log.
 - **Leaves out:** storing records in the browser, offline sign-out, dashboard figures and restoring
   the service itself (see [operations](operations.md)).
 
+### External systems and slide image links
+
+Administrators [keep a register of the laboratory's other systems](workflows.md#link-slides-to-their-images)
+with their HTTPS addresses. The staff who cut, stain and check slides link a slide to its image in
+the laboratory's image system. The pathologist opens it in a new tab from the case's review page or
+a diagnosis draft. A slide has one link at a time. A wrong link is removed with a reason and stays
+in the case's image history. A link opens only while its system is active and the link is on that
+system's current host.
+
+- **Depends on:** [Slide cutting and stains](workflows.md#cut-slides-and-order-stains-on-them) (built).
+- **Ported from:** OpenBGA Lab Ops, `links/identifiers.py` and `links/services.py`.
+- **Patient information:** none is shown or sent. Opening a case's Slide images page leaves an access
+  record of the case. The image system keeps its own record of who opened an image.
+- **Leaves out:** fetching anything from the image system, viewing images inside the application, and
+  [identifiers from other systems](#identifiers-from-other-systems).
+
 ## Why this order
 
 The laboratory can issue a signed surgical pathology report, and the referring practice can
@@ -752,8 +768,9 @@ After the first version, [second review](#second-review-before-sign-out) came fi
 the pathologist's worklist, draft history and sign-out were already in place. Referring practices
 can now [submit an order](#surgical-pathology-orders-in-the-client-portal) before specimens
 arrive, and staff [accession the case from it](#accession-from-a-portal-order). They can also
-[trace a reagent lot to slides](#reagent-and-antibody-lots-on-stain-runs) and
-[match paper receipts to cases after an outage](#paper-receipts-after-an-outage).
+[trace a reagent lot to slides](#reagent-and-antibody-lots-on-stain-runs),
+[match paper receipts to cases after an outage](#paper-receipts-after-an-outage) and
+[open a slide's image from its case](#external-systems-and-slide-image-links).
 
 Further plans include exchange with other systems, [remote review
 records](#remote-review-records), [multiple languages](#multiple-languages) and
@@ -761,17 +778,16 @@ records](#remote-review-records), [multiple languages](#multiple-languages) and
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
 
-### Identifiers and links from other systems
+### Identifiers from other systems
 
 Record case and patient identifiers from other systems, such as an order or encounter number,
-exactly as written with their system and scheme. Administrators maintain external systems and
-their HTTPS addresses. A slide can link to its image in the laboratory's image system and open it
-in a new tab.
+exactly as written with their system and scheme. The systems come from the register of
+[external systems](#external-systems-and-slide-image-links).
 
-- **Depends on:** Patients and their identifiers (built); Cut slides and order stains on them (built).
+- **Depends on:** Patients and their identifiers (built); External systems and slide image links (built).
 - **Port from:** OpenBGA Lab Ops `links/models.py`, `links/identifiers.py` and `links/services.py`.
 - **Patient information:** person-level identifiers are masked until revealed (rule 1).
-- **Leaves out:** fetching anything from the other system; image viewing inside the application.
+- **Leaves out:** fetching anything from the other system.
 
 ### Remote review records
 
@@ -951,7 +967,7 @@ moving an idea to [Later](#later). Reviewed 2026-12-12.
 | Left out | Why |
 | --- | --- |
 | Interpreting slides, images or results, suggested diagnoses, automated scoring, automatic release of diagnoses | The product stores and presents what people record; a pathologist makes and signs every diagnosis |
-| Whole-slide image viewing, storage and analysis | A separate image system handles these tasks. [Links to slide images](#identifiers-and-links-from-other-systems) are planned |
+| Whole-slide image viewing, storage and analysis | A separate image system handles these tasks. [Links to slide images](#external-systems-and-slide-image-links) are built |
 | Claims, payments, denials and collections | The laboratory handles these in its billing system. [Charge export](#charge-lines-and-their-export) is built |
 | Blood bank and transfusion | Out of scope for this product |
 | Dictation and speech recognition | Other tools do this |

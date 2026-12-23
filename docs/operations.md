@@ -835,6 +835,15 @@ and the database guards that keep each receipt and its history. They change no e
 add no permission. Reversing them is refused once a receipt is recorded: keep the schema and roll
 forward.
 
+## Upgrade for external systems and slide image links
+
+Apply `external_systems.0001_initial` and `external_systems.0002_database_rules` before the updated
+application serves requests. They add the tables for
+[slide image links](workflows.md#link-slides-to-their-images) and the database guards that keep each
+link. They change no existing record and add no permission. The server needs no network access to the
+image system: staff browsers open it. Reversing the migrations is refused once a link is recorded:
+keep the schema and roll forward.
+
 ## Security settings
 
 Setup > Security settings shows administrators the values this deployment runs with, among them

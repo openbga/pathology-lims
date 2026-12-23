@@ -933,6 +933,32 @@ same block or part before you save, nothing is saved and the form shows the new 
 
 A block with a slide can no longer be withdrawn, and a withdrawn block has no slide cut from it.
 
+## Link slides to their images
+
+A slide can carry a link to its image in the laboratory's slide image system. The image opens there,
+in a new tab, under that system's own sign-in.
+
+1. An administrator opens **Setup > External systems**, selects **New external system** and enters
+   the image system's name and web address. The address starts with `https://`.
+2. On the case, a histotechnologist, a supervisor or an administrator selects **Slide images**, then
+   **Link image** on the slide's row. Paste the address copied from the image system. It must be on
+   the image system's own host. Never use an address that contains a patient's name, a password or a
+   sign-in token.
+3. Open the new link to check that it shows this slide.
+
+The pathologist finds the link beside the slide on the case's review page and in a diagnosis draft.
+Every staff role that can open the case can use **Slide images**.
+
+A slide has one link at a time. To correct it, select **Remove link**, give a reason and link the
+right image. Both stay in **Image history**. Links can change after sign-out: they are no part of the
+report. A cancelled case takes no change.
+
+When an administrator retires an external system or moves it to another host, its earlier links stay
+on record and stop opening. The page says why.
+
+In the synthetic demo, one slide of the case with reference `DEMO-REQ-003` links to an example page
+that shows no image.
+
 ## Print specimen labels
 
 Supervisors and administrators open **Label layouts** in Setup. For each type, set the width and

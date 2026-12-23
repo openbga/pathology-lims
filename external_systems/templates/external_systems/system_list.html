@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+The laboratory's external systems (external_systems.views.system_list, core.lists.list_response):
+page_obj of ExternalSystem with links (its image links in force).
+{% endcomment %}
+{% block page_intro %}<p class="vr-page-intro">The laboratory's other systems that slides can link to, such as its slide image system.</p>{% endblock %}
+{% block page_actions %}<a class="btn btn-primary" href="{% url 'external_systems:create' %}">{% icon name="plus-lg" %}New external system</a>{% endblock %}
+{% block content %}
+  {% url 'external_systems:create' as create_url %}
+  {% panel title="External systems" table=True hidden_title=True %}
+    {% grid_toolbar label="Filter external systems" grid="external_systems.list" invalid=filter_form.errors chips=active_filters sort=sort %}
+    {% list_results items=page_obj noun="external systems" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter to see external systems." no_results_title="No external systems match these filters" empty_title="No external systems yet" empty_body="Add the laboratory's slide image system to link slides to their images." action_url=create_url action_label="New external system" %}
+      <div class="vr-table-wrap">
+        <table class="table table-hover vr-table" data-vr-grid="external_systems.list" data-vr-grid-version="1" aria-labelledby="external-systems-heading">
+          <thead><tr>
+            {% sort_header label="External system" asc="name" desc="-name" col="name" locked=True %}
+            {% sort_header label="Web address" asc="address" desc="-address" col="address" %}
+            {% sort_header label="Image links" asc="links" desc="-links" first="desc" col="links" %}
+            {% sort_header label="Status" asc="is_active" desc="-is_active" col="is_active" %}
+          </tr></thead>
+          {% chosen_query_string as list_query %}
+          <tbody>
+            {% for system in page_obj %}
+              <tr>
+                <th scope="row"><a class="vr-row-link vr-break-anywhere" href="{% url 'external_systems:edit' system.pk %}{% if list_query %}?list={{ list_query|urlencode:'' }}{% endif %}">{{ system.name }}</a></th>
+                <td class="vr-id vr-id-wrap">{{ system.address }}</td>
+                <td>{{ system.links }}</td>
+                <td>{% if system.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Retired" tone="neutral" plain=True %}{% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endlist_results %}
+  {% endpanel %}
+{% endblock %}

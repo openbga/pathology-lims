@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+A case's Slide images page (external_systems.views.case_images): crumbs, case (CaseFacts), slides
+(SlideRow with image), can_link, can_add (can_link and a system is active), history.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}<li>{% status label=case.status_label tone="info" plain=True %}</li><li>{{ case.priority }}</li>{% if case.is_demonstration %}<li>Demonstration record</li>{% endif %}{% endpage_meta %}{% endblock %}
+{% block page_intro %}<p class="vr-page-intro">Each image opens in a new tab, in the laboratory's image system and under its sign-in.</p>{% endblock %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'histology:slides' case.pk %}">Slides</a>{% endblock %}
+{% block content %}
+{% if can_link and slides and not can_add %}{% notice tone="neutral" label="No active external system" %}An administrator needs to add the laboratory's image system in External systems before slides can be linked.{% endnotice %}{% endif %}
+{% panel title="Slides" count=slides|length table=True %}
+  {% if slides %}
+  <div class="vr-table-wrap">
+    <table class="table vr-table" aria-labelledby="slides-heading">
+      <thead><tr><th scope="col">Slide</th><th scope="col">Stain</th><th scope="col">Status</th><th scope="col">Image</th>{% if can_link %}<th scope="col"><span class="visually-hidden">Actions</span></th>{% endif %}</tr></thead>
+      <tbody>
+        {% for slide in slides %}
+        <tr id="slide-{{ slide.pk }}">
+          <th scope="row" class="vr-id vr-nowrap">{{ slide.code }}</th>
+          <td>{{ slide.stain|default:slide.kind_label }}</td>
+          <td>{% status label=slide.step tone=slide.step_tone plain=True %}</td>
+          <td class="vr-wrap">{% if slide.image %}{% include "external_systems/_image.html" with slide=slide only %}{% else %}<span class="vr-muted">No image linked</span>{% endif %}</td>
+          {% if can_link %}<td>{% if slide.image %}<a class="btn btn-sm btn-outline-danger" href="{% url 'external_systems:image-remove' case.pk slide.image.pk %}">Remove link<span class="visually-hidden"> of slide {{ slide.code }}</span></a>{% elif can_add %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'external_systems:image-add' case.pk slide.pk %}">Link image<span class="visually-hidden"> to slide {{ slide.code }}</span></a>{% endif %}</td>{% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}{% empty_state kind="empty" title="No slides yet" body="Slides appear here once they are recorded on the case." %}{% endif %}
+{% endpanel %}
+{% history_panel title="Image history" events=history empty_title="No image linked yet" %}{% for entry in history %}{% history_item title=entry.title at=entry.at actor=entry.actor reason=entry.reason detail=entry.detail %}{% endfor %}{% endhistory_panel %}
+{% endblock %}

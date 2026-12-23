@@ -71,6 +71,7 @@ INSTALLED_APPS = [
     "archive",
     "portal_orders",
     "outages",
+    "external_systems",
 ]
 MIDDLEWARE = [
     # Outermost: marks every answer to a signed-in session not to be stored, whichever layer drew

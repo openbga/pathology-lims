@@ -422,6 +422,7 @@ class SlideRow:
     block_out: bool = False
     order_source_out: bool = False
     order_source_returned: bool = False
+    image: object = None  # its link in force, on pages that read it (external_systems.selectors)
 
     @property
     def rejection_blocked(self):

@@ -421,7 +421,7 @@
         },
         {
           "label": "Slides",
-          "description": "Each slide code with its stain or kind and its step, or None."
+          "description": "Each slide code with its stain or kind and its step, or None. A slide linked to its image shows a link named after the image system, which opens there in a new tab, or why the link does not open."
         },
         {
           "label": "Checking blocked",
@@ -499,6 +499,8 @@
     }
   ],
   "sources": [
+    "external_systems/selectors.py",
+    "external_systems/templates/external_systems/_image.html",
     "signout/second_review.py",
     "signout/templates/signout/_second_reviews.html",
     "signout/templates/signout/_review_facts.html",
