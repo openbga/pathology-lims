@@ -40,7 +40,7 @@ from .models import (
     PaperReceiptChange,
 )
 from .permissions import require_reader, require_resolver
-from .selectors import CONFLICT, ON_LOG, conflicts_of, evidence_of, with_conflicts
+from .selectors import CONFLICT, ON_LOG, conflicts_of, evidence_of, others_of, with_conflicts
 
 OUTAGE_MISSING = "Choose an outage from the list."
 RECEIPT_MISSING = "Choose a paper receipt from the list."
@@ -129,9 +129,15 @@ def _minute(name, value):
 
 
 def _number(value):
-    # One written number has one form: é typed as one character or two, no invisible characters.
-    value = unicodedata.normalize("NFKC", _text("number", value))
-    value = "".join(letter for letter in value if unicodedata.category(letter) != "Cf")
+    # One written number has one form: no invisible characters, é typed as one character or two,
+    # and any dash.
+    value = "".join(
+        letter for letter in _text("number", value) if unicodedata.category(letter) != "Cf"
+    )
+    value = "".join(
+        "-" if letter == "\u2212" or unicodedata.category(letter) == "Pd" else letter
+        for letter in unicodedata.normalize("NFKC", value)
+    )
     value = " ".join(value.split())
     if not re.search("[0-9]", value):
         raise ValidationError({"number": NUMBER_DIGIT})
@@ -409,7 +415,7 @@ def confirm_match(*, actor, receipt_id, expected_revision, conflicts, reason):
     )
     if not found:
         raise ValidationError(NOT_CONFLICTING)
-    if sorted(evidence_of(receipt, found)) != sorted(conflicts):
+    if sorted(evidence_of(found, others_of(receipt))) != sorted(conflicts):
         raise ValidationError(CHANGED)
     values = {f"{name}_confirmed": True for name in found}
     return change(current, receipt, ChangeKind.CONFIRMED, reason, **values)

@@ -69,11 +69,12 @@ def others_of(receipt):
     return PaperReceipt.objects.filter(case_id=receipt.case_id).exclude(pk=receipt.pk)
 
 
-def evidence_of(receipt, conflicts):
-    """Each conflict as a word a form carries, the other receipts by id."""
+def evidence_of(conflicts, others):
+    """Each conflict as a word a form carries, the other receipts by id. A page passes the ones it
+    shows, never a later reading of them."""
     found = [CANCELLED] if CANCELLED in conflicts else []
     if SHARED in conflicts:
-        found += [f"{SHARED}-{pk}" for pk in others_of(receipt).values_list("pk", flat=True)]
+        found += [f"{SHARED}-{other.pk}" for other in others]
     return found
 
 

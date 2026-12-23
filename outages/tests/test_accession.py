@@ -12,7 +12,10 @@ from django.urls import reverse
 
 from cases.models import Case
 from cases.services import accession_receipt
+from consultations.tests.arrivals import consultation_args as consultation_args
+from consultations.tests.conftest import *  # noqa: F403 - the consultation reference rows
 from outages import services
+from outages.accession import RECEIVER_LEFT
 from outages.models import Outcome
 
 pytestmark = pytest.mark.django_db
@@ -154,3 +157,25 @@ def test_two_people_at_once_make_one_case(enter, accession):
     assert Case.objects.get().number in refusal.messages[0]
     receipt.refresh_from_db()
     assert receipt.case == Case.objects.get()
+
+
+def test_outside_material_needs_a_receiver_who_still_has_a_role(
+    enter, accessioner, consultation_args, histotechnologist
+):
+    receipt = enter()
+    args = consultation_args(
+        received_by=receipt.received_by_id,
+        received_at=receipt.received_at,
+        collected_on=receipt.received_at.date(),
+        paper_receipt=receipt.pk,
+    )
+    groups = list(histotechnologist.groups.all())
+    histotechnologist.groups.clear()
+    with pytest.raises(ValidationError) as caught:
+        accession_receipt(actor=accessioner, **args)
+    assert caught.value.message_dict == {"received_by": [RECEIVER_LEFT]}
+    assert not Case.objects.exists()
+    histotechnologist.groups.set(groups)
+    case, _ = accession_receipt(actor=accessioner, **args)
+    receipt.refresh_from_db()
+    assert receipt.case_id == case.pk

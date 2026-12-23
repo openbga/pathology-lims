@@ -507,7 +507,7 @@ def receipt_confirm(request, pk):
         require=require_resolver,
         build=lambda page: (
             ConfirmForm,
-            {"conflicts": ",".join(selectors.evidence_of(page.receipt, page.conflicts))},
+            {"conflicts": ",".join(selectors.evidence_of(page.conflicts, page.others))},
             {},
         ),
         call=call,

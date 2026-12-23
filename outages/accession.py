@@ -9,6 +9,10 @@ from .models import ChangeKind, Outcome
 from .services import change, locked_receipt, match_label, matched_to
 
 TAKEN = "Paper receipt {number} is already {outcome}. Nothing was saved."
+RECEIVER_LEFT = (
+    "The person who received these specimens no longer has a laboratory role, which outside "
+    "material requires. Ask an administrator to restore the role before you accession it."
+)
 DIFFERS = "Paper receipt {number} changed. Start again from the receipt."
 
 

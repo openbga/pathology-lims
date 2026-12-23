@@ -11,7 +11,7 @@ from django.utils import timezone
 from cases.days import laboratory_zone
 from cases.models import Case
 from core.models import AccessRecord
-from outages import services
+from outages import selectors, services
 from outages.models import Outage, Outcome, PaperReceipt
 
 pytestmark = pytest.mark.django_db
@@ -227,3 +227,31 @@ def test_a_conflict_after_closing_is_named_with_what_to_do(
     assert f'{url("outage", outage)}">{outage}</a>' in shown and "part of the same time" in shown
     client.force_login(accessioner)
     assert "A supervisor can reopen the list." in text(client.get(url("outage", outage)))
+
+
+def test_the_confirm_form_carries_only_the_receipts_it_shows(
+    client, monkeypatch, supervisor, enter, case
+):
+    first, second = (enter(number, case_number=case.number) for number in ("T-1", "T-2"))
+    read = selectors.receipt_page
+
+    def then_another(*args):
+        page = read(*args)
+        if not PaperReceipt.objects.filter(number="T-3").exists():
+            enter("T-3", case_number=case.number)
+        return page
+
+    monkeypatch.setattr(selectors, "receipt_page", then_another)
+    client.force_login(supervisor)
+    response = client.get(url("receipt-confirm", first))
+    shown = text(response)
+    assert "T-2" in shown and "T-3" not in shown
+    seen = response.context["form"]["conflicts"].value()
+    assert seen == f"shared-{second.pk}"
+    refused = client.post(
+        url("receipt-confirm", first),
+        {"expected_revision": 2, "conflicts": seen, "reason": "Two containers, one case."},
+    )
+    assert services.CHANGED in text(refused)
+    first.refresh_from_db()
+    assert not first.shared_confirmed

@@ -393,7 +393,14 @@ def test_a_receipt_counts_again_only_within_the_period(
 
 
 @pytest.mark.parametrize(
-    ("first", "again"), [("\u00c9-1", "e\u0301-1"), ("T-1", "t-1\u200b"), ("T-1", "\uff34-\uff11")]
+    ("first", "again"),
+    [
+        ("\u00c9-1", "e\u0301-1"),
+        ("T-1", "t-1\u200b"),
+        ("T-1", "\uff34-\uff11"),
+        ("T-1", "T\u20111"),
+        ("\u00c9-1", "e\u200b\u0301-1"),
+    ],
 )
 def test_one_number_typed_another_way_is_the_same_number(enter, first, again):
     receipt = enter(first)
