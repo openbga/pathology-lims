@@ -22,6 +22,8 @@ from cases.models import NARRATIVE_HELP, Laterality
 from core.numbering import Counter
 
 NUMBER_PATTERN = r"^RQ-[0-9]{6,}$"
+# The number in an address (portal_orders.urls, clients.portal_urls).
+NUMBER_ROUTE = r"(?P<number>RQ-[0-9]{6,17})"
 MAX_SPECIMENS = 50
 SOURCE_LIMIT = 200
 # What identifies the patient, marked in portal_orders.apps (core.patient_information).

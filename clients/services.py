@@ -12,8 +12,17 @@ from django.forms.models import model_to_dict
 from accounts.acting import hold_actor
 from accounts.roles import ROLES
 from core.audit import record_event, snapshot
+from jobs.locks import share_lock
 
-from .models import Client, ClientContact, ClientSite, Clinician, PortalAccess, Responsibility
+from .models import (
+    Client,
+    ClientContact,
+    ClientSite,
+    Clinician,
+    ClinicianAffiliation,
+    PortalAccess,
+    Responsibility,
+)
 from .permissions import require_client_manager
 
 CLIENT_FIELDS = (
@@ -497,6 +506,7 @@ def update_site(*, actor, site_id, expected_revision, reason, **data):
 
 
 CLINICIAN_NOT_LINKED = "Choose an active clinician linked to this account's organization."
+CLINICIAN_ELSEWHERE = "This clinician works at none of the sites this account sees."
 
 
 def clinicians_of(client_id):
@@ -506,6 +516,20 @@ def clinicians_of(client_id):
         affiliations__client_id=client_id,
         affiliations__is_active=True,
     ).distinct()
+
+
+def clinician_sites(client_id, clinician_ids):
+    """Where each of these clinicians works for the organization, while active: {clinician id:
+    the ids of the sites, with None for the organization as a whole}."""
+    places = {}
+    for clinician_id, site_id in ClinicianAffiliation.objects.filter(
+        clinician_id__in=clinician_ids,
+        clinician__is_active=True,
+        client_id=client_id,
+        is_active=True,
+    ).values_list("clinician_id", "site_id"):
+        places.setdefault(clinician_id, set()).add(site_id)
+    return places
 
 
 def portal_access_state(access, site_ids=None):
@@ -570,7 +594,8 @@ def set_portal_access(
     granted for the account's organization is kept; any other day is a new choice, which must be
     today or later and within accounts.grant_ends.MOST_YEARS. `ordering_clinician` is the
     clinician the account may submit orders for, or None for no right to order: a new choice must
-    be active and linked to the organization (as a whole or at a site). Changing existing access
+    be active and linked to the organization (as a whole or at a site), and with listed sites work
+    at one of them. Changing existing access
     needs a reason and the revision the form was opened at (a missing revision is refused like a
     stale one); setting it the first time does not. Audited as `portal_access.set` with ids, flags
     and the end only.
@@ -594,6 +619,7 @@ def set_portal_access(
         before["client"] != account.client_id
         or before["ordering_clinician"] != ordering_clinician.pk
     ):
+        share_lock(Clinician, [ordering_clinician.pk])  # deactivating the clinician waits
         if not clinicians_of(account.client_id).filter(pk=ordering_clinician.pk).exists():
             raise ValidationError({"ordering_clinician": CLINICIAN_NOT_LINKED})
     if access is None:
@@ -621,6 +647,11 @@ def set_portal_access(
             raise ValidationError(
                 {"sites": "Choose at least one site, or give access to the whole organization."}
             )
+        if ordering_clinician is not None:
+            places = clinician_sites(account.client_id, [ordering_clinician.pk])
+            works_at = places.get(ordering_clinician.pk, set())
+            if works_at and None not in works_at and not works_at & site_ids:
+                raise ValidationError({"ordering_clinician": CLINICIAN_ELSEWHERE})
     # Only an end of access granted for this organization is kept: one left from another
     # organization (or none) is never this organization's choice.
     applies = access.pk is not None and access.client_id == account.client_id

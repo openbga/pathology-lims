@@ -33,6 +33,7 @@ from .services import (
     CHANGED,
     UNSHOWN,
     add_contact,
+    clinician_sites,
     create_client,
     create_site,
     set_portal_access,
@@ -219,7 +220,25 @@ def _portal_accounts(client):
         if account.current_access is not None:
             access.last_day = last_day_of(access.ends_at)
             access.ended = account.access_ended
+    _mark_ordering(client, [a.current_access for a in accounts if a.current_access is not None])
     return accounts
+
+
+def _mark_ordering(client, grants):
+    """Set `can_order` on each access that names a clinician: whether its account may order
+    somewhere now, by the rule of portal_orders.rights, read once for the page."""
+    grants = [access for access in grants if access.ordering_clinician_id is not None]
+    if not grants:
+        return
+    places = clinician_sites(client.pk, {access.ordering_clinician_id for access in grants})
+    active = set(client.sites.filter(is_active=True).values_list("pk", flat=True))
+    for access in grants:
+        works_at = places.get(access.ordering_clinician_id, set())
+        seen = active if access.whole_organization else active & {s.pk for s in access.sites.all()}
+        access.can_order = client.is_active and (
+            bool(seen if None in works_at else seen & works_at)
+            or (None in works_at and access.whole_organization)
+        )
 
 
 def _toc(**counts):

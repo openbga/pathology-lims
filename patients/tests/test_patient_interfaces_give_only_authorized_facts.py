@@ -309,7 +309,10 @@ def test_new_patient_consumers_and_modules_require_review():
         # portal_orders/tests/test_pages.py
         # (test_search_never_travels_in_the_address_and_records_each_name_shown): the same rule for
         # the search of a client's own orders, which name no patient record.
-        ("portal_orders/forms.py", "patients.forms"): {"MessagesOnly"},
+        # test_browsers_keep_no_patient_details_typed_here: `private` marks the order's own fields.
+        ("portal_orders/forms.py", "patients.forms"): {"MessagesOnly", "private"},
+        # test_services.py, test_what_the_order_must_say: a limit on a date, no patient.
+        ("portal_orders/services.py", "patients.ages"): {"OLDEST_YEARS", "years_before"},
         # test_portal_projects_only_current_patient_name_and_demonstration_mark and
         # test_portal_queues_search_and_sort_only_displayed_patient_names check that each
         # delivered name leaves a client-capacity access record targeting the corresponding patient.

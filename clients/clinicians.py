@@ -19,8 +19,10 @@ Lock order. Every change here takes, in this order, those of these locks it need
    (deactivating it waits for them, and one deactivated before is read);
 6. the identifier or the organization link, FOR UPDATE.
 
-A scheme's change holds the acting account and then the scheme FOR UPDATE. Nothing in
-clients.services waits for a clinician, an identifier or a scheme, so the two orders never cross.
+A scheme's change holds the acting account and then the scheme FOR UPDATE. clients.services waits
+for a clinician in one place, a portal account's access that names who it orders for
+(set_portal_access), after the account and its access, which nothing here takes; it never waits
+for an identifier or a scheme. So the two orders never cross.
 
 Personal details. A clinician's names and contact details are a person's: the audit records that
 they were given or changed, never what they are (_audited), and an identifier's value is not

@@ -173,6 +173,8 @@ def test_what_the_order_must_say(submit, sex):
     }
     assert "birth_date" in refusal(submit, birth_date=None, patient_identifier="")
     assert "birth_date" in refusal(submit, birth_date=datetime.date(2026, 3, 3))
+    assert "birth_date" in refusal(submit, birth_date=datetime.date(196, 4, 17))
+    assert "collected_on" in refusal(submit, collected_on=datetime.date(26, 3, 2))
     assert "collected_on" in refusal(submit, collected_on=later)
     assert "collected_on" in refusal(submit, collected_on=None)
     # 02:30 on 2026-03-08 does not exist in New York, the default zone.

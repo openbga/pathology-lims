@@ -1,14 +1,18 @@
 """The laboratory lets a portal account submit orders for a clinician: who may set it, which
 clinician is accepted, and what ends it. And the demonstration's own orders."""
 
+from concurrent.futures import ThreadPoolExecutor
+
 import pytest
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import transaction
 from django.urls import reverse
 
 from accounts.models import User
 from clients.models import Clinician, PortalAccess
 from clients.services import set_portal_access
 from core.models import AuditEvent
+from labels.tests.test_concurrency import waiting
 from portal_orders.models import PortalOrder
 from portal_orders.rights import ordering_right
 
@@ -77,6 +81,70 @@ def test_only_an_active_clinician_of_the_organization_is_accepted(
         reason="One site only",
     )
     assert ordering_right(account) is None
+
+
+def test_the_clinician_must_work_at_a_site_the_account_sees(make_user, account, north, south):
+    keeper = make_user("keeper", "supervisor")
+    sited = Clinician.objects.create(family_name="Example-North")
+    link(sited, account.client, north)
+    with pytest.raises(ValidationError) as caught:
+        grant(keeper, account, sited, whole_organization=False, sites=[south])
+    assert "ordering_clinician" in caught.value.message_dict
+    grant(keeper, account, sited, whole_organization=False, sites=[north, south])
+    assert list(ordering_right(account).sites) == [north]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_deactivating_the_clinician_meanwhile_refuses_the_choice(make_user, account, hale):
+    keeper = make_user("keeper", "supervisor")
+    with ThreadPoolExecutor(1) as pool:
+        with transaction.atomic():
+            Clinician.objects.filter(pk=hale.pk).update(is_active=False)
+            choice = waiting(pool, grant, keeper, account, hale)
+        with pytest.raises(ValidationError):
+            choice.result(timeout=10)
+    assert not PortalAccess.objects.filter(user=account).exists()
+
+
+def test_the_organization_page_says_when_ordering_does_not_work(
+    client, make_user, account, hale, north, south
+):
+    grant(make_user("keeper", "supervisor"), account, hale)
+    access = PortalAccess.objects.get(user=account)
+    client.force_login(make_user("reader", "client_services"))
+    address = reverse("clients:client-detail", args=[account.client_id])
+
+    def check(works):
+        """The page and the rule the portal applies say the same."""
+        body = client.get(address).content.decode()
+        body = body.split("<main ", 1)[1].split("</main>", 1)[0]
+        assert (ordering_right(account) is not None) == works
+        assert ("Submits orders for Avery Example-Hale" in body) == works
+        assert ("Cannot submit orders for Avery Example-Hale" in body) != works
+
+    check(True)
+    everywhere = hale.affiliations.get()
+    link(hale, account.client, north)
+    type(everywhere).objects.filter(pk=everywhere.pk).update(is_active=False)
+    check(True)
+    PortalAccess.objects.filter(pk=access.pk).update(whole_organization=False)
+    access.sites.add(south)
+    check(False)
+    access.sites.add(north)
+    check(True)
+    type(north).objects.filter(pk=north.pk).update(is_active=False)
+    check(False)
+    type(north).objects.filter(pk=north.pk).update(is_active=True)
+    Clinician.objects.filter(pk=hale.pk).update(is_active=False)
+    check(False)
+
+
+def test_the_deactivation_record_says_the_account_ordered(make_user, account, hale):
+    from accounts.deactivation import holdings
+
+    grant(make_user("keeper", "supervisor"), account, hale)
+    held = holdings(account.pk)["portal"]
+    assert held == "Its whole organization, submits orders for a clinician"
 
 
 def test_the_form_sets_and_clears_the_clinician(client, make_user, account, hale):

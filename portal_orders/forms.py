@@ -1,7 +1,7 @@
 """The order form of the client portal and the search of its lists.
 
 Everything that identifies the patient is a `patient_information_fields` entry: never kept as
-typing (accounts.kept)."""
+typing (accounts.kept), nor by the browser to offer again."""
 
 import uuid
 
@@ -14,7 +14,7 @@ from clients.models import Client, ClientSite
 from core.forms import GroupedForm, SearchFilter, StyledForm
 from core.grids import PAGE_SIZES
 from core.lookups import RemoteSelect
-from patients.forms import MessagesOnly
+from patients.forms import MessagesOnly, private
 
 from .models import MAX_SPECIMENS, SOURCE_LIMIT, PortalOrder
 from .services import MOST_CONTAINERS
@@ -80,7 +80,6 @@ class OrderForm(GroupedForm, StyledForm, forms.Form):
         label="Your patient number",
         required=False,
         max_length=_limit("patient_identifier"),
-        widget=forms.TextInput(attrs={"autocomplete": "off", "spellcheck": "false"}),
         help_text="The number your organization gives this patient.",
     )
     requested_examination = forms.CharField(
@@ -112,14 +111,14 @@ class OrderForm(GroupedForm, StyledForm, forms.Form):
         label="Clinical history",
         required=False,
         max_length=_limit("clinical_history"),
-        widget=forms.Textarea(attrs={"rows": 3}),
+        widget=forms.Textarea(attrs={"rows": 3, "autocomplete": "off"}),
         help_text="Do not repeat the patient's name or identifiers here.",
     )
     clinical_diagnosis = forms.CharField(
         label="Clinical diagnosis",
         required=False,
         max_length=_limit("clinical_diagnosis"),
-        widget=forms.Textarea(attrs={"rows": 2}),
+        widget=forms.Textarea(attrs={"rows": 2, "autocomplete": "off"}),
         help_text="Do not repeat the patient's name or identifiers here.",
     )
     diagnosis_codes = forms.CharField(
@@ -131,6 +130,8 @@ class OrderForm(GroupedForm, StyledForm, forms.Form):
 
     def __init__(self, *args, right, **kwargs):
         super().__init__(*args, **kwargs)
+        for name in self.patient_information_fields:
+            private(self.fields[name].widget)
         self.fields["sex"].queryset = offered_sex_values()
         site = self.fields["site"]
         site.queryset = right.sites.order_by("name", "pk")
@@ -152,6 +153,7 @@ class OrderForm(GroupedForm, StyledForm, forms.Form):
 class SpecimenForm(StyledForm, forms.Form):
     source = forms.CharField(
         max_length=SOURCE_LIMIT,
+        widget=forms.TextInput(attrs={"autocomplete": "off"}),
         help_text="Where it was taken and how, for example skin of left forearm, shave biopsy.",
     )
     laterality = forms.ChoiceField(required=False, choices=[("", "Not given"), *Laterality.choices])

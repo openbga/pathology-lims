@@ -27,6 +27,7 @@ from core.concurrency import at_read_committed
 from core.numbering import next_number
 from core.pdf import UnprintableText, check_printable
 from jobs.locks import share_lock
+from patients.ages import OLDEST_YEARS, years_before
 
 from .models import (
     MAX_SPECIMENS,
@@ -138,6 +139,8 @@ def _check(order, errors):
     today = laboratory_date(now)
     if order.collected_on is None:
         errors["collected_on"] = "Give the collection date."
+    elif order.collected_on < years_before(today, OLDEST_YEARS):
+        errors["collected_on"] = "The collection date is too long ago. Check it."
     elif order.collected_on > today:
         errors["collected_on"] = "The collection date is in the future."
     elif order.collected_time is not None:
@@ -153,6 +156,10 @@ def _check(order, errors):
     if order.birth_date is not None:
         if order.birth_date > min(today, order.collected_on or today):
             errors["birth_date"] = "The date of birth is after the collection date."
+        elif order.birth_date < years_before(today, OLDEST_YEARS):
+            errors["birth_date"] = (
+                f"The date of birth is more than {OLDEST_YEARS} years ago. Check it."
+            )
     elif not order.patient_identifier:
         errors["birth_date"] = (
             "Give the date of birth. If it is not known, give your patient number instead."

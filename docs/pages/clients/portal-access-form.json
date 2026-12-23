@@ -64,7 +64,7 @@
         },
         {
           "label": "Submits orders for",
-          "description": "Optional. The clinician this account submits surgical pathology orders for in the portal. Empty means the account cannot submit or read portal orders. Only active clinicians linked to the organization or one of its sites are accepted. The account orders from the sites it sees where the clinician works, and without a site only when both cover the whole organization. If the clinician, the link or the site later becomes inactive, ordering stops there and the orders it covered are hidden from the account."
+          "description": "Optional. The clinician this account submits surgical pathology orders for in the portal. Empty means the account cannot submit or read portal orders. Only active clinicians linked to the organization or one of its sites are accepted. With Listed sites only, the clinician must work at one of the listed sites or for the whole organization. The account orders from the sites it sees where the clinician works, and without a site only when both cover the whole organization. If the clinician, the link or the site later becomes inactive, ordering stops there and the orders it covered are hidden from the account. The organization's page says when an account cannot submit orders for its clinician."
         },
         {
           "label": "Last day of this access (optional)",

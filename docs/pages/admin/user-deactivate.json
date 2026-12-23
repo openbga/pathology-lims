@@ -42,7 +42,7 @@
       "items": [
         {
           "label": "What (username) holds now",
-          "description": "Read when the page opens. Account: Staff or Client portal, with the client organization for a portal account. Portal access shows the whole organization or the sites granted, with any last day. No cases or reports means no current grant. Access to cases includes patient names and signed reports. Cases without a site require whole-organization access. For a staff account: Admin console (Admin console and Superuser, or none), Roles (by their names, such as Pathologist), and Capabilities with how each is held. Names are as they stand now. A record's content and email addresses are never listed."
+          "description": "Read when the page opens. Account: Staff or Client portal, with the client organization for a portal account. Portal access shows the whole organization or the sites granted, whether the account submits orders for a clinician, and any last day. No cases or reports means no current grant. Access to cases includes patient names and signed reports. Cases without a site require whole-organization access. For a staff account: Admin console (Admin console and Superuser, or none), Roles (by their names, such as Pathologist), and Capabilities with how each is held. Names are as they stand now. A record's content and email addresses are never listed."
         },
         {
           "label": "What deactivating does",

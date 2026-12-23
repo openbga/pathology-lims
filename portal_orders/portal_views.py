@@ -107,12 +107,13 @@ def order_new(request):
     if request.method == "POST" and "add_specimen" in request.POST:
         data = request.POST.copy()
         total = Specimens(data, prefix=SPECIMENS_PREFIX).total_form_count()
-        if 0 <= total < MAX_SPECIMENS:
+        grows = 0 <= total < MAX_SPECIMENS
+        if grows:
             data[f"{SPECIMENS_PREFIX}-TOTAL_FORMS"] = str(total + 1)
             data[f"{SPECIMENS_PREFIX}-{total}-containers"] = "1"
         form = quiet(OrderForm(data, right=right))
         formset = quiet_formset(Specimens(data, prefix=SPECIMENS_PREFIX))
-        if len(formset.forms) > total:
+        if grows:
             formset.forms[total].fields["source"].widget.attrs["autofocus"] = True
     elif request.method == "POST":
         form = OrderForm(request.POST, right=right)

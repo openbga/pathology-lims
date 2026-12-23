@@ -1,6 +1,7 @@
 from django.urls import path, re_path
 
 from portal_orders import portal_views as portal_order_views
+from portal_orders.models import NUMBER_ROUTE
 from reports.urls import VERSION
 
 from . import portal, portal_case_views
@@ -13,9 +14,9 @@ urlpatterns = [
     path("cases/<int:pk>/", portal_case_views.case, name="case"),
     path("orders/", portal_order_views.orders, name="orders"),
     path("orders/new/", portal_order_views.order_new, name="order-new"),
-    path("orders/<str:number>/", portal_order_views.order, name="order"),
-    path(
-        "orders/<str:number>/requisition/",
+    re_path(rf"^orders/{NUMBER_ROUTE}/$", portal_order_views.order, name="order"),
+    re_path(
+        rf"^orders/{NUMBER_ROUTE}/requisition/$",
         portal_order_views.requisition,
         name="order-requisition",
     ),

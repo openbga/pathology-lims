@@ -132,6 +132,40 @@ def test_typing_survives_adding_a_specimen_and_a_refusal(portal, filled):
     assert none.context["formset"].non_form_errors() and not PortalOrder.objects.exists()
 
 
+def test_browsers_keep_no_patient_details_typed_here(portal):
+    body = portal.get(NEW).content.decode()
+    for name in (
+        "family_name",
+        "given_names",
+        "birth_date",
+        "patient_identifier",
+        "submitter_reference",
+        "clinical_history",
+        "clinical_diagnosis",
+        "specimen-0-source",
+    ):
+        control = re.search(rf'<(?:input|textarea)[^>]*name="{name}"[^>]*>', body)[0]
+        assert 'autocomplete="off"' in control, name
+
+
+@pytest.mark.parametrize("total", ["-5", "-1", "50", "51", "999999", "x"])
+def test_a_forged_specimen_count_is_answered(portal, filled, total):
+    for extra in ({"add_specimen": "1"}, {}):
+        response = portal.post(NEW, {**filled, "specimen-TOTAL_FORMS": total, **extra})
+        assert response.status_code == 200
+    assert not PortalOrder.objects.exists()
+
+
+@pytest.mark.parametrize("number", ["%00", "RQ-000001%00", "RQ-1", "rq-000001", "RQ-" + "9" * 40])
+def test_an_address_that_names_no_order_is_not_found(portal, client, submit, viewer, number):
+    submit()
+    addresses = [f"/portal/orders/{number}/", f"/portal/orders/{number}/requisition/"]
+    assert [portal.get(address).status_code for address in addresses] == [404, 404]
+    client.force_login(viewer)
+    addresses = [f"/portal-orders/{number}/", f"/portal-orders/{number}/requisition/"]
+    assert [client.get(address).status_code for address in addresses] == [404, 404]
+
+
 def test_the_form_offers_only_the_sites_of_the_account(portal, orderer, north, south, hospital):
     ClientSite.objects.create(client=hospital, name="Hospital Office")
 
@@ -150,8 +184,9 @@ def test_an_account_without_the_right_reaches_no_order(client, submit, orderer, 
     PortalAccess.objects.filter(user=orderer).update(ordering_clinician=None)
     client.force_login(orderer)
     empty = client.get(LIST)
-    assert b"Ordering is not set up" in empty.content and order.number.encode() not in empty.content
-    assert b"New order" not in empty.content.split(b"<main ", 1)[1].split(b"</main>", 1)[0]
+    main = empty.content.split(b"<main ", 1)[1].split(b"</main>", 1)[0]  # without the page help
+    assert b"Ordering is not set up" in main and b"New order" not in main
+    assert order.number.encode() not in empty.content
     assert client.get(NEW).status_code == 403 and client.post(NEW, {}).status_code == 403
     for name in ("portal:order", "portal:order-requisition"):
         assert client.get(page(name, order)).status_code == 404

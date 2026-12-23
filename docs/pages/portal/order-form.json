@@ -47,7 +47,7 @@
         },
         {
           "label": "Date of birth",
-          "description": "Required unless you give your patient number. It cannot be after the collection date."
+          "description": "Required unless you give your patient number. It cannot be after the collection date or more than 150 years ago."
         },
         {
           "label": "Sex",
@@ -81,7 +81,7 @@
       "items": [
         {
           "label": "Collection date",
-          "description": "Required. It cannot be in the future by the laboratory's clock."
+          "description": "Required. It cannot be in the future by the laboratory's clock or more than 150 years ago."
         },
         {
           "label": "Collection time",
@@ -151,7 +151,7 @@
     {
       "title": "Access",
       "paragraphs": [
-        "The laboratory sets which accounts submit orders. If your access, the clinician or the site changes while you fill in the form, submitting is refused. The change history records who submitted the order, its number, the organization, site and clinician and how many specimens it lists, and none of the patient's details."
+        "The laboratory sets which accounts submit orders. If your access, the clinician or the site changes while you fill in the form, submitting is refused and what you typed is lost. Contact the laboratory before entering it again. The change history records who submitted the order, its number, the organization, site and clinician and how many specimens it lists, and none of the patient's details."
       ]
     }
   ],

@@ -231,7 +231,7 @@
         },
         {
           "label": "Sees",
-          "description": "The whole organization or the listed sites by name, with Last day if set. Inactive marks a listed site whose cases are unavailable through site access. No cases or reports appears when no sites are granted. Access not set means no grant exists for this organization. Access ended after a date means the last day has passed."
+          "description": "The whole organization or the listed sites by name, with Last day if set. Inactive marks a listed site whose cases are unavailable through site access. No cases or reports appears when no sites are granted. Access not set means no grant exists for this organization. Access ended after a date means the last day has passed. Submits orders for names the clinician the account orders for in the portal. Cannot submit orders means the clinician or their link is inactive, or they work at none of the active sites the account sees."
         },
         {
           "label": "Linked contact",
