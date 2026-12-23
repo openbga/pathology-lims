@@ -76,7 +76,7 @@ def _address(value, check):
 
 
 def _details(name, address):
-    # No invisible characters: two active systems never look the same.
+    # Zero-width and other format characters are dropped, so they cannot make a twin name.
     name = "".join(letter for letter in _text("name", name) if unicodedata.category(letter) != "Cf")
     name = " ".join(name.split())
     if not name:
