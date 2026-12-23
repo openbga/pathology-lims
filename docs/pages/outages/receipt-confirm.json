@@ -49,7 +49,7 @@
         },
         {
           "label": "Record changed",
-          "description": "A conflict that appeared after the form opened is not confirmed. Reload it and review it."
+          "description": "Another receipt or a cancellation that appeared after the form opened is not confirmed. Reload it and review it."
         }
       ]
     }

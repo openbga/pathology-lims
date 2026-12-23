@@ -693,7 +693,11 @@ def accession_receipt(
     require_accessioner(current)
     errors = {}
     receiver = readings.get(receiver_id)
-    if receiver is None or receiver.client_id is not None or not has_role(receiver, *ROLES):
+    # A paper receipt was checked when it was entered, and `paper_receipts.hold` below refuses any
+    # other receiver: the person it names may have left the laboratory's roles since.
+    if paper_receipt is None and (
+        receiver is None or receiver.client_id is not None or not has_role(receiver, *ROLES)
+    ):
         errors["received_by"] = RECEIVER_NOT_STAFF
     with scope(list(readings.values())):
         if submission_id is None:

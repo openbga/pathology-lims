@@ -23,7 +23,7 @@ crumbs. The case is shown by number, organization and receipt: never its patient
   {% endif %}
 {% endblock %}
 {% block content %}
-  {% if page.conflicts %}{% notice tone="warning" label="Conflicting match" %}{% include "outages/_conflicts.html" with page=page only %}{% if page.can_change %}<p>Correct the match{% if page.can_resolve %}, or confirm this match with a reason{% else %}, or ask a supervisor to confirm this match{% endif %}.</p>{% endif %}{% endnotice %}{% endif %}
+  {% if page.conflicts %}{% notice tone="warning" label="Conflicting match" %}{% include "outages/_conflicts.html" with page=page only %}{% if page.can_change %}<p>Correct the match{% if page.can_resolve %}, or confirm this match with a reason{% else %}, or ask a supervisor to confirm this match{% endif %}.</p>{% else %}<p>This list is closed. A supervisor can reopen it.</p>{% endif %}{% endnotice %}{% endif %}
   {% record_layout stacked_lead=True %}
     {% fill lead %}
       {% panel title="Paper log" %}

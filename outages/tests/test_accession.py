@@ -3,6 +3,7 @@ receipt gives one case, and the receipt is matched in the same transaction."""
 
 import uuid
 from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 
 import pytest
 from django.core.exceptions import ValidationError
@@ -50,7 +51,9 @@ def posted(response, **changes):
     return data | changes
 
 
+@pytest.mark.parametrize("left", [False, True], ids=["receiver", "receiver-left"])
 def test_the_case_takes_its_receipt_from_the_paper(
+    left,
     client,
     enter,
     accessioner,
@@ -63,6 +66,10 @@ def test_the_case_takes_its_receipt_from_the_paper(
     histotechnologist,
 ):
     receipt = enter()
+    if left:  # the paper still names who took the specimens in
+        histotechnologist.groups.clear()
+        histotechnologist.is_active = False
+        histotechnologist.save(update_fields=["is_active"])
     client.force_login(accessioner)
     assert (
         address(receipt)
@@ -130,9 +137,11 @@ def test_a_matched_changed_or_closed_receipt_gives_no_case(
 @pytest.mark.django_db(transaction=True)
 def test_two_people_at_once_make_one_case(enter, accession):
     receipt = enter()
+    ready = Barrier(2)
 
     def send(_):
         try:
+            ready.wait(10)
             return accession(receipt)
         except ValidationError as exc:
             return exc

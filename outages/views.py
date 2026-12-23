@@ -130,6 +130,7 @@ def outage(request, pk):
             extra={
                 "outage": found,
                 "history": selectors.outage_history(found),
+                "overlapping": [] if found.closed_at else selectors.overlapping(found),
                 "can_resolve": can_resolve(reader),
                 "crumbs": _crumbs((str(found), None)),
                 **menu_reading(request, reader),
@@ -504,7 +505,11 @@ def receipt_confirm(request, pk):
         pk,
         "Confirm match",
         require=require_resolver,
-        build=lambda page: (ConfirmForm, {"conflicts": ",".join(page.conflicts)}, {}),
+        build=lambda page: (
+            ConfirmForm,
+            {"conflicts": ",".join(selectors.evidence_of(page.receipt, page.conflicts))},
+            {},
+        ),
         call=call,
         done="Match confirmed.",
         unavailable=lambda page: "" if page.conflicts else services.NOT_CONFLICTING,

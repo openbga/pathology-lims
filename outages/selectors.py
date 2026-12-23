@@ -64,6 +64,28 @@ def conflicts_of(receipt):
     return found
 
 
+def others_of(receipt):
+    """The other receipts, of any outage, that name the same case."""
+    return PaperReceipt.objects.filter(case_id=receipt.case_id).exclude(pk=receipt.pk)
+
+
+def evidence_of(receipt, conflicts):
+    """Each conflict as a word a form carries, the other receipts by id."""
+    found = [CANCELLED] if CANCELLED in conflicts else []
+    if SHARED in conflicts:
+        found += [f"{SHARED}-{pk}" for pk in others_of(receipt).values_list("pk", flat=True)]
+    return found
+
+
+def overlapping(outage):
+    """Other lists whose paper log covers part of the same time, the newest few."""
+    return list(
+        Outage.objects.filter(
+            started_at__lt=outage.ended_at, ended_at__gt=outage.started_at
+        ).exclude(pk=outage.pk)[:5]
+    )
+
+
 def status_of(receipt):
     """(label, tone) of a receipt of `with_conflicts`."""
     if conflicts_of(receipt):
@@ -212,12 +234,7 @@ def receipt_page(user, pk):
     case = receipt.case
     others = ()
     if case is not None:
-        others = tuple(
-            PaperReceipt.objects.filter(case=case)
-            .exclude(pk=pk)
-            .select_related("outage")
-            .order_by("pk")
-        )
+        others = tuple(others_of(receipt).select_related("outage").order_by("pk"))
     status, tone = status_of(receipt)
     open_list = receipt.outage.closed_at is None
     return ReceiptPage(

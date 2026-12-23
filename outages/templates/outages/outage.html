@@ -2,7 +2,7 @@
 {% load ui %}
 {% comment %}
 One outage list with its receipts (outages.views.outage, core.lists.list_response): outage
-(with receipt_count and unresolved), page_obj of rows ({receipt, status, tone}), history,
+(with receipt_count and unresolved), overlapping (other lists of the same time), page_obj of rows ({receipt, status, tone}), history,
 can_resolve, crumbs.
 {% endcomment %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
@@ -24,9 +24,11 @@ can_resolve, crumbs.
 {% block content %}
   {% if outage.closed_at %}
     {% notice tone="neutral" label="Closed" %}<p>{{ outage.closed_by.get_full_name|default:outage.closed_by.get_username }} counted {{ outage.paper_total }} receipt{{ outage.paper_total|pluralize }} on the paper log and closed this list on <time datetime="{{ outage.closed_at|date:'c' }}">{{ outage.closed_at|date:"Y-m-d H:i T" }}</time>.</p>{% endnotice %}
+    {% if outage.unresolved %}{% notice tone="warning" label="To resolve" %}<p><a href="?status=unresolved">{{ outage.unresolved }} receipt{{ outage.unresolved|pluralize }}</a> with a match that conflicts since this list was closed. {% if can_resolve %}Reopen the list to resolve {{ outage.unresolved|pluralize:"it,them" }}.{% else %}A supervisor can reopen the list.{% endif %}</p>{% endnotice %}{% endif %}
   {% elif outage.unresolved %}
     {% notice tone="warning" label="To resolve" %}<p><a href="?status=unresolved">{{ outage.unresolved }} receipt{{ outage.unresolved|pluralize }}</a> without a match or with a conflicting one. The list cannot be closed yet.</p>{% endnotice %}
   {% endif %}
+  {% if overlapping %}{% notice tone="neutral" label="Same time" %}<p>{% for other in overlapping %}<a href="{% url 'outages:outage' other.pk %}">{{ other }}</a>{% if not forloop.last %}, {% endif %}{% endfor %} {{ overlapping|length|pluralize:"covers,cover" }} part of the same time. Enter each line of a paper log on one list only.</p>{% endnotice %}{% endif %}
   {% if not outage.closed_at %}{% url 'outages:receipt-enter' outage.pk as create_url %}{% endif %}
   {% panel title="Receipts" heading_id="receipts-heading" table=True hidden_title=True %}
     {% grid_toolbar label="Filter receipts" grid="outages.receipts" invalid=filter_form.errors chips=active_filters sort=sort %}

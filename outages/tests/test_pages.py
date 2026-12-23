@@ -209,3 +209,21 @@ def test_the_queries_do_not_grow_with_the_receipts(client, supervisor, outage, e
     for number in range(2, 40):
         enter(f"T-{number}", case_number=case.number)
     assert queries() == few
+
+
+def test_a_conflict_after_closing_is_named_with_what_to_do(
+    client, supervisor, accessioner, outage, enter, act, case, start
+):
+    receipt = enter(case_number=case.number)
+    act(services.close_outage, supervisor, outage, paper_total=1)
+    later = services.open_outage(
+        actor=accessioner, started_at=start, ended_at=start + timedelta(hours=3)
+    )
+    enter("T-9", outage_id=later.pk, case_number=case.number)
+    client.force_login(supervisor)
+    assert "Reopen the list to resolve it." in text(client.get(url("outage", outage)))
+    assert "A supervisor can reopen it." in text(client.get(url("receipt", receipt)))
+    shown = text(client.get(url("outage", later)))
+    assert f'{url("outage", outage)}">{outage}</a>' in shown and "part of the same time" in shown
+    client.force_login(accessioner)
+    assert "A supervisor can reopen the list." in text(client.get(url("outage", outage)))

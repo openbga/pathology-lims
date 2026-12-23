@@ -14,6 +14,7 @@ outages.accession, called by cases.services.accession_receipt.
 
 import datetime
 import re
+import unicodedata
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
@@ -39,7 +40,7 @@ from .models import (
     PaperReceiptChange,
 )
 from .permissions import require_reader, require_resolver
-from .selectors import CONFLICT, ON_LOG, conflicts_of, with_conflicts
+from .selectors import CONFLICT, ON_LOG, conflicts_of, evidence_of, with_conflicts
 
 OUTAGE_MISSING = "Choose an outage from the list."
 RECEIPT_MISSING = "Choose a paper receipt from the list."
@@ -57,6 +58,7 @@ NO_CASE = "No case found. Enter the full case number."
 CASE_CANCELLED = (
     "Case {number} is cancelled. Enter the case that replaced it, or leave the receipt unmatched."
 )
+COUNTED_OUTSIDE = "This receipt's time is outside the paper log's period. Correct its details or the period first."
 SAME_CASE = "This receipt is already matched to that case."
 ALREADY_UNMATCHED = "This receipt has no match to remove. Enter a case number."
 NOT_CONFLICTING = "This match has no conflict to confirm."
@@ -75,27 +77,31 @@ class Repeated(ValidationError):
         self.receipt = receipt
 
 
-def _held(actor, require, receiver_id=None):
+def _held(actor, require):
+    """The acting account's reading, held until the transaction ends."""
+    return _held_with(actor, require, None)[0]
+
+
+def _held_with(actor, require, receiver_id):
     """The acting account and, when one is named, the receiver, held until the transaction ends
-    (as an accession holds them). Returns the acting account's reading."""
+    (as an accession holds them). Returns the acting account's reading and whether the receiver is
+    an active laboratory account with a role."""
     require(actor)
     _writable()
     accounts = {actor.pk: actor}
     if receiver_id is not None and receiver_id not in accounts:
         receiver = User.objects.filter(pk=receiver_id).first()
-        if receiver is None:
-            raise ValidationError({"received_by": RECEIVER_NOT_STAFF})
-        accounts[receiver_id] = receiver
+        if receiver is not None:
+            accounts[receiver_id] = receiver
     readings = {reading.pk: reading for reading in hold_actors(list(accounts.values()))}
     current = readings.get(actor.pk)
     if current is None:
         raise PermissionDenied("Your role does not permit this action.")
     require(current)
-    if receiver_id is not None:
-        receiver = readings.get(receiver_id)
-        if receiver is None or receiver.client_id is not None or not has_role(receiver, *ROLES):
-            raise ValidationError({"received_by": RECEIVER_NOT_STAFF})
-    return current
+    receiver = readings.get(receiver_id)
+    return current, (
+        receiver is not None and receiver.client_id is None and has_role(receiver, *ROLES)
+    )
 
 
 def _id(value, message):
@@ -121,7 +127,10 @@ def _minute(name, value):
 
 
 def _number(value):
-    value = " ".join(_text("number", value).split())
+    # One written number has one form: é typed as one character or two, no invisible characters.
+    value = unicodedata.normalize("NFKC", _text("number", value))
+    value = "".join(letter for letter in value if unicodedata.category(letter) != "Cf")
+    value = " ".join(value.split())
     if not re.search("[0-9]", value):
         raise ValidationError({"number": NUMBER_DIGIT})
     if len(value) > NUMBER_MAX:
@@ -254,9 +263,19 @@ def _held_case(current, number):
     return case_id
 
 
+def _in_period(outage, received_at):
+    return outage.started_at <= received_at <= outage.ended_at
+
+
 def _check_received(outage, received_at):
-    if not outage.started_at <= received_at <= outage.ended_at:
+    if not _in_period(outage, received_at):
         raise ValidationError({"received_at": OUTSIDE_PERIOD})
+
+
+def _check_counted(receipt):
+    """A receipt left out of the paper log is not held to its period; one that counts again is."""
+    if not _in_period(receipt.outage, receipt.received_at):
+        raise ValidationError(COUNTED_OUTSIDE)
 
 
 @transaction.atomic
@@ -304,7 +323,9 @@ def enter_receipt(*, actor, outage_id, number, received_by, received_at, case_nu
     already on the list raises Repeated with the earlier entry and saves nothing."""
     number, received_at = _number(number), _minute("received_at", received_at)
     received_by = _id(received_by, {"received_by": RECEIVER_NOT_STAFF})
-    current = _held(actor, require_reader, received_by)
+    current, is_staff = _held_with(actor, require_reader, received_by)
+    if not is_staff:
+        raise ValidationError({"received_by": RECEIVER_NOT_STAFF})
     outage = _locked_outage(outage_id)
     earlier = PaperReceipt.objects.filter(outage=outage, number__iexact=number).first()
     if earlier is not None:
@@ -334,8 +355,11 @@ def correct_receipt(
     number, received_at = _number(number), _minute("received_at", received_at)
     received_by = _id(received_by, {"received_by": RECEIVER_NOT_STAFF})
     reason = _reason(reason)
-    current = _held(actor, require_reader, received_by)
+    current, is_staff = _held_with(actor, require_reader, received_by)
     receipt = locked_receipt(receipt_id, expected_revision)
+    # The person recorded may have left since: only a new receiver needs a role now.
+    if received_by != receipt.received_by_id and not is_staff:
+        raise ValidationError({"received_by": RECEIVER_NOT_STAFF})
     values = {"number": number, "received_by_id": received_by, "received_at": received_at}
     if all(getattr(receipt, name) == value for name, value in values.items()):
         raise ValidationError(NO_CHANGE)
@@ -358,6 +382,7 @@ def match_receipt(*, actor, receipt_id, expected_revision, case_number, reason="
             raise ValidationError({"case_number": ALREADY_UNMATCHED})
     else:
         reason = _reason(reason)
+        _check_counted(receipt)
     if not case_number:
         return change(
             current, receipt, ChangeKind.UNMATCHED, reason, **_without_case(Outcome.UNMATCHED)
@@ -370,8 +395,9 @@ def match_receipt(*, actor, receipt_id, expected_revision, case_number, reason="
 
 @transaction.atomic
 def confirm_match(*, actor, receipt_id, expected_revision, conflicts, reason):
-    """A supervisor keeps a conflicting match. `conflicts` are those the person was shown: one that
-    appeared since is refused, not confirmed unseen."""
+    """A supervisor keeps a conflicting match. `conflicts` is the evidence the person was shown
+    (selectors.evidence_of): another receipt or a cancellation that appeared since is refused, not
+    confirmed unseen."""
     current = _held(actor, require_resolver)
     reason = _reason(reason)
     receipt = locked_receipt(receipt_id, expected_revision)
@@ -381,7 +407,7 @@ def confirm_match(*, actor, receipt_id, expected_revision, conflicts, reason):
     )
     if not found:
         raise ValidationError(NOT_CONFLICTING)
-    if sorted(found) != sorted(conflicts):
+    if sorted(evidence_of(receipt, found)) != sorted(conflicts):
         raise ValidationError(CHANGED)
     values = {f"{name}_confirmed": True for name in found}
     return change(current, receipt, ChangeKind.CONFIRMED, reason, **values)
@@ -399,6 +425,8 @@ def record_without_case(*, actor, receipt_id, expected_revision, on_log, reason)
     outcome = Outcome.NO_CASE if on_log else Outcome.NOT_ON_LOG
     if receipt.outcome == outcome:
         raise ValidationError(NO_CHANGE)
+    if on_log:
+        _check_counted(receipt)
     return change(current, receipt, ChangeKind(outcome.value), reason, **_without_case(outcome))
 
 

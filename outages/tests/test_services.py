@@ -2,6 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
+from threading import Barrier
 
 import pytest
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -11,7 +12,13 @@ from cases.tests.test_correction_services import cancel
 from core.models import AuditEvent
 from outages import services
 from outages.models import ChangeKind, Outage, Outcome, PaperReceipt, PaperReceiptChange
-from outages.selectors import CONFLICT, conflicts_of, outages_of, with_conflicts
+from outages.selectors import (
+    CONFLICT,
+    conflicts_of,
+    outages_of,
+    overlapping,
+    with_conflicts,
+)
 
 pytestmark = pytest.mark.django_db
 REASON = "Read the paper log again."
@@ -25,6 +32,18 @@ def conflicting():
 
 def kinds(receipt):
     return list(receipt.changes.order_by("sequence").values_list("kind", flat=True))
+
+
+def shared(*others):
+    """The evidence of a conflict with `others`, as the confirm form carries it."""
+    return [f"shared-{other.pk}" for other in others]
+
+
+def leaves(user):
+    """The person no longer works at the laboratory."""
+    user.groups.clear()
+    user.is_active = False
+    user.save(update_fields=["is_active"])
 
 
 def refused(match, call, *args, **kwargs):
@@ -142,8 +161,8 @@ def test_two_receipts_of_one_case_conflict_until_each_is_confirmed_or_corrected(
     first, second = (enter(number, case_number=case.number) for number in ("T-1", "T-2"))
     assert conflicting() == {"T-1", "T-2"}
     with pytest.raises(PermissionDenied):
-        act(services.confirm_match, accessioner, first, conflicts=["shared"], reason=REASON)
-    act(services.confirm_match, supervisor, first, conflicts=["shared"], reason=REASON)
+        act(services.confirm_match, accessioner, first, conflicts=shared(second), reason=REASON)
+    act(services.confirm_match, supervisor, first, conflicts=shared(second), reason=REASON)
     assert conflicting() == {"T-2"}
     act(
         services.match_receipt,
@@ -162,7 +181,7 @@ def test_a_case_cancelled_later_conflicts_and_is_never_confirmed_unseen(
     enter, act, supervisor, case
 ):
     first = enter("T-1", case_number=case.number)
-    enter("T-2", case_number=case.number)
+    second = enter("T-2", case_number=case.number)
     cancel(supervisor, case)
     row = with_conflicts(PaperReceipt.objects.filter(pk=first.pk)).get()
     assert conflicts_of(row) == ["shared", "cancelled"]
@@ -173,10 +192,16 @@ def test_a_case_cancelled_later_conflicts_and_is_never_confirmed_unseen(
         services.confirm_match,
         supervisor,
         first,
-        conflicts=["shared"],
+        conflicts=shared(second),
         **confirm,
     )
-    act(services.confirm_match, supervisor, first, conflicts=["shared", "cancelled"], **confirm)
+    act(
+        services.confirm_match,
+        supervisor,
+        first,
+        conflicts=["cancelled", *shared(second)],
+        **confirm,
+    )
     assert conflicting() == {"T-2"}
     refused("no conflict", act, services.confirm_match, supervisor, first, conflicts=[], **confirm)
 
@@ -273,8 +298,11 @@ def test_other_roles_change_nothing(request, role, enter, act, outage, start):
 
 @pytest.mark.django_db(transaction=True)
 def test_one_number_entered_twice_at_once_is_one_receipt(enter):
+    ready = Barrier(2)
+
     def send(_):
         try:
+            ready.wait(10)
             return enter("T-1")
         except services.Repeated as exc:
             return exc
@@ -308,3 +336,105 @@ def test_the_database_keeps_receipts_changes_and_closed_lists(enter, act, outage
     refuse(lambda: Outage.objects.filter(pk=outage.pk).update(started_at=receipt.entered_at))
     refuse(lambda: Outage.objects.filter(pk=outage.pk).delete())
     assert set(ChangeKind.values) >= set(kinds(receipt))
+
+
+def test_a_receipt_that_joins_a_conflict_meanwhile_is_not_confirmed_unseen(
+    enter, act, supervisor, case
+):
+    first, second = (enter(number, case_number=case.number) for number in ("T-1", "T-2"))
+    seen = shared(second)
+    third = enter("T-3", case_number=case.number)
+    confirm = {"reason": REASON}
+    refused("changed", act, services.confirm_match, supervisor, first, conflicts=seen, **confirm)
+    act(services.confirm_match, supervisor, first, conflicts=shared(second, third), **confirm)
+    assert conflicting() == {"T-2", "T-3"}
+
+
+def test_a_receiver_who_left_stays_on_the_receipt_and_is_no_new_choice(
+    enter, act, accessioner, supervisor, histotechnologist, start
+):
+    receipt, other = enter("T-1"), enter("T-2", received_by=supervisor.pk)
+    leaves(histotechnologist)
+    details = {
+        "received_by": histotechnologist.pk,
+        "received_at": receipt.received_at,
+        "reason": REASON,
+    }
+    corrected = act(services.correct_receipt, accessioner, receipt, number="T-10", **details)
+    assert (corrected.number, corrected.received_by) == ("T-10", histotechnologist)
+    refused(
+        "with a role", act, services.correct_receipt, accessioner, other, number="T-2", **details
+    )
+    refused("with a role", enter, "T-3")
+
+
+def test_a_receipt_counts_again_only_within_the_period(
+    enter, act, accessioner, supervisor, outage, start, case
+):
+    receipt = enter(received_at=start + timedelta(hours=2))
+    resolve = {"reason": REASON}
+    act(services.record_without_case, supervisor, receipt, on_log=False, **resolve)
+    act(
+        services.correct_outage,
+        accessioner,
+        outage,
+        started_at=start,
+        ended_at=start + timedelta(hours=1),
+        **resolve,
+    )
+    for call, actor, values in (
+        (services.match_receipt, accessioner, {"case_number": case.number}),
+        (services.match_receipt, accessioner, {"case_number": ""}),
+        (services.record_without_case, supervisor, {"on_log": True}),
+    ):
+        refused("outside the paper log", act, call, actor, receipt, **values, **resolve)
+    receipt.refresh_from_db()
+    assert receipt.outcome == Outcome.NOT_ON_LOG
+
+
+@pytest.mark.parametrize(
+    ("first", "again"), [("\u00c9-1", "e\u0301-1"), ("T-1", "t-1\u200b"), ("T-1", "\uff34-\uff11")]
+)
+def test_one_number_typed_another_way_is_the_same_number(enter, first, again):
+    receipt = enter(first)
+    with pytest.raises(services.Repeated) as caught:
+        enter(again)
+    assert caught.value.receipt == receipt
+
+
+def test_lists_of_the_same_time_are_named(outage, accessioner, start):
+    def opened(begins, ends):
+        return services.open_outage(
+            actor=accessioner,
+            started_at=start + timedelta(hours=begins),
+            ended_at=start + timedelta(hours=ends),
+        )
+
+    same = opened(2, 4)
+    opened(3, 5)
+    opened(-2, 0)
+    assert overlapping(outage) == [same]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_list_closed_while_a_receipt_is_entered_never_misses_it(enter, act, outage, supervisor):
+    ready = Barrier(2)
+
+    def attempt(call):
+        try:
+            ready.wait(10)
+            return call()
+        except ValidationError as exc:
+            return exc
+        finally:
+            connection.close()
+
+    with ThreadPoolExecutor(2) as pool:
+        entering = pool.submit(attempt, lambda: enter("T-1"))
+        closing = pool.submit(
+            attempt, lambda: act(services.close_outage, supervisor, outage, paper_total=0)
+        )
+    results = [entering.result(), closing.result()]
+    assert sum(isinstance(item, ValidationError) for item in results) == 1
+    outage.refresh_from_db()
+    assert (outage.closed_at is None) == PaperReceipt.objects.exists()

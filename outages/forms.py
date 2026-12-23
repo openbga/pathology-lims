@@ -193,6 +193,10 @@ def receipt_intake(form_class, receipt):
     class ReceiptIntakeForm(form_class):
         def __init__(self, *args, **kwargs):
             super().__init__(*args, **kwargs)
+            # The person the paper names, also after leaving the laboratory's roles.
+            self.fields["received_by"].queryset = get_user_model().objects.filter(
+                pk=receipt.received_by_id
+            )
             for name, value in fixed.items():
                 self.fields[name].disabled = True
                 self.fields[name].help_text = "From the paper receipt. Correct it there."

@@ -123,6 +123,14 @@
         {
           "label": "Closed",
           "description": "A notice with who closed the list, when, and the receipts counted on the paper log."
+        },
+        {
+          "label": "To resolve",
+          "description": "A notice with the count and a link to those receipts. On a closed list, their matches conflict since it was closed and a supervisor reopens the list to resolve them."
+        },
+        {
+          "label": "Same time",
+          "description": "A notice while the list is open and another list covers part of the same time. The same number on two lists is not found as a repeat, so enter each line on one list only."
         }
       ]
     },
