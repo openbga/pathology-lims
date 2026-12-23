@@ -39,6 +39,8 @@ NON_PAGE_ROUTES = {
     "catalog:report-template-file": "JSON file download explained on the report template and "
     "version pages",
     "portal:download": "Binary PDF download explained on the portal Cases list and case page",
+    "portal:order-requisition": "Binary PDF download explained on the portal order's page",
+    "portal_orders:requisition": "Binary PDF download explained on the staff page of the order",
     "portal:report-notices": "POST-only report notice setting explained on portal Home",
     "health": "JSON process health probe",
     "ready": "JSON database readiness probe",

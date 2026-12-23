@@ -1,0 +1,96 @@
+{
+  "id": "portal-orders-list",
+  "routes": [
+    "portal_orders:list"
+  ],
+  "title": "Portal orders",
+  "purpose": "See the surgical pathology orders clients submitted in the portal.",
+  "summary": "Find an order a client submitted in the portal, by its request number or organization, and open it to see what was asked for.",
+  "tasks": [
+    {
+      "title": "Find the order for specimens that arrived",
+      "steps": [
+        "Read the request number, starting with RQ, on the requisition.",
+        "Enter it in [[Search]] and select the request number."
+      ]
+    },
+    {
+      "title": "See what an organization ordered",
+      "steps": [
+        "Choose the organization in [[Client organization]] and apply the filter."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "An order is not a case. Accession the case yourself when the specimens arrive: this version does not fill it in from the order or link the two.",
+    "The list shows no patient and cannot be searched by patient.",
+    "Only accounts with a clinician under [[Submits orders for]] on their portal access can submit orders."
+  ],
+  "sections": [
+    {
+      "title": "Search and filters",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Matches part of the request number, the organization's name or the site's name, as they read when the order was submitted."
+        },
+        {
+          "label": "Client organization",
+          "description": "Lists the orders of one organization."
+        },
+        {
+          "label": "Submitted from",
+          "description": "The first day to include, in the laboratory's time zone."
+        },
+        {
+          "label": "Submitted to",
+          "description": "The last day to include."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "items": [
+        {
+          "label": "Request number",
+          "description": "Opens the order. Demonstration marks an invented order."
+        },
+        {
+          "label": "Client organization",
+          "description": "The organization and, under it, the site, as named when the order was submitted."
+        },
+        {
+          "label": "Ordering clinician",
+          "description": "The clinician the order was submitted for."
+        },
+        {
+          "label": "Specimens",
+          "description": "How many specimens the order lists."
+        },
+        {
+          "label": "Collected",
+          "description": "The collection date on the order."
+        },
+        {
+          "label": "Submitted",
+          "description": "When the order was submitted, in the laboratory's time zone. The newest come first."
+        }
+      ]
+    },
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Laboratory supervisors, Accessioning and client services staff and Administrators see this page. A client organization being inactive does not remove its earlier orders."
+      ]
+    }
+  ],
+  "sources": [
+    "portal_orders/urls.py",
+    "portal_orders/views.py",
+    "portal_orders/permissions.py",
+    "portal_orders/forms.py",
+    "portal_orders/models.py",
+    "portal_orders/templates/portal_orders/list.html",
+    "portal_orders/tests/test_pages.py"
+  ]
+}

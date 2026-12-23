@@ -1,0 +1,125 @@
+{
+  "id": "portal-orders",
+  "routes": [
+    "portal:orders"
+  ],
+  "title": "Orders",
+  "purpose": "Submit surgical pathology orders and find the ones already submitted for your clinician.",
+  "summary": "Find the surgical pathology orders submitted for the clinician your account orders for, start a new order, and open one to print its requisition.",
+  "tasks": [
+    {
+      "title": "Submit an order",
+      "steps": [
+        "Select [[New order]] and fill in the form.",
+        "After submitting, select [[Download requisition]], print it and send it with the specimens."
+      ]
+    },
+    {
+      "title": "Find an order",
+      "steps": [
+        "On a phone, open [[Filter and sort]].",
+        "In [[Search]], enter the full request number, your full reference or words from the patient's name.",
+        "Select [[Apply]], then select the request number."
+      ]
+    },
+    {
+      "title": "Get ordering set up",
+      "steps": [
+        "If you see [[Ordering is not set up]], use [[Home]] to find the laboratory's contact details and ask for it."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "An order is a request, not a case. The laboratory gives the case number when it receives the specimens, and the case then appears under [[Cases]].",
+    "You see every order submitted for your clinician from the sites your account covers, including those a colleague submitted.",
+    "To change or withdraw an order, contact the laboratory and give the request number.",
+    "The laboratory records access to each patient whose name this page shows."
+  ],
+  "sections": [
+    {
+      "title": "Search",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Matches the full request number, your full reference or words in the patient's family and given names. It does not search your patient number. The search is sent without appearing in the page's address and is never saved. When a search finds nothing, the box is emptied."
+        },
+        {
+          "label": "Clear all",
+          "description": "Removes the search and shows every order available to you."
+        },
+        {
+          "label": "These filters cannot be applied",
+          "description": "The search or a table control was not valid. No orders are listed. Correct it or clear the filters."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "items": [
+        {
+          "label": "Request number",
+          "description": "The number the order got when it was submitted, starting with RQ. It opens the order. Demonstration marks an invented order."
+        },
+        {
+          "label": "Patient name",
+          "description": "The family and given names as entered on the order."
+        },
+        {
+          "label": "Your reference",
+          "description": "Your own number for the request, or a dash when none was given."
+        },
+        {
+          "label": "Collected",
+          "description": "The collection date entered on the order."
+        },
+        {
+          "label": "Submitted",
+          "description": "When the order was submitted, in the laboratory's time zone."
+        }
+      ]
+    },
+    {
+      "title": "Actions and table controls",
+      "items": [
+        {
+          "label": "New order",
+          "description": "Opens an empty order form. It appears when the laboratory has set your account up to submit orders."
+        },
+        {
+          "label": "Sort by",
+          "description": "The newest submitted orders come first. Select a column heading to sort by it, and again to reverse the order. On a phone, use Filter and sort. Your choice is saved for your account."
+        },
+        {
+          "label": "Rows per page",
+          "description": "Choose 25, 50 or 100. Your choice is saved for your account."
+        },
+        {
+          "label": "Columns",
+          "description": "Choose and reorder the optional columns. Request number stays visible. Reset columns restores the defaults."
+        }
+      ]
+    },
+    {
+      "title": "Access",
+      "paragraphs": [
+        "The laboratory chooses the clinician an account submits orders for. The account can order from the sites its portal access covers where that clinician works. It can order without a site only when its access and the clinician's link are both for the whole organization.",
+        "Access is checked again on every page. When the laboratory ends the access, chooses another clinician, or makes the clinician or the site inactive, the orders it covered are no longer listed.",
+        "Without that setup the page says Ordering is not set up. Access to cases and signed reports does not include ordering."
+      ]
+    }
+  ],
+  "sources": [
+    "clients/portal_urls.py",
+    "clients/portal.py",
+    "portal_orders/portal_views.py",
+    "portal_orders/forms.py",
+    "portal_orders/models.py",
+    "portal_orders/rights.py",
+    "portal_orders/templates/portal_orders/portal_list.html",
+    "templates/layouts/portal.html",
+    "templates/includes/grid_toolbar.html",
+    "core/grids.py",
+    "core/access.py",
+    "portal_orders/tests/test_pages.py"
+  ]
+}

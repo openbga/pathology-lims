@@ -1,0 +1,110 @@
+{
+  "id": "portal-orders-detail",
+  "routes": [
+    "portal_orders:detail"
+  ],
+  "title": "Portal order",
+  "purpose": "See what one client order asks for and print its requisition.",
+  "summary": "Check the examination, clinical information and specimens a client ordered. The patient's details are on the requisition.",
+  "tasks": [
+    {
+      "title": "See or print the patient's details",
+      "steps": [
+        "Select [[Download requisition]].",
+        "If [[Confirm it is you]] opens, enter your password and return to the order."
+      ]
+    },
+    {
+      "title": "Receive the specimens",
+      "steps": [
+        "Compare the containers with [[Specimens]].",
+        "Accession the case from [[Cases]] and enter the request from the requisition."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The order stays as the client submitted it. Nobody can change or delete it.",
+    "Without [[Can view patient information]] the page has no requisition button.",
+    "Opening the page and each download are recorded.",
+    "The order does not show whether a case was accessioned for it."
+  ],
+  "sections": [
+    {
+      "title": "Request",
+      "items": [
+        {
+          "label": "Examination requested",
+          "description": "What the practice asked for, in its own words."
+        },
+        {
+          "label": "Ordering clinician",
+          "description": "The clinician, as named when the order was submitted."
+        },
+        {
+          "label": "Organization",
+          "description": "The organization, as named when the order was submitted."
+        },
+        {
+          "label": "Site",
+          "description": "The site the specimens come from, or No site."
+        },
+        {
+          "label": "Submitted",
+          "description": "When the order was submitted, in the laboratory's time zone."
+        },
+        {
+          "label": "Collected",
+          "description": "The collection date, and the time when it was given."
+        },
+        {
+          "label": "Clinical history",
+          "description": "As entered, or Not given."
+        },
+        {
+          "label": "Clinical diagnosis",
+          "description": "As entered, or Not given."
+        },
+        {
+          "label": "Diagnosis codes",
+          "description": "As entered and not checked against any code set, or Not given."
+        },
+        {
+          "label": "Specimens",
+          "description": "Each specimen in the order it was listed, with its source, laterality and number of containers. A dash means no laterality was given."
+        }
+      ]
+    },
+    {
+      "title": "Requisition",
+      "items": [
+        {
+          "label": "Download requisition",
+          "description": "Makes a PDF of the order as submitted, with the patient's details. It needs Can view patient information and, where the laboratory asks for it, Confirm it is you first. If the file could not be made, tell an administrator."
+        },
+        {
+          "label": "Patient details",
+          "description": "A notice that says where the patient's details are and what is needed to see them."
+        }
+      ]
+    },
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Laboratory supervisors, Accessioning and client services staff and Administrators can open an order. The practice's own reference and patient number appear only on the requisition."
+      ]
+    }
+  ],
+  "sources": [
+    "portal_orders/urls.py",
+    "portal_orders/views.py",
+    "portal_orders/permissions.py",
+    "portal_orders/models.py",
+    "portal_orders/rights.py",
+    "portal_orders/services.py",
+    "portal_orders/requisition.py",
+    "portal_orders/templates/portal_orders/detail.html",
+    "portal_orders/templates/portal_orders/_facts.html",
+    "core/reveal_confirmation.py",
+    "portal_orders/tests/test_pages.py"
+  ]
+}

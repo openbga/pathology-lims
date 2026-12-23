@@ -1,0 +1,22 @@
+{% extends "layouts/portal.html" %}
+{% load ui %}
+{% comment %}One submitted order (portal_orders.portal_views.order). Context: order.{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% if order.is_demonstration %}{% page_meta %}<li>Demonstration record</li>{% endpage_meta %}{% endif %}{% endblock %}
+{% block page_actions %}<a class="btn btn-primary" href="{% url 'portal:order-requisition' order.number %}">{% icon name="download" %}Download requisition</a>{% endblock %}
+{% block content %}
+<div data-vr-forget-content data-vr-forget-text="Details hidden after leaving this page. Open the order again to see them.">
+{% notice tone="info" label="Send the requisition" %}Print the requisition and send it with the specimens. To change or withdraw an order, contact the laboratory and give the request number.{% endnotice %}
+{% panel title="Patient" class="mb-3" %}
+  <dl class="vr-facts">
+    {% fact label="Patient name" value=order.patient_name wide=True %}
+    {% fact label="Date of birth" %}{% if order.birth_date %}{{ order.birth_date|date:"Y-m-d" }}{% else %}Not known{% endif %}{% endfact %}
+    {% fact label="Sex" value=order.sex_name %}
+    {% fact label="Your patient number" value=order.patient_identifier class="vr-verbatim" empty="Not given" %}
+    {% fact label="Your reference" value=order.submitter_reference class="vr-verbatim" empty="Not given" %}
+  </dl>
+{% endpanel %}
+{% include "portal_orders/_facts.html" with order=order only %}
+</div>
+{% endblock %}
+{% block record_foot %}{% record_foot identifier=order.number %}{% endblock %}

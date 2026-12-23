@@ -13,7 +13,7 @@ from accounts.acting import hold_actor
 from accounts.roles import ROLES
 from core.audit import record_event, snapshot
 
-from .models import Client, ClientContact, ClientSite, PortalAccess, Responsibility
+from .models import Client, ClientContact, ClientSite, Clinician, PortalAccess, Responsibility
 from .permissions import require_client_manager
 
 CLIENT_FIELDS = (
@@ -496,6 +496,18 @@ def update_site(*, actor, site_id, expected_revision, reason, **data):
     return site
 
 
+CLINICIAN_NOT_LINKED = "Choose an active clinician linked to this account's organization."
+
+
+def clinicians_of(client_id):
+    """Active clinicians linked to this organization, as a whole or at one of its sites."""
+    return Clinician.objects.filter(
+        is_active=True,
+        affiliations__client_id=client_id,
+        affiliations__is_active=True,
+    ).distinct()
+
+
 def portal_access_state(access, site_ids=None):
     """The audited shape of one account's portal access (ids, flags and its end as a moment in
     UTC, accounts.grant_ends.iso; no names)."""
@@ -508,6 +520,7 @@ def portal_access_state(access, site_ids=None):
             "whole_organization": False,
             "sites": [],
             "ends_at": None,
+            "ordering_clinician": None,
         }
     if site_ids is None:
         site_ids = access.sites.values_list("pk", flat=True) if access.pk else ()
@@ -517,6 +530,7 @@ def portal_access_state(access, site_ids=None):
         "whole_organization": access.whole_organization,
         "sites": sorted(site_ids),
         "ends_at": iso(access.ends_at),
+        "ordering_clinician": access.ordering_clinician_id,
     }
 
 
@@ -534,6 +548,7 @@ def set_portal_access(
     sites=(),
     last_day=None,
     shown_last_day=UNSHOWN,
+    ordering_clinician=None,
     expected_client_id,
     expected_revision=None,
     reason="",
@@ -553,10 +568,12 @@ def set_portal_access(
     day shown, as for access not yet set or granted for another organization): a day sent back as
     shown keeps the end as stored (accounts.grant_ends.chosen_end), and only an end of access
     granted for the account's organization is kept; any other day is a new choice, which must be
-    today or later and within accounts.grant_ends.MOST_YEARS. Changing existing access needs a
-    reason and the revision the form was opened at (a missing revision is refused like a stale
-    one); setting it the first time does not. Audited as `portal_access.set` with ids, flags and
-    the end only.
+    today or later and within accounts.grant_ends.MOST_YEARS. `ordering_clinician` is the
+    clinician the account may submit orders for, or None for no right to order: a new choice must
+    be active and linked to the organization (as a whole or at a site). Changing existing access
+    needs a reason and the revision the form was opened at (a missing revision is refused like a
+    stale one); setting it the first time does not. Audited as `portal_access.set` with ids, flags
+    and the end only.
     """
     from accounts.acting import close_access
     from accounts.grant_ends import PORTAL_PAST_DAY, check_new_day, chosen_end, last_day_of
@@ -573,6 +590,12 @@ def set_portal_access(
     access = PortalAccess.objects.select_for_update().filter(user=account).first()
     before = portal_access_state(access)
     current = set(before["sites"])
+    if ordering_clinician is not None and (
+        before["client"] != account.client_id
+        or before["ordering_clinician"] != ordering_clinician.pk
+    ):
+        if not clinicians_of(account.client_id).filter(pk=ordering_clinician.pk).exists():
+            raise ValidationError({"ordering_clinician": CLINICIAN_NOT_LINKED})
     if access is None:
         if expected_revision not in (None, 0):
             raise ValidationError(
@@ -610,6 +633,7 @@ def set_portal_access(
     access.contact = contact
     access.whole_organization = bool(whole_organization)
     access.ends_at = chosen_end(last_day, shown, stored_end)
+    access.ordering_clinician = ordering_clinician
     after = portal_access_state(access, site_ids)
     if access.pk is not None:
         if after == before:
@@ -673,6 +697,7 @@ def reset_portal_access(
         "whole_organization": False,
         "sites": [],
         "ends_at": None,
+        "ordering_clinician": None,
     }
     if before == empty:
         return None
@@ -681,6 +706,7 @@ def reset_portal_access(
         access.contact = None
         access.whole_organization = False
         access.ends_at = None
+        access.ordering_clinician = None
         access.revision += 1
         access.save()
         access.sites.clear()

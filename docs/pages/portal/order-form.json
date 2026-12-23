@@ -1,0 +1,169 @@
+{
+  "id": "portal-order-form",
+  "routes": [
+    "portal:order-new"
+  ],
+  "title": "New order",
+  "purpose": "Request a surgical pathology examination before the specimens are sent.",
+  "summary": "Enter the patient, the examination you ask for, the collection details and each specimen. Submitting gives the order a request number and a requisition to print.",
+  "tasks": [
+    {
+      "title": "Submit an order",
+      "steps": [
+        "Fill in [[Patient]], [[Request]] and [[Collection]], and the clinical information you have.",
+        "Describe the first specimen under [[Specimen 1]]. Select [[Add specimen]] for each further one.",
+        "Select [[Submit order]]. Then download the requisition and send it with the specimens."
+      ]
+    },
+    {
+      "title": "Order for a patient whose date of birth is not known",
+      "steps": [
+        "Leave [[Date of birth]] empty.",
+        "Enter [[Your patient number]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A submitted order cannot be changed. Check it before you select [[Submit order]].",
+    "Nothing is saved until you submit. Leaving the page clears what you typed.",
+    "Keep the patient's name and numbers out of the clinical text and the specimen source: more laboratory staff read those than the patient's details.",
+    "Submitting the same form twice makes one order."
+  ],
+  "sections": [
+    {
+      "title": "Patient",
+      "items": [
+        {
+          "label": "Ordering clinician",
+          "description": "Shown at the top. The clinician the laboratory chose for your account. To order for another clinician, contact the laboratory."
+        },
+        {
+          "label": "Family name",
+          "description": "Required, at most 80 characters."
+        },
+        {
+          "label": "Given names",
+          "description": "Optional, at most 120 characters."
+        },
+        {
+          "label": "Date of birth",
+          "description": "Required unless you give your patient number. It cannot be after the collection date."
+        },
+        {
+          "label": "Sex",
+          "description": "Required. The choices are those the laboratory offers."
+        },
+        {
+          "label": "Your patient number",
+          "description": "The number your organization gives this patient. Required when the date of birth is not known. At most 60 characters."
+        }
+      ]
+    },
+    {
+      "title": "Request",
+      "items": [
+        {
+          "label": "Examination requested",
+          "description": "Required, in your own words, at most 400 characters."
+        },
+        {
+          "label": "Site",
+          "description": "Where the specimens come from. Only active sites your account may order from are listed. No site is offered when your access and the clinician's link are both for the whole organization."
+        },
+        {
+          "label": "Your reference",
+          "description": "Optional. Your own number for this request, at most 60 characters."
+        }
+      ]
+    },
+    {
+      "title": "Collection",
+      "items": [
+        {
+          "label": "Collection date",
+          "description": "Required. It cannot be in the future by the laboratory's clock."
+        },
+        {
+          "label": "Collection time",
+          "description": "Optional, as 24-hour HH:MM in the laboratory's time zone. It cannot be in the future."
+        }
+      ]
+    },
+    {
+      "title": "Clinical information",
+      "items": [
+        {
+          "label": "Clinical history",
+          "description": "Optional, at most 4,000 characters."
+        },
+        {
+          "label": "Clinical diagnosis",
+          "description": "Optional, at most 1,000 characters."
+        },
+        {
+          "label": "Diagnosis codes",
+          "description": "Optional, at most 400 characters. Kept as you write them and not checked against any code set."
+        }
+      ]
+    },
+    {
+      "title": "Specimens",
+      "items": [
+        {
+          "label": "Source",
+          "description": "Required for each specimen: where it was taken and how, at most 200 characters."
+        },
+        {
+          "label": "Laterality",
+          "description": "Optional. The side it was taken from."
+        },
+        {
+          "label": "Containers",
+          "description": "How many containers hold this specimen, from 1 to 999."
+        },
+        {
+          "label": "Add specimen",
+          "description": "Adds an empty specimen and keeps what you typed. An order lists from 1 to 50 specimens. An unused last specimen is left out; an empty one before a filled one is refused."
+        }
+      ]
+    },
+    {
+      "title": "Submitting",
+      "items": [
+        {
+          "label": "Submit order",
+          "description": "Gives the order its request number and opens it. If something needs correcting, the message appears by the field and what you typed stays."
+        },
+        {
+          "label": "Remove characters the requisition cannot print",
+          "description": "The text holds a character, such as an emoji, that the laboratory's print fonts do not have. Remove or replace it."
+        },
+        {
+          "label": "This form was already submitted",
+          "description": "The same form was sent before. When the details are the same, the order it made opens. When they differ, that order stays as it was and you open a new order."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to Orders without submitting."
+        }
+      ]
+    },
+    {
+      "title": "Access",
+      "paragraphs": [
+        "The laboratory sets which accounts submit orders. If your access, the clinician or the site changes while you fill in the form, submitting is refused. The change history records who submitted the order, its number, the organization, site and clinician and how many specimens it lists, and none of the patient's details."
+      ]
+    }
+  ],
+  "sources": [
+    "clients/portal_urls.py",
+    "portal_orders/portal_views.py",
+    "portal_orders/forms.py",
+    "portal_orders/models.py",
+    "portal_orders/rights.py",
+    "portal_orders/services.py",
+    "portal_orders/templates/portal_orders/order_form.html",
+    "portal_orders/tests/test_pages.py",
+    "portal_orders/tests/test_services.py"
+  ]
+}

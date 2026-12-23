@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+{% comment %}
+The requisition of a portal order as a PDF (portal_orders.requisition): drawn from the order as
+submitted, every value escaped. Printed through core.pdf, which serves only the vendored fonts. A
+print document, not a workspace page: it carries its own stylesheet (tests/test_ui_standards.py,
+DOCUMENTS). Values never go into the stylesheet.
+{% endcomment %}
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Requisition {{ order.number }}</title>
+<style>
+@page {
+  /* The width of A4 and the height of US letter: printed at full size on either paper. */
+  size: 210mm 279.4mm;
+  margin: 24mm 16mm 18mm;
+  @top-left { content: element(header); width: 100%; vertical-align: bottom; }
+  @bottom-left { content: element(footer); vertical-align: top; }
+  @bottom-right { content: "Page " counter(page) " of " counter(pages); font-size: 8pt; vertical-align: top; }
+}
+html { font-size: 10pt; line-height: 1.4; color: #1a1f19; }
+body { margin: 0; overflow-wrap: anywhere; }
+h1 { font-size: 16pt; margin: 0 0 3mm; }
+h2 { font-size: 11pt; margin: 5mm 0 2mm; padding-bottom: 1mm; border-bottom: 0.8pt solid #3d423c; break-after: avoid; }
+p { margin: 0 0 2mm; }
+.running-header { position: running(header); display: flex; justify-content: space-between; padding-bottom: 1.5mm; border-bottom: 0.6pt solid #3d423c; font-size: 9pt; }
+.running-header strong { padding-right: 3mm; }
+.running-footer { position: running(footer); font-size: 8pt; }
+.text { white-space: pre-wrap; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; vertical-align: top; padding: 1mm 3mm 1mm 0; }
+.facts th { width: 45mm; font-weight: 700; }
+.specimens th, .specimens td { border-bottom: 0.4pt solid #8a8f88; }
+tr { break-inside: avoid; }
+</style>
+</head>
+<body>
+<div class="running-header"><strong>{{ lab.name }}</strong><span>Requisition {{ order.number }}</span></div>
+<div class="running-footer">{% if order.is_demonstration %}Demonstration record: invented data{% endif %}</div>
+<h1>Surgical pathology requisition</h1>
+<p><strong>Request number {{ order.number }}</strong></p>
+<p>Send this page with the specimens to {{ lab.name }}{% for line in lab.address_lines %}, {{ line }}{% endfor %}{% if lab.phone %}. Phone {{ lab.phone }}{% endif %}</p>
+<h2>Patient</h2>
+<table class="facts">
+<tr><th>Patient name</th><td>{{ order.patient_name }}</td></tr>
+<tr><th>Date of birth</th><td>{% if order.birth_date %}{{ order.birth_date|date:"Y-m-d" }}{% else %}Not known{% endif %}</td></tr>
+<tr><th>Sex</th><td>{{ order.sex_name }}</td></tr>
+{% if order.patient_identifier %}<tr><th>Client's patient number</th><td>{{ order.patient_identifier }}</td></tr>{% endif %}
+</table>
+<h2>Requested by</h2>
+<table class="facts">
+<tr><th>Ordering clinician</th><td>{{ order.clinician_name }}{% if order.clinician_phone %}<br>Phone {{ order.clinician_phone }}{% endif %}</td></tr>
+<tr><th>Organization</th><td>{{ order.client_name }}{% if order.site_name %}<br>{{ order.site_name }}{% endif %}{% if order.client_address %}<br><span class="text">{{ order.client_address }}</span>{% endif %}{% if order.client_phone %}<br>Phone {{ order.client_phone }}{% endif %}</td></tr>
+{% if order.submitter_reference %}<tr><th>Client's reference</th><td>{{ order.submitter_reference }}</td></tr>{% endif %}
+<tr><th>Submitted</th><td>{{ submitted }}</td></tr>
+</table>
+<h2>Request</h2>
+<table class="facts">
+<tr><th>Examination requested</th><td>{{ order.requested_examination }}</td></tr>
+<tr><th>Collected</th><td>{{ order.collected_on|date:"Y-m-d" }}{% if order.collected_time %} {{ order.collected_time|time:"H:i" }} ({{ zone }}){% endif %}</td></tr>
+{% if order.clinical_history %}<tr><th>Clinical history</th><td class="text">{{ order.clinical_history }}</td></tr>{% endif %}
+{% if order.clinical_diagnosis %}<tr><th>Clinical diagnosis</th><td class="text">{{ order.clinical_diagnosis }}</td></tr>{% endif %}
+{% if order.diagnosis_codes %}<tr><th>Diagnosis codes</th><td>{{ order.diagnosis_codes }}</td></tr>{% endif %}
+</table>
+<h2>Specimens</h2>
+<table class="specimens">
+<thead><tr><th>Specimen</th><th>Source</th><th>Laterality</th><th>Containers</th></tr></thead>
+<tbody>
+{% for row in order.specimen_rows %}<tr><td>{{ row.number }}</td><td>{{ row.source }}</td><td>{{ row.side|default:"Not given" }}</td><td>{{ row.containers }}</td></tr>
+{% endfor %}</tbody>
+</table>
+</body>
+</html>

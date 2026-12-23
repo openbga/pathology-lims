@@ -1,0 +1,27 @@
+{% extends "layouts/portal.html" %}
+{% load ui %}
+{% comment %}
+A new order (portal_orders.portal_views.order_new). Context: form (OrderForm), formset (Specimens),
+clinician (who the account orders for), can_add_specimen, cancel_url.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}<li>Ordering clinician: {{ clinician }}</li>{% endpage_meta %}{% endblock %}
+{% block content %}
+<div data-vr-forget-content data-vr-forget-text="Open a new order to enter the patient's details.">
+{% form_page form=form formset=formset formset_label="Specimen" cancel_url=cancel_url submit_label="Submit order" id="order-form" %}
+  {% include "includes/grouped_fields.html" %}
+  {{ formset.management_form }}
+  {% for specimen in formset %}
+    <fieldset class="vr-form-section">
+      <legend>Specimen {{ forloop.counter }}</legend>
+      <div class="row g-3">
+        <div class="col-12">{% field field=specimen.source %}</div>
+        <div class="col-md-6">{% field field=specimen.laterality %}</div>
+        <div class="col-md-6">{% field field=specimen.containers %}</div>
+      </div>
+    </fieldset>
+  {% endfor %}
+  {% if can_add_specimen %}<button type="submit" name="add_specimen" value="1" class="btn btn-outline-secondary" formnovalidate>{% icon name="plus-lg" %}Add specimen</button>{% endif %}
+{% endform_page %}
+</div>
+{% endblock %}

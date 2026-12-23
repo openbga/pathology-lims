@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+One portal order for staff (portal_orders.views.order_detail). Context: order (read without the
+patient's details), may_open_requisition (the reader holds Can view patient information).
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% if order.is_demonstration %}{% page_meta %}<li>Demonstration record</li>{% endpage_meta %}{% endif %}{% endblock %}
+{% block page_actions %}{% if may_open_requisition %}<a class="btn btn-primary" href="{% url 'portal_orders:requisition' order.number %}">{% icon name="download" %}Download requisition</a>{% endif %}{% endblock %}
+{% block content %}
+{% notice tone="info" label="Patient details" %}{% if may_open_requisition %}The patient's details are on the requisition. Each download is recorded.{% else %}The patient's details are on the requisition, which needs Can view patient information.{% endif %}{% endnotice %}
+{% include "portal_orders/_facts.html" with order=order only %}
+{% endblock %}
+{% block record_foot %}{% record_foot identifier=order.number %}{% endblock %}

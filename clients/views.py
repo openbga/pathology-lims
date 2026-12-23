@@ -208,7 +208,7 @@ def _portal_accounts(client):
     database's clock, read in the same statement: accounts.grant_ends)."""
     accounts = list(
         User.objects.filter(client=client)
-        .select_related("portal_access__contact")
+        .select_related("portal_access__contact", "portal_access__ordering_clinician")
         .prefetch_related("portal_access__sites")
         .annotate(access_ended=has_ended("portal_access__ends_at"))
         .order_by("-is_active", "email")
@@ -303,6 +303,7 @@ def portal_access_edit(request, pk, user_pk):
         if access and not access.whole_organization and granted
         else "organization",
         "last_day": last_day_of(access.ends_at) if access else None,
+        "ordering_clinician": access.ordering_clinician_id if access else None,
         "shown_last_day": last_day_of(access.ends_at) if access else None,
         "expected_revision": stored.revision if stored else 0,
     }
@@ -327,6 +328,7 @@ def portal_access_edit(request, pk, user_pk):
                 whole_organization=data["whole_organization"],
                 sites=data.get("sites") or (),
                 last_day=data.get("last_day"),
+                ordering_clinician=data.get("ordering_clinician"),
                 # As the page showed it.
                 shown_last_day=UNSHOWN if unshown else data.get("shown_last_day"),
                 expected_client_id=client.pk,  # the organization this form was decided for

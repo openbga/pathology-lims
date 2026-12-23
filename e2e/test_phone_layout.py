@@ -59,7 +59,7 @@ STAFF = [
 # The client portal's pages: the portal account's home, and the home of an account narrowed to
 # the sites of its organization.
 PORTAL = {
-    "demo_client": ["/portal/", "/portal/cases/"],
+    "demo_client": ["/portal/", "/portal/cases/", "/portal/orders/", "/portal/orders/new/"],
     "demo_client_site": ["/portal/", "/portal/cases/"],
 }
 
@@ -159,6 +159,8 @@ CORRELATION_LISTS = ("/cytology/correlation/?queue=open", "/cytology/correlation
 # Every list page of the frame (one with a filter toolbar). Add a list here when you add one.
 DEMO_LISTS = [
     "/portal/cases/",
+    "/portal/orders/",
+    "/portal-orders/",
     "/cases/deficiencies/",
     "/cases/deficiencies/holds/",
     "/cases/oral-requests/",
@@ -251,10 +253,10 @@ def check_sort_filter_sheet(page: Page, url, phone, problems, *, private=False):
     chip = sheet.locator(f"{selector}:not([aria-current])").first
     label = chip.inner_text().strip()
     if private:
-        with page.expect_request("**/portal/cases/") as sorted_request:
+        with page.expect_request(f"**{url}") as sorted_request:
             chip.click()
         assert sorted_request.value.method == "POST"
-        expect(page).to_have_url(re.compile("/portal/cases/$"))
+        expect(page).to_have_url(re.compile(f"{url}$"))
     else:
         chip.click()
         expect(page).to_have_url(re.compile(r"[?&]sort="))
@@ -395,7 +397,7 @@ def test_list_rows_come_first_behind_one_filter_and_sort_button(page: Page, demo
             at=now.isoformat().replace("+00:00", "Z"),
             before=today - timedelta(days=20),
         )
-        private = url == "/portal/cases/"
+        private = url.startswith("/portal/")
         account = "demo_client" if private else "demo_admin"
         if url in ("/reports/amendments/", "/cytology/rescreening/?queue=changed"):
             account = "demo_pathologist"

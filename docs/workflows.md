@@ -3404,6 +3404,29 @@ current patient record, so it can differ from the PDF. The portal records the pa
 shown, cases and versions opened, and PDF downloads as access by the client account. Search
 terms stay out of page addresses and saved preferences.
 
+### Submit an order in the portal
+
+A supervisor, an administrator or accessioning and client services staff first let the account
+order: on the organization's page open the account's **Portal access** and choose the clinician in
+**Submits orders for**. The clinician must be active and linked to the organization or one of its
+sites. Clear the field to end ordering. Access to cases and reports alone gives no right to order.
+
+1. In the portal open **Orders** and select **New order**. The clinician the account orders for is
+   named at the top.
+2. Enter the patient, the examination requested, the collection date and any clinical
+   information. Give the date of birth, or your patient number when it is not known. Choose the
+   site the specimens come from.
+3. Describe each specimen, with **Add specimen** for the next, and select **Submit order**. The
+   order gets a request number starting with RQ. It cannot be changed afterwards.
+4. Select **Download requisition**, print it and send it with the specimens. To correct or
+   withdraw an order, contact the laboratory and give the request number.
+
+Staff who accession cases find the order under **Portal orders** by its request number. The page
+shows the request and its specimens. The patient's details are on the requisition, which needs
+**Can view patient information**. When the specimens arrive, accession the case as usual and enter
+the request from the requisition. The order does not fill in the case or link to it yet
+([planned](roadmap.md#accession-from-a-portal-order)).
+
 ### Check work on portal Home
 
 With whole-organization access or at least one active site in the grant, **Work** appears above

@@ -192,6 +192,7 @@ urlpatterns = [
     path("custody/", include("custody.urls")),
     path("retention/", include("retention.urls")),
     path("billing/", include("billing.urls")),
+    path("portal-orders/", include("portal_orders.urls")),
     path("archive/", include("archive.urls")),
     path("referrals/", include("referrals.urls")),
     path("labels/", include("labels.urls")),
