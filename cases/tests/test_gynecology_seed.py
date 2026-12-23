@@ -17,6 +17,7 @@ from accounts.roles import (
     SUPERVISE_CYTOLOGY_CAPABILITY,
     has_capability,
 )
+from billing.seed import RULES
 from cases.models import Case
 from cases.seed import (
     DEMO_CONFIRMATION,
@@ -501,6 +502,9 @@ def test_upgrading_a_sealed_rescreen_demo_preserves_grants_choices_and_signed_hi
 
     with monkeypatch.context() as previous:
         previous.setattr("catalog.seed._seed_report_template", lambda *args: None)
+        # Billing is later than the release this demonstration comes from.
+        previous.setattr("billing.seed.seed_setup", lambda ctx: None)
+        previous.setattr("billing.seed.seed_records", lambda ctx: None)
         previous.setattr("cytology.seed.create_choice", legacy_choice)
         previous.setattr(catalog_services, "snapshot", legacy_snapshot)
         seed_example()
@@ -541,7 +545,12 @@ def test_upgrading_a_sealed_rescreen_demo_preserves_grants_choices_and_signed_hi
     command("seed_demo")
     assert not ReportTemplate.objects.exists() and not ReportTemplateRevision.objects.exists()
     assert archive(*grants) == grants
-    assert archive(*history) == history
+    # An older demonstration gains the billing charge rules, once. Nothing else is recorded.
+    after = archive(*history)
+    added = [row for row in after[AuditEvent] if row["object_type"] == "billing.chargerule"]
+    assert [row["action"] for row in added] == ["chargerule.created"] * len(RULES)
+    after[AuditEvent] = [row for row in after[AuditEvent] if row not in added]
+    assert after == history
     assert Case.objects.count() == 24
     assert GynecologyChoice.objects.count() == GynecologyChoiceRevision.objects.count() == 3
     assert not GynecologyChoice.objects.filter(requires_correlation=True).exists()
@@ -567,10 +576,13 @@ def test_upgrading_a_sealed_intake_demo_does_not_add_grants_or_change_routes(mon
         assert Entry._meta.db_table not in connection.introspection.table_names()
         with monkeypatch.context() as previous:
             previous.setattr("catalog.seed._seed_report_template", lambda *args: None)
+            previous.setattr("billing.seed.seed_setup", lambda ctx: None)
+            previous.setattr("billing.seed.seed_records", lambda ctx: None)
             # The current draft writer checks intraoperative entries even on this earlier schema.
             previous.setattr(Entry, "objects", Entry.objects.none())
             previous.setattr("core.management.commands.seed_demo.SUPERVISE_CYTOLOGY_ROLES", ())
             previous.setattr("core.management.commands.seed_demo.RESCREEN_CYTOLOGY_ROLES", ())
+            previous.setattr("core.management.commands.seed_demo.AUTHORIZE_DISPOSAL_ROLES", ())
             previous.setattr("cytology.seed.seed_setup", lambda ctx: None)
             previous.setattr("cytology.screening.hold_workload", lambda user_id: None)
             case = seed_example()

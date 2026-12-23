@@ -121,6 +121,7 @@ def test_an_identifier_value_finds_its_holder_and_is_recorded_as_found(
     data = result["structuredContent"]
     assert data["patient_number"] == identified.number
     assert (data["by_number"], data["schemes"]) == (False, ["Medical record number"])
+    assert IDENTIFIER_VALUE not in answer_text(result)  # noqa: F405
 
     record = AccessRecord.objects.get()
     assert (record.kind, record.object_type, record.object_id) == (

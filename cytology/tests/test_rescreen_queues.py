@@ -20,6 +20,7 @@ from catalog.models import Priority
 from cytology.rescreen import record_rescreen, rescreen_state
 from cytology.workload import declare_day
 from histology.tests.conftest import he as he
+from histology.tests.test_dashboard import EXPECTED as ROLE_FIGURES
 from reports.tests.conftest import grant_sign_out
 from reports.tests.test_review_round1_handoffs import WAIT, backend_pid, submit, wait_for_block
 
@@ -212,7 +213,8 @@ def test_explicit_grant_needs_an_active_staff_role_and_is_rechecked_for_each_que
     assert client.get(reverse(RESCREENING)).status_code == 200
     assert client.get(changed).status_code == 403
     assert client.get(f"{waiting}&queue=changed").status_code == 400
-    assert set(figures(client)) == {WAITING, "my_workload_missing_days"}
+    billing = set(ROLE_FIGURES["billing"])
+    assert set(figures(client)) == billing | {WAITING, "my_workload_missing_days"}
     reviewer.user_permissions.add(supervision_grant)
     assert client.get(changed).status_code == 200
     assert client.get(waiting).context["queues"] == [
@@ -225,7 +227,7 @@ def test_explicit_grant_needs_an_active_staff_role_and_is_rechecked_for_each_que
     )
     assert client.get(waiting).status_code == 403
     assert client.get(changed).status_code == 200
-    assert set(figures(client)) == {CHANGED, "correlation_reviews_open"}
+    assert set(figures(client)) == billing | {CHANGED, "correlation_reviews_open"}
     reviewer.groups.clear()
     assert client.get(changed).status_code == 403
     unassigned = authorize(make_user("grant-without-staff-role"))

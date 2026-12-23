@@ -15,12 +15,13 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
-from billing import charges, rules, services
+from billing import charges, rules, selectors, services
 from billing.models import ChargeEvent, ChargeExport, ChargeLine, ChargeRule, LineState
 from billing.selectors import signed_cutoff
 from cases.days import day_start
 from cases.turnaround import Turnaround
 from core.models import AccessKind, AccessRecord, AuditEvent
+from patients.models import Patient
 
 pytestmark = pytest.mark.django_db
 
@@ -336,6 +337,63 @@ def test_an_export_file_holds_patient_and_coverage_details_and_is_a_reveal(
 
     client.force_login(biller)
     assert client.get(file_url).status_code == 403
+
+
+def test_an_export_reads_only_the_patient_columns_it_writes(
+    signed, block_rule, biller, viewer_biller
+):
+    case, patient = signed.case, signed.case.patient
+    Patient.objects.filter(pk=patient.pk).update(
+        other_names="Zzothername",
+        birth_date_estimated=True,
+        address_line1="1 Example Street",
+        address_line2="Unit 2",
+        city="Exampleton",
+        region="Example Region",
+        postal_code="EX-100",
+        country="Exampleland",
+    )
+    patient.refresh_from_db()
+    made = charges.make_lines(actor=biller, case_id=case.pk)
+    charges.review_lines(actor=biller, case_id=case.pk, line_ids=[line.pk for line in made])
+    day = made[0].service_date
+    export = charges.export_lines(actor=viewer_biller, period_from=day, period_to=day)
+
+    with CaptureQueriesContext(connection) as queries:
+        (heading, *body), cases = selectors.export_rows(export)
+    record = dict(zip(heading, body[0], strict=True))
+    assert cases == {case.pk: patient.pk}
+    assert (
+        record.items()
+        >= {
+            "Patient number": patient.number,
+            "Family name": patient.family_name,
+            "Given names": patient.given_names,
+            "Date of birth": patient.birth_date.isoformat(),
+            "Date of birth estimated": "yes",
+            "Street address": "1 Example Street",
+            "Apartment, building or PO box": "Unit 2",
+            "City or town": "Exampleton",
+            "State, province or region": "Example Region",
+            "Postal code": "EX-100",
+            "Country": "Exampleland",
+        }.items()
+    )
+    table = Patient._meta.db_table
+    read = set(re.findall(rf'"{table}"\."(\w+)"', " ".join(q["sql"] for q in queries)))
+    assert read - {"id"} == {
+        "number",
+        "family_name",
+        "given_names",
+        "birth_date",
+        "birth_date_estimated",
+        "address_line1",
+        "address_line2",
+        "city",
+        "region",
+        "postal_code",
+        "country",
+    }
 
 
 def test_a_cell_a_spreadsheet_would_read_as_a_formula_is_kept_as_text(

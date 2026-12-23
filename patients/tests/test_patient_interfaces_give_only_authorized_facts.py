@@ -199,6 +199,30 @@ PATIENT_LOOKUPS = {
     # test_label_marks_demonstration_case_or_patient uses the demonstration flag only for DEMO.
     "labels/selectors.py": {"patient__revision", "patient__is_demonstration"},
     "labels/services.py": {"patient__is_demonstration"},
+    # assistants/tests/test_case_work.py: test_find_cases_returns_declared_fields_newest_received_
+    # first (a case list names each patient by number only).
+    "assistants/case_lookups.py": {"patient__number"},
+    # assistants/tests/test_age_and_labels.py:
+    # test_the_clinical_age_at_collection_is_revealed_and_recorded and
+    # test_a_container_label_is_revealed_and_recorded_against_its_part (the number, beside the one
+    # detail revealed).
+    "assistants/patient_lookups.py": {"patient__number"},
+    # billing/tests/test_charge_pages.py: test_an_export_reads_only_the_patient_columns_it_writes,
+    # and test_an_export_file_holds_patient_and_coverage_details_and_is_a_reveal (only for billing
+    # staff who may see patient information, each case recorded as a reveal).
+    "billing/selectors.py": {
+        "case__patient__number",
+        "case__patient__family_name",
+        "case__patient__given_names",
+        "case__patient__birth_date",
+        "case__patient__birth_date_estimated",
+        "case__patient__address_line1",
+        "case__patient__address_line2",
+        "case__patient__city",
+        "case__patient__region",
+        "case__patient__postal_code",
+        "case__patient__country",
+    },
     # reports/tests/test_delivery.py::test_patient_correction_invalidates_private_copy_evidence
     # binds the revision to an opaque token and checks that reviews disclose no patient details.
     "reports/delivery_selectors.py": {"patient__revision"},
@@ -443,6 +467,34 @@ def test_new_patient_consumers_and_modules_require_review():
         # the layout permits (test_patient_revision_only_changes_named_issuance).
         ("labels/services.py", "patients.models"): {"Patient"},
         ("labels/services.py", "patients.permissions"): {"require_viewer"},
+        # billing/tests/test_services.py,
+        # test_without_the_capability_patient_information_is_neither_given_nor_changed: the
+        # refusal's message.
+        ("billing/services.py", "patients.permissions"): {"NEEDS_PERMISSION"},
+        # assistants/tests/test_case_work.py,
+        # test_find_cases_returns_declared_fields_newest_received_first: pure rendering of the age
+        # range the case froze.
+        ("assistants/case_lookups.py", "patients.ages"): {"age_range"},
+        # assistants/tests/test_age_and_labels.py,
+        # test_the_clinical_age_at_collection_is_revealed_and_recorded: the age the case froze, for
+        # an approved connection of an account that may see patient information.
+        ("assistants/patient_lookups.py", "patients.ages"): {"Age"},
+        # assistants/tests/test_find_patient.py
+        # (test_a_patient_number_finds_the_patient_and_is_recorded_as_a_read,
+        # test_an_identifier_value_finds_its_holder_and_is_recorded_as_found and
+        # test_only_a_connection_approved_for_patient_identity_with_the_capability_finds_one):
+        # one patient's facts, never the identifier's value. assistants/tests/
+        # test_patient_identity.py (test_read_case_patient_reveals_one_detail_and_records_it,
+        # test_each_identifier_revealed_is_recorded_against_it and
+        # test_patient_identity_stops_once_the_person_no_longer_holds_the_capability): one detail
+        # to a call, with the columns the patient's page reads for it.
+        ("assistants/patient_lookups.py", "patients.models"): {
+            "IDENTIFIER_MAX",
+            "Patient",
+            "PatientIdentifier",
+        },
+        ("assistants/patient_lookups.py", "patients.selectors"): {"find_patients"},
+        ("assistants/patient_lookups.py", "patients.views"): {"DETAILS", "DETAIL_COLUMNS"},
     }
     # The inventory also flags literal references to patient SQL or Python modules.
     # These references name a contract in a docstring; executable strings have no exception.
@@ -454,6 +506,7 @@ def test_new_patient_consumers_and_modules_require_review():
             "patients.services.DuplicateIdentifier",
         },
         "cases/views.py": {"patients.selectors", "patients.selectors.find_patients"},
+        "assistants/patient_lookups.py": {"patients.selectors", "patients.selectors.PatientFacts"},
         # The module's lock order names the two holds it takes (see the approved bindings above).
         "cases/corrections.py": {
             "patients.services",
