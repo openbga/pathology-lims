@@ -61,6 +61,7 @@ from reports.stage import SIGNED_OUT
 from signout.models import Assignment
 from signout.selectors import unassigned_cases, worklist_cases
 from signout.services import take_case
+from stain_runs.tests.helpers import before_lots
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -394,6 +395,7 @@ def test_upgrading_a_previous_demonstration_keeps_its_cases_and_seed_seal(monkey
         with (
             historical_case_stages(FURTHER_WORK),
             earlier_block_columns(),
+            before_lots(),
             monkeypatch.context() as previous,
         ):
             previous.setattr(guards, "outstanding", DispatchLine.objects.none)
