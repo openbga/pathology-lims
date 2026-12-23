@@ -4,7 +4,7 @@ exist, and billing staff also see the bill-to party and the payers."""
 
 from dataclasses import dataclass
 
-from django.db.models import OuterRef
+from django.db.models import F, OuterRef
 
 from cases.selectors import case_records
 from core.models import AuditEvent
@@ -242,6 +242,20 @@ EXPORT_COLUMNS = (
     ("secondary_effective_to", "Secondary effective to"),
     ("authorization_reference", "Authorization reference"),
 )
+# The only patient columns the file's query reads, by the export column each fills.
+PATIENT_COLUMNS = {
+    "patient_number": F("case__patient__number"),
+    "family_name": F("case__patient__family_name"),
+    "given_names": F("case__patient__given_names"),
+    "birth_date": F("case__patient__birth_date"),
+    "birth_date_estimated": F("case__patient__birth_date_estimated"),
+    "address_line1": F("case__patient__address_line1"),
+    "address_line2": F("case__patient__address_line2"),
+    "city": F("case__patient__city"),
+    "region": F("case__patient__region"),
+    "postal_code": F("case__patient__postal_code"),
+    "country": F("case__patient__country"),
+}
 COVERAGE_COLUMNS = (
     "payer",
     "member_number",
@@ -282,15 +296,15 @@ def export_rows(export):
             "case__case_type",
             "case__client",
             "case__ordering_clinician",
-            "case__patient",
             "case__billing_details",
         )
+        .annotate(**PATIENT_COLUMNS)
         .order_by("case__case_type__prefix", "case__year", "case__sequence", "service_date", "pk")
     )
     rows = [[label for _, label in EXPORT_COLUMNS]]
     cases = {}
     for line in lines:
-        case, patient = line.case, line.case.patient
+        case = line.case
         details = getattr(case, "billing_details", None)
         cases[case.pk] = case.patient_id
         clinician = case.ordering_clinician
@@ -308,18 +322,9 @@ def export_rows(export):
             "client_account": case.client.account_number,
             "client": case.client.name,
             "ordering_clinician": clinician.display_name if clinician else "",
-            "patient_number": patient.number,
-            "family_name": patient.family_name,
-            "given_names": patient.given_names,
-            "birth_date": patient.birth_date,
-            "birth_date_estimated": "yes" if patient.birth_date_estimated else "no",
+            **{name: getattr(line, name) for name in PATIENT_COLUMNS},
+            "birth_date_estimated": "yes" if line.birth_date_estimated else "no",
             "sex": case.sex_label,
-            "address_line1": patient.address_line1,
-            "address_line2": patient.address_line2,
-            "city": patient.city,
-            "region": patient.region,
-            "postal_code": patient.postal_code,
-            "country": patient.country,
             "bill_to": details.bill_to_label if details else "",
             **{name: getattr(details, name) if details else "" for name in COVERAGE_COLUMNS},
         }

@@ -415,6 +415,7 @@ def test_upgrading_a_sealed_demo_keeps_its_work_without_new_examples(monkeypatch
             # Run every seed phase with the then-current screening services and constraints.
             previous.setattr(Entry, "objects", Entry.objects.none())
             previous.setattr("core.management.commands.seed_demo.RESCREEN_CYTOLOGY_ROLES", ())
+            previous.setattr("core.management.commands.seed_demo.AUTHORIZE_DISPOSAL_ROLES", ())
             previous.setattr("cytology.seed._rescreen_setup", lambda ctx, today: None)
             previous.setattr("cytology.rescreen.hold_selection", lambda: None)
             previous.setattr("cytology.rescreen.defer_selection", lambda: None)
