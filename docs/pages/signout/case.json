@@ -429,7 +429,7 @@
         },
         {
           "label": "Other runs",
-          "description": "Expand this to see earlier runs and reasons for abandonment. Each entry shows the run number, stainer, who started or ended it and when, the control status and any control slide reference and reaction results. These details are read-only."
+          "description": "Expand this to see earlier runs and reasons for abandonment. Each entry shows the run number, stainer, who started or ended it and when, the control status, any control slide reference and reaction results, and the reagent and antibody lots recorded on the run. These details are read-only."
         }
       ]
     },

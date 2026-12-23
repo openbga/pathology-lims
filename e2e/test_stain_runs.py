@@ -17,7 +17,7 @@ from histology.microtomy import Cut, cut_slides
 from histology.models import Slide
 from signout.services import take_case
 from stain_runs import selectors, services
-from stain_runs.models import Outcome, Run
+from stain_runs.models import Lot, Outcome, Run
 from stain_runs.tests.helpers import end_args, scan, start
 
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -270,3 +270,65 @@ def test_keyboard_scan_without_javascript(browser, browser_context_args, demo):
         expect(page.get_by_role("button", name="Use camera")).to_be_hidden()
         expect(page.get_by_role("link", name="End stain run", exact=True)).to_be_focused()
     assert selectors.workspace(operator, run_id=pk).missing == 0
+
+
+def test_record_correct_and_trace_a_lot(page, view, sign_in_as):
+    sign_in_as("histotechnologist")
+    operator = User.objects.get(username="demo_histotechnologist")
+    example, slide = _seeded_repeat(operator)
+    pk = start(operator, slide)
+    scan(operator, pk, slide)
+    page.goto(_run_url("workspace", pk))
+    lots = page.get_by_role("region", name="Lots", exact=True)
+    expect(lots.get_by_text("No lots recorded", exact=True)).to_be_visible()
+    lots.get_by_role("link", name="Record lot", exact=True).click()
+    dialog = page.locator("#vr-form-dialog")
+    expect(field(dialog, "Material")).to_be_focused()
+    field(dialog, "Material").fill("Example browser antibody")
+    field(dialog, "Manufacturer").fill("Example supplier")
+    field(dialog, "Lot number").fill("BROWSER-LOT-1")
+    assert_phone(page, view, "record lot")
+    dialog.get_by_role("button", name="Record lot", exact=True).click()
+    # The missing date is refused in place and nothing typed is lost.
+    expect(field(dialog, "Lot number")).to_have_value("BROWSER-LOT-1")
+    assert not Lot.objects.filter(run_id=pk).exists()
+    field(dialog, "Expiry date").fill("2020-01-31")
+    field(dialog, "Expiry date").press("Tab")
+    dialog.get_by_role("button", name="Record lot", exact=True).click()
+    expect(dialog).to_be_hidden()
+    expect(lots.get_by_text("Expired before the run", exact=True)).to_be_visible()
+    assert_phone(page, view, "run with a lot")
+
+    lots.get_by_role("link", name="Correct lot BROWSER-LOT-1").click()
+    field(dialog, "Lot number").fill("DEMO-LOT-DETECT-01")
+    field(dialog, "Material").fill("Demo detection kit")
+    field(dialog, "Reason").fill("Example wrong label.")
+    dialog.get_by_role("button", name="Save correction", exact=True).click()
+    expect(dialog).to_be_hidden()
+    history = page.get_by_role("region", name="Lot history", exact=True)
+    expect(history.get_by_text("Example wrong label.", exact=True)).to_be_visible()
+    open_help(page)
+    assert help_id(page) == "stain-runs-workspace"
+    expect(page.locator("#vr-documentation")).to_contain_text("Record lot")
+    page.get_by_role("button", name="Close documentation").click()
+
+    page.context.clear_cookies()
+    sign_in_as("supervisor")
+    page.goto(_run_url("runs"))
+    page.get_by_role("link", name="Lots", exact=True).click()
+    expect(page.get_by_role("heading", level=1, name="Lots", exact=True)).to_be_visible()
+    assert_phone(page, view, "lots")
+    page.goto(f"{_run_url('lots')}?q=DETECT-01")
+    page.get_by_role("link", name="DEMO-LOT-DETECT-01", exact=True).first.click()
+    rows = page.get_by_role("row").filter(has_text=example["identifier"])
+    expect(rows.filter(has_text=f"Run {pk}")).to_have_count(1)
+    expect(rows.filter(has_text=f"Run {example['run_id']}")).to_have_count(1)
+    expect(rows.filter(has_text=f"Run {pk}")).to_contain_text("Expired before the run")
+    assert_phone(page, view, "slides of a lot")
+    open_help(page)
+    assert help_id(page) == "stain-runs-lot"
+    page.get_by_role("button", name="Close documentation").click()
+    rows.first.get_by_role("link", name=example["identifier"], exact=True).click()
+    expect(page.get_by_text("DEMO-LOT-DETECT-01", exact=False).first).to_be_visible()
+    assert_phone(page, view, "slide with its lots")
+    assert page.console_errors == []

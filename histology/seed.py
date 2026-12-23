@@ -761,6 +761,33 @@ def _seed_repeat_control(ctx, case, made):
         )
 
 
+def _seed_lots(actor, run_id, stain):
+    """Invented lots. Antibody runs share a detection kit, so one lot traces to several runs."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from cases.days import laboratory_date
+    from catalog.models import StainKind
+    from stain_runs.lot_services import record_lot
+
+    materials = [(f"Demo {stain.name} reagent", f"DEMO-LOT-{stain.code}-01")]
+    if stain.kind == StainKind.IHC:
+        materials = [
+            (f"Demo {stain.name} antibody", f"DEMO-LOT-{stain.code}-01"),
+            ("Demo detection kit", "DEMO-LOT-DETECT-01"),
+        ]
+    for name, lot_number in materials:
+        record_lot(
+            actor=actor,
+            run_id=run_id,
+            name=name,
+            manufacturer="Demo reagent supplier",
+            lot_number=lot_number,
+            expires_on=laboratory_date(timezone.now()) + timedelta(days=180),
+        )
+
+
 def _seed_control_run(actor, stainer, slide_ids, reaction):
     """Record a synthetic control inside the example's savepoint using signed station evidence."""
     from stain_runs import selectors, services
@@ -787,6 +814,7 @@ def _seed_control_run(actor, stainer, slide_ids, reaction):
         )
         if observation.outcome != Outcome.MATCHED or observation.already:
             raise ValidationError("A demonstration slide could not be counted.")
+    _seed_lots(actor, run_id, review.stain)
     page = selectors.workspace(actor, run_id=run_id)
     statuses = (
         {"positive": reaction, "negative": Reaction.ACCEPTABLE}

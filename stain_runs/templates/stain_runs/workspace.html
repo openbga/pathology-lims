@@ -74,6 +74,28 @@
       {% if page.is_demonstration %}{% fact label="Record" %}Demonstration record{% endfact %}{% endif %}
     </dl>
   {% endpanel %}
+  {% panel title="Lots" count=page.lots|length table=True class="mb-3" %}
+    {% fill actions %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'stain_runs:lot-record' page.pk %}">Record lot</a>{% endfill %}
+    {% if page.lots %}
+      <div class="vr-table-wrap">
+        <table class="table vr-table" aria-labelledby="lots-heading">
+          <thead><tr>
+            <th scope="col">Lot number</th><th scope="col">Material</th><th scope="col">Manufacturer</th><th scope="col">Expiry date</th><th scope="col">Correct</th><th scope="col">Remove</th>
+          </tr></thead>
+          <tbody>{% for entry in page.lots %}<tr>
+            <th scope="row"><a class="vr-row-link vr-break-anywhere" href="{% url 'stain_runs:lot' entry.lot.pk %}">{{ entry.lot.lot_number }}</a></th>
+            <td class="vr-break-anywhere">{{ entry.lot.name }}</td>
+            <td class="vr-break-anywhere">{{ entry.lot.manufacturer }}</td>
+            <td><div><time datetime="{{ entry.lot.expires_on|date:'Y-m-d' }}">{{ entry.lot.expires_on|date:"Y-m-d" }}</time>{% if entry.expired %}<div>{% status label="Expired before the run" tone="warning" plain=True %}</div>{% endif %}</div></td>
+            <td><a class="btn btn-sm btn-outline-secondary" href="{% url 'stain_runs:lot-correct' page.pk entry.lot.pk %}">Correct<span class="visually-hidden"> lot {{ entry.lot.lot_number }}</span></a></td>
+            <td><a class="btn btn-sm btn-outline-secondary" href="{% url 'stain_runs:lot-remove' page.pk entry.lot.pk %}">Remove<span class="visually-hidden"> lot {{ entry.lot.lot_number }}</span></a></td>
+          </tr>{% endfor %}</tbody>
+        </table>
+      </div>
+    {% else %}
+      {% empty_state kind="empty" title="No lots recorded" body="Record each reagent and antibody lot used on this run." %}
+    {% endif %}
+  {% endpanel %}
   {% include "stain_runs/_roster.html" with page=page scanning=scanning selected=selected only %}
   {% panel title="Scan history" count=page.attempts|length table=True %}
     {% if page.attempts %}
@@ -95,4 +117,9 @@
       {% empty_state kind="empty" title="No scans recorded yet" %}
     {% endif %}
   {% endpanel %}
+  {% if page.lot_entries %}
+    {% history_panel title="Lot history" events=page.lot_entries class="mt-3" %}
+      {% for entry in page.lot_entries %}{% with lot=entry.lot %}{% history_item title=entry.action at=lot.recorded_at actor=lot.actor reason=lot.reason changes=entry.changes detail=lot.name|add:" · "|add:lot.lot_number %}{% endwith %}{% endfor %}
+    {% endhistory_panel %}
+  {% endif %}
 {% endblock %}

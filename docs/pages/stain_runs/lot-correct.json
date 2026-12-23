@@ -1,0 +1,80 @@
+{
+  "id": "stain-runs-lot-correct",
+  "routes": [
+    "stain_runs:lot-correct"
+  ],
+  "title": "Correct lot",
+  "purpose": "Correct the details of a lot recorded on a stain run.",
+  "summary": "Correct a lot that was recorded with the wrong details. The earlier entry stays in the run's Lot history with your reason.",
+  "tasks": [
+    {
+      "title": "Correct an entry",
+      "steps": [
+        "Change the details that are wrong.",
+        "Enter the [[Reason]] and select [[Save correction]]."
+      ]
+    },
+    {
+      "title": "Take a lot off the run",
+      "steps": [
+        "Select [[Cancel]] and use [[Remove]] on the run instead."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The correction changes which slides the lot traces to, for this run only.",
+    "At least one detail must change.",
+    "If someone else corrected or removed the entry first, your typing is kept but cannot be saved. Return to the run to see the current entry."
+  ],
+  "sections": [
+    {
+      "title": "Lot details",
+      "items": [
+        {
+          "label": "Material",
+          "description": "Required, up to 120 characters. The reagent or antibody as its label names it. Exclude patient details."
+        },
+        {
+          "label": "Manufacturer",
+          "description": "Required, up to 120 characters. For a reagent the laboratory prepared, enter the laboratory's name."
+        },
+        {
+          "label": "Lot number",
+          "description": "Required, up to 80 characters. Capitals and small letters count as the same, and repeated spaces are saved as one. A run lists each material and lot number once."
+        },
+        {
+          "label": "Expiry date",
+          "description": "Required. If the label gives no day, enter the day your laboratory's procedure uses. A date earlier than the day the run started is accepted and marked Expired before the run."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 1,000 characters. Exclude patient details."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "items": [
+        {
+          "label": "Save correction",
+          "description": "Adds the corrected entry with your name, the time and the reason. Available before and after the run ends."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the run without saving."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "stain_runs/lot_views.py",
+    "stain_runs/lot_services.py",
+    "stain_runs/lots.py",
+    "stain_runs/forms.py",
+    "stain_runs/selectors.py",
+    "stain_runs/models.py",
+    "stain_runs/permissions.py",
+    "stain_runs/templates/stain_runs/lot_form.html",
+    "stain_runs/tests/test_lots.py"
+  ]
+}

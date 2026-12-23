@@ -49,7 +49,7 @@ hold protected health information under the [safeguards](safeguards.md).
 | `consultations` | Accession-time route for new consultations, versioned outside source and item receipt wording, initial recorded custody, and returns of original physical receipts to the referring organization |
 | `intraoperative` | Numbered local surgical consultation receipts, preliminary results linked to the case call log and eligible material, attributed correlations and monthly quality cohorts |
 | `further_work` | Orders tied to source material and frozen stain revisions, attributed output history before and after sign-out, the Further work case stage, and the scoped queues for waiting orders and completed orders awaiting an addendum |
-| `stain_runs` | Reviewed stain runs against frozen stain revisions, expected slides and scan attempts, counted slides, control results and the repeat queue shared with the histotechnologist dashboard |
+| `stain_runs` | Reviewed stain runs against frozen stain revisions, expected slides and scan attempts, counted slides, control results, the lots used and the repeat queue shared with the histotechnologist dashboard |
 | `labels` | Label layouts by type with saved revisions, and an issuance history by item. Renders stock-sized PDFs for open cases with QR or Code 128. |
 | `stations` | Lookup by full identifier, identity checks against selected bench work, and a case assembly inventory with attributed scan history. |
 | `processing` | Cassette processing runs with a fixed expected roster, scan attempts, first matches and attributed closure, and explicit embedding records by block. |
@@ -490,7 +490,13 @@ state after locking.
 
 The latest counted run other than an abandoned run supplies the control facts. Checking
 rechecks that evidence under the case and slide locks, and PostgreSQL enforces the gate on
-new checks. The recorded control stays readable in scoped case views. See
+new checks. The recorded control stays readable in scoped case views.
+
+The lots of a run are append-only entries (`stain_runs.lot_services`). A correction or removal is a
+new entry that replaces the earlier one, and PostgreSQL refuses a change without a reason. Each
+write takes the run lock, so it is ordered against the end of the run. Lots stay outside the
+roster evidence and the checking gate. Tracing matches the material name and lot number across
+runs without regard to capitals (`stain_runs.lots.same_lot`). See
 [the upgrade procedure](operations.md#set-up-stain-runs) for the order of the migrations.
 
 `signout.services` assigns, reassigns and takes a case: it holds the acting account and the named

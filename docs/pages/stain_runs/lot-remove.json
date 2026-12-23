@@ -1,0 +1,68 @@
+{
+  "id": "stain-runs-lot-remove",
+  "routes": [
+    "stain_runs:lot-remove"
+  ],
+  "title": "Remove lot",
+  "purpose": "Remove a lot that a stain run did not use.",
+  "summary": "Remove a lot recorded on the wrong run. The run no longer traces to it, and the entry stays in the run's Lot history.",
+  "tasks": [
+    {
+      "title": "Remove the lot",
+      "steps": [
+        "Check the material and lot number shown.",
+        "Enter the [[Reason]] and select [[Remove lot]]."
+      ]
+    },
+    {
+      "title": "Keep the lot",
+      "steps": [
+        "Select [[Cancel]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "To fix a typing error, use Correct on the run instead.",
+    "Removing a lot leaves the run's control result and its slides as they are.",
+    "The same lot can be recorded on the run again later."
+  ],
+  "sections": [
+    {
+      "title": "Lot details",
+      "items": [
+        {
+          "label": "Material, Manufacturer, Lot number and Expiry date",
+          "description": "The entry being removed. Read-only."
+        }
+      ]
+    },
+    {
+      "title": "Reason and actions",
+      "items": [
+        {
+          "label": "Reason",
+          "description": "Required, up to 1,000 characters. Exclude patient details."
+        },
+        {
+          "label": "Remove lot",
+          "description": "Records the removal with your name, the time and the reason. Available before and after the run ends."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the run without saving."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "stain_runs/lot_views.py",
+    "stain_runs/lot_services.py",
+    "stain_runs/lots.py",
+    "stain_runs/forms.py",
+    "stain_runs/selectors.py",
+    "stain_runs/models.py",
+    "stain_runs/permissions.py",
+    "stain_runs/templates/stain_runs/lot_form.html",
+    "stain_runs/tests/test_lots.py"
+  ]
+}

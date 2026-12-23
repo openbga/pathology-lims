@@ -157,7 +157,9 @@ patient details out of processor and program names.
 Histotechnologists, laboratory supervisors and administrators can open a full run when they
 can read every case on its roster. Staff reading a case see the control facts for its own
 slides. Run pages record access by displayed case, including an authorized mismatch. Staff
-keep patient details out of stainer names, control references and abandonment reasons.
+keep patient details out of stainer names, control references and abandonment reasons, and out
+of lot details and their reasons. The lists of lots show slide and case numbers only, for cases the
+reader can open.
 
 [Custody history](workflows.md#track-material-custody) follows staff case read scope and opening
 an item's history leaves a case access record. The history shows material identifiers and staff

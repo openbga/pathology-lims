@@ -32,7 +32,7 @@ from signout.tests.test_review_round1_upgrade import earlier_block_columns, hist
 from stain_runs.models import Attempt, Member, Result
 from stations.models import Scan
 
-from .helpers import close, scan, scan_args, start
+from .helpers import before_lots, close, scan, scan_args, start
 from .test_storage import _raw_attempt
 from .test_storage_isolation import _check
 
@@ -153,6 +153,7 @@ def before_material_guards():
         patch.object(checking, "work_count", return_value=0),
         patch.object(checking, "screening_work", return_value=0),
         patch.object(links, "checked_locked", return_value=None),
+        before_lots(),
     ):
         yield
     assert checking.screening_work is screening_work

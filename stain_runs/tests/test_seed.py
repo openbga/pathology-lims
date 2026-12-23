@@ -25,7 +25,8 @@ from histology.checking import record_checked
 from histology.models import Slide
 from reports.models import ReportVersion
 from signout.models import Assignment
-from stain_runs import selectors, services
+from stain_runs import lot_services, selectors, services
+from stain_runs.lots import current
 from stain_runs.models import Attempt, Expected, Member, Outcome, Reaction, Result, Run
 from stain_runs.tests.helpers import end_args, scan, start
 from stations.models import Kind, Scan, Station
@@ -163,7 +164,9 @@ def test_fresh_demo_records_passing_controls_and_one_outstanding_repeat():
     ) == {
         action: 9
         for action in (services.STARTED, services.ATTEMPTED, services.COUNTED, services.ENDED)
-    }
+    } | {lot_services.RECORDED: 13}
+    # One detection kit lot leads to every antibody run.
+    assert current().filter(lot_number="DEMO-LOT-DETECT-01").count() == 4
     (row,) = selectors.to_repeat(actor)
     assert row["pk"] == repeat.pk and row["is_demonstration"]
     assert row["identifier"] == f"{cases[REPEAT].number}-A1-2"

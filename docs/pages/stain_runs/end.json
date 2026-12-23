@@ -26,7 +26,7 @@
         }
       ]
     },
-    {"title": "Run review", "paragraphs": ["The details show the stainer, frozen stain revision and scan counts. Expected slides lists each full identifier, its scan status, related runs and any availability change. Ending requires at least one counted slide and all counted slides must still be eligible. A run closes in one action."]},
+    {"title": "Run review", "paragraphs": ["The details show the stainer, frozen stain revision and scan counts. Lots lists the reagent and antibody lots recorded so far, or None recorded. You can record a lot later with a reason. Expected slides lists each full identifier, its scan status, related runs and any availability change. Ending requires at least one counted slide and all counted slides must still be eligible. A run closes in one action."]},
     {"title": "Control result", "items": [
       {"label": "Control slide reference", "description": "When a control is required, enter the laboratory’s reference, up to 120 characters. Leave it blank only if every applicable reaction is Missing. Exclude patient details."},
       {"label": "Reaction", "description": "Select Acceptable, Unacceptable or Missing when a single reaction applies."},

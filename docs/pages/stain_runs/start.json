@@ -29,7 +29,7 @@
     {"title": "Select slides", "items": [
       {"label": "Stainer", "description": "Required. Enter the laboratory’s stainer name, up to 120 characters."},
       {"label": "Expected slides", "description": "Required. Search by full laboratory identifier and select each slide once. The picker offers eligible unchecked slides on open cases, including eligible repeat work."},
-      {"label": "Review run", "description": "Checks the selection and shows the stainer, frozen stain code, name, revision and kind, control requirement and each full slide identifier. Earlier counted runs are linked when you can open the full roster."}
+      {"label": "Review run", "description": "Checks the selection and shows the stainer, frozen stain code, name, revision and kind, control requirement and each full slide identifier. Earlier counted runs show the lots they used and are linked when you can open the full roster."}
     ]},
     {"title": "Confirm or change the reviewed run", "items": [
       {"label": "Is this run fluorescent?", "description": "A required Yes or No choice shown only for a control-required stain outside IHC. It starts blank and determines which reaction fields appear at the end."},

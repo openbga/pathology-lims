@@ -375,6 +375,11 @@ STAFF_NAV = (
             "stain_runs:workspace",
             "stain_runs:end",
             "stain_runs:abandon",
+            "stain_runs:lots",
+            "stain_runs:lot",
+            "stain_runs:lot-record",
+            "stain_runs:lot-correct",
+            "stain_runs:lot-remove",
         ),
     ),
     NavItem(
@@ -900,6 +905,7 @@ SECTION_TABS = {
         (
             Tab("All runs", "stain_runs:runs"),
             Tab("Control not acceptable", "stain_runs:repeat"),
+            Tab("Lots", "stain_runs:lots"),
         ),
     ),
     "staining": TabSet(

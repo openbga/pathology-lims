@@ -28,7 +28,7 @@ from referrals import guards
 from stations.identifiers import Item, item_for
 from stations.models import Outcome as ScanOutcome
 
-from . import evidence
+from . import evidence, lots
 from .eligibility import (
     FAILED,
     Control,
@@ -38,7 +38,7 @@ from .eligibility import (
     part_rejected,
     supported,
 )
-from .models import Attempt, Expected, Member, Outcome, Reaction, Run
+from .models import Attempt, Expected, Lot, Member, Outcome, Reaction, Run
 from .permissions import require_stainer
 
 
@@ -84,6 +84,17 @@ class Observation:
 
 
 @dataclass(frozen=True)
+class LotEntry:
+    """A lot as recorded, corrected or removed, with who did it and why."""
+
+    lot: Lot
+    action: str
+    changes: tuple
+    expired: bool
+    current: bool
+
+
+@dataclass(frozen=True)
 class Workspace:
     pk: int
     stainer: str
@@ -112,16 +123,21 @@ class Workspace:
     abandon_token: str
     locations: tuple[Location, ...]
     attempts: tuple[Observation, ...]
+    lot_entries: tuple[LotEntry, ...]
+
+    @property
+    def lots(self):
+        return [entry for entry in self.lot_entries if entry.current]
 
 
-def _identifier():
+def _identifier(slide=""):
     return Concat(
-        "part__case__number",
+        slide + "part__case__number",
         Value("-"),
-        "part__designator",
-        Cast("block__number", CharField()),
+        slide + "part__designator",
+        Cast(slide + "block__number", CharField()),
         Value("-"),
-        Cast("number", CharField()),
+        Cast(slide + "number", CharField()),
         output_field=CharField(),
     )
 
@@ -244,6 +260,131 @@ def runs(user):
         )
         .order_by("-started_at", "-pk")
     )
+
+
+def lot_uses(user):
+    """Every current lot on the runs this operator can open, one row for each run."""
+    counted = Q(run__roster__member__isnull=False)
+    return (
+        lots.current()
+        .filter(run__in=_runs(user))
+        .annotate(
+            started_at=F("run__started_at"),
+            stain_code=KeyTextTransform("code", "run__stain_revision__data__stain"),
+            outcome=Coalesce("run__result__outcome", Value("")),
+            counted=Count("run__roster", filter=counted),
+            cases=Count("run__roster__case", filter=counted, distinct=True),
+            is_demonstration=BoolOr("run__roster__case__is_demonstration"),
+        )
+        .values(
+            "pk",
+            "run_id",
+            "name",
+            "manufacturer",
+            "lot_number",
+            "expires_on",
+            "started_at",
+            "stain_code",
+            "outcome",
+            "counted",
+            "cases",
+            "is_demonstration",
+        )
+        .order_by("-started_at", "-pk")
+    )
+
+
+def lot_record(user, lot_id):
+    """A current lot of a run this operator can open."""
+    require_stainer(user)
+    if not valid_id(lot_id):
+        raise Lot.DoesNotExist
+    return lots.current().get(pk=lot_id, run__in=_runs(user))
+
+
+def lot_slides(user, lot):
+    """The slides counted on every run that used this material and lot, signed cases included.
+
+    A slide appears once for each such run. Another case on the same run never hides a slide the
+    reader may see. Uncounted slides received no result from the run and are left out.
+    """
+    require_stainer(user)
+    run = "expected__run__"
+    return (
+        Member.objects.filter(
+            expected__run__lots__in=lots.same_lot(lot), expected__case_id__in=case_records(user)
+        )
+        .annotate(
+            run_id=F(run + "pk"),
+            case_id=F("expected__case_id"),
+            case_number=F("expected__case__number"),
+            identifier=_identifier("slide__"),
+            is_demonstration=F("expected__case__is_demonstration"),
+            stain_code=KeyTextTransform("code", run + "stain_revision__data__stain"),
+            started_at=F(run + "started_at"),
+            outcome=Coalesce(run + "result__outcome", Value("")),
+            manufacturer=F(run + "lots__manufacturer"),
+            expires_on=F(run + "lots__expires_on"),
+        )
+        .values(
+            "pk",
+            "slide_id",
+            "run_id",
+            "case_id",
+            "case_number",
+            "identifier",
+            "is_demonstration",
+            "stain_code",
+            "started_at",
+            "outcome",
+            "manufacturer",
+            "expires_on",
+        )
+        .order_by("case_number", "identifier", "pk")
+    )
+
+
+def case_statuses(user, case_ids):
+    return dict(with_status(case_records(user).filter(pk__in=case_ids)).values_list("pk", "status"))
+
+
+def _lot_entries(run):
+    entries = []
+    for lot in (
+        Lot.objects.filter(run=run)
+        .select_related("actor", "replaces", "replacement")
+        .order_by("pk")
+    ):
+        changes = ()
+        if lot.removed:
+            action = "Lot removed"
+        elif lot.replaces is None:
+            action = "Lot recorded"
+        else:
+            action = "Lot corrected"
+            changes = tuple(
+                (label, getattr(lot.replaces, field), getattr(lot, field))
+                for label, field in (
+                    ("Material", "name"),
+                    ("Manufacturer", "manufacturer"),
+                    ("Lot number", "lot_number"),
+                    ("Expiry date", "expires_on"),
+                )
+                if getattr(lot.replaces, field) != getattr(lot, field)
+            )
+        entries.append(
+            LotEntry(
+                lot,
+                action,
+                tuple(
+                    (label, *(v.isoformat() if hasattr(v, "isoformat") else v for v in values))
+                    for label, *values in changes
+                ),
+                lots.expired(lot.expires_on, run.started_at),
+                not lot.removed and not hasattr(lot, "replacement"),
+            )
+        )
+    return tuple(entries)
 
 
 def run_record(user, run_id, *, lock=False):
@@ -569,4 +710,5 @@ def workspace(user, *, run_id):
         abandon_token,
         places,
         attempts,
+        _lot_entries(run),
     )

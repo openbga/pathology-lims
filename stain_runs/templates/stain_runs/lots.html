@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load ui navigation %}
+{% comment %}
+Every lot on a run the reader can open (stain_runs.lot_views.lots_list): page_obj of
+selectors.lot_uses rows with status and expired.
+{% endcomment %}
+{% block content %}
+  {% section_tabs "stain-runs" %}
+  {% panel title="Lots" table=True hidden_title=True %}
+    {% grid_toolbar label="Filter lots" grid="stain_runs.lots" invalid=filter_form.errors chips=active_filters sort=sort %}
+    {% list_results items=page_obj noun="lots" filtered=active_filters invalid=filter_form.errors clear_url=request.path empty_title="No lots recorded yet" empty_body="Open a stain run and record each reagent and antibody lot it used." %}
+      <div class="vr-table-wrap">
+        <table class="table table-hover vr-table" data-vr-grid="stain_runs.lots" data-vr-grid-version="1" aria-label="Lots">
+          <thead><tr>
+            {% sort_header label="Lot number" asc="lot" desc="-lot" col="lot" locked=True %}
+            {% sort_header label="Material" asc="material" desc="-material" col="material" %}
+            {% sort_header label="Expiry date" asc="expiry" desc="-expiry" col="expiry" %}
+            {% sort_header label="Run" asc="run" desc="-run" col="run" %}
+            <th scope="col" data-vr-col="result" data-vr-col-label="Control result">Control result</th>
+            {% sort_header label="Started" asc="started" desc="-started" col="started" %}
+            {% sort_header label="Slides" asc="slides" desc="-slides" col="slides" %}
+            {% sort_header label="Cases" asc="cases" desc="-cases" col="cases" %}
+          </tr></thead>
+          <tbody>{% for row in page_obj %}
+            <tr>
+              <th scope="row"><a class="vr-row-link vr-break-anywhere" href="{% url 'stain_runs:lot' row.pk %}">{{ row.lot_number }}</a>{% if row.is_demonstration %}<div class="vr-muted">Demonstration record</div>{% endif %}</th>
+              <td class="vr-break-anywhere"><div><div>{{ row.name }}</div><div class="vr-muted">{{ row.manufacturer }}</div></div></td>
+              <td><div><time datetime="{{ row.expires_on|date:'Y-m-d' }}">{{ row.expires_on|date:"Y-m-d" }}</time>{% if row.expired %}<div>{% status label="Expired before the run" tone="warning" plain=True %}</div>{% endif %}</div></td>
+              <td class="vr-break-anywhere"><div><a href="{% url 'stain_runs:workspace' row.run_id %}">Run {{ row.run_id }}</a><div class="vr-muted">{{ row.stain_code }}</div></div></td>
+              <td>{% status label=row.status.label tone=row.status.tone plain=True %}</td>
+              <td><time datetime="{{ row.started_at|date:'c' }}">{{ row.started_at|date:"Y-m-d H:i T" }}</time></td>
+              <td>{{ row.counted }}</td>
+              <td>{{ row.cases }}</td>
+            </tr>
+          {% endfor %}</tbody>
+        </table>
+      </div>
+    {% endlist_results %}
+  {% endpanel %}
+{% endblock %}

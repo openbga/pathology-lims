@@ -1,0 +1,2 @@
+{% comment %}The lots one run used, in a slide's history. Short lines: these sit in table cells. Parameter: lots (stain_runs.lots.UsedLot rows).{% endcomment %}
+{% for lot in lots %}<div class="vr-break-anywhere">Lot · {{ lot.lot_number }}{% if lot.expired %} · Expired before the run{% endif %}<div class="vr-muted">{{ lot.name }}</div></div>{% endfor %}

@@ -6,6 +6,7 @@
   "summary": "See which slides were expected and counted on this run. Scan the selected slide or open the end review when the run has a match.",
   "tasks": [
     {"title": "Count an expected slide", "steps": ["Check the expected full identifier. Use [[Select for scan]] on another row if needed.", "Scan or type the full [[Identifier]] and press Enter, or select [[Scan slide]]."]},
+    {"title": "Record the lots used", "steps": ["Select [[Record lot]] and copy the details from the reagent or antibody label.", "Repeat for each material. Use [[Correct]] or [[Remove]] with a reason if an entry is wrong."]},
     {"title": "Scan with a camera", "steps": ["Select [[Use camera]] and allow the browser to use it.", "Check the expected identifier before the camera reads the label. The scan submits as soon as the label is decoded."]},
     {"title": "Review the end of a run", "steps": ["Select [[End stain run]].", "Check the counted and unscanned identifiers and enter the control result when asked."]},
     {"title": "Close an empty or unfinishable run", "steps": ["Select [[Abandon stain run]] and review the roster.", "Enter the reason and confirm the abandonment."]}
@@ -14,7 +15,7 @@
     "Only the first matching scan counts a slide on this run. A fresh repeat scan is recorded as Already counted.",
     "A mismatch or unreadable label leaves the count unchanged. Review the current roster if the work changed.",
     "A counted slide that becomes ineligible blocks further scanning and ending. Abandonment retains all history.",
-    "Only counted slides receive the result. Expected slides without a match remain visible as Unscanned.",
+    "Lots can be recorded until the run ends, and afterwards with a reason. They never decide whether the run can end or a slide can be checked.",
     "A requisition hold allows scanning. Part rejected means no new counts or checks for slides from that part. Earlier counts and results stay visible."
   ],
   "sections": [
@@ -35,11 +36,18 @@
       {"label": "Use camera", "description": "Optional. The browser asks for camera access when you use this control. Images stay on the device. The decoded identifier submits automatically."},
       {"label": "Scan slide", "description": "Checks the label against the selected slide. Outcomes distinguish Counted, Already counted, Mismatch, Not found and Work changed."}
     ]},
-    {"title": "Expected slides and scan history", "paragraphs": ["Each full slide identifier opens its case’s Staining and checking page or the case record if cancelled. Counted includes the first match time and operator and any repeat count. Unscanned means no match was recorded on this run. Unavailable rows show why a further scan is blocked. Counted runs shows earlier evidence and identifies the effective result. A run number is a link when you can open its full roster. Scan history lists the recorded attempts with their expected identifier, outcome, operator and time."]},
+    {"title": "Expected slides and scan history", "paragraphs": ["Each full slide identifier opens its case’s Staining and checking page or the case record if cancelled. Counted includes the first match time and operator and any repeat count. Unscanned means no match was recorded on this run. Unavailable rows show why a further scan is blocked. Counted runs shows earlier evidence, including the lots each run used, and identifies the effective result. A run number is a link when you can open its full roster. Scan history lists the recorded attempts with their expected identifier, outcome, operator and time."]},
+    {"title": "Lots", "items": [
+      {"label": "Record lot", "description": "Opens a form for one reagent or antibody lot. Available before and after the run ends. After it ends, a reason is required."},
+      {"label": "Lot number", "description": "Opens the slides counted on every run that used this material and lot number."},
+      {"label": "Material, Manufacturer and Expiry date", "description": "As recorded from the label. Expired before the run means the expiry date was earlier than the laboratory date on which the run started. It is a mark for review and blocks nothing."},
+      {"label": "Correct and Remove", "description": "Each opens a form that needs a reason. The list then shows the current details and the earlier entry stays in Lot history."},
+      {"label": "Lot history", "description": "Every entry, correction and removal with who made it, when, and the reason. It appears once a lot has been recorded."}
+    ]},
     {"title": "Close the run", "items": [
-      {"label": "End stain run", "description": "Opens the end review when at least one slide is counted and every counted slide remains eligible."},
+      {"label": "End stain run", "description": "Only counted slides receive the result. Opens the end review when at least one slide is counted and every counted slide remains eligible."},
       {"label": "Abandon stain run", "description": "Opens the reasoned abandonment for a run with no counted slides or a counted slide that became unavailable."}
     ]}
   ],
-  "sources": ["stain_runs/views.py", "stain_runs/forms.py", "stain_runs/templates/stain_runs/workspace.html", "stain_runs/templates/stain_runs/_roster.html", "stain_runs/templates/stain_runs/_scan_result.html", "stain_runs/services.py", "stations/forms.py", "requisitions/status.py", "stain_runs/tests/test_requisitions.py", "stain_runs/tests/test_history_links.py"]
+  "sources": ["stain_runs/views.py", "stain_runs/forms.py", "stain_runs/templates/stain_runs/workspace.html", "stain_runs/templates/stain_runs/_roster.html", "stain_runs/templates/stain_runs/_scan_result.html", "stain_runs/services.py", "stations/forms.py", "requisitions/status.py", "stain_runs/tests/test_requisitions.py", "stain_runs/tests/test_history_links.py", "stain_runs/lots.py", "stain_runs/lot_services.py", "stain_runs/lot_views.py", "stain_runs/tests/test_lots.py"]
 }

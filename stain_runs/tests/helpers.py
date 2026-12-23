@@ -1,6 +1,15 @@
 """Review and submit the same synthetic facts as a bench operator."""
 
-from stain_runs import selectors, services
+from contextlib import contextmanager
+from unittest.mock import patch
+
+from django.contrib.postgres.fields import ArrayField
+from django.db import connection
+from django.db.models import JSONField, Value
+
+from histology import seed as histology_seed
+from stain_runs import eligibility, selectors, services
+from stain_runs.models import Lot
 
 
 def start_args(user, *slides):
@@ -44,3 +53,16 @@ def abandon_args(user, run_id):
 def close(user, run_id, reaction="acceptable"):
     fields = dict(reaction=reaction, control_reference="" if reaction == "missing" else "ZZ-001")
     return services.end(**end_args(user, run_id, **fields))
+
+
+@contextmanager
+def before_lots():
+    """Run the bench on a historical schema without the lots table."""
+    assert Lot._meta.db_table not in connection.introspection.table_names()
+    no_lots = Value([], output_field=ArrayField(JSONField()))
+    with (
+        patch.object(eligibility, "of_run", return_value=no_lots),
+        patch.object(selectors, "_lot_entries", return_value=()),
+        patch.object(histology_seed, "_seed_lots"),
+    ):
+        yield
