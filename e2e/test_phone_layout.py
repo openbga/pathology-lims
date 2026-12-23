@@ -161,6 +161,7 @@ DEMO_LISTS = [
     "/portal/cases/",
     "/portal/orders/",
     "/portal-orders/",
+    "/outages/",
     "/cases/deficiencies/",
     "/cases/deficiencies/holds/",
     "/cases/oral-requests/",

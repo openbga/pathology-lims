@@ -1,0 +1,154 @@
+{
+  "id": "outages-outage",
+  "routes": [
+    "outages:outage"
+  ],
+  "title": "Outage",
+  "purpose": "Enter the receipts of one paper log, follow what is left to resolve and close the list.",
+  "summary": "Enter each line of the paper log, find the receipts still without a case, and close the list once it agrees with the paper.",
+  "tasks": [
+    {
+      "title": "Enter the paper log",
+      "steps": [
+        "Select [[Enter receipt]] for each line and copy its temporary number, receiver and time."
+      ]
+    },
+    {
+      "title": "Work through what is left",
+      "steps": [
+        "Select the count in the [[To resolve]] notice, or choose [[To resolve]] in [[Status]].",
+        "Open each receipt and match it, or accession its case."
+      ]
+    },
+    {
+      "title": "Close the list",
+      "steps": [
+        "A supervisor counts the receipts on the paper, selects [[Close list]] and enters the count."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A receipt conflicts while another paper receipt names the same case, or while its case is cancelled.",
+    "A list closes only when every receipt is resolved and the paper count equals the list's.",
+    "A closed list takes no change. A supervisor can select [[Reopen list]] and give a reason.",
+    "Do not write a patient's name or identifier in any field here."
+  ],
+  "sections": [
+    {
+      "title": "Under the title",
+      "items": [
+        {
+          "label": "Status",
+          "description": "Open or Closed."
+        },
+        {
+          "label": "Paper log",
+          "description": "The period the paper log covers."
+        },
+        {
+          "label": "Receipts",
+          "description": "Receipts on the list, without those entered by mistake."
+        },
+        {
+          "label": "To resolve",
+          "description": "Receipts that are unmatched or have a conflicting match."
+        }
+      ]
+    },
+    {
+      "title": "Search and filters",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Matches part of the temporary number or the case number."
+        },
+        {
+          "label": "Status",
+          "description": "To resolve keeps unmatched and conflicting receipts. Unmatched has no case yet. Conflicting match needs a correction or a supervisor's confirmation. Matched has its case. No case needed and Not on the paper log were recorded by a supervisor."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "items": [
+        {
+          "label": "Temporary number",
+          "description": "Opens the receipt."
+        },
+        {
+          "label": "Status",
+          "description": "What became of the receipt."
+        },
+        {
+          "label": "Case",
+          "description": "The matched case, which opens it."
+        },
+        {
+          "label": "Received",
+          "description": "When the specimens arrived, as the paper log says."
+        },
+        {
+          "label": "Received by",
+          "description": "Who took them in, as the paper log says."
+        },
+        {
+          "label": "Entered",
+          "description": "When the receipt was entered here."
+        },
+        {
+          "label": "Entered by",
+          "description": "Who entered it here."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "items": [
+        {
+          "label": "Enter receipt",
+          "description": "Adds a line of the paper log. Shown while the list is open."
+        },
+        {
+          "label": "Correct period",
+          "description": "Changes the period with a reason. Shown while the list is open."
+        },
+        {
+          "label": "Close list",
+          "description": "For a supervisor, while the list is open."
+        },
+        {
+          "label": "Reopen list",
+          "description": "For a supervisor, once the list is closed."
+        },
+        {
+          "label": "Closed",
+          "description": "A notice with who closed the list, when, and the receipts counted on the paper log."
+        }
+      ]
+    },
+    {
+      "title": "History",
+      "items": [
+        {
+          "label": "History",
+          "description": "When the list was opened, corrected, closed and reopened, by whom and why, with each count of the paper log."
+        }
+      ]
+    },
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Laboratory supervisors, Accessioning and client services staff and Administrators see this page. Laboratory supervisors and Administrators also close and reopen a list."
+      ]
+    }
+  ],
+  "sources": [
+    "outages/views.py",
+    "outages/services.py",
+    "outages/selectors.py",
+    "outages/permissions.py",
+    "outages/models.py",
+    "outages/forms.py",
+    "outages/templates/outages/outage.html"
+  ]
+}

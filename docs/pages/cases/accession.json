@@ -49,7 +49,7 @@
   "good_to_know": [
     "The time of receipt defaults to now and the receiver defaults to you. Change them to match the actual receipt.",
     "A refused accession saves no patient, case or part. Correct the highlighted entries and select any files the form asks for again.",
-    "Only accessioning and client services, supervisors and administrators can accession. For an order submitted in the client portal, start from the order under [[Portal orders]].",
+    "Only accessioning and client services, supervisors and administrators can accession. Start a portal order under [[Portal orders]] and a paper receipt under [[Outage receipts]].",
     "Carrier labels and requisition scans can identify a patient. Keep names and identifiers out of narratives and uploaded filenames.",
     "A blank gynecologic answer stays unanswered. [[Requested adjunct tests]] records the request as text and creates no order."
   ],

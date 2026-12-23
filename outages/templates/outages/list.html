@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Outage receipts (outages.views.outage_list, core.lists.list_response): page_obj of Outage with
+receipt_count (receipts on the paper log) and unresolved.
+{% endcomment %}
+{% block page_intro %}<p class="vr-page-intro">Paper receipts written while the application was unavailable, matched to their cases.</p>{% endblock %}
+{% block page_actions %}<a class="btn btn-primary" href="{% url 'outages:open' %}">{% icon name="plus-lg" %}New outage list</a>{% endblock %}
+{% block content %}
+  {% url 'outages:open' as create_url %}
+  {% panel title="Outage receipts" heading_id="outages-heading" table=True hidden_title=True %}
+    {% grid_toolbar label="Filter outages" grid="outages.list" invalid=filter_form.errors chips=active_filters sort=sort %}
+    {% list_results items=page_obj noun="outages" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter to see outages." no_results_title="No outages match these filters" empty_title="No outages yet" empty_body="After an outage, open a list and enter the receipts from the paper log." action_url=create_url action_label="New outage list" %}
+      <div class="vr-table-wrap">
+        <table class="table table-hover vr-table" data-vr-grid="outages.list" data-vr-grid-version="1" aria-labelledby="outages-heading">
+          <thead><tr>
+            {% sort_header label="Outage" asc="outage" desc="-outage" col="outage" locked=True %}
+            <th scope="col" data-vr-col="status" data-vr-col-label="Status">Status</th>
+            {% sort_header label="Paper log" asc="period" desc="-period" first="desc" col="period" %}
+            {% sort_header label="Receipts" asc="receipts" desc="-receipts" col="receipts" %}
+            {% sort_header label="To resolve" asc="unresolved" desc="-unresolved" first="desc" col="unresolved" %}
+          </tr></thead>
+          <tbody>
+            {% for outage in page_obj %}
+              <tr>
+                <th scope="row"><a class="vr-row-link vr-id" href="{% url 'outages:outage' outage.pk %}">{{ outage }}</a></th>
+                <td>{% if outage.closed_at %}{% status label="Closed" tone="success" %}{% else %}{% status label="Open" tone="info" %}{% endif %}</td>
+                <td><time datetime="{{ outage.started_at|date:'c' }}">{{ outage.started_at|date:"Y-m-d H:i" }}</time> to <time datetime="{{ outage.ended_at|date:'c' }}">{{ outage.ended_at|date:"Y-m-d H:i" }}</time></td>
+                <td>{{ outage.receipt_count }}</td>
+                <td>{{ outage.unresolved }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endlist_results %}
+  {% endpanel %}
+{% endblock %}

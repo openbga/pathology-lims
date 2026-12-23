@@ -1,0 +1,78 @@
+{
+  "id": "outages-receipt-correct",
+  "routes": [
+    "outages:receipt-correct"
+  ],
+  "title": "Correct details",
+  "purpose": "Correct what was copied from the paper log, with a reason.",
+  "summary": "Change the temporary number, receiver or time of a paper receipt. The earlier values stay in its history.",
+  "tasks": [
+    {
+      "title": "Correct the entry",
+      "steps": [
+        "Change what differs from the paper log.",
+        "Write the [[Reason]] and select [[Correct details]]."
+      ]
+    },
+    {
+      "title": "Leave it as it is",
+      "steps": [
+        "Select [[Cancel]] to return to the receipt."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "This changes the receipt only. If its case shows the wrong receiver or time, correct the case too.",
+    "The match to a case does not change here.",
+    "Another receipt on the same list cannot have the same number."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Temporary number",
+          "description": "Required, up to 30 characters with at least one digit."
+        },
+        {
+          "label": "Received by",
+          "description": "Required. An active laboratory account with a role."
+        },
+        {
+          "label": "Received",
+          "description": "Required. Within the paper log's period."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 1,000 characters. Kept with the change and shown in the history."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Who",
+          "description": "Laboratory supervisors, Accessioning and client services staff and Administrators."
+        },
+        {
+          "label": "Action unavailable",
+          "description": "Shows while the list is closed. A supervisor can reopen it."
+        },
+        {
+          "label": "Record changed",
+          "description": "This record changed shows when someone saved a change after the form opened. Reload it and review it."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "outages/views.py",
+    "outages/services.py",
+    "outages/selectors.py",
+    "outages/permissions.py",
+    "outages/models.py",
+    "outages/forms.py",
+    "outages/templates/outages/form.html"
+  ]
+}

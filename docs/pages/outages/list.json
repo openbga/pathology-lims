@@ -1,0 +1,99 @@
+{
+  "id": "outages-list",
+  "routes": [
+    "outages:list"
+  ],
+  "title": "Outage receipts",
+  "purpose": "Open the lists of paper receipts written while the application was unavailable.",
+  "summary": "After an outage, enter the receipts from the paper log and match each to its case. Each row is one paper log.",
+  "tasks": [
+    {
+      "title": "Start after an outage",
+      "steps": [
+        "Select [[New outage list]] and give the period the paper log covers.",
+        "Enter each line of the paper log on the list."
+      ]
+    },
+    {
+      "title": "Find a temporary number",
+      "steps": [
+        "Enter it in [[Search]]. The outages with that number on their list are shown."
+      ]
+    },
+    {
+      "title": "See what is not finished",
+      "steps": [
+        "Choose [[Open]] in [[Status]] and read [[To resolve]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Containers received during an outage carry a temporary number from the paper log until their case is found or accessioned.",
+    "The lists show temporary numbers and case numbers, never a patient.",
+    "Only a supervisor closes a list, after counting the receipts on the paper."
+  ],
+  "sections": [
+    {
+      "title": "Search and filters",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Matches part of a temporary number on the list."
+        },
+        {
+          "label": "Status",
+          "description": "Open lists still take receipts. Closed lists agreed with the paper log."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "items": [
+        {
+          "label": "Outage",
+          "description": "Opens the list with its receipts."
+        },
+        {
+          "label": "Status",
+          "description": "Open or Closed."
+        },
+        {
+          "label": "Paper log",
+          "description": "When staff began and stopped writing receipts on paper, in the laboratory's time. The newest come first."
+        },
+        {
+          "label": "Receipts",
+          "description": "Receipts on the list, without those entered by mistake."
+        },
+        {
+          "label": "To resolve",
+          "description": "Receipts that are unmatched or have a conflicting match."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "items": [
+        {
+          "label": "New outage list",
+          "description": "Opens the form for a new paper log."
+        }
+      ]
+    },
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Laboratory supervisors, Accessioning and client services staff and Administrators see this page."
+      ]
+    }
+  ],
+  "sources": [
+    "outages/views.py",
+    "outages/services.py",
+    "outages/selectors.py",
+    "outages/permissions.py",
+    "outages/models.py",
+    "outages/forms.py",
+    "outages/templates/outages/list.html"
+  ]
+}

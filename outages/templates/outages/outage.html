@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+One outage list with its receipts (outages.views.outage, core.lists.list_response): outage
+(with receipt_count and unresolved), page_obj of rows ({receipt, status, tone}), history,
+can_resolve, crumbs.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% if outage.closed_at %}{% status label="Closed" tone="success" %}{% else %}{% status label="Open" tone="info" %}{% endif %}</li>
+  <li>Paper log <time datetime="{{ outage.started_at|date:'c' }}">{{ outage.started_at|date:"Y-m-d H:i" }}</time> to <time datetime="{{ outage.ended_at|date:'c' }}">{{ outage.ended_at|date:"Y-m-d H:i T" }}</time></li>
+  <li>{{ outage.receipt_count }} receipt{{ outage.receipt_count|pluralize }}</li>
+  <li>{{ outage.unresolved }} to resolve</li>
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}
+  {% if outage.closed_at %}
+    {% if can_resolve %}<a class="btn btn-outline-secondary" href="{% url 'outages:reopen' outage.pk %}">Reopen list</a>{% endif %}
+  {% else %}
+    <a class="btn btn-outline-secondary" href="{% url 'outages:correct' outage.pk %}">Correct period</a>
+    {% if can_resolve %}<a class="btn btn-outline-secondary" href="{% url 'outages:close' outage.pk %}">Close list</a>{% endif %}
+    <a class="btn btn-primary" href="{% url 'outages:receipt-enter' outage.pk %}">{% icon name="plus-lg" %}Enter receipt</a>
+  {% endif %}
+{% endblock %}
+{% block content %}
+  {% if outage.closed_at %}
+    {% notice tone="neutral" label="Closed" %}<p>{{ outage.closed_by.get_full_name|default:outage.closed_by.get_username }} counted {{ outage.paper_total }} receipt{{ outage.paper_total|pluralize }} on the paper log and closed this list on <time datetime="{{ outage.closed_at|date:'c' }}">{{ outage.closed_at|date:"Y-m-d H:i T" }}</time>.</p>{% endnotice %}
+  {% elif outage.unresolved %}
+    {% notice tone="warning" label="To resolve" %}<p><a href="?status=unresolved">{{ outage.unresolved }} receipt{{ outage.unresolved|pluralize }}</a> without a match or with a conflicting one. The list cannot be closed yet.</p>{% endnotice %}
+  {% endif %}
+  {% if not outage.closed_at %}{% url 'outages:receipt-enter' outage.pk as create_url %}{% endif %}
+  {% panel title="Receipts" heading_id="receipts-heading" table=True hidden_title=True %}
+    {% grid_toolbar label="Filter receipts" grid="outages.receipts" invalid=filter_form.errors chips=active_filters sort=sort %}
+    {% list_results items=page_obj noun="receipts" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter to see receipts." no_results_title="No receipts match these filters" empty_title="No receipts yet" empty_body="Enter each line of the paper log by its temporary number." action_url=create_url action_label="Enter receipt" %}
+      <div class="vr-table-wrap">
+        <table class="table table-hover vr-table" data-vr-grid="outages.receipts" data-vr-grid-version="1" aria-labelledby="receipts-heading">
+          <thead><tr>
+            {% sort_header label="Temporary number" asc="number" desc="-number" col="number" locked=True %}
+            <th scope="col" data-vr-col="status" data-vr-col-label="Status">Status</th>
+            <th scope="col" data-vr-col="case" data-vr-col-label="Case">Case</th>
+            {% sort_header label="Received" asc="received" desc="-received" col="received" %}
+            <th scope="col" data-vr-col="received-by" data-vr-col-label="Received by">Received by</th>
+            {% sort_header label="Entered" asc="entered" desc="-entered" first="desc" col="entered" priority="low" %}
+            <th scope="col" data-vr-col="entered-by" data-vr-col-label="Entered by" data-vr-col-priority="low">Entered by</th>
+          </tr></thead>
+          <tbody>
+            {% for row in page_obj %}{% with receipt=row.receipt %}
+              <tr>
+                <th scope="row"><a class="vr-row-link vr-id" href="{% url 'outages:receipt' receipt.pk %}">{{ receipt.number }}</a></th>
+                <td>{% status label=row.status tone=row.tone %}</td>
+                <td>{% if receipt.case %}<span><a class="vr-id" href="{% url 'cases:detail' receipt.case_id %}">{{ receipt.case.number }}</a>{% if receipt.case.is_demonstration %} <span class="vr-muted small">Demonstration</span>{% endif %}</span>{% else %}—{% endif %}</td>
+                <td><time datetime="{{ receipt.received_at|date:'c' }}">{{ receipt.received_at|date:"Y-m-d H:i" }}</time></td>
+                <td>{{ receipt.received_by.get_full_name|default:receipt.received_by.get_username }}</td>
+                <td><time datetime="{{ receipt.entered_at|date:'c' }}">{{ receipt.entered_at|date:"Y-m-d H:i" }}</time></td>
+                <td>{{ receipt.entered_by.get_full_name|default:receipt.entered_by.get_username }}</td>
+              </tr>
+            {% endwith %}{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endlist_results %}
+  {% endpanel %}
+  {% history_panel events=history class="mt-3" empty_title="No recorded changes" %}
+    {% for entry in history %}{% history_item title=entry.title at=entry.at actor=entry.actor reason=entry.reason changes=entry.changes by=None detail=entry.detail extra=None %}{% endfor %}
+  {% endhistory_panel %}
+{% endblock %}

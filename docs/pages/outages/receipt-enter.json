@@ -1,0 +1,86 @@
+{
+  "id": "outages-receipt-enter",
+  "routes": [
+    "outages:receipt-enter"
+  ],
+  "title": "Enter receipt",
+  "purpose": "Copy one line of the paper log.",
+  "summary": "Record who received the specimens and when, as the paper log says. Add the case number if the case already exists.",
+  "tasks": [
+    {
+      "title": "Enter a line",
+      "steps": [
+        "Copy the [[Temporary number]], who [[Received by]] names and the [[Received]] time from the paper.",
+        "If the case is already accessioned, enter its [[Case number]].",
+        "Select [[Enter receipt]]."
+      ]
+    },
+    {
+      "title": "Enter a receipt without its case",
+      "steps": [
+        "Leave [[Case number]] blank.",
+        "Open the receipt later to match it or accession its case."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "You are recorded as the person who entered it. Give the person who took the specimens in under [[Received by]].",
+    "A number already on this list is not saved again. The page shows the earlier entry and its match.",
+    "A temporary number needs at least one digit. Never write a patient's name or identifier in it."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Temporary number",
+          "description": "Required, up to 30 characters with at least one digit. Capitals make no difference when it is compared with the list."
+        },
+        {
+          "label": "Received by",
+          "description": "Required. An active laboratory account with a role."
+        },
+        {
+          "label": "Received",
+          "description": "Required. Within the paper log's period, in the laboratory's time."
+        },
+        {
+          "label": "Case number",
+          "description": "Optional. The full number of a case that is not cancelled."
+        }
+      ]
+    },
+    {
+      "title": "Messages",
+      "items": [
+        {
+          "label": "Already entered",
+          "description": "The number is on this list. The notice links the earlier receipt and says when it was received, by whom and its match. Nothing was saved."
+        },
+        {
+          "label": "No case found",
+          "description": "No case has that number. Check it, or leave it blank."
+        },
+        {
+          "label": "Action unavailable",
+          "description": "Shows while the list is closed. A supervisor can reopen it."
+        }
+      ]
+    },
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Laboratory supervisors, Accessioning and client services staff and Administrators can enter receipts."
+      ]
+    }
+  ],
+  "sources": [
+    "outages/views.py",
+    "outages/services.py",
+    "outages/selectors.py",
+    "outages/permissions.py",
+    "outages/models.py",
+    "outages/forms.py",
+    "outages/templates/outages/form.html"
+  ]
+}

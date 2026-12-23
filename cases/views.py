@@ -65,6 +65,7 @@ from core.models import AccessKind, AuditEvent
 from core.patient_information import handles_patient_information, may_view
 from cytology.gynecology_forms import OTHER_HISTORY_PREFIX, OtherHistory
 from intraoperative.selectors import summary_in_reading as intraoperative_summary
+from outages.forms import receipt_intake
 from patients.ages import Age
 from patients.models import Patient
 from patients.permissions import NEEDS_PERMISSION, reading_may_see
@@ -332,7 +333,7 @@ def _confirmation(form):
     return {}
 
 
-def _start(request, form, *, referring=False):
+def _start(request, form, *, address, crumbs, cancel_url, receipt=None, referring=False):
     return render(
         request,
         "cases/case_start.html",
@@ -340,9 +341,10 @@ def _start(request, form, *, referring=False):
             "page_title": "Accession a case",
             "form": form,
             "referring": referring,
-            "referring_start_url": reverse("cases:new", query={"referring": "1"}),
-            "crumbs": [("Cases", reverse("cases:list")), ("Accession a case", None)],
-            "cancel_url": reverse("cases:list"),
+            "referring_start_url": f"{address}?{urlencode({'referring': '1'})}",
+            "receipt": receipt,
+            "crumbs": [*crumbs, ("Accession a case", None)],
+            "cancel_url": cancel_url,
         },
     )
 
@@ -358,31 +360,48 @@ def _other_history(data=None):
 @login_required
 def case_new(request):
     require_accessioner(request.user)
+    return accession_start(
+        request,
+        address=reverse("cases:new"),
+        crumbs=[("Cases", reverse("cases:list"))],
+        cancel_url=reverse("cases:list"),
+    )
+
+
+def accession_start(request, *, address, crumbs, cancel_url, receipt=None):
+    """Choose the organization, then its accessioning form, both at `address`, for a reader the
+    caller let in. `receipt`: the paper receipt the case is accessioned from (outages.views)."""
+    step = {"address": address, "crumbs": crumbs, "cancel_url": cancel_url, "receipt": receipt}
     chosen = request.GET.get("client")
     if request.method == "GET" and not chosen and request.GET.get("referring") == "1":
-        return _start(request, ReferringStartForm(user=request.user), referring=True)
+        return _start(request, ReferringStartForm(user=request.user), referring=True, **step)
     # A post reads the organization whatever its status: one deactivated since the page was drawn
     # is refused by the service, with what was typed kept.
     start = StartForm(request.GET if chosen else None, any_status=request.method == "POST")
     if not chosen or "change" in request.GET or not start.is_valid():
-        return _start(request, start)
+        return _start(request, start, **step)
     client = start.cleaned_data["client"]
-    action = f"{reverse('cases:new')}?{urlencode({'client': client.pk})}"
+    action = f"{address}?{urlencode({'client': client.pk})}"
     return accession_page(
         request,
         client,
         action=action,
-        crumbs=[("Cases", reverse("cases:list"))],
-        cancel_url=reverse("cases:list"),
+        crumbs=crumbs,
+        cancel_url=cancel_url,
         start_url=f"{action}&change=1",
+        receipt=receipt,
     )
 
 
-def accession_page(request, client, *, action, crumbs, cancel_url, start_url="", order=None):
+def accession_page(
+    request, client, *, action, crumbs, cancel_url, start_url="", order=None, receipt=None
+):
     """The accessioning form of organization `client`, for a reader its caller let in: posted to
     `action`. With `order` (a portal_orders.models.PortalOrder the reader may see in full) the page
     starts from what the practice wrote, shows it beside each patient found, and asks for the
-    comparison before it saves (portal_orders.views.accession)."""
+    comparison before it saves (portal_orders.views.accession). With `receipt` (an
+    outages.models.PaperReceipt) the case takes its receiver and receipt time from the paper log
+    and the receipt is matched to it (outages.accession)."""
     reasons = list(offered_reasons(request.user))
     holders = []
     found_none = False
@@ -408,6 +427,8 @@ def accession_page(request, client, *, action, crumbs, cancel_url, start_url="",
     part_set = Parts
     if order is not None:
         form_class, part_set = OrderIntakeForm, OrderParts
+    if receipt is not None:
+        form_class = receipt_intake(form_class, receipt)
     intake_args = {"user": request.user} if is_outside else {}
     if request.method == "POST":
         data = request.POST.copy()
@@ -534,6 +555,7 @@ def accession_page(request, client, *, action, crumbs, cancel_url, start_url="",
                             form.cleaned_data["case_type"].kind == CaseKind.GYN_CYTOLOGY
                         ),
                         portal_order=order.pk if order is not None else None,
+                        paper_receipt=receipt.pk if receipt is not None else None,
                         files=form.cleaned_data.get("files") or [],
                         **form.patient_choice(),
                         **_confirmation(form),
@@ -620,6 +642,7 @@ def accession_page(request, client, *, action, crumbs, cancel_url, start_url="",
             "show_gynecology": show_gynecology,
             "client": client,
             "order": order,
+            "receipt": receipt,
             "not_carried_over": form.not_carried_over(order) if order is not None else [],
             "compared_patients": [row for row in found.patients if row.is_active]
             if order is not None and found is not None

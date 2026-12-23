@@ -1,0 +1,65 @@
+{
+  "id": "outages-reopen",
+  "routes": [
+    "outages:reopen"
+  ],
+  "title": "Reopen list",
+  "purpose": "Reopen a closed list so that it can be changed, with a reason.",
+  "summary": "Reopen a closed list when a receipt on it needs a change. Only a supervisor can do this.",
+  "tasks": [
+    {
+      "title": "Reopen the list",
+      "steps": [
+        "Write the [[Reason]] and select [[Reopen list]]."
+      ]
+    },
+    {
+      "title": "Finish again",
+      "steps": [
+        "Make the change, then select [[Close list]] and count the paper log again."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The earlier closing and its count stay in the list's history.",
+    "The list must be closed again with a new count.",
+    "Reopening changes no receipt and no case."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Reason",
+          "description": "Required, up to 1,000 characters. Kept with the change and shown in the history."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Who",
+          "description": "Laboratory supervisors and Administrators."
+        },
+        {
+          "label": "Action unavailable",
+          "description": "Shows when the list is already open."
+        },
+        {
+          "label": "Record changed",
+          "description": "This record changed shows when someone saved a change after the form opened. Reload it and review it."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "outages/views.py",
+    "outages/services.py",
+    "outages/selectors.py",
+    "outages/permissions.py",
+    "outages/models.py",
+    "outages/forms.py",
+    "outages/templates/outages/form.html"
+  ]
+}

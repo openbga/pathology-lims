@@ -1,0 +1,59 @@
+{
+  "id": "outages-open",
+  "routes": [
+    "outages:open"
+  ],
+  "title": "New outage list",
+  "purpose": "Start a list for the receipts of one paper log.",
+  "summary": "Give the period the paper log covers. Its receipts are entered next.",
+  "tasks": [
+    {
+      "title": "Open the list",
+      "steps": [
+        "Copy the first and last time staff used the paper log into [[Paper log started]] and [[Paper log ended]].",
+        "Select [[New outage list]], then enter the receipts."
+      ]
+    },
+    {
+      "title": "Leave without opening one",
+      "steps": [
+        "Select [[Cancel]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every receipt on the list must have been received within this period, so give the times staff wrote on paper, not only when the service was down.",
+    "You can correct the period later with a reason.",
+    "Use one list for each paper log. The same temporary number can appear on two lists."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Paper log started",
+          "description": "Required. When staff began writing receipts on paper, in the laboratory's time."
+        },
+        {
+          "label": "Paper log ended",
+          "description": "Required. After the start and not in the future."
+        }
+      ]
+    },
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Laboratory supervisors, Accessioning and client services staff and Administrators can open a list."
+      ]
+    }
+  ],
+  "sources": [
+    "outages/views.py",
+    "outages/services.py",
+    "outages/selectors.py",
+    "outages/permissions.py",
+    "outages/models.py",
+    "outages/forms.py",
+    "outages/templates/outages/form.html"
+  ]
+}

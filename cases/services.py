@@ -10,7 +10,8 @@ an earlier waiter, so two orders can deadlock even with FOR SHARE):
 1. the acting account and any account the change names (the receiver), as actors are held
    (accounts.acting.hold_actors: in the order of their gates), then the per-submission
    advisory lock for an accession form retry, then the portal order the case is accessioned
-   from, FOR UPDATE (portal_orders.accession);
+   from, FOR UPDATE (portal_orders.accession), then the outage list and its paper receipt, FOR
+   UPDATE (outages.accession; outages.services takes them after the accounts too);
 2. when recording a patient or checking an identifier match: the patient identifier lock
    (patients.services.hold_identifiers), then any identifier schemes FOR SHARE by id. For
    either an existing or new patient, hold the chosen sex value FOR SHARE before the patient.
@@ -583,6 +584,7 @@ def accession_receipt(
     expected_gynecologic=None,
     consultation=None,
     portal_order=None,
+    paper_receipt=None,
     **details,
 ):
     """Accession a case of `case_type` from organization `client` (records or ids) for `patient`
@@ -603,6 +605,8 @@ def accession_receipt(
     A new consultation requires a reviewed source and item roster (consultations.intake).
     Pass portal_order (its id) to accession the case from an order of this client. The actor
     then also needs Can view patient information, having compared the patient with the order.
+    Pass paper_receipt (its id) to accession the case of an unmatched paper receipt. The case's
+    received_by and received_at are then the receipt's.
     A repeated submission_id for this actor and client returns the original case. For an
     outside consultation the complete request must also match the original receipt.
     A refused case issues no number. A part's refusal
@@ -611,6 +615,7 @@ def accession_receipt(
     (`confirm_duplicates` and its `confirmation` token). `demonstration` marks a case of the
     demonstration seed (cases.seed); it never changes."""
     from consultations import intake as outside_intake
+    from outages import accession as paper_receipts
     from portal_orders import accession as orders
 
     require_accessioner(actor)  # who asks, before anything is read or locked
@@ -713,6 +718,13 @@ def accession_receipt(
             outside_intake.check_retry(previous.pk, digest)
             return _receipt(previous), False
         order = orders.hold(current, portal_order, client_id) if portal_order is not None else None
+        receipt = (
+            paper_receipts.hold(
+                paper_receipt, received_by=receiver_id, received_at=typed["received_at"]
+            )
+            if paper_receipt is not None
+            else None
+        )
         if patient_lookup is not None and patient_id is not None:
             # A laboratory number is immutable. For an external identifier the mapping can
             # change between finding the patient and receipt, so hold the patients writer gate.
@@ -840,6 +852,8 @@ def accession_receipt(
             record_event(actor=current, action="part.added", obj=part, after=_audited_part(part))
         if order is not None:
             orders.record(current, case, order)
+        if receipt is not None:
+            paper_receipts.record(current, case, receipt)
         if outside:
             outside_intake.register(current, case, new_parts, consultation, digest)
         if gynecology is not None:

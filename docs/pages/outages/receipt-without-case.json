@@ -1,0 +1,71 @@
+{
+  "id": "outages-receipt-without-case",
+  "routes": [
+    "outages:receipt-without-case"
+  ],
+  "title": "Record without a case",
+  "purpose": "Resolve a paper receipt that has no case, with a reason.",
+  "summary": "Record that a receipt needs no case, or that it was entered by mistake. Only a supervisor can do this.",
+  "tasks": [
+    {
+      "title": "Record specimens that need no case",
+      "steps": [
+        "Choose [[On the paper log, and no case is needed]].",
+        "Write what happened to the specimens in [[Reason]] and select [[Record without a case]]."
+      ]
+    },
+    {
+      "title": "Take out a mistaken entry",
+      "steps": [
+        "Choose [[Entered by mistake: not on the paper log]].",
+        "Write the [[Reason]] and select [[Record without a case]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A receipt that needs no case still counts towards the paper log's total. A mistaken entry does not.",
+    "The receipt stays on the list with its reason. Nothing is deleted.",
+    "An earlier match is removed and kept in the history. [[Correct match]] on the receipt can undo this."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Why there is no case",
+          "description": "Required. Whether the receipt is on the paper log."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 1,000 characters. Kept with the change and shown in the history."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Who",
+          "description": "Laboratory supervisors and Administrators."
+        },
+        {
+          "label": "Action unavailable",
+          "description": "Shows while the list is closed. A supervisor can reopen it."
+        },
+        {
+          "label": "Record changed",
+          "description": "This record changed shows when someone saved a change after the form opened. Reload it and review it."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "outages/views.py",
+    "outages/services.py",
+    "outages/selectors.py",
+    "outages/permissions.py",
+    "outages/models.py",
+    "outages/forms.py",
+    "outages/templates/outages/form.html"
+  ]
+}

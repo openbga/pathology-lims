@@ -827,6 +827,14 @@ On an unused installation, inspect the reversal with
 permission and every grant of it. Once a disposal exists, keep the schema and roll forward. See
 [Recover production](#recover-production) if database recovery is needed.
 
+## Upgrade for outage receipts
+
+Apply `outages.0001_initial` and `outages.0002_database_rules` before the updated application serves
+requests. They add the tables for [paper receipts after an outage](workflows.md#enter-paper-receipts-after-an-outage)
+and the database guards that keep each receipt and its history. They change no existing record and
+add no permission. Reversing them is refused once a receipt is recorded: keep the schema and roll
+forward.
+
 ## Security settings
 
 Setup > Security settings shows administrators the values this deployment runs with, among them

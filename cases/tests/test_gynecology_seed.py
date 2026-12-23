@@ -502,9 +502,10 @@ def test_upgrading_a_sealed_rescreen_demo_preserves_grants_choices_and_signed_hi
 
     with monkeypatch.context() as previous:
         previous.setattr("catalog.seed._seed_report_template", lambda *args: None)
-        # Billing is later than the release this demonstration comes from.
+        # Billing and outage receipts are later than the release this demonstration comes from.
         previous.setattr("billing.seed.seed_setup", lambda ctx: None)
         previous.setattr("billing.seed.seed_records", lambda ctx: None)
+        previous.setattr("outages.seed.seed_records", lambda ctx: None)
         previous.setattr("cytology.seed.create_choice", legacy_choice)
         previous.setattr(catalog_services, "snapshot", legacy_snapshot)
         seed_example()

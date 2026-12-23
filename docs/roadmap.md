@@ -678,6 +678,27 @@ signed cases included. Each slide shows the lots used on each of its runs.
 - **Leaves out:** stock control, equipment registers, quality investigations
   ([open decision](#open-decisions) 13) and automatic changes to signed reports.
 
+### Paper receipts after an outage
+
+When service returns, accessioning staff
+[enter the temporary numbers from the paper receipt log](workflows.md#enter-paper-receipts-after-an-outage)
+and match each to its case or accession a new one from it. Each receipt records who received the
+specimens and when, and who entered it and when. A repeat of a number on the same list shows the
+existing match and saves nothing. A correction needs a reason and keeps the earlier match.
+
+Two receipts that name one case, or a matched case cancelled later, show as conflicts. A supervisor
+confirms or corrects them, records why a receipt has no case, and closes the list only when nothing
+is left and the count agrees with the paper log.
+
+- **Basis:** the U.S. SAFER Guide on contingency planning recommends reconciling paper records
+  after electronic health records become available again. This applies that idea to accessioning.
+- **Depends on:** [Case accessioning](workflows.md#accession-a-case-with-its-specimen-parts) and
+  [Requisition deficiencies and acceptance](workflows.md#record-requisition-deficiencies-and-oral-requests) (both built).
+- **Patient information:** the lists show temporary numbers and case numbers, never a patient.
+  Opening the receipt of a matched case leaves an access record of the case.
+- **Leaves out:** storing records in the browser, offline sign-out, dashboard figures and restoring
+  the service itself (see [operations](operations.md)).
+
 ## Why this order
 
 The laboratory can issue a signed surgical pathology report, and the referring practice can
@@ -731,7 +752,7 @@ After the first version, [second review](#second-review-before-sign-out) came fi
 the pathologist's worklist, draft history and sign-out were already in place. Referring practices
 can now [submit an order](#surgical-pathology-orders-in-the-client-portal) before specimens
 arrive, and staff [accession the case from it](#accession-from-a-portal-order). They can also
-[trace a reagent lot to slides](#reagent-and-antibody-lots-on-stain-runs). Staff could next
+[trace a reagent lot to slides](#reagent-and-antibody-lots-on-stain-runs) and
 [match paper receipts to cases after an outage](#paper-receipts-after-an-outage).
 
 Further plans include exchange with other systems, [remote review
@@ -739,26 +760,6 @@ records](#remote-review-records), [multiple languages](#multiple-languages) and
 [clinical pathology](#clinical-sections-and-tests-with-result-components).
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
-
-### Paper receipts after an outage
-
-When service returns, let accessioning staff enter the temporary numbers from the laboratory's
-paper receipt log. For each receipt, find the existing case or accession a new one. Record who
-received the specimens and when, as well as who entered the record and when.
-
-Show unmatched receipts and conflicting matches to a supervisor. A repeat entry of the same
-number in the same outage must show the existing match. Record a reason for any correction and
-keep the earlier match. Before closing the list, the supervisor checks the total against the
-paper log and resolves every unmatched or conflicting entry.
-
-- **Basis:** the U.S. SAFER Guide on contingency planning recommends reconciling paper records
-  after electronic health records become available again. This applies that idea to accessioning.
-- **Depends on:** [Case accessioning](workflows.md#accession-a-case-with-its-specimen-parts)
-  (built) and [Requisition deficiencies and acceptance](workflows.md#record-requisition-deficiencies-and-oral-requests).
-- **Patient information:** use temporary numbers without patient details on the list. Identifying
-  a patient requires Can view patient information and leaves an access record.
-- **Leaves out:** storing records in the browser, offline sign-out and restoring the service
-  itself (see [operations](operations.md)).
 
 ### Identifiers and links from other systems
 

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load ui static %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
-{% block page_meta %}{% page_meta %}<li>{{ client.name }}</li>{% if order %}<li>Portal order {{ order }}</li>{% endif %}{% endpage_meta %}{% endblock %}
+{% block page_meta %}{% page_meta %}<li>{{ client.name }}</li>{% if order %}<li>Portal order {{ order }}</li>{% endif %}{% if receipt %}<li>Paper receipt {{ receipt.number }}</li>{% endif %}{% endpage_meta %}{% endblock %}
 {% block page_actions %}{% if start_url %}<a class="btn btn-outline-secondary" href="{{ start_url }}">Change organization</a>{% endif %}{% endblock %}
 {% block content %}
 <div data-vr-forget-content data-vr-forget-text="Reopen the accession form to enter patient details." data-gynecology-types="{{ form.gynecology_types|join:' ' }}">

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+One paper receipt (outages.views.receipt): page (outages.selectors.ReceiptPage), receipt, outage,
+crumbs. The case is shown by number, organization and receipt: never its patient.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% status label=page.status tone=page.tone %}</li>
+  <li>{{ outage }}{% if outage.closed_at %}, closed{% endif %}</li>
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}
+  {% if page.can_resolve and receipt.outcome != "no_case" %}<a class="btn btn-outline-secondary" href="{% url 'outages:receipt-without-case' receipt.pk %}">Record without a case</a>{% endif %}
+  {% if page.can_change %}
+    <a class="btn btn-outline-secondary" href="{% url 'outages:receipt-correct' receipt.pk %}">Correct details</a>
+    {% if receipt.outcome == "unmatched" %}
+      <a class="btn btn-outline-secondary" href="{% url 'outages:receipt-match' receipt.pk %}">Match to a case</a>
+      <a class="btn btn-primary" href="{% url 'outages:receipt-accession' receipt.pk %}">Accession case</a>
+    {% else %}
+      <a class="btn btn-outline-secondary" href="{% url 'outages:receipt-match' receipt.pk %}">Correct match</a>
+      {% if page.can_resolve and page.conflicts %}<a class="btn btn-primary" href="{% url 'outages:receipt-confirm' receipt.pk %}">Confirm match</a>{% endif %}
+    {% endif %}
+  {% endif %}
+{% endblock %}
+{% block content %}
+  {% if page.conflicts %}{% notice tone="warning" label="Conflicting match" %}{% include "outages/_conflicts.html" with page=page only %}{% if page.can_change %}<p>Correct the match{% if page.can_resolve %}, or confirm this match with a reason{% else %}, or ask a supervisor to confirm this match{% endif %}.</p>{% endif %}{% endnotice %}{% endif %}
+  {% record_layout stacked_lead=True %}
+    {% fill lead %}
+      {% panel title="Paper log" %}
+        <dl class="vr-facts">
+          {% fact label="Temporary number" value=receipt.number %}
+          {% fact label="Received" %}<time datetime="{{ receipt.received_at|date:'c' }}">{{ receipt.received_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+          {% fact label="Received by" value=receipt.received_by.get_full_name|default:receipt.received_by.get_username %}
+          {% fact label="Entered" %}<time datetime="{{ receipt.entered_at|date:'c' }}">{{ receipt.entered_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+          {% fact label="Entered by" value=receipt.entered_by.get_full_name|default:receipt.entered_by.get_username %}
+        </dl>
+      {% endpanel %}
+      {% panel title="Case" %}
+        {% if receipt.case %}
+          <dl class="vr-facts">
+            {% fact label="Case number" %}<a class="vr-id" href="{% url 'cases:detail' receipt.case_id %}">{{ receipt.case.number }}</a>{% if receipt.case.is_demonstration %} <span class="vr-muted">Demonstration record</span>{% endif %}{% endfact %}
+            {% fact label="Client organization" value=receipt.case.client.name %}
+            {% fact label="Received" %}<time datetime="{{ receipt.case.received_at|date:'c' }}">{{ receipt.case.received_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+            {% fact label="Received by" value=receipt.case.received_by.get_full_name|default:receipt.case.received_by.get_username %}
+          </dl>
+          {% if page.differs %}<p class="vr-muted mb-0">The case records a different receipt than the paper log. Check that this is the right case.</p>{% endif %}
+        {% else %}
+          <p class="vr-muted mb-0">{% if receipt.outcome == "unmatched" %}Not matched yet.{% else %}{{ page.status }}.{% endif %}</p>
+        {% endif %}
+      {% endpanel %}
+    {% endfill %}
+  {% endrecord_layout %}
+  {% history_panel events=page.history class="mt-3" empty_title="No recorded changes" %}
+    {% for entry in page.history %}{% history_item title=entry.title at=entry.at actor=entry.actor reason=entry.reason changes=entry.changes by=None detail=None extra=None %}{% endfor %}
+  {% endhistory_panel %}
+{% endblock %}

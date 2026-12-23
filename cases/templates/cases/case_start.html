@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% load ui %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% if receipt %}{% page_meta %}<li>Paper receipt {{ receipt.number }}</li>{% endpage_meta %}{% endif %}{% endblock %}
 {% block content %}
 {% if not referring %}<noscript><p><a href="{{ referring_start_url }}">Choose a referring laboratory</a></p></noscript>{% endif %}
 {% form_page form=form method="get" submit_label="Continue" cancel_url=cancel_url %}{% endform_page %}

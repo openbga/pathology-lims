@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+A form of the outage pages (outages.views): form (None while blocked, unless a refused save is
+drawn again), blocked (why the action is unavailable), page_title, submit_label, cancel_url, crumbs
+and, where it acts on one, outage and page (outages.selectors.ReceiptPage) with its receipt.
+earlier: the ReceiptPage of a number that was already entered.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% if outage %}{% page_meta %}<li>{{ outage }}</li>{% if receipt %}<li>Paper receipt <span class="vr-id">{{ receipt.number }}</span></li><li>{{ page.status }}</li>{% endif %}{% endpage_meta %}{% endif %}{% endblock %}
+{% block content %}
+{% if blocked %}
+  {% notice tone="neutral" label="Action unavailable" %}<p>{{ blocked }}</p><p><a href="{{ cancel_url }}">Back</a></p>{% endnotice %}
+{% endif %}
+{% if earlier %}
+  {% notice tone="warning" label="Already entered" %}
+    <p><a class="vr-id" href="{% url 'outages:receipt' earlier.receipt.pk %}">{{ earlier.receipt.number }}</a> is on this list: received <time datetime="{{ earlier.receipt.received_at|date:'c' }}">{{ earlier.receipt.received_at|date:"Y-m-d H:i T" }}</time> by {{ earlier.receipt.received_by.get_full_name|default:earlier.receipt.received_by.get_username }}, {% if earlier.receipt.case %}matched to case <a class="vr-id" href="{% url 'cases:detail' earlier.receipt.case_id %}">{{ earlier.receipt.case.number }}</a>{% else %}{{ earlier.status|lower }}{% endif %}.</p>
+  {% endnotice %}
+{% endif %}
+{% if form %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label %}
+  {% if form.conflicts %}{% include "outages/_conflicts.html" with page=page only %}{% endif %}
+  {% if form.paper_total %}<p class="vr-muted">Every receipt must be resolved first. Once closed, the list takes no change until a supervisor reopens it.</p>{% endif %}
+  {% if form.groups %}
+    {% include "includes/grouped_fields.html" %}
+  {% else %}
+    <fieldset class="vr-form-section">{% for field in form.visible_fields %}{% field field=field %}{% endfor %}</fieldset>
+    {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+  {% endif %}
+{% endform_page %}
+{% endif %}
+{% endblock %}
