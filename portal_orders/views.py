@@ -144,6 +144,11 @@ def accession(request, number):
             label = case_label(found.case_number, found.case_demonstration)
             messages.info(request, f"{number} was already accessioned as case {label}.")
             return redirect(detail)
+        if request.method == "GET" and not found.client.is_active:
+            messages.warning(
+                request, f"{number} cannot be accessioned while {found.client} is deactivated."
+            )
+            return redirect(detail)
         if not reveal_confirmation.may_reveal(request):
             return reveal_confirmation_views.ask(request)
         order = PortalOrder.objects.select_related("client").get(number=number)

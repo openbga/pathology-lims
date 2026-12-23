@@ -185,8 +185,9 @@ def test_a_new_patient_starts_from_the_order_after_a_search_finds_none(
     assert not recorded.identifiers.exists()
 
 
+@pytest.mark.parametrize("containers", ["2", ""])
 def test_a_specimen_that_did_not_arrive_is_left_out_and_raised(
-    client, submit, viewer, patient, posted
+    client, submit, viewer, patient, posted, containers
 ):
     order = submit()
     reason = DeficiencyReason.objects.create(code="COUNT", name="Specimen missing")
@@ -204,12 +205,73 @@ def test_a_specimen_that_did_not_arrive_is_left_out_and_raised(
     )
     for name in ("site_text", "laterality", "procedure", "fixative"):
         data[f"part-1-{name}"] = ""
-    data["part-1-containers"] = "1"
+    data["part-1-containers"] = containers
     assert client.post(page("accession", order), data).status_code == 302
     case = Case.objects.get()
     assert case.parts.count() == 1 and Deficiency.objects.get().case == case
     order.refresh_from_db()
     assert len(order.specimens) == 2  # what the practice wrote stays
+
+
+def test_a_site_or_clinician_that_can_no_longer_be_chosen_is_named(
+    client, submit, viewer, posted, north, hale
+):
+    order = submit()
+    client.force_login(viewer)
+    address = page("accession", order)
+    assert client.get(address).context["not_carried_over"] == []
+    type(north).objects.filter(pk=north.pk).update(is_active=False)
+    type(hale).objects.filter(pk=hale.pk).update(is_active=False)
+    drawn = client.get(address)
+    assert [name for _, name in drawn.context["not_carried_over"]] == [
+        order.site_name,
+        order.clinician_name,
+    ]
+    for shown in (drawn, client.post(address, posted(drawn) | {"find_patient": "1"})):
+        assert "Not filled in from the order" in shown.content.decode()
+
+
+def test_each_patient_found_has_its_own_panel_and_working_reveals(
+    client, submit, viewer, patient, posted, sex
+):
+    order = submit()
+    scheme = IdentifierScheme.objects.create(kind="patient", code="ALT", name="Other number")
+    second = create_patient(
+        actor=viewer,
+        family_name="Zzother",
+        given_names="Example",
+        birth_date=BORN,
+        sex=sex,
+        identifiers=[(scheme.pk, "", IDENTIFIER)],
+    )
+    client.force_login(viewer)
+    address = page("accession", order)
+    found = client.post(address, posted(client.get(address)) | {"find_patient": "1"})
+    assert len(found.context["compared_patients"]) == 2
+    assert "compared" not in found.context["form"].data
+    content = found.content.decode()
+    for number in (patient.number, second.number):
+        assert content.count(f'id="patient-on-file-{number}"') == 1
+    # Without scripts a reveal posts its own form, which needs its own token.
+    reveals = [form for form in content.split("<form ")[1:] if "hx-post" in form.split(">")[0]]
+    assert len(reveals) == 4
+    assert all("csrfmiddlewaretoken" in form.split("</form>")[0] for form in reveals)
+
+
+def test_a_deactivated_organization_is_said_before_the_form(client, submit, viewer, clinic):
+    order = submit()
+    type(clinic).objects.filter(pk=clinic.pk).update(is_active=False)
+    client.force_login(viewer)
+    answer = client.get(page("accession", order), follow=True)
+    assert answer.redirect_chain[0][0] == page("detail", order)
+    assert "is deactivated" in answer.content.decode()
+
+
+def test_consultation_fields_posted_to_an_order_are_ignored(client, submit, viewer, posted):
+    order = submit()
+    client.force_login(viewer)
+    data = posted(client.get(page("accession", order))) | {"outside-group-TOTAL_FORMS": "1"}
+    assert client.post(page("accession", order), data).status_code == 200
 
 
 # --- Who may, and one case for each order -------------------------------------------------------

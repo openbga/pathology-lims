@@ -11,7 +11,7 @@ attached scan.
 """
 
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db.models import OuterRef, Subquery
+from django.db.models import F, OuterRef, Subquery
 
 from cases.models import case_label
 from cases.selectors import case_records
@@ -49,10 +49,11 @@ def on_file():
 
 
 def order_of(case_id):
-    """The number of the order case `case_id` was accessioned from, or None."""
+    """The number and demonstration mark of the order case `case_id` was accessioned from, or
+    None."""
     return (
         OrderAccession.objects.filter(case_id=case_id)
-        .values_list("order__number", flat=True)
+        .values(number=F("order__number"), is_demonstration=F("order__is_demonstration"))
         .first()
     )
 

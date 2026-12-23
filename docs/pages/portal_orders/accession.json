@@ -20,7 +20,7 @@
       "steps": [
         "Compare each container with [[Specimens]] and correct the parts to what arrived.",
         "Choose each part's [[Procedure]] and [[Fixative]].",
-        "If a specimen is missing, clear its part. Move later specimens up so that only the last parts are empty."
+        "If a specimen is missing, clear its site, laterality, procedure and fixative. Move later specimens up so that only the last parts are empty."
       ]
     },
     {
@@ -50,11 +50,11 @@
       "items": [
         {
           "label": "Patient on the order",
-          "description": "The name, date of birth, sex and patient number as the practice wrote them, with the examination requested."
+          "description": "The name, date of birth, sex and patient number as the practice wrote them, with the examination requested, ordering clinician, site and collection date."
         },
         {
           "label": "Patient on file",
-          "description": "One panel for each active patient found, with the patient number, sex and age range. Each Reveal of a name or date of birth is recorded."
+          "description": "One panel for each active patient found, headed with the patient number, with sex and age range. Each Reveal of a name or date of birth is recorded."
         },
         {
           "label": "Specimens",
@@ -71,7 +71,7 @@
         },
         {
           "label": "Requisition",
-          "description": "The site, ordering clinician, reference, diagnosis codes, collection date and time, clinical history and clinical diagnosis. A site or clinician no longer active must be chosen again."
+          "description": "The site, ordering clinician, reference, diagnosis codes, collection date and time, clinical history and clinical diagnosis. If the site or clinician can no longer be chosen, a notice names it. Choose the right one, or it stays blank on the case."
         },
         {
           "label": "Parts",

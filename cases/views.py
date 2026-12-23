@@ -73,6 +73,7 @@ from patients.services import DuplicateIdentifier
 from portal_orders.accession import on_file, order_of
 from portal_orders.intake_forms import (
     OrderIntakeForm,
+    OrderParts,
     initial_from,
     new_patient_from,
     parts_from,
@@ -395,7 +396,7 @@ def accession_page(request, client, *, action, crumbs, cancel_url, start_url="",
         else ()
     )
     use_outside = whole_number(request.POST.get("case_type")) in consultation_types
-    drawn_outside = f"{GROUPS_PREFIX}-TOTAL_FORMS" in request.POST
+    drawn_outside = order is None and f"{GROUPS_PREFIX}-TOTAL_FORMS" in request.POST
     switching = request.method == "POST" and use_outside != drawn_outside
     switch_blocked = (
         switching
@@ -404,8 +405,9 @@ def accession_page(request, client, *, action, crumbs, cancel_url, start_url="",
     )
     is_outside = drawn_outside if switch_blocked else use_outside
     form_class = ConsultationCaseForm if is_outside else IntakeForm
+    part_set = Parts
     if order is not None:
-        form_class = OrderIntakeForm
+        form_class, part_set = OrderIntakeForm, OrderParts
     intake_args = {"user": request.user} if is_outside else {}
     if request.method == "POST":
         data = request.POST.copy()
@@ -452,7 +454,7 @@ def accession_page(request, client, *, action, crumbs, cancel_url, start_url="",
                 if len(choices) == 1 and not found.more:
                     data["patient"] = choices[0][0]
             elif "add_part" in data and not is_outside:
-                total = Parts(data, prefix=PARTS_PREFIX).total_form_count()
+                total = part_set(data, prefix=PARTS_PREFIX).total_form_count()
                 if 0 <= total < MAX_FORM_PARTS:
                     data[f"{PARTS_PREFIX}-TOTAL_FORMS"] = str(total + 1)
                     data[f"{PARTS_PREFIX}-{total}-containers"] = "1"
@@ -465,7 +467,7 @@ def accession_page(request, client, *, action, crumbs, cancel_url, start_url="",
             other_history = quiet_formset(_other_history(data))
             if not is_outside:
                 part_data = data if f"{PARTS_PREFIX}-TOTAL_FORMS" in data else None
-                formset = quiet_formset(Parts(part_data, prefix=PARTS_PREFIX))
+                formset = quiet_formset(part_set(part_data, prefix=PARTS_PREFIX))
             form = quiet(
                 form_class(
                     data,
@@ -479,7 +481,7 @@ def accession_page(request, client, *, action, crumbs, cancel_url, start_url="",
             )
         else:
             if not is_outside:
-                formset = Parts(data, prefix=PARTS_PREFIX)
+                formset = part_set(data, prefix=PARTS_PREFIX)
             form_args = {
                 "client": client,
                 "found": choices,
@@ -542,7 +544,7 @@ def accession_page(request, client, *, action, crumbs, cancel_url, start_url="",
                     data = _offered(data, exc)
                     form = form_class(data, request.FILES, **form_args)
                     if not is_outside:
-                        formset = Parts(data, prefix=PARTS_PREFIX)
+                        formset = part_set(data, prefix=PARTS_PREFIX)
                     form.is_valid()  # cleaned again; the notice above the form says why it waits
                     formset.is_valid()
                     if request.FILES:
@@ -566,10 +568,10 @@ def accession_page(request, client, *, action, crumbs, cancel_url, start_url="",
                         messages.info(request, f"This form was already saved as case {label}.")
                     return redirect("cases:detail", pk=case.pk)
     else:
-        formset = Parts(prefix=PARTS_PREFIX)
+        formset = part_set(prefix=PARTS_PREFIX)
         initial = initial_case(request.user)
         if order is not None:
-            formset = quiet_formset(Parts(parts_from(order), prefix=PARTS_PREFIX))
+            formset = quiet_formset(part_set(parts_from(order), prefix=PARTS_PREFIX))
             initial |= initial_from(order)
         other_history = _other_history()
         form = form_class(
@@ -618,6 +620,7 @@ def accession_page(request, client, *, action, crumbs, cancel_url, start_url="",
             "show_gynecology": show_gynecology,
             "client": client,
             "order": order,
+            "not_carried_over": form.not_carried_over(order) if order is not None else [],
             "compared_patients": [row for row in found.patients if row.is_active]
             if order is not None and found is not None
             else [],

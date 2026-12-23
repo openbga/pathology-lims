@@ -5,10 +5,30 @@ received, and the order keeps what the practice wrote."""
 from django import forms
 from django.views.decorators.debug import sensitive_variables
 
-from cases.forms import PARTS_PREFIX
+from cases.forms import MAX_FORM_PARTS, PARTS_PREFIX, AccessionPartForm, BaseParts
 from catalog.models import CaseKind
 from catalog.selectors import offered_case_types, offered_sex_values
 from requisitions.forms import IntakeForm
+
+
+class OrderPartForm(AccessionPartForm):
+    @property
+    def changed_data(self):
+        """A specimen that did not arrive is a row staff cleared: the number of containers the
+        order filled in does not make it a part."""
+        names = super().changed_data
+        return [] if names == ["containers"] else names
+
+
+OrderParts = forms.formset_factory(
+    OrderPartForm,
+    formset=BaseParts,
+    extra=0,
+    min_num=1,
+    max_num=MAX_FORM_PARTS,
+    validate_max=True,
+    absolute_max=MAX_FORM_PARTS,
+)
 
 
 class OrderIntakeForm(IntakeForm):
@@ -28,6 +48,19 @@ class OrderIntakeForm(IntakeForm):
         types.queryset = offered_case_types().filter(kind=CaseKind.SURGICAL)
         if not self.is_bound and types.queryset.count() == 1:
             self.initial.setdefault("case_type", types.queryset.get().pk)
+
+    def not_carried_over(self, order):
+        """What the order names that this form no longer offers, as (label, name): a site or a
+        clinician deactivated since, which would otherwise be left blank without a word."""
+        named = (
+            ("site", order.site_id, order.site_name),
+            ("ordering_clinician", order.ordering_clinician_id, order.clinician_name),
+        )
+        return [
+            (self.fields[name].label, text)
+            for name, pk, text in named
+            if pk is not None and not self.fields[name].queryset.filter(pk=pk).exists()
+        ]
 
 
 @sensitive_variables()

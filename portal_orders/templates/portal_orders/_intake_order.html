@@ -2,10 +2,12 @@
 {% comment %}
 What the practice wrote on the order, above the accessioning form that starts from it
 (cases.views.accession_page), and each active patient found, to compare. Parameters: order
-(portal_orders.models.PortalOrder, read in full), patients (patients.selectors.PatientFacts), address
+(portal_orders.models.PortalOrder, read in full), not_carried_over (what the order names that the
+form no longer offers, OrderIntakeForm.not_carried_over), csrf_token, patients (patients.selectors.PatientFacts), address
 (this page's own, where Confirm it is you returns). A patient's name and date of birth on file stay
 behind their own recorded reveals (patients/_reveal_button.html).
 {% endcomment %}
+{% if not_carried_over %}{% notice tone="warning" label="Not filled in from the order" %}{% for label, name in not_carried_over %}{{ label }}: {{ name }} can no longer be chosen. {% endfor %}Choose the right one below, or it stays blank on the case.{% endnotice %}{% endif %}
 {% panel title="Patient on the order" class="mb-3" %}
   <dl class="vr-facts">
     {% fact label="Patient name" value=order.patient_name wide=True %}
@@ -13,10 +15,13 @@ behind their own recorded reveals (patients/_reveal_button.html).
     {% fact label="Sex" value=order.sex_name %}
     {% fact label="Client's patient number" value=order.patient_identifier class="vr-verbatim" empty="Not given" %}
     {% fact label="Examination requested" value=order.requested_examination wide=True %}
+    {% fact label="Ordering clinician" value=order.clinician_name %}
+    {% fact label="Site" value=order.site_name empty="No site" %}
+    {% fact label="Collected" %}<time datetime="{{ order.collected_on|date:'Y-m-d' }}">{{ order.collected_on|date:"Y-m-d" }}</time>{% if order.collected_time %} {{ order.collected_time|time:"H:i" }}{% endif %}{% endfact %}
   </dl>
 {% endpanel %}
 {% for patient in patients %}
-{% panel title="Patient on file" class="mb-3" %}
+{% with title="Patient on file: "|add:patient.number heading="patient-on-file-"|add:patient.number %}{% panel title=title heading_id=heading class="mb-3" %}
   <dl class="vr-facts">
     {% fact label="Patient number" %}<span class="vr-id">{{ patient.number }}</span>{% if patient.is_demonstration %} (demonstration){% endif %}{% endfact %}
     {% fact label="Sex" value=patient.sex empty="Not recorded" %}
@@ -24,6 +29,6 @@ behind their own recorded reveals (patients/_reveal_button.html).
     {% fact label="Name" %}{% url 'patients:reveal' patient.pk 'name' as name_url %}{% with cell="order-name-"|add:patient.number what="the name of "|add:patient.number %}{% include "patients/_reveal_button.html" with url=name_url cell=cell what=what masked="" back=address csrf_token=csrf_token only %}{% endwith %}{% endfact %}
     {% fact label="Date of birth" %}{% url 'patients:reveal' patient.pk 'birth-date' as birth_url %}{% with cell="order-birth-"|add:patient.number what="the date of birth of "|add:patient.number %}{% include "patients/_reveal_button.html" with url=birth_url cell=cell what=what masked="" back=address csrf_token=csrf_token only %}{% endwith %}{% endfact %}
   </dl>
-{% endpanel %}
+{% endpanel %}{% endwith %}
 {% endfor %}
 <div class="mb-3">{% include "portal_orders/_specimens.html" with order=order only %}</div>
