@@ -640,9 +640,26 @@ requisition.
   submission, viewing and printing. Staff need Can view patient information to open the
   requisition. Every order opened, name listed and requisition downloaded is recorded. Patient
   details stay out of kept typing, audit payloads, logs and email.
-- **Leaves out:** [accession from the order](#accession-from-a-portal-order) (planned): staff
-  accession the case from the printed requisition; changing or withdrawing an order in the portal;
+- **Leaves out:** changing or withdrawing an order in the portal;
   client searches of laboratory patients, orders from other systems and specimen labels.
+
+### Accession from a portal order
+
+Staff [accession the case from the order](workflows.md#accession-a-case-from-a-portal-order) when
+the specimens arrive. The form starts from the request. Staff find or record the patient, compare
+the patient and containers with the order, enter the actual receipt and raise differences as
+deficiencies. The case number is given only when they save. An order has one case, even when two
+people accession it at once, and can be accessioned again only after that case is cancelled. Its
+requisition counts as on file for the case, and the practice sees the case number on the order.
+
+- **Basis:** 42 CFR §§493.1241(a), (c) and (e), and 493.1242(b) (United States).
+- **Depends on:** [Surgical pathology orders in the client portal](#surgical-pathology-orders-in-the-client-portal)
+  and [Requisition deficiencies and acceptance](workflows.md#record-requisition-deficiencies-and-oral-requests)
+  (both built).
+- **Patient information:** staff need Can view patient information. Each page that shows the order's
+  patient and each reveal of the patient record is recorded. The order keeps what the practice wrote.
+- **Leaves out:** automatic accession, matching a patient without a person deciding, orders from
+  other systems and specimen labels.
 
 ## Why this order
 
@@ -696,8 +713,8 @@ an addendum or amendment for changes. Count completeness by template and month.
 After the first version, [second review](#second-review-before-sign-out) came first because
 the pathologist's worklist, draft history and sign-out were already in place. Referring practices
 can now [submit an order](#surgical-pathology-orders-in-the-client-portal) before specimens
-arrive, and staff could next [accession the case from it](#accession-from-a-portal-order). Staff
-could also [trace a reagent lot to slides](#reagent-and-antibody-lots-on-stain-runs)
+arrive, and staff [accession the case from it](#accession-from-a-portal-order). Staff
+could next [trace a reagent lot to slides](#reagent-and-antibody-lots-on-stain-runs)
 and [match paper receipts to cases after an outage](#paper-receipts-after-an-outage).
 
 Further plans include exchange with other systems, [remote review
@@ -705,24 +722,6 @@ records](#remote-review-records), [multiple languages](#multiple-languages) and
 [clinical pathology](#clinical-sections-and-tests-with-result-components).
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
-
-### Accession from a portal order
-
-Open a [portal order](#surgical-pathology-orders-in-the-client-portal) at receipt and accession
-its case from it. Accessioning staff check the patient and containers against the request, record
-the actual receipt time and raise any discrepancies as deficiencies. Count the linked requisition
-as on file. Issue a case number only at accessioning. If two staff members accession the same
-request at once, create just one case. Show the practice which of its orders became a case.
-
-- **Basis:** 42 CFR §§493.1241(a), (c) and (e), and 493.1242(b) (United States).
-- **Depends on:** [Surgical pathology orders in the client portal](#surgical-pathology-orders-in-the-client-portal)
-  (built) and
-  [Requisition deficiencies and acceptance](workflows.md#record-requisition-deficiencies-and-oral-requests)
-  (built).
-- **Patient information:** staff need Can view patient information to compare the order's patient
-  with the patient record. Record each comparison. The order keeps what the practice wrote.
-- **Leaves out:** automatic accession, matching a patient without a person deciding, orders from
-  other systems and specimen labels.
 
 ### Reagent and antibody lots on stain runs
 

@@ -24,7 +24,7 @@
   ],
   "good_to_know": [
     "An order cannot be changed after it is submitted.",
-    "This page does not show whether the specimens have arrived. The case appears under [[Cases]] once the laboratory records it.",
+    "[[Case]] shows the case number once the laboratory accessions the specimens.",
     "Opening the order and downloading its requisition are each recorded."
   ],
   "sections": [
@@ -77,6 +77,10 @@
           "description": "When the order was submitted, in the laboratory's time zone."
         },
         {
+          "label": "Case",
+          "description": "The laboratory's case number for this order, or Not accessioned. It opens the case when your account can see it. A case the laboratory cancelled is not shown."
+        },
+        {
           "label": "Collected",
           "description": "The collection date, and the time when it was given."
         },
@@ -120,6 +124,7 @@
     "portal_orders/models.py",
     "portal_orders/rights.py",
     "portal_orders/services.py",
+    "portal_orders/accession.py",
     "portal_orders/requisition.py",
     "portal_orders/templates/portal_orders/portal_order.html",
     "portal_orders/templates/portal_orders/_facts.html",

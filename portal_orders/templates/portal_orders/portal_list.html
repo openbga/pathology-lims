@@ -21,6 +21,7 @@ order, or None), page_obj (portal_orders.models.PortalOrder, or None without the
             {% sort_header label="Request number" asc="number" desc="-number" col="number" locked=True post_form="order-search" %}
             {% sort_header label="Patient name" asc="patient" desc="-patient" col="patient" post_form="order-search" %}
             {% sort_header label="Your reference" asc="reference" desc="-reference" col="reference" post_form="order-search" %}
+            <th scope="col" data-vr-col="case" data-vr-col-label="Case">Case</th>
             {% sort_header label="Collected" asc="collected" desc="-collected" first="desc" col="collected" post_form="order-search" %}
             {% sort_header label="Submitted" asc="submitted" desc="-submitted" first="desc" col="submitted" post_form="order-search" %}
           </tr>
@@ -31,6 +32,7 @@ order, or None), page_obj (portal_orders.models.PortalOrder, or None without the
             <th scope="row"><a class="vr-row-link" href="{% url 'portal:order' order.number %}">{{ order.number }}</a>{% if order.is_demonstration %} <span class="vr-muted small">Demonstration</span>{% endif %}</th>
             <td class="text-break">{{ order.patient_name }}</td>
             <td class="text-break">{% if order.submitter_reference %}<span class="vr-verbatim">{{ order.submitter_reference }}</span>{% else %}—{% endif %}</td>
+            <td>{{ order.case_number|default:"Not accessioned" }}</td>
             <td><time datetime="{{ order.collected_on|date:'Y-m-d' }}">{{ order.collected_on|date:"Y-m-d" }}</time></td>
             <td><time datetime="{{ order.submitted_at|date:'c' }}">{{ order.submitted_at|date:"Y-m-d H:i" }}</time></td>
           </tr>

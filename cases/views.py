@@ -70,6 +70,13 @@ from patients.models import Patient
 from patients.permissions import NEEDS_PERMISSION, reading_may_see
 from patients.selectors import find_patients, offered_patient, patient_by_number
 from patients.services import DuplicateIdentifier
+from portal_orders.accession import on_file, order_of
+from portal_orders.intake_forms import (
+    OrderIntakeForm,
+    initial_from,
+    new_patient_from,
+    parts_from,
+)
 from reports.call_selectors import can_log
 from reports.calls import ACTIONS as CALL_ACTIONS
 from requisitions.forms import IntakeForm
@@ -175,7 +182,8 @@ def _refine(queryset, cleaned):
             case_status=cleaned["status"]
         )
     if cleaned.get("files") == "none":
-        queryset = queryset.filter(~Exists(requisition_files()))
+        # A case accessioned from a portal order has that order's requisition on file.
+        queryset = queryset.filter(~Exists(requisition_files()), ~Exists(on_file()))
     if cleaned.get("clinician") == "none":
         queryset = queryset.filter(ordering_clinician__isnull=True)
     if cleaned.get("bill_to") == "none":
@@ -359,14 +367,32 @@ def case_new(request):
         return _start(request, start)
     client = start.cleaned_data["client"]
     action = f"{reverse('cases:new')}?{urlencode({'client': client.pk})}"
+    return accession_page(
+        request,
+        client,
+        action=action,
+        crumbs=[("Cases", reverse("cases:list"))],
+        cancel_url=reverse("cases:list"),
+        start_url=f"{action}&change=1",
+    )
+
+
+def accession_page(request, client, *, action, crumbs, cancel_url, start_url="", order=None):
+    """The accessioning form of organization `client`, for a reader its caller let in: posted to
+    `action`. With `order` (a portal_orders.models.PortalOrder the reader may see in full) the page
+    starts from what the practice wrote, shows it beside each patient found, and asks for the
+    comparison before it saves (portal_orders.views.accession)."""
     reasons = list(offered_reasons(request.user))
     holders = []
     found_none = False
     found = None
     added_history = None
     outside_rows = outside_items = review = outside_focus = None
+    # A portal order is a surgical pathology request: it offers no other kind of case.
     consultation_types = set(
         offered_case_types().filter(kind=CaseKind.CONSULTATION).values_list("pk", flat=True)
+        if order is None
+        else ()
     )
     use_outside = whole_number(request.POST.get("case_type")) in consultation_types
     drawn_outside = f"{GROUPS_PREFIX}-TOTAL_FORMS" in request.POST
@@ -378,6 +404,8 @@ def case_new(request):
     )
     is_outside = drawn_outside if switch_blocked else use_outside
     form_class = ConsultationCaseForm if is_outside else IntakeForm
+    if order is not None:
+        form_class = OrderIntakeForm
     intake_args = {"user": request.user} if is_outside else {}
     if request.method == "POST":
         data = request.POST.copy()
@@ -401,6 +429,10 @@ def case_new(request):
         elif data.get("patient_mode") == "existing" and not (redraw and "find_patient" not in data):
             for field in CaseForm.PATIENT_FIELDS[3:]:
                 data.pop(field, None)
+            if order is not None:
+                # Offered again if the person then records a new patient.
+                for field, value in new_patient_from(order).items():
+                    data[field] = value
         choices = []
         if data.get("patient_mode") == "existing" or "find_patient" in data:
             query = data.get("patient_lookup", "").strip()
@@ -416,6 +448,7 @@ def case_new(request):
                 found_none = not choices
                 data["patient_mode"] = "existing"
                 data.pop("patient", None)
+                data.pop("compared", None)  # a new comparison needs its own check
                 if len(choices) == 1 and not found.more:
                     data["patient"] = choices[0][0]
             elif "add_part" in data and not is_outside:
@@ -498,6 +531,7 @@ def case_new(request):
                         expected_gynecologic=(
                             form.cleaned_data["case_type"].kind == CaseKind.GYN_CYTOLOGY
                         ),
+                        portal_order=order.pk if order is not None else None,
                         files=form.cleaned_data.get("files") or [],
                         **form.patient_choice(),
                         **_confirmation(form),
@@ -533,9 +567,13 @@ def case_new(request):
                     return redirect("cases:detail", pk=case.pk)
     else:
         formset = Parts(prefix=PARTS_PREFIX)
+        initial = initial_case(request.user)
+        if order is not None:
+            formset = quiet_formset(Parts(parts_from(order), prefix=PARTS_PREFIX))
+            initial |= initial_from(order)
         other_history = _other_history()
-        form = IntakeForm(
-            initial=initial_case(request.user),
+        form = form_class(
+            initial=initial,
             client=client,
             reasons=reasons,
             part_count=formset.total_form_count(),
@@ -544,6 +582,8 @@ def case_new(request):
         for row in found.by_identifier:
             if row.is_active:
                 access.note(request, AccessKind.FOUND, target=Patient(pk=row.pk))
+    if order is not None:
+        access.note(request, AccessKind.REVEALED, target=order)
     for position, part_form in enumerate(formset, start=1):
         part_form.designator = designator_for(position)
     if added_history is not None:
@@ -577,16 +617,20 @@ def case_new(request):
             "can_add_history": other_history.total_form_count() < OtherHistory.max_num,
             "show_gynecology": show_gynecology,
             "client": client,
+            "order": order,
+            "compared_patients": [row for row in found.patients if row.is_active]
+            if order is not None and found is not None
+            else [],
             "action": action,
             "holders": holders,
             "found_none": found_none,
             "more_patients": found.more if found else False,
-            "start_url": f"{reverse('cases:new')}?{urlencode({'client': client.pk})}&change=1",
+            "start_url": start_url,
             "can_add_part": len(formset.forms) < MAX_FORM_PARTS,
             "has_deficiency_reasons": bool(reasons),
             "reselect_files": bool(request.FILES),
-            "crumbs": [("Cases", reverse("cases:list")), ("Accession a case", None)],
-            "cancel_url": reverse("cases:list"),
+            "crumbs": [*crumbs, ("Accession a case", None)],
+            "cancel_url": cancel_url,
         },
     )
 
@@ -855,6 +899,9 @@ def case_detail(request, pk):
             else None,
             "parts": parts,
             "files": _files(pk),
+            "portal_order": order_of(pk),
+            "can_open_portal_order": can_accession(reader),
+            "may_open_portal_requisition": viewer,
             # Reveals are offered by the capability or by a use of emergency access in force.
             "viewer": grant is not None,
             # The reader's own use still open on this case, whatever now lets it read: its owner

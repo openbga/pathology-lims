@@ -159,7 +159,7 @@
         },
         {
           "label": "Cases without a requisition file",
-          "description": "Counts open cases with no requisition file attached that is not withdrawn. Seen on the Accessioning and client services page. The oldest is by when the case was received. Opens the case list with Status set to Open (before sign-out) and Requisition files set to None."
+          "description": "Counts open cases with no requisition file attached that is not withdrawn. A case accessioned from a portal order has that requisition on file and is not counted. Seen on the Accessioning and client services page. The oldest is by when the case was received. Opens the case list with Status set to Open (before sign-out) and Requisition files set to None."
         },
         {
           "label": "Cases without an ordering clinician",

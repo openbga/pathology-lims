@@ -1,7 +1,8 @@
 {% load ui %}
 {% comment %}
-What an order asks for, as submitted (portal_orders.models.PortalOrder). Parameter: order. Never the
-patient's details: a staff page passes an order read without them.
+What an order asks for, as submitted (portal_orders.models.PortalOrder). Parameters: order (with
+portal_orders.accession.with_case), case_url (the case's page, where the reader may open it). Never
+the patient's details: a staff page passes an order read without them.
 {% endcomment %}
 {% panel title="Request" class="mb-3" %}
   <dl class="vr-facts">
@@ -10,21 +11,11 @@ patient's details: a staff page passes an order read without them.
     {% fact label="Organization" value=order.client_name %}
     {% fact label="Site" value=order.site_name empty="No site" %}
     {% fact label="Submitted" %}<time datetime="{{ order.submitted_at|date:'c' }}">{{ order.submitted_at|date:"Y-m-d H:i" }}</time>{% endfact %}
+    {% fact label="Case" %}{% if not order.case_number %}Not accessioned{% elif case_url %}<a href="{{ case_url }}">{{ order.case_number }}</a>{% else %}{{ order.case_number }}{% endif %}{% if order.case_demonstration %} (demonstration){% endif %}{% endfact %}
     {% fact label="Collected" %}<time datetime="{{ order.collected_on|date:'Y-m-d' }}">{{ order.collected_on|date:"Y-m-d" }}</time>{% if order.collected_time %} {{ order.collected_time|time:"H:i" }}{% endif %}{% endfact %}
     {% fact label="Clinical history" value=order.clinical_history wide=True class="vr-verbatim" empty="Not given" %}
     {% fact label="Clinical diagnosis" value=order.clinical_diagnosis wide=True class="vr-verbatim" empty="Not given" %}
     {% fact label="Diagnosis codes" value=order.diagnosis_codes class="vr-verbatim" empty="Not given" %}
   </dl>
 {% endpanel %}
-{% panel title="Specimens" count=order.specimen_rows|length table=True %}
-  <div class="vr-table-wrap">
-    <table class="table vr-table" aria-label="Specimens">
-      <thead><tr><th scope="col">Specimen</th><th scope="col">Source</th><th scope="col">Laterality</th><th scope="col">Containers</th></tr></thead>
-      <tbody>
-        {% for row in order.specimen_rows %}
-        <tr><th scope="row">{{ row.number }}</th><td class="text-break">{{ row.source }}</td><td>{{ row.side|default:"—" }}</td><td>{{ row.containers }}</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-{% endpanel %}
+{% include "portal_orders/_specimens.html" with order=order only %}

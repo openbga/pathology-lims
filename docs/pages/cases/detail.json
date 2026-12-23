@@ -119,7 +119,7 @@
         },
         {
           "label": "Requisition files",
-          "description": "Files are numbered. A permitted reader can download an active file. A withdrawn file needs supervisor access as well. Download names do not contain patient details. A download during emergency access is recorded as emergency access; withdrawn files still need the supervisor capability."
+          "description": "A case accessioned from a portal order names its requisition here. Accessioning staff can open the order. Staff with Can view patient information can download the requisition; emergency access does not open it. Files are numbered. A permitted reader can download an active file. A withdrawn file needs supervisor access as well. Download names do not contain patient details. A download during emergency access is recorded as emergency access; withdrawn files still need the supervisor capability."
         },
         {
           "label": "History",

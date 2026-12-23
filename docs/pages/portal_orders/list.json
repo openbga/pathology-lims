@@ -19,10 +19,16 @@
       "steps": [
         "Choose the organization in [[Client organization]] and apply the filter."
       ]
+    },
+    {
+      "title": "See orders still waiting for a case",
+      "steps": [
+        "Choose Not accessioned in [[Case]]."
+      ]
     }
   ],
   "good_to_know": [
-    "An order is not a case. Accession the case yourself when the specimens arrive: this version does not fill it in from the order or link the two.",
+    "An order is not a case. Open the order and select [[Accession case]] when the specimens arrive.",
     "The list shows no patient and cannot be searched by patient.",
     "Only accounts with a clinician under [[Submits orders for]] on their portal access can submit orders."
   ],
@@ -37,6 +43,10 @@
         {
           "label": "Client organization",
           "description": "Lists the orders of one organization."
+        },
+        {
+          "label": "Case",
+          "description": "Not accessioned keeps orders without a case, including those whose case was cancelled. Accessioned keeps orders with a case."
         },
         {
           "label": "Submitted from",
@@ -68,6 +78,10 @@
           "description": "How many specimens the order lists."
         },
         {
+          "label": "Case",
+          "description": "The case accessioned from the order, which opens it, or Not accessioned."
+        },
+        {
           "label": "Collected",
           "description": "The collection date on the order."
         },
@@ -91,6 +105,7 @@
     "portal_orders/forms.py",
     "portal_orders/models.py",
     "portal_orders/templates/portal_orders/list.html",
-    "portal_orders/tests/test_pages.py"
+    "portal_orders/tests/test_pages.py",
+    "portal_orders/accession.py"
   ]
 }
