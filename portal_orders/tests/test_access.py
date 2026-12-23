@@ -7,9 +7,11 @@ import pytest
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.urls import reverse
+from django.utils import timezone
 
 from accounts.models import User
-from clients.models import Clinician, PortalAccess
+from cases.days import laboratory_date
+from clients.models import ClientSite, Clinician, PortalAccess
 from clients.services import set_portal_access
 from core.models import AuditEvent
 from labels.tests.test_concurrency import waiting
@@ -92,6 +94,28 @@ def test_the_clinician_must_work_at_a_site_the_account_sees(make_user, account, 
     assert "ordering_clinician" in caught.value.message_dict
     grant(keeper, account, sited, whole_organization=False, sites=[north, south])
     assert list(ordering_right(account).sites) == [north]
+    # The clinician moves to another office. Ending the access is not held up by it; choosing
+    # sites again is.
+    access = PortalAccess.objects.get(user=account)
+    grant(
+        keeper,
+        account,
+        sited,
+        whole_organization=False,
+        sites=[north],
+        expected_revision=1,
+        reason="One site",
+    )
+    sited.affiliations.update(is_active=False)
+    link(sited, account.client, south)
+    change = {"whole_organization": False, "expected_revision": 2, "reason": "Leaves today"}
+    with pytest.raises(ValidationError):
+        third = ClientSite.objects.create(client=account.client, name="Third Office")
+        grant(keeper, account, sited, sites=[north, third], **change)
+    today = laboratory_date(timezone.now())
+    grant(keeper, account, sited, sites=[north], last_day=today, **change)
+    access.refresh_from_db()
+    assert access.ends_at is not None and access.ordering_clinician == sited
 
 
 @pytest.mark.django_db(transaction=True)

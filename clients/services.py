@@ -647,7 +647,13 @@ def set_portal_access(
             raise ValidationError(
                 {"sites": "Choose at least one site, or give access to the whole organization."}
             )
-        if ordering_clinician is not None:
+        # Only for a new choice: a right that stopped working later (the organization page says so)
+        # never holds up another change, such as an earlier last day.
+        chosen_now = before["whole_organization"] or (
+            (before["client"], before["ordering_clinician"], current)
+            != (account.client_id, ordering_clinician and ordering_clinician.pk, site_ids)
+        )
+        if ordering_clinician is not None and chosen_now:
             places = clinician_sites(account.client_id, [ordering_clinician.pk])
             works_at = places.get(ordering_clinician.pk, set())
             if works_at and None not in works_at and not works_at & site_ids:
