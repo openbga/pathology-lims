@@ -7,7 +7,8 @@
   "tasks": [
     {"title": "Find a run", "steps": ["Enter a stainer, stain code or operator in [[Search]] and select [[Apply]].", "Select the run number to open its workspace."]},
     {"title": "Start a run", "steps": ["Select [[New stain run]].", "Enter the [[Stainer]], choose the [[Expected slides]] and select [[Review run]]."]},
-    {"title": "Find slides to stain again", "steps": ["Open [[Control not acceptable]] to see slides whose latest counted run ended with an unacceptable or missing control."]}
+    {"title": "Find slides to stain again", "steps": ["Open [[Control not acceptable]] to see slides whose latest counted run ended with an unacceptable or missing control."]},
+    {"title": "Trace a reagent or antibody lot", "steps": ["Open [[Lots]] and search for the lot number."]}
   ],
   "good_to_know": [
     "Histotechnologists, Laboratory supervisors and Administrators can use these pages.",
@@ -18,6 +19,7 @@
     {"title": "Navigation and filters", "items": [
       {"label": "All runs", "description": "Lists open and ended stain runs. The newest start is shown first until you choose a different sort."},
       {"label": "Control not acceptable", "description": "Shows slides still waiting for another run after a missing or unacceptable control result."},
+      {"label": "Lots", "description": "Lists the reagent and antibody lots recorded on runs and leads to the slides and cases of each lot."},
       {"label": "New stain run", "description": "Opens slide selection and review. The run is saved only after you confirm the reviewed slides."},
       {"label": "Search", "description": "Enter a stainer, stain code or operator. Apply narrows the whole list, and Clear all removes the search and filters."},
       {"label": "Status", "description": "Choose All statuses, Open or Ended. Ended includes acceptable, unacceptable, missing, not required and abandoned outcomes."},

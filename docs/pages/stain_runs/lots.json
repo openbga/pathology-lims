@@ -1,0 +1,98 @@
+{
+  "id": "stain-runs-lots",
+  "routes": [
+    "stain_runs:lots"
+  ],
+  "title": "Lots",
+  "purpose": "Find a reagent or antibody lot and the stain runs that used it.",
+  "summary": "Find the reagent and antibody lots recorded on stain runs. Open a lot to see every slide and case it reached.",
+  "tasks": [
+    {
+      "title": "Find the slides and cases of a lot",
+      "steps": [
+        "Enter the lot number in [[Search]] and select [[Apply]].",
+        "Select the lot number to see the slides counted on every run that used it."
+      ]
+    },
+    {
+      "title": "Find the runs that used a lot",
+      "steps": [
+        "Search for the lot number and read the [[Run]] column. Each run has its own row."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only runs with a recorded lot appear. A run whose lots were never entered cannot be found here.",
+    "Search by lot number first. The same lot may have been entered under different material names.",
+    "Corrected and removed entries are left out. They stay in the run's Lot history."
+  ],
+  "sections": [
+    {
+      "title": "Search and lists",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Matches part of the material, manufacturer or lot number, without regard to capitals."
+        },
+        {
+          "label": "All runs and Control not acceptable",
+          "description": "Return to the other stain run lists."
+        },
+        {
+          "label": "Filter and sort",
+          "description": "On a phone, opens the search and sort controls."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "items": [
+        {
+          "label": "Lot number",
+          "description": "Opens the slides counted on every run with this material and lot number. Demonstration record marks invented material."
+        },
+        {
+          "label": "Material",
+          "description": "The material and manufacturer as recorded on that run."
+        },
+        {
+          "label": "Expiry date",
+          "description": "As recorded. Expired before the run means the date was earlier than the laboratory date on which the run started."
+        },
+        {
+          "label": "Run",
+          "description": "Opens the run. The stain code is below the number."
+        },
+        {
+          "label": "Control result",
+          "description": "The run's result, or Open."
+        },
+        {
+          "label": "Started",
+          "description": "When the run started. The newest run is first until you change the sort."
+        },
+        {
+          "label": "Slides and Cases",
+          "description": "How many slides were counted on the run, and from how many cases. Unscanned slides are left out."
+        }
+      ]
+    },
+    {
+      "title": "Who can use it",
+      "paragraphs": [
+        "Histotechnologists, Laboratory supervisors and Administrators. The list holds the runs whose whole roster you can open."
+      ]
+    }
+  ],
+  "sources": [
+    "stain_runs/lot_views.py",
+    "stain_runs/lot_services.py",
+    "stain_runs/lots.py",
+    "stain_runs/forms.py",
+    "stain_runs/selectors.py",
+    "stain_runs/models.py",
+    "stain_runs/permissions.py",
+    "stain_runs/templates/stain_runs/lots.html",
+    "stain_runs/tests/test_lots.py"
+  ]
+}

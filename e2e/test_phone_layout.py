@@ -184,6 +184,7 @@ DEMO_LISTS = [
     "/processing/",
     "/stain-runs/",
     "/stain-runs/repeat/",
+    "/stain-runs/lots/",
     "/text-snippets/",
     "/lab/announcements/",
     *(

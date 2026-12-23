@@ -7,11 +7,12 @@ A membership is ordered by its key under the slide lock, independent of wall clo
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
-from django.db.models.functions import Now
+from django.db.models.functions import Now, Upper
 
 NAME_MAX = 120
 REFERENCE_MAX = 120
 REASON_MAX = 1000
+LOT_NUMBER_MAX = 80
 
 
 class Reaction(models.TextChoices):
@@ -106,3 +107,41 @@ class Result(models.Model):
 
     class Meta:
         default_permissions = ()
+
+
+class Lot(models.Model):
+    """One reagent or antibody lot used on a run, as an append-only entry.
+
+    A correction or a removal is a new entry with a reason that replaces the earlier one. The lots
+    of a run are its entries that nothing replaces and that are not removals (stain_runs.lots).
+    """
+
+    run = models.ForeignKey(Run, on_delete=models.PROTECT, related_name="lots")
+    replaces = models.OneToOneField(
+        "self", on_delete=models.PROTECT, related_name="replacement", null=True
+    )
+    removed = models.BooleanField(default=False)
+    name = models.CharField(max_length=NAME_MAX)
+    manufacturer = models.CharField(max_length=NAME_MAX)
+    lot_number = models.CharField(max_length=LOT_NUMBER_MAX)
+    expires_on = models.DateField()
+    reason = models.CharField(max_length=REASON_MAX, blank=True)
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    recorded_at = models.DateTimeField(db_default=Now())
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(name__regex=r"\S", manufacturer__regex=r"\S", lot_number__regex=r"\S"),
+                name="stain_run_lot_named",
+            ),
+            models.CheckConstraint(
+                condition=Q(replaces__isnull=True, removed=False)
+                | Q(replaces__isnull=False, reason__regex=r"\S"),
+                name="stain_run_lot_change_reason",
+            ),
+        ]
+        indexes = [
+            models.Index(Upper("lot_number"), Upper("name"), name="stain_run_lot_trace"),
+        ]

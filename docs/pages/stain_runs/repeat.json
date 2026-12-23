@@ -28,6 +28,7 @@
     },
     {"title": "Queue and filters", "items": [
       {"label": "All runs", "description": "Returns to open and ended runs, including abandoned runs."},
+      {"label": "Lots", "description": "Lists the reagent and antibody lots recorded on runs."},
       {"label": "Search", "description": "Search by full or partial slide identifier, stain code or stainer. Apply filters the whole list. Clear all removes the search."},
       {"label": "Priority order", "description": "Choose Ahead of the default priority to show slides on cases ranked before the laboratory default. The dashboard’s priority count opens this filter. Clear all returns to every priority."},
       {"label": "Filter and sort", "description": "On a phone, opens the search and sort controls."},

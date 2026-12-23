@@ -1,0 +1,81 @@
+{
+  "id": "stain-runs-lot-record",
+  "routes": [
+    "stain_runs:lot-record"
+  ],
+  "title": "Record lot",
+  "purpose": "Record one reagent or antibody lot used on a stain run.",
+  "summary": "Record a reagent or antibody lot this run used, so the laboratory can later find every slide stained with it.",
+  "tasks": [
+    {
+      "title": "Record a lot",
+      "steps": [
+        "Copy the [[Material]], [[Manufacturer]] and [[Lot number]] from the label.",
+        "Enter the [[Expiry date]] and select [[Record lot]]."
+      ]
+    },
+    {
+      "title": "Record a lot after the run ended",
+      "steps": [
+        "Enter the details from the label.",
+        "Give the [[Reason]] it was not recorded during the run and select [[Record lot]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Enter the same material name each time. Runs are matched by material name and lot number.",
+    "An expired lot is saved and marked. The application does not stop the run.",
+    "Lots never decide whether a run can end or a slide can be checked."
+  ],
+  "sections": [
+    {
+      "title": "Lot details",
+      "items": [
+        {
+          "label": "Material",
+          "description": "Required, up to 120 characters. The reagent or antibody as its label names it. Exclude patient details."
+        },
+        {
+          "label": "Manufacturer",
+          "description": "Required, up to 120 characters. For a reagent the laboratory prepared, enter the laboratory's name."
+        },
+        {
+          "label": "Lot number",
+          "description": "Required, up to 80 characters. Capitals and small letters count as the same, and repeated spaces are saved as one. A run lists each material and lot number once."
+        },
+        {
+          "label": "Expiry date",
+          "description": "Required. If the label gives no day, enter the day your laboratory's procedure uses. A date earlier than the day the run started is accepted and marked Expired before the run."
+        },
+        {
+          "label": "Reason",
+          "description": "Shown and required once the run has ended, up to 1,000 characters. Exclude patient details."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "items": [
+        {
+          "label": "Record lot",
+          "description": "Saves the entry with your name and the server time. Histotechnologists, Laboratory supervisors and Administrators can record lots on runs whose whole roster they can open. A refused entry keeps what you typed."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the run without saving."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "stain_runs/lot_views.py",
+    "stain_runs/lot_services.py",
+    "stain_runs/lots.py",
+    "stain_runs/forms.py",
+    "stain_runs/selectors.py",
+    "stain_runs/models.py",
+    "stain_runs/permissions.py",
+    "stain_runs/templates/stain_runs/lot_form.html",
+    "stain_runs/tests/test_lots.py"
+  ]
+}

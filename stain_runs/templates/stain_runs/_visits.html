@@ -12,6 +12,7 @@
         {% if visit.reaction %}<div>Reaction · {{ visit.reaction.label }}</div>{% endif %}
         {% if visit.positive %}<div>Positive reaction · {{ visit.positive.label }}</div>{% endif %}
         {% if visit.negative %}<div>Negative reaction · {{ visit.negative.label }}</div>{% endif %}
+        {% if visit.run_id != current_run %}{% include "stain_runs/_lots.html" with lots=visit.lots only %}{% endif %}
       </li>
     {% endfor %}
   </ul>

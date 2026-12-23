@@ -1619,13 +1619,33 @@ keeps the slide out of checking until it is counted in a completed run with an a
 result. Open **Control not acceptable** and select **Start new run** to propose the exact
 slide for review. Planning the run leaves the slide in the repeat queue. Its first matching
 scan on the new run removes it from the repeat queue while checking still waits for the result.
-Both runs stay in history. In the synthetic demo, **Control not acceptable** lists slide
+Both runs stay in history, each with the lots it used. In the synthetic demo, **Control not acceptable** lists slide
 `A1-2` from requisition `DEMO-REQ-015` with an unacceptable control.
 
 Staff can open **Staining and checking** or **Slides** on a case they can read to see the control
 result and earlier recorded runs on each slide. The run number links to the full roster when
 your role can open stain runs and you can read every case on that roster. The **Pathologist**
-review and diagnosis pages show the slide's control result for reference.
+review and diagnosis pages show the slide's control result and the lots used for reference.
+
+### Record and trace reagent and antibody lots
+
+On the run, select **Record lot** for each reagent or antibody it used. Copy the **Material**,
+**Manufacturer**, **Lot number** and **Expiry date** from the label. An expiry date earlier than
+the day the run started is accepted and marked **Expired before the run**. Lots never decide
+whether a run can end or a slide can be checked. The laboratory decides what to do about them.
+
+Use **Correct** or **Remove** on an entry that is wrong and give the reason. The earlier entry
+stays in the run's **Lot history**. You can still record, correct or remove a lot after the run
+ends. Recording one then needs a reason too.
+
+To find what a lot reached, open **Stain runs > Lots** and search for its number. Each run that
+used it has a row. Select the lot number to list every slide counted on those runs, with its case
+and control result. Signed-out and cancelled cases are included, and a slide stained again
+with the same lot has a row for each run. Runs are matched by material name and lot number,
+whatever the capitals, so search by number to find a material entered under another name. A run
+whose lots were never recorded cannot be found this way.
+
+In the synthetic demo, lot `DEMO-LOT-DETECT-01` was used on several antibody runs.
 
 ## Record stained slides and mark the case ready
 

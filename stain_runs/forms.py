@@ -11,7 +11,7 @@ from stations.forms import CheckForm, EvidenceForm
 
 from .evidence import INVALID, selection
 from .lookups import slide_label
-from .models import NAME_MAX, REASON_MAX, REFERENCE_MAX, Reaction
+from .models import LOT_NUMBER_MAX, NAME_MAX, REASON_MAX, REFERENCE_MAX, Reaction
 from .selectors import available
 
 RECORD_ID = forms.IntegerField(min_value=1, max_value=2**63 - 1)
@@ -186,3 +186,50 @@ class AbandonForm(EvidenceForm):
         if len(self.data.getlist("reason")) != 1:
             raise ValidationError("Enter one reason.")
         return self.cleaned_data["reason"]
+
+
+def _plain():
+    return forms.TextInput(attrs={"autocomplete": "off"})
+
+
+class LotReasonForm(StyledForm, forms.Form):
+    """Remove a lot, or the reason that a correction or a late entry carries."""
+
+    reason = NarrativeField(
+        label="Reason",
+        max_length=REASON_MAX,
+        widget=forms.Textarea(attrs={"rows": 3, "autocomplete": "off"}),
+        help_text="Kept with the run. Exclude patient details.",
+    )
+
+
+class LotForm(LotReasonForm):
+    name = forms.CharField(
+        label="Material",
+        max_length=NAME_MAX,
+        widget=_plain(),
+        help_text="The reagent or antibody as its label names it. Exclude patient details.",
+    )
+    manufacturer = forms.CharField(
+        label="Manufacturer",
+        max_length=NAME_MAX,
+        widget=_plain(),
+        help_text="For a reagent the laboratory prepared, enter the laboratory's name.",
+    )
+    lot_number = forms.CharField(
+        label="Lot number",
+        max_length=LOT_NUMBER_MAX,
+        widget=_plain(),
+        help_text="Copy it exactly. Capitals and small letters count as the same.",
+    )
+    expires_on = forms.DateField(
+        label="Expiry date",
+        widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+        help_text="If the label gives no day, enter the day your laboratory's procedure uses.",
+    )
+    field_order = ("name", "manufacturer", "lot_number", "expires_on", "reason")
+
+    def __init__(self, *args, needs_reason, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not needs_reason:
+            del self.fields["reason"]

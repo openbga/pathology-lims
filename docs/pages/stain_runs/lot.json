@@ -1,0 +1,97 @@
+{
+  "id": "stain-runs-lot",
+  "routes": [
+    "stain_runs:lot"
+  ],
+  "title": "Slides of a lot",
+  "purpose": "See every slide and case a reagent or antibody lot reached.",
+  "summary": "Every slide counted on a run that used this material and lot number, with its case and control result. Signed-out and cancelled cases are included.",
+  "tasks": [
+    {
+      "title": "Review the affected cases",
+      "steps": [
+        "Read the [[Case]] column for each case number and its status.",
+        "Select a case number to open the case."
+      ]
+    },
+    {
+      "title": "Check one slide",
+      "steps": [
+        "Select the slide to open its case's Staining and checking page, where its runs show the lots used."
+      ]
+    },
+    {
+      "title": "Check the run",
+      "steps": [
+        "Select the number in the [[Run]] column to see its roster, lots and control result."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A slide stained again with the same lot has a row for each run.",
+    "Runs match when the material name and lot number are the same, whatever the capitals. Search Lots for the number to find other spellings of the material.",
+    "Slides on cases you cannot open are not listed.",
+    "Nothing here changes a signed report. Follow your laboratory's procedure for affected cases."
+  ],
+  "sections": [
+    {
+      "title": "Search",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Matches part of a slide or case number, or a stain code."
+        },
+        {
+          "label": "Filter and sort",
+          "description": "On a phone, opens the search and sort controls."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "items": [
+        {
+          "label": "Slide",
+          "description": "The full slide identifier. It is plain text when the case is cancelled."
+        },
+        {
+          "label": "Case",
+          "description": "The case number and the case's present status."
+        },
+        {
+          "label": "Run",
+          "description": "The run that counted the slide, with its stain code. It is a link when you can open the whole roster."
+        },
+        {
+          "label": "Control result",
+          "description": "The run's result, or Open."
+        },
+        {
+          "label": "Started",
+          "description": "When the run started."
+        },
+        {
+          "label": "Lot as recorded",
+          "description": "The manufacturer and expiry date entered on that run, with Expired before the run where it applies."
+        }
+      ]
+    },
+    {
+      "title": "Empty list",
+      "paragraphs": [
+        "No slides counted with this lot means the runs that used it have no counted slide yet."
+      ]
+    }
+  ],
+  "sources": [
+    "stain_runs/lot_views.py",
+    "stain_runs/lot_services.py",
+    "stain_runs/lots.py",
+    "stain_runs/forms.py",
+    "stain_runs/selectors.py",
+    "stain_runs/models.py",
+    "stain_runs/permissions.py",
+    "stain_runs/templates/stain_runs/lot.html",
+    "stain_runs/tests/test_lots.py"
+  ]
+}

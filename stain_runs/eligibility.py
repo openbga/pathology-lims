@@ -13,6 +13,7 @@ from core.signoffs import name_of
 from histology.models import Slide
 from requisitions.status import rejected_parts
 
+from .lots import UsedLot, of_run, used
 from .models import Member, Outcome, Reaction
 
 RUN_KINDS = (StainKind.SPECIAL, StainKind.IHC, StainKind.ISH)
@@ -35,6 +36,7 @@ class Visit:
     positive: Reaction | str
     negative: Reaction | str
     reason: str
+    lots: tuple[UsedLot, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -144,6 +146,7 @@ def histories(user, slide_ids):
             "expected__run__result__actor__last_name",
             "expected__run__result__actor__username",
         )
+        .annotate(lots=of_run("expected__run_id"))
         .order_by("slide_id", "-pk")
     )
     history = defaultdict(list)
@@ -167,6 +170,7 @@ def histories(user, slide_ids):
                 Reaction(result.positive) if result and result.positive else "",
                 Reaction(result.negative) if result and result.negative else "",
                 result.reason if result else "",
+                used(member.lots, run.started_at),
             )
         )
     return history

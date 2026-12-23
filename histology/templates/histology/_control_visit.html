@@ -14,6 +14,7 @@
 {% if visit.reaction %}<div>Reaction · {{ visit.reaction.label }}</div>{% endif %}
 {% if visit.positive %}<div>Positive reaction · {{ visit.positive.label }}</div>{% endif %}
 {% if visit.negative %}<div>Negative reaction · {{ visit.negative.label }}</div>{% endif %}
+{% include "stain_runs/_lots.html" with lots=visit.lots only %}
 {% if visit.reason %}<div>Reason · {{ visit.reason }}</div>{% endif %}
 <div class="vr-muted">
   {{ visit.stainer }} · {% if visit.ended_at %}Ended <time datetime="{{ visit.ended_at|date:'c' }}">{{ visit.ended_at|date:"Y-m-d H:i" }}</time> by {{ visit.ended_by }}{% else %}Started <time datetime="{{ visit.started_at|date:'c' }}">{{ visit.started_at|date:"Y-m-d H:i" }}</time> by {{ visit.operator }}{% endif %}

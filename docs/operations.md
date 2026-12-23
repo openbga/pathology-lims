@@ -373,6 +373,10 @@ backfill. An unchecked slide with an older staining entry still needs an accepta
 from a newly recorded run if its stain revision requires a control. The migrations refuse
 reversal once stain-run history exists.
 
+`stain_runs.0005_lots` adds the table for reagent and antibody lots on runs. It is additive and
+changes no existing record. Runs recorded earlier have no lots until staff enter them with a
+reason. Its reversal is refused once a lot is recorded.
+
 In **Setup > Reference data > Stains**, the laboratory sets the control requirement.
 Each slide uses the stain revision recorded when it was made.
 The laboratory chooses its stainer names, control references and assessment procedures.

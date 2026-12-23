@@ -4,6 +4,7 @@
     {% fact label="Stainer" %}<span class="vr-break-anywhere">{{ page.stainer }}</span>{% endfact %}
     {% fact label="Stain" %}{% include "stain_runs/_stain.html" with stain=page.stain only %}{% endfact %}
     {% fact label="Scan count" %}{{ page.counted }} of {{ page.expected }} counted · {{ page.missing }} unscanned{% endfact %}
+    {% fact label="Lots" %}{% for entry in page.lots %}<div class="vr-break-anywhere">{{ entry.lot.name }} · {{ entry.lot.lot_number }}{% if entry.expired %} · Expired before the run{% endif %}</div>{% empty %}None recorded. After the run ends, recording a lot needs a reason.{% endfor %}{% endfact %}
   </dl>
   {% if closing %}
     <p>Only counted slides receive the recorded result. Ending this run closes it to further scans.</p>

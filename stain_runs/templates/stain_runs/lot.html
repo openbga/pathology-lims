@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+The slides counted on every run that used one material and lot (stain_runs.lot_views.lot): lot, and
+page_obj of selectors.lot_slides rows with status, expired, case_status, case_cancelled, run_readable.
+{% endcomment %}
+{% block breadcrumbs %}
+  {% url 'stain_runs:lots' as lots_url %}
+  {% breadcrumbs section="Stain runs" tab="Lots" tab_url=lots_url current=page_title %}
+{% endblock %}
+{% block page_intro %}<p class="vr-page-intro vr-break-anywhere">{{ lot.name }} · Slides counted on every run with this material and lot number</p>{% endblock %}
+{% block content %}
+  {% panel title="Slides" table=True hidden_title=True %}
+    {% grid_toolbar label="Filter slides" grid="stain_runs.lot_slides" invalid=filter_form.errors chips=active_filters sort=sort %}
+    {% list_results items=page_obj noun="slides" filtered=active_filters invalid=filter_form.errors clear_url=request.path empty_title="No slides counted with this lot" empty_body="A slide appears here once it is counted on a run that used this lot." %}
+      <div class="vr-table-wrap">
+        <table class="table table-hover vr-table" data-vr-grid="stain_runs.lot_slides" data-vr-grid-version="1" aria-label="Slides">
+          <thead><tr>
+            {% sort_header label="Slide" asc="slide" desc="-slide" col="slide" locked=True %}
+            <th scope="col" data-vr-col="case" data-vr-col-label="Case">Case</th>
+            {% sort_header label="Run" asc="run" desc="-run" col="run" %}
+            <th scope="col" data-vr-col="result" data-vr-col-label="Control result">Control result</th>
+            {% sort_header label="Started" asc="started" desc="-started" col="started" %}
+            <th scope="col" data-vr-col="lot" data-vr-col-label="Lot as recorded">Lot as recorded</th>
+          </tr></thead>
+          <tbody>{% for row in page_obj %}
+            <tr>
+              <th scope="row">{% if row.case_cancelled %}<span class="vr-id vr-id-wrap">{{ row.identifier }}</span>{% else %}<a class="vr-row-link vr-id vr-id-wrap" href="{% url 'histology:staining-case' row.case_id %}#slide-{{ row.slide_id }}">{{ row.identifier }}</a>{% endif %}{% if row.is_demonstration %}<div class="vr-muted">Demonstration record</div>{% endif %}</th>
+              <td><div><a class="vr-id" href="{% url 'cases:detail' row.case_id %}">{{ row.case_number }}</a><div class="vr-muted">{{ row.case_status }}</div></div></td>
+              <td class="vr-break-anywhere"><div>{% if row.run_readable %}<a href="{% url 'stain_runs:workspace' row.run_id %}">Run {{ row.run_id }}</a>{% else %}Run {{ row.run_id }}{% endif %}<div class="vr-muted">{{ row.stain_code }}</div></div></td>
+              <td>{% status label=row.status.label tone=row.status.tone plain=True %}</td>
+              <td><time datetime="{{ row.started_at|date:'c' }}">{{ row.started_at|date:"Y-m-d H:i T" }}</time></td>
+              <td class="vr-break-anywhere"><div><div>{{ row.manufacturer }}</div><div>Expires <time datetime="{{ row.expires_on|date:'Y-m-d' }}">{{ row.expires_on|date:"Y-m-d" }}</time></div>{% if row.expired %}<div>{% status label="Expired before the run" tone="warning" plain=True %}</div>{% endif %}</div></td>
+            </tr>
+          {% endfor %}</tbody>
+        </table>
+      </div>
+    {% endlist_results %}
+  {% endpanel %}
+{% endblock %}

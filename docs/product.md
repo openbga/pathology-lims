@@ -206,6 +206,7 @@ Expected cassette --< Scan attempt (first match counts)
 Stain run --< Expected slide >-- Slide
 Expected slide --< Scan attempt (first match counts)
 Stain run --> Control result (at most one)
+Stain run --< Lot
 Retained item (block, slide, tissue) --< Loan, --> Disposal
 Case --< Charge line
 ```
@@ -225,6 +226,7 @@ Case --< Charge line
 | Stain and procedure (built) | Code, name, kind (routine, special stain, immunohistochemistry, in situ hybridization, other procedure), whether a control slide is needed with each run, staff note, default for new blocks and optional internal marker details for IHC and ISH | Permanent numbered revisions with checksums. Slides and orders keep the revision they used. One active stain is the default. Stains can be retired |
 | Marker reference data (built) | Laboratory result choices and their display order, named panels with ordered IHC and ISH stain revisions | Choice and panel changes keep permanent attributed revisions. Active panels require roster review after a member changes revision, is retired or is restored |
 | Stain run (built) | Stainer, frozen stain revision, expected slides, scan attempts, counted slides, control reference and applicable reactions, operators and times | One final result or reasoned abandonment. A new run keeps the earlier evidence in history |
+| Lot on a stain run (built) | Material, manufacturer, lot number, expiry date, who recorded it and when | A run lists each material and lot number once. A correction or removal is a new entry with a reason and keeps the earlier one. An entry after the run ended needs a reason. There is no stock or reagent register |
 | Assignment (built) | Case, pathologist, assigned by and when, the assignment it replaces, reason for a reassignment | The case's pathologist is its latest assignment; each reassignment keeps the earlier ones and gives a reason; never changed or deleted |
 | Further-work order (built) | Case, part, source block or slide, kind, stain revision when applicable, orderer, time, reason, original assignment or signed target, and recorded output history | One new output per order. Before first sign-out, checks use the case's slide history. After sign-out, results for a completed output can be linked to an addendum. Cancellation and withdrawal of an unreported completion add attributed events with reasons |
 | Marker panel order (built) | One case, source, recorded part and procedure, panel revision, one reason and one unreplaced report target after sign-out | All members are placed together in the reviewed sequence. Each remains an individual further-work order |

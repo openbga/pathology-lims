@@ -401,7 +401,9 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     site = client.sites.first()
     portal_account = User.objects.get(username="demo_client")
     from django.contrib.auth.models import Group
+    from django.utils import timezone
 
+    from cases.days import laboratory_date
     from cases.models import Case
     from catalog.report_templates import Item, Kind, Section, create_template
     from catalog.selectors import offered_case_types, offered_marker_stains
@@ -420,6 +422,7 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     from signout.models import Diagnosis
     from signout.services import assign_case
     from snippets.models import Snippet, Target
+    from stain_runs.lot_services import record_lot
     from stain_runs.selectors import to_repeat
     from stain_runs.tests import helpers as stain_run
 
@@ -475,6 +478,15 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     )
     run_to_end = stain_run.start(admin, repeat)
     stain_run.scan(admin, run_to_end, repeat)
+    run_lot = record_lot(
+        actor=admin,
+        run_id=run_to_end,
+        name="Example dialog reagent",
+        manufacturer="Example supplier",
+        lot_number="DIALOG-LOT",
+        expires_on=laboratory_date(timezone.now()),
+    )
+    lot_scope = [run_to_end, run_lot]
     run_to_abandon = stain_run.start(admin, uncounted)
     # The demonstration's drafted case, handed to the administrator: the draft editors open for the
     # case's pathologist only.
@@ -583,6 +595,9 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         "stain_runs:start": reverse("stain_runs:start"),
         "stain_runs:end": reverse("stain_runs:end", args=[run_to_end]),
         "stain_runs:abandon": reverse("stain_runs:abandon", args=[run_to_abandon]),
+        "stain_runs:lot-record": reverse("stain_runs:lot-record", args=[run_to_end]),
+        "stain_runs:lot-correct": reverse("stain_runs:lot-correct", args=lot_scope),
+        "stain_runs:lot-remove": reverse("stain_runs:lot-remove", args=lot_scope),
         "snippets:create": reverse("snippets:create"),
         "snippets:edit": reverse("snippets:edit", args=[snippet.pk]),
         "snippets:retire": reverse("snippets:retire", args=[snippet.pk]),

@@ -25,6 +25,21 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+- **Added:** Trace a reagent or antibody lot to its slides (2026-12-23, Stain runs)
+
+  Record the reagent and antibody lots used on a stain run, with manufacturer and expiry date. Open
+  Lots to go from a lot number to the runs, slides and cases it reached, signed cases included. Each
+  slide shows the lots used on each of its runs, and a lot that had expired before the run is marked.
+  Corrections and removals need a reason and keep the earlier entry.
+
+  <details><summary>Technical notes</summary>
+
+  Histotechnologists, laboratory supervisors and administrators record and trace lots. Migration
+  `stain_runs.0005_lots` adds one table and its database rules. It changes no existing record, and
+  reversing it is refused once a lot is recorded. No new setting, dependency, role or capability.
+
+  </details>
+
 - **Added:** Surgical pathology orders in the client portal (2026-12-22, Client portal)
 
   A client practice can now submit a surgical pathology order in the portal before the specimens

@@ -58,7 +58,7 @@
         {"label": "Source slide", "description": "The notice counts open orders that name this slide as their source. Rejecting it prevents those orders from completing. The responsible pathologist must cancel them and can place new orders if needed."},
         {"label": "Step", "description": "Where the slide stands now."},
         {"label": "Stain", "description": "The slide's stain (None for unstained) and kind. A received slide with no local stain request reads No local request and has no Cut entry."},
-        {"label": "Control", "description": "Review the latest run that counted the slide and was not abandoned. It shows the control slide reference and applicable reactions when recorded. Open Other runs for earlier results and reasons for abandonment. A run number opens its roster when readable."},
+        {"label": "Control", "description": "Review the latest run that counted the slide and was not abandoned. It shows the control slide reference and applicable reactions when recorded. It also lists the reagent and antibody lots recorded on the run, with Expired before the run where the expiry date had passed. Open Other runs for earlier results and reasons for abandonment. A run number opens its roster when readable."},
         {"label": "Cut, Stained, Checked", "description": "Who and when, shown for the steps recorded."}
       ]
     },

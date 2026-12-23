@@ -24,7 +24,7 @@
         }
       ]
     },
-    {"title": "Run review", "paragraphs": ["Run details shows the stainer, the frozen stain revision and the counts. Expected slides shows every full identifier and which slides were counted. Abandonment is available when no slide was counted or a counted slide is now ineligible."]},
+    {"title": "Run review", "paragraphs": ["Run details shows the stainer, the frozen stain revision and the counts. Lots lists the reagent and antibody lots recorded so far, or None recorded. You can record a lot later with a reason. Expected slides shows every full identifier and which slides were counted. Abandonment is available when no slide was counted or a counted slide is now ineligible."]},
     {"title": "Reason and actions", "items": [
       {"label": "Reason", "description": "Required, up to 1,000 characters, counting each line break once. Explain why this run is abandoned. Exclude patient details."},
       {"label": "Abandon stain run", "description": "Rechecks the reviewed roster, then records the reason, actor and time. The action closes the run only. It changes no material and records no control result for a slide."},

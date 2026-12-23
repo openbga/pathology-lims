@@ -661,6 +661,23 @@ requisition counts as on file for the case, and the practice sees the case numbe
 - **Leaves out:** automatic accession, matching a patient without a person deciding, orders from
   other systems and specimen labels.
 
+### Reagent and antibody lots on stain runs
+
+Histotechnologists, supervisors and administrators
+[record each lot a run used](workflows.md#record-and-trace-reagent-and-antibody-lots) with its
+manufacturer and expiry date. A lot that had expired before the run is marked. A correction or
+removal needs a reason and keeps the earlier entry. An entry made after the run ended also needs a
+reason.
+**Stain runs > Lots** leads from a material and lot number to the runs, slides and cases involved,
+signed cases included. Each slide shows the lots used on each of its runs.
+
+- **Basis:** 42 CFR §§493.1252(c)–(d) and 493.1256(e) and (g) (United States) cover labelling,
+  expiry and documented checks. Linking each run to its lots is a project design choice.
+- **Depends on:** [Stain runs with control slides](workflows.md#record-stain-runs-and-controls) (built).
+- **Patient information:** the lists show slide and case numbers, for cases the reader may open.
+- **Leaves out:** stock control, equipment registers, quality investigations
+  ([open decision](#open-decisions) 13) and automatic changes to signed reports.
+
 ## Why this order
 
 The laboratory can issue a signed surgical pathology report, and the referring practice can
@@ -713,29 +730,15 @@ an addendum or amendment for changes. Count completeness by template and month.
 After the first version, [second review](#second-review-before-sign-out) came first because
 the pathologist's worklist, draft history and sign-out were already in place. Referring practices
 can now [submit an order](#surgical-pathology-orders-in-the-client-portal) before specimens
-arrive, and staff [accession the case from it](#accession-from-a-portal-order). Staff
-could next [trace a reagent lot to slides](#reagent-and-antibody-lots-on-stain-runs)
-and [match paper receipts to cases after an outage](#paper-receipts-after-an-outage).
+arrive, and staff [accession the case from it](#accession-from-a-portal-order). They can also
+[trace a reagent lot to slides](#reagent-and-antibody-lots-on-stain-runs). Staff could next
+[match paper receipts to cases after an outage](#paper-receipts-after-an-outage).
 
 Further plans include exchange with other systems, [remote review
 records](#remote-review-records), [multiple languages](#multiple-languages) and
 [clinical pathology](#clinical-sections-and-tests-with-result-components).
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
-
-### Reagent and antibody lots on stain runs
-
-For each reagent or antibody on a stain run, a histotechnologist records its name, manufacturer,
-lot number and expiry date. Keep each lot with the run and its control result. A supervisor can
-look up a material and lot to find the runs, slides and cases involved, including signed cases.
-From a slide, show the lots used on each run, including a repeat after a failed control.
-
-- **Basis:** 42 CFR §§493.1252(c)–(d) and 493.1256(e) and (g) (United States) cover labelling,
-  expiry and documented checks. Linking each run to its lots is a project design choice.
-- **Depends on:** [Stain runs with control slides](workflows.md#record-stain-runs-and-controls) (built).
-- **Patient information:** show only slide and case numbers for cases the reader may open.
-- **Leaves out:** stock control, equipment registers, quality investigations
-  ([open decision](#open-decisions) 13) and automatic changes to signed reports.
 
 ### Paper receipts after an outage
 
@@ -1193,7 +1196,7 @@ contracts that apply to it.
 | [42 CFR §493.1232](https://www.ecfr.gov/current/title-42/part-493/section-493.1232), specimen identification and integrity | 2026-12-08 | eCFR text as of 2026-12-01 |
 | [42 CFR §493.1241](https://www.ecfr.gov/current/title-42/part-493/section-493.1241), test request | 2026-12-12 | eCFR text as of 2026-12-10. Written or electronic requests, requisition fields including Pap smear history, and accurate entry. For oral requests, seek written or electronic authorization within 30 days and keep it or document the attempts. |
 | [42 CFR §493.1242](https://www.ecfr.gov/current/title-42/part-493/section-493.1242), specimen submission, handling and referral | 2026-12-12 | eCFR text as of 2026-12-10. Paragraph (b) covers receipt date and time. Paragraph (c) covers referral to certified laboratories or those meeting equivalent requirements as determined by CMS. |
-| [42 CFR §493.1252](https://www.ecfr.gov/current/title-42/part-493/section-493.1252) and [§493.1256](https://www.ecfr.gov/current/title-42/part-493/section-493.1256), reagents and controls | 2026-12-12 | eCFR text as of 2026-12-10. Reagent identification and expiry, checks by batch, lot and shipment, and documentation of controls. |
+| [42 CFR §493.1252](https://www.ecfr.gov/current/title-42/part-493/section-493.1252) and [§493.1256](https://www.ecfr.gov/current/title-42/part-493/section-493.1256), reagents and controls | 2026-12-12 | eCFR text as of 2026-12-10. Reagent identification and expiry, checks by batch, lot and shipment, and documentation of controls. Paragraphs 493.1252(c) to (e) were read again on 2026-12-23 (govinfo, CFR as of 2025-10-01) before lots on stain runs were built. |
 | [42 CFR §493.1273](https://www.ecfr.gov/current/title-42/part-493/section-493.1273), histopathology | 2026-12-08 | eCFR text as of 2026-12-01, as amended 2023-12-28. Controls, remnants, signatures, nomenclature |
 | [42 CFR §493.1274](https://www.ecfr.gov/current/title-42/part-493/section-493.1274), cytology | 2026-12-08 | eCFR text as of 2026-12-01. Rescreening, correlation, five-year review, statistics, workload limits |
 | [42 CFR §493.1283](https://www.ecfr.gov/current/title-42/part-493/section-493.1283), test records | 2026-12-08 | eCFR text as of 2026-12-01 |
