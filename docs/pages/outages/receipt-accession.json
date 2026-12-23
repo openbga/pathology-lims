@@ -66,6 +66,10 @@
         {
           "label": "Change organization",
           "description": "Returns to the first step. What was typed is not kept."
+        },
+        {
+          "label": "Outside material",
+          "description": "A consultation needs a receiver with an active account and a laboratory role. If the person on the paper log has left, the form says so: ask a supervisor how to accession it."
         }
       ]
     }
