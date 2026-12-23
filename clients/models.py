@@ -285,6 +285,16 @@ class PortalAccess(models.Model):
     )
     whole_organization = models.BooleanField(default=False)
     sites = models.ManyToManyField(ClientSite, blank=True, related_name="portal_accesses")
+    # The clinician the account may submit orders for (portal_orders.rights), or None: access to
+    # cases and reports alone gives no right to order.
+    ordering_clinician = models.ForeignKey(
+        "clients.Clinician",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+        verbose_name="orders for",
+    )
     # When the access ends (accounts.grant_ends): from this moment on, by the database's clock, it
     # grants nothing (clients.portal.current_access). None means until changed. Set with
     # the scope (clients.services.set_portal_access).

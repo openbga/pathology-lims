@@ -1,0 +1,45 @@
+{% extends "layouts/portal.html" %}
+{% load ui %}
+{% comment %}
+The orders this account may read (portal_orders.portal_views.orders). Context: right (its right to
+order, or None), page_obj (portal_orders.models.PortalOrder, or None without the right).
+{% endcomment %}
+{% block page_intro %}<p class="vr-page-intro">{% if right %}Surgical pathology orders submitted for {{ right.clinician.display_name }}.{% else %}Surgical pathology orders for your organization.{% endif %}</p>{% endblock %}
+{% block page_actions %}{% if right %}<a class="btn btn-primary" href="{% url 'portal:order-new' %}">{% icon name="plus-lg" %}New order</a>{% endif %}{% endblock %}
+{% block content %}
+{% if not right %}
+  {% notice tone="info" label="Ordering is not set up" %}The laboratory has not set this account up to submit orders. Contact the laboratory to ask for it.{% endnotice %}
+{% else %}
+<div data-vr-forget-content data-vr-forget-text="Orders hidden after leaving this page. Open Orders again to see them.">
+{% panel title="Orders" table=True hidden_title=True %}
+  {% grid_toolbar label="Filter orders" grid="portal.orders" post_form="order-search" placeholder="Request number, reference or patient name" limit=search_limit hidden=hidden invalid=filter_form.errors %}
+  {% list_results items=page_obj noun="orders" filtered=active_filters invalid=filter_form.errors clear_url=request.path post_name="page" post_form="order-search" empty_title="No orders yet" empty_body="Orders you submit appear here." no_results_title="No orders match this search" no_results_body="Check the spelling or clear the filters." error_body="Check your search or clear the filters and try again." %}
+    <div class="vr-table-wrap">
+      <table class="table table-hover vr-table" data-vr-grid="portal.orders" data-vr-grid-version="1" aria-label="Orders">
+        <thead>
+          <tr>
+            {% sort_header label="Request number" asc="number" desc="-number" col="number" locked=True post_form="order-search" %}
+            {% sort_header label="Patient name" asc="patient" desc="-patient" col="patient" post_form="order-search" %}
+            {% sort_header label="Your reference" asc="reference" desc="-reference" col="reference" post_form="order-search" %}
+            {% sort_header label="Collected" asc="collected" desc="-collected" first="desc" col="collected" post_form="order-search" %}
+            {% sort_header label="Submitted" asc="submitted" desc="-submitted" first="desc" col="submitted" post_form="order-search" %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for order in page_obj %}
+          <tr>
+            <th scope="row"><a class="vr-row-link" href="{% url 'portal:order' order.number %}">{{ order.number }}</a>{% if order.is_demonstration %} <span class="vr-muted small">Demonstration</span>{% endif %}</th>
+            <td class="text-break">{{ order.patient_name }}</td>
+            <td class="text-break">{% if order.submitter_reference %}<span class="vr-verbatim">{{ order.submitter_reference }}</span>{% else %}—{% endif %}</td>
+            <td><time datetime="{{ order.collected_on|date:'Y-m-d' }}">{{ order.collected_on|date:"Y-m-d" }}</time></td>
+            <td><time datetime="{{ order.submitted_at|date:'c' }}">{{ order.submitted_at|date:"Y-m-d H:i" }}</time></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endlist_results %}
+{% endpanel %}
+</div>
+{% endif %}
+{% endblock %}

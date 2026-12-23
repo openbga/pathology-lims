@@ -34,6 +34,7 @@ SEED_APPS = (
     "further_work",
     "retention",  # holds a demonstration case (retention.seed)
     "archive",  # demonstration boxes (archive.seed)
+    "portal_orders",  # orders of demo_client (portal_orders.seed)
     "billing",  # bill-to and coverage of demonstration cases (billing.seed)
 )
 PHASES = ("seed_setup", "seed_records")

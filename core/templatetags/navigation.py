@@ -196,6 +196,13 @@ STAFF_NAV = (
         ),
     ),
     NavItem(
+        "client-orders",
+        "Portal orders",
+        "portal_orders:list",
+        "inbox",
+        ("portal_orders:detail",),
+    ),
+    NavItem(
         "deficiencies",
         "Deficiencies",
         "requisitions:deficiencies",
@@ -631,6 +638,9 @@ STAFF_NAV = (
 PORTAL_NAV = (
     NavItem("portal-home", "Home", "portal:home"),
     NavItem("portal-cases", "Cases", "portal:cases", routes=("portal:case",)),
+    NavItem(
+        "portal-orders", "Orders", "portal:orders", routes=("portal:order-new", "portal:order")
+    ),
 )
 
 # Work destinations, not a second authorization policy. Staff may still follow related-record
@@ -646,6 +656,7 @@ STAFF_SECTIONS = (
         (
             "scan",
             "cases",
+            "client-orders",
             "deficiencies",
             "report-delivery",
             "amended-reports",
@@ -705,6 +716,8 @@ STAFF_MENU_ROLES = {
     "clinicians": ROLES,  # every staff role reads clinicians; CLINICIAN_ROLES change them
     "scan": ROLES,
     "cases": ROLES,
+    # portal_orders.permissions.READER_ROLES: the staff who receive the specimens.
+    "client-orders": ("supervisor", "client_services"),
     "deficiencies": ("supervisor", "client_services"),
     "report-delivery": ("supervisor", "client_services"),
     "amended-reports": ("supervisor", "client_services"),

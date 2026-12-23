@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Portal orders for staff (portal_orders.views.order_list, core.lists.list_response): page_obj of
+PortalOrder, read without the patient's details.
+{% endcomment %}
+{% block page_intro %}<p class="vr-page-intro">Orders clients submitted in the portal. Accession the case when the specimens arrive with the requisition.</p>{% endblock %}
+{% block content %}
+  {% panel title="Portal orders" heading_id="portal-orders-heading" table=True hidden_title=True %}
+    {% grid_toolbar label="Filter portal orders" grid="portal_orders.list" invalid=filter_form.errors chips=active_filters sort=sort %}
+    {% list_results items=page_obj noun="orders" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter to see orders." no_results_title="No orders match these filters" empty_title="No portal orders yet" empty_body="Orders appear here when a portal account the laboratory set up for ordering submits one." %}
+      <div class="vr-table-wrap">
+        <table class="table table-hover vr-table" data-vr-grid="portal_orders.list" data-vr-grid-version="1" aria-labelledby="portal-orders-heading">
+          <thead><tr>
+            {% sort_header label="Request number" asc="number" desc="-number" col="number" locked=True %}
+            {% sort_header label="Client organization" asc="client" desc="-client" col="client" %}
+            <th scope="col" data-vr-col="clinician" data-vr-col-label="Ordering clinician">Ordering clinician</th>
+            <th scope="col" data-vr-col="specimens" data-vr-col-label="Specimens" data-vr-col-priority="low">Specimens</th>
+            {% sort_header label="Collected" asc="collected" desc="-collected" first="desc" col="collected" %}
+            {% sort_header label="Submitted" asc="submitted" desc="-submitted" first="desc" col="submitted" %}
+          </tr></thead>
+          <tbody>
+            {% for order in page_obj %}
+              <tr>
+                <th scope="row"><a class="vr-row-link vr-id" href="{% url 'portal_orders:detail' order.number %}">{{ order.number }}</a>{% if order.is_demonstration %} <span class="vr-muted small">Demonstration</span>{% endif %}</th>
+                <td class="text-break">{{ order.client_name }}{% if order.site_name %}<span class="vr-sub">{{ order.site_name }}</span>{% endif %}</td>
+                <td class="text-break">{{ order.clinician_name }}</td>
+                <td>{{ order.specimens|length }}</td>
+                <td><time datetime="{{ order.collected_on|date:'Y-m-d' }}">{{ order.collected_on|date:"Y-m-d" }}</time></td>
+                <td><time datetime="{{ order.submitted_at|date:'c' }}">{{ order.submitted_at|date:"Y-m-d H:i" }}</time></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endlist_results %}
+  {% endpanel %}
+{% endblock %}

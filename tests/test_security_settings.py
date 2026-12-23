@@ -511,7 +511,14 @@ def test_patient_fields_count_the_marked_fields(db):
         "secondary_subscriber_relationship",
         "authorization_reference",
     }
-    marked = 2 * len(PATIENT_FIELDS) + 22
+    # An order a client submitted in the portal names its patient (portal_orders.apps).
+    assert patient_information.fields_of("portal_orders.portalorder") == {
+        "family_name",
+        "given_names",
+        "birth_date",
+        "patient_identifier",
+    }
+    marked = 2 * len(PATIENT_FIELDS) + 26
     assert len(pairs) == len(patient_information.marked_pairs()) == marked
     assert fact("patient-fields").value == f"{marked} fields"
     # A field of the same name on another record kind is another field.

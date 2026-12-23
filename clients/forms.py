@@ -5,7 +5,15 @@ from core.forms import REASON_HELP, ActiveFilter, GroupedForm, StaffChoiceField,
 from core.lookups import RemoteSelect, role_holders
 from core.widgets import ListOrOtherField, TelInput
 
-from .models import Client, ClientContact, ClientSite, OrganizationType, Responsibility
+from .models import (
+    Client,
+    ClientContact,
+    ClientSite,
+    Clinician,
+    OrganizationType,
+    Responsibility,
+)
+from .services import clinicians_of
 
 # Suggestions only: the role is free text, and "Other" takes any wording the laboratory uses.
 CONTACT_ROLES = (
@@ -293,6 +301,10 @@ SCOPE_CHOICES = (
 )
 
 
+def current_grant(access, account):
+    return access is not None and access.client_id == account.client_id
+
+
 class PortalAccessForm(StyledForm, forms.Form):
     """Linked contact, scope and last day of one portal account
     (clients.services.set_portal_access, which refuses a new last day in the past)."""
@@ -325,6 +337,16 @@ class PortalAccessForm(StyledForm, forms.Form):
         "sites, cases or reports. Organization details and active contacts who serve the "
         "whole organization stay visible. Leave empty for no end.",
     )
+    ordering_clinician = forms.ModelChoiceField(
+        queryset=Clinician.objects.none(),
+        required=False,
+        widget=RemoteSelect("case-clinicians"),
+        empty_label="No orders from this account",
+        label="Submits orders for",
+        help_text="Choose a clinician who authorized this account to order for them. The account "
+        "can then submit surgical pathology orders for that clinician at the sites it sees where "
+        "the clinician works. Access to cases and reports alone gives no right to order.",
+    )
     # The last day as the page showed it (clients.services.set_portal_access: a day sent back
     # unchanged keeps the end as stored).
     shown_last_day = forms.DateField(widget=forms.HiddenInput, required=False)
@@ -333,11 +355,18 @@ class PortalAccessForm(StyledForm, forms.Form):
     def __init__(self, *args, account, access=None, **kwargs):
         super().__init__(*args, **kwargs)
         contacts = ClientContact.objects.filter(client_id=account.client_id)
-        current = access.contact_id if access and access.client_id == account.client_id else None
+        current = access.contact_id if current_grant(access, account) else None
         self.fields["contact"].queryset = contacts.filter(
             models.Q(is_active=True) | models.Q(pk=current)
         ).order_by("name", "pk")
         self.fields["contact"].label_from_instance = lambda contact: contact.name
+        clinician = self.fields["ordering_clinician"]
+        held = access.ordering_clinician_id if current_grant(access, account) else None
+        clinician.queryset = Clinician.objects.filter(
+            models.Q(pk__in=clinicians_of(account.client_id).values("pk")) | models.Q(pk=held)
+        ).order_by("family_name", "given_names", "pk")
+        clinician.widget.lookup_query = {"client": account.client_id}
+        clinician.label_from_instance = lambda person: person.sort_name
         chosen = (
             list(access.sites.filter(client_id=account.client_id).values_list("pk", flat=True))
             if access

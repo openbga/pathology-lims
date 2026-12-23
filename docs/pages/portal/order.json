@@ -1,0 +1,129 @@
+{
+  "id": "portal-order",
+  "routes": [
+    "portal:order"
+  ],
+  "title": "Order",
+  "purpose": "Check one submitted order and print its requisition.",
+  "summary": "Check what the order asks for and download its requisition as a PDF to print and send with the specimens.",
+  "tasks": [
+    {
+      "title": "Print the requisition",
+      "steps": [
+        "Select [[Download requisition]].",
+        "Print the PDF and send it with the specimens."
+      ]
+    },
+    {
+      "title": "Correct or withdraw an order",
+      "steps": [
+        "Use [[Home]] to find the laboratory's contact details.",
+        "Give the laboratory the request number at the top of this page."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "An order cannot be changed after it is submitted.",
+    "This page does not show whether the specimens have arrived. The case appears under [[Cases]] once the laboratory records it.",
+    "Opening the order and downloading its requisition are each recorded."
+  ],
+  "sections": [
+    {
+      "title": "Patient",
+      "items": [
+        {
+          "label": "Patient name",
+          "description": "The names entered on the order."
+        },
+        {
+          "label": "Date of birth",
+          "description": "As entered, or Not known."
+        },
+        {
+          "label": "Sex",
+          "description": "The value chosen, as the laboratory named it then."
+        },
+        {
+          "label": "Your patient number",
+          "description": "As entered, or Not given."
+        },
+        {
+          "label": "Your reference",
+          "description": "Your own number for the request, or Not given."
+        }
+      ]
+    },
+    {
+      "title": "Request",
+      "items": [
+        {
+          "label": "Examination requested",
+          "description": "What the practice asked for, in its own words."
+        },
+        {
+          "label": "Ordering clinician",
+          "description": "The clinician, as named when the order was submitted."
+        },
+        {
+          "label": "Organization",
+          "description": "The organization, as named when the order was submitted."
+        },
+        {
+          "label": "Site",
+          "description": "The site the specimens come from, or No site."
+        },
+        {
+          "label": "Submitted",
+          "description": "When the order was submitted, in the laboratory's time zone."
+        },
+        {
+          "label": "Collected",
+          "description": "The collection date, and the time when it was given."
+        },
+        {
+          "label": "Clinical history",
+          "description": "As entered, or Not given."
+        },
+        {
+          "label": "Clinical diagnosis",
+          "description": "As entered, or Not given."
+        },
+        {
+          "label": "Diagnosis codes",
+          "description": "As entered and not checked against any code set, or Not given."
+        },
+        {
+          "label": "Specimens",
+          "description": "Each specimen in the order it was listed, with its source, laterality and number of containers. A dash means no laterality was given."
+        }
+      ]
+    },
+    {
+      "title": "Requisition",
+      "items": [
+        {
+          "label": "Download requisition",
+          "description": "Makes a PDF named by the request number. It prints this order as submitted, with the laboratory's current name and address, and fits A4 and US letter paper. If the file could not be made, contact the laboratory."
+        }
+      ]
+    },
+    {
+      "title": "Access",
+      "paragraphs": [
+        "You can open an order while your account may order for the same clinician from the same site. Otherwise the order appears missing. If a link stops working, ask the laboratory to check your access."
+      ]
+    }
+  ],
+  "sources": [
+    "clients/portal_urls.py",
+    "portal_orders/portal_views.py",
+    "portal_orders/models.py",
+    "portal_orders/rights.py",
+    "portal_orders/services.py",
+    "portal_orders/requisition.py",
+    "portal_orders/templates/portal_orders/portal_order.html",
+    "portal_orders/templates/portal_orders/_facts.html",
+    "portal_orders/templates/portal_orders/requisition.html",
+    "portal_orders/tests/test_pages.py"
+  ]
+}

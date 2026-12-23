@@ -74,6 +74,8 @@ def portal_words(account, access, sites):
         words = "Sites " + ", ".join(sites)
     else:
         return "No cases or reports"
+    if access.ordering_clinician_id is not None:
+        words += ", submits orders for a clinician"  # unnamed: these words are kept in the audit
     return f"{words}, last day {_day(access.ends_at)}" if access.ends_at else words
 
 

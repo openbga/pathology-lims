@@ -140,7 +140,7 @@ following accounts. Running it again preserves their passwords and records.
 | `demo_histotechnologist` | Open **Processing runs** and search for Demo processor B to see an open run with a missing cassette, a repeat and an embedding entry. |
 | `demo_cytotechnologist` | Open **Non-gynecologic cases to screen** from dashboard **Work**. In **Screening**, open the single case to review a screened smear and a cell block awaiting screening. From **Cases**, open `DEMO-REQ-006` and choose **Slides** to record a gynecologic direct slide. On a fresh demo, find `DEMO-REQ-022` in **My pending releases**. |
 | `demo_pathologists_assistant`, `demo_billing` | Read client organizations, clinicians and the laboratory profile |
-| `demo_client` | Portal of Example Dermatology Associates, whole organization |
+| `demo_client` | Portal of Example Dermatology Associates, whole organization. On a fresh demo it submits orders for Avery Example-Hale and has two under **Orders** |
 | `demo_client_site` | Portal of Example Community Hospital, its surgery center only, until a last day about three months ahead |
 
 The example client organizations also include a digestive health practice with an endoscopy suite,

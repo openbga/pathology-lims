@@ -5,7 +5,7 @@
   ],
   "title": "Portal access",
   "purpose": "Set which contact a client portal account is linked to, what the account may see of its organization, and the last day of that access.",
-  "summary": "Choose which cases, patient names and signed reports a portal account can see. You can set a last day for access.",
+  "summary": "Choose which cases, patient names and signed reports a portal account can see, and the clinician it submits orders for. You can set a last day for access.",
   "tasks": [
     {
       "title": "Set access for a new portal account",
@@ -25,6 +25,13 @@
       "title": "Give access until a last day",
       "steps": [
         "Set [[Last day of this access (optional)]] to today or a later day. Leave it empty for no end.",
+        "Once access was saved before, write the [[Reason for change]]. Then select [[Save access]]."
+      ]
+    },
+    {
+      "title": "Let an account submit orders",
+      "steps": [
+        "Choose the clinician in [[Submits orders for]].",
         "Once access was saved before, write the [[Reason for change]]. Then select [[Save access]]."
       ]
     }
@@ -56,6 +63,10 @@
           "description": "With Listed sites only, check at least one site, or the form says Choose at least one site, or the whole organization. Only this organization's active sites are offered, plus any inactive site already listed. With The whole organization the listed sites are cleared."
         },
         {
+          "label": "Submits orders for",
+          "description": "Optional. The clinician this account submits surgical pathology orders for in the portal. Empty means the account cannot submit or read portal orders. Only active clinicians linked to the organization or one of its sites are accepted. With Listed sites only, the clinician must work at one of the listed sites or for the whole organization. The account orders from the sites it sees where the clinician works, and without a site only when both cover the whole organization. If the clinician, the link or the site later becomes inactive, ordering stops there and the orders it covered are hidden from the account. The organization's page says when an account cannot submit orders for its clinician."
+        },
+        {
           "label": "Last day of this access (optional)",
           "description": "The last day the access holds. It ends at the start of the next day in the laboratory's time zone as set when the day is saved; a later time-zone change does not move it. A newly chosen day must be today or later (Choose today or a later day.) and within the next 100 years (Choose a day within the next 100 years, or leave it empty for no end.). A day left as the page showed it, even one already past, is never refused and keeps the end as saved. Leave it empty for no end. Changing only the last day is a change of existing access and needs the reason."
         },
@@ -82,7 +93,7 @@
         },
         {
           "label": "Save access",
-          "description": "Saves and returns to the organization's page with Portal access saved. The change is audited with the account, the contact, the scope, the sites, the end and the reason. A submission with no change is refused with Change at least one detail before saving."
+          "description": "Saves and returns to the organization's page with Portal access saved. The change is audited with the account, the contact, the scope, the sites, the clinician it orders for, the end and the reason. A submission with no change is refused with Change at least one detail before saving."
         },
         {
           "label": "Cancel",
@@ -108,6 +119,7 @@
     "clients/permissions.py",
     "clients/portal.py",
     "clients/portal_cases.py",
+    "portal_orders/rights.py",
     "reports/delivery_selectors.py",
     "clients/tests/test_copy_portal.py",
     "jobs/report_notices.py",

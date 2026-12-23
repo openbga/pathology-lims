@@ -33,6 +33,7 @@ from .services import (
     CHANGED,
     UNSHOWN,
     add_contact,
+    clinician_sites,
     create_client,
     create_site,
     set_portal_access,
@@ -208,7 +209,7 @@ def _portal_accounts(client):
     database's clock, read in the same statement: accounts.grant_ends)."""
     accounts = list(
         User.objects.filter(client=client)
-        .select_related("portal_access__contact")
+        .select_related("portal_access__contact", "portal_access__ordering_clinician")
         .prefetch_related("portal_access__sites")
         .annotate(access_ended=has_ended("portal_access__ends_at"))
         .order_by("-is_active", "email")
@@ -219,7 +220,25 @@ def _portal_accounts(client):
         if account.current_access is not None:
             access.last_day = last_day_of(access.ends_at)
             access.ended = account.access_ended
+    _mark_ordering(client, [a.current_access for a in accounts if a.current_access is not None])
     return accounts
+
+
+def _mark_ordering(client, grants):
+    """Set `can_order` on each access that names a clinician: whether its account may order
+    somewhere now, by the rule of portal_orders.rights, read once for the page."""
+    grants = [access for access in grants if access.ordering_clinician_id is not None]
+    if not grants:
+        return
+    places = clinician_sites(client.pk, {access.ordering_clinician_id for access in grants})
+    active = set(client.sites.filter(is_active=True).values_list("pk", flat=True))
+    for access in grants:
+        works_at = places.get(access.ordering_clinician_id, set())
+        seen = active if access.whole_organization else active & {s.pk for s in access.sites.all()}
+        access.can_order = client.is_active and (
+            bool(seen if None in works_at else seen & works_at)
+            or (None in works_at and access.whole_organization)
+        )
 
 
 def _toc(**counts):
@@ -303,6 +322,7 @@ def portal_access_edit(request, pk, user_pk):
         if access and not access.whole_organization and granted
         else "organization",
         "last_day": last_day_of(access.ends_at) if access else None,
+        "ordering_clinician": access.ordering_clinician_id if access else None,
         "shown_last_day": last_day_of(access.ends_at) if access else None,
         "expected_revision": stored.revision if stored else 0,
     }
@@ -327,6 +347,7 @@ def portal_access_edit(request, pk, user_pk):
                 whole_organization=data["whole_organization"],
                 sites=data.get("sites") or (),
                 last_day=data.get("last_day"),
+                ordering_clinician=data.get("ordering_clinician"),
                 # As the page showed it.
                 shown_last_day=UNSHOWN if unshown else data.get("shown_last_day"),
                 expected_client_id=client.pk,  # the organization this form was decided for

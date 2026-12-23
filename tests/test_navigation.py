@@ -22,7 +22,7 @@ from django.views.defaults import bad_request
 
 from accounts.models import User
 from accounts.roles import RESCREEN_CYTOLOGY_CAPABILITY, SUPERVISE_CYTOLOGY_CAPABILITY
-from clients.models import Client
+from clients.models import Client, Clinician, ClinicianAffiliation, PortalAccess
 from core.templatetags.navigation import (
     ACCOUNT_ROUTES,
     ITEMS,
@@ -82,6 +82,8 @@ NON_PAGE_ROUTES = {
     "attachments:download",
     "reports:download",
     "portal:download",
+    "portal:order-requisition",
+    "portal_orders:requisition",
     "cytology:statistics-csv",
     "portal:report-notices",  # POST-only change on portal Home
     # Patients: a reveal is a POST answered with one detail (an HTMX fragment, or a small page
@@ -336,7 +338,11 @@ COMMON_MENU = {
 }
 # The roles that keep clinicians also see the identifier schemes they choose from.
 CLINICIAN_KEEPER_MENU = COMMON_MENU | {"identifier-schemes", "deficiency-reasons", "deficiencies"}
-CLIENT_SERVICES_MENU = CLINICIAN_KEEPER_MENU | {"report-delivery", "amended-reports"}
+CLIENT_SERVICES_MENU = CLINICIAN_KEEPER_MENU | {
+    "report-delivery",
+    "amended-reports",
+    "client-orders",
+}
 ROLE_MENUS = {
     "supervisor": CLIENT_SERVICES_MENU
     | {
@@ -533,6 +539,15 @@ def test_pages_without_arguments_mark_their_declared_item(
     disposal_authorizer,
     patient_biller,
 ):
+    # A new order needs an account the laboratory set up to submit orders.
+    clinician = Clinician.objects.create(family_name="Example-Hale")
+    ClinicianAffiliation.objects.create(clinician=clinician, client=client_user.client)
+    PortalAccess.objects.create(
+        user=client_user,
+        client=client_user.client,
+        whole_organization=True,
+        ordering_clinician=clinician,
+    )
     rendered = 0
     for name, key in ROUTE_ITEMS.items():
         url = no_argument_url(name) if not name.startswith("admin:") else None

@@ -40,7 +40,7 @@ acceptance and deficiencies; grossing, blocks, slides and stains, with labels, s
 at each station; stain runs and controls; further work ordered from the microscope; the
 pathologist's worklist, diagnosis and sign-out; significant findings and case communications;
 versioned reports with addenda and amendments;
-the client portal; cytology screening with its workload and rescreen records; consultation
+the client portal with [orders submitted before the specimens arrive](workflows.md#submit-an-order-in-the-portal); cytology screening with its workload and rescreen records; consultation
 cases on outside material; intraoperative consultations; [laboratory-authored report templates](workflows.md#set-up-report-templates)
 and planned [structured findings on cases and reports](roadmap.md#structured-findings-on-cases-and-reports);
 storage, retention, loans and disposal of blocks and slides;
@@ -76,7 +76,7 @@ role. Superuser status alone grants no role.
 | Histotechnologist | `histotechnologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Cuts slides from blocks and makes touch and smear preparations from parts. Records slides stained and checked against their block, rejects a slide and cuts it again, and marks a case sent back ready again. Verifies labels at embedding, microtomy and staining, counts cassettes on processing runs and slides at case assembly, and records embedding. Counts slides on stain runs, records their control results and completes further-work orders. Adds and moves archive boxes and files signed-out blocks and slides in them. Records retrieval requests and loans and scans blocks and slides out and back in |
 | Cytotechnologist | `cytotechnologist` | Reads client organizations, clinicians and patients. Patient details include number, sex and age. Identifying details require Can view patient information. Finds open non-gynecologic cases in Screening and records their part details, direct slides, cell blocks and screening. Records direct slides and screening on the gynecologic workflow and signs eligible cases with personal release authority. [Records their own screening hours and reviews workload](workflows.md#record-and-review-screening-workload). |
 | Billing | `billing` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Records a case's bill-to party and coverage details; member numbers, subscriber details and the authorization reference only with Can view patient information. Makes, adds, reviews and voids a case's charge lines; exports ready lines only with Can view patient information |
-| Client portal account | none | Finds cases its organization ordered or received as explicit Portal copies within its current grant, checks holds, downloads signed report versions and manages its own report notices |
+| Client portal account | none | Finds cases its organization ordered or received as explicit Portal copies within its current grant, checks holds, downloads signed report versions and manages its own report notices. Submits surgical pathology orders and prints their requisitions when the laboratory chose the clinician it orders for |
 
 Which person may gross which specimen, screen which slides or sign which case is the laboratory's
 decision. Roles open the work; capabilities name the people for the steps a rule ties to a named,
@@ -155,6 +155,14 @@ and supplementation links between visible versions. Drafts, preliminary
 findings, internal notes, contact and decision history, and oral authorization files stay private.
 The system keeps access records in the client capacity for the patient names shown, the cases and
 versions opened, and the PDFs downloaded.
+
+An account submits surgical pathology orders only when its grant also names the clinician it orders
+for, who must be active and linked to the organization. It orders from the active sites the grant
+covers where that clinician works, and without a site only when both cover the whole organization.
+The same rule decides which orders it reads and prints. An order gets a request number, not a case
+number, and is never changed or deleted. Supervisors, accessioning staff and administrators read
+orders without the patient's details; the requisition holds them and needs **Can view patient
+information**.
 
 Portal Home shows cases still open, cases with a requisition hold and new reports the account
 has yet to open. Held cases count as open. **New reports** counts each signed version from today
