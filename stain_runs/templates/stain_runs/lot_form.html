@@ -15,7 +15,7 @@ entry (the lot being corrected or removed), removing, submit_label, cancel_url.
     {% if ended and not entry %}{% notice tone="info" label="This run has ended" %}You can still record a lot it used. Give the reason it was not recorded during the run.{% endnotice %}{% endif %}
     {% if removing %}
       {% notice tone="warning" label="The run no longer traces to this lot" %}The entry stays in the run's history with your reason.{% endnotice %}
-      <dl class="vr-facts">
+      <dl class="vr-facts mb-4">
         {% fact label="Material" %}<span class="vr-break-anywhere">{{ entry.name }}</span>{% endfact %}
         {% fact label="Manufacturer" %}<span class="vr-break-anywhere">{{ entry.manufacturer }}</span>{% endfact %}
         {% fact label="Lot number" %}<span class="vr-break-anywhere">{{ entry.lot_number }}</span>{% endfact %}

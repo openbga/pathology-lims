@@ -291,7 +291,7 @@ def test_pages_record_correct_and_remove_and_keep_refused_input(client, histotec
     assert refused.context["form"].has_error("expires_on")
     assert refused.context["form"]["lot_number"].value() == "EX-100"
     saved = client.post(path, posted())
-    assert saved["Location"] == f"{url('workspace', run)}#lots-heading"
+    assert saved["Location"] == url("workspace", run)
     repeated = client.post(path, posted())
     assert repeated.context["form"].errors["lot_number"] == [lot_services.DUPLICATE]
     first = Lot.objects.get()
@@ -323,6 +323,26 @@ def test_the_form_asks_for_a_reason_once_the_run_has_ended(client, supervisor, r
     assert late.context["form"].has_error("reason") and not Lot.objects.exists()
     assert late.context["form"]["lot_number"].value() == "EX-100"
     assert client.post(path, posted() | {"reason": "Example."}).status_code == 302
+
+
+def test_a_run_that_ends_while_a_lot_is_saved_asks_for_the_reason(
+    client, supervisor, roster, monkeypatch
+):
+    run = start(supervisor, roster[0])
+    scan(supervisor, run, roster[0])
+    save = lot_services.record_lot
+
+    def ended_first(**values):
+        close(supervisor, run)
+        return save(**values)
+
+    monkeypatch.setattr(lot_services, "record_lot", ended_first)
+    client.force_login(supervisor)
+    page = client.post(url("lot-record", run), posted())
+    form = page.context["form"]
+    assert form.has_error("reason") and form["lot_number"].value() == "EX-100"
+    assert b'name="reason"' in page.content and b"This run has ended" in page.content
+    assert not Lot.objects.exists()
 
 
 def test_lists_keep_a_query_budget(client, supervisor, roster, django_assert_max_num_queries):

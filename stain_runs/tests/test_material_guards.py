@@ -7,9 +7,10 @@ from unittest.mock import patch
 from uuid import uuid4
 
 import pytest
+from django.contrib.postgres.fields import ArrayField
 from django.db import DatabaseError, IntegrityError, OperationalError, connection, transaction
 from django.db.migrations.executor import MigrationExecutor
-from django.db.models import F, Value
+from django.db.models import F, JSONField, Value
 from django.utils import timezone
 
 from cases.tests.test_cancellation_and_files_take_turns import other_connection
@@ -29,7 +30,8 @@ from requisitions.tests.conftest import reason as reason
 from requisitions.tests.helpers import decided, deciding, raised
 from requisitions.tests.test_concurrency import in_order
 from signout.tests.test_review_round1_upgrade import earlier_block_columns, historical_case_stages
-from stain_runs.models import Attempt, Member, Result
+from stain_runs import eligibility, selectors
+from stain_runs.models import Attempt, Lot, Member, Result
 from stations.models import Scan
 
 from .helpers import close, scan, scan_args, start
@@ -146,6 +148,8 @@ def before_material_guards():
     tables = connection.introspection.table_names()
     assert DispatchLine._meta.db_table not in tables
     assert PartRecord._meta.db_table not in tables
+    assert Lot._meta.db_table not in tables
+    no_lots = Value([], output_field=ArrayField(JSONField()))
     screening_work = checking.screening_work
     with (
         historical_case_stages(FURTHER_WORK),
@@ -153,6 +157,8 @@ def before_material_guards():
         patch.object(checking, "work_count", return_value=0),
         patch.object(checking, "screening_work", return_value=0),
         patch.object(links, "checked_locked", return_value=None),
+        patch.object(eligibility, "of_run", return_value=no_lots),
+        patch.object(selectors, "_lot_entries", return_value=()),
     ):
         yield
     assert checking.screening_work is screening_work

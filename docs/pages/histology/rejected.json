@@ -111,7 +111,7 @@
         },
         {
           "label": "Control",
-          "description": "The recorded result, control slide reference and applicable reaction statuses stay with the slide. Other runs shows earlier and abandoned runs and their reasons. A run number opens its roster when readable."
+          "description": "The recorded result, control slide reference and applicable reaction statuses stay with the slide. It also lists the reagent and antibody lots recorded on the run, with Expired before the run where the expiry date had passed. Other runs shows earlier and abandoned runs and their reasons. A run number opens its roster when readable."
         },
         {
           "label": "Rejected by",

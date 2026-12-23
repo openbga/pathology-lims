@@ -43,7 +43,7 @@
       "items": [
         {"label": "Rejected", "description": "Why the slide was rejected, who rejected it and when."},
         {"label": "Stain", "description": "The rejected slide's recorded stain and kind. A further work order fixes the replacement to the same revision, even when the catalog no longer offers it. No local request identifies a received slide that came in without a local stain request."},
-        {"label": "Control", "description": "The recorded result, control slide reference and applicable reaction statuses stay with the slide. Other runs shows earlier and abandoned runs and their reasons. A run number opens its roster when readable."},
+        {"label": "Control", "description": "The recorded result, control slide reference and applicable reaction statuses stay with the slide. It also lists the reagent and antibody lots recorded on the run, with Expired before the run where the expiry date had passed. Other runs shows earlier and abandoned runs and their reasons. A run number opens its roster when readable."},
         {"label": "New slide", "description": "The number the new slide gets, such as A1-3, and its kind: a recut from a block, unstained for an unstained slide, the same preparation from a part. For gynecologic cytology, the replacement is a numbered direct slide from the same part and uses its recorded preparation."}
       ]
     },

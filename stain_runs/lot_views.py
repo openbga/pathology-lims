@@ -140,10 +140,15 @@ def _form_page(request, pk, *, title, submit_label, build, save, saved, lot_pk=N
         except Run.DoesNotExist:
             raise Http404 from None
         except ValidationError as exc:
-            _add_errors(form, exc)
+            if "reason" in getattr(exc, "error_dict", {}) and "reason" not in form.fields:
+                # The run ended after the form was built. Draw it again with the reason.
+                ended, form = True, build(data, entry, True)
+            else:
+                _add_errors(form, exc)
         else:
             messages.success(request, saved)
-            return redirect(f"{back}#lots-heading")
+            # No fragment: the dialog would only move the run page, not load it again.
+            return redirect(back)
     return render(
         request,
         "stain_runs/lot_form.html",
