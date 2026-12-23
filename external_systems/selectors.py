@@ -54,8 +54,16 @@ def with_images(slides):
     return [replace(slide, image=found.get(slide.pk)) for slide in slides]
 
 
+def was_removed(slides, image_id):
+    """Whether `image_id` is a removed link of one of `slides`."""
+    return SlideImage.objects.filter(
+        pk=image_id, slide_id__in=[slide.pk for slide in slides], removed_at__isnull=False
+    ).exists()
+
+
 def image_history(slides):
-    """Every link added to and removed from `slides`, oldest first."""
+    """Every link added to and removed from `slides`, oldest first. A removed link's address stays
+    on its record and is no longer shown: it may be the very reason for the removal."""
     codes = {slide.pk: slide.code for slide in slides}
     entries = []
     for image in SlideImage.objects.filter(slide_id__in=codes).select_related(
@@ -68,7 +76,9 @@ def image_history(slides):
                 "at": image.added_at,
                 "actor": image.added_by,
                 "reason": "",
-                "detail": f"{image.system.name}: {image.address}",
+                "detail": f"{image.system.name}: {image.address}"
+                if image.removed_at is None
+                else f"{image.system.name}. The address is not shown after removal.",
             }
         )
         if image.removed_at is not None:

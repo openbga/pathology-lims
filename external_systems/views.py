@@ -30,7 +30,7 @@ from histology.selectors import case_slides
 from . import services
 from .forms import ImageForm, ImageRemovalForm, SystemEditForm, SystemFilter, SystemForm
 from .permissions import can_link, require_keeper, require_linker
-from .selectors import active_systems, image_history, systems, with_images
+from .selectors import active_systems, image_history, systems, was_removed, with_images
 
 TITLE = "External systems"
 RETIRED = "This system is retired: no new link uses it, and its links do not open."
@@ -183,10 +183,22 @@ def case_images(request, case_pk):
 
 
 def _image_form(
-    request, case_pk, *, title, find, form_class, initial, call, done, submit_label, linked
+    request,
+    case_pk,
+    *,
+    title,
+    find,
+    form_class,
+    initial,
+    call,
+    done,
+    submit_label,
+    linked,
+    gone=lambda slides: False,
 ):
     """An action form on one slide of the case. `find(slides)` gives the slide, or None. `linked`:
-    whether the action needs a slide that has a link, or one that has none."""
+    whether the action needs a slide that has a link, or one that has none. `gone(slides)`: whether
+    a colleague removed the link meanwhile."""
     require_linker(request.user)
     form = form_class(request.POST) if request.method == "POST" else None
     if form is not None and form.is_valid() and _save(form, call):
@@ -197,7 +209,10 @@ def _image_form(
         require_linker(reader)
         slide = find(slides)
         if slide is None:
-            raise Http404("No such slide or image link.")
+            if not gone(slides):
+                raise Http404("No such slide or image link.")
+            messages.info(request, services.ALREADY_REMOVED)
+            return redirect(_page_url(case_pk))
         if form is None:
             if slide.image and not linked:
                 messages.info(request, services.ONE_LINK)
@@ -265,4 +280,5 @@ def image_remove(request, case_pk, image_pk):
         done="Image link removed. It stays in the image history.",
         submit_label="Remove image link",
         linked=True,
+        gone=lambda slides: was_removed(slides, image_pk),
     )

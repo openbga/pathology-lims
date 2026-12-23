@@ -2,6 +2,7 @@
 database refuses whatever writes it."""
 
 from concurrent.futures import ThreadPoolExecutor
+from importlib import import_module
 from threading import Barrier
 
 import pytest
@@ -57,6 +58,10 @@ def test_what_the_register_refuses(administrator, system, change):
     create = services.create_system
     assert "already has this name" in refused(
         create, actor=administrator, name="SLIDE  images", address=BASE
+    )
+    # An invisible character does not make a second system that looks the same.
+    assert "already has this name" in refused(
+        create, actor=administrator, name="Slide\u200b images", address=BASE
     )
     assert "Give the system a name" in refused(create, actor=administrator, name=" ", address=BASE)
     assert "https://" in refused(
@@ -163,3 +168,37 @@ def test_two_people_linking_one_slide_leave_one_link(add):
         results = list(pool.map(send, range(2)))
     assert [services.ONE_LINK] in results
     assert SlideImage.objects.get() in results
+
+
+@pytest.mark.django_db(transaction=True)
+def test_two_people_removing_one_link_write_one_removal(add, histotechnologist, case):
+    image = add()
+    ready = Barrier(2)
+
+    def send(reason):
+        try:
+            ready.wait(10)
+            services.remove_image(
+                actor=histotechnologist, case_id=case.pk, image_id=image.pk, reason=reason
+            )
+            return reason
+        except ValidationError as exc:
+            return exc.messages
+        finally:
+            connection.close()
+
+    with ThreadPoolExecutor(2) as pool:
+        results = list(pool.map(send, ["First", "Second"]))
+    assert [services.ALREADY_REMOVED] in results
+    image.refresh_from_db()
+    assert image.removal_reason in results
+    assert AuditEvent.objects.filter(action="slide_image.removed").count() == 1
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_rules_are_not_unapplied_while_a_link_is_recorded(add):
+    add()
+    rules = import_module("external_systems.migrations.0002_database_rules")
+    with pytest.raises(IntegrityError, match="image links are recorded"), transaction.atomic():
+        with connection.cursor() as cursor:
+            cursor.execute(rules.REVERSE)

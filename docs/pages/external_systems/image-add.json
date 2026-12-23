@@ -24,6 +24,7 @@
   ],
   "good_to_know": [
     "Never paste an address that contains a patient's name, a password or a sign-in token. Staff who open the case can read it.",
+    "If such an address was linked, remove the link. The address is then no longer shown, but it stays on the stored record.",
     "The address must be on the chosen system's own host. The application does not check that the image exists or shows this slide.",
     "A slide has one link at a time. Remove the current link before adding another."
   ],

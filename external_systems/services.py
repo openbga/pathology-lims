@@ -12,6 +12,8 @@ slide, the system and the link, never the address, which another system wrote an
 the link itself.
 """
 
+import unicodedata
+
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
 from django.utils import timezone
@@ -24,7 +26,7 @@ from core.audit import record_event, snapshot
 from histology.models import Slide, slide_label
 from jobs.locks import share_lock
 
-from .addresses import check_address, check_system_address, same_host
+from .addresses import check_address, check_system_address, host_address, same_host
 from .models import NAME_MAX, NAME_TAKEN, ONE_LINK, REASON_MAX, ExternalSystem, SlideImage
 from .permissions import require_keeper, require_linker
 
@@ -74,7 +76,9 @@ def _address(value, check):
 
 
 def _details(name, address):
-    name = " ".join(_text("name", name).split())
+    # No invisible characters: two active systems never look the same.
+    name = "".join(letter for letter in _text("name", name) if unicodedata.category(letter) != "Cf")
+    name = " ".join(name.split())
     if not name:
         raise ValidationError({"name": "Give the system a name."})
     if len(name) > NAME_MAX:
@@ -189,7 +193,7 @@ def add_image(*, actor, case_id, slide_id, system_id, address):
         raise ValidationError({"system": SYSTEM_INACTIVE})
     if not same_host(address, system.address):
         raise ValidationError(
-            {"address": WRONG_HOST.format(system=system.name, address=system.address)}
+            {"address": WRONG_HOST.format(system=system.name, address=host_address(system.address))}
         )
     image = SlideImage(slide=slide, system=system, address=address, added_by=current)
     _save(image, "slide_image_one_in_force", ONE_LINK)

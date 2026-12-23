@@ -6,13 +6,18 @@ import re
 import pytest
 from django.urls import reverse
 
+from cases.tests.issued import cancel_case
 from core.models import AccessRecord
 from external_systems import services
 from external_systems.models import ExternalSystem, SlideImage
+from signout.services import take_case
 
 from .conftest import BASE, IMAGE
 
 pytestmark = pytest.mark.django_db
+
+
+HELP = re.compile(r"<template[^>]*data-vr-documentation-source.*?</template>", re.DOTALL)
 
 
 def url(name, *args):
@@ -20,9 +25,12 @@ def url(name, *args):
 
 
 def body(client, address):
+    """The page without its embedded help, which names every control."""
     response = client.get(address)
     assert response.status_code == 200, address
-    return " ".join(response.content.decode().split())
+    page, found = HELP.subn("", response.content.decode())
+    assert found, address
+    return " ".join(page.split())
 
 
 def link_to(page, address):
@@ -40,7 +48,8 @@ def test_an_administrator_keeps_the_register(client, administrator):
     assert "Slide images added." in page and BASE in page
     data = {"expected_revision": 1, "name": "Slide images", "address": BASE, "reason": "Closed"}
     assert client.post(url("edit", system.pk), data).status_code == 302
-    assert "Retired" in body(client, f"{url('list')}?active=no")
+    assert BASE in body(client, f"{url('list')}?active=no")
+    assert BASE not in body(client, f"{url('list')}?active=yes")
     refused = client.post(url("edit", system.pk), {**data, "name": "Typed name"})
     assert services.CHANGED in refused.context["form"].non_field_errors()
     assert refused.context["form"]["name"].value() == "Typed name"
@@ -63,7 +72,10 @@ def test_a_histotechnologist_links_and_removes_an_image(
     assert form.context["form"].initial == {"system": system.pk}
     add = {"system": system.pk, "address": "https://other.example.org/?id=1"}
     refused = client.post(url("image-add", case.pk, slides[0].pk), add)
-    assert "own host" in str(refused.context["form"].errors["address"])
+    # The refusal names what is checked, the host, and not the rest of the system's address.
+    assert "It starts with https://images.example.org/." in str(
+        refused.context["form"].errors["address"]
+    )
     assert refused.context["form"]["address"].value() == add["address"]
     saved = client.post(url("image-add", case.pk, slides[0].pk), {**add, "address": IMAGE})
     assert saved["Location"] == url("images", case.pk)
@@ -75,9 +87,14 @@ def test_a_histotechnologist_links_and_removes_an_image(
     image = SlideImage.objects.get()
     client.post(url("image-remove", case.pk, image.pk), {"reason": "Showed another slide"})
     page = body(client, url("images", case.pk))
-    assert link_to(page, IMAGE) is None
+    assert IMAGE not in page  # an address pasted by mistake is not shown again
     assert "Image link removed from slide A1-1" in page and "Showed another slide" in page
-    assert client.get(url("image-remove", case.pk, image.pk)).status_code == 404
+    # A colleague who still has the form open is told, and changes nothing.
+    late = client.post(url("image-remove", case.pk, image.pk), {"reason": "Late"}, follow=True)
+    assert late.redirect_chain == [(url("images", case.pk), 302)]
+    assert services.ALREADY_REMOVED in late.content.decode()
+    image.refresh_from_db()
+    assert image.removal_reason == "Showed another slide"
 
 
 def test_staff_open_images_and_the_reading_is_recorded(client, pathologist, case, add):
@@ -108,7 +125,24 @@ def test_a_portal_account_and_another_case_open_nothing(
     client.force_login(histotechnologist)
     for name, pk in (("image-add", image.slide_id), ("image-remove", image.pk)):
         assert client.get(url(name, another_case.pk, pk)).status_code == 404
+    services.remove_image(
+        actor=histotechnologist, case_id=case.pk, image_id=image.pk, reason="Wrong"
+    )
+    assert client.get(url("image-remove", another_case.pk, image.pk)).status_code == 404
     assert client.get(url("images", 999)).status_code == 404
+
+
+def test_a_cancelled_case_takes_no_change(
+    client, accessioner, histotechnologist, case, slides, add
+):
+    image = add()
+    cancel_case(actor=accessioner, case_id=case.pk, reason="Accessioned twice")
+    client.force_login(histotechnologist)
+    for name, pk in (("image-add", slides[1].pk), ("image-remove", image.pk)):
+        assert client.get(url(name, case.pk, pk)).status_code == 404
+        assert client.post(url(name, case.pk, pk), {"reason": "Wrong"}).status_code == 404
+    image.refresh_from_db()
+    assert image.removed_at is None
 
 
 @pytest.mark.parametrize(
@@ -133,6 +167,9 @@ def test_the_pathologist_opens_images_beside_the_slides(client, pathologist, cas
     page = body(client, reverse("signout:case", args=[case.pk]))
     assert 'rel="noopener noreferrer"' in link_to(page, IMAGE)
     assert page.count("Image in Slide images") == 1  # A1-2 has none
+    take_case(actor=pathologist, case_id=case.pk, seen=None)
+    draft = body(client, reverse("signout:diagnosis-new", args=[case.pk]))
+    assert 'rel="noopener noreferrer"' in link_to(draft, IMAGE)
 
 
 def test_without_an_active_system_the_page_says_what_is_missing(

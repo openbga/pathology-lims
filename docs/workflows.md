@@ -30,7 +30,7 @@ more roles. Client portal accounts belong to one organization and hold no role.
 | Accessioning and client services | `client_services` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians and patients, accessions cases with their parts, and records deficiencies, decisions, client contacts and oral requests. Selects copy recipients, records print and fax delivery and records who was told about a report error |
 | Pathologist | `pathologist` | Grosses parts with their blocks, takes cases, works from a worklist, drafts diagnoses and sends a case ready for review back to histology. With Can sign out cases, signs out assigned cases and signs addenda and amendments on accessible signed cases. Reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Pathologists' assistant | `pathologists_assistant` | Grosses parts with their blocks, assigns cases to pathologists and sends a case ready for review back to histology; reads client organizations, clinicians, patients, cases and the laboratory profile |
-| Histotechnologist | `histotechnologist` | Cuts slides from blocks and makes preparations from parts, records staining, stain runs and controls, checks or rejects slides and cuts replacements; reads client organizations, clinicians, patients, cases and the laboratory profile |
+| Histotechnologist | `histotechnologist` | Cuts slides from blocks and makes preparations from parts, records staining, stain runs and controls, checks or rejects slides and cuts replacements, links slides to their images; reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Cytotechnologist | `cytotechnologist` | Finds cases in Screening. Records part details, direct slides, cell blocks and screening for non-gynecologic cytology. Records direct slides and screening for gynecologic cytology and signs eligible cases with personal release authority. Reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Billing | `billing` | Records a case's [bill-to party and coverage details](#record-bill-to-and-coverage-details); member numbers, subscriber details and the authorization reference only with Can view patient information. Makes, reviews and voids a case's [charge lines](#charge-lines-and-their-export) and, with Can view patient information, exports them. Reads client organizations, clinicians, patients, cases and the laboratory profile |
 
@@ -950,7 +950,7 @@ The pathologist finds the link beside the slide on the case's review page and in
 Every staff role that can open the case can use **Slide images**.
 
 A slide has one link at a time. To correct it, select **Remove link**, give a reason and link the
-right image. Both stay in **Image history**. Links can change after sign-out: they are no part of the
+right image. Both stay in **Image history**, which stops showing the address of a removed link. Links can change after sign-out: they are no part of the
 report. A cancelled case takes no change.
 
 When an administrator retires an external system or moves it to another host, its earlier links stay
