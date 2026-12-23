@@ -58,7 +58,9 @@ NO_CASE = "No case found. Enter the full case number."
 CASE_CANCELLED = (
     "Case {number} is cancelled. Enter the case that replaced it, or leave the receipt unmatched."
 )
-COUNTED_OUTSIDE = "This receipt's time is outside the paper log's period. Correct its details or the period first."
+COUNTED_OUTSIDE = (
+    "This receipt's time is outside the paper log's period. Correct one of them first."
+)
 SAME_CASE = "This receipt is already matched to that case."
 ALREADY_UNMATCHED = "This receipt has no match to remove. Enter a case number."
 NOT_CONFLICTING = "This match has no conflict to confirm."
