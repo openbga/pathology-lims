@@ -69,6 +69,10 @@
           "description": "Your own number for the request, or a dash when none was given."
         },
         {
+          "label": "Case",
+          "description": "The laboratory's case number once it accessions the specimens, or Not accessioned."
+        },
+        {
           "label": "Collected",
           "description": "The collection date entered on the order."
         },

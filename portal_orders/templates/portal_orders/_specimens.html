@@ -1,0 +1,14 @@
+{% load ui %}
+{% comment %}The specimens an order lists. Parameter: order (portal_orders.models.PortalOrder).{% endcomment %}
+{% panel title="Specimens" count=order.specimen_rows|length table=True %}
+  <div class="vr-table-wrap">
+    <table class="table vr-table" aria-label="Specimens">
+      <thead><tr><th scope="col">Specimen</th><th scope="col">Source</th><th scope="col">Laterality</th><th scope="col">Containers</th></tr></thead>
+      <tbody>
+        {% for row in order.specimen_rows %}
+        <tr><th scope="row">{{ row.number }}</th><td class="text-break">{{ row.source }}</td><td>{{ row.side|default:"—" }}</td><td>{{ row.containers }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endpanel %}

@@ -666,6 +666,26 @@ reveal says the clinical age is unavailable, check the requisition and the patie
 may carry identifying details. Opening either requires **Can view patient information** and leaves
 an access record. Select **Add files** on the case to attach a requisition scanned after receipt.
 
+### Accession a case from a portal order
+
+Accessioning and client services, a supervisor or an administrator needs **Can view patient
+information** for this.
+
+1. Find the request number under **Portal orders** and open it. **Case** set to **Not accessioned**
+   lists the orders still waiting. Select **Accession case**.
+2. The form starts from what the practice wrote. Select **Find patient** and compare each patient
+   found with **Patient on the order**, using **Reveal** for the name and date of birth on file, or
+   record a new patient. A single match is selected for you, so compare it before you go on.
+3. Compare the containers with **Specimens**. Correct the parts to what arrived and choose each
+   procedure and fixative. Enter when and how the specimens were received.
+4. Record a difference under **Requisition follow-up**. Raise any further ones from the case.
+5. Select **I compared the patient and the containers with the order**, then **Accession case**.
+
+The case gets its number when you save. An order has one case: if someone else saves first, the
+message names their case and nothing is saved. After a case is cancelled, its order can be
+accessioned again. The order keeps what the practice wrote. Its requisition counts as on file, and
+staff who may open the case and see patient information can download it there.
+
 ## Record a consultation on outside material
 
 A newly accessioned case with the **Consultation** kind starts the outside-material workflow.
@@ -3423,9 +3443,9 @@ sites. Clear the field to end ordering. Access to cases and reports alone gives 
 
 Staff who accession cases find the order under **Portal orders** by its request number. The page
 shows the request and its specimens. The patient's details are on the requisition, which needs
-**Can view patient information**. When the specimens arrive, accession the case as usual and enter
-the request from the requisition. The order does not fill in the case or link to it yet
-([planned](roadmap.md#accession-from-a-portal-order)).
+**Can view patient information**. When the specimens arrive,
+[accession the case from the order](#accession-a-case-from-a-portal-order). The practice then sees
+the case number on the order.
 
 ### Check work on portal Home
 

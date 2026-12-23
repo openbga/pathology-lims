@@ -94,8 +94,9 @@
   {% if consultation %}{% include "consultations/_case_panel.html" %}{% endif %}
   {% for extra in case_panels %}{% include extra.template with panel=extra.panel only %}{% endfor %}
   {% panel title="Requisition files" %}
+    {% if portal_order %}<p>Portal requisition {% if can_open_portal_order %}<a href="{% url 'portal_orders:detail' portal_order.number %}">{{ portal_order.number }}</a>{% else %}{{ portal_order.number }}{% endif %}{% if portal_order.is_demonstration %} (demonstration){% endif %}{% if may_open_portal_requisition %} · <a href="{% url 'portal_orders:requisition' portal_order.number %}">Download portal requisition</a>{% endif %}</p>{% endif %}
     {% if files %}<ul class="list-unstyled">{% for file in files %}<li>{% if viewer and not file.withdrawn or viewer and can_withdraw %}<a href="{% url 'attachments:download' file.pk %}">Download {{ file.label|lower }}</a>{% else %}{{ file.label }}{% endif %} · {{ file.content_type }} · {{ file.size|filesizeformat }}{% if file.withdrawn %} · Withdrawn{% endif %}</li>{% endfor %}</ul>
-    {% else %}<p>No requisition files attached.</p>{% endif %}
+    {% elif not portal_order %}<p>No requisition files attached.</p>{% endif %}
   {% endpanel %}
   {% history_panel events=history %}{% for event in history %}{% history_item title=event.title actor=event.actor at=event.occurred_at reason=event.reason changes=event.changes detail=event.detail %}{% endfor %}{% endhistory_panel %}
 {% endrecord_layout %}

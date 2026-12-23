@@ -229,5 +229,10 @@ class StaffOrderFilter(SearchFilter):
         empty_label="Any organization",
         label="Client organization",
     )
+    case = forms.ChoiceField(
+        required=False,
+        choices=[("", "Any"), ("none", "Not accessioned"), ("some", "Accessioned")],
+        label="Case",
+    )
     submitted_from = forms.DateField(required=False, label="Submitted from", widget=DATE)
     submitted_to = forms.DateField(required=False, label="Submitted to", widget=DATE)

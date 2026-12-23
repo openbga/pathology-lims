@@ -236,8 +236,9 @@ FIGURES = {
         area="cases",
         icon="file-earmark-arrow-up",
         unit="case",
-        definition="Open cases with no requisition file attached that is not withdrawn. The "
-        "oldest is by when the case was received.",
+        definition="Open cases with no requisition file attached that is not withdrawn. A case "
+        "accessioned from a portal order has that order's requisition on file and is not counted. "
+        "The oldest is by when the case was received.",
         rows=_cases(WITHOUT_FILES),
         url="cases:list",
         params=WITHOUT_FILES,

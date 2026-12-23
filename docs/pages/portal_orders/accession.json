@@ -1,0 +1,134 @@
+{
+  "id": "portal-orders-accession",
+  "routes": [
+    "portal_orders:accession"
+  ],
+  "title": "Accession a case from a portal order",
+  "purpose": "Record the specimens received for a client's order under one case number.",
+  "summary": "Compare the patient and containers with the order, complete what the laboratory adds, and save. The order fills in what the practice wrote.",
+  "tasks": [
+    {
+      "title": "Match the patient",
+      "steps": [
+        "Check [[Patient number or identifier]], which starts with the client's patient number, and select [[Find patient]].",
+        "Compare [[Patient on file]] with [[Patient on the order]]. Select [[Reveal]] for the name and date of birth.",
+        "If no record is the same person, choose [[Record a new patient]] and check the details filled in."
+      ]
+    },
+    {
+      "title": "Check the containers",
+      "steps": [
+        "Compare each container with [[Specimens]] and correct the parts to what arrived.",
+        "Choose each part's [[Procedure]] and [[Fixative]].",
+        "If a specimen is missing, clear its site, laterality, procedure and fixative. Move later specimens up so that only the last parts are empty."
+      ]
+    },
+    {
+      "title": "Record a difference",
+      "steps": [
+        "Under [[Requisition follow-up]], choose a [[Deficiency reason]] and [[Type of deficiency]], then enter an [[Internal note]].",
+        "Raise any further differences from the case after saving."
+      ]
+    },
+    {
+      "title": "Save the case",
+      "steps": [
+        "Check [[Received]] and choose [[Arrived by]].",
+        "Select [[I compared the patient and the containers with the order]], then [[Accession case]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The case number is given when you save. Until then the order has no case.",
+    "If someone else accessions the order first, nothing is saved and the message names their case.",
+    "The order never changes. What you correct here is recorded on the case only.",
+    "A single match is selected for you, but a matching number is not proof of the same person. Compare before you save."
+  ],
+  "sections": [
+    {
+      "title": "The order",
+      "items": [
+        {
+          "label": "Patient on the order",
+          "description": "The name, date of birth, sex and patient number as the practice wrote them, with the examination requested, ordering clinician, site and collection date."
+        },
+        {
+          "label": "Patient on file",
+          "description": "One panel for each active patient found, headed with the patient number, with sex and age range. Each Reveal of a name or date of birth is recorded."
+        },
+        {
+          "label": "Specimens",
+          "description": "Each specimen the practice listed, with its source, laterality and number of containers."
+        }
+      ]
+    },
+    {
+      "title": "Filled in from the order",
+      "items": [
+        {
+          "label": "Patient",
+          "description": "The client's patient number to search for, and the names, date of birth and sex for a new patient. The client's number is not saved as an identifier unless you enter it with its scheme."
+        },
+        {
+          "label": "Requisition",
+          "description": "The site, ordering clinician, reference, diagnosis codes, collection date and time, clinical history and clinical diagnosis. If the site or clinician can no longer be chosen, a notice names it. Choose the right one, or it stays blank on the case."
+        },
+        {
+          "label": "Parts",
+          "description": "One part for each specimen, with its site, laterality and containers."
+        }
+      ]
+    },
+    {
+      "title": "What you enter",
+      "items": [
+        {
+          "label": "Case type and priority",
+          "description": "Only active surgical pathology case types are offered. The laboratory's default priority is chosen."
+        },
+        {
+          "label": "Received, Received by and Arrived by",
+          "description": "The time starts at now and the receiver as you. Change them to match the actual receipt."
+        },
+        {
+          "label": "Procedure and Fixative",
+          "description": "Required for each part. The order does not give them."
+        },
+        {
+          "label": "Requisition follow-up",
+          "description": "One deficiency and an oral request time can be saved with the case. A hold stops work on the affected material."
+        },
+        {
+          "label": "Requisition scan",
+          "description": "Optional. The order's own requisition already counts as on file for the case."
+        },
+        {
+          "label": "I compared the patient and the containers with the order",
+          "description": "Required. A new patient search clears it."
+        }
+      ]
+    },
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Laboratory supervisors, Accessioning and client services staff and Administrators who hold Can view patient information. Where the laboratory asks for it, Confirm it is you comes first. Each time the page shows the order's patient is recorded.",
+        "The other fields work as on Accession a case."
+      ]
+    }
+  ],
+  "sources": [
+    "portal_orders/urls.py",
+    "portal_orders/views.py",
+    "portal_orders/accession.py",
+    "portal_orders/intake_forms.py",
+    "portal_orders/templates/portal_orders/_intake_order.html",
+    "portal_orders/templates/portal_orders/_specimens.html",
+    "cases/views.py",
+    "cases/forms.py",
+    "cases/services.py",
+    "cases/templates/cases/case_form.html",
+    "requisitions/forms.py",
+    "core/reveal_confirmation.py",
+    "portal_orders/tests/test_accession.py"
+  ]
+}

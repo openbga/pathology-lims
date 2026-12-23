@@ -4,29 +4,29 @@
     "portal_orders:detail"
   ],
   "title": "Portal order",
-  "purpose": "See what one client order asks for and print its requisition.",
-  "summary": "Check the examination, clinical information and specimens a client ordered. The patient's details are on the requisition.",
+  "purpose": "See what one client order asks for, accession its case and print its requisition.",
+  "summary": "Check the examination, clinical information and specimens a client ordered, and accession the case when the specimens arrive. The patient's details are on the requisition.",
   "tasks": [
+    {
+      "title": "Accession the case",
+      "steps": [
+        "Compare the containers that arrived with [[Specimens]].",
+        "Select [[Accession case]] and follow the form, which starts from this order."
+      ]
+    },
     {
       "title": "See or print the patient's details",
       "steps": [
         "Select [[Download requisition]].",
         "If [[Confirm it is you]] opens, enter your password and return to the order."
       ]
-    },
-    {
-      "title": "Receive the specimens",
-      "steps": [
-        "Compare the containers with [[Specimens]].",
-        "Accession the case from [[Cases]] and enter the request from the requisition."
-      ]
     }
   ],
   "good_to_know": [
     "The order stays as the client submitted it. Nobody can change or delete it.",
-    "Without [[Can view patient information]] the page has no requisition button.",
-    "Opening the page and each download are recorded.",
-    "The order does not show whether a case was accessioned for it."
+    "An order has one case. If that case is cancelled, the order can be accessioned again.",
+    "Without [[Can view patient information]] the page has no accession or requisition button.",
+    "Opening the page and each download are recorded."
   ],
   "sections": [
     {
@@ -53,6 +53,10 @@
           "description": "When the order was submitted, in the laboratory's time zone."
         },
         {
+          "label": "Case",
+          "description": "The case accessioned from this order, or Not accessioned. A cancelled case is not shown."
+        },
+        {
           "label": "Collected",
           "description": "The collection date, and the time when it was given."
         },
@@ -75,8 +79,12 @@
       ]
     },
     {
-      "title": "Requisition",
+      "title": "Actions",
       "items": [
+        {
+          "label": "Accession case",
+          "description": "Opens the accession form with the request filled in. Shown while the order has no case, to staff with Can view patient information."
+        },
         {
           "label": "Download requisition",
           "description": "Makes a PDF of the order as submitted, with the patient's details. It needs Can view patient information and, where the laboratory asks for it, Confirm it is you first. If the file could not be made, tell an administrator."
@@ -90,7 +98,8 @@
     {
       "title": "Access",
       "paragraphs": [
-        "Laboratory supervisors, Accessioning and client services staff and Administrators can open an order. The practice's own reference and patient number appear only on the requisition."
+        "Laboratory supervisors, Accessioning and client services staff and Administrators can open an order. The practice's own reference and patient number appear only on the requisition and the accession form.",
+        "Once the order has a case, any staff member who can open that case and holds Can view patient information can download the requisition from it."
       ]
     }
   ],
@@ -100,11 +109,13 @@
     "portal_orders/permissions.py",
     "portal_orders/models.py",
     "portal_orders/rights.py",
+    "portal_orders/accession.py",
     "portal_orders/services.py",
     "portal_orders/requisition.py",
     "portal_orders/templates/portal_orders/detail.html",
     "portal_orders/templates/portal_orders/_facts.html",
     "core/reveal_confirmation.py",
-    "portal_orders/tests/test_pages.py"
+    "portal_orders/tests/test_pages.py",
+    "portal_orders/tests/test_accession.py"
   ]
 }

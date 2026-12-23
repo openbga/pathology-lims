@@ -8,6 +8,9 @@ clinician are kept as they read when it was submitted, so the requisition prints
 It names no patients.Patient: accessioning decides who the patient is from the specimens and the
 requisition.
 
+A case accessioned from an order is linked to it by an OrderAccession (portal_orders.accession). The
+order itself never changes, so what the practice wrote stays beside what accessioning recorded.
+
 An order is written once by portal_orders.services; the database refuses to change or delete it
 (migration 0002). Who may read it is portal_orders.rights (the portal) and
 portal_orders.permissions (staff).
@@ -120,3 +123,23 @@ class PortalOrder(models.Model):
     @property
     def patient_name(self):
         return ", ".join(part for part in (self.family_name, self.given_names) if part)
+
+
+class OrderAccession(models.Model):
+    """The case accessioned from an order. An order has at most one case that is not cancelled: once
+    that case is cancelled, the order can be accessioned again. Written with the case and never
+    changed or deleted (migration 0004)."""
+
+    order = models.ForeignKey(PortalOrder, on_delete=models.PROTECT, related_name="accessions")
+    case = models.OneToOneField(
+        "cases.Case", on_delete=models.PROTECT, related_name="order_accession"
+    )
+    # Who compared the patient and the containers with the order, and accessioned the case.
+    accessioned_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    accessioned_at = models.DateTimeField(db_default=Now(), editable=False)
+
+    class Meta:
+        default_permissions = ()
+        ordering = ["pk"]

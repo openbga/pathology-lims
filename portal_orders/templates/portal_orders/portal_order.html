@@ -1,6 +1,6 @@
 {% extends "layouts/portal.html" %}
 {% load ui %}
-{% comment %}One submitted order (portal_orders.portal_views.order). Context: order.{% endcomment %}
+{% comment %}One submitted order (portal_orders.portal_views.order). Context: order, may_open_case.{% endcomment %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block page_meta %}{% if order.is_demonstration %}{% page_meta %}<li>Demonstration record</li>{% endpage_meta %}{% endif %}{% endblock %}
 {% block page_actions %}<a class="btn btn-primary" href="{% url 'portal:order-requisition' order.number %}">{% icon name="download" %}Download requisition</a>{% endblock %}
@@ -16,7 +16,8 @@
     {% fact label="Your reference" value=order.submitter_reference class="vr-verbatim" empty="Not given" %}
   </dl>
 {% endpanel %}
-{% include "portal_orders/_facts.html" with order=order only %}
+{% if may_open_case %}{% url 'portal:case' order.case_pk as case_url %}{% endif %}
+{% include "portal_orders/_facts.html" with order=order case_url=case_url only %}
 </div>
 {% endblock %}
 {% block record_foot %}{% record_foot identifier=order.number %}{% endblock %}

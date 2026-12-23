@@ -65,7 +65,7 @@
         },
         {
           "label": "Requisition files",
-          "description": "More filters: None keeps cases with no requisition file attached that is not withdrawn. Any removes the filter."
+          "description": "More filters: None keeps cases with no requisition file attached that is not withdrawn, leaving out cases accessioned from a portal order, whose requisition is on file. Any removes the filter."
         },
         {
           "label": "Ordering clinician",

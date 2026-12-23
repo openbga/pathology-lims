@@ -20,6 +20,7 @@ from django.views.decorators.http import require_http_methods, require_safe
 from attachments.downloads import file_response
 from cases.forms import quiet, quiet_formset
 from clients.portal import client_read, client_required
+from clients.portal_cases import portal_cases
 from core import access
 from core.grids import GridRequest
 from core.models import AccessKind
@@ -27,6 +28,7 @@ from core.patient_information import handles_patient_information
 from core.pdf import RenderError
 from core.preferences import shown_private_grid
 
+from .accession import with_case
 from .forms import PORTAL_COLUMNS, SPECIMENS_PREFIX, OrderForm, PortalOrderFilter, Specimens
 from .models import MAX_SPECIMENS, PortalOrder
 from .requisition import render_pdf
@@ -60,7 +62,8 @@ def orders(request):
     if right is not None and form.is_valid():
         grid = GridRequest.parse(form.cleaned_data, PORTAL_COLUMNS, "-submitted")
         shown_private_grid(request, grid)
-        page = grid.page(_searched(orders_for(right), grid.query), PORTAL_COLUMNS)
+        rows = with_case(_searched(orders_for(right), grid.query))
+        page = grid.page(rows, PORTAL_COLUMNS)
         for order in page:
             access.note(request, AccessKind.REVEALED, target=order)
         if grid.query:
@@ -157,7 +160,7 @@ def order_new(request):
 
 def _order(request, number):
     try:
-        return orders_for(ordering_right(request.user)).get(number=number)
+        return with_case(orders_for(ordering_right(request.user))).get(number=number)
     except PortalOrder.DoesNotExist as exc:
         raise Http404("No such order.") from exc
 
@@ -176,13 +179,17 @@ def order(request, number):
             "page_title": found.number,
             "crumbs": [("Orders", reverse("portal:orders")), (found.number, None)],
             "order": found,
+            # The case opens only for an account whose access also covers it.
+            "may_open_case": found.case_pk is not None
+            and portal_cases(request.user).filter(pk=found.case_pk).exists(),
         },
     )
 
 
-def requisition_response(request, order):
+def requisition_response(request, order, patient_id=None):
     """The requisition as a download, noted with the answer; a page of its own when it cannot be
-    made."""
+    made. `patient_id`: the patient of the case accessioned from it, for a staff reader's
+    record."""
     try:
         data = render_pdf(order)
     except RenderError:
@@ -192,7 +199,7 @@ def requisition_response(request, order):
             status=500,
             content_type="text/plain; charset=utf-8",
         )
-    access.note(request, AccessKind.FILE, target=order)
+    access.note(request, AccessKind.FILE, target=order, patient_id=patient_id)
     return file_response(
         data, content_type="application/pdf", size=len(data), filename=f"{order.number}.pdf"
     )

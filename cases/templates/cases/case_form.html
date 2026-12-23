@@ -1,12 +1,13 @@
 {% extends "base.html" %}
 {% load ui static %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
-{% block page_meta %}{% page_meta %}<li>{{ client.name }}</li>{% endpage_meta %}{% endblock %}
-{% block page_actions %}<a class="btn btn-outline-secondary" href="{{ start_url }}">Change organization</a>{% endblock %}
+{% block page_meta %}{% page_meta %}<li>{{ client.name }}</li>{% if order %}<li>Portal order {{ order }}</li>{% endif %}{% endpage_meta %}{% endblock %}
+{% block page_actions %}{% if start_url %}<a class="btn btn-outline-secondary" href="{{ start_url }}">Change organization</a>{% endif %}{% endblock %}
 {% block content %}
 <div data-vr-forget-content data-vr-forget-text="Reopen the accession form to enter patient details." data-gynecology-types="{{ form.gynecology_types|join:' ' }}">
 {% include "patients/_duplicate_notice.html" with holders=holders only %}
 {% if reselect_files %}{% notice tone="warning" label="Requisition scan" %}Choose your files again before saving.{% endnotice %}{% endif %}
+{% if order %}{% include "portal_orders/_intake_order.html" with order=order patients=compared_patients address=action not_carried_over=not_carried_over csrf_token=csrf_token only %}{% endif %}
 {% form_page form=form formset=formset formset_label="Part" multipart=True action=action cancel_url=cancel_url submit_label=submit_label id="accession-form" %}
   <fieldset class="vr-form-section">
     <legend>Patient</legend>
@@ -76,6 +77,7 @@
     {% field field=form.files %}
   </fieldset>
   {% if outside_review %}{% include "consultations/_intake_review.html" %}{% endif %}
+  {% if order %}<fieldset class="vr-form-section"><legend>Check against the order</legend>{% field field=form.compared %}</fieldset>{% endif %}
 {% endform_page %}
 </div>
 {% endblock %}
