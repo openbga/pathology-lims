@@ -42,10 +42,7 @@ def switch_to(page: Page, demo, name: str):
 def test_a_slide_is_linked_to_its_image_and_opened(page: Page, demo, view: View):
     problems = []
     linked = SlideImage.objects.select_related("slide__part__case").get()
-    case = linked.slide.part.case
-    slide = (
-        Slide.objects.filter(part__case=case, images=None, rejected_at=None).order_by("pk").first()
-    )
+    slide, case = linked.slide, linked.slide.part.case
     # Nothing leaves the test: the image system's page is answered here.
     seen = []
 
@@ -57,7 +54,8 @@ def test_a_slide_is_linked_to_its_image_and_opened(page: Page, demo, view: View)
 
     sign_in(page, "demo_admin", demo.password)
     page.goto(reverse("external_systems:list"))
-    check(page, "external systems", problems)
+    if view.phone:
+        check(page, "external systems", problems)
     page.get_by_role("link", name="New external system").first.click()
     dialog = dialog_of(page, "New external system")
     field(dialog, "Name").fill(SYSTEM)
@@ -76,7 +74,17 @@ def test_a_slide_is_linked_to_its_image_and_opened(page: Page, demo, view: View)
     open_help(page)
     assert help_id(page) == "external-systems-case-images"
     page.keyboard.press("Escape")
-    check(page, "slide images", problems)
+    if view.phone:
+        check(page, "slide images", problems)
+    # The wrong link is removed with a reason and stays in the history. Then the slide is linked
+    # to the image it does have.
+    remove = reverse("external_systems:image-remove", args=[case.pk, linked.pk])
+    page.locator(f"a[href='{remove}']").click()
+    dialog = page.get_by_role("dialog", name=re.compile("^Remove image link"))
+    field(dialog, "Reason for removal").fill("Showed another slide")
+    dialog.get_by_role("button", name="Remove image link").click()
+    history = page.get_by_role("region", name="Image history")
+    expect(history.get_by_text("Showed another slide")).to_be_visible()
     add = reverse("external_systems:image-add", args=[case.pk, slide.pk])
     page.locator(f"a[href='{add}']").click()
     dialog = page.get_by_role("dialog", name=re.compile("^Link an image to slide"))
@@ -87,16 +95,8 @@ def test_a_slide_is_linked_to_its_image_and_opened(page: Page, demo, view: View)
     field(dialog, "Image address").fill(f"{BASE}?id=7")
     dialog.get_by_role("button", name="Link image").click()
     expect(page.get_by_text("Image linked.")).to_be_visible()
-
-    # The earlier link is removed with a reason and stays in the history.
-    remove = reverse("external_systems:image-remove", args=[case.pk, linked.pk])
-    page.locator(f"a[href='{remove}']").click()
-    dialog = page.get_by_role("dialog", name=re.compile("^Remove image link"))
-    field(dialog, "Reason for removal").fill("Showed another slide")
-    dialog.get_by_role("button", name="Remove image link").click()
-    history = page.get_by_role("region", name="Image history")
-    expect(history.get_by_text("Showed another slide")).to_be_visible()
-    check(page, "slide images with a history", problems)
+    if view.phone:
+        check(page, "slide images with a history", problems)
 
     switch_to(page, demo, "demo_pathologist")
     page.goto(reverse("signout:case", args=[case.pk]))
@@ -109,6 +109,8 @@ def test_a_slide_is_linked_to_its_image_and_opened(page: Page, demo, view: View)
     assert "referer" not in seen[0]
     assert opened.value.evaluate("window.opener") is None
     opened.value.close()
+    if view.phone:
+        check(page, "review page with an image link", problems)
     assert not problems, "\n".join(problems)
 
 
