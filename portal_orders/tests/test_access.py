@@ -113,6 +113,11 @@ def test_the_clinician_must_work_at_a_site_the_account_sees(make_user, account, 
     with pytest.raises(ValidationError) as caught:
         grant(keeper, account, sited, sites=[second], expected_revision=2, **change)
     assert "ordering_clinician" in caught.value.message_dict
+    # Unless that site is inactive, where ordering had already ended.
+    with transaction.atomic():
+        ClientSite.objects.filter(pk=north.pk).update(is_active=False)
+        grant(keeper, account, sited, sites=[second], expected_revision=2, **change)
+        transaction.set_rollback(True)
     sited.affiliations.update(is_active=False)
     link(sited, account.client, south)
     with pytest.raises(ValidationError) as caught:

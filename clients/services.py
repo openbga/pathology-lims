@@ -656,7 +656,9 @@ def set_portal_access(
                 (before["client"], before["ordering_clinician"])
                 == (account.client_id, ordering_clinician.pk)
                 and site_ids <= current
-                and not works_at & current
+                and not ClientSite.objects.filter(
+                    pk__in=works_at & current, is_active=True
+                ).exists()
             )
             if works_at and None not in works_at and not works_at & site_ids and not stale:
                 raise ValidationError({"ordering_clinician": CLINICIAN_ELSEWHERE})
