@@ -89,7 +89,7 @@ def test_an_administrator_records_details_through_the_operational_roles(make_use
 def test_without_the_capability_patient_information_is_neither_given_nor_changed(
     biller, viewer_biller, case
 ):
-    with pytest.raises(PermissionDenied):
+    with pytest.raises(PermissionDenied, match="Can view patient information"):
         record(biller, case, bill_to="payer", member_number="ZZMBR-1")
     record(viewer_biller, case, **COVERAGE)
     details = record(biller, case, revision=1, reason="Client pays", bill_to="client")

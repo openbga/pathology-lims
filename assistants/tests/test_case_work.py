@@ -26,6 +26,7 @@ from consultations.tests.conftest import referring_lab as referring_lab
 from consultations.tests.conftest import referring_pathologist as referring_pathologist
 from consultations.tests.conftest import referring_site as referring_site
 from core.models import AccessCapacity, AccessKind, AccessRecord, AuditEvent
+from patients.ages import age_range
 from reports.tests.conftest import *  # noqa: F403 - the case, histology and sign-out fixtures
 from reports.tests.conftest import sign
 
@@ -291,6 +292,9 @@ def test_find_cases_returns_declared_fields_newest_received_first(worker, three_
     assert rows[0]["assigned_pathologist"] == signer.username
     assert rows[1]["assigned_pathologist"] is None
     assert rows[1]["patient_number"] == first.patient.number
+    first.refresh_from_db()
+    assert first.age_range_upper_years is not None
+    assert rows[1]["age_range"] == age_range(first.age_range_upper_years, first.age_estimated)
     assert rows[1]["url"] == f"{ISSUER}/cases/{first.pk}/"
     assert rows[1]["received_at"].startswith(
         timezone.localtime(first.received_at).date().isoformat()
