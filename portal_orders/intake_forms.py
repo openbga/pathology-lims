@@ -57,7 +57,7 @@ class OrderIntakeForm(IntakeForm):
             ("ordering_clinician", order.ordering_clinician_id, order.clinician_name),
         )
         return [
-            (self.fields[name].label, text)
+            (self[name].label, text)
             for name, pk, text in named
             if pk is not None and not self.fields[name].queryset.filter(pk=pk).exists()
         ]

@@ -223,9 +223,9 @@ def test_a_site_or_clinician_that_can_no_longer_be_chosen_is_named(
     type(north).objects.filter(pk=north.pk).update(is_active=False)
     type(hale).objects.filter(pk=hale.pk).update(is_active=False)
     drawn = client.get(address)
-    assert [name for _, name in drawn.context["not_carried_over"]] == [
-        order.site_name,
-        order.clinician_name,
+    assert drawn.context["not_carried_over"] == [
+        ("Site", order.site_name),
+        ("Ordering clinician", order.clinician_name),
     ]
     for shown in (drawn, client.post(address, posted(drawn) | {"find_patient": "1"})):
         assert "Not filled in from the order" in shown.content.decode()
