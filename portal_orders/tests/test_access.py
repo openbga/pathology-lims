@@ -94,28 +94,38 @@ def test_the_clinician_must_work_at_a_site_the_account_sees(make_user, account, 
     assert "ordering_clinician" in caught.value.message_dict
     grant(keeper, account, sited, whole_organization=False, sites=[north, south])
     assert list(ordering_right(account).sites) == [north]
-    # The clinician moves to another office. Ending the access is not held up by it; choosing
-    # sites again is.
+    # The clinician moves to another office. Ending the access or taking a site away is not held up
+    # by it; adding a site is.
+    second = ClientSite.objects.create(client=account.client, name="Second Office")
+    third = ClientSite.objects.create(client=account.client, name="Third Office")
     access = PortalAccess.objects.get(user=account)
     grant(
         keeper,
         account,
         sited,
         whole_organization=False,
-        sites=[north],
+        sites=[north, second],
         expected_revision=1,
-        reason="One site",
+        reason="Two sites",
     )
+    change = {"whole_organization": False, "reason": "Leaves today"}
+    # Taking away the only site where the clinician works would end ordering: refused.
+    with pytest.raises(ValidationError) as caught:
+        grant(keeper, account, sited, sites=[second], expected_revision=2, **change)
+    assert "ordering_clinician" in caught.value.message_dict
     sited.affiliations.update(is_active=False)
     link(sited, account.client, south)
-    change = {"whole_organization": False, "expected_revision": 2, "reason": "Leaves today"}
-    with pytest.raises(ValidationError):
-        third = ClientSite.objects.create(client=account.client, name="Third Office")
-        grant(keeper, account, sited, sites=[north, third], **change)
+    with pytest.raises(ValidationError) as caught:
+        grant(keeper, account, sited, sites=[north, third], expected_revision=2, **change)
+    assert "ordering_clinician" in caught.value.message_dict
     today = laboratory_date(timezone.now())
-    grant(keeper, account, sited, sites=[north], last_day=today, **change)
+    grant(
+        keeper, account, sited, sites=[north, second], last_day=today, expected_revision=2, **change
+    )
+    grant(keeper, account, sited, sites=[north], last_day=today, expected_revision=3, **change)
     access.refresh_from_db()
     assert access.ends_at is not None and access.ordering_clinician == sited
+    assert list(access.sites.all()) == [north] and ordering_right(account) is None
 
 
 @pytest.mark.django_db(transaction=True)

@@ -647,16 +647,18 @@ def set_portal_access(
             raise ValidationError(
                 {"sites": "Choose at least one site, or give access to the whole organization."}
             )
-        # Only for a new choice: a right that stopped working later (the organization page says so)
-        # never holds up another change, such as an earlier last day.
-        chosen_now = before["whole_organization"] or (
-            (before["client"], before["ordering_clinician"], current)
-            != (account.client_id, ordering_clinician and ordering_clinician.pk, site_ids)
-        )
-        if ordering_clinician is not None and chosen_now:
+        if ordering_clinician is not None:
             places = clinician_sites(account.client_id, [ordering_clinician.pk])
             works_at = places.get(ordering_clinician.pk, set())
-            if works_at and None not in works_at and not works_at & site_ids:
+            # A right that had already stopped working (the organization page says so) never holds
+            # up a change that adds no site, such as an earlier last day or fewer sites.
+            stale = (
+                (before["client"], before["ordering_clinician"])
+                == (account.client_id, ordering_clinician.pk)
+                and site_ids <= current
+                and not works_at & current
+            )
+            if works_at and None not in works_at and not works_at & site_ids and not stale:
                 raise ValidationError({"ordering_clinician": CLINICIAN_ELSEWHERE})
     # Only an end of access granted for this organization is kept: one left from another
     # organization (or none) is never this organization's choice.
