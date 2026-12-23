@@ -10,7 +10,7 @@ A case's Slide images page (external_systems.views.case_images): crumbs, case (C
 {% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'histology:slides' case.pk %}">Slides</a>{% endblock %}
 {% block content %}
 {% if can_link and slides and not can_add %}{% notice tone="neutral" label="No active external system" %}An administrator needs to add the laboratory's image system in External systems before slides can be linked.{% endnotice %}{% endif %}
-{% panel title="Slides" count=slides|length table=True %}
+{% panel title="Slides" count=slides|length table=True class="mb-3" %}
   {% if slides %}
   <div class="vr-table-wrap">
     <table class="table vr-table" aria-labelledby="slides-heading">
