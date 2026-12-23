@@ -1,0 +1,76 @@
+{
+  "id": "outages-receipt-match",
+  "routes": [
+    "outages:receipt-match"
+  ],
+  "title": "Match to a case",
+  "purpose": "Match a paper receipt to an existing case, or correct an earlier match.",
+  "summary": "Enter the number of the case these specimens belong to. When the receipt already has a result, give a reason for the change.",
+  "tasks": [
+    {
+      "title": "Match it for the first time",
+      "steps": [
+        "Enter the [[Case number]] and select [[Match to a case]]."
+      ]
+    },
+    {
+      "title": "Correct a match",
+      "steps": [
+        "Enter the right [[Case number]].",
+        "Write the [[Reason]] and select [[Correct match]]."
+      ]
+    },
+    {
+      "title": "Remove a wrong match",
+      "steps": [
+        "Clear [[Case number]], write the [[Reason]] and select [[Correct match]]. The receipt is unmatched again."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A case that another paper receipt already names is accepted and shown as a conflict for a supervisor.",
+    "A cancelled case is refused. Enter the case that replaced it.",
+    "The earlier match stays in the receipt's history."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Case number",
+          "description": "The full number, for example S26-000123. Required for a first match. Blank removes an earlier result."
+        },
+        {
+          "label": "Reason",
+          "description": "Shown when the receipt already has a result. Required, up to 1,000 characters. Kept with the change and shown in the history."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Who",
+          "description": "Laboratory supervisors, Accessioning and client services staff and Administrators."
+        },
+        {
+          "label": "Action unavailable",
+          "description": "Shows while the list is closed. A supervisor can reopen it."
+        },
+        {
+          "label": "Record changed",
+          "description": "This record changed shows when someone saved a change after the form opened. Reload it and review it."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "outages/views.py",
+    "outages/services.py",
+    "outages/selectors.py",
+    "outages/permissions.py",
+    "outages/models.py",
+    "outages/forms.py",
+    "outages/templates/outages/form.html"
+  ]
+}

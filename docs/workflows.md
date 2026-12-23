@@ -686,6 +686,34 @@ message names their case and nothing is saved. After a case is cancelled, its or
 accessioned again. The order keeps what the practice wrote. Its requisition counts as on file, and
 staff who may open the case and see patient information can download it there.
 
+### Enter paper receipts after an outage
+
+While the application is unavailable, the laboratory keeps its own paper receipt log and writes a
+temporary number on each container. When service returns, accessioning and client services, a
+supervisor or an administrator enters the log under **Outage receipts**.
+
+1. Select **New outage list** and give the times the paper log started and ended.
+2. Select **Enter receipt** for each line. Copy the temporary number, who received the specimens and
+   when. Never write a patient's name or identifier in the number. If the case is already
+   accessioned, enter its case number too. A number already on the list is not saved again: the page
+   shows the earlier entry and its match.
+3. Open each unmatched receipt. Select **Match to a case** for an existing case, or **Accession
+   case** for a new one. The new case takes its receiver and receipt time from the paper receipt.
+4. Correct a wrong entry with **Correct details** and a wrong match with **Correct match**. Each needs
+   a reason, and the earlier value stays in the receipt's history.
+
+**To resolve** lists the receipts without a match and those with a conflicting one. A match conflicts
+while another paper receipt names the same case, or while the case is cancelled. A supervisor
+corrects the match or selects **Confirm match** with a reason. **Record without a case** is for
+specimens that need none, or for a line entered by mistake.
+
+To finish, a supervisor counts the receipts on the paper, selects **Close list** and enters the count.
+The list closes only when nothing is left to resolve and both counts agree. Lines entered by mistake
+are left out of the count. A closed list takes no change until a supervisor selects **Reopen list**
+and gives a reason.
+
+In the synthetic demo, `DEMO-T-001` and `DEMO-T-002` name the same case and `DEMO-T-003` is unmatched.
+
 ## Record a consultation on outside material
 
 A newly accessioned case with the **Consultation** kind starts the outside-material workflow.

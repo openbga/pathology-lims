@@ -1,0 +1,5 @@
+{% comment %}
+What a receipt's match conflicts with: page (outages.selectors.ReceiptPage).
+{% endcomment %}
+{% if "shared" in page.conflicts %}<p>Another paper receipt names the same case: {% for other in page.others %}<a class="vr-id" href="{% url 'outages:receipt' other.pk %}">{{ other.number }}</a> ({{ other.outage }}){% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+{% if "cancelled" in page.conflicts %}<p>Case <span class="vr-id">{{ page.receipt.case.number }}</span> is cancelled.</p>{% endif %}

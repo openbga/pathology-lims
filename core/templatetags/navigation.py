@@ -203,6 +203,26 @@ STAFF_NAV = (
         ("portal_orders:detail", "portal_orders:accession"),
     ),
     NavItem(
+        "outage-receipts",
+        "Outage receipts",
+        "outages:list",
+        "clock-history",
+        (
+            "outages:open",
+            "outages:outage",
+            "outages:correct",
+            "outages:close",
+            "outages:reopen",
+            "outages:receipt-enter",
+            "outages:receipt",
+            "outages:receipt-correct",
+            "outages:receipt-match",
+            "outages:receipt-confirm",
+            "outages:receipt-without-case",
+            "outages:receipt-accession",
+        ),
+    ),
+    NavItem(
         "deficiencies",
         "Deficiencies",
         "requisitions:deficiencies",
@@ -662,6 +682,7 @@ STAFF_SECTIONS = (
             "scan",
             "cases",
             "client-orders",
+            "outage-receipts",
             "deficiencies",
             "report-delivery",
             "amended-reports",
@@ -723,6 +744,8 @@ STAFF_MENU_ROLES = {
     "cases": ROLES,
     # portal_orders.permissions.READER_ROLES: the staff who receive the specimens.
     "client-orders": ("supervisor", "client_services"),
+    # outages.permissions.require_reader: the staff who accession cases.
+    "outage-receipts": ("supervisor", "client_services"),
     "deficiencies": ("supervisor", "client_services"),
     "report-delivery": ("supervisor", "client_services"),
     "amended-reports": ("supervisor", "client_services"),

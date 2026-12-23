@@ -1,0 +1,71 @@
+{
+  "id": "outages-close",
+  "routes": [
+    "outages:close"
+  ],
+  "title": "Close list",
+  "purpose": "Confirm that a list agrees with its paper log and close it.",
+  "summary": "Count the receipts on the paper and enter the total. The list closes only when it agrees and nothing is left to resolve. Only a supervisor can do this.",
+  "tasks": [
+    {
+      "title": "Close the list",
+      "steps": [
+        "Count the receipts on the paper log itself.",
+        "Enter the count in [[Receipts on the paper log]] and select [[Close list]]."
+      ]
+    },
+    {
+      "title": "Find a difference",
+      "steps": [
+        "Compare the paper with the list line by line.",
+        "Enter a missing receipt, or record an extra one without a case as [[Entered by mistake: not on the paper log]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Unmatched receipts and conflicting matches must be resolved first. The message says how many are left.",
+    "Receipts marked No case needed count towards the total. Those marked Not on the paper log do not.",
+    "Once closed, the list takes no change until a supervisor reopens it."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Receipts on the paper log",
+          "description": "Required, a whole number. The number of receipts on the paper, counted by hand. It is kept with the list."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Who",
+          "description": "Laboratory supervisors and Administrators."
+        },
+        {
+          "label": "Counts differ",
+          "description": "The message gives the list's count and yours, and the list stays open."
+        },
+        {
+          "label": "Action unavailable",
+          "description": "Shows while the list is closed. A supervisor can reopen it."
+        },
+        {
+          "label": "Record changed",
+          "description": "This record changed shows when someone saved a change after the form opened. Reload it and review it."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "outages/views.py",
+    "outages/services.py",
+    "outages/selectors.py",
+    "outages/permissions.py",
+    "outages/models.py",
+    "outages/forms.py",
+    "outages/templates/outages/form.html"
+  ]
+}

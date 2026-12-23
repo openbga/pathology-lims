@@ -1,0 +1,74 @@
+{
+  "id": "outages-correct",
+  "routes": [
+    "outages:correct"
+  ],
+  "title": "Correct period",
+  "purpose": "Correct the period a paper log covers, with a reason.",
+  "summary": "Change when the paper log started or ended. The earlier period stays in the list's history.",
+  "tasks": [
+    {
+      "title": "Correct the period",
+      "steps": [
+        "Change [[Paper log started]] or [[Paper log ended]].",
+        "Write the [[Reason]] and select [[Correct period]]."
+      ]
+    },
+    {
+      "title": "Leave it as it is",
+      "steps": [
+        "Select [[Cancel]] to return to the list."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The new period must still cover every receipt on the list. Correct a receipt's time first when it is the mistake.",
+    "Receipts marked Not on the paper log do not limit the period.",
+    "A closed list cannot be corrected until a supervisor reopens it."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Paper log started",
+          "description": "Required. When staff began writing receipts on paper."
+        },
+        {
+          "label": "Paper log ended",
+          "description": "Required. After the start and not in the future."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 1,000 characters. Kept with the change and shown in the history."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Who",
+          "description": "Laboratory supervisors, Accessioning and client services staff and Administrators."
+        },
+        {
+          "label": "Action unavailable",
+          "description": "Shows while the list is closed. A supervisor can reopen it."
+        },
+        {
+          "label": "Record changed",
+          "description": "This record changed shows when someone saved a change after the form opened. Reload it and review it."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "outages/views.py",
+    "outages/services.py",
+    "outages/selectors.py",
+    "outages/permissions.py",
+    "outages/models.py",
+    "outages/forms.py",
+    "outages/templates/outages/form.html"
+  ]
+}

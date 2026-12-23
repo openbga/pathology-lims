@@ -1,0 +1,67 @@
+{
+  "id": "outages-receipt-confirm",
+  "routes": [
+    "outages:receipt-confirm"
+  ],
+  "title": "Confirm match",
+  "purpose": "Keep a match although it conflicts, with a reason.",
+  "summary": "Confirm that a paper receipt belongs to its case although another receipt names that case or the case is cancelled. Only a supervisor can do this.",
+  "tasks": [
+    {
+      "title": "Confirm it",
+      "steps": [
+        "Read what conflicts above the form and check the containers.",
+        "Write the [[Reason]] and select [[Confirm match]]."
+      ]
+    },
+    {
+      "title": "Correct it instead",
+      "steps": [
+        "Select [[Cancel]], then [[Correct match]] on the receipt."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Two receipts can belong to one case, for example when its containers arrived separately. Confirm each of them.",
+    "Confirming one receipt does not confirm the others that name the case.",
+    "If the case is cancelled after you confirm a shared case, the match conflicts again."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Reason",
+          "description": "Required, up to 1,000 characters. Kept with the change and shown in the history."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Who",
+          "description": "Laboratory supervisors and Administrators."
+        },
+        {
+          "label": "Action unavailable",
+          "description": "Shows when the match has no conflict or the list is closed."
+        },
+        {
+          "label": "Record changed",
+          "description": "Another receipt or a cancellation that appeared after the form opened is not confirmed. Reload it and review it."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "outages/views.py",
+    "outages/services.py",
+    "outages/selectors.py",
+    "outages/permissions.py",
+    "outages/models.py",
+    "outages/forms.py",
+    "outages/templates/outages/form.html",
+    "outages/templates/outages/_conflicts.html"
+  ]
+}

@@ -342,6 +342,7 @@ CLIENT_SERVICES_MENU = CLINICIAN_KEEPER_MENU | {
     "report-delivery",
     "amended-reports",
     "client-orders",
+    "outage-receipts",
 }
 ROLE_MENUS = {
     "supervisor": CLIENT_SERVICES_MENU

@@ -42,6 +42,7 @@
 !billing/**/*.py
 !archive/**/*.py
 !portal_orders/**/*.py
+!outages/**/*.py
 !changelog.d/*.md
 !docs/pages/**/*.json
 !static/**

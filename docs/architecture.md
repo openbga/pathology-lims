@@ -64,6 +64,7 @@ hold protected health information under the [safeguards](safeguards.md).
 | `patients` | Patients and their identifiers, numbered from a counter (`core.numbering`), their reveal views, searches by number, exact identifier and name, duplicate review and patient merges, and the starter patient identifier schemes |
 | `access_review` | Staff review of access records, emergency uses and changes, patient and person activity, review visits and signed findings |
 | `portal_orders` | Surgical pathology orders submitted in the client portal: the right to order (`rights.py`, one rule for submitting, reading and printing), the immutable order with its own request number, its requisition as a PDF, and the staff list and page. `accession.py` links a case to the order it was accessioned from, inside `cases.services.accession_receipt`. An order names no patient record, and has at most one case that is not cancelled |
+| `outages` | Paper receipts written during an outage: one list for each paper log, each receipt with its append-only changes, matching to a case, conflicts worked out on each read, and closing a list against the paper count. `accession.py` matches a receipt in the accession's own transaction |
 
 Views and forms handle HTTP input, display and validation. Domain services use the Django ORM,
 database constraints and explicit transactions. An action that affects multiple records checks

@@ -1,0 +1,91 @@
+{
+  "id": "outages-receipt-accession",
+  "routes": [
+    "outages:receipt-accession"
+  ],
+  "title": "Accession a case from a paper receipt",
+  "purpose": "Record the specimens of an unmatched paper receipt under a new case number.",
+  "summary": "Choose the organization, then accession the case as usual. The receiver and receipt time come from the paper receipt.",
+  "tasks": [
+    {
+      "title": "Choose the organization",
+      "steps": [
+        "Choose the [[Client organization]] on the requisition and select [[Continue]]."
+      ]
+    },
+    {
+      "title": "Complete the case",
+      "steps": [
+        "Find the patient or record a new one, then fill in the requisition and the parts.",
+        "Check [[Received]] and [[Received by]], choose [[Arrived by]] and select [[Accession case]]."
+      ]
+    },
+    {
+      "title": "Correct the receiver or time",
+      "steps": [
+        "Select [[Cancel]], then [[Correct details]] on the paper receipt and start again."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Look for an existing case first, so that the same specimens do not get two numbers.",
+    "[[Received]] and [[Received by]] cannot be changed here. You are recorded as the person who accessioned the case.",
+    "The receipt is matched when the case is saved. If someone matches it first, nothing is saved and the message names their case."
+  ],
+  "sections": [
+    {
+      "title": "From the paper receipt",
+      "items": [
+        {
+          "label": "Received",
+          "description": "The time on the paper receipt. The collection date cannot be after it."
+        },
+        {
+          "label": "Received by",
+          "description": "The person on the paper receipt, who needs an active laboratory account with a role."
+        }
+      ]
+    },
+    {
+      "title": "The other fields",
+      "paragraphs": [
+        "The patient, requisition, parts, requisition follow-up and scan work as they do under Cases > Accession a case. The help of that page describes each field."
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Who",
+          "description": "Laboratory supervisors, Accessioning and client services staff and Administrators. Finding a patient by an identifier is recorded."
+        },
+        {
+          "label": "Matched or closed",
+          "description": "A receipt that already has a result, or is on a closed list, opens its own page instead of this form."
+        },
+        {
+          "label": "Change organization",
+          "description": "Returns to the first step. What was typed is not kept."
+        },
+        {
+          "label": "Outside material",
+          "description": "A consultation needs a receiver with an active account and a laboratory role. If the person on the paper log has left, the form says so: ask a supervisor how to accession it."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "outages/views.py",
+    "outages/services.py",
+    "outages/selectors.py",
+    "outages/permissions.py",
+    "outages/models.py",
+    "outages/forms.py",
+    "outages/accession.py",
+    "cases/views.py",
+    "cases/services.py",
+    "cases/forms.py",
+    "cases/templates/cases/case_form.html",
+    "cases/templates/cases/case_start.html"
+  ]
+}

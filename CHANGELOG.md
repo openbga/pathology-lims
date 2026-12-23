@@ -25,6 +25,24 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+- **Added:** Match paper receipts to cases after an outage (2026-12-23, Outage receipts)
+
+  Enter the temporary numbers from the paper receipt log once service returns, and match each to its
+  case or accession a new case from it. The list shows receipts without a match and those that name
+  the same case or a cancelled one. A supervisor resolves them and closes the list when its count
+  agrees with the paper log. Corrections need a reason and keep the earlier match.
+
+  <details><summary>Technical notes</summary>
+
+  Accessioning and client services, laboratory supervisors and administrators see Outage receipts.
+  Only supervisors and administrators confirm a conflict, record a receipt without a case, close a
+  list or reopen it. The new `outages` app adds three tables and their database rules in migrations
+  `outages.0001_initial` and `outages.0002_database_rules`. They change no existing record, and
+  reversing the second is refused once a receipt is recorded. No new setting, dependency, role or
+  capability.
+
+  </details>
+
 - **Added:** Trace a reagent or antibody lot to its slides (2026-12-23, Stain runs)
 
   Record the reagent and antibody lots used on a stain run, with manufacturer and expiry date. Open

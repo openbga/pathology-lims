@@ -1,0 +1,168 @@
+{
+  "id": "outages-receipt",
+  "routes": [
+    "outages:receipt"
+  ],
+  "title": "Paper receipt",
+  "purpose": "See one line of the paper log, its case and every change to its match.",
+  "summary": "Match a paper receipt to its case, accession the case from it, or see how an earlier match was corrected.",
+  "tasks": [
+    {
+      "title": "Match it to an existing case",
+      "steps": [
+        "Select [[Match to a case]] and enter the case number."
+      ]
+    },
+    {
+      "title": "Accession its case",
+      "steps": [
+        "Select [[Accession case]]. The receiver and time come from this receipt."
+      ]
+    },
+    {
+      "title": "Correct a match",
+      "steps": [
+        "Select [[Correct match]], enter the right case number and give a reason."
+      ]
+    },
+    {
+      "title": "Resolve a conflict",
+      "steps": [
+        "Compare the receipts named in the notice with the containers.",
+        "Select [[Correct match]], or a supervisor selects [[Confirm match]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Compare [[Received]] and [[Received by]] under Paper log and Case. A note shows when they differ.",
+    "To find a case by its patient, use Cases. This page never names the patient.",
+    "Cancelling the case later turns its match into a conflict.",
+    "Opening the page of a matched receipt is recorded as reading its case."
+  ],
+  "sections": [
+    {
+      "title": "Paper log",
+      "items": [
+        {
+          "label": "Temporary number",
+          "description": "As written on the paper log and the containers."
+        },
+        {
+          "label": "Received",
+          "description": "When the specimens arrived, as the paper log says."
+        },
+        {
+          "label": "Received by",
+          "description": "Who took them in."
+        },
+        {
+          "label": "Entered",
+          "description": "When this was entered in the application."
+        },
+        {
+          "label": "Entered by",
+          "description": "Who entered it."
+        }
+      ]
+    },
+    {
+      "title": "Case",
+      "items": [
+        {
+          "label": "Case number",
+          "description": "The matched case, which opens it."
+        },
+        {
+          "label": "Client organization",
+          "description": "The organization of the case."
+        },
+        {
+          "label": "Received",
+          "description": "The receipt time recorded on the case."
+        },
+        {
+          "label": "Received by",
+          "description": "The receiver recorded on the case."
+        }
+      ]
+    },
+    {
+      "title": "Status",
+      "items": [
+        {
+          "label": "Unmatched",
+          "description": "No case yet."
+        },
+        {
+          "label": "Matched",
+          "description": "The case is known."
+        },
+        {
+          "label": "Conflicting match",
+          "description": "Another paper receipt names the same case, or the case is cancelled, and no supervisor has confirmed this match."
+        },
+        {
+          "label": "No case needed",
+          "description": "A supervisor recorded why this receipt has no case."
+        },
+        {
+          "label": "Not on the paper log",
+          "description": "Entered by mistake. It is left out of the total."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "items": [
+        {
+          "label": "Accession case",
+          "description": "While unmatched. Opens the accession form for this receipt."
+        },
+        {
+          "label": "Match to a case",
+          "description": "While unmatched."
+        },
+        {
+          "label": "Correct match",
+          "description": "Once there is a result. Needs a reason."
+        },
+        {
+          "label": "Confirm match",
+          "description": "For a supervisor, while the match conflicts."
+        },
+        {
+          "label": "Record without a case",
+          "description": "For a supervisor."
+        },
+        {
+          "label": "Correct details",
+          "description": "Changes the number, receiver or time with a reason."
+        }
+      ]
+    },
+    {
+      "title": "History",
+      "items": [
+        {
+          "label": "History",
+          "description": "Each change with who made it, when and why. An earlier value is struck through beside the new one."
+        }
+      ]
+    },
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Laboratory supervisors, Accessioning and client services staff and Administrators see this page. No action shows while the list is closed."
+      ]
+    }
+  ],
+  "sources": [
+    "outages/views.py",
+    "outages/services.py",
+    "outages/selectors.py",
+    "outages/permissions.py",
+    "outages/models.py",
+    "outages/templates/outages/receipt.html",
+    "outages/templates/outages/_conflicts.html"
+  ]
+}
