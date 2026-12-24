@@ -88,9 +88,10 @@ position.
   `result_text`, `intensity`, `intensity_unit`, `proportion`, `proportion_unit`, `recorded_by`,
   `recorded_at`, `correction` and `superseded_by`. A corrected result has `null` for `recorded_by` and
   `recorded_at`, as on the PDF.
-- **`superseded_by`** is `null` when this version does not correct the result. An
+- **`superseded_by`** is `null` when this version carries no correction of the result. An
   amendment that replaces this version can still correct it. An amendment keeps its addendum as
-  signed, so a result it corrected is still in `addendum`, naming here the version that corrected it.
+  signed, so a corrected result is still in `addendum`, naming here the version that corrected it:
+  this one, or an earlier amendment whose correction this one keeps.
   Do not file it: use the entry with the same `output` in `marker_corrections`.
 - **Interpretation and adequacy:** `wording` and `correction`.
 - **`correction`:** `null`, or the `version` that corrected the value, `corrected_by` and

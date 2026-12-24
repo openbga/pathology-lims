@@ -15,7 +15,7 @@ from core.models import AccessRecord, RevealConfirmationRule
 from cytology.tests.conftest import cyto_case as cyto_case
 from cytology.tests.conftest import cyto_parts as cyto_parts
 from cytology.tests.conftest import screener as screener
-from reports import content, data_copy, gynecology, services
+from reports import content, data_copy, gynecology, marker_fields, services
 from reports.models import ReportVersion
 from reports.section_codes import save_section_codes
 from reports.selectors import preview_gynecology
@@ -249,6 +249,16 @@ def test_a_marker_result_an_amendment_corrected_names_the_version_that_did():
     assert new["recorded_by"] is new["recorded_at"] is None
     assert new["correction"]["version"] == number
     assert new["correction"]["corrected_by"] == "Example Signer 3"
+
+    # A later amendment of something else keeps the correction and its attribution.
+    later = shared(document)
+    later["case"]["clinical_history"] = "Example later history."
+    assert marker_fields.apply(later, document, {}, None) == ({}, [])
+    last = amended(document, document, 4, later, ["Clinical history"], "Example later correction.")
+    kept = sections(check_copy(last))
+    assert last["version"]["number"] != number
+    assert kept["addendum"]["markers"] == [old]
+    assert kept["marker_corrections"]["entries"] == [new]
 
 
 @pytest.mark.parametrize("read_back", [True, False])
