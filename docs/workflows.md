@@ -30,7 +30,7 @@ more roles. Client portal accounts belong to one organization and hold no role.
 | Accessioning and client services | `client_services` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians and patients, accessions cases with their parts, and records deficiencies, decisions, client contacts and oral requests. Selects copy recipients, records print and fax delivery and records who was told about a report error |
 | Pathologist | `pathologist` | Grosses parts with their blocks, takes cases, works from a worklist, drafts diagnoses and sends a case ready for review back to histology. With Can sign out cases, signs out assigned cases and signs addenda and amendments on accessible signed cases. Reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Pathologists' assistant | `pathologists_assistant` | Grosses parts with their blocks, assigns cases to pathologists and sends a case ready for review back to histology; reads client organizations, clinicians, patients, cases and the laboratory profile |
-| Histotechnologist | `histotechnologist` | Cuts slides from blocks and makes preparations from parts, records staining, stain runs and controls, checks or rejects slides and cuts replacements; reads client organizations, clinicians, patients, cases and the laboratory profile |
+| Histotechnologist | `histotechnologist` | Cuts slides from blocks and makes preparations from parts, records staining, stain runs and controls, checks or rejects slides and cuts replacements, links slides to their images; reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Cytotechnologist | `cytotechnologist` | Finds cases in Screening. Records part details, direct slides, cell blocks and screening for non-gynecologic cytology. Records direct slides and screening for gynecologic cytology and signs eligible cases with personal release authority. Reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Billing | `billing` | Records a case's [bill-to party and coverage details](#record-bill-to-and-coverage-details); member numbers, subscriber details and the authorization reference only with Can view patient information. Makes, reviews and voids a case's [charge lines](#charge-lines-and-their-export) and, with Can view patient information, exports them. Reads client organizations, clinicians, patients, cases and the laboratory profile |
 
@@ -932,6 +932,32 @@ change to the stain does not change what the slide was made with. If someone rec
 same block or part before you save, nothing is saved and the form shows the new numbers.
 
 A block with a slide can no longer be withdrawn, and a withdrawn block has no slide cut from it.
+
+## Link slides to their images
+
+A slide can carry a link to its image in the laboratory's slide image system. The image opens there,
+in a new tab, under that system's own sign-in.
+
+1. An administrator opens **Setup > External systems**, selects **New external system** and enters
+   the image system's name and web address. The address starts with `https://`.
+2. On the case, a histotechnologist, a supervisor or an administrator selects **Slide images**, then
+   **Link image** on the slide's row. Paste the address copied from the image system. It must be on
+   the image system's own host. Never use an address that contains a patient's name, a password or a
+   sign-in token.
+3. Open the new link to check that it shows this slide.
+
+The pathologist finds the link beside the slide on the case's review page and in a diagnosis draft.
+Every staff role that can open the case can use **Slide images**.
+
+A slide has one link at a time. To correct it, select **Remove link**, give a reason and link the
+right image. Both stay in **Image history**, which stops showing the address of a removed link. Links can change after sign-out: they are no part of the
+report. A cancelled case takes no change.
+
+When an administrator retires an external system or moves it to another host, its earlier links stay
+on record and stop opening. The page says why.
+
+In the synthetic demo, one slide of the case with reference `DEMO-REQ-003` links to an example page
+that shows no image.
 
 ## Print specimen labels
 

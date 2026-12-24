@@ -38,6 +38,7 @@ from core.lists import list_response
 from core.models import AccessKind
 from core.patient_information import handles_patient_information
 from cytology.permissions import REVIEW_ROLES
+from external_systems.selectors import with_images
 from further_work.presentation import review_history
 from histology.selectors import case_blocks, case_slides, part_grossings
 from histology.status import READY_FOR_REVIEW
@@ -405,7 +406,7 @@ def _work(reader, facts, roles, open_case, current, can_take):
     statuses = part_statuses(reader, pk)
     grossings = part_grossings(reader, pk)
     blocks = case_blocks(reader, pk)
-    slides = case_slides(reader, pk)
+    slides = with_images(case_slides(reader, pk))
     readers = can_read_drafts(roles["user_roles"])
     drafts = case_drafts(reader, pk) if readers else draft_coverage(reader, pk)
     covered = {part_pk for draft in drafts for part_pk in draft.part_pks}

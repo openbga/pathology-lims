@@ -1,0 +1,110 @@
+{
+  "id": "external-systems-list",
+  "routes": [
+    "external_systems:list"
+  ],
+  "title": "External systems",
+  "purpose": "Keep the register of the laboratory's other systems that slides can link to.",
+  "summary": "The laboratory's other systems, such as its slide image system, with their web addresses. Slides link to images in these systems. Only Administrators open this page.",
+  "tasks": [
+    {
+      "title": "Add the slide image system",
+      "steps": [
+        "Select [[New external system]].",
+        "Enter its name and web address, then select [[Create external system]]."
+      ]
+    },
+    {
+      "title": "Change or retire a system",
+      "steps": [
+        "Select the system's name.",
+        "Change its details or clear [[Active]], give a reason and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Find a system",
+      "steps": [
+        "Type part of its name or address in [[Search]], or set [[Status]], and select [[Apply]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Histotechnologists, Laboratory supervisors and Administrators link slides to images from a case's Slide images page.",
+    "A retired system stays in the list. Its image links are kept and do not open.",
+    "The application stores addresses only. It never contacts the other system."
+  ],
+  "sections": [
+    {
+      "title": "Search and actions",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Matches the name or web address, anywhere in the text and ignoring case."
+        },
+        {
+          "label": "Status",
+          "description": "All statuses, Active or Retired. An invalid filter shows no rows."
+        },
+        {
+          "label": "Apply",
+          "description": "Applies the search and filter and returns to page 1."
+        },
+        {
+          "label": "Clear all",
+          "description": "Appears while a search or filter is active and restores the full list."
+        },
+        {
+          "label": "New external system",
+          "description": "Opens the form to add a system. An empty list offers it too."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "items": [
+        {
+          "label": "External system",
+          "description": "The name staff see. It opens the edit form. Sortable; the default sort is by name."
+        },
+        {
+          "label": "Web address",
+          "description": "The address whose host every image link of the system must use. Sortable."
+        },
+        {
+          "label": "Image links",
+          "description": "How many slides link to this system now. Removed links are not counted. Sortable."
+        },
+        {
+          "label": "Status",
+          "description": "Active, or Retired. Sortable."
+        }
+      ]
+    },
+    {
+      "title": "Table controls",
+      "items": [
+        {
+          "label": "Columns",
+          "description": "Show, hide or reorder columns. The first column stays visible. The layout is saved for your account."
+        },
+        {
+          "label": "Rows per page and page links",
+          "description": "25 rows by default. Changing the size returns to page 1."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "external_systems/urls.py",
+    "external_systems/views.py",
+    "external_systems/forms.py",
+    "external_systems/models.py",
+    "external_systems/services.py",
+    "external_systems/addresses.py",
+    "external_systems/selectors.py",
+    "external_systems/permissions.py",
+    "external_systems/templates/external_systems/system_list.html",
+    "core/templatetags/navigation.py",
+    "core/lists.py"
+  ]
+}

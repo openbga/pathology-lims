@@ -1,0 +1,7 @@
+{% load ui %}
+{% comment %}
+The image link of one slide, opened in a new tab by the reader's browser. noreferrer: the image
+system is not told which page of the application it was opened from. Parameter: slide (a
+histology.selectors.SlideRow with its image, external_systems.selectors.with_images).
+{% endcomment %}
+{% if slide.image.closed %}<span class="vr-muted">Image in {{ slide.image.system }} does not open. {{ slide.image.closed }}</span>{% elif slide.image %}<a href="{{ slide.image.address }}" target="_blank" rel="noopener noreferrer">Image in {{ slide.image.system }}<span class="visually-hidden"> of slide {{ slide.code }} (opens in a new tab)</span></a>{% endif %}

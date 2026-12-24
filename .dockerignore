@@ -43,6 +43,7 @@
 !archive/**/*.py
 !portal_orders/**/*.py
 !outages/**/*.py
+!external_systems/**/*.py
 !changelog.d/*.md
 !docs/pages/**/*.json
 !static/**

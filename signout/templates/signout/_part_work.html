@@ -1,7 +1,7 @@
 {% load ui %}{% comment %}
 One specimen part's facts, as the review page and the diagnosis draft page show them: its site,
 side and procedure, its gross description, its blocks with their contents and its slides with
-their stain, step and control history. Included with row: a part of the page's reading ("part", a PartRow;
+their stain, step, image link and control history. Included with row: a part of the page's reading ("part", a PartRow;
 "grossing", a GrossingRow or None; "blocks" and "slides", its BlockRow and SlideRow rows;
 "rejected", whether the part only has history).
 {% endcomment %}<dl class="vr-facts">
@@ -15,6 +15,7 @@ their stain, step and control history. Included with row: a part of the page's r
         {% for slide in row.slides %}
           <li class="vr-break-anywhere">
             {{ slide.code }} · {{ slide.stain|default:slide.kind_label }} · {{ slide.step }}
+            {% if slide.image %}<div>{% include "external_systems/_image.html" with slide=slide only %}</div>{% endif %}
             {% if slide.control.required or slide.control.history %}
               {% include "histology/_slide_control.html" with slide=slide show_history=True only %}
             {% endif %}
