@@ -23,7 +23,7 @@
     }
   ],
   "good_to_know": [
-    "Never type a number that names the patient, such as a medical record number. Every staff role that opens the case can read this page's identifiers. Record that number on the patient.",
+    "Never type a number that names the patient, such as a medical record or patient account number: every staff role that opens the case can read it. Record it on the patient.",
     "If such a number was added, remove it. It is then no longer shown, but it stays on the stored record.",
     "A case can have several identifiers, and two cases can have the same one.",
     "What you type in Identifier is not kept if you leave the form or your session ends."

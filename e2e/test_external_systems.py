@@ -133,7 +133,7 @@ def test_a_case_keeps_the_number_another_system_gave_it(page: Page, demo, view: 
         check(page, "other system identifiers", problems)
     page.get_by_role("link", name="Add identifier").first.click()
     dialog = dialog_of(page, "Add an identifier from another system")
-    pick(field(dialog, "External system"), "Demonstration hospital orders")
+    pick(field(dialog, "External system"), label="Demonstration hospital orders")
     # The number the case already has is refused, and what was typed stays.
     value = field(dialog, "Identifier")
     value.fill(seeded.value)

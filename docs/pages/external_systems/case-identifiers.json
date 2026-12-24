@@ -24,9 +24,10 @@
   ],
   "good_to_know": [
     "Every staff role that can open the case can read this page. Only Accessioning and client services, Laboratory supervisors and Administrators change it.",
-    "A number that names the patient, such as a medical record number, belongs on the patient's page, where it stays masked until revealed.",
+    "A number that names the patient, such as a medical record or patient account number, belongs on the patient's page, where it stays masked until revealed.",
     "The application does not contact the other system or check that the number exists there.",
-    "Identifiers are no part of the report and can change after sign-out."
+    "Identifiers are no part of the report and can change after sign-out.",
+    "The case search does not find a case by these identifiers."
   ],
   "sections": [
     {

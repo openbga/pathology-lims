@@ -1067,7 +1067,8 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
   An administrator first adds the other system under Setup > External systems, and a laboratory
   supervisor adds an identifier scheme used for cases. Accessioning and client services, laboratory
   supervisors and administrators then use Other system identifiers on the case. Every staff role that
-  can open the case can read them, so a number that names the patient belongs on the patient instead.
+  can open the case can read them, so a number that names the patient, such as a medical record or
+  patient account number, belongs on the patient instead. The case search does not find them.
   Migrations `clients.0008_case_identifier_schemes`, `external_systems.0003_case_identifiers` and
   `external_systems.0004_case_identifier_rules` add the scheme use, one table and its database rules.
   They change no existing record, and reversing them is refused once a case scheme or identifier is

@@ -970,9 +970,10 @@ number.
    system identifiers**, then **Add identifier**. Choose the system and scheme, and type the
    identifier exactly as the other system writes it.
 
-Every staff role that can open the case can read its identifiers. Never record a number that names
-the patient here, such as a medical record number: add it to the [patient](#patients), where it stays
-masked until revealed.
+Every staff role that can open the case can read its identifiers, and an order or encounter number can
+lead to the patient in the other system. Never record a number that names the patient here, such as a
+medical record or patient account number: add it to the [patient](#patients), where it stays masked
+until revealed. The case search does not find a case by these identifiers.
 
 To correct an identifier, select **Remove**, give a reason and add the right one. The removal stays in
 **Identifier history**, which stops showing the removed identifier. Identifiers can change after

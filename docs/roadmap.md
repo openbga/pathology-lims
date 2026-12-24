@@ -722,9 +722,10 @@ laboratory's list. A wrong one is removed with a reason and kept.
 
 - **Depends on:** External systems and slide image links (built).
 - **Ported from:** OpenBGA Lab Ops, `links/models.py`, `links/identifiers.py` and `links/services.py`.
-- **Patient information:** none is meant to be recorded here. A number that names the patient goes on
-  the patient, masked until revealed. Opening the page leaves an access record of the case, and audit
-  events leave out the identifier.
+- **Patient information:** an order or encounter number can lead to the patient in the other system,
+  and every staff role that can open the case reads it here. A number that names the patient, such as a
+  medical record or patient account number, goes on the patient, masked until revealed. Opening the
+  page leaves an access record of the case, and audit events leave out the identifier.
 - **Leaves out:** fetching anything from the other system, finding a case by one of these identifiers,
   and [patient identifiers from other systems](#patient-identifiers-from-other-systems).
 

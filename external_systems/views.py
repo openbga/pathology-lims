@@ -7,7 +7,9 @@ slides change the links (external_systems.permissions), and those who accession 
 identifiers (cases.permissions); the services check again on the account as they hold it.
 Each page is drawn from one reading, and each page of a case leaves an access record of the case.
 No page shows a patient detail. A link opens in a new tab, straight from the reader's browser: the
-application fetches nothing and does not send its own address along.
+application fetches nothing and does not send its own address along. The identifier pages wear
+handles_patient_information: someone may type a patient's number there by mistake, and an error
+report must not carry it.
 """
 
 from django.contrib import messages
@@ -17,7 +19,6 @@ from django.db import DatabaseError, transaction
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
-from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_GET, require_http_methods
 
 from cases.models import Case
@@ -29,6 +30,7 @@ from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import menu_reading
 from core.lists import list_response
 from core.models import AccessKind
+from core.patient_information import handles_patient_information
 from histology.selectors import case_slides
 
 from . import services
@@ -319,6 +321,7 @@ def image_remove(request, case_pk, image_pk):
     )
 
 
+@handles_patient_information
 @transaction.non_atomic_requests
 @login_required
 @require_GET
@@ -392,7 +395,7 @@ def _identifier_form(
     return render(request, "external_systems/identifier_form.html", context)
 
 
-@sensitive_post_parameters("value")
+@handles_patient_information
 @transaction.non_atomic_requests
 @login_required
 @require_http_methods(["GET", "POST"])
@@ -414,6 +417,7 @@ def identifier_add(request, case_pk):
     )
 
 
+@handles_patient_information
 @transaction.non_atomic_requests
 @login_required
 @require_http_methods(["GET", "POST"])

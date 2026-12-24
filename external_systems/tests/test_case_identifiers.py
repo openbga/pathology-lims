@@ -7,16 +7,17 @@ from threading import Barrier
 
 import pytest
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import IntegrityError, connection, transaction
-from django.urls import reverse
+from django.db import IntegrityError, OperationalError, connection, transaction
+from django.urls import resolve, reverse
 
 from accounts.kept import keepable
+from cases.models import Case
 from cases.tests.issued import cancel_case
 from clients.models import IdentifierScheme
 from core.models import AccessRecord, AuditEvent
 from external_systems import services
 from external_systems.forms import IdentifierForm
-from external_systems.models import ALREADY_RECORDED, CaseIdentifier
+from external_systems.models import ALREADY_RECORDED, CaseIdentifier, ExternalSystem
 
 from .conftest import ORDER
 from .test_pages import body, url
@@ -166,8 +167,25 @@ def test_a_portal_account_opens_nothing(client, make_user, clinic, identify, cas
         assert client.get(url(name, case.pk, *args)).status_code == 403
 
 
-def test_the_typed_identifier_is_never_kept():
+def test_the_typed_identifier_is_never_kept_or_reported():
     assert keepable(IdentifierForm())[0] == ["system", "scheme"]
+    for name, args in (
+        ("identifiers", [1]),
+        ("identifier-add", [1]),
+        ("identifier-remove", [1, 2]),
+    ):
+        assert resolve(url(name, *args)).func.handles_patient_information
+
+
+def test_a_supervisor_adds_a_scheme_for_cases(client, make_user):
+    client.force_login(make_user("keeper", "supervisor"))
+    data = {"name": "Encounter number", "code": "enc", "kind": "case"}
+    assert client.post(reverse("clinicians:scheme-create"), data).status_code == 302
+    assert list(IdentifierForm().fields["scheme"].queryset) == [
+        IdentifierScheme.objects.get(code="ENC")
+    ]
+    listing = client.get(reverse("clinicians:scheme-list"), {"kind": "case"})
+    assert [scheme.code for scheme in listing.context["page_obj"]] == ["ENC"]
 
 
 def test_the_pages_queries_do_not_grow_with_the_identifiers(
@@ -195,6 +213,13 @@ def test_the_database_keeps_every_identifier(identify, accessioner, case, system
         rows.delete,
         lambda: rows.update(value="Other"),
         lambda: rows.update(removed_at=identifier.added_at),
+        # A removal changes nothing else.
+        lambda: rows.update(
+            removed_at=identifier.added_at,
+            removed_by=accessioner,
+            removal_reason="Wrong",
+            value="Other",
+        ),
         lambda: CaseIdentifier.objects.create(**new, value=ORDER),
         lambda: CaseIdentifier.objects.create(**new, value=" 7"),
         lambda: CaseIdentifier.objects.create(**new, value=""),
@@ -231,6 +256,29 @@ def test_two_people_adding_or_removing_one_identifier_write_it_once(identify, ac
         [services.IDENTIFIER_REMOVED, "saved"]
     )
     assert AuditEvent.objects.filter(action="case_identifier.removed").count() == 1
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_cancellation_or_retirement_waits_for_an_identifier_being_added(
+    identify, case, system, order_scheme
+):
+    def free(row):
+        """Whether another connection can take the row to change it now."""
+        try:
+            with transaction.atomic():
+                type(row).objects.select_for_update(nowait=True).get(pk=row.pk)
+            return True
+        except OperationalError:
+            return False
+        finally:
+            connection.close()
+
+    held = [Case.objects.get(pk=case.pk), ExternalSystem.objects.get(), order_scheme]
+    with ThreadPoolExecutor(1) as pool:
+        with transaction.atomic():
+            identify()
+            assert list(pool.map(free, held)) == [False, False, False]
+        assert list(pool.map(free, held)) == [True, True, True]
 
 
 @pytest.mark.django_db(transaction=True)

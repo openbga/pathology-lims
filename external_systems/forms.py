@@ -114,7 +114,7 @@ class IdentifierForm(StyledForm, forms.Form):
         label="Identifier",
         max_length=IDENTIFIER_MAX,
         help_text="Exactly as the other system writes it. Never a number that names the patient, "
-        "such as a medical record number: record that on the patient.",
+        "such as a medical record or patient account number: record that on the patient.",
         widget=forms.TextInput(attrs={"autocomplete": "off", "spellcheck": "false"}),
     )
 

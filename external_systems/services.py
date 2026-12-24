@@ -19,6 +19,7 @@ import unicodedata
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
 from django.utils import timezone
+from django.views.decorators.debug import sensitive_variables
 
 from accounts.acting import hold_actor
 from cases.models import Case
@@ -260,6 +261,7 @@ def remove_image(*, actor, case_id, image_id, reason):
 # --- Identifiers of a case ----------------------------------------------------------------------
 
 
+@sensitive_variables()
 def _identifier(value):
     """The identifier as written, without the spaces around it."""
     value = _text("value", value).strip()
@@ -290,6 +292,7 @@ def _identifier_facts(identifier):
     }
 
 
+@sensitive_variables()
 @transaction.atomic
 def add_identifier(*, actor, case_id, system_id, scheme_id, value):
     """Record `value`, which the external system gave the case, under a case scheme."""
