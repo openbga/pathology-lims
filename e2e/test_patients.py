@@ -210,3 +210,46 @@ def test_a_sole_identifier_written_wrongly_is_corrected(page: Page, demo, view: 
     expect(main).not_to_contain_text("E2E-4812")
     phone_check(page, view, "patient page after the correction", problems)
     assert not problems, "\n".join(problems)
+
+
+def test_an_identifier_names_the_external_system_it_comes_from(page: Page, demo, view: View):
+    """Client services adds an identifier with its external system, then corrects the system."""
+    from external_systems.models import ExternalSystem
+    from patients.models import Patient, PatientIdentifier
+
+    seeded = PatientIdentifier.objects.select_related("system").get(system__isnull=False)
+    patient = Patient.objects.get(pk=seeded.patient_id)
+    images = ExternalSystem.objects.exclude(pk=seeded.system_id).get()
+    problems = []
+    sign_in(page, "demo_client_services", demo.password)
+    page.goto(f"/patients/{patient.pk}/")
+    table = page.get_by_role("region", name="Identifiers", exact=True)
+    expect(table.get_by_role("row").filter(has_text=seeded.masked)).to_contain_text(
+        seeded.system.name
+    )
+    table.get_by_role("link", name="Add identifier").click()
+    expect(page.get_by_text(f"Add an identifier to {patient.number}").first).to_be_visible()
+    pick(field(page, "Identifier scheme"), label="Medical record number")
+    pick(field(page, "External system"), label=images.name)
+    field(page, "Identifier").fill("E2E-7733")
+    phone_check(page, view, "add identifier form with a system", problems)
+    no_sideways_scroll(page, view)
+    page.get_by_role("button", name="Add identifier").click()
+
+    row = table.get_by_role("row").filter(has_text="····7733")
+    expect(row).to_contain_text(images.name)
+    phone_check(page, view, "patient page with external systems", problems)
+    no_sideways_scroll(page, view)
+    row.get_by_role("link", name="Correct this Medical record number").click()
+    field(page, "Identifier, as it should be written").fill("E2E-7733")
+    pick(field(page, "External system"), label=seeded.system.name)
+    field(page, "Reason for correction").fill("Read again from the order")
+    phone_check(page, view, "correct identifier form with a system", problems)
+    page.get_by_role("button", name="Save correction").click()
+
+    expect(page.get_by_text(f"Identifier corrected on {patient.number}.")).to_be_visible()
+    rows = table.get_by_role("row").filter(has_text="····7733")
+    expect(rows.filter(has_text=seeded.system.name)).to_contain_text("Correct")
+    expect(rows.filter(has_text=images.name)).to_contain_text("Inactive")
+    assert not problems, "\n".join(problems)
+    assert page.console_errors == []

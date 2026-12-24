@@ -33,6 +33,7 @@ from core.lookups import RemoteSelect, role_holders
 from cytology.gynecology import PREPARATION_CHOICES
 from cytology.gynecology import TEXT_FIELDS as GYNECOLOGY_FIELDS
 from cytology.gynecology_forms import GynecologicAnswers
+from external_systems.forms import offer_systems, patient_identifier_system
 from patients.selectors import offered_schemes
 
 from . import status
@@ -181,6 +182,7 @@ class CaseForm(GroupedForm, StyledForm, GynecologicAnswers):
         "sex",
         "identifier_scheme",
         "identifier_issuer",
+        "identifier_system",
         "identifier_value",
         "confirm_duplicates",
         "confirm_duplicates_offered",
@@ -334,6 +336,7 @@ class CaseForm(GroupedForm, StyledForm, GynecologicAnswers):
         max_length=120,
         help_text="Who gave the identifier, such as the hospital whose record number it is.",
     )
+    identifier_system = patient_identifier_system()
     identifier_value = forms.CharField(
         label="Identifier",
         required=False,
@@ -351,6 +354,7 @@ class CaseForm(GroupedForm, StyledForm, GynecologicAnswers):
         self.fields["patient"].choices = list(found)
         self.fields["sex"].queryset = offered_sex_values()
         self.fields["identifier_scheme"].queryset = offered_schemes()
+        offer_systems(self, "identifier_system")
         if not self.is_bound:
             unknown = unknown_sex_value()
             self.fields["sex"].initial = unknown.pk if unknown else None
@@ -414,7 +418,7 @@ class CaseForm(GroupedForm, StyledForm, GynecologicAnswers):
             if data.get("sex") is None:
                 self.add_error("sex", "Choose the patient's sex; use the unknown value if needed.")
             value = (data.get("identifier_value") or "").strip()
-            if value and data.get("identifier_scheme") is None:
+            if (value or data.get("identifier_system")) and data.get("identifier_scheme") is None:
                 self.add_error("identifier_scheme", "Choose the identifier's scheme.")
             if data.get("identifier_scheme") is not None and not value:
                 self.add_error("identifier_value", "Write the identifier, or choose no scheme.")
@@ -444,6 +448,7 @@ class CaseForm(GroupedForm, StyledForm, GynecologicAnswers):
                     data["identifier_scheme"].pk,
                     data.get("identifier_issuer") or "",
                     data.get("identifier_value") or "",
+                    *([system.pk] if (system := data.get("identifier_system")) else []),
                 )
             )
         return {

@@ -465,6 +465,8 @@ def test_unapplying_the_rules_refuses_while_a_patient_exists_and_leaves_them_in_
             "patients_merge_names_two_records",
             "patients_merge_is_linked",
             "patients_identifier_holder",
+            # 0004: the external system an identifier comes from.
+            "patients_identifier_system_is_fixed",
         }
     refused(
         "DELETE FROM patients_patient",

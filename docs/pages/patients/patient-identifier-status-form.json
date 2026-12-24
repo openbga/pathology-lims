@@ -21,7 +21,7 @@
   "sections": [
     {"title": "The identifier", "items": [
       {"label": "Patient number", "description": "The patient's number."},
-      {"label": "Scheme, Identifier, Issuer", "description": "The scheme, the value masked (only its last characters) and the issuer, or Not recorded. The value is not revealed here."}
+      {"label": "Scheme, Identifier, Issuer, External system", "description": "The scheme, the value masked (only its last characters), the issuer, or Not recorded, and the system it comes from when it names one. The value is not revealed here."}
     ]},
     {"title": "Saving", "items": [
       {"label": "Reason", "description": "Required. Kept in the history as written. Do not repeat the patient's name, date of birth or identifiers."},

@@ -1,7 +1,7 @@
 """Two demonstration external systems, the image link of one demonstration slide in the first, and
-an order number the second gave the same case. Their addresses are on example.org, a domain reserved
-for examples, so the link opens a page anywhere the demonstration runs and shows no image. Added
-only while the laboratory has no external system."""
+an order number the second gave the same case and a record number it gave the case's patient. Their
+addresses are on example.org, a domain reserved for examples, so the link opens a page anywhere the
+demonstration runs and shows no image. Added only while the laboratory has no external system."""
 
 from django.core.exceptions import PermissionDenied, ValidationError
 
@@ -10,6 +10,9 @@ from cases.seed import demo_cases
 from clients.clinicians import create_scheme
 from clients.models import IdentifierScheme
 from histology.models import Slide
+from patients.models import PatientIdentifier
+from patients.services import DuplicateIdentifier
+from patients.services import add_identifier as add_patient_identifier
 
 from . import services
 from .models import CaseIdentifier, ExternalSystem, SlideImage
@@ -29,6 +32,9 @@ SCHEME = {
     "description": "The number the ordering system gives the request. Demonstration value.",
 }
 ORDER_NUMBER = "DEMO-ORD 00417/A"
+PATIENT_SCHEME = "MRN"
+PATIENT_ISSUER = "Example Community Hospital"
+PATIENT_NUMBER = "DEMO-EXT-000731"
 CASE = "DEMO-REQ-003"
 
 
@@ -58,6 +64,7 @@ def seed_setup(ctx):
 def seed_records(ctx):
     _seed_image(ctx)
     _seed_identifier(ctx)
+    _seed_patient_identifier(ctx)
 
 
 def _seed_identifier(ctx):
@@ -78,6 +85,32 @@ def _seed_identifier(ctx):
             value=ORDER_NUMBER,
         )
     except PermissionDenied, ValidationError:
+        _skipped(ctx)
+
+
+def _seed_patient_identifier(ctx):
+    actor = _actor(ACCESSIONER)
+    system = ExternalSystem.objects.filter(
+        name=ORDERS, address=ORDERS_ADDRESS, is_active=True
+    ).first()
+    scheme = IdentifierScheme.objects.filter(
+        kind=IdentifierScheme.Kind.PATIENT, code=PATIENT_SCHEME, is_active=True
+    ).first()
+    case = demo_cases([CASE]).get(CASE)
+    if None in (actor, system, scheme, case):
+        return
+    if PatientIdentifier.objects.filter(system__isnull=False).exists():
+        return
+    try:
+        add_patient_identifier(
+            actor=actor,
+            patient_id=case.patient_id,
+            scheme=scheme.pk,
+            issuer=PATIENT_ISSUER,
+            system=system.pk,
+            value=PATIENT_NUMBER,
+        )
+    except DuplicateIdentifier, PermissionDenied, ValidationError:
         _skipped(ctx)
 
 

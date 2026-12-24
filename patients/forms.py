@@ -18,6 +18,7 @@ from catalog.models import SexValue
 from catalog.selectors import offered_sex_values
 from core.forms import REASON_HELP, ActiveFilter, GroupedForm, StyledForm
 from core.widgets import TelInput
+from external_systems.forms import offer_systems, patient_identifier_system
 
 from .ages import OLDEST_YEARS, lab_today, years_before
 from .models import IDENTIFIER_MAX, Patient, PatientIdentifier
@@ -310,6 +311,7 @@ class PatientForm(PatientDetailsForm):
         label="Issuer",
         help_text="Who gave the identifier, such as the hospital whose record number it is.",
     )
+    identifier_system = patient_identifier_system()
     identifier_value = forms.CharField(
         required=False,
         max_length=IDENTIFIER_MAX,
@@ -328,6 +330,7 @@ class PatientForm(PatientDetailsForm):
             (
                 ("identifier_scheme", "col-md-6"),
                 ("identifier_issuer", "col-md-6"),
+                ("identifier_system", "col-12"),
                 ("identifier_value", "col-12"),
             ),
         ),
@@ -338,6 +341,7 @@ class PatientForm(PatientDetailsForm):
     def __init__(self, *args, duplicates=False, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["identifier_scheme"].queryset = offered_schemes()
+        offer_systems(self, "identifier_system")
         offer_confirmation(self, duplicates)
         self.order_fields([name for _legend, layout in self.groups for name, _css in layout])
 
@@ -349,7 +353,7 @@ class PatientForm(PatientDetailsForm):
             self.add_error("identifier_value", "Give the identifier, or choose no scheme.")
         elif value and not scheme:
             self.add_error("identifier_scheme", "Choose the identifier's scheme.")
-        elif data.get("identifier_issuer") and not scheme:
+        elif (data.get("identifier_issuer") or data.get("identifier_system")) and not scheme:
             self.add_error("identifier_scheme", "Choose the identifier's scheme.")
         return data
 
@@ -362,6 +366,7 @@ class PatientForm(PatientDetailsForm):
                     data["identifier_scheme"].pk,
                     data.get("identifier_issuer") or "",
                     data["identifier_value"],
+                    *([system.pk] if (system := data.get("identifier_system")) else []),
                 )
             ]
         return []
@@ -401,6 +406,7 @@ class StatusForm(MessagesOnly, StyledForm, forms.Form):
 
 class IdentifierForm(MessagesOnly, GroupedForm, StyledForm, forms.ModelForm):
     scheme = SchemeChoiceField(queryset=None, label="Identifier scheme", empty_label="Choose")
+    system = patient_identifier_system()
     confirm_duplicates = forms.BooleanField(
         required=False, label=DUPLICATE_LABEL, help_text=DUPLICATE_HELP
     )
@@ -408,14 +414,19 @@ class IdentifierForm(MessagesOnly, GroupedForm, StyledForm, forms.ModelForm):
     groups = (
         (
             "Identifier",
-            (("scheme", "col-md-6"), ("issuer", "col-md-6"), ("value", "col-12")),
+            (
+                ("scheme", "col-md-6"),
+                ("issuer", "col-md-6"),
+                ("system", "col-12"),
+                ("value", "col-12"),
+            ),
         ),
         ("Confirm", (("confirm_duplicates", "col-12"),)),
     )
 
     class Meta:
         model = PatientIdentifier
-        fields = ["scheme", "issuer", "value"]
+        fields = ["scheme", "issuer", "system", "value"]
         widgets = {"value": private(forms.TextInput())}
         help_texts = {"value": IDENTIFIER_HELP}
 
@@ -423,6 +434,7 @@ class IdentifierForm(MessagesOnly, GroupedForm, StyledForm, forms.ModelForm):
     def __init__(self, *args, duplicates=False, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["scheme"].queryset = offered_schemes()
+        offer_systems(self, "system")
         offer_confirmation(self, duplicates)
 
     @sensitive_variables()
@@ -434,7 +446,8 @@ class IdentifierForm(MessagesOnly, GroupedForm, StyledForm, forms.ModelForm):
 
 class IdentifierCorrectionForm(MessagesOnly, StyledForm, forms.Form):
     """Correct how an identifier is written: the value typed again (never filled in: it is patient
-    information), the issuer as it stands, a reason and the revision the page showed."""
+    information), the issuer and external system as they stand, a reason and the revision the page
+    showed."""
 
     value = forms.CharField(
         label="Identifier, as it should be written",
@@ -448,6 +461,7 @@ class IdentifierCorrectionForm(MessagesOnly, StyledForm, forms.Form):
         required=False,
         help_text="Who gave the identifier. Correct it here if it was written wrongly.",
     )
+    system = patient_identifier_system()
     expected_revision = forms.IntegerField(widget=forms.HiddenInput)
     reason = forms.CharField(
         label="Reason for correction",
@@ -459,8 +473,9 @@ class IdentifierCorrectionForm(MessagesOnly, StyledForm, forms.Form):
     )
 
     @sensitive_variables()
-    def __init__(self, *args, duplicates=False, **kwargs):
+    def __init__(self, *args, duplicates=False, current_system=None, **kwargs):
         super().__init__(*args, **kwargs)
+        offer_systems(self, "system", current=current_system)
         offer_confirmation(self, duplicates)
 
 

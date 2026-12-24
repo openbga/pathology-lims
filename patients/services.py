@@ -13,17 +13,18 @@ Lock order. Every change here takes, in this order, those of these locks it need
    and deactivating or reactivating a patient or an identifier. A sign-out takes it in shared mode
    to read the patient's identifiers for its report, so such a change waits for a sign-out under
    way and a sign-out for it;
-3. identifier schemes FOR SHARE, by ascending id (a scheme's own change, clients.clinicians, locks
-   it FOR UPDATE: retiring a scheme waits for an identifier being added under it, and one added
-   later reads it retired);
+3. the external systems identifiers come from, then identifier schemes, each FOR SHARE by ascending
+   id, in the order external_systems.services takes them (a change of a system there, or of a
+   scheme in clients.clinicians, locks it FOR UPDATE: retiring one waits for an identifier being
+   added with it, and one added later reads it retired);
 4. the sex value FOR SHARE (catalog: retiring it waits, and one retired before is read);
 5. the patient: FOR UPDATE to change it, FOR SHARE to change its identifiers (deactivating it
    waits for them, and one deactivated before is read);
 6. the identifier, FOR UPDATE;
 7. the patient number counter (core.numbering), last, only when a patient is recorded.
 
-A scheme's or a sex value's own change holds the acting account and then that row FOR UPDATE, and
-nothing there waits for a patient, so the orders never cross.
+An external system's, a scheme's or a sex value's own change holds the acting account and then that
+row FOR UPDATE, and nothing there waits for a patient, so the orders never cross.
 
 Patient information. The patient's names, date of birth, address and phone and an identifier's
 value are marked (patients.apps): core.audit writes PATIENT_VALUE in their place, so a change
@@ -60,6 +61,7 @@ from clients.models import KEY_MAX, IdentifierScheme, identifier_key
 from core.audit import record_event, snapshot
 from core.concurrency import at_read_committed
 from core.numbering import next_number
+from external_systems.models import ExternalSystem
 from jobs.locks import share_lock
 
 from .ages import OLDEST_YEARS, lab_today, range_upper_years, years_before
@@ -93,6 +95,7 @@ SCHEME_RETIRED = (
     "This identifier's scheme is retired. A supervisor reactivates the scheme under Identifier "
     "schemes before an identifier under it is corrected or reactivated."
 )
+SYSTEM_NOT_OFFERED = "Choose an active external system."
 SEX_NOT_OFFERED = "Choose a sex from the laboratory's list."
 NAME_OR_IDENTIFIER = (
     "Give the patient's family name, or an identifier for a patient recorded without a name."
@@ -106,6 +109,10 @@ BIRTH_DATE_TOO_OLD = f"The date of birth is more than {OLDEST_YEARS} years ago. 
 ESTIMATE_NEEDS_DATE = "Give the estimated date of birth, or clear Estimated."
 TWICE = "The same identifier is given twice."
 ALREADY_HELD = "This patient already has this identifier from this issuer."
+HELD_WITHOUT_SYSTEM = (
+    "This patient already has this identifier from this issuer, and one of the two names no "
+    "external system. Keep one: correct it to name the system, and deactivate the other."
+)
 NOT_A_FLAG = "Give true or false."
 NOT_A_RECORD = "Choose a record from the list."
 NOT_TEXT = "Give this as text."
@@ -115,6 +122,8 @@ ISOLATION = "Patients can be changed only at READ COMMITTED isolation."
 CORRECT_ACTIVE = (
     "Only an active identifier is corrected. Reactivate it first, or add the right one."
 )
+# correct_identifier's `system` left out: the replacement keeps the system the identifier has.
+KEEP = object()
 # A case's patient (hold_case_patient).
 PATIENT_NOT_OFFERED = "This patient is inactive or no longer recorded. Choose another patient."
 MERGED_STAYS_INACTIVE = (
@@ -266,6 +275,20 @@ def _held_scheme(scheme_id, *, refused=SCHEME_NOT_OFFERED):
 
 
 @sensitive_variables()
+def _held_system(system_id, *, current=None):
+    """The external system held FOR SHARE until the transaction ends and read under that lock: an
+    active one, or the identifier's `current` one however it stands now (a retired system stays on
+    the identifiers recorded with it). None for an identifier that names none."""
+    if system_id is None:
+        return None
+    share_lock(ExternalSystem, [system_id])
+    system = ExternalSystem.objects.filter(pk=system_id).first()
+    if system is None or (not system.is_active and system.pk != current):
+        raise ValidationError({"system": SYSTEM_NOT_OFFERED})
+    return system
+
+
+@sensitive_variables()
 def _held_sex(sex_id, *, current=None):
     """The sex value held FOR SHARE until the transaction ends and read under that lock: an active
     one, or the patient's `current` value however it stands now (a retired value stays on the
@@ -278,16 +301,24 @@ def _held_sex(sex_id, *, current=None):
 
 
 @sensitive_variables()
-def _triples(identifiers):
-    """`identifiers` checked at the boundary: (scheme, issuer, value) triples, a scheme as an
-    IdentifierScheme or its id, as (scheme id, issuer, value)."""
-    triples = []
+def _given(identifiers):
+    """`identifiers` checked at the boundary: (scheme, issuer, value) or (scheme, issuer, value,
+    external system), a scheme and a system as a record or its id, as (scheme id, issuer, value,
+    system id or None)."""
+    given = []
     for row in list(identifiers):
-        if not isinstance(row, (tuple, list)) or len(row) != 3:
+        if not isinstance(row, (tuple, list)) or len(row) not in (3, 4):
             raise ValidationError({"value": NOT_A_RECORD})
-        scheme, issuer, value = row
-        triples.append((_pk(scheme, IdentifierScheme, "scheme"), issuer, value))
-    return triples
+        scheme, issuer, value, *system = row
+        given.append(
+            (
+                _pk(scheme, IdentifierScheme, "scheme"),
+                issuer,
+                value,
+                _pk(system[0] if system else None, ExternalSystem, "system", optional=True),
+            )
+        )
+    return given
 
 
 @sensitive_variables()
@@ -436,17 +467,21 @@ def _check_patient(patient, *, stored_birth_date=None, recording=True):
 
 
 @sensitive_variables()
-def _identifier(patient, scheme, issuer, value):
+def _identifier(patient, scheme, issuer, value, system):
     """A new active identifier of `patient`, checked, with its matching keys written by the one
     rule every path compares by (clients.models.identifier_key), not saved."""
     if not isinstance(value, str):
         raise ValidationError({"value": NOT_TEXT})
     identifier = PatientIdentifier(
-        patient=patient, scheme=scheme, issuer=_text("issuer", issuer), value=value.strip()
+        patient=patient,
+        scheme=scheme,
+        issuer=_text("issuer", issuer),
+        value=value.strip(),
+        system=system,
     )
     errors = None
     try:
-        identifier.full_clean(exclude=["patient", "scheme"], validate_constraints=False)
+        identifier.full_clean(exclude=["patient", "scheme", "system"], validate_constraints=False)
     except ValidationError as exc:
         errors = exc.message_dict  # the messages alone: Django's parameters hold the value
     if errors:
@@ -466,10 +501,15 @@ def _identifier(patient, scheme, issuer, value):
 
 @sensitive_variables()
 def _identity(identifier):
-    """What makes an identifier the same one on a patient: its scheme and its issuer and value as
-    compared (the database's patient_identifier_active rule). The one comparison every path uses:
-    recording several at once, adding one, reactivating one and correcting one."""
-    return (identifier.scheme_id, identifier.issuer_key, identifier.value_key)
+    """What an identifier is on its patient: its scheme, its external system or that it names none,
+    and its issuer and value as compared (the database's patient_identifier_active rule). A
+    correction that leaves it the same identifier only writes it better."""
+    return (
+        identifier.scheme_id,
+        identifier.system_id,
+        identifier.issuer_key,
+        identifier.value_key,
+    )
 
 
 @sensitive_variables()
@@ -485,11 +525,13 @@ def _audited(patient):
 @sensitive_variables()
 def _identifier_state(identifier):
     """What the history keeps of an identifier: ids, issuer, status and revision, and the scheme's
-    name as it reads now. Its value is withheld (marked), and is the identifier row's own, which
-    never changes."""
+    and external system's names as they read now. Its value is withheld (marked), and is the
+    identifier row's own, which never changes."""
     state = snapshot(identifier)
     state.pop("value_key", None)
     state["scheme_name"] = identifier.scheme.name
+    if identifier.system_id is not None:
+        state["system_name"] = identifier.system.name
     return state
 
 
@@ -506,19 +548,24 @@ def _record_identifier(actor, identifier, action, *, before=None, confirmed=(), 
 
 
 @sensitive_variables()
-def _held_by_patient(patient_id, identifier, *, exclude=None):
-    """Whether the patient holds this identifier already, active (_identity)."""
-    scheme_id, issuer_key, value_key = _identity(identifier)
-    held = PatientIdentifier.objects.filter(
-        patient_id=patient_id,
-        scheme_id=scheme_id,
-        issuer_key=issuer_key,
-        value_key=value_key,
-        is_active=True,
-    )
-    if exclude is not None:
-        held = held.exclude(pk=exclude)
-    return held.exists()
+def held_already(identifier, *, replacing=None):
+    """Why the patient cannot also hold `identifier` active, or "": it repeats one they hold
+    (PatientIdentifierQuerySet.same_number), other than the one it is `replacing`. Adding,
+    reactivating and correcting all ask here, and so does the page offering to reactivate."""
+    held = PatientIdentifier.objects.same_number(identifier)
+    if replacing is not None:
+        held = held.exclude(pk=replacing.pk)
+    systems = set(held.values_list("system_id", flat=True))
+    if identifier.system_id in systems:
+        return ALREADY_HELD
+    return HELD_WITHOUT_SYSTEM if systems else ""
+
+
+@sensitive_variables()
+def _refuse_held(identifier, *, replacing=None):
+    refusal = held_already(identifier, replacing=replacing)
+    if refusal:
+        raise ValidationError({"value": refusal})
 
 
 @sensitive_variables()
@@ -559,13 +606,14 @@ def create_patient(
     *, actor, identifiers=(), confirm_duplicates=False, confirmation="", reason="", **details
 ):
     """Record a new patient with `details` (DETAIL_FIELDS: the sex required, as a SexValue or its
-    id) and `identifiers` ((scheme, issuer, value) triples, a scheme as an IdentifierScheme or its
-    id), and return its facts (PatientFacts). The patient needs a family name or at least one
-    identifier. An identifier another active patient holds under the same scheme raises
-    DuplicateIdentifier unless the person confirmed (`confirm_duplicates`) the notice
-    `confirmation` was issued with. The number is taken last, so it is issued only when the
-    patient commits. The facts are read in the same transaction: a failure to read them undoes the
-    patient, its number and its history, so a caller that sees an error has recorded nothing."""
+    id) and `identifiers` ((scheme, issuer, value), with the external system it comes from as a
+    fourth when it has one, each a record or its id: _given), and return its facts (PatientFacts).
+    The patient needs a family name or at least one identifier. An identifier another active patient
+    holds under the same scheme raises DuplicateIdentifier unless the person confirmed
+    (`confirm_duplicates`) the notice `confirmation` was issued with. The number is taken last, so
+    it is issued only when the patient commits. The facts are read in the same transaction: a
+    failure to read them undoes the patient, its number and its history, so a caller that sees an
+    error has recorded nothing."""
     return _patient_facts(
         _record_patient(
             actor=actor,
@@ -592,21 +640,26 @@ def _record_patient(
     demonstration = _flag("demonstration", demonstration)
     reason = _optional_reason(reason)
     typed = _details(details, partial=False)
-    triples = _triples(identifiers)
+    given = _given(identifiers)
     actor = _held(actor, require_patient_keeper)
     hold_identifiers()  # before anything is read (module docstring)
+    systems = {None: None}
+    for system_id in sorted({row[3] for row in given if row[3] is not None}):
+        systems[system_id] = _held_system(system_id)
     schemes = {}
-    for scheme_id in sorted({scheme_id for scheme_id, _issuer, _value in triples}):
+    for scheme_id in sorted({row[0] for row in given}):
         schemes[scheme_id] = _held_scheme(scheme_id)
     sex = _held_sex(typed.pop("sex"))
     patient = Patient(created_by=actor, sex=sex, is_demonstration=demonstration, **typed)
     _check_patient(patient)
-    new, seen = [], set()
-    for scheme_id, issuer, value in triples:
-        identifier = _identifier(patient, schemes[scheme_id], issuer, value)
-        if _identity(identifier) in seen:
+    new, seen = [], {}
+    for scheme_id, issuer, value, system_id in given:
+        identifier = _identifier(patient, schemes[scheme_id], issuer, value, systems[system_id])
+        # Twice as PatientIdentifierQuerySet.same_number has it: one system, or either names none.
+        named = seen.setdefault((scheme_id, identifier.issuer_key, identifier.value_key), set())
+        if named and (system_id is None or named & {None, system_id}):
             raise ValidationError({"value": TWICE})
-        seen.add(_identity(identifier))
+        named.add(system_id)
         new.append(identifier)
     if not patient.family_name and not new:
         raise ValidationError({"family_name": NAME_OR_IDENTIFIER})
@@ -768,27 +821,37 @@ def set_patient_status(
 @transaction.atomic
 @sensitive_variables()
 def add_identifier(
-    *, actor, patient_id, scheme, value, issuer="", confirm_duplicates=False, confirmation=""
+    *,
+    actor,
+    patient_id,
+    scheme,
+    value,
+    issuer="",
+    system=None,
+    confirm_duplicates=False,
+    confirmation="",
 ):
     """Add an identifier to an active patient: an active patient scheme (an IdentifierScheme or
-    its id), an optional issuer and the value as written. Returns its facts (IdentifierFacts). One
+    its id), an optional issuer, the active external system it comes from (an ExternalSystem or its
+    id) or None, and the value as written. Returns its facts (IdentifierFacts). One
     another active patient holds under the same scheme raises DuplicateIdentifier unless confirmed
-    (_check_duplicates); one the patient holds already (_identity) is refused."""
+    (_check_duplicates); one the patient holds already (held_already) is refused."""
     require_patient_keeper(actor)
     _read_committed()
     confirm_duplicates = _flag("confirm_duplicates", confirm_duplicates)
     patient_id = _pk(patient_id, Patient, "patient")
     scheme_id = _pk(scheme, IdentifierScheme, "scheme")
+    system_id = _pk(system, ExternalSystem, "system", optional=True)
     actor = _held(actor, require_patient_keeper)
     hold_identifiers()
+    system = _held_system(system_id)
     scheme = _held_scheme(scheme_id)
     share_lock(Patient, [patient_id])
     patient = Patient.objects.get(pk=patient_id)
     if not patient.is_active:
         raise ValidationError(PATIENT_INACTIVE)
-    identifier = _identifier(patient, scheme, issuer, value)
-    if _held_by_patient(patient.pk, identifier):
-        raise ValidationError({"value": ALREADY_HELD})
+    identifier = _identifier(patient, scheme, issuer, value, system)
+    _refuse_held(identifier)
     holders = _check_duplicates(
         actor, [identifier], patient=patient, confirm=confirm_duplicates, token=confirmation
     )
@@ -869,8 +932,7 @@ def set_identifier_status(
     if is_active:
         if not patient.is_active:
             raise ValidationError(PATIENT_INACTIVE)
-        if _held_by_patient(patient.pk, identifier):
-            raise ValidationError({"value": ALREADY_HELD})
+        _refuse_held(identifier)
         holders = _check_duplicates(
             actor,
             [identifier],
@@ -907,28 +969,39 @@ def correct_identifier(
     value,
     issuer,
     reason,
+    system=KEEP,
     confirm_duplicates=False,
     confirmation="",
 ):
-    """Correct how an active identifier is written, its value or its issuer, with a reason: the
-    identifier is deactivated and its replacement, under the same scheme, added in one change, so
-    a patient recorded by that identifier alone stays identified, and a correction of punctuation,
-    spacing or letter case (the same identifier as compared) is possible. The original row stays,
-    with the reason; the replacement's history names it. Shows the identifier, so it needs the
-    permission as well as the role. Returns the replacement's facts.
+    """Correct how an active identifier is written, its value, its issuer or the external system it
+    comes from (`system`: an ExternalSystem or its id, None for no system; left out, it stays), with
+    a reason: the identifier is deactivated and its replacement, under the same scheme, added in one
+    change, so a patient recorded by that identifier alone stays identified, and a correction of
+    punctuation, spacing or letter case (the same identifier as compared) is possible. The original
+    row stays, with the reason; the replacement's history names it. Shows the identifier, so it
+    needs the permission as well as the role. Returns the replacement's facts.
 
-    A replacement that is another identifier as compared (another value or issuer key) is checked
-    as an added one is: the patient must not hold it already, and another active patient holding
-    it asks for confirmation. One that is the same identifier as compared was confirmed, if at all,
-    when it was recorded, and is not asked about again."""
+    The replacement names an active system, or the one the identifier has even if retired since. The
+    patient must not hold a replacement that is another identifier (_identity) already
+    (held_already). Another
+    active patient holding a changed value asks for confirmation; the same value as compared was
+    confirmed, if at all, when it was recorded, and is not asked about again."""
     require_patient_corrector(actor)
     _read_committed()
     reason = _reason(reason)
     confirm_duplicates = _flag("confirm_duplicates", confirm_duplicates)
     identifier_id = _pk(identifier_id, PatientIdentifier, "identifier")
+    system_id = system if system is KEEP else _pk(system, ExternalSystem, "system", optional=True)
     expected_revision = _revision(expected_revision)
     actor = _held(actor, require_patient_corrector)
     hold_identifiers()
+    # The system never changes on a row, so it can be read before the identifier is locked.
+    current = (
+        PatientIdentifier.objects.filter(pk=identifier_id)
+        .values_list("system_id", flat=True)
+        .first()
+    )
+    system = _held_system(current if system_id is KEEP else system_id, current=current)
     old, patient, scheme = _held_identifier(identifier_id, scheme_refused=SCHEME_RETIRED)
     if old.revision != expected_revision:
         raise ValidationError(IDENTIFIER_CHANGED)
@@ -936,13 +1009,16 @@ def correct_identifier(
         raise ValidationError(CORRECT_ACTIVE)
     if not patient.is_active:
         raise ValidationError(PATIENT_INACTIVE)
-    replacement = _identifier(patient, scheme, issuer, value)
-    if (replacement.value, replacement.issuer) == (old.value, old.issuer):
+    replacement = _identifier(patient, scheme, issuer, value, system)
+    if (replacement.value, replacement.issuer, replacement.system_id) == (
+        old.value,
+        old.issuer,
+        old.system_id,
+    ):
         raise ValidationError(NO_CHANGE)
     holders = {}
     if _identity(replacement) != _identity(old):
-        if _held_by_patient(patient.pk, replacement, exclude=old.pk):
-            raise ValidationError({"value": ALREADY_HELD})
+        _refuse_held(replacement, replacing=old)
         if replacement.value_key != old.value_key:
             holders = _check_duplicates(
                 actor,
@@ -984,20 +1060,20 @@ def correct_identifier(
 def hold_identifier_holders(*, actor, identifiers):
     """For a writer that records a new patient inside its own change (accessioning a case): hold,
     until the caller's transaction ends, every other active patient holding one of `identifiers`
-    ((scheme, issuer, value) triples, as create_patient takes them), FOR SHARE by ascending id, by
+    (as create_patient takes them), FOR SHARE by ascending id, by
     this module's matching rule (scheme and matching key, active identifiers of active patients).
     Returns nothing: who holds them is create_patient's to decide, show and confirm.
 
     The caller's transaction holds the acting account, the patient identifier lock
-    (hold_identifiers, taken again here without waiting), the schemes and the sex value already
+    (hold_identifiers, taken again here without waiting), the systems, schemes and sex value already
     (steps 1 to 4 of the lock order): these holders are step 5, before anything the caller takes
     after a patient (the case number counter). Keepers only (a supervisor or client services)."""
     _in_write()
-    triples = _triples(identifiers)
+    given = _given(identifiers)
     _held(actor, require_patient_keeper)
     hold_identifiers()
     found = set()
-    for scheme_id, _issuer, value in triples:
+    for scheme_id, _issuer, value, _system in given:
         key = identifier_key(value) if isinstance(value, str) else ""
         if key:
             found.update(_holder_ids(scheme_id, key))

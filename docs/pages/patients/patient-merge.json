@@ -25,7 +25,7 @@
   "good_to_know": [
     "A merge is permanent. The record you keep retains its own details. The duplicate keeps its history and stays inactive.",
     "Open cases that move lose their copy selections. Signed and cancelled cases keep their original patient number. Signed reports keep their destinations.",
-    "A matching active identifier already on the record you keep stays active there. The duplicate copy becomes inactive.",
+    "When both records hold the same active identifier, the duplicate's becomes inactive. If only one names an external system, both stay active: afterwards, deactivate the one that names none.",
     "Emergency access ends for the duplicate's cases, including closed cases linked to the record you keep.",
     "If a record changes or the comparison expires, review the current records and confirm again."
   ],
@@ -45,10 +45,10 @@
       {"label": "Keep the other record", "description": "The link at the top names the other patient number. Select it to switch the two records before you enter the reason."},
       {"label": "Cases that move", "description": "The duplicate's open cases by number. Each case gets a correction with the supervisor and reason and takes the kept patient's collection facts. Emergency access ends. The move withdraws all copy selections, including Portal copies. Check the patient and order before choosing recipients again. Both records must be of the same kind, laboratory or demonstration."},
       {"label": "Closed cases linked", "description": "Signed and cancelled cases stay on their original records, even through later merges. Their numbers remain accessible from the current patient. Signed reports keep their patient details, copy destinations and delivery history. Pending deliveries remain due. Later addenda use the original patient details."},
-      {"label": "Identifiers", "description": "The counts show how many identifiers move and how many are deactivated. All move with their existing status except active copies already held under the same scheme, issuer and value. Those copies stay inactive on the duplicate."}
+      {"label": "Identifiers", "description": "The counts show how many identifiers move and how many are deactivated. All move with their existing status except active copies already held under the same scheme, issuer, external system and value. Those copies stay inactive on the duplicate."}
     ]},
     {"title": "Confirming a merge", "items": [
-      {"label": "Other patients with a matching identifier", "description": "The notice lists other active patients who hold an active identifier that would move. The same scheme and whole value count, even if the issuer differs. Only patient numbers appear, and each is recorded as found. A redundant copy being deactivated does not require this check."},
+      {"label": "Other patients with a matching identifier", "description": "The notice lists other active patients who hold an active identifier that would move. The same scheme and whole value count, even if the issuer or external system differs. Only patient numbers appear, and each is recorded as found. A redundant copy being deactivated does not require this check."},
       {"label": "I checked that the other patients listed are different people from this patient", "description": "Required only for the patients in the notice. This check is separate from confirming that the two records to merge belong to one person. If a holder or identifier changes, check the current records again."},
       {"label": "Reason", "description": "Required, up to 2,000 characters. Staff see your explanation in both histories, the merge list and each case move. Keep patient details out of it."},
       {"label": "I checked that both records are the same person", "description": "Required for the displayed comparison. Check it again after correcting an error."},

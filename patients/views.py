@@ -96,7 +96,6 @@ from .selectors import (
     recorded_details,
 )
 from .services import (
-    ALREADY_HELD,
     CORRECT_ACTIVE,
     IDENTIFIER_CHANGED,
     LAST_IDENTIFIER,
@@ -107,6 +106,7 @@ from .services import (
     add_identifier,
     correct_identifier,
     create_patient,
+    held_already,
     read_confirmation,
     set_identifier_status,
     set_patient_status,
@@ -143,7 +143,11 @@ def _no_store(response):
 
 def _errors(form, exc):
     if hasattr(exc, "message_dict"):
-        aliases = {"value": "identifier_value", "scheme": "identifier_scheme"}
+        aliases = {
+            "value": "identifier_value",
+            "scheme": "identifier_scheme",
+            "system": "identifier_system",
+        }
         for name, errors in exc.message_dict.items():
             if name not in form.fields:
                 name = aliases.get(name, name)
@@ -437,6 +441,7 @@ def patient_detail(request, pk):
             survivor_id = merging.linked_patient_ids(reader, pk)[0]
             if survivor_id != merged_into["kept_id"]:
                 survivor = _facts_of(survivor_id)
+        identifiers = _identifier_rows(reader, pk) if viewer else []
         context = {
             "page_title": shown.number,
             "list_url": reverse("patients:list", query=return_list_params(request, PatientFilter)),
@@ -444,7 +449,8 @@ def patient_detail(request, pk):
             "viewer": viewer,
             # Which details are recorded, and the identifiers masked: for a viewer only.
             "details": recorded_details(reader, pk) if viewer else None,
-            "identifiers": _identifier_rows(reader, pk) if viewer else [],
+            "identifiers": identifiers,
+            "names_system": any(row.system for row in identifiers),
             "identifier_count": PatientIdentifier.objects.filter(
                 patient_id=pk, is_active=True
             ).count(),
@@ -831,6 +837,7 @@ def identifier_add(request, pk):
                 patient_id=pk,
                 scheme=form.cleaned_data["scheme"].pk,
                 issuer=form.cleaned_data.get("issuer") or "",
+                system=form.cleaned_data.get("system"),
                 value=form.cleaned_data["value"],
                 **_confirmation(form),
             )
@@ -874,10 +881,12 @@ def _add_unavailable(patient):
 
 
 def _shown_identifier(identifier):
-    """What the identifier pages show of an identifier: its scheme, issuer and masked value."""
+    """What the identifier pages show of an identifier: its scheme, issuer, external system and
+    masked value."""
     return {
         "scheme": identifier.scheme.name,
         "issuer": identifier.issuer,
+        "system": identifier.system,
         "masked": identifier.masked,
     }
 
@@ -891,7 +900,9 @@ def identifier_status(request, pk):
     identifier noted as one (core.access, kind "record"; the value itself is revealed only on the
     patient's page)."""
     require_patient_corrector(request.user)
-    identifier = get_object_or_404(PatientIdentifier.objects.select_related("scheme"), pk=pk)
+    identifier = get_object_or_404(
+        PatientIdentifier.objects.select_related("scheme", "system"), pk=pk
+    )
     patient = _facts_of(identifier.patient_id)
     data = request.POST if request.method == "POST" else None
     duplicates = data is not None and bool(data.get("confirm_duplicates_offered"))
@@ -966,16 +977,8 @@ def _status_unavailable(identifier, patient, activating):
             return PATIENT_INACTIVE
         if not identifier.scheme.is_active:
             return SCHEME_RETIRED
-        same = PatientIdentifier.objects.filter(
-            patient_id=patient.pk,
-            scheme_id=identifier.scheme_id,
-            issuer_key=identifier.issuer_key,
-            value_key=identifier.value_key,
-            is_active=True,
-        ).exclude(pk=identifier.pk)
-        if same.exists():  # a correction replaced it with the same identifier, written better
-            return ALREADY_HELD
-        return ""
+        # Such as one a correction replaced with the same identifier, written better.
+        return held_already(identifier)
     nameless = Patient.objects.filter(pk=patient.pk, family_name="").exists()
     others = PatientIdentifier.objects.filter(patient_id=patient.pk, is_active=True).exclude(
         pk=identifier.pk
@@ -999,16 +1002,23 @@ def _correction_unavailable(identifier, patient):
 @login_required
 @require_http_methods(["GET", "HEAD", "POST"])
 def identifier_correct(request, pk):
-    """Correct how an active identifier is written, its value or its issuer, with a reason
-    (patients.services.correct_identifier). Shows it masked, with its scheme and issuer, and each
+    """Correct how an active identifier is written, its value, its issuer or the external system it
+    comes from, with a reason (patients.services.correct_identifier). Shows it masked, and each
     page drawn is a read noted as one. The value is typed again, never written into the form."""
     require_patient_corrector(request.user)
-    identifier = get_object_or_404(PatientIdentifier.objects.select_related("scheme"), pk=pk)
+    identifier = get_object_or_404(
+        PatientIdentifier.objects.select_related("scheme", "system"), pk=pk
+    )
     patient = _facts_of(identifier.patient_id)
     data = request.POST if request.method == "POST" else None
     duplicates = data is not None and bool(data.get("confirm_duplicates_offered"))
-    initial = {"expected_revision": identifier.revision, "issuer": identifier.issuer}
-    form = IdentifierCorrectionForm(data, initial=initial, duplicates=duplicates)
+    initial = {
+        "expected_revision": identifier.revision,
+        "issuer": identifier.issuer,
+        "system": identifier.system_id,
+    }
+    current = {"initial": initial, "current_system": identifier.system_id}
+    form = IdentifierCorrectionForm(data, duplicates=duplicates, **current)
     holders = []
     if data is not None and form.is_valid():
         try:
@@ -1018,12 +1028,13 @@ def identifier_correct(request, pk):
                 expected_revision=form.cleaned_data["expected_revision"],
                 value=form.cleaned_data["value"],
                 issuer=form.cleaned_data.get("issuer") or "",
+                system=form.cleaned_data.get("system"),
                 reason=form.cleaned_data["reason"],
                 **_confirmation(form),
             )
         except DuplicateIdentifier as exc:
             holders = _holders(request, exc)
-            form = IdentifierCorrectionForm(_offered(data, exc), initial=initial, duplicates=True)
+            form = IdentifierCorrectionForm(_offered(data, exc), duplicates=True, **current)
             form.is_valid()
         except ValidationError as exc:
             _errors(form, exc)

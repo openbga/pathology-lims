@@ -11,7 +11,8 @@ link never changes: a wrong one is removed with a reason, kept, and the right on
 A CaseIdentifier is a number another system gave the case, such as an order or encounter number,
 exactly as written, with that system and a case scheme from the laboratory's list
 (clients.IdentifierScheme). It never changes either: a wrong one is removed with a reason and kept
-(migration 0004). A number that names the patient is recorded on the patient instead (patients).
+(migration 0004). A number that names the patient is recorded on the patient instead
+(patients.PatientIdentifier), which can name the ExternalSystem it comes from.
 
 Everything is written by external_systems.services, which audits it.
 """

@@ -27,7 +27,7 @@
   "sections": [
     {"title": "Matches and access", "items": [
       {"label": "Match by", "description": "All matches includes both rules. A patient can appear once per shared identifier and again for a name match. Demonstration records are compared only with each other."},
-      {"label": "Identifier", "description": "Two or more records hold the same active identifier under the same scheme and issuer. The whole value and issuer must match, ignoring case, spaces and hyphens. The list shows the scheme only."},
+      {"label": "Identifier", "description": "Two or more records hold the same active identifier under the same scheme and issuer. The whole value and issuer must match, ignoring case, spaces and hyphens. The external systems they come from can differ. The list shows the scheme only."},
       {"label": "Name and date of birth", "description": "The family name and given names match exactly, ignoring letter case and surrounding spaces, and the recorded dates of birth are equal. Both records need a family name and date of birth."},
       {"label": "Access records", "description": "Only staff with Can view patient information can open this list. The laboratory's first reveal confirmation applies. Each page records patients matched by identifier as found and patients matched by name and date of birth as revealed. A repeated match of the same kind for one patient on the same page counts once."}
     ]},

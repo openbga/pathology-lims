@@ -43,6 +43,7 @@
     {"title": "Identifier (new patient)", "items": [
       {"label": "Identifier scheme", "description": "Optional: No identifier yet, or one of the laboratory's active patient schemes. A scheme needs an identifier, and the reverse. Add more identifiers on the patient's page."},
       {"label": "Issuer", "description": "Optional, up to 120 characters: who gave the identifier, such as the hospital whose record number it is. Needs a scheme."},
+      {"label": "External system", "description": "Optional: the laboratory's other system the identifier comes from. Needs a scheme. Shown only when an administrator has added one that is active."},
       {"label": "Identifier", "description": "Up to 60 characters, kept exactly as written apart from spaces before or after it. Compared by its letters and digits only, so spaces, hyphens and capitals do not matter. Needs at least one letter or digit."},
       {"label": "Check identifier", "description": "Shown when another active patient holds the same identifier under the same scheme. It names patient numbers only, linked to their pages, never a name or value. If it is the same patient, use the existing record."},
       {"label": "This is a different patient: save anyway", "description": "Appears only after the notice. Tick it and save again to record the identifier. The confirmation covers what the notice showed: if the holders changed meanwhile, you see a new notice. The history records the numbers of the patients you confirmed against."}
@@ -59,5 +60,5 @@
       {"label": "Cancel", "description": "Returns to the Patients list when recording, and to the patient's page when correcting."}
     ]}
   ],
-  "sources": ["patients/urls.py", "patients/views.py", "patients/forms.py", "patients/permissions.py", "patients/services.py", "patients/templates/patients/patient_form.html", "patients/templates/patients/_duplicate_notice.html", "docs/roadmap.md"]
+  "sources": ["patients/urls.py", "patients/views.py", "patients/forms.py", "patients/permissions.py", "patients/services.py", "external_systems/forms.py", "patients/templates/patients/patient_form.html", "patients/templates/patients/_duplicate_notice.html", "docs/roadmap.md"]
 }

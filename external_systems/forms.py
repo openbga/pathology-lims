@@ -8,7 +8,7 @@ from core.forms import REASON_HELP, ActiveFilter, GroupedForm, StyledForm
 
 from .addresses import ADDRESS_MAX
 from .models import IDENTIFIER_MAX, NAME_MAX, REASON_MAX, ExternalSystem
-from .selectors import active_systems, case_schemes
+from .selectors import active_systems, case_schemes, systems_offered
 
 NO_PATIENT = "Never include a patient's name, a password or a sign-in token."
 
@@ -23,13 +23,44 @@ def _address(label, help_text):
     )
 
 
+class SystemChoiceField(forms.ModelChoiceField):
+    def __init__(self, **kwargs):
+        super().__init__(
+            **{
+                "label": "External system",
+                "queryset": ExternalSystem.objects.none(),
+                "error_messages": {"invalid_choice": "Choose an active external system."},
+                **kwargs,
+            }
+        )
+
+    def label_from_instance(self, system):
+        return system.name if system.is_active else f"{system.name}, retired"
+
+
 def _system():
-    return forms.ModelChoiceField(
-        label="External system",
-        queryset=ExternalSystem.objects.none(),
-        empty_label="Choose an external system",
-        error_messages={"invalid_choice": "Choose an active external system."},
+    return SystemChoiceField(empty_label="Choose an external system")
+
+
+def patient_identifier_system():
+    """The external system a patient's identifier comes from, for the forms that record or correct
+    one (patients.forms, cases.forms). Each calls offer_systems."""
+    return SystemChoiceField(
+        required=False,
+        empty_label="No external system",
+        help_text="The laboratory's other system the identifier comes from, if any.",
     )
+
+
+def offer_systems(form, name, current=None):
+    """Offer the active systems, and the identifier's `current` one (its id) even when retired. A
+    laboratory with none to offer does not see the field, unless one was posted: a system retired
+    while the form was open is then refused, not dropped."""
+    offered = systems_offered(current)
+    if offered.exists() or form.data.get(form.add_prefix(name)):
+        form.fields[name].queryset = offered
+    else:
+        del form.fields[name]
 
 
 def _reason(label, help_text=REASON_HELP):
@@ -71,7 +102,7 @@ class SystemEditForm(SystemForm):
         label="Active",
         required=False,
         help_text="Clear to retire the system. Its image links are kept and stop opening. "
-        "Identifiers recorded from it stay on their cases.",
+        "Identifiers recorded from it stay on their cases and patients.",
     )
     expected_revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
     reason = _reason("Reason for change")

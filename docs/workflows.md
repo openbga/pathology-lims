@@ -600,7 +600,11 @@ patient information** see them, one at a time, and each look is recorded with th
    reveal, and leaving the page clears it; a correction needs a reason, and the history lists which
    fields changed, never their values. What a correction replaced is kept: on the patient's
    history, a holder of the permission reveals each replaced detail on its own. **Add identifier**
-   adds another. An identifier written wrongly, its value or its issuer, is corrected with
+   adds another. If an administrator has added [external systems](#link-slides-to-their-images), choose
+   the one the identifier comes from under **External system**, here or when recording the patient. To
+   name the system of an identifier already recorded, use **Correct**: adding it again with its
+   system is refused.
+   An identifier written wrongly, its value, its issuer or its external system, is corrected with
    **Correct** under its status in the Identifiers panel: type it again as it should be written and
    give a reason; the identifier as written is deactivated and the corrected one added in one step,
    so a patient recorded by that identifier alone stays identified. An identifier no longer used is
@@ -625,11 +629,12 @@ detail you reveal leaves an access record. Use the matches as a starting point t
    which duplicate to merge. Two demonstration records may be merged with each other.
 2. Check the cases and identifiers shown in the comparison. Open cases move to the patient kept
    with a correction on each case. Identifiers move with their existing status. If the record
-   kept already holds the same active identifier under the same scheme and issuer, the copy
-   on the duplicate becomes inactive and stays there. If the
+   kept already holds the same active identifier under the same scheme, issuer and external system, the copy
+   on the duplicate becomes inactive and stays there. When only one of the two names an external
+   system, both stay active: afterwards, deactivate the one that names none if they are the same. If the
    comparison lists other active patients with an identifier that would move, check that they are
    different people before confirming. For this check, identifiers match by scheme and whole value
-   even when the issuer differs.
+   even when the issuer or external system differs.
 3. Enter a reason without patient details, confirm that the two records belong to the same person,
    then select **Merge records**. If the comparison expires after one hour or the records change
    while you review them, the merge is refused. The page keeps your reason. Review the updated
@@ -972,8 +977,8 @@ number.
 
 Every staff role that can open the case can read its identifiers, and an order or encounter number can
 lead to the patient in the other system. Never record a number that names the patient here, such as a
-medical record or patient account number: add it to the [patient](#patients), where it stays masked
-until revealed. The case search does not find a case by these identifiers.
+medical record or patient account number: add it to the [patient](#patients) with the same external system, where it
+stays masked until revealed. The case search does not find a case by these identifiers.
 
 To correct an identifier, select **Remove**, give a reason and add the right one. The removal stays in
 **Identifier history**, which stops showing the removed identifier. Identifiers can change after
@@ -3645,7 +3650,7 @@ surgery center until a last day about three months ahead. The other client organ
 Example Digestive Health Practice, Example Women's Health Clinic, Example Health System (the
 community hospital's parent), Example Reference Laboratory and an inactive Example Former Client.
 Invented patients (family names beginning "Demo-", identifiers beginning DEMO, each marked
-Demonstration beside its number) show identifiers from two issuers, a corrected identifier,
+Demonstration beside its number) show identifiers from two issuers, one naming an external system, a corrected identifier,
 an estimated date of birth, a patient named by an identifier alone and an inactive patient. Every staff account except `demo_billing` holds Can
 view patient information, so both views of a patient can be seen. `demo_supervisor` also holds
 **Can review access records**, and `demo_pathologist` holds **Can sign out cases**.

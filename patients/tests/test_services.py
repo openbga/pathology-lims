@@ -419,8 +419,10 @@ def test_a_reason_must_be_text(keeper, female, reason):
 
 
 def test_identifiers_are_typed_triples_and_read_once(keeper, female, mrn):
-    for bad in ("DEMO-1", ("DEMO-1",), (mrn, "x"), (mrn, "x", "y", "z"), 5):
+    for bad in ("DEMO-1", ("DEMO-1",), (mrn, "x"), (mrn, "x", "y", None, "z"), 5):
         refuses(lambda bad=bad: record_patient(keeper, female, identifiers=[bad]), "value")
+    # The fourth item is an external system.
+    refuses(lambda: record_patient(keeper, female, [(mrn, "x", "y", "z")]), "system")
     for bad in (123, None, b"D1", ["D1"], True):
         refuses(lambda bad=bad: record_patient(keeper, female, [(mrn, "", bad)]), "value", "text")
     refuses(lambda: record_patient(keeper, female, [(mrn, 123, "D1")]), "issuer")

@@ -34,7 +34,9 @@ SURFACE = {
     services: set(
         "hold_identifiers read_confirmation create_patient update_patient "
         "set_patient_status add_identifier set_identifier_status correct_identifier "
-        "hold_identifier_holders hold_case_patient hold_patients_for_move record_case_move".split()
+        "hold_identifier_holders hold_case_patient hold_patients_for_move record_case_move "
+        # test_identifier_systems.py: the refusal alone, which names no value.
+        "held_already".split()
     ),
     selectors: set(
         "offered_schemes patient_schemes offered_patients offered_patient number_from "
@@ -129,6 +131,7 @@ def test_new_public_helpers_and_methods_are_classified():
         ),
         "models": (
             "format_number Patient.address_lines PatientIdentifierQuerySet.bulk_create "
+            "PatientIdentifierQuerySet.same_number "
             "PatientIdentifier.masked PatientIdentifier.save PatientCorrection.address_lines"
         ),
         "permissions": (
@@ -431,6 +434,13 @@ def test_new_patient_consumers_and_modules_require_review():
         # test_duplicate_patient_confirmation_is_bound_to_the_received_identifier:
         # holder numbers and the confirmation of this exact duplicate.
         ("cases/views.py", "patients.services"): {"DuplicateIdentifier", "read_confirmation"},
+        # external_systems/tests/test_seed.py: the demonstration seed gives one of its own
+        # invented patients an identifier from its own external system, and reads no value back.
+        ("external_systems/seed.py", "patients.models"): {"PatientIdentifier"},
+        ("external_systems/seed.py", "patients.services"): {
+            "DuplicateIdentifier",
+            "add_identifier",
+        },
         # reports/tests/test_call_history.py, test_call_holds_only_the_case_patient_key:
         # before locking the case, the recorder holds its patient by key against moves.
         ("reports/calls.py", "patients.models"): {"Patient"},

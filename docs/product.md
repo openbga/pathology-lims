@@ -186,7 +186,7 @@ which workflows are available.
 ```
 Client organization --< Site, --< Contact, --< Portal account
 Clinician --< Clinician identifier (scheme, value); Clinician >--< Client organization (or site)
-Patient --< Patient identifier (scheme, issuer, value), --< Patient correction (the details it replaced)
+Patient --< Patient identifier (scheme, issuer, external system, value), --< Patient correction (the details it replaced)
 Case >-- Patient, Case type, Client organization (and site), Ordering clinician
 Case --< Copy-to clinician, --< Deficiency, --< Case link
 Case --< Part --< Block --< Slide --< Stain (from the catalog)
@@ -214,7 +214,7 @@ Case --< Charge line
 | Entity | Fields that matter | Rules |
 | --- | --- | --- |
 | Clinician | Family and given names, credentials, identifiers (scheme, value), client organizations, phone, fax, email, preferred contact for urgent findings | Names and contact details stay out of audit payloads, logs and notices; deactivated, never deleted |
-| Patient | Number `PT-000123`, family name, given names, other names, date of birth (or an estimate from an age), sex from the laboratory's list, identifiers (scheme, issuer, value), optional address and phone | Identifying fields are marked as patient information; a family name or an identifier is required; no identifier scheme is required, so no national identifier is ever compulsory; a correction keeps the details it replaced; deactivated or merged, never deleted |
+| Patient | Number `PT-000123`, family name, given names, other names, date of birth (or an estimate from an age), sex from the laboratory's list, identifiers (scheme, issuer, the external system each comes from, value), optional address and phone | Identifying fields are marked as patient information; a family name or an identifier is required; no identifier scheme is required, so no national identifier is ever compulsory; a correction keeps the details it replaced; deactivated or merged, never deleted |
 | Case type (built) | Code, name, prefix for case numbers (one to three capital letters), kind (surgical, gynecologic cytology, non-gynecologic cytology, consultation) | The code is permanent. The prefix is unique and becomes permanent at first use. A type in use cannot switch into or out of either cytology kind. You can switch between Surgical pathology and Consultation only until any case of that type has a signed report, a consultation accessioned with outside material or an intraoperative consultation receipt. An intraoperative consultation receipt fixes the surgical kind even before sign-out and after the receipt is voided. Renaming and retirement remain available. |
 | Procedure, fixative (built) | Code, name | Code never changes once saved; retired, not deleted |
 | Priority (built) | Code, name, order, default for new cases | One active priority is the default; code never changes; retired, not deleted |
