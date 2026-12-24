@@ -9,6 +9,7 @@ from . import (
     contact_views,
     delivery_queue,
     delivery_views,
+    section_code_views,
     views,
 )
 
@@ -41,6 +42,8 @@ urlpatterns = [
         rf"^{ENTRY}/void/$", contact_views.contact_action, {"action": "void"}, name="contact_void"
     ),
     path("outstanding-findings/", call_queue.outstanding_findings, name="outstanding_findings"),
+    path("section-codes/", section_code_views.section_codes, name="section_codes"),
+    path("section-codes/edit/", section_code_views.section_codes_edit, name="section_codes_edit"),
     path("undelivered/", delivery_queue.undelivered, name="undelivered"),
     path("cases/<int:pk>/call-log/", call_views.call_log, name="call_log"),
     path(
@@ -86,6 +89,7 @@ urlpatterns = [
     re_path(rf"^{VERSION}/addendum/$", addendum_views.add_addendum, name="add_addendum"),
     re_path(rf"^{VERSION}/amend/$", amendment_views.amend, name="amend"),
     re_path(rf"^{VERSION}/pdf/$", views.download, name="download"),
+    re_path(rf"^{VERSION}/data/$", views.download_data, name="download_data"),
     re_path(rf"^{VERSION}/delivery/$", delivery_views.delivery, name="delivery"),
     re_path(rf"^{DESTINATION}/record/$", delivery_views.delivery_record, name="delivery_record"),
     re_path(rf"^{DESTINATION}/void/$", delivery_views.delivery_void, name="delivery_void"),

@@ -69,7 +69,7 @@ role. Superuser status alone grants no role.
 | Role | Group name | Work |
 | --- | --- | --- |
 | Administrator | `admin` | Laboratory settings, accounts and roles, security settings, external systems, scheduled jobs, announcements and routine work across roles. Pathologist sign-out requires direct membership and the sign-out capability |
-| Laboratory supervisor | `supervisor` | Keeps client organizations, sites, contacts, portal access, ordering clinicians, patients, identifier schemes, reference lists (case types, procedures, fixatives, priorities and patient sex values) and the stain and procedure catalog. Maintains deficiency reasons, amendment categories, remote sites, gynecologic choices and personal release authority, accessions cases and records requisition follow-up. Resolves conflicting paper receipts and closes each outage list. Reviews outstanding significant findings, monthly quality indicators and delayed cases by stage, including Further work. Grosses parts and submits blocks. Records processing runs and embedding. Cuts, stains and checks slides, links them to their images, completes further-work orders, rejects a slide and sends a case ready for review back to histology. Assigns and reassigns cases to pathologists. Corrects a case's accessioning details and its parts, cancels a case and moves a case to another patient, each with a reason. Sets label layouts. Codes part sites with the laboratory's code systems. Keeps the working days, holidays and turnaround targets that give open cases their due dates. Keeps the retention rules and places and releases a retention hold on a case. Adds and moves archive boxes, files blocks and slides, and records retrieval requests and loans |
+| Laboratory supervisor | `supervisor` | Keeps client organizations, sites, contacts, portal access, ordering clinicians, patients, identifier schemes, reference lists (case types, procedures, fixatives, priorities and patient sex values) and the stain and procedure catalog. Maintains deficiency reasons, amendment categories, remote sites, report section codes, gynecologic choices and personal release authority, accessions cases and records requisition follow-up. Resolves conflicting paper receipts and closes each outage list. Reviews outstanding significant findings, monthly quality indicators and delayed cases by stage, including Further work. Grosses parts and submits blocks. Records processing runs and embedding. Cuts, stains and checks slides, links them to their images, completes further-work orders, rejects a slide and sends a case ready for review back to histology. Assigns and reassigns cases to pathologists. Corrects a case's accessioning details and its parts, cancels a case and moves a case to another patient, each with a reason. Sets label layouts. Codes part sites with the laboratory's code systems. Keeps the working days, holidays and turnaround targets that give open cases their due dates. Keeps the retention rules and places and releases a retention hold on a case. Adds and moves archive boxes, files blocks and slides, and records retrieval requests and loans |
 | Accessioning and client services | `client_services` | Keeps client organizations, sites, contacts, portal access, ordering clinicians and patients. Accessions cases and their parts, including from a portal order or a paper receipt, corrects their accessioning details and parts and cancels a case, each with a reason. Records deficiencies and decisions, client contacts and oral authorization follow-up. Selects copy recipients, records print and fax delivery and records who was told about an amended report. Records case communications. Codes part sites with the laboratory's code systems |
 | Pathologist | `pathologist` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Grosses parts, submits blocks, corrects a gross description and withdraws a block. Sends a case ready for review back to histology with a reason. Takes a case from the unassigned list, or takes over a colleague's case with a reason, and works from a worklist. Drafts the diagnosis of a case assigned to them, part by part, with a microscopic description and comment, and previews the report. Asks another pathologist for a second review of drafted parts before sign-out, replies to second reviews asked of them, and resolves or withdraws each request on a case assigned to them. Flags significant findings, records case communications and reviews outstanding findings on assigned cases. Signs out the case assigned to them, with the capability Can sign out cases and the password entered again, which issues its report, and reads and downloads report versions with Can view patient information. Orders further work on cases assigned to them before sign-out. With Can sign out cases, orders work after sign-out and signs addenda and amendments on cases they can access, including reports signed by a colleague. Codes part sites, and the diagnoses of the cases assigned to them, with the laboratory's code systems. Planned: reviews slides and records structured findings |
 | Pathologists' assistant | `pathologists_assistant` | Reads client organizations, clinicians and patients (their number, sex and age; identifying details only with Can view patient information). Grosses parts, submits blocks, corrects a gross description and withdraws a block. Sends a case ready for review back to histology with a reason. Assigns and reassigns cases to pathologists |
@@ -150,11 +150,11 @@ and amendments, including corrections to printed patient identification. Cases s
 patient name, collection date and status (Received, In progress, On hold or Signed out). The client's reference is visible only
 through the ordering route. An open hold on the case or any of its parts shows the laboratory's
 reason label and asks the client to contact the laboratory. A case outside the grant appears missing. Its portal page
-lists signed versions, each available as a PDF as soon as it is issued. It shows replacement
+lists signed versions, each available as a PDF and as a [data file](report-data.md) as soon as it is issued. It shows replacement
 and supplementation links between visible versions. Drafts, preliminary
 findings, internal notes, contact and decision history, and oral authorization files stay private.
 The system keeps access records in the client capacity for the patient names shown, the cases and
-versions opened, and the PDFs downloaded.
+versions opened, and the PDFs and data files downloaded.
 
 An account submits surgical pathology orders only when its grant also names the clinician it orders
 for, who must be active and linked to the organization. It orders from the active sites the grant
@@ -167,7 +167,7 @@ information**.
 Portal Home shows cases still open, cases with a requisition hold and new reports the account
 has yet to open. Held cases count as open. **New reports** counts each signed version from today
 and the preceding 29 dates in the laboratory's time zone, through the calculation time. Opening a case marks the versions on that page as opened.
-Downloading a PDF marks that version as opened. **Addenda and amended reports** counts both
+Downloading a PDF or data file marks that version as opened. **Addenda and amended reports** counts both
 kinds in the same window, including opened versions. The Home counts contain no patient information.
 
 With email configured, signing records a report-ready notice for eligible recipients at the
@@ -483,7 +483,9 @@ name and address where the work was done, the case number and page numbers on ev
 patient's name and an identifier, the client and ordering clinician, collected and received dates,
 the clinical history, each part with its source, gross description, microscopic description,
 diagnosis and comment, the condition and disposition of any failed or rejected part, who signed
-and when, and a clear end of report.
+and when, and a clear end of report. The same version can be
+[downloaded as data](workflows.md#download-a-report-as-data) for another system: a JSON file that
+holds what the PDF prints, with the laboratory's own code for each section.
 
 ### Addenda and amendments
 

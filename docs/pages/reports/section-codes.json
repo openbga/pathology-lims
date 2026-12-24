@@ -1,0 +1,90 @@
+{
+  "id": "reports-section-codes",
+  "routes": [
+    "reports:section_codes"
+  ],
+  "title": "Report section codes",
+  "purpose": "See the laboratory's code for each section of a report data file, and who changed the codes.",
+  "summary": "Read the code each report section carries in the data files another system receives, and the history of those codes. Laboratory supervisors and administrators keep them.",
+  "tasks": [
+    {
+      "title": "Set the codes",
+      "steps": [
+        "Agree the codes with whoever receives the files, then select [[Edit section codes]].",
+        "Enter a code for each section they need and leave the others blank."
+      ]
+    },
+    {
+      "title": "Check which codes a report carries",
+      "steps": [
+        "Compare the time the report was signed with [[History]]. It carries the last codes saved before it was signed."
+      ]
+    },
+    {
+      "title": "Check a change",
+      "steps": [
+        "Under [[History]], read who saved each revision, when, the reason and the codes that changed."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "No codes ship with the software. Enter your own, or codes from a system the laboratory has a licence to use.",
+    "A change applies to reports signed after it. Earlier reports keep the codes they were signed with, or none.",
+    "The codes appear in report data files only. The PDF does not print them."
+  ],
+  "sections": [
+    {
+      "title": "Page",
+      "items": [
+        {
+          "label": "No codes yet",
+          "description": "Shown until the first codes are saved. Data files then name each section by its fixed key alone."
+        },
+        {
+          "label": "Demonstration values",
+          "description": "Shown on the public demonstration only: its codes are invented for the synthetic laboratory."
+        },
+        {
+          "label": "Edit section codes",
+          "description": "Opens the form for the code system and the codes."
+        },
+        {
+          "label": "Code system",
+          "description": "The address of the system the codes come from, or the laboratory's own codes when no address was entered. Shown above the codes once any are saved."
+        },
+        {
+          "label": "Section",
+          "description": "Every section a report can print. A report's data file lists only the sections its PDF prints."
+        },
+        {
+          "label": "Code",
+          "description": "The code reports signed from now on carry for the section, or No code. A section without a code still appears in the file."
+        },
+        {
+          "label": "History",
+          "description": "Every saved revision, oldest first, with who, when, the reason and each code before and after."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Who",
+          "description": "Laboratory supervisors and administrators read and change the codes. Other staff and client portal accounts cannot open this page."
+        },
+        {
+          "label": "Kept",
+          "description": "A saved revision is never changed or deleted. To undo a change, save the earlier codes again as a new revision."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "reports/section_code_views.py",
+    "reports/section_codes.py",
+    "reports/data_copy.py",
+    "reports/models.py",
+    "reports/templates/reports/section_codes.html"
+  ]
+}

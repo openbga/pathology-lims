@@ -76,6 +76,7 @@
       {% fact label="Content SHA-256" value=version.content_sha256 class="vr-id vr-id-wrap" wide=True %}
       {% fact label="PDF SHA-256" value=version.pdf_sha256 class="vr-id vr-id-wrap" wide=True %}
       {% fact label="PDF size" value=version.size|filesizeformat %}
+      {% fact label="Report data" %}<a href="{% url 'reports:download_data' version.number %}">{{ version.data_filename }}</a>{% endfact %}
       {% else %}{% fact label="Checksums" value="Checksum recorded" %}{% endif %}
     </dl>
     {% if version.addenda_numbers and not version.earlier_findings and not version.replaced_by_number %}<p>This version remains current for its findings. Check each addendum for any later replacement.</p>{% endif %}

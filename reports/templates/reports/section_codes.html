@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Report section codes (reports.section_code_views.section_codes, drawn from one reading): latest (the
+newest SectionCodes or None), rows ((section, code or None) for every section), demonstration (the
+sealed demonstration's values) and history (every set, oldest first: title, at, actor, reason,
+changes).
+{% endcomment %}
+{% block title %}Report section codes · Setup · OpenBGA Pathology LIMS{% endblock %}
+{% block page_intro %}<p class="vr-page-intro">Report data files carry these codes, so another system can tell the sections of a report apart. A change applies to reports signed after it.</p>
+{% if latest %}<p class="vr-page-intro">Code system: {% if latest.system %}<span class="vr-id-wrap">{{ latest.system }}</span>{% else %}the laboratory's own codes{% endif %}</p>{% endif %}{% endblock %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'reports:section_codes_edit' %}">Edit section codes</a>{% endblock %}
+{% block content %}
+{% if demonstration and latest %}{% notice tone="neutral" label="Demonstration values" %}These codes were invented for the synthetic laboratory.{% endnotice %}{% endif %}
+{% if not latest %}{% notice tone="info" label="No codes yet" %}Report data files name each section by its fixed key alone. No code ships with the software: the laboratory enters its own.{% endnotice %}{% endif %}
+{% panel title="Current codes" heading_id="section-codes-heading" table=True %}
+  <div class="vr-table-wrap"><table class="table vr-table" aria-labelledby="section-codes-heading">
+    <thead><tr><th scope="col">Section</th><th scope="col">Code</th></tr></thead>
+    <tbody>{% for section, code in rows %}<tr>
+      <th scope="row">{{ section }}</th>
+      <td>{% if code %}<span class="vr-id vr-id-wrap">{{ code }}</span>{% else %}<span class="vr-muted">No code</span>{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+{% endpanel %}
+{% history_panel events=history class="mt-3" empty_title="No recorded changes" empty_body="Changes to the codes are listed here with their reasons." %}
+  {% for entry in history %}{% history_item title=entry.title at=entry.at actor=entry.actor reason=entry.reason changes=entry.changes by=None detail=None extra=None %}{% endfor %}
+{% endhistory_panel %}
+{% endblock %}

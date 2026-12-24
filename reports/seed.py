@@ -1,4 +1,4 @@
-"""Amendment categories, remote sites and manual copies for the demonstration laboratory."""
+"""Amendment categories, remote sites, section codes and manual copies for the demonstration lab."""
 
 from django.core.exceptions import ObjectDoesNotExist, PermissionDenied, ValidationError
 from django.db import transaction
@@ -10,9 +10,11 @@ from core import demo
 from core.models import Lab
 
 from .call_seed import seed_call_logs
+from .data_copy import SECTIONS
 from .delivery import add_copy
 from .delivery_selectors import active_affiliations, copy_review
-from .models import AmendmentCategory, DeliveryMethod, RemoteSite
+from .models import AmendmentCategory, DeliveryMethod, RemoteSite, SectionCodes
+from .section_codes import save_section_codes
 
 EXAMPLE = "DEMO-REQ-003"
 AMENDMENT_CATEGORIES = (
@@ -24,11 +26,13 @@ REMOTE_SITES = (
     ("DEMO-RS-01", "Demonstration reading room", "1 Invented Street, Example Town"),
     ("DEMO-RS-02", "Demonstration home office", "2 Invented Street, Example Town"),
 )
+SECTION_CODE_SYSTEM = "https://example.org/demonstration-section-codes"
+SECTION_CODES = {key: f"DEMO-{key.replace('_', '-').upper()}" for key in SECTIONS}
 
 
 def seed_setup(ctx):
-    """Add the demonstration's client-visible wording and its remote sites without changing
-    existing choices."""
+    """Add the demonstration's client-visible wording, its remote sites and its section codes
+    without changing existing choices."""
     lab = Lab.objects.filter(pk=1).first()
     if lab is None or not demo.is_sealed(lab):
         return
@@ -48,6 +52,7 @@ def seed_setup(ctx):
     if left_out and ctx.stdout is not None:
         ctx.stdout.write(f"Amendment categories: left out {left_out} demonstration choices.")
     _seed_remote_sites(ctx, actor)
+    _seed_section_codes(ctx, actor)
 
 
 def _seed_remote_sites(ctx, actor):
@@ -63,6 +68,22 @@ def _seed_remote_sites(ctx, actor):
             left_out += 1
     if left_out and ctx.stdout is not None:
         ctx.stdout.write(f"Remote sites: left out {left_out} demonstration sites.")
+
+
+def _seed_section_codes(ctx, actor):
+    if SectionCodes.objects.exists():
+        return
+    try:
+        save_section_codes(
+            actor=actor,
+            expected_revision=0,
+            system=SECTION_CODE_SYSTEM,
+            codes=SECTION_CODES,
+            reason="Demonstration seed",
+        )
+    except PermissionDenied, ValidationError:
+        if ctx.stdout is not None:
+            ctx.stdout.write("Section codes: left out the demonstration codes.")
 
 
 def seed_records(ctx):

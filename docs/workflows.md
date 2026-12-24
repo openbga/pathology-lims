@@ -26,7 +26,7 @@ more roles. Client portal accounts belong to one organization and hold no role.
 | Role | Group name | What it does today |
 | --- | --- | --- |
 | Administrator | `admin` | Sets up the laboratory (profile, security settings, announcements, scheduled jobs) and can do routine work across roles. Pathologist sign-out requires direct membership and the sign-out capability |
-| Laboratory supervisor | `supervisor` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians, patients and the identifier schemes, accessions cases, grosses parts with their blocks, cuts, stains and checks slides, sends a case ready for review back to histology, sets label layouts, and assigns cases to pathologists. Maintains deficiency reasons, amendment categories, remote sites, gynecologic choices and personal release authority, handles requisition follow-up and reviews monthly quality indicators |
+| Laboratory supervisor | `supervisor` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians, patients and the identifier schemes, accessions cases, grosses parts with their blocks, cuts, stains and checks slides, sends a case ready for review back to histology, sets label layouts, and assigns cases to pathologists. Maintains deficiency reasons, amendment categories, remote sites, report section codes, gynecologic choices and personal release authority, handles requisition follow-up and reviews monthly quality indicators |
 | Accessioning and client services | `client_services` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians and patients, accessions cases with their parts, and records deficiencies, decisions, client contacts and oral requests. Selects copy recipients, records print and fax delivery and records who was told about a report error |
 | Pathologist | `pathologist` | Grosses parts with their blocks, takes cases, works from a worklist, drafts diagnoses and sends a case ready for review back to histology. With Can sign out cases, signs out assigned cases and signs addenda and amendments on accessible signed cases. Reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Pathologists' assistant | `pathologists_assistant` | Grosses parts with their blocks, assigns cases to pathologists and sends a case ready for review back to histology; reads client organizations, clinicians, patients, cases and the laboratory profile |
@@ -3280,6 +3280,26 @@ points to the right place. The laboratory decides which work may be reviewed rem
 The application does not check. In the United States, the CMS memorandum on remote review
 (QSO-23-15-CLIA, revised 2026-10-14) does not cover glass slides or cytology images.
 
+### Download a report as data
+
+Each signed version can also be downloaded as a JSON file, which another system can read. It holds
+what that version's PDF prints, so treat it as patient information. The
+[format guide](report-data.md) describes it for the people who set up the other system.
+
+- **Staff** with **Can view patient information** open the version and select the file next to
+  **Report data**.
+- **Portal accounts** open the case and choose the file under **Report data**. They can download
+  the versions whose PDF they can download.
+
+Each download is recorded as access to the patient's information, as a PDF's is. The application
+refuses to send a file if the signed content fails its checksum check.
+
+The receiving system may need a code for each section. Laboratory supervisors and administrators use
+**Setup** > **Report section codes** > **Edit section codes** to enter the codes they agreed with it,
+the address of the code system if they come from one, and a reason. Leave a section blank if it has
+no code. The software ships no codes. A change applies to reports signed after it. Earlier reports
+keep the codes in force when they were signed, or none.
+
 ## Sign an addendum
 
 An active staff account with the Pathologist role and **Can sign out cases** can sign an addendum
@@ -3544,10 +3564,12 @@ The portal keeps staff notes and site instructions private.
 3. Select **Download PDF** on the case page or next to a signed report in the list. If the
    laboratory cannot verify the PDF, contact it for a copy. A case or PDF outside your scope
    appears missing, even from an older link.
+4. If another system needs the report, choose the JSON file under **Report data** on the case page.
+   See [Download a report as data](#download-a-report-as-data).
 
 Each signed PDF keeps the printed identity and findings as issued. **Case details** uses the
 current patient record, so it can differ from the PDF. The portal records the patient names
-shown, cases and versions opened, and PDF downloads as access by the client account. Search
+shown, cases and versions opened, and report downloads as access by the client account. Search
 terms stay out of page addresses and saved preferences.
 
 ### Submit an order in the portal

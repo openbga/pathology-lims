@@ -21,4 +21,5 @@ urlpatterns = [
         name="order-requisition",
     ),
     re_path(rf"^reports/{VERSION}/pdf/$", portal_case_views.download, name="download"),
+    re_path(rf"^reports/{VERSION}/data/$", portal_case_views.download_data, name="download_data"),
 ]

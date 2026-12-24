@@ -1,0 +1,78 @@
+{
+  "id": "reports-section-codes-form",
+  "routes": [
+    "reports:section_codes_edit"
+  ],
+  "title": "Edit section codes",
+  "purpose": "Set the code each report section carries in report data files.",
+  "summary": "Enter the codes agreed with the system that receives the laboratory's report data files. They apply to reports signed after you save.",
+  "tasks": [
+    {
+      "title": "Set or change codes",
+      "steps": [
+        "If the codes come from a published system, enter its [[Code system address]].",
+        "Under [[Codes]], enter a code beside each section that needs one.",
+        "Write the [[Reason for change]] and select [[Save codes]]."
+      ]
+    },
+    {
+      "title": "Stop using a code",
+      "steps": [
+        "Clear the section's code, write the [[Reason for change]] and select [[Save codes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Reports already signed keep their codes. Saving here changes none of them.",
+    "Saving waits for any signature in progress, so each report carries one complete set of codes.",
+    "If someone saved other codes while this form was open, it asks you to reload the page and review them."
+  ],
+  "sections": [
+    {
+      "title": "Code system",
+      "items": [
+        {
+          "label": "Code system address",
+          "description": "Optional, up to 255 characters. The address the publisher gives the code system, such as https://example.org/codes or urn:oid:1.2.3. Leave it blank for the laboratory's own codes. One address applies to all the codes."
+        }
+      ]
+    },
+    {
+      "title": "Codes",
+      "items": [
+        {
+          "label": "One field for each section",
+          "description": "Optional, up to 100 characters without spaces. The field names match the headings on the report. Two sections can share a code."
+        }
+      ]
+    },
+    {
+      "title": "Reason",
+      "items": [
+        {
+          "label": "Reason for change",
+          "description": "Required, up to 1,000 characters. Kept with the change in History."
+        },
+        {
+          "label": "Save codes",
+          "description": "Saves everything as the next revision. A save that changes nothing is refused."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Who",
+          "description": "Laboratory supervisors and administrators. The role is checked again when you save."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "reports/section_code_views.py",
+    "reports/section_codes.py",
+    "templates/core/record_form.html",
+    "reports/migrations/0027_section_codes.py"
+  ]
+}

@@ -21,8 +21,9 @@ from core.patient_information import handles_patient_information
 from core.preferences import shown_private_grid
 from patients.forms import MessagesOnly
 from patients.models import Patient
+from reports.data_copy import CONTENT_TYPE
 from reports.models import ReportVersion
-from reports.selectors import Damaged, portal_pdf
+from reports.selectors import Damaged, portal_data, portal_pdf
 
 from .portal import client_read
 from .portal_cases import (
@@ -210,23 +211,35 @@ def case(request, pk):
     )
 
 
-@never_cache
-@handles_patient_information
-@client_read
-@require_safe
-def download(request, number):
+def _send(request, number, read, content_type, name, suffix):
     try:
-        pk, data = portal_pdf(request.user, number)
+        pk, data = read(request.user, number)
     except ReportVersion.DoesNotExist as exc:
         raise Http404 from exc
     except Damaged:
-        logger.error("portal report PDF failed verification")
+        logger.error("portal report %s failed verification", name)
         return HttpResponse(
-            "The laboratory could not verify this PDF. Contact the laboratory for a copy.",
+            f"The laboratory could not verify this {name}. Contact the laboratory for a copy.",
             status=500,
             content_type="text/plain; charset=utf-8",
         )
     access.note(request, AccessKind.FILE, target=ReportVersion(pk=pk))
     return file_response(
-        data, content_type="application/pdf", size=len(data), filename=f"{number}.pdf"
+        data, content_type=content_type, size=len(data), filename=f"{number}.{suffix}"
     )
+
+
+@never_cache
+@handles_patient_information
+@client_read
+@require_safe
+def download(request, number):
+    return _send(request, number, portal_pdf, "application/pdf", "PDF", "pdf")
+
+
+@never_cache
+@handles_patient_information
+@client_read
+@require_safe
+def download_data(request, number):
+    return _send(request, number, portal_data, CONTENT_TYPE, "file", "json")

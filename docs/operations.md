@@ -872,6 +872,14 @@ It changes no signed report and adds no permission. Signing pages stay as they w
 laboratory adds a site. Reversing it is refused once a remote site is recorded: keep the schema and
 roll forward.
 
+## Upgrade for report data files
+
+Apply `reports.0027_section_codes` before the updated application serves requests. It adds one table
+for the [report section codes](workflows.md#download-a-report-as-data) and its database rules. It
+changes no signed report and adds no permission. Reports signed before the upgrade can be downloaded
+as data too, without section codes. Reversing it is refused once codes are recorded: keep the schema
+and roll forward.
+
 ## Security settings
 
 Setup > Security settings shows administrators the values this deployment runs with, among them

@@ -2,7 +2,7 @@
   "id": "reports-version",
   "routes": ["reports:version"],
   "title": "Report version",
-  "purpose": "Read a signed report version, who signed it and when, and download its PDF.",
+  "purpose": "Read a signed report version, who signed it and when, and download it as a PDF or a data file.",
   "summary": "Check which report version you opened, who signed it and whether another version replaced it. Staff with Can view patient information can read the report as signed and download its PDF.",
   "tasks": [
     {
@@ -33,10 +33,12 @@
       ]
     },
     {
-      "title": "Download the PDF",
+      "title": "Download the report",
       "steps": [
         "Select [[Download PDF]]. The file is named after the version's number.",
-        "After leaving this page, reopen the version to read the report or download its PDF again."
+        "After leaving this page, reopen the version to read the report or download its PDF again.",
+        "If another system needs the report, select the file next to [[Report data]]. It is a JSON file named after the version's number.",
+        "Handle the file like the PDF. It contains the same patient information."
       ]
     },
     {
@@ -49,10 +51,10 @@
   ],
   "good_to_know": [
     "Latest means the highest version number. An addendum can be the latest issue while a different version supplies the shared findings.",
-    "Staff need Can view patient information to read the content or download the PDF. Emergency access does not open them. Each reading is recorded.",
+    "Staff need Can view patient information to read the content or download the PDF or data file. Emergency access does not open them. Each reading is recorded.",
     "Other staff who may open the case see the number, signer and time, and [[Checksums]] reads Checksum recorded. The checksums and the PDF's size go only to those who may read the content.",
     "If the stored report no longer matches its checksum, the page shows nothing of it and the download sends nothing. Tell your administrator.",
-    "Authorized client accounts can download the signed PDF from Cases in the portal."
+    "Authorized client accounts can download the signed PDF from Cases in the portal, and the data file from the case page there."
   ],
   "sections": [
     {
@@ -87,6 +89,7 @@
         {"label": "Content SHA-256", "description": "The checksum of the report's frozen content. Shown only to staff with Can view patient information: a plain checksum of a document with a patient's name would let someone who knows the patient confirm a guess."},
         {"label": "PDF SHA-256", "description": "The checksum of the PDF. Shown to the same readers."},
         {"label": "PDF size", "description": "The size of the PDF. Shown to the same readers."},
+        {"label": "Report data", "description": "Downloads this version as a JSON file for another system. It holds what the PDF prints, plus the laboratory's code for each section in force when the version was signed. Shown to the same readers. The signed content is checked against its checksum first, and the download is an access record."},
         {"label": "Checksums", "description": "Shown to other staff in place of the values: Checksum recorded."},
         {"label": "Client notice", "description": "On a signed amendment, Amendment contacts opens the history of telling the ordering client about this error. It stays available after replacement. Sending or downloading a copy does not record a contact."},
         {"label": "Report delivery", "description": "Accessioning and client services staff, Laboratory supervisors and Administrators open the signed destinations and delivery history here. They can record, correct and void manual deliveries. The destinations stay separate from this report and its PDF. Downloading the PDF does not count as manual delivery."},
@@ -186,6 +189,8 @@
     }
   ],
   "sources": [
+    "reports/data_copy.py",
+    "docs/report-data.md",
     "reports/remote_sites.py",
     "reports/tests/test_remote_sites.py",
     "reports/templates/reports/_intraoperative.html",
