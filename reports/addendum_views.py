@@ -45,8 +45,15 @@ from .services import ADDENDUM_CHANGED, can_add_addendum, preview_addendum, sign
 from .stage import SIGNED_OUT
 from .views import _call_log_url, _case_url, _section
 
-ENTRY_FIELDS = {"csrfmiddlewaretoken", "step", "text", "results", "referral_source"}
-REVIEW_FIELDS = ENTRY_FIELDS | {"edit", "seen", REMOTE_SITE_FIELD, PASSWORD_FIELD, CODE_FIELD}
+ENTRY_FIELDS = {
+    "csrfmiddlewaretoken",
+    "step",
+    "text",
+    "results",
+    "referral_source",
+    REMOTE_SITE_FIELD,
+}
+REVIEW_FIELDS = ENTRY_FIELDS | {"edit", "seen", PASSWORD_FIELD, CODE_FIELD}
 
 
 def _selected_id(request, name):
@@ -192,8 +199,8 @@ def _reading(request, number):
 
 
 def _review_form(preview, refusal=None, remote_site=""):
-    """Carry only the reviewed narrative and evidence, and the remote site of a refused signature.
-    Draw the factors empty on every answer."""
+    """Carry only the reviewed narrative and evidence, and the remote site chosen before. Draw the
+    factors empty on every answer."""
     return AddendumReviewForm.review(
         preview,
         refusal=refusal,
@@ -204,9 +211,9 @@ def _review_form(preview, refusal=None, remote_site=""):
     )
 
 
-def _draft_form(text, results, context, refusal=None):
+def _draft_form(text, results, remote_site, context, refusal=None):
     referral = context["referral"]
-    data = {"step": "preview", "text": text}
+    data = {"step": "preview", "text": text, REMOTE_SITE_FIELD: remote_site}
     if referral:
         data["referral_source"] = str(referral.pk)
     else:
@@ -288,15 +295,16 @@ def add_addendum(request, number):
     )
     text = post.get("text", "") if posted and len(post.getlist("text")) == 1 else ""
     results = post.get("results", "") if posted and len(post.getlist("results")) == 1 else ""
+    remote_site = post.get(REMOTE_SITE_FIELD, "") if posted else ""
     form = (
-        _draft_form(text, results, context)
+        _draft_form(text, results, remote_site, context)
         if posted
         else AddendumDraftForm(completion=completion, referral=referral)
     )
     if context["unavailable"] or target.replaced_by_number:
         form = None
     elif posted and not valid_post:
-        form = _draft_form(text, results, context, ValidationError(ADDENDUM_CHANGED))
+        form = _draft_form(text, results, remote_site, context, ValidationError(ADDENDUM_CHANGED))
     elif step == "preview" and form.is_valid():
         try:
             preview = _preview(
@@ -308,9 +316,9 @@ def add_addendum(request, number):
             )
         except ValidationError as refusal:
             reader, context, patient_id = _reading(request, number)
-            form = _draft_form(text, results, context, refusal)
+            form = _draft_form(text, results, remote_site, context, refusal)
         else:
-            form = _review_form(preview)
+            form = _review_form(preview, remote_site=remote_site)
     elif step == "confirm" and post.get("edit") != "1":
         seen = post.get("seen", "")
         try:
@@ -332,11 +340,11 @@ def add_addendum(request, number):
                 refusal, reader, context["target"], text, results, seen, selection
             )
             if preview is not None:
-                form = _review_form(preview, refusal, post.get(REMOTE_SITE_FIELD, ""))
+                form = _review_form(preview, refusal, remote_site)
             else:
                 if sign_field_error(refusal):
                     refusal = ValidationError(ADDENDUM_CHANGED)
-                form = _draft_form(text, results, context, refusal)
+                form = _draft_form(text, results, remote_site, context, refusal)
         else:
             _note_reading(request, context, patient_id)
             messages.success(request, f"Addendum {made.number} is issued.")
@@ -347,7 +355,7 @@ def add_addendum(request, number):
     ):
         # Refresh the draft if the shared report or the exact send-out review changed.
         reader, context, patient_id = _reading(request, number)
-        form = _draft_form(text, results, context, ValidationError(ADDENDUM_CHANGED))
+        form = _draft_form(text, results, remote_site, context, ValidationError(ADDENDUM_CHANGED))
         preview = None
     if context["unavailable"] or context["target"].replaced_by_number:
         form = preview = None

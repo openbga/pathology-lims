@@ -1,6 +1,6 @@
 """The laboratory's remote sites, and the site each report version was reviewed at.
 
-A version's document lists the remote reviews behind the findings it carries. Like its call log,
+A version's document lists its own remote review and those named on the versions it builds on. Like its call log,
 that section belongs to the issue: the rules that compare an issue with its source, and those that
 list the sections a reviewed original can have, leave it to the check below.
 """
@@ -25,8 +25,8 @@ $$;
 CREATE TRIGGER reports_remotesite_is_kept BEFORE UPDATE OR DELETE ON reports_remotesite
     FOR EACH ROW EXECUTE FUNCTION reports_remotesite_is_kept();
 
--- An addendum carries its source's findings, so also the source's remote reviews. An amendment
--- can keep the addendum it replaces as well. Each issue adds its own site, if it has one.
+-- An addendum repeats the remote reviews its source lists. An amendment also repeats those of the
+-- version it replaces. Each issue adds its own site, if it has one.
 -- The case is already held by reports_reportversion_follows_history.
 CREATE FUNCTION reports_reportversion_remote_site() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
@@ -51,7 +51,7 @@ BEGIN
     ) reviews;
     IF NOT (NEW.content IS JSON OBJECT WITH UNIQUE KEYS)
         OR NEW.content::jsonb -> 'remote_reviews' IS DISTINCT FROM expected THEN
-        RAISE EXCEPTION 'List the remote reviews behind this issue, with the code of each site.'
+        RAISE EXCEPTION 'List this issue''s remote review and those of the versions it builds on.'
             USING ERRCODE = 'check_violation', CONSTRAINT = TG_NAME;
     END IF;
     RETURN NEW;

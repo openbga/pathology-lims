@@ -16,6 +16,7 @@ from cytology.primary import primary_state
 from intraoperative import reporting
 from intraoperative.models import Entry
 from reports import content, gynecology, services
+from reports.models import ReportVersion
 from reports.selectors import preview_gynecology
 from reports.services import sign_gynecology
 from reports.tests.conftest import PASSWORD, signed_in
@@ -55,13 +56,29 @@ def before_intraoperative(case):
         yield
 
 
+@contextmanager
+def before_remote_sites():
+    """Current code names a version's remote site (reports.0026), which this schema has not: give it
+    an empty column for the historical signature, dropped before the upgrade."""
+    table = ReportVersion._meta.db_table
+    with connection.cursor() as cursor:
+        columns = connection.introspection.get_table_description(cursor, table)
+        assert "remote_site_id" not in {column.name for column in columns}
+        cursor.execute(f"ALTER TABLE {table} ADD COLUMN remote_site_id bigint")
+    try:
+        yield
+    finally:
+        with connection.cursor() as cursor:
+            cursor.execute(f"ALTER TABLE {table} DROP COLUMN remote_site_id")
+
+
 def issue_before_rescreen(user, case):
     """Exercise the actual earlier release schema and its signing guards in upgrade tests."""
     prior = ("cytology", "0007_workload")
     migrate(prior)
     apps = MigrationLoader(connection).project_state(nodes=[prior]).apps
     link = apps.get_model("reports", "GynecologyRelease")
-    with transaction.atomic(), before_intraoperative(case):
+    with before_remote_sites(), transaction.atomic(), before_intraoperative(case):
         state = primary_state(case.pk)
         assert state.route == "direct" and state.recorded_by_id == user.pk
         section = gynecology.project(

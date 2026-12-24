@@ -750,8 +750,8 @@ twice only from two systems named.
 Laboratory supervisors and administrators
 [keep a list of remote sites](workflows.md#record-where-a-report-was-reviewed), each with a code, a
 name and the location the code stands for. Whoever signs a report, addendum or amendment away from
-the laboratory chooses the site. The report prints its code, and later versions keep the codes
-behind the findings they carry. The list shows who signed from each site.
+the laboratory chooses the site. The report prints its code, and later versions
+repeat the codes of the versions they build on. The list shows who signed from each site.
 
 - **Basis:** CMS memorandum QSO-23-15-CLIA, revised 2026-10-14 (remote review of digital data and
   images; the report indicates the remote site location, a coding system allowed and available on

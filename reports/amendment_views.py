@@ -46,6 +46,7 @@ from .stage import SIGNED_OUT
 from .views import _call_log_url, _case_url, _section
 
 STALE = "The draft or its source changed. Nothing was saved. Check the current draft below."
+SITE_AGAIN = "When you review the amendment again, choose where you reviewed it again as well."
 CONFIRM_FIELDS = {
     "csrfmiddlewaretoken",
     "step",
@@ -399,6 +400,9 @@ def _draft(request, page, step):
             return _review(request, page, editor, refusal)
         except ValidationError:
             refusal = ValidationError(amendments.CHANGED)
+    if step == "confirm" and request.POST.get(REMOTE_SITE_FIELD):
+        # The editor does not carry the choice, so it must not turn into the laboratory unseen.
+        refusal = ValidationError([*refusal.messages, SITE_AGAIN])
     return _edit(request, page, editor, step, refusal)
 
 

@@ -1,10 +1,11 @@
 """The remote site a signer reviewed a report at: chosen at each signature, printed as a code on
-the issue and on later issues that carry its findings, and listed with who used it. Synthetic data
+the issue and on later issues that build on it, and listed with who used it. Synthetic data
 only."""
 
 import json
 import re
 from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
 from threading import Event
 
 import pytest
@@ -16,20 +17,28 @@ from django.urls import reverse
 from accounts.tests.test_confirm_identity import code_for, with_authenticator
 from catalog.services import create_remote_site, update_remote_site
 from core.models import AuditEvent, SignOff
+from cytology.tests.conftest import cyto_case as cyto_case
+from cytology.tests.conftest import cyto_parts as cyto_parts
 from cytology.tests.conftest import screener as screener
+from intraoperative.tests.factories import conversation, correlation, receipt, result
 from reports import amendments, remote_sites, render, services
+from reports.amendment_views import SITE_AGAIN
 from reports.amendments import sign_amendment
 from reports.models import RemoteSite, ReportVersion
 from reports.selectors import preview_gynecology
 from reports.tests.addenda import synthetic_pdf as synthetic_pdf
 from reports.tests.amendments import saved
 from reports.tests.conftest import PASSWORD, seen_by, sign, signed_in
+from reports.tests.consultations import *  # noqa: F403 - consultation fixtures
 from reports.tests.test_amendment_document import poppler
+from reports.tests.test_consultation_amendment_site import cytology_ready as cytology_ready
+from reports.tests.test_consultation_amendment_site import grouped as grouped
 from reports.tests.test_database import insert_file, insert_version
 from reports.tests.test_database import rolled_back as rolled_back
 from reports.tests.test_gynecology_release import direct as direct
 from reports.tests.test_gynecology_release import ready as ready
 from reports.tests.test_pages import seen_on, version_url
+from reports.tests.test_review_round1_storage import migrate, restore_release
 
 pytestmark = pytest.mark.django_db
 
@@ -56,6 +65,17 @@ def nothing_signed():
 
 def site_of(version):
     return ReportVersion.objects.get(pk=version.pk).remote_site_id
+
+
+@pytest.fixture
+def consulted(drafted, signer):
+    """A case with one intraoperative consultation, reported and correlated."""
+    arrived = receipt(signer, drafted)
+    call = conversation(
+        signer, drafted, occurred_at=arrived.received_at + timedelta(microseconds=1), read_back=True
+    )
+    correlation(signer, result(signer, arrived, preliminary="Example.", call_id=call.pk))
+    return drafted
 
 
 def retire(site, supervisor):
@@ -155,7 +175,7 @@ def test_a_signature_at_the_laboratory_adds_nothing(renderer, signer, drafted, s
     assert b"Reviewed remotely" not in poppler(bytes(row.file.pdf), "-layout")
 
 
-def test_later_issues_list_the_remote_reviews_behind_their_findings(
+def test_later_issues_list_the_remote_reviews_of_the_versions_they_build_on(
     synthetic_pdf, signer, drafted, site, other_site
 ):
     first = sign_from(signer, drafted, site)
@@ -189,6 +209,20 @@ def test_a_gynecologic_original_keeps_its_remote_site(synthetic_pdf, ready, dire
         )
     assert site_of(version) == site.pk
     assert listed(version) == [("R1", 1, "RS-01")]
+
+
+@pytest.mark.parametrize("material", ["cytology_ready", "grouped", "consulted"])
+def test_each_kind_of_reviewed_original_can_be_signed_remotely(
+    request, synthetic_pdf, signer, site, material
+):
+    case = request.getfixturevalue(material)
+    version = sign_from(signer, case, site)
+    section = {"cytology_ready": "cytology", "grouped": "consultation"}.get(
+        material, "intraoperative"
+    )
+    assert section in document(version)
+    assert listed(version) == [("R1", 1, "RS-01")]
+    assert listed(add(signer, case, version)) == [("R1", 1, "RS-01")]
 
 
 def test_the_printed_fields_name_each_code(synthetic_pdf, signer, drafted, site, other_site):
@@ -331,7 +365,7 @@ def test_the_database_refuses_a_document_that_disagrees_with_the_site(
     ]
     for row, content in wrong:
         with (
-            pytest.raises(DatabaseError, match="List the remote reviews behind this issue"),
+            pytest.raises(DatabaseError, match="those of the versions it builds on"),
             transaction.atomic(),
         ):
             insert_version(another_case, signer, row=row, document=content)
@@ -388,6 +422,87 @@ def test_signing_from_the_page_and_a_wrong_password_keeps_the_choice(
     assert ReportVersion.objects.get().remote_site_id == other_site.pk
 
 
+def addendum_posts(client, target, **extra):
+    url = reverse("reports:add_addendum", args=[target.number])
+    text = {"text": "Additional findings.", "results": "", **extra}
+    return lambda step, **values: client.post(url, {"step": step, **text, **values})
+
+
+def selected(response):
+    found = re.search(r'<option value="(\d+)"\s+selected', response.content.decode())
+    return found and int(found[1])
+
+
+def test_the_addendum_page_signs_from_the_site(synthetic_pdf, client, signer, drafted, site):
+    post = addendum_posts(client, sign(signer, drafted))
+    client.force_login(signer)
+    review = post("preview")
+    assert FIELD in review.content.decode() and selected(review) is None
+    choice = {"seen": seen_on(review), "remote_site": site.pk}
+    wrong = post("confirm", **choice, confirm_password="wrong-guess-729")
+    assert selected(wrong) == site.pk
+    assert post("confirm", **choice, confirm_password=PASSWORD).status_code == 302
+    assert site_of(ReportVersion.objects.get(kind="addendum")) == site.pk
+
+
+def test_the_addendum_page_keeps_the_site_through_a_new_review(
+    synthetic_pdf, client, signer, drafted, site, supervisor
+):
+    first = sign(signer, drafted)
+    post = addendum_posts(client, first)
+    client.force_login(signer)
+    choice = {"seen": seen_on(post("preview")), "remote_site": site.pk}
+    add(signer, drafted, first)  # A colleague's addendum makes the review out of date.
+    for draft in (
+        post("confirm", **choice, confirm_password=PASSWORD),
+        post("confirm", **choice, edit="1"),
+    ):
+        assert f'<input type="hidden" name="remote_site" value="{site.pk}"' in (
+            draft.content.decode()
+        )
+    assert ReportVersion.objects.count() == 2
+    assert selected(post("preview", remote_site=site.pk)) == site.pk
+    retire(site, supervisor)
+    assert remote_sites.NOT_OFFERED in post("preview", remote_site=site.pk).content.decode()
+
+
+def test_the_amendment_page_signs_from_the_site_or_asks_for_it_again(
+    synthetic_pdf, client, signer, drafted, site
+):
+    first = sign(signer, drafted)
+    revision = saved(signer, drafted, first).revision
+    client.force_login(signer)
+    url = reverse("reports:amend", args=[first.number])
+    seen = amendments.preview_amendment(
+        signer, drafted.pk, first.pk, expected_revision=revision
+    ).seen
+    data = {"step": "confirm", "revision": revision, "remote_site": site.pk}
+    wrong = client.post(url, {**data, "seen": seen, "confirm_password": "wrong-guess-729"})
+    assert selected(wrong) == site.pk
+    signature = {**data, "confirm_password": PASSWORD}
+    stale = client.post(url, {**signature, "seen": "0" * 64}).content.decode()
+    assert SITE_AGAIN in stale
+    here = client.post(url, {**signature, "seen": "0" * 64, "remote_site": ""}).content.decode()
+    assert SITE_AGAIN not in here
+    assert ReportVersion.objects.count() == 1
+    assert client.post(url, {**signature, "seen": seen}).status_code == 302
+    assert site_of(ReportVersion.objects.get(kind="amendment")) == site.pk
+
+
+def test_the_gynecologic_page_signs_from_the_site(
+    synthetic_pdf, client, ready, direct, screener, site
+):
+    client.force_login(screener)
+    url = reverse("reports:gynecology-sign", args=[ready.pk])
+    choice = {"seen": seen_on(client.get(url)), "remote_site": site.pk}
+    wrong = client.post(url, {**choice, "confirm_password": "wrong-guess-729"})
+    assert selected(wrong) == site.pk
+    nothing_signed()
+    again = {**choice, "seen": seen_on(wrong), "confirm_password": PASSWORD}
+    assert client.post(url, again).status_code == 302
+    assert site_of(ReportVersion.objects.get()) == site.pk
+
+
 def test_the_version_page_shows_the_code_to_those_who_read_the_report(
     synthetic_pdf, client, make_user, signer, drafted, site
 ):
@@ -430,3 +545,29 @@ def test_the_list_reads_its_users_once_for_a_page(client, supervisor, site):
         client.get(url)
     assert len(many) <= len(one)
     assert RemoteSite.objects.count() == 7
+
+
+# --- The migration ------------------------------------------------------------------------------
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_migration_keeps_signed_versions_and_is_not_reversed_once_a_site_exists(
+    synthetic_pdf, signer, drafted, supervisor
+):
+    before = sign(signer, drafted)
+    rows = ReportVersion.objects.order_by("pk").values("pk", "number", "content", "content_sha256")
+    kept = list(rows)
+    with restore_release():
+        migrate(("reports", "0025_intraoperative_release"))
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT to_regclass('reports_remotesite')")
+            assert cursor.fetchone() == (None,)
+        migrate(("reports", "0026_remote_sites"))
+        assert list(rows) == kept
+        site = create_remote_site(
+            actor=supervisor, code="RS-01", name="Home desk", location=LOCATION
+        )
+        assert listed(add(signer, drafted, before, site)) == [("R2", 2, "RS-01")]
+        with pytest.raises(DatabaseError, match="Refusing to unapply reports.0026"):
+            migrate(("reports", "0025_intraoperative_release"))
+        assert site_of(ReportVersion.objects.get(kind="addendum")) == site.pk

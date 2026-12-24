@@ -1,5 +1,5 @@
 """Who keeps the laboratory's reference lists. Views and services both check these. Every staff
-role reads them."""
+role reads them, except the remote sites (catalog.views, `keepers_only`)."""
 
 from accounts.roles import has_role, require_role
 

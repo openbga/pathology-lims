@@ -51,8 +51,9 @@ from the case, if enabled. A previous issue's section is never a source of share
 
 Remote reviews (`remote_reviews`). A signer who reviewed the report away from the laboratory names
 the remote site (reports.remote_sites). `signed` adds it to the issue with the site's code. A later
-issue also lists the remote reviews behind the findings it carries: those of its source and, for an
-amendment, of the version it replaces. An issue without any has no such section.
+issue also lists those named on the versions it builds on: its source and, for an amendment, the
+version it replaces. That can include the review of an addendum whose own text it does not repeat.
+An issue without any has no such section.
 
 Patient information. The document holds the patient's identity: it is a medical record, kept as
 the version's content (marked as patient information, reports.apps) and shown only to readers
@@ -415,7 +416,7 @@ def shared_fields(source):
 
 
 def _remote_reviews(*documents):
-    """The remote reviews behind the findings of these earlier issues, once each, oldest first."""
+    """The remote reviews these earlier issues list, once each, oldest first."""
     found = {
         entry["sequence"]: entry
         for document in documents

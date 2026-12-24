@@ -3269,8 +3269,9 @@ While the list has an active site, every signing page shows **Where you reviewed
 gynecologic release, addendum and amendment. It starts at **At the laboratory**. A signer who is
 elsewhere chooses the remote site before entering their password. The report then prints **Reviewed
 remotely** with the code and the version signed from there, such as `Remote site RS-01
-(S26-000123-R1)`. An addendum or amendment also lists the remote reviews behind the findings it
-carries, whether or not its own signer was at the laboratory. The choice is fixed once
+(S26-000123-R1)`. An addendum also lists the remote reviews named on the version that
+supplies its shared findings, and an amendment those of the version it replaces as well, whether or
+not its own signer was at the laboratory. The choice is fixed once
 signed and later versions repeat it, so check it first. If it was wrong, say so in an addendum.
 
 **Used by** on the list, and on each site's page, names who signed from it, how many versions and

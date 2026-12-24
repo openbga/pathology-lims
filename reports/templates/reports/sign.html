@@ -40,7 +40,7 @@
     {% else %}
     {% if case.consultation_workflow %}<p>Signing issues {{ preview.number }} immediately under your name. The referring laboratory and every authorized copy recipient can read the outside case number, local inventory and local findings.</p>
     {% elif case.cytology_workflow %}<p>Signing issues {{ preview.number }} immediately. Your signature records your review of all listed preparations. The report shows your name and signing time under Original review.</p>
-    {% else %}<p>Signing out issues report {{ preview.number }} at once, exactly as shown above, under your name and with the meaning Signed out. A signed version is never changed.</p>{% endif %}
+    {% else %}<p>Signing out issues report {{ preview.number }} at once, exactly as shown above, under your name and with the meaning Signed out.{% if form.remote_site_field %} If you choose a remote site, the report also shows its code.{% endif %} A signed version is never changed.</p>{% endif %}
     {% form_page form=form cancel_url=cancel_url submit_label="Sign out" no_submit=reviewed_material %}
       <fieldset class="vr-form-section">{{ form.seen }}{% if form.remote_site_field %}{% field field=form.remote_site_field %}{% endif %}{% field field=form.password_field %}{% if form.code_field %}{% field field=form.code_field %}{% endif %}</fieldset>
       {% fill actions %}{% if reviewed_material %}<span class="vr-page-actions"><button class="btn btn-primary" type="submit">Sign out</button></span>{% endif %}{% endfill %}

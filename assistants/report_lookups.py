@@ -23,9 +23,9 @@ clinical history, each part's gross description, and an addendum's or amendment'
 with the signature that covers it: an addendum's findings are those of the version it supplements,
 signed by that version's signer (`findings_signature`), and its own text by its own signer. It
 never carries the patient's names, identifier or age (patient identity: read_case_patient,
-read_collection_age), nor the report's header facts (client, clinician, collection and receipt),
-which open_case and the version's page show. The narrative sections it does not send are named in
-the answer (`not_sent`).
+read_collection_age), nor the report's header facts (client, clinician, collection and receipt,
+which open_case shows, and any remote site), which the version's page shows. The narrative sections
+it does not send are named in the answer (`not_sent`).
 
 Not here: a list of versions or several in one answer (open_case lists a case's versions), the PDF,
 and the sections named in `not_sent`.

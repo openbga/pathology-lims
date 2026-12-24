@@ -108,13 +108,13 @@ class SignForm(StyledForm, forms.Form):
 
     @classmethod
     def review(cls, preview, *, refusal=None, **initial):
-        """Draw a new confirmation from the checked review. Never bind the posted factors. A
-        refused one keeps the remote site chosen (`remote_site`)."""
+        """Draw a new confirmation from the checked review. Never bind the posted factors. It
+        keeps the remote site chosen before (`remote_site`)."""
         form = cls(initial={"seen": preview.seen, **initial}, asks_code=preview.asks_code)
-        if refusal is not None:
+        if refusal is not None or initial.get(REMOTE_SITE_FIELD):
             form._errors = ErrorDict()
             form.cleaned_data = {}
-            for name, errors in errors_of(refusal):
+            for name, errors in errors_of(refusal) if refusal is not None else ():
                 field = SIGN_FIELDS.get(name)
                 for error in errors:
                     form.add_error(field if field in form.fields else None, error)
@@ -127,9 +127,11 @@ REFERRAL_HELP = f"{ADDENDUM_HELP} Leave out the original report number."
 
 
 class AddendumDraftForm(StyledForm, forms.Form):
-    """Narrative for an explicit review. The page keeps no typing across sign-ins."""
+    """Narrative for an explicit review, and the remote site chosen at an earlier one, for the next
+    to show again. The page keeps no typing across sign-ins."""
 
     step = forms.CharField(widget=forms.HiddenInput, initial="preview")
+    remote_site = forms.CharField(widget=forms.HiddenInput, required=False)
     text = NarrativeField(
         label="Addendum text",
         max_length=ADDENDUM_TEXT_MAX,

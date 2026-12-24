@@ -1282,13 +1282,14 @@ call log at issue.
 ### Remote reviews
 
 A version keeps the remote site its signer chose (`ReportVersion.remote_site`), and its document
-lists `remote_reviews`: the version, sequence and site code of each remote review behind the findings
-it carries. Like the call log, the section belongs to the issue and is never a shared finding. An
-addendum takes the entries of its source, and an amendment those of its source and of the version it
-replaces. Each then adds its own. A trigger rebuilds the list from the kept versions and refuses a
-document that differs. `reports.remote_sites` checks the site before the password is used, and holds
-its row while the version is written so it cannot be retired in between. The document has the code
-only. The location is read on the setup pages, by those who keep the list.
+lists `remote_reviews`: the version, sequence and site code of its own remote review and of those
+named on the versions it builds on. Like the call log, the section belongs to the issue and is never
+a shared finding. An addendum repeats the entries of its source, and an amendment those of its source
+and of the version it replaces, so a list can name the review of an addendum whose own text the issue
+does not repeat. A trigger rebuilds the list from the kept versions and refuses a document that
+differs. `reports.remote_sites` checks the site before the password is used, and holds its row while
+the version is written so it cannot be retired in between. The document has the code only. The
+location is read on the setup pages, by those who keep the list.
 
 ### Previous cases in the diagnosis editor
 
