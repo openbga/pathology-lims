@@ -630,7 +630,8 @@ detail you reveal leaves an access record. Use the matches as a starting point t
 2. Check the cases and identifiers shown in the comparison. Open cases move to the patient kept
    with a correction on each case. Identifiers move with their existing status. If the record
    kept already holds the same active identifier under the same scheme, issuer and external system, the copy
-   on the duplicate becomes inactive and stays there. If the
+   on the duplicate becomes inactive and stays there. When only one of the two names an external
+   system, both stay active: afterwards, deactivate the one that names none if they are the same. If the
    comparison lists other active patients with an identifier that would move, check that they are
    different people before confirming. For this check, identifiers match by scheme and whole value
    even when the issuer or external system differs.

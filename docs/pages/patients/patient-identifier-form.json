@@ -13,7 +13,7 @@
   ],
   "good_to_know": [
     "Only Accessioning and client services staff and Laboratory supervisors add identifiers. It does not need Can view patient information.",
-    "An identifier never changes: Correct, on the patient's page, replaces one written wrongly or adds its system. The same number from another issuer or system is another.",
+    "An identifier never changes: Correct, on the patient's page, replaces one written wrongly or adds its system. The same number from another issuer, or from two systems both named, is another.",
     "The notice names only patient numbers. If it is the same patient, use the existing record.",
     "A patient must be active, and the scheme not retired, to add an identifier."
   ],

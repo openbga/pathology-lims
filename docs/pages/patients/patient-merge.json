@@ -25,7 +25,7 @@
   "good_to_know": [
     "A merge is permanent. The record you keep retains its own details. The duplicate keeps its history and stays inactive.",
     "Open cases that move lose their copy selections. Signed and cancelled cases keep their original patient number. Signed reports keep their destinations.",
-    "A matching active identifier already on the record you keep stays active there. The duplicate copy becomes inactive.",
+    "When both records hold the same active identifier, the duplicate's becomes inactive. If only one names an external system, both stay active: afterwards, deactivate the one that names none.",
     "Emergency access ends for the duplicate's cases, including closed cases linked to the record you keep.",
     "If a record changes or the comparison expires, review the current records and confirm again."
   ],

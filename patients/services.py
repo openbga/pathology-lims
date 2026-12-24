@@ -111,7 +111,7 @@ TWICE = "The same identifier is given twice."
 ALREADY_HELD = "This patient already has this identifier from this issuer."
 HELD_WITHOUT_SYSTEM = (
     "This patient already has this identifier from this issuer, and one of the two names no "
-    "external system. Correct the one recorded instead of adding it again."
+    "external system. Keep one: correct it to name the system, and deactivate the other."
 )
 NOT_A_FLAG = "Give true or false."
 NOT_A_RECORD = "Choose a record from the list."

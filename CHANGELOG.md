@@ -1068,8 +1068,8 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
   forms once an administrator has added a system under Setup > External systems. Search, the check for
   another patient with the same number and Possible duplicates match whatever system is named. A merge
   retires a copy only when both identifiers name the same system or neither names one. One patient can
-  hold the same number from two named systems, but not once with a system and once without: use Correct to
-  name it. Migration
+  hold the same number from two named systems, but staff cannot record it once with a system and once
+  without: use Correct to name it. Migration
   `patients.0004_identifier_external_system` adds one optional column, replaces the unique index on active
   identifiers and adds a database rule. It changes no existing record, and reversing it is refused once an
   identifier names a system. No new setting, dependency, role or capability.
