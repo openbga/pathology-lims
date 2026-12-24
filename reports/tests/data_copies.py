@@ -58,6 +58,7 @@ def check_copy(content, codes=None):
         own_code = len(path) == 2 and path[0] == "sections" and path[1] == "code"
         if FIXED_VALUES & set(path) or own_code or value is None or isinstance(value, bool):
             continue
+        # The PDF prints instants in words of its own; their day is enough here.
         value = value[:10] if str(path[-1]).endswith("_at") else str(value)
         assert _plain(value) in printed, f"{'.'.join(path)} is not in the PDF"
     # No less than the PDF.

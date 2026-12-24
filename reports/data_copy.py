@@ -20,6 +20,7 @@ import json
 
 from django.views.decorators.debug import sensitive_variables
 
+from .content import laboratory_display
 from .models import SectionCodes, VersionKind
 from .render import presentation
 
@@ -81,7 +82,9 @@ def _correction(row):
 
 
 @sensitive_variables()
-def _markers(rows):
+def _markers(rows, corrected=()):
+    """`corrected`: an amendment's corrections of these results, which it prints on their own."""
+    superseded = {row["output"]: row["corrected_in"] for row in corrected}
     return [
         {
             **_pick(row, "part", "output", "kind"),
@@ -96,6 +99,7 @@ def _markers(rows):
             "recorded_by": None if "corrected_in" in row else row["recorder"],
             "recorded_at": None if "corrected_in" in row else row["recorded_at"],
             "correction": _correction(row),
+            "superseded_by": superseded.get(row["output"]),
         }
         for row in rows
     ]
@@ -127,8 +131,9 @@ def _consultation(section):
 
 
 @sensitive_variables()
-def _addendum(number, addition, signature, *, replaced):
-    """An addendum's own findings. `replaced`: an amendment corrected or withdrew its summary."""
+def _addendum(number, addition, signature, *, replaced=False, corrected=()):
+    """An addendum's own findings. An amendment that keeps it says whether it replaced the send-out
+    summary, and which marker results it `corrected`."""
     referral = addition.get("referral")
     return {
         "number": number,
@@ -137,7 +142,7 @@ def _addendum(number, addition, signature, *, replaced):
         "text": None if referral else addition["text"],
         "send_out": _referral(referral, addition["text"]) if referral else None,
         "further_work_results": addition["results"] or None,
-        "markers": _markers(addition.get("markers", ())),
+        "markers": _markers(addition.get("markers", ()), corrected),
         "signature": _signature(signature),
     }
 
@@ -250,105 +255,87 @@ def _call_log(section):
 
 @sensitive_variables()
 def _sections(content):
-    """(key, values) of each section the PDF prints, in SECTIONS' order."""
+    """{key: values} of each section the PDF prints, in SECTIONS' order. Not a generator: Django
+    cannot tell that a failed generator's variables are sensitive."""
     shown = presentation(content)
+    found = {}
     amendment = content.get("amendment")
     if "consultation" in content:
-        yield "consultation", _consultation(content["consultation"])
+        found["consultation"] = _consultation(content["consultation"])
     if amendment:
-        yield "amendment", _amendment(amendment)
+        found["amendment"] = _amendment(amendment)
         if correction := amendment.get("referral"):
-            yield (
-                "send_out_correction",
-                {
-                    **_referral(correction, correction["summary"]),
-                    "withdrawn": correction["withdrawn"],
-                    "correction": _correction(correction),
-                },
-            )
+            found["send_out_correction"] = {
+                **_referral(correction, correction["summary"]),
+                "withdrawn": correction["withdrawn"],
+                "correction": _correction(correction),
+            }
         if kept := amendment["preserved"]:
-            yield (
-                "addendum",
-                _addendum(
-                    kept["version"]["number"],
-                    kept,
-                    kept["signature"],
-                    replaced="referral" in amendment,
-                ),
+            found["addendum"] = _addendum(
+                kept["version"]["number"],
+                kept,
+                kept["signature"],
+                replaced="referral" in amendment,
+                corrected=amendment.get("markers", ()),
             )
     elif "addition" in content:
-        yield (
-            "addendum",
-            _addendum(
-                content["version"]["number"],
-                content["addition"],
-                content["signature"],
-                replaced=False,
-            ),
+        found["addendum"] = _addendum(
+            content["version"]["number"],
+            content["addition"],
+            content["signature"],
         )
     if "gynecology" in content:
-        yield "gynecologic_screening", _gynecology(content["gynecology"])
+        found["gynecologic_screening"] = _gynecology(content["gynecology"])
     else:
-        yield (
-            "diagnosis",
-            {
-                "entries": [
-                    {
-                        "parts": list(entry["parts"]),
-                        "diagnosis": entry["diagnosis"],
-                        "comment": entry["comment"] or None,
-                    }
-                    for entry in content["diagnoses"]
-                ]
-            },
-        )
+        found["diagnosis"] = {
+            "entries": [
+                {
+                    "parts": list(entry["parts"]),
+                    "diagnosis": entry["diagnosis"],
+                    "comment": entry["comment"] or None,
+                }
+                for entry in content["diagnoses"]
+            ]
+        }
     if content.get("call_log"):
-        yield "call_log", _call_log(content["call_log"])
+        found["call_log"] = _call_log(content["call_log"])
     if content.get("intraoperative"):
-        yield "intraoperative", _intraoperative(content["intraoperative"])
+        found["intraoperative"] = _intraoperative(content["intraoperative"])
     if content.get("markers"):
-        yield "markers", {"entries": _markers(content["markers"])}
+        found["markers"] = {"entries": _markers(content["markers"])}
     if shown["microscopic"]:
-        yield (
-            "microscopic",
-            {
-                "entries": [
-                    {"parts": list(entry["parts"]), "text": entry["microscopic"]}
-                    for entry in shown["microscopic"]
-                ]
-            },
-        )
+        found["microscopic"] = {
+            "entries": [
+                {"parts": list(entry["parts"]), "text": entry["microscopic"]}
+                for entry in shown["microscopic"]
+            ]
+        }
     if "cytology" in content:
-        yield "cytology", _cytology(content["cytology"])
+        found["cytology"] = _cytology(content["cytology"])
     if shown["gross_parts"]:
-        yield (
-            "gross",
-            {
-                "entries": [
-                    {"part": part["designator"], "text": part["gross"] or None}
-                    for part in shown["gross_parts"]
-                ]
-            },
-        )
+        found["gross"] = {
+            "entries": [
+                {"part": part["designator"], "text": part["gross"] or None}
+                for part in shown["gross_parts"]
+            ]
+        }
     if shown["affected_parts"]:
-        yield (
-            "disposition",
-            {
-                "entries": [
-                    {
-                        "part": part["designator"],
-                        "condition": decision["condition"],
-                        "decision": decision["outcome"],
-                        "disposition": decision["disposition"],
-                    }
-                    for part in shown["affected_parts"]
-                    for decision in part["dispositions"]
-                ]
-            },
-        )
-    yield "clinical_history", {"text": content["case"]["clinical_history"] or None}
+        found["disposition"] = {
+            "entries": [
+                {
+                    "part": part["designator"],
+                    "condition": decision["condition"],
+                    "decision": decision["outcome"],
+                    "disposition": decision["disposition"],
+                }
+                for part in shown["affected_parts"]
+                for decision in part["dispositions"]
+            ]
+        }
+    found["clinical_history"] = {"text": content["case"]["clinical_history"] or None}
     if amendment and amendment.get("markers"):
-        yield "marker_corrections", {"entries": _markers(amendment["markers"])}
+        found["marker_corrections"] = {"entries": _markers(amendment["markers"])}
+    return found
 
 
 @sensitive_variables()
@@ -404,9 +391,11 @@ def build(content, codes=None):
         "report": _report(content),
         "laboratory": {"name": laboratory["name"], "address": list(laboratory["address"])},
         "patient": _patient(content["patient"]),
-        "case": _pick(
-            case, "number", "demonstration", "collected_on", "collected_time", "received_at"
-        ),
+        "case": {
+            **_pick(case, "number", "demonstration", "collected_on"),
+            "collected_time": laboratory_display(case["collected_time"]) or None,
+            "received_at": case["received_at"],
+        },
         "client": {"name": client["name"], "site": client["site"] or None},
         "clinician": content["clinician"] or None,
         "parts": [
@@ -422,7 +411,7 @@ def build(content, codes=None):
         else None,
         "sections": [
             {"section": key, "code": own.get(key), "title": SECTIONS[key], **values}
-            for key, values in _sections(content)
+            for key, values in _sections(content).items()
         ],
     }
 

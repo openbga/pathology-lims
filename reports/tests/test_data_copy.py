@@ -14,7 +14,7 @@ from core.models import AccessRecord, RevealConfirmationRule
 from cytology.tests.conftest import cyto_case as cyto_case
 from cytology.tests.conftest import cyto_parts as cyto_parts
 from cytology.tests.conftest import screener as screener
-from reports import data_copy, services
+from reports import content, data_copy, services
 from reports.models import ReportVersion
 from reports.section_codes import save_section_codes
 from reports.selectors import preview_gynecology
@@ -22,11 +22,30 @@ from reports.tests.addenda import synthetic_pdf as synthetic_pdf
 from reports.tests.conftest import IDENTIFIER_VALUE, PASSWORD, sign, signed_in
 from reports.tests.consultations import *  # noqa: F403 - consultation fixtures
 from reports.tests.data_copies import check_copy
+from reports.tests.test_amendment_document import amended, shared
+from reports.tests.test_amendment_document import sign as signed_document
+from reports.tests.test_call_log_document import (
+    BEFORE,
+    FIRST_MESSAGE,
+    FIRST_TIME,
+    RECIPIENT,
+    SPEAKER,
+    section,
+)
 from reports.tests.test_consultation_amendment_site import cytology_ready as cytology_ready
 from reports.tests.test_consultation_amendment_site import grouped as grouped
 from reports.tests.test_gynecology_release import direct as direct
 from reports.tests.test_gynecology_release import ready as ready
+from reports.tests.test_marker_documents import sample
+from reports.tests.test_marker_issuance import VALUES
 from reports.tests.test_readers import tamper
+from reports.tests.test_referral_documents import (
+    PLACES,
+    SUMMARY,
+    TEST,
+    amended_document,
+    original_document,
+)
 from reports.tests.test_remote_sites import add, amend, sign_from
 from reports.tests.test_remote_sites import consulted as consulted
 from reports.tests.test_remote_sites import site as site
@@ -67,6 +86,11 @@ def content_of(version):
 
 def sections(copy):
     return {entry["section"]: entry for entry in copy["sections"]}
+
+
+def corrected_sample():
+    row = {**sample(), "narrative": "Corrected wording."}
+    return {key: value for key, value in row.items() if key not in ("recorder", "recorded_at")}
 
 
 def keep(supervisor, revision=0, **codes):
@@ -142,17 +166,17 @@ def test_an_amendment_names_what_it_replaces_and_keeps_the_addendum(signer, draf
 
 
 @pytest.mark.parametrize(
-    ("material", "section"),
+    ("material", "key"),
     [
         ("cytology_ready", "cytology"),
         ("grouped", "consultation"),
         ("consulted", "intraoperative"),
     ],
 )
-def test_the_copy_of_each_kind_of_material(request, signer, lab, material, section):
+def test_the_copy_of_each_kind_of_material(request, signer, lab, material, key):
     case = request.getfixturevalue(material)
     copy = check_copy(content_of(sign(signer, case)))
-    assert section in sections(copy)
+    assert key in sections(copy)
 
 
 def test_the_copy_of_a_gynecologic_report(ready, direct, screener):
@@ -167,6 +191,99 @@ def test_the_copy_of_a_gynecologic_report(ready, direct, screener):
     found = sections(check_copy(content_of(version)))
     assert "diagnosis" not in found
     assert found["gynecologic_screening"]["release_route"] == "direct"
+
+
+def test_a_withdrawn_send_out_summary_replaces_the_kept_one():
+    document = amended_document()
+    found = sections(check_copy(document))
+    correction = found["send_out_correction"]
+    assert correction["test"] == "Replacement example test"
+    assert correction["summary"] == "Replacement local wording."
+    assert correction["withdrawn"] is True
+    assert correction["performing_laboratories"] == [
+        {"name": "Replacement location", "address": "2 Example Way\nExampleland"}
+    ]
+    assert correction["correction"] == {
+        "version": document["version"]["number"],
+        "corrected_by": "Example Signer 3",
+        "corrected_at": "2026-04-03T13:15:00.000000+00:00",
+    }
+    kept = found["addendum"]
+    assert kept["historical"] is True and kept["text"] is None
+    assert kept["send_out"] == {
+        "test": TEST,
+        "performing_laboratories": PLACES,
+        "summary": SUMMARY,
+    }
+    assert found["amendment"]["replaces"] == f"{document['case']['number']}-R2"
+    assert found["amendment"]["source"] == f"{document['case']['number']}-R1"
+
+
+def test_a_marker_result_an_amendment_corrected_names_the_version_that_did():
+    first = original_document()
+    added = signed_document(
+        content.addendum(first, sequence=2, text="Synthetic.", markers=[sample()])
+    )
+    corrected = {**shared(first), "amendment": {"markers": [corrected_sample()]}}
+    document = amended(added, first, 3, corrected, ["Marker text"], "Example correction.")
+    number = document["version"]["number"]
+    assert sections(check_copy(added))["addendum"]["markers"][0]["superseded_by"] is None
+    found = sections(check_copy(document))
+    (old,), (new,) = found["addendum"]["markers"], found["marker_corrections"]["entries"]
+    assert old["output"] == new["output"] and old["superseded_by"] == number
+    assert old["correction"] is None and old["recorded_by"] == "Example Recorder"
+    assert old["marker"] == {"code": "EX2", "name": "Example marker", "revision": 3}
+    assert old["result"] == {"code": "EX3", "name": "Example choice", "revision": 4}
+    assert (old["kind"], old["intensity"], old["intensity_unit"]) == (
+        "ish",
+        VALUES["intensity"],
+        VALUES["intensity_unit"],
+    )
+    assert new["result_text"] == "Corrected wording." and new["superseded_by"] is None
+    assert new["recorded_by"] is new["recorded_at"] is None
+    assert new["correction"]["version"] == number
+    assert new["correction"]["corrected_by"] == "Example Signer 3"
+
+
+@pytest.mark.parametrize("read_back", [True, False])
+def test_a_printed_call_log_and_a_collection_time(read_back):
+    document = original_document()
+    document["case"]["collected_time"] = "07:05:00"
+    document["call_log"] = section(BEFORE)
+    document["call_log"]["entries"][0]["read_back"] = read_back
+    copy = check_copy(document)
+    assert copy["case"]["collected_time"] == "07:05"
+    assert {key: sections(copy)["call_log"][key] for key in ("placement", "entries")} == {
+        "placement": "before_signature",
+        "entries": [
+            {
+                "occurred_at": FIRST_TIME,
+                "method": "phone",
+                "communicated_by": SPEAKER,
+                "received_by": RECIPIENT,
+                "read_back": read_back,
+                "message": FIRST_MESSAGE,
+            }
+        ],
+    }
+
+
+def test_the_condition_and_disposition_of_a_part():
+    document = original_document()
+    decision = {
+        "condition": "Example condition",
+        "outcome": "Example decision",
+        "disposition": "Example disposition",
+    }
+    document["parts"][0]["dispositions"] = [decision]
+    assert sections(check_copy(document))["disposition"]["entries"] == [
+        {
+            "part": document["parts"][0]["designator"],
+            "condition": "Example condition",
+            "decision": "Example decision",
+            "disposition": "Example disposition",
+        }
+    ]
 
 
 # --- The codes ----------------------------------------------------------------------------------

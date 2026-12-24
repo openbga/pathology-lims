@@ -30,7 +30,9 @@ renaming a key, or changing what one means, makes a new format with the next num
 
 - `null` means the report has no such value. A list is empty, not `null`.
 - Text is the wording as entered. The PDF prints the same text in Unicode's composed form (NFC).
-- A `..._at` value is an ISO 8601 date and time with its offset from UTC. Dates are `YYYY-MM-DD`.
+- A `..._at` value is an ISO 8601 date and time with its offset from UTC, as precise as the record.
+  The PDF prints some of these to the minute.
+- Dates are `YYYY-MM-DD`. `collected_time` is `HH:MM` as written on the request, without an offset.
 - Numbers that carry a sign or decimal places, such as a proportion, are text, exactly as entered.
 - A part is named by its letter, as in `parts`.
 - Where a table below lists the values a key can have, they are fixed. All other text is for people.
@@ -44,8 +46,8 @@ renaming a key, or changing what one means, makes a new format with the next num
 | `laboratory` | `name` and `address`, a list of lines |
 | `patient` | `number`, `family_name`, `given_names`, `identifier` (`scheme`, `issuer`, `value`), `sex`, `age_at_collection` (`value`; `unit`: `years`, `months` or `days`; `estimated`) and `demonstration` |
 | `case` | `number`, `demonstration`, `collected_on`, `collected_time`, `received_at` |
-| `client` | `name` and `site` |
-| `clinician` | The ordering clinician's name |
+| `client` | `name` and `site` of the client. On a report with a `consultation` section, this is the referring laboratory |
+| `clinician` | The ordering clinician's name. On a report with a `consultation` section, the referring pathologist's |
 | `parts` | For each part: its letter `part`, its `site` and `laterality` |
 | `section_codes` | The set of codes the sections use: the code system's address `system`, or `null` for the laboratory's own codes, and the set's `revision`. `null` when the laboratory had set none |
 | `sections` | The sections the PDF prints, in the order of the next table |
@@ -83,8 +85,11 @@ position.
 - **Marker entry:** `part`, `output`, `kind` (`ihc` or `ish`), `marker` (`code`, `name`,
   `revision`), `result` (the same three keys, or `null` when none was chosen from the list),
   `result_text`, `intensity`, `intensity_unit`, `proportion`, `proportion_unit`, `recorded_by`,
-  `recorded_at` and `correction`. A corrected result has `null` for `recorded_by` and `recorded_at`,
-  as on the PDF.
+  `recorded_at`, `correction` and `superseded_by`. A corrected result has `null` for `recorded_by` and
+  `recorded_at`, as on the PDF.
+- **`superseded_by`** is `null` for a result that still stands. An amendment keeps its addendum as
+  signed, so a result it corrected is still in `addendum`, naming here the version that corrected it.
+  Do not file it: use the entry with the same `output` in `marker_corrections`.
 - **Interpretation and adequacy:** `wording` and `correction`.
 - **`correction`:** `null`, or the `version` that corrected the value, `corrected_by` and
   `corrected_at`.
