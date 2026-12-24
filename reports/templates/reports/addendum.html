@@ -85,7 +85,7 @@
       {% form_page form=form id="addendum-form" action=linked_url cancel_url=cancel_url no_submit=True %}
         <fieldset class="vr-form-section">
           {{ form.step }}{{ form.seen }}{{ form.text }}{% if preview.referral %}{{ form.referral_source }}{% else %}{{ form.results }}{% endif %}
-          {% field field=form.password_field %}{% if form.code_field %}{% field field=form.code_field %}{% endif %}
+          {% if form.remote_site_field %}{% field field=form.remote_site_field %}{% endif %}{% field field=form.password_field %}{% if form.code_field %}{% field field=form.code_field %}{% endif %}
         </fieldset>
         {% fill actions %}<button type="submit" name="edit" value="1" class="btn btn-outline-secondary">Edit text</button>{% endfill %}
       {% endform_page %}

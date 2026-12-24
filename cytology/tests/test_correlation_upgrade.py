@@ -99,7 +99,7 @@ def test_pre_rescreen_structured_negative_remains_eligible_after_upgrade(
     signer, correlation_cases, screener, supervisor
 ):
     from cytology.correlation_selectors import correlation_rows
-    from reports.tests.gynecology_helpers import issue_before_rescreen
+    from reports.tests.gynecology_helpers import before_remote_sites, issue_before_rescreen
 
     from .primary_helpers import choices, grant, screen
 
@@ -108,7 +108,8 @@ def test_pre_rescreen_structured_negative_remains_eligible_after_upgrade(
     screen(screener, case, *choices(supervisor, suffix="OLD"))
     with restore_release():
         earlier, _ = issue_before_rescreen(screener, case)
-        original = archive(ReportVersion, ReportFile, AuditEvent)
+        with before_remote_sites():
+            original = archive(ReportVersion, ReportFile, AuditEvent)
     assert archive(*original) == original
     current = correlation_cases.flagged()
     row = correlation_rows(signer).get()
@@ -122,7 +123,7 @@ def test_pre_workflow_original_is_never_classified_by_the_case_type_alone(
     from cytology.correlation_selectors import correlation_rows
     from histology.tests.helpers import accession_case
     from reports.tests.conftest import part_ids, sign
-    from reports.tests.gynecology_helpers import before_intraoperative
+    from reports.tests.gynecology_helpers import before_intraoperative, before_remote_sites
     from signout.diagnosis import save_diagnosis
     from signout.services import take_case
     from signout.tests.conftest import gross_all
@@ -138,12 +139,12 @@ def test_pre_workflow_original_is_never_classified_by_the_case_type_alone(
         migrate(("reports", "0019_gynecology_gates"), ("consultations", "0004_returns"))
         gross_all(supervisor, earlier)
         take_case(actor=signer, case_id=earlier.pk, seen=None)
-        with before_intraoperative(earlier):
+        with before_intraoperative(earlier), before_remote_sites():
             save_diagnosis(
                 actor=signer, case_id=earlier.pk, parts=part_ids(earlier), text="Example."
             )
             sign(signer, earlier)
-        original = archive(ReportVersion, ReportFile)
+            original = archive(ReportVersion, ReportFile)
     assert archive(*original) == original
     current = correlation_cases.flagged()
     assert correlation_rows(signer, "all").get().trigger_id == current.pk

@@ -30,6 +30,7 @@ gross descriptions, dispositions, the clinical history and any call log. Paramet
   <dl class="vr-facts">
     {% fact label="Laboratory" wide=True %}{{ doc.laboratory.name }}{% for line in doc.laboratory.address %}<br>{{ line }}{% endfor %}{% endfact %}
     {% fact label="Case" value=doc.case_label %}{% fact label="Report version" %}{{ doc.number }} ({{ doc.kind }}){% endfact %}
+    {% if doc.remote_reviews %}{% fact label="Reviewed remotely" %}{% for review in doc.remote_reviews %}{% if not forloop.first %}<br>{% endif %}{{ review }}{% endfor %}{% endfact %}{% endif %}
     {% fact label="Patient number" %}{{ doc.patient.number }}{% if doc.patient.demonstration %} (demonstration){% endif %}{% endfact %}
     {% if revealed %}{% fact label="Patient" value=doc.patient_label class="vr-verbatim" %}
     {% elif viewer %}{% fact label="Patient" %}{% url 'patients:reveal' case.patient_pk 'name' as name_url %}{% include "patients/_reveal_button.html" with url=name_url cell="report-patient-name" what="the patient name" masked="" csrf_token=csrf_token only %}{% endfact %}{% endif %}

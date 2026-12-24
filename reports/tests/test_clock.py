@@ -215,5 +215,5 @@ def test_the_rules_decide_only_at_read_committed(signer, drafted, level):
         with transaction.atomic():
             with connection.cursor() as cursor:
                 cursor.execute(f"SET TRANSACTION ISOLATION LEVEL {level}")
-            services._sign(signer, drafted.pk, services._seen(seen), None)
+            services._sign(signer, drafted.pk, services._seen(seen), None, None)
     assert caught.value.messages == [services.ISOLATION]

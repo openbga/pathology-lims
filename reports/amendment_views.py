@@ -39,14 +39,23 @@ from .amendment_forms import (
     replacement_label,
     selected_category,
 )
-from .forms import factor_error
+from .forms import REMOTE_SITE_FIELD, sign_field_error
 from .models import PRINTED_CALL_LOG, AmendmentCategory, AmendmentDraft, ReportVersion
 from .selectors import VersionFacts, version_additions, version_facts
 from .stage import SIGNED_OUT
 from .views import _call_log_url, _case_url, _section
 
 STALE = "The draft or its source changed. Nothing was saved. Check the current draft below."
-CONFIRM_FIELDS = {"csrfmiddlewaretoken", "step", "revision", "seen", PASSWORD_FIELD, CODE_FIELD}
+SITE_AGAIN = "When you review the amendment again, choose where you reviewed it again as well."
+CONFIRM_FIELDS = {
+    "csrfmiddlewaretoken",
+    "step",
+    "revision",
+    "seen",
+    REMOTE_SITE_FIELD,
+    PASSWORD_FIELD,
+    CODE_FIELD,
+}
 
 
 @dataclass(repr=False)
@@ -242,7 +251,12 @@ def _review(request, page, editor, refusal=None):
         request.POST.get("seen", ""), preview.seen
     ):
         raise ValidationError(amendments.CHANGED, code="changed")
-    form = AmendmentReviewForm.review(preview, revision=preview.revision, refusal=refusal)
+    form = AmendmentReviewForm.review(
+        preview,
+        revision=preview.revision,
+        refusal=refusal,
+        remote_site=request.POST.get(REMOTE_SITE_FIELD, "") if refusal is not None else "",
+    )
     return _show(request, page, form=form, editor=editor, preview=preview)
 
 
@@ -266,6 +280,7 @@ def _confirm(request, page, editor):
         password=post.get(PASSWORD_FIELD, ""),
         otp=post.get(CODE_FIELD) or None,
         seen=post.get("seen", ""),
+        remote_site=post.get(REMOTE_SITE_FIELD),
     )
     page.note(request)
     messages.success(request, f"Amended report {issued.number} replaces {page.target.number}.")
@@ -379,12 +394,15 @@ def _draft(request, page, step):
     if editor.source_id != page.source.pk:
         return _show(request, page, problem=amendments.CHANGED)
     if step == "confirm" and (
-        factor_error(refusal) or getattr(refusal, "code", None) in {"limit", "not_rendered"}
+        sign_field_error(refusal) or getattr(refusal, "code", None) in {"limit", "not_rendered"}
     ):
         try:
             return _review(request, page, editor, refusal)
         except ValidationError:
             refusal = ValidationError(amendments.CHANGED)
+    if step == "confirm" and request.POST.get(REMOTE_SITE_FIELD):
+        # The editor does not carry the choice, so it must not turn into the laboratory unseen.
+        refusal = ValidationError([*refusal.messages, SITE_AGAIN])
     return _edit(request, page, editor, step, refusal)
 
 

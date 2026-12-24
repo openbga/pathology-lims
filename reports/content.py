@@ -49,6 +49,12 @@ An amendment keeps any addition on the target with its own attribution. Neither 
 document or looks up current patient or directory details. Each issue takes a fresh call log
 from the case, if enabled. A previous issue's section is never a source of shared findings.
 
+Remote reviews (`remote_reviews`). A signer who reviewed the report away from the laboratory names
+the remote site (reports.remote_sites). `signed` adds it to the issue with the site's code. A later
+issue also lists those named on the versions it builds on: its source and, for an amendment, the
+version it replaces. That can include the review of an addendum whose own text it does not repeat.
+An issue without any has no such section.
+
 Patient information. The document holds the patient's identity: it is a medical record, kept as
 the version's content (marked as patient information, reports.apps) and shown only to readers
 reports.selectors allows. Nothing here logs or audits it, and every function that holds it keeps
@@ -87,7 +93,9 @@ from .call_models import CallMethod
 from .models import REFERRAL_SUMMARY, VersionKind, version_number
 
 FORMAT = "pl.report/1"
-ISSUE_FIELDS = frozenset({"version", "signature", "addition", "amendment", "call_log"})
+ISSUE_FIELDS = frozenset(
+    {"version", "signature", "addition", "amendment", "call_log", "remote_reviews"}
+)
 SIGNATURE_MEANINGS = {
     VersionKind.ORIGINAL: SignOffMeaning.SIGNED_OUT,
     VersionKind.ADDENDUM: SignOffMeaning.ADDENDUM_SIGNED,
@@ -407,6 +415,16 @@ def shared_fields(source):
     return {key: value for key, value in source.items() if key not in ISSUE_FIELDS}
 
 
+def _remote_reviews(*documents):
+    """The remote reviews these earlier issues list, once each, oldest first."""
+    found = {
+        entry["sequence"]: entry
+        for document in documents
+        for entry in document.get("remote_reviews", ())
+    }
+    return {"remote_reviews": [found[key] for key in sorted(found)]} if found else {}
+
+
 # --- The document -------------------------------------------------------------------------------
 
 
@@ -701,6 +719,7 @@ def addendum(
         changes.append("Marker results")
     return {
         **shared_fields(source),
+        **_remote_reviews(source),
         **({"call_log": call_log} if call_log else {}),
         "version": _version(source["case"]["number"], sequence, VersionKind.ADDENDUM),
         "addition": {
@@ -738,6 +757,7 @@ def amendment(target, *, source, sequence, corrected, category, reason, changes,
     )
     return {
         **shared_fields(corrected),
+        **_remote_reviews(source, target),
         **({"call_log": call_log} if call_log else {}),
         "version": _version(corrected["case"]["number"], sequence, VersionKind.AMENDMENT),
         "amendment": {
@@ -754,8 +774,11 @@ def amendment(target, *, source, sequence, corrected, category, reason, changes,
 
 
 @sensitive_variables()
-def signed(body, *, signer_id, signer_name, signed_at, signer_has_name=False):
-    """The body with this version's signature, as its sign-off records it."""
+def signed(
+    body, *, signer_id, signer_name, signed_at, signer_has_name=False, remote_site_code=None
+):
+    """The body with this version's signature, as its sign-off records it, and the code of the
+    remote site its signer reviewed it at, if any."""
     kind = body["version"]["kind"]
     signature = {
         "meaning": SIGNATURE_MEANINGS[kind].label,
@@ -812,6 +835,13 @@ def signed(body, *, signer_id, signer_name, signed_at, signer_has_name=False):
                 body["amendment"]["changes"],
                 attribution | {"recorder": recorder, "recorded_at": signature["signed_at"]},
             )
+    if remote_site_code is not None:
+        own = {
+            "version": body["version"]["number"],
+            "sequence": body["version"]["sequence"],
+            "code": remote_site_code,
+        }
+        body = {**body, "remote_reviews": [*body.get("remote_reviews", ()), own]}
     return {**body, "signature": signature}
 
 

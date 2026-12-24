@@ -390,7 +390,7 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     from clients.models import Client, ClientContact
     from core.announcements import save_announcement
     from core.models import Announcement, LabCertificate
-    from reports.models import AmendmentCategory
+    from reports.models import AmendmentCategory, RemoteSite
 
     sign_in_as("admin")
     client = Client.objects.get(name="Example Dermatology Associates")
@@ -523,6 +523,10 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         "catalog:amendment-category-edit": reverse(
             "catalog:amendment-category-edit",
             args=[AmendmentCategory.objects.get(code="DEMO-DIAGNOSIS").pk],
+        ),
+        "catalog:remote-site-create": reverse("catalog:remote-site-create"),
+        "catalog:remote-site-edit": reverse(
+            "catalog:remote-site-edit", args=[RemoteSite.objects.get(code="DEMO-RS-01").pk]
         ),
         "catalog:marker-choice-create": reverse("catalog:marker-choice-create"),
         "catalog:marker-choice-edit": reverse(

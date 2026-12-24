@@ -23,7 +23,7 @@ from histology.tests.conftest import he as he
 from reports.models import ReportFile, ReportVersion
 from reports.tests.addenda import synthetic_pdf as synthetic_pdf
 from reports.tests.conftest import lab as lab
-from reports.tests.gynecology_helpers import issue_before_rescreen
+from reports.tests.gynecology_helpers import before_remote_sites, issue_before_rescreen
 from reports.tests.test_review_round1_storage import archive, migrate, restore_release
 
 from .primary_helpers import choices, grant, screen
@@ -54,9 +54,10 @@ def test_upgrade_selects_all_open_prior_negatives_once_without_editing_history(
     with restore_release():
         made, _ = issue_before_rescreen(screener, issued)
         assert RescreenPolicy._meta.db_table not in connection.introspection.table_names()
-        original = archive(
-            GynecologyScreen, GynecologyScreenSlide, ReportVersion, ReportFile, AuditEvent
-        )
+        with before_remote_sites():
+            original = archive(
+                GynecologyScreen, GynecologyScreenSlide, ReportVersion, ReportFile, AuditEvent
+            )
         counted = state(screener)["slide_count"]
     assert archive(*original) == original
     assert not RescreenPolicy.objects.exists() and not RescreenEnrollment.objects.exists()

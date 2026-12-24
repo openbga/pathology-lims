@@ -1,0 +1,59 @@
+{
+  "id": "catalog-remote-site-form",
+  "routes": ["catalog:remote-site-create", "catalog:remote-site-edit"],
+  "title": "Remote site form",
+  "purpose": "Add a remote site, or change the name, location or status of one the laboratory already uses.",
+  "summary": "Laboratory supervisors and Administrators add the places where people review reports away from the laboratory. Reports print the code, never the name or location.",
+  "tasks": [
+    {
+      "title": "Add a remote site",
+      "steps": [
+        "Enter [[Code]], [[Name]] and [[Location]]. Leave names and addresses out of the code.",
+        "Select [[Create remote site]]. Signers can choose it at once."
+      ]
+    },
+    {
+      "title": "Rename, retire or restore a site",
+      "steps": [
+        "Update [[Name]] or [[Location]], or use [[Active]] to retire or restore the site.",
+        "Enter [[Reason for change]] and select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The code cannot change after saving, because signed reports print it.",
+    "Use the location to correct what was entered. For a different place, retire this site and add another.",
+    "If someone changes the site while you edit it, reopen the form and review the current details before saving."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {"label": "Code", "description": "Required when you create a site and fixed after saving. Use up to 20 letters, digits, hyphens or underscores, starting with a letter or digit. Letters are saved in capitals. Every code is unique, including codes of retired sites. Clients can read it on reports."},
+        {"label": "Name", "description": "Required, up to 120 characters. Active names must be unique regardless of capitalization. Everyone who can sign a report sees it, so leave out the address."},
+        {"label": "Location", "description": "Required, up to 500 characters. The address the code stands for. Only Laboratory supervisors and Administrators see it."},
+        {"label": "Active", "description": "On edit, clear this to retire a site or select it to restore one. Restoring requires an available active name."},
+        {"label": "Inactive", "description": "The notice on the edit form when the site was already retired when you opened it."},
+        {"label": "Reason for change", "description": "Required on edit. It stays in the site's history with the before and after values."},
+        {"label": "Create remote site", "description": "Adds an active site and opens its record."},
+        {"label": "Save changes", "description": "Records a change and its reason, then opens the site. An unchanged or stale edit is refused. Correct errors or reopen the form from the current record."},
+        {"label": "Cancel", "description": "Returns to the list from a new form, or to the site from an edit. Close a dialog with Escape. If you typed a change, choose Keep editing or Discard changes."}
+      ]
+    }
+  ],
+  "sources": [
+    "catalog/urls.py",
+    "catalog/views.py",
+    "catalog/forms.py",
+    "catalog/permissions.py",
+    "catalog/services.py",
+    "catalog/tests/test_remote_sites.py",
+    "reports/models.py",
+    "reports/remote_sites.py",
+    "reports/tests/test_remote_sites.py",
+    "catalog/templates/catalog/record_form.html",
+    "core/form_surfaces.py",
+    "templates/core/record_form.html",
+    "static/js/form-dialog.js"
+  ]
+}

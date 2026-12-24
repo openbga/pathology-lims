@@ -863,6 +863,15 @@ external system. Stop the earlier application first: it would correct or merge a
 regard to its system. It changes no existing record and adds no
 permission. Reversing it is refused once an identifier names a system: keep the schema and roll forward.
 
+## Upgrade for remote review records
+
+Apply `reports.0026_remote_sites` before the updated application serves requests. It adds the table
+for [remote sites](workflows.md#record-where-a-report-was-reviewed), an optional site on each report
+version, and the database rules that check them. Signing and reading reports waits until it finishes.
+It changes no signed report and adds no permission. Signing pages stay as they were until the
+laboratory adds a site. Reversing it is refused once a remote site is recorded: keep the schema and
+roll forward.
+
 ## Security settings
 
 Setup > Security settings shows administrators the values this deployment runs with, among them

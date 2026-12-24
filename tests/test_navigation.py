@@ -348,6 +348,7 @@ ROLE_MENUS = {
     "supervisor": CLIENT_SERVICES_MENU
     | {
         "amendment-categories",
+        "remote-sites",
         "grossing",
         "processing",
         "microtomy",

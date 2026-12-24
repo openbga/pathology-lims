@@ -25,6 +25,7 @@ from reports.tests.amendments import amendment
 from reports.tests.conftest import nothing_signed
 from reports.tests.gynecology_helpers import (
     before_intraoperative,
+    before_remote_sites,
     issue,
     issue_before_rescreen,
     supervise,
@@ -344,10 +345,13 @@ def test_existing_signed_bytes_survive_upgrade_and_old_links_stay_unreviewed(
     screen(screener, ready, *choices(supervisor))
     with restore_release():
         first, old_link = issue_before_rescreen(screener, ready)
-        with before_intraoperative(ready):
-            second = addendum(signer, ready, first)
-            third = amendment(signer, ready, first, values=[("site:A", "Updated synthetic source")])
-        baseline = archive(old_link, ReportVersion, ReportFile, SignOff)
+        with before_remote_sites():
+            with before_intraoperative(ready):
+                second = addendum(signer, ready, first)
+                third = amendment(
+                    signer, ready, first, values=[("site:A", "Updated synthetic source")]
+                )
+            baseline = archive(old_link, ReportVersion, ReportFile, SignOff)
     assert archive(*baseline) == baseline
     link = GynecologyRelease.objects.get()
     assert link.result_id is None and link.decision_id is None

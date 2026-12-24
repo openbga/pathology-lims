@@ -30,6 +30,7 @@ from reports.tests.addenda import addendum
 from reports.tests.addenda import synthetic_pdf as synthetic_pdf
 from reports.tests.amendments import amendment, saved
 from reports.tests.conftest import nothing_signed, sign
+from reports.tests.gynecology_helpers import before_remote_sites
 from reports.tests.test_addendum_database import raw_addendum
 from reports.tests.test_addendum_database import raw_document as added
 from reports.tests.test_amendment_database import raw_document as replaced
@@ -391,7 +392,8 @@ def test_migration_replays_legacy_cases_and_keeps_every_signed_review(
         migrate(("cytology", None))
         assert PRIOR in applied() and MIGRATION not in applied()
         legacy = accession_case(actor=accessioner, **args)
-        assert archive(*kept) == kept
+        with before_remote_sites():
+            assert archive(*kept) == kept
     assert latest == applied() and archive(*kept) == kept
     assert selectors.version_pdf(viewer_signer, previous.number) == pdf
     assert not has_workflow(legacy.pk)

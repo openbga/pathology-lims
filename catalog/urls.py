@@ -21,6 +21,7 @@ for prefix, route, name in (
     ("marker-panels", "marker-panel", "marker_panel"),
     ("deficiency-reasons", "deficiency-reason", "deficiency_reason"),
     ("amendment-categories", "amendment-category", "amendment_category"),
+    ("remote-sites", "remote-site", "remote_site"),
 ):
     urlpatterns += [
         path(f"{prefix}/", getattr(views, f"{name}_list"), name=f"{route}-list"),

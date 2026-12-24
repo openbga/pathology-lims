@@ -1,18 +1,18 @@
-"""Amendment categories and manual copies for the demonstration laboratory."""
+"""Amendment categories, remote sites and manual copies for the demonstration laboratory."""
 
 from django.core.exceptions import ObjectDoesNotExist, PermissionDenied, ValidationError
 from django.db import transaction
 
 from accounts.models import User
 from cases.seed import demo_cases
-from catalog.services import create_amendment_category
+from catalog.services import create_amendment_category, create_remote_site
 from core import demo
 from core.models import Lab
 
 from .call_seed import seed_call_logs
 from .delivery import add_copy
 from .delivery_selectors import active_affiliations, copy_review
-from .models import AmendmentCategory, DeliveryMethod
+from .models import AmendmentCategory, DeliveryMethod, RemoteSite
 
 EXAMPLE = "DEMO-REQ-003"
 AMENDMENT_CATEGORIES = (
@@ -20,10 +20,15 @@ AMENDMENT_CATEGORIES = (
     ("DEMO-DIAGNOSIS", "Diagnosis corrected"),
     ("DEMO-CARE-DETAIL", "Other information relevant to care corrected"),
 )
+REMOTE_SITES = (
+    ("DEMO-RS-01", "Demonstration reading room", "1 Invented Street, Example Town"),
+    ("DEMO-RS-02", "Demonstration home office", "2 Invented Street, Example Town"),
+)
 
 
 def seed_setup(ctx):
-    """Add the demonstration's client-visible wording without changing existing choices."""
+    """Add the demonstration's client-visible wording and its remote sites without changing
+    existing choices."""
     lab = Lab.objects.filter(pk=1).first()
     if lab is None or not demo.is_sealed(lab):
         return
@@ -42,6 +47,22 @@ def seed_setup(ctx):
             left_out += 1
     if left_out and ctx.stdout is not None:
         ctx.stdout.write(f"Amendment categories: left out {left_out} demonstration choices.")
+    _seed_remote_sites(ctx, actor)
+
+
+def _seed_remote_sites(ctx, actor):
+    left_out = 0
+    for code, name, location in REMOTE_SITES:
+        if RemoteSite.objects.filter(code=code).exists():
+            continue
+        try:
+            create_remote_site(
+                actor=actor, code=code, name=name, location=location, reason="Demonstration seed"
+            )
+        except PermissionDenied, ValidationError:
+            left_out += 1
+    if left_out and ctx.stdout is not None:
+        ctx.stdout.write(f"Remote sites: left out {left_out} demonstration sites.")
 
 
 def seed_records(ctx):

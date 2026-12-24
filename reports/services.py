@@ -53,11 +53,11 @@ cannot print refuses the sign-out with a message that names the field holding it
 character (UNPRINTABLE); any other failure of the PDF is NOT_RENDERED. Neither keeps the
 renderer's error as its cause. The sign-off's signed facts name the case number, the version
 number and the checksums of the content and the PDF; the audit event the version's number,
-sequence and kind, the sign-off and the time. Neither names the patient or carries any of the
-content, and the audit event carries no checksum or size: an audit history page may show its
-details to staff without Can view patient information, and a plain checksum of a document that
-holds the patient's name would let them confirm a guess. The checksums stay with the version, its
-file and its sign-off, which only reports.selectors hands out.
+sequence and kind, the sign-off, the time and any remote site's code. Neither names the patient or
+carries any of the content, and the audit event carries no checksum or size: an audit history page
+may show its details to staff without Can view patient information, and a plain checksum of a
+document that holds the patient's name would let them confirm a guess. The checksums stay with the
+version, its file and its sign-off, which only reports.selectors hands out.
 
 One clock per change. The version's `signed_at`, the signed content (and so the PDF that prints
 it), the sign-off and the audit event's `signed_at` carry one time, read once after the locks below
@@ -103,7 +103,9 @@ Lock order (cases.services), each held until the signing commits:
    dispatch, original and file here, before the report;
 4. the case's assignments by sequence, its diagnosis drafts by id, then their part links in force
    by id, FOR SHARE;
-5. the case's report row, FOR UPDATE, when it has one (none until it is signed out).
+5. the case's report row, FOR UPDATE, when it has one (none until it is signed out);
+6. the remote site the signer chose, if any, FOR SHARE (reports.remote_sites.hold). A change of a
+   site holds nothing a signature waits for after it.
 
 It then reads the case's references again: a case that names another patient, organization, site
 or clinician by then is refused as changed. Everything the report prints is read under these
@@ -166,7 +168,7 @@ from signout.models import Assignment, Diagnosis, DiagnosisPart, DiagnosisRevisi
 from signout.permissions import GYNECOLOGY_UNAVAILABLE, is_pathologist, own_roles
 
 from . import content as document
-from . import copies, cytology, gynecology_release, marker_fields, referrals
+from . import copies, cytology, gynecology_release, marker_fields, referrals, remote_sites
 from . import gynecology as gynecologic_findings
 from . import seen as claims
 from .models import (
@@ -524,7 +526,7 @@ def _held_signer(actor, verified):
 
 
 @sensitive_variables()
-def _sign(actor, case_id, seen, verified):
+def _sign(actor, case_id, seen, verified, remote_site_id):
     with _held_signer(actor, verified) as current:
         held = document.hold_sources(case_id)
         if held is None:
@@ -626,6 +628,7 @@ def _sign(actor, case_id, seen, verified):
             marker_recorded_at=markers.recorded_at,
             cytology_recorded_at=cytology.recorded_at(case.pk) if workflow else None,
             intraoperative_recorded_at=operative.recorded_at(case.pk) if intraoperative else None,
+            remote_site_id=remote_site_id,
         )
 
 
@@ -648,10 +651,12 @@ def _write(
     referral=None,
     replaces_id=None,
     amendment_revision=None,
+    remote_site_id=None,
 ):
     """Sign `body` as `current` (named `signer_name`, as the page showed it) at the change's one
     time, render it, and write the report, the sign-off, the version, its file and the audit
-    event."""
+    event. `remote_site_id` is the site they reviewed it at (reports.remote_sites), held here."""
+    remote_site_code = remote_sites.hold(remote_site_id)
     signed_at = (
         _moment(
             case_pk,
@@ -694,6 +699,7 @@ def _write(
         signer_name=signer_name,
         signer_has_name=bool(current.get_full_name()),
         signed_at=signed_at,
+        remote_site_code=remote_site_code,
     )
     text = document.canonical(content)
     content_sha256 = document.checksum(text)
@@ -750,6 +756,7 @@ def _write(
             signoff=sign_off,
             signed_by=current,
             signed_at=signed_at,
+            remote_site_id=remote_site_id,
         )
         ReportFile.objects.create(version=version, pdf=pdf, pdf_sha256=pdf_sha256, size=len(pdf))
         frozen = copies.freeze(version, destinations)
@@ -787,6 +794,7 @@ def _write(
                 "signoff": sign_off.pk,
                 "signed_at": document.iso_instant(signed_at),
                 **links,
+                **({"remote_site": remote_site_code} if remote_site_code else {}),
                 **({"destinations": [row.pk for row in frozen]} if frozen else {}),
             },
         )
@@ -795,26 +803,29 @@ def _write(
 
 
 @sensitive_variables("password", "otp")
-def sign_out(*, actor, case_id, password, otp=None, seen):
+def sign_out(*, actor, case_id, password, otp=None, seen, remote_site=None):
     """Sign out case `case_id` as `actor`, the account signed in on the request, with `password`
     (and `otp`, an authenticator or recovery code, where the account has an authenticator app),
-    signing what the sign page showed (`seen`, its reports.seen claim). Returns the new version's
+    signing what the sign page showed (`seen`, its reports.seen claim). `remote_site` is the site
+    they reviewed it at, as posted or by id, or None for the laboratory. Returns the new version's
     reports.selectors.VersionFacts, as `actor` may read them (checksums only with Can view patient
-    information); raises ValidationError (keyed "password" or "otp" for a factor; code "changed"
-    when the case changed since the page was drawn, "refused" when the database refused it) or
+    information); raises ValidationError (keyed "password" or "otp" for a factor, or "remote_site"
+    for a site no longer offered; code "changed" when the case changed since the page was drawn,
+    "refused" when the database refused it) or
     PermissionDenied, having signed nothing."""
     case_id = _pk(case_id, Case, "case")
     password = _typed("password", password, required=True)
     otp = _typed("otp", otp, required=False)
     seen = _seen(seen)
     request = _signer(actor)
+    remote_site_id = remote_sites.chosen(remote_site)
     verified = _confirm_signer(request, actor.pk, password, otp)
     with transaction.atomic(durable=True):
-        return _sign(actor, case_id, seen, verified)
+        return _sign(actor, case_id, seen, verified, remote_site_id)
 
 
 @sensitive_variables()
-def _sign_gynecology(actor, case_id, seen, verified, expected):
+def _sign_gynecology(actor, case_id, seen, verified, expected, remote_site_id):
     with _held_account(actor, verified, author_id=expected.primary.recorded_by_id) as current:
         gynecology_release.hold_decision(expected)
         held = document.hold_sources(case_id)
@@ -855,11 +866,12 @@ def _sign_gynecology(actor, case_id, seen, verified, expected):
             marker_recorded_at=review.marker_recorded_at,
             cytology_recorded_at=gynecology_release.recorded_at(state.primary.head_id),
             gynecology_link=gynecology_release.release_link(case.pk, state),
+            remote_site_id=remote_site_id,
         )
 
 
 @sensitive_variables("password", "otp")
-def sign_gynecology(*, actor, case_id, seen, password, otp=None):
+def sign_gynecology(*, actor, case_id, seen, password, otp=None, remote_site=None):
     """Sign the reviewed screening or confirm and sign it in one action.
 
     Refuse an unauthorized signer before consuming a factor. Repeat the full
@@ -873,9 +885,10 @@ def sign_gynecology(*, actor, case_id, seen, password, otp=None):
         raise ValidationError(CHANGED, code="changed")
     password = _typed("password", password, required=True)
     otp = _typed("otp", otp, required=False)
+    remote_site_id = remote_sites.chosen(remote_site)
     verified = _confirm_signer(request, actor.pk, password, otp)
     with transaction.atomic(durable=True):
-        return _sign_gynecology(actor, case_id, seen, verified, expected)
+        return _sign_gynecology(actor, case_id, seen, verified, expected, remote_site_id)
 
 
 # --- Additional findings on a closed case -------------------------------------------------------
@@ -1215,6 +1228,7 @@ def sign_addendum(
     password,
     otp=None,
     seen,
+    remote_site=None,
 ):
     """Confirm and issue the addition exactly as reviewed, without changing the case or R1."""
     request = _signer(actor)
@@ -1228,6 +1242,7 @@ def sign_addendum(
         raise _changed_addendum()
     password = _typed("password", password, required=True, messages=ADDENDUM_REQUIRED)
     otp = _typed("otp", otp, required=False, messages=ADDENDUM_REQUIRED)
+    remote_site_id = remote_sites.chosen(remote_site)
     verified = _confirm_signer(request, actor.pk, password, otp, messages=ADDENDUM_REQUIRED)
     with transaction.atomic(durable=True), _held_signer(actor, verified) as current:
         if not has_capability(current, SIGN_OUT_CAPABILITY):
@@ -1276,4 +1291,5 @@ def sign_addendum(
             supplements_id=target_id,
             completion=completion,
             referral=referral,
+            remote_site_id=remote_site_id,
         )

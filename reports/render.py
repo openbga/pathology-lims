@@ -304,6 +304,10 @@ def presentation(content, *, cytology_workflow=False):
         "clinician": content["clinician"],
         "collected": collected,
         "received": laboratory_display(case["received_at"]),
+        "remote_reviews": [
+            f"Remote site {entry['code']} ({entry['version']})"
+            for entry in content.get("remote_reviews", ())
+        ],
         "clinical_history": case["clinical_history"],
         "diagnoses": diagnoses,
         "markers": display_markers(content.get("markers", ())),
@@ -553,6 +557,7 @@ def printed_fields(content):
         ("the patient's sex", patient["sex"]),
         ("the client", _joined(*content["client"].values())),
         ("the ordering clinician", content["clinician"] or ""),
+        *(("the remote site", entry["code"]) for entry in content.get("remote_reviews", ())),
     ]
     if consultation := content.get("consultation"):
         fields.append(("the outside case number", consultation["reference"]))

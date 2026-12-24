@@ -1,0 +1,27 @@
+{% load ui %}{% comment %}
+Who signed report versions from a remote site, on its record page (catalog/record_detail.html
+related_template), the latest signer first. Context: users (reports.remote_sites.users).
+{% endcomment %}
+{% panel title="Used by" heading_id="users-heading" count=users|length table=True %}
+  {% if users %}
+  <div class="vr-table-wrap">
+    <table class="table vr-table" aria-labelledby="users-heading">
+      <thead>
+        <tr><th scope="col">Person</th><th scope="col">Report versions</th><th scope="col">First signed</th><th scope="col">Last signed</th></tr>
+      </thead>
+      <tbody>
+        {% for user in users %}
+        <tr>
+          <th scope="row">{{ user.name }}</th>
+          <td>{{ user.versions }}</td>
+          <td><time datetime="{{ user.first|date:'c' }}">{{ user.first|date:"Y-m-d H:i T" }}</time></td>
+          <td><time datetime="{{ user.last|date:'c' }}">{{ user.last|date:"Y-m-d H:i T" }}</time></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  {% empty_state kind="empty" title="Nobody has used this site" body="People who choose this site when they sign a report are listed here." %}
+  {% endif %}
+{% endpanel %}

@@ -45,7 +45,7 @@
       "steps": [
         "Select [[Review amendment]] after saving. Check [[Replaces]], [[Source report]], [[Reason]] and the corrections shown.",
         "Check the ordering organization and [[Copy recipients]]. Select [[Edit draft]] if you need to revise your entries.",
-        "Enter [[Your password]] and, if asked, an [[Authenticator or recovery code]].",
+        "Choose the remote site in [[Where you reviewed it]] if it is shown and you are away from the laboratory. Enter [[Your password]] and, if asked, an [[Authenticator or recovery code]].",
         "Select [[Sign amendment]] to release the amended report immediately."
       ]
     }
@@ -144,6 +144,7 @@
         {"label": "Ordering organization and Ordering site", "description": "The destination printed on the signed source, including its site when one was recorded."},
         {"label": "Copy recipients", "description": "Clinician, Organization, Site and Method come from the original report, excluding withdrawn copies. No additional recipients means only the ordering organization is designated. A Portal copy gives eligible accounts access. Staff deliver and record each Print and Fax copy separately."},
         {"label": "Status", "description": "Selected, or Directory changed when the original recipient's directory record is no longer current. The recorded destination remains in effect while the copy is active."},
+        {"label": "Where you reviewed it", "description": "Shown when the laboratory has active remote sites. Keep At the laboratory, or choose the remote site where you reviewed the amendment. The report prints the site's code beside the version number, never its name or location. The choice is fixed once you sign, and later versions repeat it. If you select Edit draft, or signing is refused because something changed, choose it again at the next review. Your laboratory decides which work may be reviewed remotely. If the site was retired after you opened the page, nothing is signed and the page asks you to choose again."},
         {"label": "Your password", "description": "Required every time you sign. Enter it again after a refusal."},
         {"label": "Authenticator or recovery code", "description": "Required when you have an authenticator app. Use an app code or a recovery code. A recovery code accepted before an issue fails is already used."},
         {"label": "Sign amendment", "description": "Issues the reviewed correction and its PDF under your signature immediately. It replaces only the selected version and closes every draft for that version. The report opens on its own page."}
@@ -202,6 +203,8 @@
     }
   ],
   "sources": [
+    "reports/remote_sites.py",
+    "reports/tests/test_remote_sites.py",
     "reports/intraoperative_fields.py",
     "reports/tests/test_intraoperative_amendment_pages.py",
     "cytology/correlation_views.py",

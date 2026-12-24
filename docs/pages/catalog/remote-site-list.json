@@ -1,0 +1,69 @@
+{
+  "id": "catalog-remote-site-list",
+  "routes": ["catalog:remote-site-list"],
+  "title": "Remote sites",
+  "purpose": "Keep the places away from the laboratory where people review reports before signing them.",
+  "summary": "The places away from the laboratory where people review digital images and data before they sign a report, the code each report prints, and who has used each one.",
+  "tasks": [
+    {
+      "title": "Find where a code on a report points to",
+      "steps": [
+        "Enter the code in [[Search]] and select [[Apply]].",
+        "Read its [[Location]], or select the code to see who signed from there and when."
+      ]
+    },
+    {
+      "title": "Add a remote site",
+      "steps": [
+        "Select [[New remote site]] and enter its code, name and location."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only Laboratory supervisors and Administrators can open this list, because a location can be a home address.",
+    "People choose a site when they sign a report. Until the list has an active site, the signing pages offer no choice.",
+    "Your laboratory decides which work may be reviewed away from it. The application does not check the choice against the case.",
+    "A retired site stays here with its users. Reports already signed keep its code."
+  ],
+  "sections": [
+    {
+      "title": "Search and actions",
+      "items": [
+        {"label": "Search", "description": "Matches part of a code, name or location, regardless of capitalization."},
+        {"label": "Status", "description": "All statuses shows active and retired sites. Choose Active or Retired to narrow the results."},
+        {"label": "New remote site", "description": "Opens the form for adding an active site."},
+        {"label": "Apply, Clear all and Clear filters", "description": "Apply uses the entered search and status. Clear all resets both. If nothing matches or a filter is invalid, use Clear filters to return to the full list."}
+      ]
+    },
+    {
+      "title": "Columns and table controls",
+      "items": [
+        {"label": "Code", "description": "The laboratory's permanent code for the site, and all a report prints about it. The list is sorted by it at first. The link opens the site's record."},
+        {"label": "Name", "description": "What people see beside the code when they sign."},
+        {"label": "Location", "description": "The address the code stands for. It appears on these setup pages and in the site's change history, never on a report or a signing page."},
+        {"label": "Used by", "description": "Everyone who signed a report version from the site, the latest signer first. Nobody yet means no version names it."},
+        {"label": "Status", "description": "Active sites are offered to signers. Retired sites are not."},
+        {"label": "Columns", "description": "Choose which columns to show. The code stays visible. Sort and rows per page also affect your view."},
+        {"label": "Filter and sort", "description": "On phones, opens the search, status and sort controls in a sheet."}
+      ],
+      "paragraphs": [
+        "Each laboratory adds its own sites. An empty list offers New remote site."
+      ]
+    }
+  ],
+  "sources": [
+    "catalog/urls.py",
+    "catalog/views.py",
+    "catalog/forms.py",
+    "catalog/permissions.py",
+    "catalog/services.py",
+    "catalog/tests/test_remote_sites.py",
+    "reports/models.py",
+    "reports/remote_sites.py",
+    "reports/tests/test_remote_sites.py",
+    "reports/forms.py",
+    "catalog/templates/catalog/remote_site_list.html",
+    "templates/includes/grid_toolbar.html",
+    "templates/includes/list_results.html"
+  ]
+}

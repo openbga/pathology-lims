@@ -21,6 +21,7 @@ from reports.models import ReportFile, ReportVersion
 from reports.tests.addenda import synthetic_pdf as synthetic_pdf
 from reports.tests.conftest import *  # noqa: F403 - synthetic signing fixtures
 from reports.tests.conftest import sign
+from reports.tests.gynecology_helpers import before_remote_sites
 from reports.tests.test_review_round1_storage import archive, migrate, restore_release
 
 from .arrivals import consultation_args as consultation_args
@@ -53,13 +54,21 @@ def test_open_and_signed_cases_keep_their_history(
     frozen = bytes(ReportFile.objects.with_pdf().get(pk=issued.pk).pdf)
     with restore_release():
         migrate(PRIOR)
-        with transaction.atomic():
-            earlier = earlier_insert(drafted)
-        saved = archive(
-            CaseType, CaseNumberCounter, Case, Part, ReportVersion, ReportFile, SignOff, AuditEvent
-        )
-        assert bytes(ReportFile.objects.with_pdf().get(pk=issued.pk).pdf) == frozen
-        assert not Consultation.objects.exists()
+        with before_remote_sites():
+            with transaction.atomic():
+                earlier = earlier_insert(drafted)
+            saved = archive(
+                CaseType,
+                CaseNumberCounter,
+                Case,
+                Part,
+                ReportVersion,
+                ReportFile,
+                SignOff,
+                AuditEvent,
+            )
+            assert bytes(ReportFile.objects.with_pdf().get(pk=issued.pk).pdf) == frozen
+            assert not Consultation.objects.exists()
     assert archive(*saved) == saved
     assert not is_consultation(accessioner, earlier.pk)
     assert not is_consultation(accessioner, drafted.pk)

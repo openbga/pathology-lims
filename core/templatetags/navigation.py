@@ -581,6 +581,17 @@ STAFF_NAV = (
         ),
     ),
     NavItem(
+        "remote-sites",
+        "Remote sites",
+        "catalog:remote-site-list",
+        "list-check",
+        (
+            "catalog:remote-site-create",
+            "catalog:remote-site-detail",
+            "catalog:remote-site-edit",
+        ),
+    ),
+    NavItem(
         "text-snippets",
         "Text snippets",
         "snippets:list",
@@ -732,6 +743,7 @@ STAFF_SECTIONS = (
             "reference-data",
             "deficiency-reasons",
             "amendment-categories",
+            "remote-sites",
             "text-snippets",
             "turnaround",
             "code-systems",
@@ -802,6 +814,7 @@ STAFF_MENU_ROLES = {
     "identifier-schemes": ("supervisor", "client_services"),
     "deficiency-reasons": ("supervisor", "client_services"),
     "amendment-categories": ("supervisor",),
+    "remote-sites": ("supervisor",),  # catalog.permissions.KEEPER_ROLES
     "label-layouts": ("supervisor",),  # labels.permissions.MANAGE_ROLES
     "locations": ("supervisor", "admin"),  # custody.permissions
     "referral-laboratories": ROLES,  # every staff role reads the register

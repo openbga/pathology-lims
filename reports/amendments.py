@@ -44,7 +44,15 @@ from core.patient_information import may_view
 from intraoperative import reporting as operative
 from jobs.locks import share_lock
 
-from . import amendment_fields, copies, intraoperative_fields, marker_fields, referrals, services
+from . import (
+    amendment_fields,
+    copies,
+    intraoperative_fields,
+    marker_fields,
+    referrals,
+    remote_sites,
+    services,
+)
 from . import content as document
 from .models import (
     AMENDMENT_REASON_MAX,
@@ -708,7 +716,17 @@ def _signing_choices(actor, case_id, target_id, expected_revision):
 
 
 @sensitive_variables()
-def sign_amendment(*, actor, case_id, target_id, expected_revision, password, otp=None, seen):
+def sign_amendment(
+    *,
+    actor,
+    case_id,
+    target_id,
+    expected_revision,
+    password,
+    otp=None,
+    seen,
+    remote_site=None,
+):
     """Release only the exact reviewed revision, using the current signer's own request."""
     request = services._signer(actor)
     case_id, target_id = _ids(case_id, target_id)
@@ -718,6 +736,7 @@ def sign_amendment(*, actor, case_id, target_id, expected_revision, password, ot
     password = services._typed("password", password, required=True, messages=REQUIRED)
     otp = services._typed("otp", otp, required=False, messages=REQUIRED)
     selected = _signing_choices(actor, case_id, target_id, expected_revision)
+    remote_site_id = remote_sites.chosen(remote_site)
     verified = services._confirm_signer(request, actor.pk, password, otp, messages=REQUIRED)
     with (
         transaction.atomic(durable=True),
@@ -743,4 +762,5 @@ def sign_amendment(*, actor, case_id, target_id, expected_revision, password, ot
             report=state.report,
             replaces_id=target_id,
             amendment_revision=state.head,
+            remote_site_id=remote_site_id,
         )

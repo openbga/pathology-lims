@@ -92,9 +92,10 @@ from . import seen as claims
 from .amendment_queues import has_saved_gynecology_correction, has_saved_send_out_correction
 from .amendments import can_amend
 from .call_selectors import can_log
-from .forms import FACTOR_FIELDS, SignForm
+from .forms import REMOTE_SITE_FIELD, SIGN_FIELDS, SignForm
 from .gynecology_release import NEEDS_SCREEN, NOT_AUTHORIZED
 from .models import ReportVersion
+from .remote_sites import NOT_OFFERED
 from .render import presentation
 from .rules import ALREADY, HELD
 from .selectors import (
@@ -303,20 +304,23 @@ def _changes(posted, preview, *, cytology_workflow, has_intraoperative_history):
     return named
 
 
-def _redrawn_form(context, refusal):
-    """A new form for the page drawn after a refusal: the claim of this reading's preview, no
-    password and no code, and what the attempt itself was told that no reading sees again (its
-    factors under their fields; the limit, a changed factor, a PDF not made, a refusal by the
-    database). Returns (form, those other messages)."""
+def _redrawn_form(context, refusal, remote_site):
+    """A new form for the page drawn after a refusal: the claim of this reading's preview, the
+    remote site chosen (`remote_site`), no password and no code, and what the attempt itself was
+    told that no reading sees again (what the signer filled in, under its field; the limit, a
+    changed factor, a PDF not made, a refusal by the database). Returns (form, those other
+    messages)."""
     preview = context["preview"]
-    form = SignForm({"seen": preview.seen}, asks_code=preview.asks_code)
+    form = SignForm(
+        {"seen": preview.seen, REMOTE_SITE_FIELD: remote_site}, asks_code=preview.asks_code
+    )
     form.is_valid()
     form._errors = ErrorDict()
     kept = []
     if isinstance(refusal, ValidationError):
         if hasattr(refusal, "error_dict"):
             for name, errors in refusal.message_dict.items():
-                field = FACTOR_FIELDS.get(name)
+                field = SIGN_FIELDS.get(name)
                 for error in errors:
                     if field in form.fields:
                         form.add_error(field, error)
@@ -328,12 +332,14 @@ def _redrawn_form(context, refusal):
                 for error in refusal.error_list
                 if error.code in ATTEMPT_CODES
             )
+    if NOT_OFFERED not in kept:
+        form.keep_remote_site(remote_site)
     return form, kept
 
 
-def _sign_refusal(context, refusal, posted, *, cytology_workflow):
+def _sign_refusal(context, refusal, posted, *, remote_site, cytology_workflow):
     """Use the fresh review's claim and blockers, plus errors specific to this attempt."""
-    form, said = _redrawn_form(context, refusal)
+    form, said = _redrawn_form(context, refusal, remote_site)
     preview = context["preview"]
     changes = _changes(
         posted,
@@ -346,7 +352,7 @@ def _sign_refusal(context, refusal, posted, *, cytology_workflow):
         said.insert(0, OUT_OF_DATE if stale else CHANGED)
     if preview.blockers:
         # The form is hidden while blocked, so show any rejected factors in the notice.
-        for field in FACTOR_FIELDS.values():
+        for field in SIGN_FIELDS.values():
             said.extend(form.errors.get(field, []))
     if not (said or form.errors or preview.blockers):
         said.append(CHANGED_BACK)
@@ -377,6 +383,7 @@ def sign(request, pk):
                 password=request.POST.get(PASSWORD_FIELD, ""),
                 otp=request.POST.get(CODE_FIELD, "") or None,
                 seen=request.POST.get("seen", ""),
+                remote_site=request.POST.get(REMOTE_SITE_FIELD),
             )
         except (ValidationError, PermissionDenied) as exc:
             refusal = exc
@@ -394,6 +401,7 @@ def sign(request, pk):
             context,
             refusal,
             request.POST.get("seen", ""),
+            remote_site=request.POST.get(REMOTE_SITE_FIELD, ""),
             cytology_workflow=context["case"].cytology_workflow,
         )
     else:
@@ -463,7 +471,11 @@ def _gynecology_review(request, pk, refusal):
             context["form"] = SignForm.review(preview)
         else:
             context |= _sign_refusal(
-                context, refusal, request.POST.get("seen", ""), cytology_workflow=True
+                context,
+                refusal,
+                request.POST.get("seen", ""),
+                remote_site=request.POST.get(REMOTE_SITE_FIELD, ""),
+                cytology_workflow=True,
             )
             for field in context["form"].visible_fields():
                 if field.errors:
@@ -493,6 +505,7 @@ def gynecology_sign(request, pk):
             seen=request.POST.get("seen", ""),
             password=request.POST.get(PASSWORD_FIELD, ""),
             otp=request.POST.get(CODE_FIELD, "") or None,
+            remote_site=request.POST.get(REMOTE_SITE_FIELD),
         )
     except Case.DoesNotExist as exc:
         raise Http404("No such case.") from exc

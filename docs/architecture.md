@@ -60,7 +60,7 @@ hold protected health information under the [safeguards](safeguards.md).
 | `referrals` | Staff referral laboratory register with reviewed outside location revisions, case dispatches with immutable rosters, per-item custody and return evidence, and protected original report receipts |
 | `signout` | A case's assignments to a pathologist (a chain, the latest current), the Worklist, Unassigned cases, a case's review page, diagnosis drafts by part and marker results by output with their revisions, previous case review and link history, and the report preview |
 | `snippets` | Personal and shared plain text by narrative field, procedure scope for shared gross text, and attributed revisions for edits and retirement |
-| `reports` | Sign-out, signed addenda and amendments, amendment drafts and client contact history, report versions with their frozen content, PDF and checksums, the sign page, a version's page and PDF download, who reads a version, and the case stage Signed out |
+| `reports` | Sign-out, signed addenda and amendments, amendment drafts and client contact history, the laboratory's remote sites, report versions with their frozen content, PDF and checksums, the sign page, a version's page and PDF download, who reads a version, and the case stage Signed out |
 | `patients` | Patients and their identifiers, numbered from a counter (`core.numbering`), their reveal views, searches by number, exact identifier and name, duplicate review and patient merges, and the starter patient identifier schemes |
 | `access_review` | Staff review of access records, emergency uses and changes, patient and person activity, review visits and signed findings |
 | `portal_orders` | Surgical pathology orders submitted in the client portal: the right to order (`rights.py`, one rule for submitting, reading and printing), the immutable order with its own request number, its requisition as a PDF, and the staff list and page. `accession.py` links a case to the order it was accessioned from, inside `cases.services.accession_receipt`. An order names no patient record, and has at most one case that is not cancelled |
@@ -1278,6 +1278,18 @@ An amendment can replace the printed conversations or remove the section when it
 proposal differs from the version it replaces. The newest amendment becomes the source of
 shared findings even if it corrected only the call log. Each version still uses its own
 call log at issue.
+
+### Remote reviews
+
+A version keeps the remote site its signer chose (`ReportVersion.remote_site`), and its document
+lists `remote_reviews`: the version, sequence and site code of its own remote review and of those
+named on the versions it builds on. Like the call log, the section belongs to the issue and is never
+a shared finding. An addendum repeats the entries of its source, and an amendment those of its source
+and of the version it replaces, so a list can name the review of an addendum whose own text the issue
+does not repeat. A trigger rebuilds the list from the kept versions and refuses a document that
+differs. `reports.remote_sites` checks the site before the password is used, and holds its row while
+the version is written so it cannot be retired in between. The document has the code only. The
+location is read on the setup pages, by those who keep the list.
 
 ### Previous cases in the diagnosis editor
 

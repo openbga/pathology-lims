@@ -128,7 +128,7 @@
       {% form_page form=form id="amendment-form" action=amend_url cancel_url=cancel_url no_submit=True %}
         <fieldset class="vr-form-section">
           {{ form.revision }}{{ form.seen }}
-          {% field field=form.password_field %}{% if form.code_field %}{% field field=form.code_field %}{% endif %}
+          {% if form.remote_site_field %}{% field field=form.remote_site_field %}{% endif %}{% field field=form.password_field %}{% if form.code_field %}{% field field=form.code_field %}{% endif %}
         </fieldset>
       {% endform_page %}
     {% endpanel %}

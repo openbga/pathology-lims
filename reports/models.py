@@ -26,7 +26,8 @@ diagnosis drafts no longer change; and (migration 0004) that a version's sign-of
 core.signoffs.intact() defines it, and its content names its own version, its case's and patient's
 numbers, and the sign-off's signer, time and meaning. A version's place in the case's history is
 its sequence, after the whole draft history. Migration 0008 checks an addendum's link,
-original attribution, unchanged findings and copies against the earlier issues.
+original attribution, unchanged findings and copies against the earlier issues. Migration 0026
+checks that the content names the remote site each signer chose.
 
 The content and the PDF hold the patient's identity: both are marked as patient information
 (reports.apps). Lists read neither: ReportVersion's and ReportFile's default managers leave them
@@ -206,6 +207,14 @@ class ReportVersion(models.Model):
     )
     # The moment of signing, as the content and the sign-off state it.
     signed_at = models.DateTimeField("Signed", editable=False)
+    # Where the signer reviewed it, when away from the laboratory. The content names its code.
+    remote_site = models.ForeignKey(
+        "RemoteSite",
+        on_delete=models.PROTECT,
+        related_name="versions",
+        null=True,
+        editable=False,
+    )
 
     objects = ReportVersionManager()
 
@@ -259,6 +268,49 @@ class ReportVersion(models.Model):
     def __str__(self):
         # Never the content: whatever prints a version shows its number.
         return self.number
+
+
+class RemoteSite(models.Model):
+    """A place away from the laboratory where its pathologists review digital images and data.
+
+    Reports print the code alone. The location can be someone's home, so only those who keep the
+    list read it (catalog.permissions). The database keeps every site and its code for good
+    (migration 0026): a printed code never comes to mean another record."""
+
+    code = models.CharField(
+        max_length=CODE_MAX,
+        unique=True,
+        validators=[code_format],
+        help_text=f"{CODE_HELP} Reports print this code. Leave out names and places.",
+    )
+    name = models.CharField(
+        max_length=120,
+        help_text="People see this name with the code when they sign. Leave out the address.",
+    )
+    location = models.CharField(
+        max_length=500,
+        help_text="The address the code stands for. Only Laboratory supervisors and "
+        "Administrators see it. Reports never print it.",
+    )
+    is_active = models.BooleanField("Active", default=True)
+    revision = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        ordering = ["code"]
+        constraints = [
+            models.UniqueConstraint(
+                Lower("name"),
+                condition=Q(is_active=True),
+                name="remote_site_active_name",
+                violation_error_message="An active remote site already has this name.",
+            ),
+            models.CheckConstraint(condition=Q(code__regex=CODE_PATTERN), name="remote_site_code"),
+            models.CheckConstraint(condition=Q(name__regex=r"\S"), name="remote_site_name"),
+            models.CheckConstraint(condition=Q(location__regex=r"\S"), name="remote_site_location"),
+        ]
+
+    def __str__(self):
+        return self.code
 
 
 class AmendmentCategory(models.Model):
