@@ -3,6 +3,7 @@ no more, it never changes once the version is signed, and the same people can do
 PDF. Synthetic data only."""
 
 import json
+from copy import deepcopy
 from datetime import timedelta
 
 import pytest
@@ -14,7 +15,7 @@ from core.models import AccessRecord, RevealConfirmationRule
 from cytology.tests.conftest import cyto_case as cyto_case
 from cytology.tests.conftest import cyto_parts as cyto_parts
 from cytology.tests.conftest import screener as screener
-from reports import content, data_copy, services
+from reports import content, data_copy, gynecology, services
 from reports.models import ReportVersion
 from reports.section_codes import save_section_codes
 from reports.selectors import preview_gynecology
@@ -34,8 +35,13 @@ from reports.tests.test_call_log_document import (
 )
 from reports.tests.test_consultation_amendment_site import cytology_ready as cytology_ready
 from reports.tests.test_consultation_amendment_site import grouped as grouped
+from reports.tests.test_cytology_render import document as cytology_document
+from reports.tests.test_cytology_render import proposal
+from reports.tests.test_gynecology_document import preview, release, revision
 from reports.tests.test_gynecology_release import direct as direct
 from reports.tests.test_gynecology_release import ready as ready
+from reports.tests.test_intraoperative_documents import HISTORICAL, REPORTED, REVIEWED
+from reports.tests.test_intraoperative_documents import document as intraoperative_document
 from reports.tests.test_marker_documents import sample
 from reports.tests.test_marker_issuance import VALUES
 from reports.tests.test_readers import tamper
@@ -284,6 +290,76 @@ def test_the_condition_and_disposition_of_a_part():
             "disposition": "Example disposition",
         }
     ]
+
+
+def test_a_corrected_intraoperative_entry_keeps_each_person_apart():
+    first = intraoperative_document()
+    corrected = shared(first)
+    entry = corrected["intraoperative"]["entries"][2]
+    entry["preliminary"], entry["outcome"] = "Reworded observation.", "major"
+    attribution = {
+        "corrected_in": f"{first['case']['number']}-R2",
+        "recorder": "Example Signer 2",
+        "recorded_at": "2026-04-02T13:15:00.000000+00:00",
+    }
+    entry.update(attribution)
+    document = {**first, "intraoperative": corrected["intraoperative"]}
+    entries = sections(check_copy(document))["intraoperative"]["entries"]
+    assert entries[2] == {
+        "number": 4,
+        "part": "B",
+        "kind": "gross",
+        "materials": [],
+        "received_at": HISTORICAL,
+        "preliminary_diagnosis": "Reworded observation.",
+        "deferred": True,
+        "reported_by": "Example Reporter",
+        "reported_at": REPORTED,
+        "correlation": "major",
+        "reviewed_by": "Example Reviewer",
+        "reviewed_at": REVIEWED,
+        "correction": {
+            "version": attribution["corrected_in"],
+            "corrected_by": "Example Signer 2",
+            "corrected_at": attribution["recorded_at"],
+        },
+    }
+    assert entries[0]["correction"] is None and entries[0]["deferred"] is False
+    assert entries[0]["materials"][0] == {"identifier": "A1", "status": "Withdrawn"}
+
+
+def test_corrected_cytology_adequacy_and_gynecologic_interpretation():
+    document = signed_document(proposal(cytology_document(), **{"adequacy:A": "Reworded."}))
+    number = document["version"]["number"]
+    correction = {
+        "version": number,
+        "corrected_by": "Example Signer 2",
+        "corrected_at": "2026-04-02T13:15:00.000000+00:00",
+    }
+    cytology = sections(check_copy(document))["cytology"]
+    assert cytology["original_review"]["version"] == f"{document['case']['number']}-R1"
+    first, second = cytology["parts"]
+    assert first["adequacy"] == {"wording": "Reworded.", "correction": correction}
+    assert second["adequacy"] == {"wording": "Second synthetic assessment.", "correction": None}
+    assert first["preparations"][1] == {
+        "code": "A1",
+        "kind": "Cell block",
+        "slides": ["A1-1", "A1-3"],
+    }
+
+    source = release(preview("direct"))
+    changed = deepcopy(content.shared_fields(source))
+    changed["gynecology"]["interpretation"] = gynecology.choice(revision(59, "Reworded result."))
+    changed["diagnoses"] = gynecology.diagnoses(changed["gynecology"])
+    document = amended(source, source, 2, changed, ["Interpretation"], "Example amendment.")
+    screening = sections(check_copy(document))["gynecologic_screening"]
+    assert screening["interpretation"] == {
+        "wording": "Reworded result.",
+        "correction": {**correction, "version": document["version"]["number"]},
+    }
+    assert screening["screened_by"] == "Example Reader"
+    assert screening["original_release"]["version"] == source["version"]["number"]
+    assert [part["adequacy"]["correction"] for part in screening["parts"]] == [None, None]
 
 
 # --- The codes ----------------------------------------------------------------------------------
