@@ -735,7 +735,8 @@ Staff who record patients [name the external system](workflows.md#patients) an i
 beside its scheme and issuer. A correction can add, change or clear the system. Search, the check for
 other patients with the same number and Possible duplicates still match when only one record names the
 system or the two name different ones. A [merge](workflows.md#duplicate-patients-and-merging) retires a
-copy only when both name the same system or neither names one.
+copy only when both name the same system or neither names one. Otherwise one patient holds a number
+twice only from two systems named.
 
 - **Depends on:** [Patients](workflows.md#patients) and External systems and slide image links (both built).
 - **Ported from:** OpenBGA Lab Ops, `links/models.py` and `links/services.py`.

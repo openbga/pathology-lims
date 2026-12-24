@@ -60,5 +60,5 @@
       {"label": "Cancel", "description": "Returns to the Patients list when recording, and to the patient's page when correcting."}
     ]}
   ],
-  "sources": ["patients/urls.py", "patients/views.py", "patients/forms.py", "patients/permissions.py", "patients/services.py", "patients/templates/patients/patient_form.html", "patients/templates/patients/_duplicate_notice.html", "docs/roadmap.md"]
+  "sources": ["patients/urls.py", "patients/views.py", "patients/forms.py", "patients/permissions.py", "patients/services.py", "external_systems/forms.py", "patients/templates/patients/patient_form.html", "patients/templates/patients/_duplicate_notice.html", "docs/roadmap.md"]
 }

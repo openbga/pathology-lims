@@ -602,7 +602,8 @@ patient information** see them, one at a time, and each look is recorded with th
    history, a holder of the permission reveals each replaced detail on its own. **Add identifier**
    adds another. If an administrator has added [external systems](#link-slides-to-their-images), choose
    the one the identifier comes from under **External system**, here or when recording the patient. To
-   name the system of an identifier already recorded, use **Correct**.
+   name the system of an identifier already recorded, use **Correct**: adding it again with its
+   system is refused.
    An identifier written wrongly, its value, its issuer or its external system, is corrected with
    **Correct** under its status in the Identifiers panel: type it again as it should be written and
    give a reason; the identifier as written is deactivated and the corrected one added in one step,

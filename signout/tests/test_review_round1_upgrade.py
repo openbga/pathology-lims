@@ -444,7 +444,16 @@ def test_upgrading_a_previous_demonstration_keeps_its_cases_and_seed_seal(monkey
         assert demo_case(7).case_type.kind == demo_case(20).case_type.kind == CaseKind.CONSULTATION
         before = earlier_snapshot()
         assert before[Block._meta.label]
+        columns = [
+            field.attname
+            for field in PatientIdentifier._meta.concrete_fields
+            if field.name != "system"
+        ]
+        identifiers = list(PatientIdentifier.objects.order_by("pk").values(*columns))
+        assert identifiers
         migrate_to(LATEST)
+        assert list(PatientIdentifier.objects.order_by("pk").values(*columns)) == identifiers
+        assert not PatientIdentifier.objects.exclude(system=None).exists()
         assert CopyRecipient._meta.db_table in connection.introspection.table_names()
         assert Order._meta.db_table in connection.introspection.table_names()
         assert Entry._meta.db_table in connection.introspection.table_names()

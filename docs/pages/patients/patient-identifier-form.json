@@ -27,7 +27,7 @@
     {"title": "Duplicates and saving", "items": [
       {"label": "Check identifier", "description": "Another active patient holds the same identifier under the same scheme. Shows patient numbers, linked, never a value or name."},
       {"label": "This is a different patient: save anyway", "description": "Appears after the notice. If the holders changed meanwhile you see a new notice. The history records the numbers confirmed."},
-      {"label": "Add identifier", "description": "Records it and returns to the patient's page. Refused when this patient already has this identifier active (This patient already has this identifier.) or is inactive (Reactivate the patient before adding, correcting or reactivating identifiers)."},
+      {"label": "Add identifier", "description": "Records it and returns to the patient's page. Refused when this patient already has this identifier active from the same external system, or when either names none (staff who can view patient information use Correct on the one recorded), or is inactive (Reactivate the patient before adding, correcting or reactivating identifiers)."},
       {"label": "Cancel", "description": "Returns to the patient's page."},
       {"label": "Cannot be added now", "description": "Shown instead of the form when the patient is inactive, also after a save refused because the patient was deactivated meanwhile, or when the laboratory has no active patient identifier scheme, with a link back to the patient's page."}
     ]}

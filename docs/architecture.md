@@ -265,11 +265,12 @@ through `core.numbering.next_number`, the last step before it is saved, so a num
 when the patient commits and is never reused; the database refuses lowering or deleting the counter.
 It carries identifiers (`PatientIdentifier`: a scheme of the patient kind from
 `clients.IdentifierScheme`, an optional issuer, an optional `external_systems.ExternalSystem` it
-comes from and the value as written). An identifier's identity
-is one rule everywhere (`patients.services._identity`): its scheme, its system or that it names none,
+comes from and the value as written). An identifier is its scheme, its system or that it names none,
 its issuer and its value, the last two compared by `clients.models.identifier_key` (`issuer_key`,
-`value_key`). Search, the duplicate check and possible duplicates leave the system out, so a number
-recorded once with its system and once without is still found. Changes go through `patients.services`, which holds the acting
+`value_key`), and the database and a merge keep one active copy of each. Recording, adding,
+correcting and reactivating are stricter (`PatientIdentifierQuerySet.same_number`): one number is not
+held once with a system and once without, only from two systems named. Search, the duplicate check and possible duplicates leave the system out, so a number
+one record holds with its system and another without is still found. Changes go through `patients.services`, which holds the acting
 account, checks the role (and the capability, for a change that shows the details) on that reading,
 refuses an isolation stricter than READ COMMITTED, and takes its locks in the order its module
 docstring gives: the acting account; the patient identifier lock (advisory, taken by every change

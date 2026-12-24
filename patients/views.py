@@ -96,7 +96,6 @@ from .selectors import (
     recorded_details,
 )
 from .services import (
-    ALREADY_HELD,
     CORRECT_ACTIVE,
     IDENTIFIER_CHANGED,
     LAST_IDENTIFIER,
@@ -107,6 +106,7 @@ from .services import (
     add_identifier,
     correct_identifier,
     create_patient,
+    held_already,
     read_confirmation,
     set_identifier_status,
     set_patient_status,
@@ -977,17 +977,8 @@ def _status_unavailable(identifier, patient, activating):
             return PATIENT_INACTIVE
         if not identifier.scheme.is_active:
             return SCHEME_RETIRED
-        same = PatientIdentifier.objects.filter(
-            patient_id=patient.pk,
-            scheme_id=identifier.scheme_id,
-            system_id=identifier.system_id,
-            issuer_key=identifier.issuer_key,
-            value_key=identifier.value_key,
-            is_active=True,
-        ).exclude(pk=identifier.pk)
-        if same.exists():  # a correction replaced it with the same identifier, written better
-            return ALREADY_HELD
-        return ""
+        # Such as one a correction replaced with the same identifier, written better.
+        return held_already(identifier)
     nameless = Patient.objects.filter(pk=patient.pk, family_name="").exists()
     others = PatientIdentifier.objects.filter(patient_id=patient.pk, is_active=True).exclude(
         pk=identifier.pk

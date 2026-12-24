@@ -858,7 +858,9 @@ identifier is recorded: keep the schema and roll forward.
 Apply `patients.0004_identifier_external_system` before the updated application serves requests. It
 adds an optional [external system](workflows.md#patients) to patient identifiers, makes it part of the
 rule that keeps one active copy on a patient, and guards it against change. It replaces a unique index,
-which holds writes to patient identifiers while it is built. It changes no existing record and adds no
+and reading or changing patient identifiers waits until the migration finishes, as does changing an
+external system. Stop the earlier application first: it would correct or merge an identifier without
+regard to its system. It changes no existing record and adds no
 permission. Reversing it is refused once an identifier names a system: keep the schema and roll forward.
 
 ## Security settings

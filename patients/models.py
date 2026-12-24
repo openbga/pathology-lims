@@ -159,6 +159,23 @@ class PatientIdentifierQuerySet(IdentifierQuerySet):
             obj.issuer_key = identifier_key(obj.issuer)
         return super().bulk_create(objs, *args, **kwargs)
 
+    def same_number(self, identifier):
+        """The active identifiers of its patient, other than itself, that `identifier` would
+        repeat: the same scheme, issuer and value as compared, from the same external system or
+        with either naming none, since one that names none may be the same number. Two that name
+        different systems are two identifiers. The database's patient_identifier_active is the
+        narrower rule a merge needs: there, naming none is a system of its own."""
+        found = self.filter(
+            patient_id=identifier.patient_id,
+            scheme_id=identifier.scheme_id,
+            issuer_key=identifier.issuer_key,
+            value_key=identifier.value_key,
+            is_active=True,
+        ).exclude(pk=identifier.pk)
+        if identifier.system_id is not None:
+            found = found.filter(models.Q(system_id=identifier.system_id) | models.Q(system=None))
+        return found
+
 
 class PatientIdentifier(models.Model):
     """One identifier of a patient: a patient scheme from the laboratory's list, an optional

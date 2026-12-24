@@ -104,18 +104,36 @@ def test_the_system_is_part_of_what_an_identifier_is_on_its_patient(
     patient = record_patient(keeper, female, [(mrn, ISSUER, IDENTIFIER, records)])
     refused(lambda: add(keeper, patient, mrn, records), "value", services.ALREADY_HELD)
     add(keeper, patient, mrn, orders)
-    add(keeper, patient, mrn)
-    refused(lambda: add(keeper, patient, mrn), "value", services.ALREADY_HELD)
+    assert patient.identifiers.filter(is_active=True).count() == 2
+    for first, second in ((records, records.pk), (records, None), (None, records), (None, None)):
+        rows = [(mrn, ISSUER, "A1", first), (mrn, ISSUER, "a-1", second)]
+        refused(lambda rows=rows: record_patient(keeper, female, rows), "value", services.TWICE)
+    rows = [(mrn, ISSUER, "A1", records), (mrn, ISSUER, "A1", orders)]
+    assert record_patient(keeper, female, rows, family_name="Zztwo").identifiers.count() == 2
+
+
+@pytest.mark.parametrize("named_first", [True, False])
+def test_a_number_is_not_repeated_on_a_patient_to_name_or_leave_out_its_system(
+    keeper, female, mrn, records, orders, named_first
+):
+    first, second = (records, None) if named_first else (None, records)
+    patient = record_patient(keeper, female, [(mrn, ISSUER, IDENTIFIER, first)])
+    old = patient.identifiers.get()
+    refused(lambda: add(keeper, patient, mrn, second), "value", services.HELD_WITHOUT_SYSTEM)
+    if first is None:
+        refused(lambda: add(keeper, patient, mrn), "value", services.ALREADY_HELD)
+    # Another issuer's is another identifier.
+    add(keeper, patient, mrn, second, issuer="Example Clinic")
+    # Correct is the way to name or clear it, and the one it replaced cannot come back beside it.
+    correct(keeper, old, system=second)
+    again = {"actor": keeper, "identifier_id": old.pk, "reason": "Checked", "is_active": True}
     refused(
-        lambda: record_patient(
-            keeper, female, [(mrn, ISSUER, "A1", records), (mrn, ISSUER, "a-1", records.pk)]
-        ),
+        lambda: services.set_identifier_status(**again, expected_revision=2),
         "value",
-        services.TWICE,
+        services.HELD_WITHOUT_SYSTEM,
     )
-    record_patient(
-        keeper, female, [(mrn, ISSUER, "A1", records), (mrn, ISSUER, "A1")], family_name="Zztwo"
-    )
+    page = logged_in(keeper).get(reverse("patients:identifier-status", args=[old.pk]))
+    assert page.context["unavailable"] == services.HELD_WITHOUT_SYSTEM
 
 
 @pytest.mark.parametrize("named", [True, False])
@@ -183,8 +201,10 @@ def test_a_correction_keeps_changes_or_clears_the_system(keeper, female, mrn, re
     assert moved.system == orders and cleared.system is None
     assert list(patient.identifiers.filter(is_active=True)) == [cleared]
     # Another active identifier of the patient is not written twice.
+    named = correct(keeper, cleared, system=orders)
     add(keeper, patient, mrn, records)
-    refused(lambda: correct(keeper, cleared, system=records), "value", services.ALREADY_HELD)
+    refused(lambda: correct(keeper, named, system=records), "value", services.ALREADY_HELD)
+    refused(lambda: correct(keeper, named, system=None), "value", services.HELD_WITHOUT_SYSTEM)
 
 
 def test_a_retired_system_stays_on_its_identifiers_and_takes_no_new_one(
@@ -261,7 +281,10 @@ def test_the_database_refuses_changing_the_system_of_an_identifier(
 
 
 def test_unapplying_is_refused_once_an_identifier_names_a_system(keeper, female, mrn, records):
-    guard = import_module(MIGRATION).GUARD
+    # What unapplying runs first: the reverse of the last operation.
+    module = import_module(MIGRATION)
+    guard = module.Migration.operations[-1].reverse_sql
+    assert guard == module.GUARD and "NOT IN ('read committed'" in guard
     record_patient(keeper, female, [(mrn, ISSUER, IDENTIFIER)])
     with connection.cursor() as cursor:
         cursor.execute(guard)
@@ -347,7 +370,7 @@ def test_the_patient_pages_name_the_system_only_to_staff_who_see_identifiers(
     patient = record_patient(keeper, female, [(mrn, ISSUER, IDENTIFIER)])
     page = reverse("patients:detail", args=[patient.pk])
     assert "External system" not in text(logged_in(keeper).get(page))
-    identifier = add(keeper, patient, mrn, records)
+    identifier = add(keeper, patient, mrn, records, value="DEMO-000731")
     retire(records)
     shown = text(logged_in(keeper).get(page))
     assert records.name in shown and "(retired)" in shown and IDENTIFIER not in shown

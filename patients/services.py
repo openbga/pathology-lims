@@ -109,6 +109,10 @@ BIRTH_DATE_TOO_OLD = f"The date of birth is more than {OLDEST_YEARS} years ago. 
 ESTIMATE_NEEDS_DATE = "Give the estimated date of birth, or clear Estimated."
 TWICE = "The same identifier is given twice."
 ALREADY_HELD = "This patient already has this identifier from this issuer."
+HELD_WITHOUT_SYSTEM = (
+    "This patient already has this identifier from this issuer, and one of the two names no "
+    "external system. Correct the one recorded instead of adding it again."
+)
 NOT_A_FLAG = "Give true or false."
 NOT_A_RECORD = "Choose a record from the list."
 NOT_TEXT = "Give this as text."
@@ -497,10 +501,9 @@ def _identifier(patient, scheme, issuer, value, system):
 
 @sensitive_variables()
 def _identity(identifier):
-    """What makes an identifier the same one on a patient: its scheme, its external system or that
-    it names none, and its issuer and value as compared (the database's patient_identifier_active
-    rule). The one comparison every path uses: recording several at once, adding one, reactivating
-    one and correcting one."""
+    """What an identifier is on its patient: its scheme, its external system or that it names none,
+    and its issuer and value as compared (the database's patient_identifier_active rule). A
+    correction that leaves it the same identifier only writes it better."""
     return (
         identifier.scheme_id,
         identifier.system_id,
@@ -545,20 +548,24 @@ def _record_identifier(actor, identifier, action, *, before=None, confirmed=(), 
 
 
 @sensitive_variables()
-def _held_by_patient(patient_id, identifier, *, exclude=None):
-    """Whether the patient holds this identifier already, active (_identity)."""
-    scheme_id, system_id, issuer_key, value_key = _identity(identifier)
-    held = PatientIdentifier.objects.filter(
-        patient_id=patient_id,
-        scheme_id=scheme_id,
-        system_id=system_id,
-        issuer_key=issuer_key,
-        value_key=value_key,
-        is_active=True,
-    )
-    if exclude is not None:
-        held = held.exclude(pk=exclude)
-    return held.exists()
+def held_already(identifier, *, replacing=None):
+    """Why the patient cannot also hold `identifier` active, or "": it repeats one they hold
+    (PatientIdentifierQuerySet.same_number), other than the one it is `replacing`. Adding,
+    reactivating and correcting all ask here, and so does the page offering to reactivate."""
+    held = PatientIdentifier.objects.same_number(identifier)
+    if replacing is not None:
+        held = held.exclude(pk=replacing.pk)
+    systems = set(held.values_list("system_id", flat=True))
+    if identifier.system_id in systems:
+        return ALREADY_HELD
+    return HELD_WITHOUT_SYSTEM if systems else ""
+
+
+@sensitive_variables()
+def _refuse_held(identifier, *, replacing=None):
+    refusal = held_already(identifier, replacing=replacing)
+    if refusal:
+        raise ValidationError({"value": refusal})
 
 
 @sensitive_variables()
@@ -645,12 +652,14 @@ def _record_patient(
     sex = _held_sex(typed.pop("sex"))
     patient = Patient(created_by=actor, sex=sex, is_demonstration=demonstration, **typed)
     _check_patient(patient)
-    new, seen = [], set()
+    new, seen = [], {}
     for scheme_id, issuer, value, system_id in given:
         identifier = _identifier(patient, schemes[scheme_id], issuer, value, systems[system_id])
-        if _identity(identifier) in seen:
+        # Twice as PatientIdentifierQuerySet.same_number has it: one system, or either names none.
+        named = seen.setdefault((scheme_id, identifier.issuer_key, identifier.value_key), set())
+        if named and (system_id is None or named & {None, system_id}):
             raise ValidationError({"value": TWICE})
-        seen.add(_identity(identifier))
+        named.add(system_id)
         new.append(identifier)
     if not patient.family_name and not new:
         raise ValidationError({"family_name": NAME_OR_IDENTIFIER})
@@ -826,7 +835,7 @@ def add_identifier(
     its id), an optional issuer, the active external system it comes from (an ExternalSystem or its
     id) or None, and the value as written. Returns its facts (IdentifierFacts). One
     another active patient holds under the same scheme raises DuplicateIdentifier unless confirmed
-    (_check_duplicates); one the patient holds already (_identity) is refused."""
+    (_check_duplicates); one the patient holds already (held_already) is refused."""
     require_patient_keeper(actor)
     _read_committed()
     confirm_duplicates = _flag("confirm_duplicates", confirm_duplicates)
@@ -842,8 +851,7 @@ def add_identifier(
     if not patient.is_active:
         raise ValidationError(PATIENT_INACTIVE)
     identifier = _identifier(patient, scheme, issuer, value, system)
-    if _held_by_patient(patient.pk, identifier):
-        raise ValidationError({"value": ALREADY_HELD})
+    _refuse_held(identifier)
     holders = _check_duplicates(
         actor, [identifier], patient=patient, confirm=confirm_duplicates, token=confirmation
     )
@@ -924,8 +932,7 @@ def set_identifier_status(
     if is_active:
         if not patient.is_active:
             raise ValidationError(PATIENT_INACTIVE)
-        if _held_by_patient(patient.pk, identifier):
-            raise ValidationError({"value": ALREADY_HELD})
+        _refuse_held(identifier)
         holders = _check_duplicates(
             actor,
             [identifier],
@@ -975,7 +982,8 @@ def correct_identifier(
     needs the permission as well as the role. Returns the replacement's facts.
 
     The replacement names an active system, or the one the identifier has even if retired since. The
-    patient must not hold a replacement that is another identifier (_identity) already. Another
+    patient must not hold a replacement that is another identifier (_identity) already
+    (held_already). Another
     active patient holding a changed value asks for confirmation; the same value as compared was
     confirmed, if at all, when it was recorded, and is not asked about again."""
     require_patient_corrector(actor)
@@ -1010,8 +1018,7 @@ def correct_identifier(
         raise ValidationError(NO_CHANGE)
     holders = {}
     if _identity(replacement) != _identity(old):
-        if _held_by_patient(patient.pk, replacement, exclude=old.pk):
-            raise ValidationError({"value": ALREADY_HELD})
+        _refuse_held(replacement, replacing=old)
         if replacement.value_key != old.value_key:
             holders = _check_duplicates(
                 actor,
