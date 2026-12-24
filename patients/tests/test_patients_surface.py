@@ -127,6 +127,7 @@ def service_call(name, world, actor):
             issuer="Example facility",
             reason="Spacing",
         ),
+        "held_already": lambda: services.held_already(identifier),
         "read_confirmation": lambda: services.read_confirmation("not a token"),
         "hold_identifiers": lambda: services.hold_identifiers(),
         "hold_identifier_holders": lambda: services.hold_identifier_holders(
@@ -167,6 +168,8 @@ SERVICE_OUTCOMES = {
     "add_identifier": (IdentifierFacts, IdentifierFacts),
     "set_identifier_status": (PermissionDenied, IdentifierFacts),
     "correct_identifier": (PermissionDenied, IdentifierFacts),
+    # Why it would repeat one the patient holds, or "": words that name no value.
+    "held_already": (str, str),
     "read_confirmation": (None, None),
     "hold_identifiers": (None, None),
     "hold_identifier_holders": (None, None),
