@@ -147,7 +147,8 @@ def _send(request, number, read, content_type, damaged):
         except ObjectDoesNotExist as error:
             raise Http404 from error
         except Damaged:
-            logger.error("Report version does not match its checksum.")
+            stored = "PDF" if read is version_pdf else "content"
+            logger.error("Report version %s does not match its checksum.", stored)
             return HttpResponse(damaged, status=500, content_type="text/plain; charset=utf-8")
     access.note(request, AccessKind.FILE, target=ReportVersion(pk=facts.pk), patient_id=patient_id)
     filename = facts.filename if read is version_pdf else facts.data_filename
