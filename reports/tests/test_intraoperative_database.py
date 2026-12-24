@@ -24,6 +24,7 @@ from reports.tests.addenda import addendum
 from reports.tests.addenda import synthetic_pdf as synthetic_pdf
 from reports.tests.amendments import amendment
 from reports.tests.conftest import part_ids, sign
+from reports.tests.gynecology_helpers import before_remote_sites
 from reports.tests.test_addendum_database import raw_addendum, raw_document
 from reports.tests.test_cytology_database import changed, original_body
 from reports.tests.test_database import at_commit, insert_file, insert_version
@@ -263,22 +264,23 @@ def test_populated_upgrade_and_reversal_protect_retained_records(drafted, signer
     with restore_release():
         migrate(PRIOR)
         assert CURRENT not in applied()
-        first = sign(signer, drafted)
-        second = amendment(signer, drafted, first)
-        records = archive(ReportVersion, ReportFile, SignOff, AmendmentRevision)
-        migrate(CURRENT)
-        assert CURRENT in applied() and archive(*records) == records
-        migrate(PRIOR)
-        migrate(CURRENT)
-        assert archive(*records) == records
-        added = addendum(signer, drafted, second)
-        assert added.sequence == 3
-        row = receipt(signer, case)
-        with pytest.raises(DatabaseError, match="Refusing to remove intraoperative"):
+        with before_remote_sites():
+            first = sign(signer, drafted)
+            second = amendment(signer, drafted, first)
+            records = archive(ReportVersion, ReportFile, SignOff, AmendmentRevision)
+            migrate(CURRENT)
+            assert CURRENT in applied() and archive(*records) == records
             migrate(PRIOR)
-        assert CURRENT in applied()
-        correlation(signer, result(signer, row))
-        sign(signer, case)
-        with pytest.raises(DatabaseError, match="Refusing to remove intraoperative"):
-            migrate(PRIOR)
-        assert CURRENT in applied()
+            migrate(CURRENT)
+            assert archive(*records) == records
+            added = addendum(signer, drafted, second)
+            assert added.sequence == 3
+            row = receipt(signer, case)
+            with pytest.raises(DatabaseError, match="Refusing to remove intraoperative"):
+                migrate(PRIOR)
+            assert CURRENT in applied()
+            correlation(signer, result(signer, row))
+            sign(signer, case)
+            with pytest.raises(DatabaseError, match="Refusing to remove intraoperative"):
+                migrate(PRIOR)
+            assert CURRENT in applied()

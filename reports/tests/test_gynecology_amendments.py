@@ -43,6 +43,7 @@ from reports.tests.amendments import amendment, saved
 from reports.tests.conftest import part_ids, sign, signed_in
 from reports.tests.gynecology_helpers import (
     before_intraoperative,
+    before_remote_sites,
     issue,
     issue_before_rescreen,
     supervise,
@@ -618,13 +619,18 @@ def test_an_earlier_case_of_the_same_type_keeps_its_ordinary_amendment_through_u
         assert ("reports", "0020_gynecology_release") not in applied()
         gross_all(assistant, legacy)
         take_case(actor=signer, case_id=legacy.pk, seen=None)
-        with before_intraoperative(legacy):
-            save_diagnosis(actor=signer, case_id=legacy.pk, parts=part_ids(legacy), text="Example.")
-            first = sign(signer, legacy)
-            second = amendment(signer, legacy, first, values=[("diagnosis:A", "Revised example.")])
-        records = archive(ReportVersion, ReportFile, AmendmentRevision, SignOff)
-        migrate(("reports", MIGRATION))
-        assert archive(*records) == records
+        with before_remote_sites():
+            with before_intraoperative(legacy):
+                save_diagnosis(
+                    actor=signer, case_id=legacy.pk, parts=part_ids(legacy), text="Example."
+                )
+                first = sign(signer, legacy)
+                second = amendment(
+                    signer, legacy, first, values=[("diagnosis:A", "Revised example.")]
+                )
+            records = archive(ReportVersion, ReportFile, AmendmentRevision, SignOff)
+            migrate(("reports", MIGRATION))
+            assert archive(*records) == records
     third = amendment(signer, legacy, second, values=[("comment:A", "Updated comment.")])
     body = version_content(viewer_signer, third.number)
     assert "gynecology" not in body
@@ -647,33 +653,34 @@ def test_upgrade_preserves_signed_shared_fields_and_guards_later_drafts(
     grant(supervisor, screener)
     with restore_release():
         direct, old_link = issue_before_rescreen(screener, examined)
-        original = archive(ReportVersion, old_link, ReportFile, SignOff)
-        migrate(prior)
-        assert key not in applied() and archive(*original) == original
-        predicate = "reports_amendment_has_gynecology_findings"
-        with connection.cursor() as cursor:
-            cursor.execute("SELECT to_regprocedure(%s)", [f"{predicate}(bigint)"])
-            assert cursor.fetchone() == (None,)
-        with before_intraoperative(examined):
-            second = amendment(signer, examined, direct)
-        ordinary = AmendmentRevision.objects.order_by("-revision").first()
-        records = archive(*original, AmendmentRevision)
-        migrate(key)
-        assert archive(*records) == records
-        with before_intraoperative(examined):
-            findings = saved(
-                supervise(signer), examined, second, values=list(both(replacements).items())
-            )
-        with connection.cursor() as cursor:
-            cursor.execute(
-                "SELECT reports_amendment_has_gynecology_findings(%s), "
-                "reports_amendment_has_gynecology_findings(%s)",
-                [ordinary.pk, findings.pk],
-            )
-            assert cursor.fetchone() == (False, True)
-        with pytest.raises(DatabaseError, match="Refusing to unapply reports.0021"):
+        with before_remote_sites():
+            original = archive(ReportVersion, old_link, ReportFile, SignOff)
             migrate(prior)
-        assert key in applied()
+            assert key not in applied() and archive(*original) == original
+            predicate = "reports_amendment_has_gynecology_findings"
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT to_regprocedure(%s)", [f"{predicate}(bigint)"])
+                assert cursor.fetchone() == (None,)
+            with before_intraoperative(examined):
+                second = amendment(signer, examined, direct)
+            ordinary = AmendmentRevision.objects.order_by("-revision").first()
+            records = archive(*original, AmendmentRevision)
+            migrate(key)
+            assert archive(*records) == records
+            with before_intraoperative(examined):
+                findings = saved(
+                    supervise(signer), examined, second, values=list(both(replacements).items())
+                )
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    "SELECT reports_amendment_has_gynecology_findings(%s), "
+                    "reports_amendment_has_gynecology_findings(%s)",
+                    [ordinary.pk, findings.pk],
+                )
+                assert cursor.fetchone() == (False, True)
+            with pytest.raises(DatabaseError, match="Refusing to unapply reports.0021"):
+                migrate(prior)
+            assert key in applied()
     assert latest == applied()
     third = amendment(signer, examined, second, seen=review(signer, examined, second).seen)
     assert third.sequence == 3

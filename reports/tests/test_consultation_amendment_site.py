@@ -23,6 +23,7 @@ from reports.tests.amendments import amendment, saved
 from reports.tests.conftest import sign
 from reports.tests.consultations import *  # noqa: F403 - consultation fixtures
 from reports.tests.consultations import diagnose
+from reports.tests.gynecology_helpers import before_remote_sites
 from reports.tests.test_amendment_document import poppler
 from reports.tests.test_amendment_release import review
 from reports.tests.test_database import run
@@ -140,23 +141,24 @@ def test_upgrade_preserves_other_checks_and_refuses_rollback_after_a_clear(
     records = archive(ReportVersion, ReportFile, AmendmentRevision, SignOff)
     with restore_release():
         migrate(PRIOR)
-        previous = corrected_fields_sql()
-        assert CURRENT not in applied()
-        database_refuses_clear(second)
-        migrate(CURRENT)
-        updated = corrected_fields_sql()
-        for fragment in ("reports_local_time(", "reports_gynecology_fields(", "'adequacy:'"):
-            assert fragment in updated
-        assert updated != previous
-        migrate(PRIOR)
-        assert corrected_fields_sql() == previous
-        migrate(CURRENT)
-        assert archive(*records) == records
-        saved(signer, ready, second, values=CLEAR)
-        with pytest.raises(DatabaseError, match=r"Refusing to unapply reports\.0024"):
+        with before_remote_sites():
+            previous = corrected_fields_sql()
+            assert CURRENT not in applied()
+            database_refuses_clear(second)
+            migrate(CURRENT)
+            updated = corrected_fields_sql()
+            for fragment in ("reports_local_time(", "reports_gynecology_fields(", "'adequacy:'"):
+                assert fragment in updated
+            assert updated != previous
             migrate(PRIOR)
-        third = amendment(signer, ready, second, seen=review(signer, ready, second).seen)
-        amendment(signer, ready, third)
-        with pytest.raises(DatabaseError, match=r"Refusing to unapply reports\.0024"):
-            migrate(PRIOR)
-        assert CURRENT in applied() and corrected_fields_sql() == updated
+            assert corrected_fields_sql() == previous
+            migrate(CURRENT)
+            assert archive(*records) == records
+            saved(signer, ready, second, values=CLEAR)
+            with pytest.raises(DatabaseError, match=r"Refusing to unapply reports\.0024"):
+                migrate(PRIOR)
+            third = amendment(signer, ready, second, seen=review(signer, ready, second).seen)
+            amendment(signer, ready, third)
+            with pytest.raises(DatabaseError, match=r"Refusing to unapply reports\.0024"):
+                migrate(PRIOR)
+            assert CURRENT in applied() and corrected_fields_sql() == updated
