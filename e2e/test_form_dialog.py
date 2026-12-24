@@ -528,6 +528,7 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         "catalog:remote-site-edit": reverse(
             "catalog:remote-site-edit", args=[RemoteSite.objects.get(code="DEMO-RS-01").pk]
         ),
+        "reports:section_codes_edit": reverse("reports:section_codes_edit"),
         "catalog:marker-choice-create": reverse("catalog:marker-choice-create"),
         "catalog:marker-choice-edit": reverse(
             "catalog:marker-choice-edit", args=[marker_choice.pk]

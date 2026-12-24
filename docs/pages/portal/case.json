@@ -10,7 +10,8 @@
       "steps": [
         "Check the number at the top and the information under [[Case details]].",
         "In [[Signed reports]], find the version you need. [[Latest]] marks the newest available version.",
-        "Select [[Download PDF]] beside that version."
+        "Select [[Download PDF]] beside that version.",
+        "If another system needs the report, select the file named after that version under [[Report data]]. Store it as you would the PDF."
       ]
     },
     {
@@ -45,7 +46,7 @@
     "Case details uses the current patient record. Each PDF keeps the identifying details signed for that version.",
     "If you see [[No signed report yet]], check back later. The laboratory makes the report available at sign-out.",
     "An addendum adds findings. If it has earlier shared context, read its added findings with the version marked [[Current shared findings]].",
-    "The laboratory records opening the case and the versions listed here. Downloading a PDF leaves a separate record."
+    "The laboratory records opening the case and the versions listed here. Downloading a PDF or data file leaves a separate record."
   ],
   "sections": [
     {
@@ -79,6 +80,7 @@
         {"label": "Signed by", "description": "The signer as named when that version was signed. A later change to that person's account leaves the signature unchanged."},
         {"label": "Signed", "description": "When the signer released this version, with the laboratory's offset from UTC at signing, as printed in the report."},
         {"label": "Download PDF", "description": "Downloads the stored file for this version under its version number. It contains patient information and identifies the ordering organization, including the ordering site and clinician when recorded. If the file is missing or fails the size or checksum check, you receive no PDF. Contact the laboratory using the details on Home."},
+        {"label": "Report data", "description": "One JSON file for each version listed above, newest first. Each holds what that version's PDF prints, for a system that reads reports. Codes for its sections appear when the laboratory has set them. If the signed content fails its checksum check, you receive no file. Contact the laboratory for a copy."},
         {"label": "No signed report yet", "description": "No download is available until the report is signed. Reopen the case to see newly issued reports. Drafts, internal notes and laboratory files stay private."}
       ]
     },
@@ -103,6 +105,7 @@
     }
   ],
   "sources": [
+    "reports/data_copy.py",
     "reports/templates/reports/report.html",
     "reports/templates/reports/_intraoperative.html",
     "reports/render.py",

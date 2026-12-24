@@ -763,6 +763,20 @@ repeat the codes of the versions they build on. The list shows who signed from e
 - **Leaves out:** device and software version records, which only a proposal asks for, work other than
   signing, and changing the site after a report is signed.
 
+### Machine-readable copy of each report version
+
+Staff who can read a signed report version, and the portal accounts that can download its PDF, can
+[download it as JSON](workflows.md#download-a-report-as-data) too. The file holds what the PDF
+prints, from the same frozen record, in a [documented and versioned format](report-data.md).
+Laboratory supervisors and administrators set a code for each section. A version keeps the codes in
+force when it was signed.
+
+- **Depends on:** [Sign out a case and issue the report](workflows.md#sign-out-a-case-and-issue-the-report) (built).
+- **Ported from:** OpenBGA QM LIMS `reporting/certificate_data.py`.
+- **Patient information:** the copy holds what the PDF holds; each download is an access record.
+- **Leaves out:** shipped section codes ([open decision](#open-decisions) 5) and sending the file to
+  another system.
+
 ## Why this order
 
 The laboratory can issue a signed surgical pathology report, and the referring practice can
@@ -820,24 +834,14 @@ arrive, and staff [accession the case from it](#accession-from-a-portal-order). 
 [match paper receipts to cases after an outage](#paper-receipts-after-an-outage),
 [open a slide's image from its case](#external-systems-and-slide-image-links),
 [record the numbers other systems give a case](#case-identifiers-from-other-systems),
-[name the system a patient's identifier comes from](#patient-identifiers-from-other-systems) and
-[print the site of a remote review on the report](#remote-review-records).
+[name the system a patient's identifier comes from](#patient-identifiers-from-other-systems),
+[print the site of a remote review on the report](#remote-review-records) and
+[download a signed report as data](#machine-readable-copy-of-each-report-version).
 
 Further plans include exchange with other systems, [multiple languages](#multiple-languages) and
 [clinical pathology](#clinical-sections-and-tests-with-result-components).
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
-
-### Machine-readable copy of each report version
-
-Create downloadable JSON for each signed report version, from the same frozen record as the PDF.
-Document and version the format. Each section uses a code the laboratory sets. Staff and portal
-accounts can download it.
-
-- **Depends on:** Sign out a case and issue the report (built).
-- **Port from:** OpenBGA QM LIMS `reporting/certificate_data.py`.
-- **Patient information:** the copy holds what the PDF holds; each download is an access record.
-- **Leaves out:** shipped section codes ([open decision](#open-decisions) 5).
 
 ### Outbound message outbox and resend
 
@@ -847,7 +851,7 @@ attempts, next attempt and last error class. Show sent and failed messages and r
 resend. Add Outbound messages that failed to the [Administrator's
 dashboard](#dashboards).
 
-- **Depends on:** Machine-readable copy of each report version.
+- **Depends on:** [Machine-readable copy of each report version](#machine-readable-copy-of-each-report-version) (built).
 - **Port from:** the built outbox (`jobs/outbox.py`, `jobs/models.py`) for its states.
 - **Patient information:** outbox rows hold identifiers and checksums, never content (rule 3).
 - **Leaves out:** any message format, which comes with its own item.

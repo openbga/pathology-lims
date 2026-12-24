@@ -1,4 +1,5 @@
-"""The download of a signed report version's PDF.
+"""The downloads of a signed report version: its PDF (`download`) and its machine-readable copy
+(`download_data`, reports.data_copy), under the same rules.
 
 Who may download it is reports.selectors (the module docstring): laboratory staff who hold Can
 view patient information, decided on the account as held in the download's transaction
@@ -87,7 +88,7 @@ from patients.permissions import reading_may_see
 from signout.permissions import LIST_ROLES, can_read_drafts
 from signout.selectors import consultation_review, cytology_review
 
-from . import referrals
+from . import data_copy, referrals
 from . import seen as claims
 from .amendment_queues import has_saved_gynecology_correction, has_saved_send_out_correction
 from .amendments import can_amend
@@ -106,6 +107,7 @@ from .selectors import (
     readable_version,
     version_additions,
     version_content,
+    version_data,
     version_facts,
     version_orders,
     version_pdf,
@@ -119,6 +121,10 @@ DAMAGED = (
     "This report version's PDF does not match the checksum it was signed with, so it is not sent. "
     "Tell your administrator."
 )
+DAMAGED_DATA = (
+    "This report version's content does not match the checksum it was signed with, so no copy is "
+    "sent. Tell your administrator."
+)
 
 
 def _patient_id(reader, facts):
@@ -126,11 +132,8 @@ def _patient_id(reader, facts):
     return readable_cases(reader).values_list("patient_id", flat=True).get(pk=facts.case_pk)
 
 
-@never_cache
-@handles_patient_information
-@login_required
-@require_GET
-def download(request, number):
+def _send(request, number, read, content_type, damaged):
+    """One stored form of a version (`read`: version_pdf or version_data), as a download."""
     with transaction.atomic(), holding(request.user) as current:
         if current is None:
             raise Http404
@@ -139,17 +142,32 @@ def download(request, number):
             readable_version(current, number)
             if not reveal_confirmation.may_reveal(request):
                 return reveal_confirmation_views.ask(request)
-            facts, data = version_pdf(current, number)
+            facts, data = read(current, number)
             patient_id = _patient_id(current, facts)
         except ObjectDoesNotExist as error:
             raise Http404 from error
         except Damaged:
-            logger.error("Report version PDF does not match its checksum.")
-            return HttpResponse(DAMAGED, status=500, content_type="text/plain; charset=utf-8")
+            logger.error("Report version does not match its checksum.")
+            return HttpResponse(damaged, status=500, content_type="text/plain; charset=utf-8")
     access.note(request, AccessKind.FILE, target=ReportVersion(pk=facts.pk), patient_id=patient_id)
-    return file_response(
-        data, content_type="application/pdf", size=facts.size, filename=facts.filename
-    )
+    filename = facts.filename if read is version_pdf else facts.data_filename
+    return file_response(data, content_type=content_type, size=len(data), filename=filename)
+
+
+@never_cache
+@handles_patient_information
+@login_required
+@require_GET
+def download(request, number):
+    return _send(request, number, version_pdf, "application/pdf", DAMAGED)
+
+
+@never_cache
+@handles_patient_information
+@login_required
+@require_GET
+def download_data(request, number):
+    return _send(request, number, version_data, data_copy.CONTENT_TYPE, DAMAGED_DATA)
 
 
 # --- The sign page ------------------------------------------------------------------------------

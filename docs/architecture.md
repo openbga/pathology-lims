@@ -60,7 +60,7 @@ hold protected health information under the [safeguards](safeguards.md).
 | `referrals` | Staff referral laboratory register with reviewed outside location revisions, case dispatches with immutable rosters, per-item custody and return evidence, and protected original report receipts |
 | `signout` | A case's assignments to a pathologist (a chain, the latest current), the Worklist, Unassigned cases, a case's review page, diagnosis drafts by part and marker results by output with their revisions, previous case review and link history, and the report preview |
 | `snippets` | Personal and shared plain text by narrative field, procedure scope for shared gross text, and attributed revisions for edits and retirement |
-| `reports` | Sign-out, signed addenda and amendments, amendment drafts and client contact history, the laboratory's remote sites, report versions with their frozen content, PDF and checksums, the sign page, a version's page and PDF download, who reads a version, and the case stage Signed out |
+| `reports` | Sign-out, signed addenda and amendments, amendment drafts and client contact history, the laboratory's remote sites and report section codes, report versions with their frozen content, PDF and checksums, the sign page, a version's page, PDF download and data copy, who reads a version, and the case stage Signed out |
 | `patients` | Patients and their identifiers, numbered from a counter (`core.numbering`), their reveal views, searches by number, exact identifier and name, duplicate review and patient merges, and the starter patient identifier schemes |
 | `access_review` | Staff review of access records, emergency uses and changes, patient and person activity, review visits and signed findings |
 | `portal_orders` | Surgical pathology orders submitted in the client portal: the right to order (`rights.py`, one rule for submitting, reading and printing), the immutable order with its own request number, its requisition as a PDF, and the staff list and page. `accession.py` links a case to the order it was accessioned from, inside `cases.services.accession_receipt`. An order names no patient record, and has at most one case that is not cancelled |
@@ -1290,6 +1290,22 @@ does not repeat. A trigger rebuilds the list from the kept versions and refuses 
 differs. `reports.remote_sites` checks the site before the password is used, and holds its row while
 the version is written so it cannot be retired in between. The document has the code only. The
 location is read on the setup pages, by those who keep the list.
+
+### The data copy of a version
+
+`reports.data_copy` builds a version's JSON copy ([format](report-data.md)) when it is downloaded,
+from the frozen content once that matches its checksum. Nothing is stored, so a version signed
+before the format existed has a copy too. The builder names every value it reads, so a record number
+or a later addition to the content stays out until it is added there, and
+`reports.render.presentation` decides which sections appear, as it does for the PDF. The staff and
+portal downloads share the PDF's scope, confirmation and access record.
+
+The laboratory's section codes are sets (`SectionCodes`) that are only ever added
+(`reports.section_codes`). A set starts after the newest report version there is, and a version uses
+the newest set that starts before it. Every signature shares the laboratory row from before it takes
+its version's number in the database until it commits, and saving a set holds that row alone, so
+neither can fall inside the other. The database checks the start and refuses to change or delete a
+set.
 
 ### Previous cases in the diagnosis editor
 

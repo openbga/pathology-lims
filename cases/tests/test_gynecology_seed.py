@@ -577,6 +577,7 @@ def test_upgrading_a_sealed_intake_demo_does_not_add_grants_or_change_routes(mon
         assert Entry._meta.db_table not in connection.introspection.table_names()
         with monkeypatch.context() as previous:
             previous.setattr("reports.seed._seed_remote_sites", lambda ctx, actor: None)
+            previous.setattr("reports.seed._seed_section_codes", lambda ctx, actor: None)
             previous.setattr("catalog.seed._seed_report_template", lambda *args: None)
             previous.setattr("billing.seed.seed_setup", lambda ctx: None)
             previous.setattr("billing.seed.seed_records", lambda ctx: None)

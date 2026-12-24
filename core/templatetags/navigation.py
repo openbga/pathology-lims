@@ -592,6 +592,13 @@ STAFF_NAV = (
         ),
     ),
     NavItem(
+        "report-section-codes",
+        "Report section codes",
+        "reports:section_codes",
+        "tag",
+        ("reports:section_codes_edit",),
+    ),
+    NavItem(
         "text-snippets",
         "Text snippets",
         "snippets:list",
@@ -744,6 +751,7 @@ STAFF_SECTIONS = (
             "deficiency-reasons",
             "amendment-categories",
             "remote-sites",
+            "report-section-codes",
             "text-snippets",
             "turnaround",
             "code-systems",
@@ -815,6 +823,7 @@ STAFF_MENU_ROLES = {
     "deficiency-reasons": ("supervisor", "client_services"),
     "amendment-categories": ("supervisor",),
     "remote-sites": ("supervisor",),  # catalog.permissions.KEEPER_ROLES
+    "report-section-codes": ("supervisor",),  # catalog.permissions.KEEPER_ROLES
     "label-layouts": ("supervisor",),  # labels.permissions.MANAGE_ROLES
     "locations": ("supervisor", "admin"),  # custody.permissions
     "referral-laboratories": ROLES,  # every staff role reads the register

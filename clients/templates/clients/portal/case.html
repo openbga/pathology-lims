@@ -109,6 +109,14 @@
       </div>
     {% endlist_results %}
   {% endpanel %}
+  {% if versions %}
+  {% panel title="Report data" %}
+    <p>Each file holds what the PDF of the same version prints, for another system to read.</p>
+    <ul class="vr-link-list mb-0">
+      {% for version in versions %}<li><a href="{% url 'portal:download_data' version.number %}">{{ version.number }}.json</a></li>{% endfor %}
+    </ul>
+  {% endpanel %}
+  {% endif %}
   {% if addenda_groups %}
   {% panel title="Supplementing addenda" %}
     {% for version in addenda_groups %}

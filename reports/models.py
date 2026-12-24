@@ -38,6 +38,7 @@ from django.conf import settings
 from django.db import models
 from django.db.models import Q
 from django.db.models.functions import Lower
+from django.utils import timezone
 
 from catalog.models import CODE_HELP, CODE_MAX, CODE_PATTERN, code_format
 from core.pdf import MAX_PDF_BYTES
@@ -51,6 +52,9 @@ SHA256_PATTERN = r"^[0-9a-f]{64}$"
 ADDENDUM_TEXT_MAX = 10000
 ADDENDUM_RESULTS_MAX = 10000
 AMENDMENT_REASON_MAX = 2000
+SECTION_CODE_MAX = 100
+SECTION_SYSTEM_MAX = 255
+SECTION_REASON_MAX = 1000
 PRINTED_CALL_LOG = "Printed call log"
 REFERRAL_SUMMARY = "Send-out summary"
 
@@ -311,6 +315,38 @@ class RemoteSite(models.Model):
 
     def __str__(self):
         return self.code
+
+
+class SectionCodes(models.Model):
+    """The laboratory's own code for each section of a report version's data copy
+    (reports.data_copy), as one set. Each save adds the next set and changes none: a set applies to
+    the versions signed after it, so the copy of a signed version always carries the same codes.
+    The database keeps every set and checks where it starts (migration 0027). The product ships no
+    code."""
+
+    revision = models.PositiveIntegerField(unique=True, editable=False)
+    # The code system's canonical address. Empty for the laboratory's own codes.
+    system = models.CharField(max_length=SECTION_SYSTEM_MAX, blank=True, editable=False)
+    # Section key (reports.data_copy.SECTIONS): code. A section without a code is left out.
+    codes = models.JSONField(editable=False)
+    # The newest report version when the set was saved, 0 for none: it applies to later ones.
+    after_version = models.PositiveBigIntegerField(editable=False)
+    reason = models.TextField(max_length=SECTION_REASON_MAX, editable=False)
+    saved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+", editable=False
+    )
+    saved_at = models.DateTimeField(default=timezone.now, editable=False)
+
+    class Meta:
+        default_permissions = ()
+        ordering = ["revision"]
+        constraints = [
+            models.CheckConstraint(condition=Q(revision__gte=1), name="section_codes_revision"),
+            models.CheckConstraint(condition=Q(reason__regex=r"\S"), name="section_codes_reason"),
+        ]
+
+    def __str__(self):
+        return f"Section codes {self.revision}"
 
 
 class AmendmentCategory(models.Model):

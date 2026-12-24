@@ -72,6 +72,7 @@ FORM_SURFACES = {
     "cytology:workload-declaration": "lg",
     "cytology:workload-assessment": "lg",
     "cytology:workload-policy": "lg",
+    "reports:section_codes_edit": "lg",
     "reports:copy_add": "lg",
     "reports:copy_withdraw": "lg",
     "reports:delivery_record": "lg",

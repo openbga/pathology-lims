@@ -81,7 +81,9 @@ NON_PAGE_ROUTES = {
     # Attachments and signed report versions: binary downloads
     "attachments:download",
     "reports:download",
+    "reports:download_data",
     "portal:download",
+    "portal:download_data",
     "portal:order-requisition",
     "portal_orders:requisition",
     "cytology:statistics-csv",
@@ -349,6 +351,7 @@ ROLE_MENUS = {
     | {
         "amendment-categories",
         "remote-sites",
+        "report-section-codes",
         "grossing",
         "processing",
         "microtomy",

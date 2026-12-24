@@ -4,11 +4,11 @@ A version's frozen content and its PDF hold the patient's identity.
 
 - in the staff workspace, only staff with a laboratory role and Can view patient information
   (core.patient_information.may_view) open a version's content (`version_content`) and download
-  its PDF (`version_pdf`). Each is a read of patient information: the page or download calls it
-  inside its transaction, on the account as held there (accounts.acting.holding), after the
-  laboratory's first-reveal confirmation is decided (core.reveal_confirmation.may_reveal), and
-  notes the read with the answer (core.access.note: a download as "Downloaded a file", the
-  version as its target; reports.views.download);
+  its PDF (`version_pdf`) or its JSON copy (`version_data`, reports.data_copy). Each is a read of
+  patient information: the page or download calls it inside its transaction, on the account as
+  held there (accounts.acting.holding), after the laboratory's first-reveal confirmation is
+  decided (core.reveal_confirmation.may_reveal), and notes the read with the answer
+  (core.access.note: a download as "Downloaded a file", the version as its target; reports.views);
 - every other staff role sees that the version exists: its number, kind, signer and time, and
   that its checksums are recorded (`case_versions`, `version_facts`: VersionFacts, which holds no
   content). The checksum values and the PDF's size go only to readers who may read the content: a
@@ -16,7 +16,8 @@ A version's frozen content and its PDF hold the patient's identity.
   already knows a patient confirm a guess, so for everyone else the facts carry None in their
   place (VersionFacts.restricted). The audit event of a sign-out carries neither
   (reports.services);
-- a client portal account can download a signed PDF only through portal_pdf. Its scope combines
+- a client portal account can download a signed PDF only through portal_pdf, and the same version's
+  JSON copy only through portal_data. Their one scope combines
   the ordering organization and unwithdrawn Portal destinations for that exact version,
   each subject to the account's current organization and site grant. The staff selectors
   above still start from cases.selectors.readable_cases, which refuses portal accounts.
@@ -81,7 +82,7 @@ from signout import marker_projection, second_review
 from signout.models import Assignment, DiagnosisPart, DiagnosisRevision
 from signout.permissions import GYNECOLOGY_UNAVAILABLE, can_read_drafts, own_roles
 
-from . import call_selectors, copies, gynecology_release
+from . import call_selectors, copies, data_copy, gynecology_release
 from . import content as document
 from . import seen as claims
 from .models import ReportFile, ReportVersion, VersionKind, version_number
@@ -158,6 +159,11 @@ class VersionFacts:
     def filename(self):
         """The PDF's file name: the version's number only."""
         return f"{self.number}.pdf"
+
+    @property
+    def data_filename(self):
+        """The data copy's file name (reports.data_copy): the version's number only."""
+        return f"{self.number}.json"
 
     @property
     def checksums_shown(self):
@@ -422,20 +428,38 @@ def version_content(user, number):
     module docstring), checked against its checksum. Raises ObjectDoesNotExist, PermissionDenied
     or Damaged."""
     facts = readable_version(user, number)
+    return _checked_content(facts.pk, facts.number, facts.case_pk, facts.content_sha256)
+
+
+@sensitive_variables()
+def _checked_content(pk, number, case_pk, checksum):
+    """Read the stored content only after staff or portal authorization of this version."""
     text = (
-        ReportVersion.objects.with_content()
-        .filter(pk=facts.pk)
-        .values_list("content", flat=True)
-        .get()
+        ReportVersion.objects.with_content().filter(pk=pk).values_list("content", flat=True).get()
     )
-    if document.checksum(text) != facts.content_sha256:
-        raise Damaged(f"Report version {facts.number}'s content does not match its checksum.")
+    if document.checksum(text) != checksum:
+        raise Damaged(f"Report version {number}'s content does not match its checksum.")
     try:
         body = json.loads(text)
-        reporting.check_document(body, facts.case_pk)
+        reporting.check_document(body, case_pk)
     except LookupError, AttributeError, TypeError, ValueError:
         raise Damaged from None
     return body
+
+
+@sensitive_variables()
+def _data_copy(pk, content):
+    return data_copy.encode(data_copy.build(content, data_copy.codes_for(pk)))
+
+
+@sensitive_variables()
+def version_data(user, number):
+    """(VersionFacts, the bytes of the JSON copy) of version `number` (reports.data_copy), for a
+    reader of its content and PDF. Built from the checked content. Raises as version_content
+    does."""
+    facts = readable_version(user, number)
+    content = _checked_content(facts.pk, facts.number, facts.case_pk, facts.content_sha256)
+    return facts, _data_copy(facts.pk, content)
 
 
 @sensitive_variables()
@@ -457,6 +481,21 @@ def portal_pdf(user, number):
         portal_versions(user).values_list("pk", "file__size", "file__pdf_sha256").get(number=number)
     )
     return pk, _checked_pdf(pk, number, size, checksum)
+
+
+@sensitive_variables()
+def portal_data(user, number):
+    """The signed version's key and its JSON copy (reports.data_copy), for the portal accounts that
+    can download its PDF. Missing and outside the account's scope both raise
+    ReportVersion.DoesNotExist."""
+    from clients.portal_cases import portal_versions
+
+    pk, case_pk, checksum = (
+        portal_versions(user)
+        .values_list("pk", "report__case_id", "content_sha256")
+        .get(number=number)
+    )
+    return pk, _data_copy(pk, _checked_content(pk, number, case_pk, checksum))
 
 
 @sensitive_variables()
