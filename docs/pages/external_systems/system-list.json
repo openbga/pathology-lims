@@ -5,7 +5,7 @@
   ],
   "title": "External systems",
   "purpose": "Keep the register of the laboratory's other systems that slides can link to.",
-  "summary": "The laboratory's other systems, such as its slide image system, with their web addresses. Slides link to images in these systems. Only Administrators open this page.",
+  "summary": "The laboratory's other systems, such as its slide image system, with their web addresses. Slides link to images in these systems, and cases carry the numbers they give. Only Administrators open this page.",
   "tasks": [
     {
       "title": "Add the slide image system",

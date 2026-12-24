@@ -1,0 +1,79 @@
+{
+  "id": "external-systems-identifier-add",
+  "routes": [
+    "external_systems:identifier-add"
+  ],
+  "title": "Add an identifier from another system",
+  "purpose": "Record the number another system gave the case.",
+  "summary": "Record an order number, encounter number or other identifier of this case, exactly as the other system writes it.",
+  "tasks": [
+    {
+      "title": "Add the identifier",
+      "steps": [
+        "Check the case number in the header.",
+        "Choose the [[External system]] and the [[Identifier scheme]].",
+        "Type the [[Identifier]] and select [[Add identifier]]."
+      ]
+    },
+    {
+      "title": "Leave without adding",
+      "steps": [
+        "Select [[Cancel]] to return to the case's Other system identifiers page."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Never type a number that names the patient, such as a medical record or patient account number: every staff role that opens the case can read it. Record it on the patient.",
+    "If such a number was added, remove it. It is then no longer shown, but it stays on the stored record.",
+    "A case can have several identifiers, and two cases can have the same one.",
+    "What you type in Identifier is not kept if you leave the form or your session ends."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "External system",
+          "description": "Required. Active systems only. Already chosen when the laboratory has one."
+        },
+        {
+          "label": "Identifier scheme",
+          "description": "Required. Active schemes used for cases. Already chosen when the laboratory has one."
+        },
+        {
+          "label": "Identifier",
+          "description": "Required, up to 100 characters, with at least one letter or digit. Kept as typed, apart from spaces before or after it. Line breaks and invisible characters are refused."
+        }
+      ]
+    },
+    {
+      "title": "Saving",
+      "items": [
+        {
+          "label": "Add identifier",
+          "description": "Saves the identifier with your name and the time, and returns to Other system identifiers. It is refused if the case already has the same identifier from this system under this scheme, if the system or scheme was retired, or if the case was cancelled."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to Other system identifiers without saving."
+        }
+      ]
+    },
+    {
+      "title": "Who",
+      "paragraphs": [
+        "Accessioning and client services, Laboratory supervisors and Administrators, before and after sign-out. Opening this page leaves an access record of the case."
+      ]
+    }
+  ],
+  "sources": [
+    "external_systems/urls.py",
+    "external_systems/views.py",
+    "external_systems/forms.py",
+    "external_systems/models.py",
+    "external_systems/services.py",
+    "external_systems/selectors.py",
+    "cases/permissions.py",
+    "external_systems/templates/external_systems/identifier_form.html"
+  ]
+}

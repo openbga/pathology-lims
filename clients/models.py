@@ -347,16 +347,18 @@ def identifier_key(value):
 
 
 class IdentifierScheme(models.Model):
-    """A kind of identifier the laboratory records for people, from the laboratory's own list: a
-    national provider number, a professional registration number, a client's own number. Its code
-    never changes once saved; it is retired, not deleted, and a retired scheme stays on the
-    identifiers recorded under it. `setup_lab` loads a starter by name (clients.setup); a
-    supervisor keeps the list. Each scheme is for one kind of person, clinicians or patients, and
-    never changes kind: a patient's identifier is patient information (patients)."""
+    """A kind of identifier the laboratory records for people or cases, from the laboratory's own
+    list: a national provider number, a professional registration number, a client's own number.
+    Its code never changes once saved; it is retired, not deleted, and a retired scheme stays on
+    the identifiers recorded under it. `setup_lab` loads a starter by name (clients.setup); a
+    supervisor keeps the list. Each scheme is for clinicians, patients or cases, and never changes
+    kind: a patient's identifier is patient information (patients), and a case's is a number
+    another system gave it (external_systems)."""
 
     class Kind(models.TextChoices):
         CLINICIAN = "clinician", "Clinicians"
         PATIENT = "patient", "Patients"
+        CASE = "case", "Cases"
 
     kind = models.CharField(max_length=20, choices=Kind.choices, default=Kind.CLINICIAN)
     code = models.CharField(
@@ -393,7 +395,7 @@ class IdentifierScheme(models.Model):
                 violation_error_message=code_format.message,
             ),
             models.CheckConstraint(
-                condition=Q(kind__in=["clinician", "patient"]),
+                condition=Q(kind__in=["clinician", "patient", "case"]),
                 name="identifier_scheme_kind",
                 violation_error_message="Choose a kind from the list.",
             ),

@@ -1,6 +1,7 @@
 """Links from slides to their images, on the demonstration's synthetic data: an administrator adds
 an image system, a histotechnologist links a slide and corrects the link, and the pathologist opens
-the image in a new tab. At phone and desktop widths."""
+the image in a new tab; and an accessioner records the number another system gave the case. At phone
+and desktop widths."""
 
 import re
 
@@ -12,7 +13,7 @@ from playwright.sync_api import Page, expect
 from test_documentation import help_id, open_help
 from test_phone_layout import check
 
-from external_systems.models import ExternalSystem, SlideImage
+from external_systems.models import CaseIdentifier, ExternalSystem, SlideImage
 from histology.models import Slide
 
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -22,6 +23,8 @@ EXTERNAL_SYSTEM_DIALOGS = {
     "external_systems:edit",
     "external_systems:image-add",
     "external_systems:image-remove",
+    "external_systems:identifier-add",
+    "external_systems:identifier-remove",
 }
 SYSTEM = "Invented slide archive"
 BASE = "https://slides.example.org/"
@@ -114,6 +117,47 @@ def test_a_slide_is_linked_to_its_image_and_opened(page: Page, demo, view: View)
     assert not problems, "\n".join(problems)
 
 
+def test_a_case_keeps_the_number_another_system_gave_it(page: Page, demo, view: View):
+    problems = []
+    seeded = CaseIdentifier.objects.select_related("case").get()
+    case = seeded.case
+    listing = reverse("external_systems:identifiers", args=[case.pk])
+    sign_in(page, "demo_client_services", demo.password)
+    page.goto(reverse("cases:detail", args=[case.pk]))
+    page.get_by_role("link", name="Other system identifiers").first.click()
+    expect(page).to_have_url(re.compile(re.escape(listing)))
+    open_help(page)
+    assert help_id(page) == "external-systems-case-identifiers"
+    page.keyboard.press("Escape")
+    if view.phone:
+        check(page, "other system identifiers", problems)
+    page.get_by_role("link", name="Add identifier").first.click()
+    dialog = dialog_of(page, "Add an identifier from another system")
+    pick(field(dialog, "External system"), label="Demonstration hospital orders")
+    # The number the case already has is refused, and what was typed stays.
+    value = field(dialog, "Identifier")
+    value.fill(seeded.value)
+    dialog.get_by_role("button", name="Add identifier").click()
+    expect(dialog.get_by_text("The case already has this identifier")).to_be_visible()
+    expect(value).to_have_value(seeded.value)
+    value.fill("enc 77/B")
+    dialog.get_by_role("button", name="Add identifier").click()
+    table = page.get_by_role("region", name="Identifiers", exact=True)
+    expect(table.get_by_text("enc 77/B", exact=True)).to_be_visible()
+    remove = reverse("external_systems:identifier-remove", args=[case.pk, seeded.pk])
+    page.locator(f"a[href='{remove}']").click()
+    dialog = dialog_of(page, "Remove an identifier from another system")
+    field(dialog, "Reason for removal").fill("Another case's order")
+    dialog.get_by_role("button", name="Remove identifier").click()
+    history = page.get_by_role("region", name="Identifier history")
+    expect(history.get_by_text("Another case's order")).to_be_visible()
+    expect(page.get_by_text(seeded.value)).to_have_count(0)
+    if view.phone:
+        check(page, "other system identifiers after a removal", problems)
+    assert not problems, "\n".join(problems)
+    assert page.console_errors == []
+
+
 def test_every_form_opens_as_a_dialog_and_cancel_returns(page: Page, demo):
     linked = SlideImage.objects.select_related("slide__part__case").get()
     case = linked.slide.part.case
@@ -121,14 +165,18 @@ def test_every_form_opens_as_a_dialog_and_cancel_returns(page: Page, demo):
     sign_in(page, "demo_admin", demo.password)
     listing = reverse("external_systems:list")
     images = reverse("external_systems:images", args=[case.pk])
+    identifiers = reverse("external_systems:identifiers", args=[case.pk])
+    identifier = CaseIdentifier.objects.get()
     forms = (
         ("create", [], "New external system", "Create external system", listing),
         ("edit", [linked.system_id], "Edit external system", "Save changes", listing),
         ("image-add", [case.pk, slide.pk], None, "Link image", images),
         ("image-remove", [case.pk, linked.pk], None, "Remove image link", images),
+        ("identifier-add", [case.pk], None, "Add identifier", identifiers),
+        ("identifier-remove", [case.pk, identifier.pk], None, "Remove identifier", identifiers),
     )
     assert {f"external_systems:{name}" for name, *_ in forms} == EXTERNAL_SYSTEM_DIALOGS
-    assert ExternalSystem.objects.count() == 1
+    assert ExternalSystem.objects.count() == 2
     for name, args, title, primary, destination in forms:
         path = reverse(f"external_systems:{name}", args=args)
         if title is None:

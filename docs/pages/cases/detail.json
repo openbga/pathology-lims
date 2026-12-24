@@ -208,6 +208,10 @@
           "description": "A link at the top of the page, for every staff role. Opens the case's Slide images page: the links from its slides to their images in the laboratory's image system. A cancelled case offers none."
         },
         {
+          "label": "Other system identifiers",
+          "description": "A link at the top of the page, for every staff role. Opens the numbers other systems gave the case, such as an order or encounter number. A cancelled case offers none."
+        },
+        {
           "label": "Cancelled notice",
           "description": "A cancelled case shows Cancelled in the header and a notice with the date and time. The page stays readable, with its requisition, parts, files, reveals and history. It offers no Add files, Correct, Cancel, Move or work-page links. Processing and embedding history remains visible for its cassettes. Staff who read diagnosis drafts can expand Marker history for recorded marker results, with the cancellation shown as the exclusion reason."
         },

@@ -1,15 +1,17 @@
-"""Keeping the register of external systems, and linking a slide to its image in one of them.
+"""Keeping the register of external systems, linking a slide to its image in one of them, and
+recording the numbers they give a case.
 
 Who: administrators keep the register; the staff who cut, stain and check slides add and remove
-image links (external_systems.permissions). Each is checked before anything is locked and again on
-the account as the change holds it. Order: the acting account, then the case FOR SHARE, so a
-cancellation waits, then the link, then the external system FOR SHARE, so a change of its address
-or its retirement waits. The database keeps one link in force for a slide.
+image links (external_systems.permissions); the staff who accession cases add and remove a case's
+identifiers (cases.permissions). Each is checked before anything is locked and again on the account
+as the change holds it. Order: the acting account, then the case FOR SHARE, so a cancellation
+waits, then the link or identifier, then the external system and the identifier scheme FOR SHARE,
+so a change of either or its retirement waits. The database keeps one link in force for a slide.
 
-An image link is no part of the report: it can be added and removed after sign-out, but not on a
+Neither is part of the report: they can be added and removed after sign-out, but not on a
 cancelled case. Each change writes its audit event in the same transaction. The event names the
-slide, the system and the link, never the address, which another system wrote and which stays on
-the link itself.
+slide or case and the system, never the image address or the identifier, which another system wrote
+and which stay on the record itself.
 """
 
 import unicodedata
@@ -17,17 +19,30 @@ import unicodedata
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
 from django.utils import timezone
+from django.views.decorators.debug import sensitive_variables
 
 from accounts.acting import hold_actor
 from cases.models import Case
+from cases.permissions import require_accessioner
 from cases.selectors import readable_cases
 from catalog.services import _expected_revision, _text, _whole, _writable
+from clients.models import NO_LETTER_OR_DIGIT, IdentifierScheme, identifier_key
 from core.audit import record_event, snapshot
 from histology.models import Slide, slide_label
 from jobs.locks import share_lock
 
 from .addresses import check_address, check_system_address, host_address, same_host
-from .models import NAME_MAX, NAME_TAKEN, ONE_LINK, REASON_MAX, ExternalSystem, SlideImage
+from .models import (
+    ALREADY_RECORDED,
+    IDENTIFIER_MAX,
+    NAME_MAX,
+    NAME_TAKEN,
+    ONE_LINK,
+    REASON_MAX,
+    CaseIdentifier,
+    ExternalSystem,
+    SlideImage,
+)
 from .permissions import require_keeper, require_linker
 
 SYSTEM_MISSING = "Choose an external system from the list."
@@ -38,6 +53,11 @@ SLIDE_MISSING = "Choose a slide of a case you may open."
 IMAGE_MISSING = "Choose an image link of this case."
 WRONG_HOST = "Give an address on {system}'s own host. It starts with {address}."
 ALREADY_REMOVED = "This image link was removed already. Nothing was changed."
+CASE_MISSING = "Choose a case you may open."
+SCHEME_NOT_OFFERED = "Choose an active identifier scheme for cases."
+IDENTIFIER_MISSING = "Choose an identifier of this case."
+IDENTIFIER_REMOVED = "This identifier was removed already. Nothing was changed."
+INVISIBLE = "Remove the line breaks, control characters and invisible characters."
 
 
 def _held(actor, require):
@@ -165,6 +185,17 @@ def _held_slide(current, case_id, slide_id):
     return slide
 
 
+def _held_system(system_id):
+    """The active external system, held FOR SHARE."""
+    share_lock(ExternalSystem, [_id(system_id, {"system": SYSTEM_MISSING})])
+    system = ExternalSystem.objects.filter(pk=system_id).first()
+    if system is None:
+        raise ValidationError({"system": SYSTEM_MISSING})
+    if not system.is_active:
+        raise ValidationError({"system": SYSTEM_INACTIVE})
+    return system
+
+
 def _facts(image, slide):
     return {
         "case": slide.part.case_id,
@@ -185,12 +216,7 @@ def add_image(*, actor, case_id, slide_id, system_id, address):
     current = _held(actor, require_linker)
     address = _address(address, check_address)
     slide = _held_slide(current, case_id, slide_id)
-    share_lock(ExternalSystem, [_id(system_id, {"system": SYSTEM_MISSING})])
-    system = ExternalSystem.objects.filter(pk=system_id).first()
-    if system is None:
-        raise ValidationError({"system": SYSTEM_MISSING})
-    if not system.is_active:
-        raise ValidationError({"system": SYSTEM_INACTIVE})
+    system = _held_system(system_id)
     if not same_host(address, system.address):
         raise ValidationError(
             {"address": WRONG_HOST.format(system=system.name, address=host_address(system.address))}
@@ -230,3 +256,95 @@ def remove_image(*, actor, case_id, image_id, reason):
         reason=reason,
     )
     return image
+
+
+# --- Identifiers of a case ----------------------------------------------------------------------
+
+
+@sensitive_variables()
+def _identifier(value):
+    """The identifier as written, without the spaces around it."""
+    value = _text("value", value).strip()
+    if any(unicodedata.category(letter)[0] == "C" or letter in "\u2028\u2029" for letter in value):
+        raise ValidationError({"value": INVISIBLE})
+    if not identifier_key(value):
+        raise ValidationError({"value": NO_LETTER_OR_DIGIT})
+    if len(value) > IDENTIFIER_MAX:
+        raise ValidationError({"value": f"Keep the identifier to {IDENTIFIER_MAX} characters."})
+    return value
+
+
+def _hold_case(current, case_id):
+    """Hold case `case_id` FOR SHARE; refuse one that is cancelled or the account may not open."""
+    share_lock(Case, [_id(case_id, CASE_MISSING)])
+    # A fresh statement after the lock sees a cancellation just committed.
+    if not readable_cases(current).filter(pk=case_id).exists():
+        raise ValidationError(CASE_MISSING)
+
+
+def _identifier_facts(identifier):
+    return {
+        "case": identifier.case_id,
+        "system": identifier.system_id,
+        "system_name": identifier.system.name,
+        "scheme": identifier.scheme_id,
+        "scheme_name": identifier.scheme.name,
+    }
+
+
+@sensitive_variables()
+@transaction.atomic
+def add_identifier(*, actor, case_id, system_id, scheme_id, value):
+    """Record `value`, which the external system gave the case, under a case scheme."""
+    current = _held(actor, require_accessioner)
+    value = _identifier(value)
+    _hold_case(current, case_id)
+    system = _held_system(system_id)
+    share_lock(IdentifierScheme, [_id(scheme_id, {"scheme": SCHEME_NOT_OFFERED})])
+    scheme = IdentifierScheme.objects.filter(
+        pk=scheme_id, kind=IdentifierScheme.Kind.CASE, is_active=True
+    ).first()
+    if scheme is None:
+        raise ValidationError({"scheme": SCHEME_NOT_OFFERED})
+    identifier = CaseIdentifier(
+        case_id=case_id, system=system, scheme=scheme, value=value, added_by=current
+    )
+    _save(identifier, "case_identifier_in_force", {"value": ALREADY_RECORDED})
+    record_event(
+        actor=current,
+        action="case_identifier.added",
+        obj=identifier,
+        after=_identifier_facts(identifier),
+    )
+    return identifier
+
+
+@transaction.atomic
+def remove_identifier(*, actor, case_id, identifier_id, reason):
+    """Remove the identifier with a reason. It stays in the case's identifier history."""
+    current = _held(actor, require_accessioner)
+    reason = _reason(reason)
+    _hold_case(current, case_id)
+    identifier = (
+        CaseIdentifier.objects.select_for_update(of=("self",))
+        .select_related("system", "scheme")
+        .filter(pk=_id(identifier_id, IDENTIFIER_MISSING), case_id=case_id)
+        .first()
+    )
+    if identifier is None:
+        raise ValidationError(IDENTIFIER_MISSING)
+    if identifier.removed_at is not None:
+        raise ValidationError(IDENTIFIER_REMOVED)
+    identifier.removed_at = max(timezone.now(), identifier.added_at)
+    identifier.removed_by = current
+    identifier.removal_reason = reason
+    identifier.save(update_fields=["removed_at", "removed_by", "removal_reason"])
+    record_event(
+        actor=current,
+        action="case_identifier.removed",
+        obj=identifier,
+        before=_identifier_facts(identifier),
+        after={"removed": True},
+        reason=reason,
+    )
+    return identifier

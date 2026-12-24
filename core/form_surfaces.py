@@ -127,6 +127,8 @@ FORM_SURFACES = {
     "external_systems:edit": "lg",
     "external_systems:image-add": "lg",
     "external_systems:image-remove": "lg",
+    "external_systems:identifier-add": "lg",
+    "external_systems:identifier-remove": "lg",
     "outages:open": "lg",
     "outages:correct": "lg",
     "outages:close": "lg",

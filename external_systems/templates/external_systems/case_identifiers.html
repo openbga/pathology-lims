@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+A case's Other system identifiers page (external_systems.views.identifiers): crumbs, case
+(CaseFacts), identifiers (CaseIdentifier in force), can_change, missing (what has to be set up
+before one can be added, or ""), history.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}<li>{% status label=case.status_label tone="info" plain=True %}</li><li>{{ case.priority }}</li>{% if case.is_demonstration %}<li>Demonstration record</li>{% endif %}{% endpage_meta %}{% endblock %}
+{% block page_intro %}<p class="vr-page-intro">The numbers other systems give this case, such as an order or encounter number, exactly as written.</p>{% endblock %}
+{% block page_actions %}{% if can_change and not missing %}<a class="btn btn-primary" href="{% url 'external_systems:identifier-add' case.pk %}">{% icon name="plus-lg" %}Add identifier</a>{% endif %}{% endblock %}
+{% block content %}
+{% if missing %}{% notice tone="neutral" label="Set up first" %}{{ missing }}{% endnotice %}{% endif %}
+{% panel title="Identifiers" count=identifiers|length table=True class="mb-3" %}
+  {% if identifiers %}
+  <div class="vr-table-wrap">
+    <table class="table vr-table" aria-labelledby="identifiers-heading">
+      <thead><tr><th scope="col">Identifier</th><th scope="col">Scheme</th><th scope="col">External system</th>{% if can_change %}<th scope="col"><span class="visually-hidden">Actions</span></th>{% endif %}</tr></thead>
+      <tbody>
+        {% for identifier in identifiers %}
+        <tr>
+          <th scope="row" class="vr-id vr-id-wrap"><span class="vr-verbatim">{{ identifier.value }}</span></th>
+          <td class="vr-wrap">{{ identifier.scheme.name }}</td>
+          <td class="vr-wrap">{{ identifier.system.name }}{% if not identifier.system.is_active %} <span class="vr-muted">(retired)</span>{% endif %}</td>
+          {% if can_change %}<td><a class="btn btn-sm btn-outline-danger" href="{% url 'external_systems:identifier-remove' case.pk identifier.pk %}">Remove<span class="visually-hidden"> {{ identifier.scheme.name }} {{ identifier.value }}</span></a></td>{% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}{% empty_state kind="empty" title="No identifiers yet" body="Identifiers appear here once staff who accession cases add them." %}{% endif %}
+{% endpanel %}
+{% history_panel title="Identifier history" events=history empty_title="No identifier added yet" %}{% for entry in history %}{% history_item title=entry.title at=entry.at actor=entry.actor reason=entry.reason detail=entry.detail %}{% endfor %}{% endhistory_panel %}
+{% endblock %}
