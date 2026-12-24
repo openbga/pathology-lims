@@ -26,7 +26,7 @@ more roles. Client portal accounts belong to one organization and hold no role.
 | Role | Group name | What it does today |
 | --- | --- | --- |
 | Administrator | `admin` | Sets up the laboratory (profile, security settings, announcements, scheduled jobs) and can do routine work across roles. Pathologist sign-out requires direct membership and the sign-out capability |
-| Laboratory supervisor | `supervisor` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians, patients and the identifier schemes, accessions cases, grosses parts with their blocks, cuts, stains and checks slides, sends a case ready for review back to histology, sets label layouts, and assigns cases to pathologists. Maintains deficiency reasons, amendment categories, gynecologic choices and personal release authority, handles requisition follow-up and reviews monthly quality indicators |
+| Laboratory supervisor | `supervisor` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians, patients and the identifier schemes, accessions cases, grosses parts with their blocks, cuts, stains and checks slides, sends a case ready for review back to histology, sets label layouts, and assigns cases to pathologists. Maintains deficiency reasons, amendment categories, remote sites, gynecologic choices and personal release authority, handles requisition follow-up and reviews monthly quality indicators |
 | Accessioning and client services | `client_services` | Creates and changes client organizations, sites, contacts, portal access, ordering clinicians and patients, accessions cases with their parts, and records deficiencies, decisions, client contacts and oral requests. Selects copy recipients, records print and fax delivery and records who was told about a report error |
 | Pathologist | `pathologist` | Grosses parts with their blocks, takes cases, works from a worklist, drafts diagnoses and sends a case ready for review back to histology. With Can sign out cases, signs out assigned cases and signs addenda and amendments on accessible signed cases. Reads client organizations, clinicians, patients, cases and the laboratory profile |
 | Pathologists' assistant | `pathologists_assistant` | Grosses parts with their blocks, assigns cases to pathologists and sends a case ready for review back to histology; reads client organizations, clinicians, patients, cases and the laboratory profile |
@@ -3209,7 +3209,8 @@ its version number (`S26-000123-R1`). If a [call log prints](#choose-whether-the
 check its conversations, placement and recipient warning. When the case has intraoperative
 consultations, check their separate report section at every Call log setting. The patient's
 name, identifier value and age are not shown there. Holders of Can view patient information can reveal the
-name and the clinical age one at a time. Below the report, the signer enters **Your password** again, and **Authenticator or
+name and the clinical age one at a time. Where the laboratory has [remote sites](#record-where-a-report-was-reviewed),
+**Where you reviewed it** asks for the one the signer is at. Below the report, the signer enters **Your password** again, and **Authenticator or
 recovery code** where the account has an authenticator app, and selects **Sign out**. A password or
 code that is not accepted signs nothing, stays in the account's sign-in history and counts toward
 the failed sign-in limit. If a slide, a draft, a deficiency or the assignment changed after the page
@@ -3255,6 +3256,28 @@ the portal before any email is sent.
 
 Leave patient names and identifiers out of diagnoses, descriptions and comments. The report
 prints those fields as written.
+
+### Record where a report was reviewed
+
+A laboratory that lets people review digital images and data away from it can print the place on the
+report as a code. Laboratory supervisors and administrators use **Setup** > **Remote sites** > **New
+remote site** to enter a permanent **Code**, a **Name** signers will recognize and the **Location**
+the code stands for. Keep names and addresses out of the code: clients read it. Only those two roles
+can open the list, because a location can be a home address.
+
+While the list has an active site, every signing page shows **Where you reviewed it**: sign-out,
+gynecologic release, addendum and amendment. It starts at **At the laboratory**. A signer who is
+elsewhere chooses the remote site before entering their password. The report then prints **Reviewed
+remotely** with the code and the version signed from there, such as `Remote site RS-01
+(S26-000123-R1)`. An addendum or amendment also lists the remote reviews behind the findings it
+carries, whether or not its own signer was at the laboratory. The choice is fixed once
+signed and later versions repeat it, so check it first. If it was wrong, say so in an addendum.
+
+**Used by** on the list, and on each site's page, names who signed from it, how many versions and
+when. If a site moves, retire it with a reason and add another, so the code on earlier reports still
+points to the right place. The laboratory decides which work may be reviewed remotely and by whom.
+The application does not check. In the United States, the CMS memorandum on remote review
+(QSO-23-15-CLIA, revised 2026-10-14) does not cover glass slides or cytology images.
 
 ## Sign an addendum
 

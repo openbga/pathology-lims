@@ -20,7 +20,8 @@ from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import menu_reading
 from core.lists import list_response, return_list_params
 from core.models import AuditEvent
-from reports.models import AmendmentCategory
+from reports import remote_sites
+from reports.models import AmendmentCategory, RemoteSite
 from requisitions.models import DeficiencyReason
 
 from . import forms, services
@@ -74,6 +75,8 @@ class Kind:
     empty_body: str = ""
     section: str = SECTION
     choices: type | None = None  # the TextChoices of the record's `kind`, if it has one
+    keepers_only: bool = False  # only those who keep the list read it
+    present: object = None  # list_response's `present`, for what the list shows beside a record
 
     @property
     def object_type(self):
@@ -203,6 +206,40 @@ AMENDMENT_CATEGORIES = Kind(
     labels={"name": "Name", "is_active": "Active"},
     empty_body="Add the categories pathologists can choose when amending reports.",
     section="Setup",
+)
+
+
+def _with_users(rows):
+    """Each remote site of a list page with who signed from it (reports.remote_sites.users)."""
+    rows = list(rows)
+    users = remote_sites.users([row.pk for row in rows])
+    for row in rows:
+        row.users = users[row.pk]
+    return rows
+
+
+REMOTE_SITES = Kind(
+    model=RemoteSite,
+    noun="remote site",
+    title="Remote sites",
+    route="catalog:remote-site",
+    template="catalog/remote_site_list.html",
+    form=forms.RemoteSiteForm,
+    edit_form=forms.RemoteSiteEditForm,
+    filter=forms.StatusFilter,
+    create=services.create_remote_site,
+    update=services.update_remote_site,
+    id_name="site_id",
+    columns={"code": "code", "name": "name", "is_active": "is_active"},
+    default_sort="code",
+    search_fields=("code", "name", "location"),
+    placeholder="Code, name or location",
+    labels={"name": "Name", "location": "Location", "is_active": "Active"},
+    empty_body="Add the places away from the laboratory where people review digital images and "
+    "data before they sign a report. Reports print the site's code.",
+    section="Setup",
+    keepers_only=True,
+    present=_with_users,
 )
 PRIORITIES = Kind(
     model=Priority,
@@ -424,8 +461,15 @@ def _stale(form, kind, pk):
         form.add_error(None, kind.changed)
 
 
+def _require_reader(kind, user):
+    if kind.keepers_only:
+        require_catalog_keeper(user)
+    else:
+        require_staff(user)
+
+
 def _list(request, kind):
-    require_staff(request.user)
+    _require_reader(kind, request.user)
     keeper = can_keep_catalog(request.user)
     rows = kind.model.objects.all()
     if kind is MARKER_PANELS:
@@ -442,6 +486,7 @@ def _list(request, kind):
         title=SECTION if kind.section == SECTION else kind.title,
         placeholder=kind.placeholder,
         inline=kind.inline,
+        present=kind.present,
         extra={
             "kind": kind,
             "can_keep_catalog": keeper,
@@ -487,6 +532,11 @@ def _related(kind, obj, list_url):
             "panel_members": comparison,
             "needs_review": obj.is_active and any(row.status != "current" for row, _ in comparison),
         }
+    if kind is REMOTE_SITES:
+        return {
+            "related_template": "catalog/_remote_site_users.html",
+            "users": remote_sites.users([obj.pk])[obj.pk],
+        }
     return {}
 
 
@@ -494,7 +544,7 @@ def _detail(request, kind, pk):
     # One reading for the access check and the whole page: the facts and the history agree.
     with one_reading():
         reader = reading_account(request)
-        require_staff(reader)
+        _require_reader(kind, reader)
         roles = menu_reading(request, reader)
         obj = get_object_or_404(kind.model, pk=pk)
         list_url = reverse(f"{kind.route}-list", query=return_list_params(request, kind.filter))
@@ -676,6 +726,7 @@ marker_panel_list, marker_panel_detail, marker_panel_create, marker_panel_edit =
     amendment_category_create,
     amendment_category_edit,
 ) = _views(AMENDMENT_CATEGORIES)
+remote_site_list, remote_site_detail, remote_site_create, remote_site_edit = _views(REMOTE_SITES)
 
 
 @transaction.non_atomic_requests  # one_reading opens its own transaction

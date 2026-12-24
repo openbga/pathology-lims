@@ -97,6 +97,7 @@
       "title": "The report as signed",
       "items": [
         {"label": "Report", "description": "The laboratory and the address where the work was done, the case, the version, the patient's number, name, identifier, sex and age, the client, the ordering clinician and the collection and receipt times."},
+        {"label": "Reviewed remotely", "description": "Shown when a signer reviewed the report at one of the laboratory's remote sites: the site's code and the version they signed from there. A later version also lists the remote reviews behind the findings it carries. Ask the laboratory what a code stands for."},
         {"label": "Consultation on outside material", "description": "Shows the exact outside case number and local inventory grouped by part. Each received tissue container, block or slide has its local identifier. Rejected, Withdrawn and Part rejected mark recorded exclusions. The Referring laboratory, any site and Referring pathologist are the signed ordering details. Later issues preserve these details and the original received inventory. The referring diagnosis, outside item markings and custody history stay in staff records."},
         {"label": "Addendum to the selected version", "description": "The addendum text, any further-work results and the addendum's signature. The shared findings appear with their own attribution, from the original or the source amendment."},
         {"label": "Send-out summary", "description": "The signed local wording, test and full names and addresses of the performing locations. A corrected summary or withdrawal explanation has its own version, signer and time. The historical summary keeps its signature."},
@@ -185,6 +186,8 @@
     }
   ],
   "sources": [
+    "reports/remote_sites.py",
+    "reports/tests/test_remote_sites.py",
     "reports/templates/reports/_intraoperative.html",
     "intraoperative/reporting.py",
     "reports/intraoperative_fields.py",

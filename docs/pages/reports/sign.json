@@ -10,7 +10,7 @@
       "steps": [
         "Read the report. When shown, check [[Cytology preparations]] by part, [[Marker results]] by part and output, and the [[Call log]] and its placement.",
         "Check [[Copy recipients]]. Verify the clinician, organization, site and method for every additional copy. For an outside consultation, check [[Consultation on outside material]].",
-        "Enter [[Your password]], and [[Authenticator or recovery code]] if the page asks for it.",
+        "If [[Where you reviewed it]] is shown and you are away from the laboratory, choose the remote site. Enter [[Your password]], and [[Authenticator or recovery code]] if the page asks for it.",
         "Select [[Sign out]]. The report's page opens with its version number."
       ]
     },
@@ -69,6 +69,7 @@
         {"label": "Report version", "description": "The number the signature will issue, such as S26-000123-R1: the case number, R and the version's sequence. It is the case's original report."},
         {"label": "Meaning", "description": "Signed out: what the signature records."},
         {"label": "Signer", "description": "You, by name. Nobody signs for another account."},
+        {"label": "Where you reviewed it", "description": "Shown when the laboratory has active remote sites. Keep At the laboratory, or choose the remote site where you reviewed the report. The report prints the site's code beside the version number, never its name or location. The choice is fixed once you sign, and later versions repeat it. Your laboratory decides which work may be reviewed remotely. If the site was retired after you opened the page, nothing is signed and the page asks you to choose again."},
         {"label": "Your password", "description": "Required each time you sign. While Cannot sign yet is shown, the password field stays hidden. The password is checked before anything is signed and is not kept, put in a message or drawn back on the page."},
         {"label": "Authenticator or recovery code", "description": "Shown only where your account has an authenticator app, and then required. A code that is accepted is used up."},
         {"label": "Sign out", "description": "Signs the case out and issues the report as shown in one step. The system saves the frozen content and PDF with checksums, signed destinations, sign-off, audit event, Signed out stage and any report notices together. Copies do not change the PDF. Staff record Print and Fax deliveries separately from issuing the report or returning physical material. If a step fails, it saves none of them."},
@@ -164,6 +165,8 @@
     }
   ],
   "sources": [
+    "reports/remote_sites.py",
+    "reports/tests/test_remote_sites.py",
     "reports/templates/reports/_intraoperative.html",
     "intraoperative/reporting.py",
     "reports/gynecology_release.py",

@@ -1,5 +1,6 @@
 """Changes to the laboratory's reference lists: case types, procedures, fixatives, priorities,
-deficiency reasons, amendment categories, patient sex values, stains, marker results and panels.
+deficiency reasons, amendment categories, remote sites, patient sex values, stains, marker results
+and panels.
 Each change holds the acting account, checks its role, locks the record, rechecks its revision and
 records an attributed audit event in the same transaction. Codes are fixed. Records can be retired.
 
@@ -34,7 +35,7 @@ from accounts.acting import INT4, hold_actor
 from core.audit import record_event, snapshot
 from core.preferences import WRITABLE_ISOLATION
 from jobs.locks import share_lock
-from reports.models import AmendmentCategory, ReportVersion
+from reports.models import AmendmentCategory, RemoteSite, ReportVersion
 from requisitions.models import DeficiencyReason
 
 from .models import (
@@ -62,6 +63,7 @@ from .usage import prefix_in_use
 
 FIELDS = {
     AmendmentCategory: ("name", "is_active"),
+    RemoteSite: ("name", "location", "is_active"),
     DeficiencyReason: ("name", "is_active"),
     CaseType: ("name", "kind", "prefix", "is_active"),
     Procedure: ("name", "is_active"),
@@ -85,6 +87,7 @@ FIELDS = {
 # Text fields saved without the spaces around them.
 STRIPPED = {
     AmendmentCategory: ("name",),
+    RemoteSite: ("name", "location"),
     DeficiencyReason: ("name",),
     CaseType: ("name", "prefix"),
     Procedure: ("name",),
@@ -123,6 +126,7 @@ MARKS = {
 LIST_LOCKS = {Priority: (19571, 1), SexValue: (19571, 2), Stain: (19571, 3)}
 NOUNS = {
     AmendmentCategory: "amendment category",
+    RemoteSite: "remote site",
     DeficiencyReason: "deficiency reason",
     CaseType: "case type",
     Procedure: "procedure",
@@ -459,7 +463,7 @@ def _position(value):
     return value
 
 
-TEXT = ("code", "name", "wording", "kind", "prefix", "note", *MARKER_FIELDS)
+TEXT = ("code", "name", "location", "wording", "kind", "prefix", "note", *MARKER_FIELDS)
 
 
 def _typed(model, data):
@@ -713,6 +717,24 @@ def update_amendment_category(*, actor, category_id, expected_revision, reason, 
     actor = _held_keeper(actor)
     data = _typed(AmendmentCategory, data)
     return _update(AmendmentCategory, actor, category_id, expected_revision, data, reason)
+
+
+@transaction.atomic
+def create_remote_site(*, actor, code, name, location, reason=""):
+    """Add a place away from the laboratory where people review reports before signing them."""
+    actor = _held_keeper(actor)
+    values = _typed(RemoteSite, {"code": code, "name": name, "location": location})
+    return _create(RemoteSite, actor, values, reason)
+
+
+@transaction.atomic
+def update_remote_site(*, actor, site_id, expected_revision, reason, **data):
+    """Rename, retire or restore a remote site, or correct its location. Reports keep its code."""
+    require_catalog_keeper(actor)
+    reason = _reason(reason)
+    actor = _held_keeper(actor)
+    data = _typed(RemoteSite, data)
+    return _update(RemoteSite, actor, site_id, expected_revision, data, reason)
 
 
 @transaction.atomic

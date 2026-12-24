@@ -745,6 +745,24 @@ twice only from two systems named.
 - **Leaves out:** fetching anything from the other system, searching by system, and the system's name on
   reports and in assistant answers.
 
+### Remote review records
+
+Laboratory supervisors and administrators
+[keep a list of remote sites](workflows.md#record-where-a-report-was-reviewed), each with a code, a
+name and the location the code stands for. Whoever signs a report, addendum or amendment away from
+the laboratory chooses the site. The report prints its code, and later versions keep the codes
+behind the findings they carry. The list shows who signed from each site.
+
+- **Basis:** CMS memorandum QSO-23-15-CLIA, revised 2026-10-14 (remote review of digital data and
+  images; the report indicates the remote site location, a coding system allowed and available on
+  request; glass slides and cytology images outside it; United States). Guidance with enforcement
+  discretion, not a rule. The laboratory decides which work may be reviewed remotely.
+- **Depends on:** [Sign out a case and issue the report](workflows.md#sign-out-a-case-and-issue-the-report) (built).
+- **Patient information:** none beyond the report. A site's location can be a home address, so only
+  those who keep the list read it.
+- **Leaves out:** device and software version records, which only a proposal asks for, work other than
+  signing, and changing the site after a report is signed.
+
 ## Why this order
 
 The laboratory can issue a signed surgical pathology report, and the referring practice can
@@ -801,28 +819,14 @@ arrive, and staff [accession the case from it](#accession-from-a-portal-order). 
 [trace a reagent lot to slides](#reagent-and-antibody-lots-on-stain-runs),
 [match paper receipts to cases after an outage](#paper-receipts-after-an-outage),
 [open a slide's image from its case](#external-systems-and-slide-image-links),
-[record the numbers other systems give a case](#case-identifiers-from-other-systems) and
-[name the system a patient's identifier comes from](#patient-identifiers-from-other-systems).
+[record the numbers other systems give a case](#case-identifiers-from-other-systems),
+[name the system a patient's identifier comes from](#patient-identifiers-from-other-systems) and
+[print the site of a remote review on the report](#remote-review-records).
 
-Further plans include exchange with other systems, [remote review
-records](#remote-review-records), [multiple languages](#multiple-languages) and
+Further plans include exchange with other systems, [multiple languages](#multiple-languages) and
 [clinical pathology](#clinical-sections-and-tests-with-result-components).
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
-
-### Remote review records
-
-Let a pathologist choose the laboratory's remote site code when signing out remotely. Print it on
-the report, and list remote sites with who used them.
-
-- **Basis:** CMS memorandum QSO-23-15-CLIA, revised 2026-10-14 (remote review of digital data and
-  images; the report indicates the remote site location, a coding system allowed; glass slides and
-  cytology images outside it; United States). Guidance with enforcement discretion, not a rule; the
-  proposed rule CMS-3478-P (published 2026-10-08) is a proposal. Read the cited text again before
-  building.
-- **Depends on:** Sign out a case and issue the report (built).
-- **Patient information:** none beyond the report.
-- **Leaves out:** device and software version records, which only a proposal asks for.
 
 ### Machine-readable copy of each report version
 
@@ -1246,7 +1250,7 @@ contracts that apply to it.
 | [21 U.S.C. §360j](https://www.law.cornell.edu/uscode/text/21/360j), subsection (o)(1)(D) | 2026-12-08 | Cornell LII copy. Software that transfers, stores, converts or displays laboratory data and findings is excluded from the device definition unless it interprets or analyzes them |
 | [10 NYCRR §58-1.11](https://www.law.cornell.edu/regulations/new-york/10-NYCRR-58-1.11), reports and records (New York State) | 2026-12-08 | Cornell LII copy. Tissue pathology reports, tissue blocks and histopathology slides 20 years; cytology slides 7 years with an abnormality, 3 without |
 | [RCPath and IBMS, G031 The retention and storage of pathological records and specimens](https://www.rcpath.org/static/049ea966-df5c-4a9f-9353ba24a69bb808/bd7ed2ba-8e77-4a2d-8c3ae7e74f3aaaa0/g031-The-retention-and-storage-of-pathological-records-and-specimens.pdf), version 6 (United Kingdom) | 2026-12-08 | October 2025, review October 2029. A recommendation, not law: 30 years for items forming part of the primary record, such as tissue blocks |
-| [CMS, QSO-23-15-CLIA revised](https://www.cms.gov/files/document/qso-23-15-clia-revised-2026-10-14.pdf) | 2026-12-08 | Revised 2026-10-14. Guidance with enforcement discretion: remote review of digital data and images, the remote site on the report by address or code. Its cytology end date shows tracked changes; confirm with CMS |
+| [CMS, QSO-23-15-CLIA revised](https://www.cms.gov/files/document/qso-23-15-clia-revised-2026-10-14.pdf) | 2026-12-24 | Revised 2026-10-14. Guidance with enforcement discretion: remote review of digital data and images, the remote site on the report by address or code. Its cytology end date shows tracked changes; confirm with CMS |
 | [Federal Register, CMS-3478-P](https://www.govinfo.gov/content/pkg/FR-2026-10-08/html/2026-20613.htm) | 2026-12-12 | Published 2026-10-08. Proposed §493.1283(a)(5) covers the person, device and applicable software version for virtual access. The roadmap treats these fields as a proposal. |
 | [CAP and ADASP, Interpretive Diagnostic Error Reduction](https://documents.cap.org/documents/ider_2026_summary_recommendations.pdf) (United States) | 2026-12-12 | 2026 guideline update, recommendations 1, 2 and 4. Review cases promptly to identify disagreements and document review outcomes. A second review before sign-out is one way to do this. |
 | [Royal College of Pathologists, G133](https://www.rcpath.org/static/f5b53c2a-44aa-484b-ad76f80c36d73228/a705b54a-1283-4931-84124e67fcd64744/Communication-of-unexpected-findings-urgent-reports-delayed-reports-and-the-use-of-Alert-systems.pdf) (United Kingdom) | 2026-12-12 | February 2026, version 2, §5. Guidance on interim reports for significant delays and tracking cases until final reporting. |

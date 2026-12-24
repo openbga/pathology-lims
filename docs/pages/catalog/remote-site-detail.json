@@ -1,0 +1,54 @@
+{
+  "id": "catalog-remote-site-detail",
+  "routes": ["catalog:remote-site-detail"],
+  "title": "Remote site",
+  "purpose": "Check a remote site's code and location, who signed reports from it and how the record changed.",
+  "summary": "Check what a remote site's code stands for, who has signed reports from it and who changed the record.",
+  "tasks": [
+    {
+      "title": "See who used the site",
+      "steps": [
+        "Read [[Used by]]. It gives each person's report versions and their first and last signature from the site."
+      ]
+    },
+    {
+      "title": "Correct or retire the site",
+      "steps": [
+        "Select [[Edit remote site]] to change the name, location or status."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only Laboratory supervisors and Administrators can open this page.",
+    "A retired site is no longer offered to signers. Its users and history stay here.",
+    "If the site moves, add a new site instead of changing the location, so that the code on earlier reports still points to the right place."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {"label": "Remote sites", "description": "Returns to the list with the search and filters you used to reach this record, when available."},
+        {"label": "Code", "description": "The laboratory's permanent code. Reports print it."},
+        {"label": "Name", "description": "What people see beside the code when they sign."},
+        {"label": "Location", "description": "The address the code stands for. Reports and signing pages never show it."},
+        {"label": "Active or Retired", "description": "Signers can choose an active site. A retired one is refused, even when a signing page was opened before it was retired."},
+        {"label": "Edit remote site", "description": "Opens the edit form."},
+        {"label": "Used by", "description": "Person, Report versions, First signed and Last signed, the latest signer first. It counts originals, addenda and amendments signed from the site, and names no case. A later version that only repeats the code of an earlier review is not counted."},
+        {"label": "History", "description": "Lists creation and edits in order, with who recorded them and when. Edits show their reason and the values before and after the change, including an earlier location."}
+      ]
+    }
+  ],
+  "sources": [
+    "catalog/urls.py",
+    "catalog/views.py",
+    "catalog/forms.py",
+    "catalog/permissions.py",
+    "catalog/services.py",
+    "catalog/tests/test_remote_sites.py",
+    "reports/models.py",
+    "reports/remote_sites.py",
+    "reports/tests/test_remote_sites.py",
+    "catalog/templates/catalog/record_detail.html",
+    "catalog/templates/catalog/_remote_site_users.html"
+  ]
+}

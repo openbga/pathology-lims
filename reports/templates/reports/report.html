@@ -157,7 +157,8 @@ table.facts { table-layout: fixed; }
   <tr><th scope="row">Age at collection</th><td>{% if age %}{{ age }}{% else %}Not recorded{% endif %}</td></tr>
   <tr><th scope="row">Case</th><td>{{ case_label }}</td></tr>
   <tr><th scope="row">Report version</th><td>{{ number }} ({{ kind }})</td></tr>
-  <tr><th scope="row">{% if consultation %}Referring laboratory{% else %}Client{% endif %}</th><td>{{ client }}</td></tr>
+{% if remote_reviews %}  <tr><th scope="row">Reviewed remotely</th><td>{% for review in remote_reviews %}{% if not forloop.first %}<br>{% endif %}{{ review }}{% endfor %}</td></tr>
+{% endif %}  <tr><th scope="row">{% if consultation %}Referring laboratory{% else %}Client{% endif %}</th><td>{{ client }}</td></tr>
   <tr><th scope="row">{% if consultation %}Referring pathologist{% else %}Ordering clinician{% endif %}</th><td>{% if clinician %}{{ clinician }}{% else %}None named{% endif %}</td></tr>
   <tr><th scope="row">Collected</th><td>{{ collected }}</td></tr>
   <tr><th scope="row">Received</th><td>{{ received }}</td></tr>

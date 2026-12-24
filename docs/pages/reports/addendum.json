@@ -33,7 +33,7 @@
     {
       "title": "Sign the reviewed addendum",
       "steps": [
-        "Enter [[Your password]] and, if asked, an [[Authenticator or recovery code]].",
+        "Choose the remote site in [[Where you reviewed it]] if it is shown and you are away from the laboratory. Enter [[Your password]] and, if asked, an [[Authenticator or recovery code]].",
         "Select [[Sign addendum]] to issue and open the new version."
       ]
     },
@@ -122,6 +122,7 @@
     {
       "title": "Sign addendum",
       "items": [
+        {"label": "Where you reviewed it", "description": "Shown when the laboratory has active remote sites. Keep At the laboratory, or choose the remote site where you reviewed the addendum. The report prints the site's code beside the version number, never its name or location. The choice is fixed once you sign, and later versions repeat it. Your laboratory decides which work may be reviewed remotely. If the site was retired after you opened the page, nothing is signed and the page asks you to choose again."},
         {"label": "Your password", "description": "Your account password. Signing requires it again. The form clears it when you retry."},
         {"label": "Authenticator or recovery code", "description": "Shown when your account has an authenticator app. Enter a code from the app or a recovery code."},
         {"label": "Sign addendum", "description": "Issues the reviewed version under your name immediately. It stays with the report versions for the closed case. A linked order becomes Reported. That completion can no longer be withdrawn or reported again. The results and signature stay with the addendum through later amendments."},
@@ -140,6 +141,8 @@
     }
   ],
   "sources": [
+    "reports/remote_sites.py",
+    "reports/tests/test_remote_sites.py",
     "intraoperative/reporting.py",
     "reports/tests/test_intraoperative_amendments.py",
     "reports/gynecology.py",

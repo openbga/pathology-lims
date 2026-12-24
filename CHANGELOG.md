@@ -8,6 +8,22 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
 ### High impact
 
+- **Added:** Print where a report was reviewed remotely (2026-12-24, Remote sites)
+
+  Add the laboratory's remote sites under Setup. Anyone signing away from the laboratory chooses the
+  site, and the report prints its code.
+
+  <details><summary>Technical notes</summary>
+
+  Signing pages show Where you reviewed it once the laboratory has an active remote site, on sign-out,
+  gynecologic release, addenda and amendments. Later versions keep the codes behind the findings they
+  carry. Only Laboratory supervisors and Administrators can read the list, its locations and who signed
+  from each site. Migration `reports.0026_remote_sites` adds a table, one optional column on report
+  versions and database rules. It changes no signed report, and reversing it is refused once a remote
+  site is recorded. No new setting, dependency, role or capability.
+
+  </details>
+
 - **Added:** Accession a case from a portal order (2026-12-23, Portal orders)
 
   Open a portal order when its specimens arrive and select Accession case. The form starts from what

@@ -8,7 +8,7 @@ from django.db.models import Value
 from django.db.models.functions import Lower
 
 from core.forms import REASON_HELP, ActiveFilter, GroupedForm, StyledForm
-from reports.models import AmendmentCategory
+from reports.models import AmendmentCategory, RemoteSite
 from requisitions.models import DeficiencyReason
 
 from .models import (
@@ -509,6 +509,36 @@ class AmendmentCategoryEditForm(AmendmentCategoryForm):
         fields = ["name", "is_active"]
         help_texts = {
             "is_active": "Clear to retire this category. Signed reports keep their wording.",
+        }
+
+
+class RemoteSiteForm(GroupedForm, StyledForm, forms.ModelForm):
+    groups = (
+        (
+            "Remote site",
+            (("name", "col-md-8"), ("code", "col-md-4"), ("location", "col-12")),
+        ),
+        ("Status", (("is_active", "col-12"),)),
+        ("Change record", (("reason", "col-12"),)),
+    )
+
+    class Meta:
+        model = RemoteSite
+        fields = ["name", "code", "location"]
+        field_classes = {"code": CodeField}
+        widgets = {"location": forms.Textarea(attrs={"rows": 3})}
+
+
+class RemoteSiteEditForm(RemoteSiteForm):
+    expected_revision = forms.IntegerField(widget=forms.HiddenInput)
+    reason = _reason_field()
+
+    class Meta(RemoteSiteForm.Meta):
+        fields = ["name", "location", "is_active"]
+        help_texts = {
+            "location": "Correct the address here. If people now work somewhere else, retire this "
+            "site and add a new one, so that earlier reports keep their meaning.",
+            "is_active": "Clear to retire this site. Signed reports keep its code.",
         }
 
 

@@ -86,6 +86,8 @@ FORM_SURFACES = {
     "reports:call_void": "lg",
     "catalog:amendment-category-create": "lg",
     "catalog:amendment-category-edit": "lg",
+    "catalog:remote-site-create": "lg",
+    "catalog:remote-site-edit": "lg",
     "catalog:marker-choice-create": "lg",
     "catalog:marker-choice-edit": "lg",
     "catalog:marker-panel-create": "lg",
