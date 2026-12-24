@@ -1,0 +1,89 @@
+{
+  "id": "external-systems-case-identifiers",
+  "routes": [
+    "external_systems:identifiers"
+  ],
+  "title": "Other system identifiers",
+  "purpose": "See the numbers other systems give a case, and add, correct or remove them.",
+  "summary": "The case's identifiers from the laboratory's other systems, such as an order or encounter number, exactly as written, with the system and scheme of each.",
+  "tasks": [
+    {
+      "title": "Add an identifier",
+      "steps": [
+        "Select [[Add identifier]].",
+        "Choose the system and scheme, type the identifier as the other system writes it and select [[Add identifier]]."
+      ]
+    },
+    {
+      "title": "Correct a wrong identifier",
+      "steps": [
+        "Select [[Remove]] in its row and give a reason.",
+        "Select [[Add identifier]] and type the right one."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every staff role that can open the case can read this page. Only Accessioning and client services, Laboratory supervisors and Administrators change it.",
+    "A number that names the patient, such as a medical record number, belongs on the patient's page, where it stays masked until revealed.",
+    "The application does not contact the other system or check that the number exists there.",
+    "Identifiers are no part of the report and can change after sign-out."
+  ],
+  "sections": [
+    {
+      "title": "Identifiers",
+      "items": [
+        {
+          "label": "Identifier",
+          "description": "The number exactly as it was typed, capitals, spaces and punctuation included."
+        },
+        {
+          "label": "Scheme",
+          "description": "The kind of number, from the laboratory's identifier schemes used for cases."
+        },
+        {
+          "label": "External system",
+          "description": "The system that gave the number. (retired) follows a system the laboratory no longer uses."
+        },
+        {
+          "label": "Add identifier",
+          "description": "Shown to those who can change identifiers, once an external system and a case scheme are active."
+        },
+        {
+          "label": "Remove",
+          "description": "Shown in each row to those who can change identifiers. It asks for a reason."
+        }
+      ]
+    },
+    {
+      "title": "Notices",
+      "items": [
+        {
+          "label": "Set up first",
+          "description": "Shown to those who can change identifiers. It says whether an Administrator needs to add the system in External systems, or a Laboratory supervisor a case scheme in Identifier schemes."
+        }
+      ]
+    },
+    {
+      "title": "Identifier history",
+      "paragraphs": [
+        "Every identifier added to or removed from the case, oldest first, with who, when and the reason for a removal. A removed identifier is no longer shown here. It stays on the stored record."
+      ]
+    },
+    {
+      "title": "Rules",
+      "paragraphs": [
+        "Opening this page leaves an access record of the case. A cancelled case answers as missing."
+      ]
+    }
+  ],
+  "sources": [
+    "external_systems/urls.py",
+    "external_systems/views.py",
+    "external_systems/forms.py",
+    "external_systems/models.py",
+    "external_systems/services.py",
+    "external_systems/selectors.py",
+    "cases/permissions.py",
+    "external_systems/templates/external_systems/case_identifiers.html"
+  ]
+}

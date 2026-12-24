@@ -1,4 +1,5 @@
-"""Reads of the register of external systems and of the image links of a case's slides.
+"""Reads of the register of external systems, of the image links of a case's slides and of the
+identifiers other systems gave the case.
 
 Whether a link opens is decided here on each read: its system is active and the address is still on
 the system's host. A page shows any other link as text, with why it does not open.
@@ -8,8 +9,10 @@ from dataclasses import dataclass, replace
 
 from django.db.models import Count, Q
 
+from clients.models import IdentifierScheme
+
 from .addresses import same_host
-from .models import ExternalSystem, SlideImage
+from .models import CaseIdentifier, ExternalSystem, SlideImage
 from .permissions import require_keeper
 
 
@@ -22,6 +25,13 @@ def systems(user):
 
 def active_systems():
     return ExternalSystem.objects.filter(is_active=True)
+
+
+def case_schemes():
+    """What a new identifier of a case may use, by name."""
+    return IdentifierScheme.objects.filter(
+        kind=IdentifierScheme.Kind.CASE, is_active=True
+    ).order_by("name", "pk")
 
 
 @dataclass(frozen=True)
@@ -88,6 +98,47 @@ def image_history(slides):
                     "at": image.removed_at,
                     "actor": image.removed_by,
                     "reason": image.removal_reason,
+                    "detail": "",
+                }
+            )
+    return sorted(entries, key=lambda entry: entry["at"])
+
+
+def case_identifiers(case_pk):
+    """Every identifier recorded on the case, oldest first, removed ones too, for a reader the
+    page has already let open the case."""
+    return list(
+        CaseIdentifier.objects.filter(case_id=case_pk).select_related(
+            "system", "scheme", "added_by", "removed_by"
+        )
+    )
+
+
+def identifier_history(identifiers):
+    """What was added to and removed from `identifiers` (case_identifiers), oldest first. A removed
+    identifier stays on its record and is no longer shown: it may be a patient's, typed here by
+    mistake."""
+    entries = []
+    for identifier in identifiers:
+        what = f"{identifier.scheme.name} from {identifier.system.name}"
+        entries.append(
+            {
+                "title": f"{what} added",
+                "at": identifier.added_at,
+                "actor": identifier.added_by,
+                "reason": "",
+                "detail": identifier.value
+                if identifier.removed_at is None
+                else "The identifier is not shown after removal.",
+            }
+        )
+        if identifier.removed_at is not None:
+            entries.append(
+                {
+                    "title": f"{what} removed",
+                    "at": identifier.removed_at,
+                    "actor": identifier.removed_by,
+                    "reason": identifier.removal_reason,
                     "detail": "",
                 }
             )

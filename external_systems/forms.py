@@ -1,12 +1,14 @@
-"""Forms of the external systems register, and of the image link of one slide."""
+"""Forms of the external systems register, of the image link of one slide and of the identifiers
+other systems gave a case."""
 
 from django import forms
 
+from clients.models import IdentifierScheme
 from core.forms import REASON_HELP, ActiveFilter, GroupedForm, StyledForm
 
 from .addresses import ADDRESS_MAX
-from .models import NAME_MAX, REASON_MAX, ExternalSystem
-from .selectors import active_systems
+from .models import IDENTIFIER_MAX, NAME_MAX, REASON_MAX, ExternalSystem
+from .selectors import active_systems, case_schemes
 
 NO_PATIENT = "Never include a patient's name, a password or a sign-in token."
 
@@ -18,6 +20,15 @@ def _address(label, help_text):
         max_length=ADDRESS_MAX,
         help_text=help_text,
         widget=forms.URLInput(attrs={"autocomplete": "off", "spellcheck": "false"}),
+    )
+
+
+def _system():
+    return forms.ModelChoiceField(
+        label="External system",
+        queryset=ExternalSystem.objects.none(),
+        empty_label="Choose an external system",
+        error_messages={"invalid_choice": "Choose an active external system."},
     )
 
 
@@ -46,7 +57,8 @@ class SystemForm(GroupedForm, StyledForm, forms.Form):
     )
 
     name = forms.CharField(
-        max_length=NAME_MAX, help_text="The name staff see, such as the slide image system."
+        max_length=NAME_MAX,
+        help_text="The name staff see, such as the slide image system or a hospital's orders.",
     )
     address = _address(
         "Web address",
@@ -58,7 +70,8 @@ class SystemEditForm(SystemForm):
     is_active = forms.BooleanField(
         label="Active",
         required=False,
-        help_text="Clear to retire the system. Its image links are kept and stop opening.",
+        help_text="Clear to retire the system. Its image links are kept and stop opening. "
+        "Identifiers recorded from it stay on their cases.",
     )
     expected_revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
     reason = _reason("Reason for change")
@@ -71,12 +84,7 @@ class SystemEditForm(SystemForm):
 
 
 class ImageForm(StyledForm, forms.Form):
-    system = forms.ModelChoiceField(
-        label="External system",
-        queryset=ExternalSystem.objects.none(),
-        empty_label="Choose an external system",
-        error_messages={"invalid_choice": "Choose an active external system."},
-    )
+    system = _system()
     address = _address(
         "Image address",
         f"Copy it from the image system. {NO_PATIENT}",
@@ -88,4 +96,33 @@ class ImageForm(StyledForm, forms.Form):
 
 
 class ImageRemovalForm(StyledForm, forms.Form):
+    reason = _reason("Reason for removal")
+
+
+class IdentifierForm(StyledForm, forms.Form):
+    # Never kept as typing (accounts.kept): someone may type a patient's number here by mistake.
+    patient_information_fields = ("value",)
+
+    system = _system()
+    scheme = forms.ModelChoiceField(
+        label="Identifier scheme",
+        queryset=IdentifierScheme.objects.none(),
+        empty_label="Choose a scheme",
+        error_messages={"invalid_choice": "Choose an active identifier scheme for cases."},
+    )
+    value = forms.CharField(
+        label="Identifier",
+        max_length=IDENTIFIER_MAX,
+        help_text="Exactly as the other system writes it. Never a number that names the patient, "
+        "such as a medical record number: record that on the patient.",
+        widget=forms.TextInput(attrs={"autocomplete": "off", "spellcheck": "false"}),
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["system"].queryset = active_systems()
+        self.fields["scheme"].queryset = case_schemes()
+
+
+class IdentifierRemovalForm(StyledForm, forms.Form):
     reason = _reason("Reason for removal")

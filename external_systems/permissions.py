@@ -1,5 +1,7 @@
 """Who keeps the register of external systems and who links slides to their images. Views and
-services both check these. Every staff role that reads a case opens the images of its slides."""
+services both check these. Every staff role that reads a case opens the images of its slides and
+reads its identifiers from other systems, which the staff who accession cases record
+(cases.permissions)."""
 
 from accounts.roles import has_role, require_role
 from histology.permissions import CUT_ROLES

@@ -14,4 +14,11 @@ urlpatterns = [
         views.image_remove,
         name="image-remove",
     ),
+    path("cases/<int:case_pk>/identifiers/", views.identifiers, name="identifiers"),
+    path("cases/<int:case_pk>/identifiers/new/", views.identifier_add, name="identifier-add"),
+    path(
+        "cases/<int:case_pk>/identifiers/<int:identifier_pk>/remove/",
+        views.identifier_remove,
+        name="identifier-remove",
+    ),
 ]

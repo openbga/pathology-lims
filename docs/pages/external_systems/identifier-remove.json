@@ -1,0 +1,82 @@
+{
+  "id": "external-systems-identifier-remove",
+  "routes": [
+    "external_systems:identifier-remove"
+  ],
+  "title": "Remove an identifier from another system",
+  "purpose": "Remove a case's identifier with a reason that stays in the case's identifier history.",
+  "summary": "Remove an identifier that was typed wrongly or belongs to another case. The reason stays in Identifier history.",
+  "tasks": [
+    {
+      "title": "Remove the identifier",
+      "steps": [
+        "Check the case number in the header and the identifier shown.",
+        "Type why in [[Reason for removal]] and select [[Remove identifier]]."
+      ]
+    },
+    {
+      "title": "Keep the identifier",
+      "steps": [
+        "Select [[Cancel]] to return to the case's Other system identifiers page."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Removing an identifier changes nothing in the other system.",
+    "A reason is required. Do not name the patient or repeat the identifier in it.",
+    "To correct an identifier, remove it and add the right one.",
+    "The identifier is no longer shown after removal. It stays on the stored record."
+  ],
+  "sections": [
+    {
+      "title": "The identifier",
+      "items": [
+        {
+          "label": "External system",
+          "description": "The system that gave the identifier."
+        },
+        {
+          "label": "Identifier scheme",
+          "description": "The kind of number."
+        },
+        {
+          "label": "Identifier",
+          "description": "The number as it was typed."
+        }
+      ]
+    },
+    {
+      "title": "Form",
+      "items": [
+        {
+          "label": "Reason for removal",
+          "description": "Required, up to 1,000 characters."
+        },
+        {
+          "label": "Remove identifier",
+          "description": "Removes the identifier and returns to Other system identifiers. If someone removed it first, nothing changes and that page says so."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to Other system identifiers without removing anything."
+        }
+      ]
+    },
+    {
+      "title": "Who",
+      "paragraphs": [
+        "Accessioning and client services, Laboratory supervisors and Administrators, before and after sign-out. Opening this page leaves an access record of the case."
+      ]
+    }
+  ],
+  "sources": [
+    "external_systems/urls.py",
+    "external_systems/views.py",
+    "external_systems/forms.py",
+    "external_systems/models.py",
+    "external_systems/services.py",
+    "external_systems/selectors.py",
+    "cases/permissions.py",
+    "external_systems/templates/external_systems/identifier_form.html"
+  ]
+}

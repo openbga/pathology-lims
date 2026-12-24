@@ -3,6 +3,7 @@ laboratory's image system. Synthetic data."""
 
 import pytest
 
+from clients.models import IdentifierScheme
 from external_systems import services
 from histology.microtomy import Cut, cut_slides
 from histology.models import Slide, SlideKind
@@ -10,6 +11,7 @@ from signout.tests.conftest import *  # noqa: F403 - accounts, the case and its 
 
 BASE = "https://images.example.org/viewer/"
 IMAGE = "https://images.example.org/viewer/?id=42"
+ORDER = "ord 0042/A-ü"
 
 
 @pytest.fixture
@@ -70,5 +72,28 @@ def change(administrator, system):
             **changes,
         }
         return services.update_system(**values)
+
+    return run
+
+
+@pytest.fixture
+def order_scheme(db):
+    return IdentifierScheme.objects.create(kind="case", code="ORDER", name="Order number")
+
+
+@pytest.fixture
+def identify(accessioner, case, system, order_scheme):  # noqa: F405
+    """Record the number the external system gave the case."""
+
+    def run(**changes):
+        values = {
+            "actor": accessioner,
+            "case_id": case.pk,
+            "system_id": system.pk,
+            "scheme_id": order_scheme.pk,
+            "value": ORDER,
+            **changes,
+        }
+        return services.add_identifier(**values)
 
     return run

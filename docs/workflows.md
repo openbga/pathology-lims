@@ -564,7 +564,7 @@ The history of a clinician records that a name or contact detail was given or ch
 value. A clinician is deactivated, not deleted, and stays readable with their history.
 
 **Identifier schemes** (under Setup) lists the kinds of identifier the laboratory records for
-clinicians. `setup_lab` adds a starter list: National provider number, Professional registration
+clinicians, [patients](#patients) and [cases](#record-identifiers-from-other-systems). `setup_lab` adds a starter list: National provider number, Professional registration
 number and Client's own number. A Laboratory supervisor adds schemes, renames them, writes what
 each means, and retires those the laboratory no longer uses; a scheme's code never changes, and a
 retired scheme stays on the identifiers recorded under it.
@@ -958,6 +958,28 @@ on record and stop opening. The page says why.
 
 In the synthetic demo, one slide of the case with reference `DEMO-REQ-003` links to an example page
 that shows no image.
+
+## Record identifiers from other systems
+
+A case can carry the numbers other systems give it, such as a hospital's order number or an encounter
+number.
+
+1. An administrator adds the other system under **Setup > External systems**. A Laboratory supervisor
+   adds a scheme used for **Cases**, such as Order number, under **Setup > Identifier schemes**.
+2. On the case, accessioning and client services, a supervisor or an administrator selects **Other
+   system identifiers**, then **Add identifier**. Choose the system and scheme, and type the
+   identifier exactly as the other system writes it.
+
+Every staff role that can open the case can read its identifiers. Never record a number that names
+the patient here, such as a medical record number: add it to the [patient](#patients), where it stays
+masked until revealed.
+
+To correct an identifier, select **Remove**, give a reason and add the right one. The removal stays in
+**Identifier history**, which stops showing the removed identifier. Identifiers can change after
+sign-out: they are no part of the report. A cancelled case takes no change. Nothing is fetched from
+the other system.
+
+In the synthetic demo, the case with reference `DEMO-REQ-003` carries an invented order number.
 
 ## Print specimen labels
 

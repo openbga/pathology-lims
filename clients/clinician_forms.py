@@ -89,8 +89,9 @@ class SchemeForm(GroupedForm, StyledForm, forms.ModelForm):
         help_texts = {
             "name": "As staff call it, such as National provider number, Professional "
             "registration number or Medical record number.",
-            "kind": "Clinicians or patients. It never changes once saved: a patient's identifier "
-            "is patient information, shown only to staff with the permission.",
+            "kind": "It never changes once saved. A number that names the patient, such as a "
+            "medical record number, is for patients: only staff with the permission see it. A "
+            "case scheme is for a number another system gave the case, such as an order number.",
         }
 
     def __init__(self, *args, **kwargs):
@@ -391,6 +392,6 @@ class ClinicianFilter(ActiveFilter):
 class SchemeFilter(ActiveFilter):
     kind = forms.ChoiceField(
         required=False,
-        choices=[("", "Clinicians and patients"), *IdentifierScheme.Kind.choices],
+        choices=[("", "Any use"), *IdentifierScheme.Kind.choices],
         label="Used for",
     )

@@ -33,7 +33,7 @@
   "good_to_know": [
     "Only Administrators can add or change an external system.",
     "After a move to another host, earlier links stay on record and do not open. Staff remove each one and link the slide again.",
-    "A retired system takes no new link and its links do not open. Make it active again to restore them.",
+    "A retired system takes no new link or identifier, and its links do not open. Make it active again to restore them.",
     "Nothing is deleted. Each change keeps its reason in the change history."
   ],
   "sections": [

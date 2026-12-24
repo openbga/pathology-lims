@@ -1,11 +1,13 @@
-"""Staff pages: the register of external systems, for administrators, and a case's Slide images
-page with the forms that link a slide to its image and remove a link.
+"""Staff pages: the register of external systems, for administrators; a case's Slide images page
+with the forms that link a slide to its image and remove a link; and a case's Other system
+identifiers page with the forms that add and remove one.
 
-Every staff role that reads a case reads its Slide images page. The people who cut, stain and check
-slides change the links (external_systems.permissions; the services check again on the account as
-they hold it). Each page is drawn from one reading, and each page of a case leaves an access record
-of the case. No page shows a patient detail. A link opens in a new tab, straight from the reader's
-browser: the application fetches nothing and does not send its own address along.
+Every staff role that reads a case reads both of its pages. The people who cut, stain and check
+slides change the links (external_systems.permissions), and those who accession cases change the
+identifiers (cases.permissions); the services check again on the account as they hold it.
+Each page is drawn from one reading, and each page of a case leaves an access record of the case.
+No page shows a patient detail. A link opens in a new tab, straight from the reader's browser: the
+application fetches nothing and does not send its own address along.
 """
 
 from django.contrib import messages
@@ -15,9 +17,11 @@ from django.db import DatabaseError, transaction
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_GET, require_http_methods
 
 from cases.models import Case
+from cases.permissions import can_accession, require_accessioner
 from cases.selectors import case_facts
 from catalog.views import _contention, _errors
 from core import access
@@ -28,12 +32,33 @@ from core.models import AccessKind
 from histology.selectors import case_slides
 
 from . import services
-from .forms import ImageForm, ImageRemovalForm, SystemEditForm, SystemFilter, SystemForm
+from .forms import (
+    IdentifierForm,
+    IdentifierRemovalForm,
+    ImageForm,
+    ImageRemovalForm,
+    SystemEditForm,
+    SystemFilter,
+    SystemForm,
+)
 from .permissions import can_link, require_keeper, require_linker
-from .selectors import active_systems, image_history, systems, was_removed, with_images
+from .selectors import (
+    active_systems,
+    case_identifiers,
+    case_schemes,
+    identifier_history,
+    image_history,
+    systems,
+    was_removed,
+    with_images,
+)
 
 TITLE = "External systems"
-RETIRED = "This system is retired: no new link uses it, and its links do not open."
+RETIRED = (
+    "This system is retired: no new link or identifier uses it, and its image links do not open."
+)
+IMAGES = ("Slide images", "external_systems:images")
+IDENTIFIERS = ("Other system identifiers", "external_systems:identifiers")
 COLUMNS = {"name": "name", "address": "address", "links": "links", "is_active": "is_active"}
 
 
@@ -138,23 +163,37 @@ def _page_url(case_pk):
     return reverse("external_systems:images", args=[case_pk])
 
 
-def _reading(request, case_pk):
-    """The reader, the case's facts and its slides with their links, read together."""
+def _case_reading(request, case_pk):
+    """The reader and the case's facts, read together."""
     reader = reading_account(request)
     facts = case_facts(reader, case_pk)
     if facts is None:
         raise Http404("No such case.")
+    return reader, facts
+
+
+def _reading(request, case_pk):
+    """The reader, the case's facts and its slides with their links, read together."""
+    reader, facts = _case_reading(request, case_pk)
     return reader, facts, with_images(case_slides(reader, case_pk))
 
 
-def _crumbs(facts, current=None):
+def _crumbs(facts, page, current=None):
+    """`page`: the case's page (IMAGES or IDENTIFIERS); `current`: a form opened from it."""
+    title, route = page
     crumbs = [
         ("Cases", reverse("cases:list")),
         (facts.number, reverse("cases:detail", args=[facts.pk])),
     ]
     if current is None:
-        return [*crumbs, ("Slide images", None)]
-    return [*crumbs, ("Slide images", _page_url(facts.pk)), (current, None)]
+        return [*crumbs, (title, None)]
+    return [*crumbs, (title, reverse(route, args=[facts.pk])), (current, None)]
+
+
+def _only(queryset):
+    """The one record a form can choose for the reader, or None."""
+    found = list(queryset[:2])
+    return found[0].pk if len(found) == 1 else None
 
 
 def _note(request, facts):
@@ -170,7 +209,7 @@ def case_images(request, case_pk):
         linker = can_link(reader)
         context = {
             "page_title": f"Slide images of {facts.number}",
-            "crumbs": _crumbs(facts),
+            "crumbs": _crumbs(facts, IMAGES),
             "case": facts,
             "slides": slides,
             "can_link": linker,
@@ -221,7 +260,7 @@ def _image_form(
         title = title.format(slide=slide.code)
         context = {
             "page_title": title,
-            "crumbs": _crumbs(facts, title),
+            "crumbs": _crumbs(facts, IMAGES, title),
             "case": facts,
             "slide": slide,
             "form": form,
@@ -237,17 +276,13 @@ def _image_form(
 @login_required
 @require_http_methods(["GET", "POST"])
 def image_add(request, case_pk, slide_pk):
-    def only_system():
-        found = list(active_systems()[:2])
-        return {"system": found[0].pk} if len(found) == 1 else None
-
     return _image_form(
         request,
         case_pk,
         title="Link an image to slide {slide}",
         find=lambda slides: next((slide for slide in slides if slide.pk == slide_pk), None),
         form_class=ImageForm,
-        initial=only_system,
+        initial=lambda: {"system": _only(active_systems())},
         call=lambda data: services.add_image(
             actor=request.user,
             case_id=case_pk,
@@ -281,4 +316,120 @@ def image_remove(request, case_pk, image_pk):
         submit_label="Remove image link",
         linked=True,
         gone=lambda slides: was_removed(slides, image_pk),
+    )
+
+
+@transaction.non_atomic_requests
+@login_required
+@require_GET
+def identifiers(request, case_pk):
+    with one_reading():
+        reader, facts = _case_reading(request, case_pk)
+        recorded = case_identifiers(case_pk)
+        keeper = can_accession(reader)
+        # What has to be set up before one can be added, or "".
+        missing = ""
+        if keeper and not active_systems().exists():
+            missing = "An administrator needs to add the other system in External systems first."
+        elif keeper and not case_schemes().exists():
+            missing = (
+                "A laboratory supervisor needs to add an identifier scheme used for cases, such "
+                "as Order number, in Identifier schemes first."
+            )
+        context = {
+            "page_title": f"Other system identifiers of {facts.number}",
+            "crumbs": _crumbs(facts, IDENTIFIERS),
+            "case": facts,
+            "identifiers": [row for row in recorded if row.removed_at is None],
+            "can_change": keeper,
+            "missing": missing,
+            "history": identifier_history(recorded),
+            **menu_reading(request, reader),
+        }
+    _note(request, facts)
+    return render(request, "external_systems/case_identifiers.html", context)
+
+
+def _identifier_form(
+    request, case_pk, *, title, form_class, call, done, submit_label, identifier_pk=None
+):
+    """Add an identifier to the case, or remove the one given."""
+    require_accessioner(request.user)
+    page_url = reverse("external_systems:identifiers", args=[case_pk])
+    form = form_class(request.POST) if request.method == "POST" else None
+    if form is not None and form.is_valid() and _save(form, call):
+        messages.success(request, done)
+        return redirect(page_url)
+    with one_reading():
+        reader, facts = _case_reading(request, case_pk)
+        require_accessioner(reader)
+        identifier = None
+        if identifier_pk is not None:
+            recorded = {row.pk: row for row in case_identifiers(case_pk)}
+            identifier = recorded.get(identifier_pk)
+            if identifier is None:
+                raise Http404("No such identifier.")
+            if identifier.removed_at is not None:
+                messages.info(request, services.IDENTIFIER_REMOVED)
+                return redirect(page_url)
+        if form is None:
+            form = form_class(
+                initial={"system": _only(active_systems()), "scheme": _only(case_schemes())}
+                if identifier is None
+                else None
+            )
+        context = {
+            "page_title": title,
+            "crumbs": _crumbs(facts, IDENTIFIERS, title),
+            "case": facts,
+            "identifier": identifier,
+            "form": form,
+            "cancel_url": page_url,
+            "submit_label": submit_label,
+            **menu_reading(request, reader),
+        }
+    _note(request, facts)
+    return render(request, "external_systems/identifier_form.html", context)
+
+
+@sensitive_post_parameters("value")
+@transaction.non_atomic_requests
+@login_required
+@require_http_methods(["GET", "POST"])
+def identifier_add(request, case_pk):
+    return _identifier_form(
+        request,
+        case_pk,
+        title="Add an identifier from another system",
+        form_class=IdentifierForm,
+        call=lambda data: services.add_identifier(
+            actor=request.user,
+            case_id=case_pk,
+            system_id=data["system"].pk,
+            scheme_id=data["scheme"].pk,
+            value=data["value"],
+        ),
+        done="Identifier added.",
+        submit_label="Add identifier",
+    )
+
+
+@transaction.non_atomic_requests
+@login_required
+@require_http_methods(["GET", "POST"])
+def identifier_remove(request, case_pk, identifier_pk):
+    return _identifier_form(
+        request,
+        case_pk,
+        title="Remove an identifier from another system",
+        form_class=IdentifierRemovalForm,
+        call=lambda data: services.remove_identifier(
+            actor=request.user,
+            case_id=case_pk,
+            identifier_id=identifier_pk,
+            reason=data["reason"],
+        ),
+        done="Identifier removed. It stays in the identifier history.",
+        submit_label="Remove identifier",
+        identifier_pk=identifier_pk,
     )

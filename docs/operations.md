@@ -844,6 +844,15 @@ link. They change no existing record and add no permission. The server needs no 
 image system: staff browsers open it. Reversing the migrations is refused once a link is recorded:
 keep the schema and roll forward.
 
+## Upgrade for case identifiers from other systems
+
+Apply `clients.0008_case_identifier_schemes`, `external_systems.0003_case_identifiers` and
+`external_systems.0004_case_identifier_rules` before the updated application serves requests. They
+allow [identifier schemes](workflows.md#ordering-clinicians) for cases, and add the table for
+[case identifiers](workflows.md#record-identifiers-from-other-systems) with its database guards. They
+change no existing record and add no permission. Reversing them is refused once a case scheme or
+identifier is recorded: keep the schema and roll forward.
+
 ## Security settings
 
 Setup > Security settings shows administrators the values this deployment runs with, among them
