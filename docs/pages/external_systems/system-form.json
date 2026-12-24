@@ -50,7 +50,7 @@
         },
         {
           "label": "Active",
-          "description": "Edit only. Clear to retire the system, or select to restore it. A new system starts active."
+          "description": "Edit only. Clear to retire the system, or select to restore it. Identifiers of cases and patients keep a retired system. A new system starts active."
         },
         {
           "label": "Reason for change",

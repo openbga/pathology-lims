@@ -96,7 +96,7 @@
         },
         {
           "label": "Record a new patient",
-          "description": "Enter family and given names, sex, date of birth if known, and an optional identifier scheme, issuer and value. A family name or identifier is required."
+          "description": "Enter family and given names, sex, date of birth if known, and an optional identifier scheme, issuer and value. If the laboratory keeps active external systems, choose the one the identifier comes from. A family name or identifier is required."
         },
         {
           "label": "Age and sex at collection",

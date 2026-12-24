@@ -50,7 +50,7 @@ from histology import status as histology_status
 from histology.microtomy import Cut, cut_slides
 from histology.models import Block, Grossing, Slide
 from intraoperative.models import Entry
-from patients.models import Patient
+from patients.models import Patient, PatientIdentifier
 from patients.services import create_patient
 from referrals import guards
 from referrals.models import DispatchLine
@@ -247,6 +247,24 @@ def earlier_block_columns():
         options._expire_cache()
 
 
+@contextmanager
+def before_identifier_systems():
+    """Current code names an identifier's external system (patients.0004), which this schema has
+    not: give it an empty column for the historical seed, dropped before the upgrade."""
+    options = PatientIdentifier._meta
+    column = options.get_field("system").column
+    with connection.cursor() as cursor:
+        columns = connection.introspection.get_table_description(cursor, options.db_table)
+        assert column not in {known.name for known in columns}
+        cursor.execute(f"ALTER TABLE {options.db_table} ADD COLUMN {column} bigint")
+    try:
+        yield
+        assert not PatientIdentifier.objects.exclude(system_id=None).exists()
+    finally:
+        with connection.cursor() as cursor:
+            cursor.execute(f"ALTER TABLE {options.db_table} DROP COLUMN {column}")
+
+
 def earlier_snapshot():
     with earlier_block_columns():
         original = record_snapshot()
@@ -395,6 +413,7 @@ def test_upgrading_a_previous_demonstration_keeps_its_cases_and_seed_seal(monkey
         with (
             historical_case_stages(FURTHER_WORK),
             earlier_block_columns(),
+            before_identifier_systems(),
             before_lots(),
             monkeypatch.context() as previous,
         ):

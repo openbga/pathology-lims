@@ -24,9 +24,10 @@
       <div class="col-md-6">{% field field=form.given_names %}</div>
       <div class="col-md-6">{% field field=form.birth_date %}</div>
       <div class="col-md-6">{% field field=form.sex %}</div>
-      <div class="col-md-4">{% field field=form.identifier_scheme %}</div>
-      <div class="col-md-4">{% field field=form.identifier_issuer %}</div>
-      <div class="col-md-4">{% field field=form.identifier_value %}</div>
+      <div class="{% if form.identifier_system %}col-md-6{% else %}col-md-4{% endif %}">{% field field=form.identifier_scheme %}</div>
+      <div class="{% if form.identifier_system %}col-md-6{% else %}col-md-4{% endif %}">{% field field=form.identifier_issuer %}</div>
+      {% if form.identifier_system %}<div class="col-md-6">{% field field=form.identifier_system %}</div>{% endif %}
+      <div class="{% if form.identifier_system %}col-md-6{% else %}col-md-4{% endif %}">{% field field=form.identifier_value %}</div>
       {% if holders or form.confirm_duplicates_offered.value %}<div class="col-12">{% field field=form.confirm_duplicates %}</div>{% endif %}
     </div>
   </fieldset>

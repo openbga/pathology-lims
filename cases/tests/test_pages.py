@@ -295,6 +295,32 @@ def test_duplicate_patient_confirmation_is_bound_to_the_received_identifier(
     assert Case.objects.get().patient_id != patient.pk
 
 
+def test_a_new_patient_is_accessioned_with_the_system_of_their_identifier(
+    client, accessioner, mrn, clinic, female, data
+):
+    from external_systems.models import ExternalSystem
+
+    client.force_login(accessioner)
+    url = reverse("cases:new") + f"?client={clinic.pk}"
+    assert "identifier_system" not in client.get(url).context["form"].fields
+    system = ExternalSystem.objects.create(name="Orders", address="https://orders.example.org/")
+    data.update(
+        patient_mode="new", family_name="Example-Other", sex=female.pk, identifier_system=system.pk
+    )
+    refused = client.post(url, data)
+    assert "identifier_scheme" in refused.context["form"].errors
+    data.update(identifier_scheme=mrn.pk, identifier_value="SYN-24")
+    ExternalSystem.objects.update(is_active=False)
+    refused = client.post(url, data)
+    assert refused.context["form"].errors["identifier_system"] == [
+        "Choose an active external system."
+    ]
+    assert not Case.objects.exists()
+    ExternalSystem.objects.update(is_active=True)
+    assert client.post(url, data).status_code == 302
+    assert Case.objects.get().patient.identifiers.get().system == system
+
+
 def test_requisition_file_errors_and_retry_keys_do_not_reprint_original_names(
     client, accessioner, accession_args
 ):

@@ -9,8 +9,9 @@ laboratory's list (catalog.SexValue, which holds "unknown" too); the patient num
 the age worked out from the date of birth are shown to every staff role.
 
 A patient carries any number of identifiers (PatientIdentifier): a scheme from the laboratory's
-list (clients.IdentifierScheme of the patient kind), an optional issuer, and the value exactly as
-written. The value never changes: a wrong one is deactivated with a reason and the right one added.
+list (clients.IdentifierScheme of the patient kind), an optional issuer, an optional external system
+it comes from (external_systems.ExternalSystem), and the value exactly as written. The value never
+changes: a wrong one is deactivated with a reason and the right one added.
 Identifiers are compared by clients.models.identifier_key, the one rule every path uses, and a
 patient is found by an identifier's exact key only (patients.selectors).
 
@@ -161,11 +162,12 @@ class PatientIdentifierQuerySet(IdentifierQuerySet):
 
 class PatientIdentifier(models.Model):
     """One identifier of a patient: a patient scheme from the laboratory's list, an optional
-    issuer (the organization or authority that gave it) and the value exactly as written, apart
-    from surrounding spaces. The scheme, issuer and value never change. Only a merge can change
-    its patient (migration 0003). A correction (patients.services.correct_identifier) deactivates
-    the wrong one with a reason and adds the right one. An identifier is its scheme,
-    issuer and value, the two compared by their keys (`issuer_key`, `value_key`:
+    issuer (the organization or authority that gave it), an optional external system (the
+    laboratory's other system it comes from) and the value exactly as written, apart
+    from surrounding spaces. The scheme, issuer, system and value never change. Only a merge can
+    change its patient (migration 0003). A correction (patients.services.correct_identifier)
+    deactivates the wrong one with a reason and adds the right one. An identifier is its scheme,
+    system, issuer and value, the last two compared by their keys (`issuer_key`, `value_key`:
     clients.models.identifier_key). Two patients may hold the same value of a scheme (numbers from
     two issuers): the service asks for confirmation, the database does not refuse it."""
 
@@ -178,6 +180,14 @@ class PatientIdentifier(models.Model):
         blank=True,
         help_text="Who gave the identifier, such as the hospital whose record number it is.",
     )
+    system = models.ForeignKey(
+        "external_systems.ExternalSystem",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="patient_identifiers",
+        verbose_name="external system",
+    )
     value = models.CharField(
         "Identifier",
         max_length=IDENTIFIER_MAX,
@@ -188,7 +198,8 @@ class PatientIdentifier(models.Model):
     # classify Unicode, so it checks only that the key is not empty.
     value_key = models.CharField(max_length=KEY_MAX, db_index=True, editable=False)
     # The issuer as it is compared, by the same rule (identifier_key, written on every save): an
-    # identifier's identity on one patient is its scheme, issuer and value, each compared so.
+    # identifier's identity on one patient is its scheme, system, issuer and value, the last two
+    # compared so.
     issuer_key = models.CharField(max_length=KEY_MAX, blank=True, editable=False)
     is_active = models.BooleanField("Active", default=True)
     revision = models.PositiveIntegerField(default=1)
@@ -206,13 +217,16 @@ class PatientIdentifier(models.Model):
     class Meta:
         ordering = ["-is_active", "pk"]
         constraints = [
-            # The issuer is part of what an identifier is: the same number from two issuers is two
-            # identifiers. Both are compared by identifier_key, written by the application (the
-            # database does not classify Unicode); a correction of how either is written replaces
-            # the identifier (patients.services.correct_identifier).
+            # The issuer and the external system are part of what an identifier is: the same number
+            # from two issuers or two systems is two identifiers, and one with no system differs
+            # from one that names it, so a merge never loses the system. The issuer and value are
+            # compared by identifier_key, written by the application (the database does not
+            # classify Unicode); a correction of either, or of the system, replaces the identifier
+            # (patients.services.correct_identifier).
             models.UniqueConstraint(
-                fields=["patient", "scheme", "issuer_key", "value_key"],
+                fields=["patient", "scheme", "system", "issuer_key", "value_key"],
                 condition=Q(is_active=True),
+                nulls_distinct=False,
                 name="patient_identifier_active",
                 violation_error_message="This patient already has this identifier from this "
                 "issuer.",

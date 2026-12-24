@@ -431,6 +431,13 @@ def test_new_patient_consumers_and_modules_require_review():
         # test_duplicate_patient_confirmation_is_bound_to_the_received_identifier:
         # holder numbers and the confirmation of this exact duplicate.
         ("cases/views.py", "patients.services"): {"DuplicateIdentifier", "read_confirmation"},
+        # external_systems/tests/test_seed.py: the demonstration seed gives one of its own
+        # invented patients an identifier from its own external system, and reads no value back.
+        ("external_systems/seed.py", "patients.models"): {"PatientIdentifier"},
+        ("external_systems/seed.py", "patients.services"): {
+            "DuplicateIdentifier",
+            "add_identifier",
+        },
         # reports/tests/test_call_history.py, test_call_holds_only_the_case_patient_key:
         # before locking the case, the recorder holds its patient by key against moves.
         ("reports/calls.py", "patients.models"): {"Patient"},

@@ -853,6 +853,14 @@ allow [identifier schemes](workflows.md#ordering-clinicians) for cases, and add 
 change no existing record and add no permission. Reversing them is refused once a case scheme or
 identifier is recorded: keep the schema and roll forward.
 
+## Upgrade for patient identifiers from other systems
+
+Apply `patients.0004_identifier_external_system` before the updated application serves requests. It
+adds an optional [external system](workflows.md#patients) to patient identifiers, makes it part of the
+rule that keeps one active copy on a patient, and guards it against change. It replaces a unique index,
+which holds writes to patient identifiers while it is built. It changes no existing record and adds no
+permission. Reversing it is refused once an identifier names a system: keep the schema and roll forward.
+
 ## Security settings
 
 Setup > Security settings shows administrators the values this deployment runs with, among them

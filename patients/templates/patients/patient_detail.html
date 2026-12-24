@@ -4,7 +4,8 @@
 One patient. Context (patients.views.patient_detail, drawn from one reading): patient (PatientFacts:
 number, sex, age, status, whether it is a demonstration record, who recorded it when), viewer (the reader may see patient information),
 details (RecordedDetails, for a viewer: which identifying details are recorded), identifiers
-(IdentifierRow, for a viewer: scheme, issuer and masked value), identifier_count (active ones),
+(IdentifierRow, for a viewer: scheme, issuer, system and masked value), names_system (one of them
+names its external system), identifier_count (active ones),
 can_keep_patients, can_correct_patients, inactive_notice, inactive_identifier, history (oldest
 first: title, at, actor, reason, changes, detail, and for a viewer the correction whose replaced
 details it reveals one by one, patients/_history_reveal.html), list_url. No name, date of birth, address, phone
@@ -85,13 +86,14 @@ which is an access record. Every staff role reads the facts and the history.
   {% if can_keep_patients and not patient.is_active %}<p class="vr-muted small">Reactivate the patient to add identifiers.</p>{% endif %}
   {% list_results items=identifiers empty_title="No identifiers" empty_body="Add the patient's record numbers and other identifiers, each exactly as written, with who issued it." %}
     <div class="vr-table-wrap"><table class="table table-hover vr-table">
-      <thead><tr><th scope="col">Scheme</th><th scope="col">Identifier</th><th scope="col">Issuer</th><th scope="col">Added</th><th scope="col">Status</th></tr></thead>
+      <thead><tr><th scope="col">Scheme</th><th scope="col">Identifier</th><th scope="col">Issuer</th>{% if names_system %}<th scope="col">External system</th>{% endif %}<th scope="col">Added</th><th scope="col">Status</th></tr></thead>
       <tbody>
         {% for identifier in identifiers %}
         <tr>
           <th scope="row">{{ identifier.scheme }}{% if not identifier.scheme_active %} <span class="vr-muted">(retired)</span>{% endif %}</th>
           <td>{% url 'patients:identifier-reveal' identifier.pk as reveal_url %}{% include "patients/_reveal_button.html" with url=reveal_url cell=identifier.cell what=identifier.scheme masked=identifier.masked %}</td>
           <td>{{ identifier.issuer|default:"—" }}</td>
+          {% if names_system %}<td>{{ identifier.system|default:"—" }}{% if not identifier.system_active %} <span class="vr-muted">(retired)</span>{% endif %}</td>{% endif %}
           <td class="vr-nowrap"><time datetime="{{ identifier.created_at|date:'c' }}">{{ identifier.created_at|date:"Y-m-d" }}</time></td>
           <td>{% if can_correct_patients %}<a href="{% url 'patients:identifier-status' identifier.pk %}">{% if identifier.is_active %}Active{% else %}Inactive{% endif %}<span class="visually-hidden">: {% if identifier.is_active %}deactivate{% else %}reactivate{% endif %} this {{ identifier.scheme }}</span></a>{% elif identifier.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Inactive" tone="neutral" plain=True %}{% endif %}{% if can_correct_patients and identifier.is_active and patient.is_active and identifier.scheme_active %}<span class="d-block small"><a href="{% url 'patients:identifier-correct' identifier.pk %}">Correct<span class="visually-hidden"> this {{ identifier.scheme }}</span></a></span>{% endif %}</td>
         </tr>

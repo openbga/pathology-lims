@@ -45,6 +45,7 @@
       {"label": "Scheme", "description": "The scheme the identifier was given under, marked (retired) when the scheme was retired."},
       {"label": "Identifier", "description": "The value masked, showing only its last characters, with a Reveal button. Revealing shows the whole value and is an access record."},
       {"label": "Issuer", "description": "Who gave the identifier, or a dash."},
+      {"label": "External system", "description": "The laboratory's other system the identifier comes from, or a dash, marked (retired) when that system was retired. Shown only when one of the identifiers names a system."},
       {"label": "Added", "description": "The date the identifier was added."},
       {"label": "Status", "description": "Active or Inactive. For holders of both the keeping role and the permission it is a link to deactivate or reactivate that identifier, with Correct beneath an active one; for others it is plain text."}
     ]},

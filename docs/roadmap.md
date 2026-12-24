@@ -726,8 +726,23 @@ laboratory's list. A wrong one is removed with a reason and kept.
   and every staff role that can open the case reads it here. A number that names the patient, such as a
   medical record or patient account number, goes on the patient, masked until revealed. Opening the
   page leaves an access record of the case, and audit events leave out the identifier.
-- **Leaves out:** fetching anything from the other system, finding a case by one of these identifiers,
-  and [patient identifiers from other systems](#patient-identifiers-from-other-systems).
+- **Leaves out:** fetching anything from the other system, and finding a case by one of these
+  identifiers.
+
+### Patient identifiers from other systems
+
+Staff who record patients [name the external system](workflows.md#patients) an identifier comes from,
+beside its scheme and issuer. A correction can add, change or clear the system. Search, the check for
+other patients with the same number and Possible duplicates still match when only one record names the
+system or the two name different ones. A [merge](workflows.md#duplicate-patients-and-merging) retires a
+copy only when both name the same system or neither names one.
+
+- **Depends on:** [Patients](workflows.md#patients) and External systems and slide image links (both built).
+- **Ported from:** OpenBGA Lab Ops, `links/models.py` and `links/services.py`.
+- **Patient information:** the identifier stays masked until revealed (rule 1). The system's name is shown
+  beside it, to staff who can view patient information, and kept in the change history.
+- **Leaves out:** fetching anything from the other system, searching by system, and the system's name on
+  reports and in assistant answers.
 
 ## Why this order
 
@@ -784,25 +799,15 @@ can now [submit an order](#surgical-pathology-orders-in-the-client-portal) befor
 arrive, and staff [accession the case from it](#accession-from-a-portal-order). They can also
 [trace a reagent lot to slides](#reagent-and-antibody-lots-on-stain-runs),
 [match paper receipts to cases after an outage](#paper-receipts-after-an-outage),
-[open a slide's image from its case](#external-systems-and-slide-image-links) and
-[record the numbers other systems give a case](#case-identifiers-from-other-systems).
+[open a slide's image from its case](#external-systems-and-slide-image-links),
+[record the numbers other systems give a case](#case-identifiers-from-other-systems) and
+[name the system a patient's identifier comes from](#patient-identifiers-from-other-systems).
 
 Further plans include exchange with other systems, [remote review
 records](#remote-review-records), [multiple languages](#multiple-languages) and
 [clinical pathology](#clinical-sections-and-tests-with-result-components).
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
-
-### Patient identifiers from other systems
-
-Let staff name the [external system](#external-systems-and-slide-image-links) a patient's identifier
-comes from, beside its scheme and issuer. Matching, corrections and
-[merges](workflows.md#duplicate-patients-and-merging) keep the system with the identifier.
-
-- **Depends on:** Patients and their identifiers (built); External systems and slide image links (built).
-- **Port from:** OpenBGA Lab Ops `links/models.py`, `links/identifiers.py` and `links/services.py`.
-- **Patient information:** person-level identifiers are masked until revealed (rule 1).
-- **Leaves out:** fetching anything from the other system.
 
 ### Remote review records
 

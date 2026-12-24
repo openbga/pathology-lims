@@ -148,6 +148,7 @@ FORM_FIELDS = {
     "value": "identifier_value",
     "scheme": "identifier_scheme",
     "issuer": "identifier_issuer",
+    "system": "identifier_system",
     "patient": "patient_lookup",
     "received_by_id": "received_by",
     "reason_id": "deficiency_reason",

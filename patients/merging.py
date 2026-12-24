@@ -15,6 +15,7 @@ from django.core import signing
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import connection, transaction
 from django.db.models import Exists, OuterRef
+from django.db.models.functions import Coalesce
 from django.utils.crypto import salted_hmac
 from django.views.decorators.debug import sensitive_variables
 
@@ -145,16 +146,19 @@ def _comparison(actor, kept_id, merged_id, *, lock=False):
     if kept_id == merged_id:
         raise ValidationError(SAME_RECORD)
     records = Patient.objects.filter(pk__in=pair).order_by("pk")
-    same = PatientIdentifier.objects.filter(
+    # An identifier that names no external system is the same only as another that names none (0
+    # is no system's id), so retiring a copy never loses the system it names.
+    same = PatientIdentifier.objects.alias(named_system=Coalesce("system_id", 0)).filter(
         patient_id=kept_id,
         is_active=True,
+        named_system=Coalesce(OuterRef("system_id"), 0),
         scheme_id=OuterRef("scheme_id"),
         issuer_key=OuterRef("issuer_key"),
         value_key=OuterRef("value_key"),
     )
     # A redundant copy stays inactive on the source. For each other active identifier
     # being transferred, apply the same cross-patient rule as services._holder_ids.
-    # Different issuers still match. No value or matching key leaves the database.
+    # Different issuers or systems still match. No value or matching key leaves the database.
     moving = PatientIdentifier.objects.filter(patient_id=merged_id, is_active=True).exclude(
         Exists(same)
     )

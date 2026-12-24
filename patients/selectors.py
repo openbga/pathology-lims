@@ -359,12 +359,14 @@ def recorded(patient):
 @dataclass(frozen=True, repr=False)
 class IdentifierRow:
     """An identifier as a holder of the permission sees it before revealing it: the scheme, the
-    issuer and the masked value."""
+    issuer, the external system it comes from ("" for none) and the masked value."""
 
     pk: int
     scheme: str
     scheme_active: bool
     issuer: str
+    system: str
+    system_active: bool
     masked: str
     is_active: bool
     revision: int
@@ -385,13 +387,13 @@ class IdentifierRow:
 @sensitive_variables()
 def _identifier_rows(user, pk):
     """The identifiers of patient `pk` as a holder of the permission sees them before revealing
-    them (IdentifierRow: scheme, issuer, masked value), active first. A part of each value is
-    shown, so only for a reader who may see patient information."""
+    them (IdentifierRow: scheme, issuer, system, masked value), active first. A part of each
+    value is shown, so only for a reader who may see patient information."""
     require_viewer(user)
     rows = []
     for identifier in (
         PatientIdentifier.objects.filter(patient_id=pk)
-        .select_related("scheme", "created_by")
+        .select_related("scheme", "system", "created_by")
         .order_by("-is_active", "scheme__name", "pk")
     ):
         creator = identifier.created_by
@@ -401,6 +403,8 @@ def _identifier_rows(user, pk):
                 scheme=identifier.scheme.name,
                 scheme_active=identifier.scheme.is_active,
                 issuer=identifier.issuer,
+                system=identifier.system.name if identifier.system else "",
+                system_active=identifier.system is None or identifier.system.is_active,
                 masked=identifier.masked,
                 is_active=identifier.is_active,
                 revision=identifier.revision,
@@ -443,8 +447,10 @@ class DuplicateGroup:
 def possible_duplicates(user, *, basis="", page=1, per_page=25, descending=False):
     """One page of complete groups. Match keys stay in the database, including in the union.
 
-    An identifier matches by scheme, issuer and whole normalized value. Names require a family
-    name and date of birth, with exact family and given names ignoring case and outer spaces.
+    An identifier matches by scheme, issuer and whole normalized value, whatever external system
+    either names: a number recorded once with its system and once without is still found. Names
+    require a family name and date of birth, with exact family and given names ignoring case and
+    outer spaces.
     Inactive records are eligible, merged ones are not. Separate demonstration and real records.
     """
     from django.contrib.postgres.aggregates import ArrayAgg

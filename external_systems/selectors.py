@@ -27,6 +27,11 @@ def active_systems():
     return ExternalSystem.objects.filter(is_active=True)
 
 
+def systems_offered(current=None):
+    """The active systems, and the one with id `current` however it stands."""
+    return ExternalSystem.objects.filter(Q(is_active=True) | Q(pk=current))
+
+
 def case_schemes():
     """What a new identifier of a case may use, by name."""
     return IdentifierScheme.objects.filter(

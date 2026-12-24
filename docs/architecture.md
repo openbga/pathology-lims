@@ -65,7 +65,7 @@ hold protected health information under the [safeguards](safeguards.md).
 | `access_review` | Staff review of access records, emergency uses and changes, patient and person activity, review visits and signed findings |
 | `portal_orders` | Surgical pathology orders submitted in the client portal: the right to order (`rights.py`, one rule for submitting, reading and printing), the immutable order with its own request number, its requisition as a PDF, and the staff list and page. `accession.py` links a case to the order it was accessioned from, inside `cases.services.accession_receipt`. An order names no patient record, and has at most one case that is not cancelled |
 | `outages` | Paper receipts written during an outage: one list for each paper log, each receipt with its append-only changes, matching to a case, conflicts worked out on each read, and closing a list against the paper count. `accession.py` matches a receipt in the accession's own transaction |
-| `external_systems` | The register of the laboratory's other systems, the links from slides to their images there, and the numbers those systems give a case, each under a case scheme (`clients.IdentifierScheme`). `addresses.py` holds the one rule for an address; `selectors.with_images` adds each slide's link to rows a page has already read, and decides on each read whether it opens. The application stores addresses and never fetches one |
+| `external_systems` | The register of the laboratory's other systems, the links from slides to their images there, and the numbers those systems give a case, each under a case scheme (`clients.IdentifierScheme`). A patient's identifier can name its system too (`patients`). `addresses.py` holds the one rule for an address; `selectors.with_images` adds each slide's link to rows a page has already read, and decides on each read whether it opens. The application stores addresses and never fetches one |
 
 Views and forms handle HTTP input, display and validation. Domain services use the Django ORM,
 database constraints and explicit transactions. An action that affects multiple records checks
@@ -264,20 +264,24 @@ A patient (`patients.models.Patient`) takes its number (`PT-000123`) from `Patie
 through `core.numbering.next_number`, the last step before it is saved, so a number is issued only
 when the patient commits and is never reused; the database refuses lowering or deleting the counter.
 It carries identifiers (`PatientIdentifier`: a scheme of the patient kind from
-`clients.IdentifierScheme`, an optional issuer and the value as written). An identifier's identity
-is one rule everywhere (`patients.services._identity`): its scheme, its issuer and its value, the
-two compared by `clients.models.identifier_key` (`issuer_key`, `value_key`). Changes go through `patients.services`, which holds the acting
+`clients.IdentifierScheme`, an optional issuer, an optional `external_systems.ExternalSystem` it
+comes from and the value as written). An identifier's identity
+is one rule everywhere (`patients.services._identity`): its scheme, its system or that it names none,
+its issuer and its value, the last two compared by `clients.models.identifier_key` (`issuer_key`,
+`value_key`). Search, the duplicate check and possible duplicates leave the system out, so a number
+recorded once with its system and once without is still found. Changes go through `patients.services`, which holds the acting
 account, checks the role (and the capability, for a change that shows the details) on that reading,
 refuses an isolation stricter than READ COMMITTED, and takes its locks in the order its module
 docstring gives: the acting account; the patient identifier lock (advisory, taken by every change
-that can change who holds an identifier); identifier schemes `FOR SHARE`; the sex value
+that can change who holds an identifier); external systems, then identifier schemes, `FOR SHARE`; the
+sex value
 (`catalog.SexValue`) `FOR SHARE`; the patient, and the other active patients holding the same value
 `FOR SHARE`; the identifier; the number counter last. Another active patient holding the same key
 under the same scheme raises `DuplicateIdentifier` with a token signed over what the notice shows
 (the person, the receiving patient and its revision, each identifier named by a keyed digest from
 `patients.masking`, never its value, and the holders with their revisions), good for an hour; the
-notice names patient numbers only, and each patient it names is noted as found. A wrong value or
-issuer is corrected by `correct_identifier`, which deactivates the identifier as written and adds
+notice names patient numbers only, and each patient it names is noted as found. A wrong value,
+issuer or system is corrected by `correct_identifier`, which deactivates the identifier as written and adds
 the corrected one in one transaction, so a patient recorded by that identifier alone stays
 identified. A correction of a patient's details keeps what it replaced in a `PatientCorrection` of
 the revision it made (with the sex value's name as it read then), marked like the patient's own and
@@ -332,7 +336,7 @@ also marked `sensitive_variables`. In the browser, revealing one value hides the
 one shown before, and leaving the page hides what a reveal, Correct details or a search by name
 showed (`static/js/app.js`). The database refuses deleting a patient, an identifier or a correction,
 changing a patient's number, demonstration mark or who recorded it, an identifier's patient outside
-a recorded merge, its scheme, issuer, value or matching key, any correction, an identifier
+a recorded merge, its scheme, issuer, system, value or matching key, any correction, an identifier
 under a scheme of another kind (`clients.0005` refuses the reverse for clinicians), and a date of
 birth after tomorrow (UTC); unapplying the migrations refuses while any of their rows, audit events
 or access records exist. `setup_lab` loads the starter patient schemes through

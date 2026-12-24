@@ -13,7 +13,8 @@ an earlier waiter, so two orders can deadlock even with FOR SHARE):
    from, FOR UPDATE (portal_orders.accession), then the outage list and its paper receipt, FOR
    UPDATE (outages.accession; outages.services takes them after the accounts too);
 2. when recording a patient or checking an identifier match: the patient identifier lock
-   (patients.services.hold_identifiers), then any identifier schemes FOR SHARE by id. For
+   (patients.services.hold_identifiers), then any external systems and
+   identifier schemes FOR SHARE by id. For
    either an existing or new patient, hold the chosen sex value FOR SHARE before the patient.
    A sign-out takes the identifier lock in shared mode, then the schemes of the patient's
    identifiers FOR SHARE by id (reports.content.hold_sources);
@@ -86,6 +87,7 @@ from clients.models import (
 )
 from core.audit import record_event, snapshot
 from core.concurrency import at_read_committed
+from external_systems.models import ExternalSystem
 from jobs.locks import share_lock
 from patients.ages import age_range
 from patients.models import Patient
@@ -323,16 +325,26 @@ def _part_rows(parts, *, outside=False):
 
 def _new_patient(new_patient):
     """The new patient's details as patients.services.create_patient takes them, and the ids of
-    the identifier schemes and sex value it names (to lock them in this module's order)."""
+    the identifier schemes, external systems and sex value it names (to lock them in this module's
+    order)."""
     if not isinstance(new_patient, dict):
         raise ValidationError({"patient": NO_PATIENT})
     details = dict(new_patient)
     identifiers = []
     for row in list(details.pop("identifiers", ()) or ()):
-        if not isinstance(row, (tuple, list)) or len(row) != 3:
+        if not isinstance(row, (tuple, list)) or len(row) not in (3, 4):
             raise ValidationError({"identifier_value": NOT_A_RECORD})
-        scheme, issuer, value = row
-        identifiers.append((_pk(scheme, IdentifierScheme, "identifier_scheme"), issuer, value))
+        scheme, issuer, value, *system = row
+        # Without a system the row keeps its three parts, as an accession saved earlier signed it
+        # (consultations.intake.submission_digest).
+        identifiers.append(
+            (
+                _pk(scheme, IdentifierScheme, "identifier_scheme"),
+                issuer,
+                value,
+                *(_pk(pk, ExternalSystem, "identifier_system") for pk in system if pk is not None),
+            )
+        )
     if unknown := set(details) - set(NEW_PATIENT_FIELDS):
         raise ValidationError(f"Unknown patient details: {', '.join(sorted(unknown))}.")
     sex_id = _pk(details.get("sex"), SexValue, "sex")
@@ -589,9 +601,9 @@ def accession_receipt(
 ):
     """Accession a case of `case_type` from organization `client` (records or ids) for `patient`
     (PatientFacts from a picker, an active patient or its id), or for `new_patient`, its details
-    (NEW_PATIENT_FIELDS, the sex as a SexValue or its id) with `identifiers` ((scheme, issuer,
-    value) triples), recorded here by patients.services.create_patient. `parts` is a list of
-    dicts of PART_FIELDS, lettered A, B, C in that order; `files` (attachments.inspection) are the
+    (NEW_PATIENT_FIELDS, the sex as a SexValue or its id) with `identifiers` (as create_patient
+    takes them), recorded here by patients.services.create_patient. `parts` is a list of dicts of
+    PART_FIELDS, lettered A, B, C in that order; `files` (attachments.inspection) are the
     requisition scan; `details` are DETAIL_FIELDS. `received_by` defaults to the acting account and
     `received_at` to now. Returns (AccessionedCase, created).
 
@@ -745,10 +757,11 @@ def accession_receipt(
                     raise ValidationError(
                         {"patient": "The identifier changed. Find the patient again."}
                     )
-        # 2. A new patient: the identifier lock, its schemes and its sex value.
+        # 2. A new patient: the identifier lock, its external systems, schemes and sex value.
         if new_patient is not None:
             hold_identifiers()
-            share_lock(IdentifierScheme, [scheme for scheme, _issuer, _value in identifiers])
+            share_lock(ExternalSystem, [system for row in identifiers for system in row[3:]])
+            share_lock(IdentifierScheme, [row[0] for row in identifiers])
             share_lock(SexValue, [sex_id])
             hold_identifier_holders(actor=current, identifiers=identifiers)
         # 3. A chosen patient, FOR SHARE.
