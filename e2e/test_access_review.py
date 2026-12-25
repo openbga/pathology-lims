@@ -66,7 +66,7 @@ def test_trace_review_and_sign(page: Page, demo, view: View):
     choose_activity("Reads")
     expect(main).to_contain_text(case.number)
     expect(main).not_to_contain_text(patient.family_name)
-    main.get_by_role("link", name="demo_supervisor", exact=True).first.click()
+    main.get_by_role("link", name=re.compile("^demo_supervisor ")).first.click()
     expect(main.get_by_role("heading", level=1)).to_contain_text("Person activity")
     layout("person report")
     main.get_by_role("link", name=patient.number, exact=True).first.click()

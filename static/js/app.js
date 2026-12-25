@@ -80,6 +80,7 @@
     });
     document.querySelectorAll("[data-vr-theme-button]").forEach(function (button) {
       button.setAttribute("title", "Theme: " + label);
+      button.setAttribute("aria-label", "Theme: " + label);
     });
     // The visible label names the current choice (the server cannot know the stored one).
     document.querySelectorAll("[data-vr-theme-label]").forEach(function (text) {
@@ -448,12 +449,20 @@
 
   document.addEventListener("show.bs.offcanvas", function (event) {
     syncSheetButtons(event, true);
+    if (event.target.id === "vr-nav") {
+      event.target.setAttribute("aria-label", "Menu"); // the open menu is a dialog and needs a name
+    }
     var filter = event.target.closest && event.target.closest(".vr-grid-filter");
     if (filter) {
       refreshFilterSort(filter); // columns may have changed in the Columns dialog
     }
   });
-  document.addEventListener("hidden.bs.offcanvas", function (event) { syncSheetButtons(event, false); });
+  document.addEventListener("hidden.bs.offcanvas", function (event) {
+    syncSheetButtons(event, false);
+    if (event.target.id === "vr-nav") {
+      event.target.removeAttribute("aria-label");
+    }
+  });
 
   // A table scrolled sideways shows its frozen identifier column's edge shadow (.is-scrolled-x).
   document.addEventListener("scroll", function (event) {

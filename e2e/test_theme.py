@@ -1,5 +1,7 @@
 """Light/dark/system theme: choice, persistence across pages, live system following, legibility."""
 
+import re
+
 import pytest
 from helpers import contrast_failures, contrast_ratio, sign_in, sign_out, theme_samples
 from playwright.sync_api import Page, expect
@@ -23,7 +25,7 @@ def root_theme(page: Page) -> str:
 
 
 def choose_theme(page: Page, label: str) -> None:
-    page.get_by_role("button", name="Theme", exact=True).click()
+    page.get_by_role("button", name=re.compile("^Theme: ")).click()
     page.get_by_role("button", name=label, exact=True).click()
 
 
@@ -73,7 +75,7 @@ def test_theme_choice_persists_follows_system_and_stays_legible(page: Page, demo
     assert root_theme(page) == "light"
     page.emulate_media(color_scheme="dark")
     expect(page.locator("html")).to_have_attribute("data-bs-theme", "dark")
-    page.get_by_role("button", name="Theme", exact=True).click()
+    page.get_by_role("button", name=re.compile("^Theme: ")).click()
     expect(page.get_by_role("button", name="System", exact=True)).to_have_attribute(
         "aria-pressed", "true"
     )

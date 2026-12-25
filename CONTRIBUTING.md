@@ -106,6 +106,10 @@ uv run --group e2e pytest -c e2e/pytest.ini e2e
 ```
 
 When iterating, replace the final `e2e` argument with the affected journey files.
+For a new or changed page, run `e2e/test_accessibility.py`. It opens every page the demonstration
+leads to. If the page needs a state the demonstration does not hold, add its route to that file's
+`OTHER_STATES` and run the page's own journey with `--accessibility=build/pages.txt`, which also
+[checks the pages](docs/accessibility.md) the journey uses and lists them in that file.
 On Linux, add `--with-deps` to the browser installation command.
 
 ### GitHub checks

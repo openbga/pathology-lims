@@ -101,16 +101,17 @@ core/templatetags/navigation.py. Error pages (400/403/404) keep this shell for s
   {% preference "nav.collapsed" as nav_collapsed %}
   <div class="vr-shell{% if session_held %} vr-shell-bare{% elif nav_collapsed %} vr-nav-collapsed{% endif %}">
     {% block sidenav %}{% if not session_held %}
-    <nav class="vr-sidenav offcanvas-lg offcanvas-start" id="vr-nav" tabindex="-1" aria-label="Primary">
+    {% comment %}Below lg Bootstrap makes the outer element a dialog, a role a nav cannot take; app.js names it.{% endcomment %}
+    <div class="vr-sidenav offcanvas-lg offcanvas-start" id="vr-nav" tabindex="-1">
       <div class="offcanvas-header d-lg-none">
         <p class="offcanvas-title h5 mb-0">OpenBGA Pathology LIMS</p>
         <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#vr-nav" aria-label="Close navigation"></button>
       </div>
-      <div class="offcanvas-body">
+      <nav class="offcanvas-body" aria-label="Primary">
         <button type="button" class="vr-nav-toggle" data-vr-nav-toggle aria-controls="vr-nav" aria-expanded="{% if nav_collapsed %}false{% else %}true{% endif %}" aria-label="{% if nav_collapsed %}Expand menu{% else %}Collapse menu{% endif %}">{% icon name="chevron-double-left" %}<span class="vr-nav-toggle-label">Collapse menu</span></button>
         {% include "includes/nav_staff.html" %}
-      </div>
-    </nav>
+      </nav>
+    </div>
     {% endif %}{% endblock sidenav %}
     <main class="vr-main" id="main" tabindex="-1"{% block form_surface_attributes %}{% if form_surface %} data-vr-form-page data-vr-form-url="{{ request.get_full_path }}" data-vr-form-size="{{ form_surface.size }}"{% endif %}{% endblock %}>
       {% block page_header %}

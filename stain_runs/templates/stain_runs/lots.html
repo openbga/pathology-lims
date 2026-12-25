@@ -26,7 +26,7 @@ selectors.lot_uses rows with status and expired.
               <th scope="row"><a class="vr-row-link vr-break-anywhere" href="{% url 'stain_runs:lot' row.pk %}">{{ row.lot_number }}</a>{% if row.is_demonstration %}<div class="vr-muted">Demonstration record</div>{% endif %}</th>
               <td class="vr-break-anywhere"><div><div>{{ row.name }}</div><div class="vr-muted">{{ row.manufacturer }}</div></div></td>
               <td><div><time datetime="{{ row.expires_on|date:'Y-m-d' }}">{{ row.expires_on|date:"Y-m-d" }}</time>{% if row.expired %}<div>{% status label="Expired before the run" tone="warning" plain=True %}</div>{% endif %}</div></td>
-              <td class="vr-break-anywhere"><div><a href="{% url 'stain_runs:workspace' row.run_id %}">Run {{ row.run_id }}</a><div class="vr-muted">{{ row.stain_code }}</div></div></td>
+              <td class="vr-break-anywhere vr-beside-text"><div><a href="{% url 'stain_runs:workspace' row.run_id %}">Run {{ row.run_id }}</a><div class="vr-muted">{{ row.stain_code }}</div></div></td>
               <td>{% status label=row.status.label tone=row.status.tone plain=True %}</td>
               <td><time datetime="{{ row.started_at|date:'c' }}">{{ row.started_at|date:"Y-m-d H:i T" }}</time></td>
               <td>{{ row.counted }}</td>

@@ -17,5 +17,5 @@
 {% endif %}
 {% endblock %}
 {% block nav-global %}{% include "documentation/button.html" %}{% endblock %}
-{% block footer %}<div id="footer">{% source_footer %}</div>{% endblock %}
+{% block footer %}{% source_footer inside=True %}{% endblock %}
 {% block extrabody %}{{ block.super }}{% include "documentation/panel.html" %}{% endblock %}

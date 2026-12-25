@@ -18,7 +18,7 @@
       </tr></thead>
       <tbody>{% for row in page_obj %}<tr>
         <th scope="row"><a class="vr-row-link vr-id" href="{% url 'patients:detail' row.merged_id %}">{{ row.merged_number }}</a>{% if row.is_demonstration %} <span class="vr-muted small">Demonstration</span>{% endif %}</th>
-        <td><a class="vr-id" href="{% url 'patients:detail' row.kept_id %}">{{ row.kept_number }}</a>{% if row.is_demonstration %} <span class="vr-muted small">Demonstration</span>{% endif %}</td>
+        <td class="vr-beside-text"><a class="vr-id" href="{% url 'patients:detail' row.kept_id %}">{{ row.kept_number }}</a>{% if row.is_demonstration %} <span class="vr-muted small">Demonstration</span>{% endif %}</td>
         <td class="vr-nowrap"><time datetime="{{ row.recorded_at|date:'c' }}">{{ row.recorded_at|date:"Y-m-d H:i" }}</time></td>
         <td>{{ row.case_numbers|length }} moved{% if row.linked_case_numbers %}, {{ row.linked_case_numbers|length }} linked{% endif %}</td>
         <td>{{ row.identifiers_moved }} moved{% if row.identifiers_left %}, {{ row.identifiers_left }} deactivated{% endif %}</td>

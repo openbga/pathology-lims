@@ -30,10 +30,10 @@ the live table links to current reports. Entry and request references are availa
     </td>
     <td class="text-wrap text-break">
       {% if sortable %}
-        <a href="{% url 'access_review:person' row.person_id %}" aria-labelledby="person-{{ row.source }}-{{ row.id }}" aria-describedby="capacity-{{ row.source }}-{{ row.id }}">
+        <a href="{% url 'access_review:person' row.person_id %}">
           <span>
-            <span id="person-{{ row.source }}-{{ row.id }}">{% firstof row.person "Account" %}{% if not row.person %} {{ row.person_id }}{% endif %}</span>
-            <span id="capacity-{{ row.source }}-{{ row.id }}" class="vr-sub">{{ row.capacity }}</span>
+            <span>{% firstof row.person "Account" %}{% if not row.person %} {{ row.person_id }}{% endif %}</span>
+            <span class="vr-sub">{{ row.capacity }}</span>
           </span>
         </a>
       {% else %}

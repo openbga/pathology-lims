@@ -31,7 +31,7 @@ def test_open_whats_new_see_entries_and_the_indicator_clears(page: Page):
 
     link = page.locator(".vr-topbar").get_by_role("link", name=re.compile("^What's new"))
     expect(link).to_have_accessible_name("What's new: 1 new change")
-    expect(link.locator(".vr-topbar-count")).to_have_text("1")
+    expect(link.locator(".vr-topbar-count")).to_have_attribute("data-count", "1")
     link.hover()
     expect(page.get_by_role("tooltip")).to_have_text("What's new: 1 new change")
 

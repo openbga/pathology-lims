@@ -27,7 +27,7 @@ page_obj of selectors.lot_slides rows with status, expired, case_status, case_ca
             <tr>
               <th scope="row">{% if row.case_cancelled %}<span class="vr-id vr-id-wrap">{{ row.identifier }}</span>{% else %}<a class="vr-row-link vr-id vr-id-wrap" href="{% url 'histology:staining-case' row.case_id %}#slide-{{ row.slide_id }}">{{ row.identifier }}</a>{% endif %}{% if row.is_demonstration %}<div class="vr-muted">Demonstration record</div>{% endif %}</th>
               <td><div><a class="vr-id" href="{% url 'cases:detail' row.case_id %}">{{ row.case_number }}</a><div class="vr-muted">{{ row.case_status }}</div></div></td>
-              <td class="vr-break-anywhere"><div>{% if row.run_readable %}<a href="{% url 'stain_runs:workspace' row.run_id %}">Run {{ row.run_id }}</a>{% else %}Run {{ row.run_id }}{% endif %}<div class="vr-muted">{{ row.stain_code }}</div></div></td>
+              <td class="vr-break-anywhere vr-beside-text"><div>{% if row.run_readable %}<a href="{% url 'stain_runs:workspace' row.run_id %}">Run {{ row.run_id }}</a>{% else %}Run {{ row.run_id }}{% endif %}<div class="vr-muted">{{ row.stain_code }}</div></div></td>
               <td>{% status label=row.status.label tone=row.status.tone plain=True %}</td>
               <td><time datetime="{{ row.started_at|date:'c' }}">{{ row.started_at|date:"Y-m-d H:i T" }}</time></td>
               <td class="vr-break-anywhere"><div><div>{{ row.manufacturer }}</div><div>Expires <time datetime="{{ row.expires_on|date:'Y-m-d' }}">{{ row.expires_on|date:"Y-m-d" }}</time></div>{% if row.expired %}<div>{% status label="Expired before the run" tone="warning" plain=True %}</div>{% endif %}</div></td>

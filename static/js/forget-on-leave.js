@@ -36,8 +36,9 @@
   }
 
   function forgetContent(block) {
-    var note = document.createElement("p");
-    note.className = "vr-muted";
+    // When the page's main heading goes too, the note takes its place.
+    var note = document.createElement(block.querySelector("h1") ? "h1" : "p");
+    note.className = note.tagName === "H1" ? "vr-muted h6" : "vr-muted";
     note.textContent = block.getAttribute("data-vr-forget-text") || "";
     block.replaceChildren(note);
   }

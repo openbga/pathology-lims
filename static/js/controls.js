@@ -614,6 +614,7 @@
     native.spellcheck = false;
     native.placeholder = format;
     native.setAttribute("inputmode", "numeric");
+    native.setAttribute("role", "combobox"); // A text box has no expanded state to announce.
     native.setAttribute("aria-haspopup", "dialog");
     native.setAttribute("aria-expanded", "false");
     if (native.required) {
@@ -774,6 +775,7 @@
     var self = this;
     var popover = document.createElement("div");
     popover.className = "vr-popover vr-datepicker vr-floating" + (this.datetime ? " vr-datetime" : "");
+    popover.id = this.input.id + "_calendar";
     popover.setAttribute("role", "dialog");
     popover.setAttribute("aria-label", this.datetime ? "Choose a date and time" : "Choose a date");
     popover.hidden = true;
@@ -856,6 +858,7 @@
     });
     this.wrapper.append(popover);
     this.popover = popover;
+    this.input.setAttribute("aria-controls", popover.id);
     this.host = host;
     this.entry = { panel: popover, anchor: this.input, matchWidth: false };
   };

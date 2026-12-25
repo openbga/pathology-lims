@@ -331,8 +331,8 @@ respond with a change to their own surface or outline.
 
 | Element | At rest | On hover |
 | --- | --- | --- |
-| Text link: a link that is only text (the identifier in a table, a value in a fact, a breadcrumb, an "On this page" anchor, the footer) | Rose text, no underline | Underlined, in the deeper rose |
-| Text link inside running text (a paragraph, a notice, a field hint) | Rose and underlined, so colour is never the only cue | The deeper rose |
+| Text link: a link that is only text (the identifier in a table, a breadcrumb, an "On this page" anchor, the footer) | Rose text, no underline | Underlined, in the deeper rose |
+| Text link inside running text (a paragraph, a notice, a field hint), in a fact, or beside other text in a cell or list item (`vr-beside-text` on the element around both) | Rose and underlined, so colour is never the only cue | The deeper rose |
 | Button: primary, secondary, destructive, top bar | Its fill | The fill one step stronger |
 | Quiet button (`btn-link`) | Rose text, no fill | The secondary button's fill |
 | Tile, navigation item, tab, menu item, pager number, chip, station, file drop zone | Its surface | The surface one step stronger; the current item does not change |
@@ -499,6 +499,8 @@ surface they sit on, in both modes and in print. Focus is always visible: the ro
 on fields, a 2px outline elsewhere. Status never relies on colour alone. Motion is limited to
 short colour transitions, and stops under `prefers-reduced-motion`; the sign-in scene is still.
 Templates never carry colours: a new need is a token or a component rule in `app.css`.
+An accessible name contains the words shown on the control. `e2e/test_accessibility.py` checks
+contrast, names, roles and target sizes; [Accessibility](accessibility.md) says on which pages.
 
 ## 13. Phone use
 

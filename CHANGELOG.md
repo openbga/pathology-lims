@@ -1145,6 +1145,19 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
 ### Medium impact
 
+- **Fixed:** Easier pages for screen readers, keyboards and phones (2026-12-25)
+
+  Date fields announce their calendar, links beside other text are underlined, and links that sat too
+  close together have more room. The help panel of the account console is readable again. The project
+  publishes what it checked and the known problems.
+
+  <details><summary>Technical notes</summary>
+
+  `docs/accessibility.md` lists the checks and the known problems. No migration, setting or runtime
+  dependency. The optional browser test group adds `axe-playwright-python`.
+
+  </details>
+
 - **Added:** Download a signed report as data (2026-12-24, Reports)
 
   Download any signed report version as a JSON file that another system can read. Staff find it on the

@@ -12,7 +12,7 @@ active, placeholder). can_manage_clients comes from the workspace context proces
   {% grid_toolbar label="Filter client organizations" grid="clients.clients" invalid=filter_form.errors chips=active_filters sort=sort %}
   {% list_results items=page_obj noun="organizations" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter above. No organizations are hidden by an invalid filter." no_results_title="No organizations match these filters" empty_title="No client organizations yet" empty_body="Add the organizations your laboratory serves, then their contacts and portal accounts." action_url=create_url action_label="New organization" %}
   <div class="vr-table-wrap">
-    <table class="table table-hover vr-table" data-vr-grid="clients.clients" data-vr-grid-version="2" aria-labelledby="clients-heading">
+    <table class="table table-hover vr-table" data-vr-grid="clients.clients" data-vr-grid-version="2" aria-labelledby="client-organizations-heading">
       <thead>
         <tr>
           {% sort_header label="Organization" asc="name" desc="-name" col="name" locked=True %}

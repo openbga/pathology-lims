@@ -1,5 +1,6 @@
 """Read numbered consultation revisions in live activity and signed findings."""
 
+import re
 from pathlib import Path
 from urllib.parse import urlencode
 
@@ -106,7 +107,7 @@ def test_consultation_activity_rows(page, request, width, theme, slide_case, sig
                 _assert_values_fit(row)
                 if live:
                     for link in (signer.username, case.patient.number):
-                        box = row.get_by_role("link", name=link, exact=True).bounding_box()
+                        box = row.get_by_role("link", name=re.compile(f"^{link}")).bounding_box()
                         assert box and box["height"] >= 44 and box["width"] >= 44, box
                 summary = row.get_by_text("References", exact=True)
                 assert summary.bounding_box()["height"] >= 44
