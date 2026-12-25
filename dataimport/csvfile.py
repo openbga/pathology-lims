@@ -16,7 +16,7 @@ MAX_BYTES = 1024 * 1024
 # A new clinician with two identifiers and two organizations takes about 60 queries, and a request
 # ends after 60 seconds (Dockerfile, gunicorn). 200 of them take about 10 seconds on an idle
 # machine, which leaves room for a slow one. As many identifiers and account codes spread over
-# fewer rows take no longer.
+# fewer rows take about as long.
 MAX_ROWS = 200
 MAX_VALUES = 800
 DELIMITERS = ",;\t"  # spreadsheets write the list separator of their own regional settings

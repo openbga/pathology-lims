@@ -164,6 +164,12 @@ def test_clinicians_confirmed_as_different_may_share_an_identifier(
         assert "more than one clinician" in errors(preview("clinicians", keeper, header, row))[2][0]
     no_name = preview("clinicians", keeper, ["identifiers", "active"], ["LOCAL:0017", "yes"])
     assert no_name.failed
+    # With the same name nothing tells them apart, not even that one is inactive.
+    Clinician.objects.filter(pk=other.pk).update(family_name="Example-Hale", given_names="Sam")
+    header = ["identifiers", "family_name", "active"]
+    for active in ("yes", "no"):
+        plan = preview("clinicians", keeper, header, ["LOCAL:0017", "Example-Hale", active])
+        assert "more than one clinician" in errors(plan)[2][0]
     Clinician.objects.filter(pk=other.pk).update(is_active=True)
     # Two new rows may not: that is confirmed on a clinician's page.
     header = ["identifiers", "family_name", "account_codes"]
@@ -174,6 +180,18 @@ def test_clinicians_confirmed_as_different_may_share_an_identifier(
     # And a new clinician may not take one that is held.
     plan = preview("clinicians", keeper, header, ["LOCAL:0017;LOCAL:9", "New", "EXCLIN"])
     assert "more than one clinician" in errors(plan)[2][0]
+
+
+def test_a_row_that_replaces_a_clinicians_whole_name_is_pointed_out(keeper, clinician):
+    header = ["identifiers", "family_name", "given_names"]
+    warned = ["The clinician who holds these identifiers has another name."]
+    for family, given, warnings in (
+        ("Newperson", "Sam", warned),
+        ("Newname", "Pat", []),
+        ("Example-Hale", "Patricia", []),
+    ):
+        plan = preview("clinicians", keeper, header, ["LOCAL:0017", family, given])
+        assert plan.rows[0].action == "update" and plan.rows[0].warnings == warnings
 
 
 def test_an_ended_link_is_restored_on_the_clinicians_page_only(keeper, clinic, clinician):

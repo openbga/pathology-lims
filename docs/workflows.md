@@ -417,7 +417,8 @@ imported here.
    semicolons or tabs. A file holds at most 200 rows and 1024 KB, and a clinicians file at most
    800 identifiers and account codes.
 3. Choose the file and select **Review file**. Nothing is saved. The review shows rows with errors
-   first, then rows to check (another record has the same name), then every value the file adds or
+   first, then rows to check (another record has the same name, or a clinician's whole name would
+   change), then every value the file adds or
    changes.
 4. Give a **Reason for change** if the file changes existing records, and select **Import file**.
 
@@ -445,7 +446,7 @@ run as a formula starts with `Text `, which an import removes. Split an export o
 records before importing it, and keep parent organizations in the first file. For a clinician
 linked to a site, the file names the organization only. When two clinicians hold the same
 identifier, a row is matched by the name as recorded. If their names are the same too, the file is
-refused until one of the two rows is taken out.
+refused: take out the rows of both and change them on their own pages.
 
 ## Turnaround targets and due dates
 

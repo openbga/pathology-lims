@@ -11,7 +11,7 @@
       "title": "Import a file",
       "steps": [
         "In [[CSV file]], choose the file and select [[Review file]].",
-        "Check each row under [[Rows]]. Rows marked [[Check]] share a name with another record.",
+        "Check each row under [[Rows]]. Rows marked [[Check]] may be about another record.",
         "Give a [[Reason for change]] if the page asks for one, and select [[Import file]]."
       ]
     },
@@ -79,7 +79,7 @@
         },
         {
           "label": "Clinicians",
-          "description": "By identifiers, each written as the scheme's code, a colon and the identifier, with semicolons between several. Spaces, hyphens and capitals in the identifier do not matter. The row is about the clinician who holds most of them. If two clinicians hold as many, the row must give the name of one of them as it is recorded, or it is refused. If they have the same name, the active one is meant."
+          "description": "By identifiers, each written as the scheme's code, a colon and the identifier, with semicolons between several. Spaces, hyphens and capitals in the identifier do not matter. The row is about the clinician who holds most of them. If two clinicians hold as many, the row must give the name of one of them as it is recorded, or it is refused. If they have the same name, take out the rows of both and change them on their own pages."
         }
       ]
     },
@@ -95,7 +95,7 @@
         },
         {
           "label": "Check",
-          "description": "Another organization or clinician already has this name. The row can be imported; make sure it is not the same one under another code."
+          "description": "Another organization or clinician already has this name, or the row would replace the whole name of the clinician who holds its identifiers. The row can be imported; first make sure it is about the right record."
         },
         {
           "label": "Added",

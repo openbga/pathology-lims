@@ -171,6 +171,10 @@ class Kind:
         """Why a new record may be one that exists, or ""."""
         return ""
 
+    def replaced(self, cells, changed):
+        """Why the changes of a record may be meant for another one, or ""."""
+        return ""
+
 
 class ReferenceList(Kind):
     """A reference list whose records are found by their code. The database allows one active
@@ -486,33 +490,31 @@ class Clinicians(Kind):
 
     def find(self, cells):
         """The clinician who holds most of the row's identifiers. Of several who hold as many (a
-        client's own number that another client gave too), the one the row names; of those with
-        the same name, the active one."""
+        client's own number that another client gave too), the one the row names. Being active
+        does not decide: the row may be about the other one."""
         held = Counter()
         for code, value in dict.fromkeys(self._parsed(cells)):
             held.update(
                 ClinicianIdentifier.objects.filter(
                     is_active=True, scheme=self._scheme(code), value_key=identifier_key(value)
-                ).values_list("clinician_id", "clinician__is_active")
+                ).values_list("clinician_id", flat=True)
             )
         most = max(held.values(), default=0)
-        best = [who for who, count in held.items() if count == most]
+        best = [pk for pk, count in held.items() if count == most]
         if len(best) > 1:
             name = {
                 f"{column}__iexact": cells[column]
                 for column in ("family_name", "given_names")
                 if column in cells
             }
-            named = Clinician.objects.filter(pk__in=[pk for pk, _ in best], **name)
-            best = list(named.values_list("pk", "is_active")) if cells.get("family_name") else []
-            if len(best) > 1:
-                best = [who for who in best if who[1]]
+            named = Clinician.objects.filter(pk__in=best, **name).values_list("pk", flat=True)
+            best = list(named) if cells.get("family_name") else []
             if len(best) != 1:
                 raise ValidationError(
                     "identifiers: more than one clinician holds these identifiers. Give the name "
                     "as it is recorded, or change these clinicians on their own pages."
                 )
-        return best[0][0] if best else None
+        return best[0] if best else None
 
     def cells(self, record):
         if not hasattr(record, "active_identifiers"):
@@ -558,6 +560,12 @@ class Clinicians(Kind):
             given_names__iexact=cells.get("given_names", ""),
         ).exists():
             return "Another clinician already has this name."
+        return ""
+
+    def replaced(self, cells, changed):
+        names = {"family_name", "given_names"} & cells.keys()
+        if "family_name" in names and names <= changed.keys():
+            return "The clinician who holds these identifiers has another name."
         return ""
 
     def records(self):

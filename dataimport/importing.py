@@ -238,8 +238,9 @@ def _save(kind, actor, row, record, reason):
             row.action = CREATE if record is None else UPDATE if cells else SAME
             if row.action == SAME:
                 return
-            if record is None and (twin := kind.twin(row.cells)):
-                row.warnings.append(twin)
+            doubt = kind.twin(row.cells) if record is None else kind.replaced(row.cells, cells)
+            if doubt:
+                row.warnings.append(doubt)
             kind.save(actor, record, cells, reason)
     except ValidationError as exc:
         row.errors += _messages(kind, exc)
