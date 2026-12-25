@@ -1,0 +1,1 @@
+{% comment %}What a result field takes. Parameters: kind (catalog.models.ResultKind value), symbol (the unit's, or empty), decimals, choices.{% endcomment %}{% if kind == "numeric" %}{{ symbol|default:"No unit" }}, {{ decimals }} decimal place{{ decimals|pluralize }}{% elif kind == "choice" %}{{ choices|join:", " }}{% else %}—{% endif %}

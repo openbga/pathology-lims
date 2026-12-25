@@ -6,6 +6,7 @@ names each one's model, forms, services, columns and wording."""
 
 from contextlib import nullcontext
 from dataclasses import dataclass, field
+from functools import partial
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -77,6 +78,10 @@ class Kind:
     choices: type | None = None  # the TextChoices of the record's `kind`, if it has one
     keepers_only: bool = False  # only those who keep the list read it
     present: object = None  # list_response's `present`, for what the list shows beside a record
+    grid: str | None = None  # the list's name in saved column choices, where the template asks
+    related: object = None  # called with (record, reader keeps the list): more for its page
+    facts: object = None  # called with the record: its (label, value) pairs, instead of `labels`
+    history: object = None  # called with the record: its history entries, instead of `_history`
 
     @property
     def object_type(self):
@@ -483,7 +488,8 @@ def _list(request, kind):
         search_fields=kind.search_fields,
         filter_fields=kind.filter_fields,
         template=kind.template,
-        title=SECTION if kind.section == SECTION else kind.title,
+        # A list under tabs is headed by its sidebar item; one with an item of its own, by itself.
+        title=kind.title if kind.section == "Setup" else kind.section,
         placeholder=kind.placeholder,
         inline=kind.inline,
         present=kind.present,
@@ -494,7 +500,7 @@ def _list(request, kind):
             "grid": {
                 MARKER_PANELS.model: "catalog.marker_panels",
                 MARKER_CHOICES.model: "catalog.marker_choices",
-            }.get(kind.model),
+            }.get(kind.model, kind.grid),
             # The empty list's action, for those who may add a record only.
             "create_url": reverse(f"{kind.route}-create") if keeper else None,
         },
@@ -502,6 +508,8 @@ def _list(request, kind):
 
 
 def _facts(kind, obj):
+    if kind.facts is not None:
+        return kind.facts(obj)
     return [
         (label, shown(kind, name, getattr(obj, name)))
         for name, label in kind.labels.items()
@@ -520,8 +528,10 @@ def _panel_comparison(panel, offered=None):
     return [(member, available.get(member.stain.stain_id)) for member in members]
 
 
-def _related(kind, obj, list_url):
+def _related(kind, obj, keeper):
     """What a record page shows beside its facts: a stain's revisions, newest first."""
+    if kind.related is not None:
+        return kind.related(obj, keeper)
     if kind is STAINS:
         revisions = list(obj.revisions.select_related("created_by").order_by("-sequence"))
         return {"related_template": "catalog/_stain_revisions.html", "revisions": revisions}
@@ -549,6 +559,7 @@ def _detail(request, kind, pk):
         obj = get_object_or_404(kind.model, pk=pk)
         list_url = reverse(f"{kind.route}-list", query=return_list_params(request, kind.filter))
         has_revision_page = kind in (MARKER_CHOICES, MARKER_PANELS)
+        keeper = bool(roles["user_roles"].intersection(KEEPER_ROLES))
         context = {
             "page_title": obj.name,
             "kind": kind,
@@ -556,13 +567,13 @@ def _detail(request, kind, pk):
             "list_url": list_url,
             "object": obj,
             "facts": _facts(kind, obj),
-            "can_keep_catalog": bool(roles["user_roles"].intersection(KEEPER_ROLES)),
+            "can_keep_catalog": keeper,
             "retired_notice": kind.retired,
             "history_url": reverse(f"{kind.route}-history", args=[pk])
             if has_revision_page
             else None,
-            "history": () if has_revision_page else _history(kind, obj),
-            **_related(kind, obj, list_url),
+            "history": () if has_revision_page else (kind.history or partial(_history, kind))(obj),
+            **_related(kind, obj, keeper),
             **roles,
         }
     return render(request, "catalog/record_detail.html", context)

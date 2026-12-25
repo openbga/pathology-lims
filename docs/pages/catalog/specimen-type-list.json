@@ -1,0 +1,97 @@
+{
+  "id": "catalog-specimen-type-list",
+  "routes": [
+    "catalog:specimen-type-list"
+  ],
+  "title": "Clinical tests: Specimen types",
+  "purpose": "Keep the list of what clinical tests are performed on, with the container each arrives in.",
+  "summary": "The laboratory's own list of what clinical tests are performed on, with the container each arrives in, such as serum, urine or whole blood. Only supervisors and administrators change it.",
+  "tasks": [
+    {
+      "title": "Find a specimen type",
+      "steps": [
+        "Type part of the name, code or container in [[Search]] and select [[Apply]].",
+        "Select the name to open its page."
+      ]
+    },
+    {
+      "title": "Add a specimen type",
+      "steps": [
+        "Select [[New specimen type]], fill in the form and select [[Create specimen type]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every staff role can read this page. Only Laboratory supervisors and Administrators add and change records.",
+    "The software ships no specimen types. The laboratory adds its own.",
+    "Retired records stay in the list. Tests that accept a retired specimen type keep it, and it is no longer offered for other tests."
+  ],
+  "sections": [
+    {
+      "title": "Clinical tests tabs",
+      "paragraphs": [
+        "Clinical tests is in the Setup group of the side menu, shown to every staff role. Its tabs are Tests, Sections, Specimen types and Units."
+      ]
+    },
+    {
+      "title": "Search and actions",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Matches part of the name, code or container, ignoring capitals."
+        },
+        {
+          "label": "Status",
+          "description": "All statuses and All show active and retired records. Active or Retired narrows the list."
+        },
+        {
+          "label": "Apply, Clear all and Clear filters",
+          "description": "Apply uses the entered search and filters. Clear all resets them. If nothing matches or a filter is invalid, Clear filters returns to the full list."
+        },
+        {
+          "label": "Columns",
+          "description": "Choose which columns to show. The name stays visible. Sort and rows per page also affect your view."
+        },
+        {
+          "label": "Filter and sort",
+          "description": "On phones, opens the search, filters and sort in a sheet."
+        },
+        {
+          "label": "New specimen type",
+          "description": "Opens the form for a new record. Shown to Laboratory supervisors and Administrators only."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "items": [
+        {
+          "label": "Name",
+          "description": "The name staff see, as a link to the record."
+        },
+        {
+          "label": "Container",
+          "description": "What the specimen arrives in, or a dash when none was entered."
+        },
+        {
+          "label": "Code",
+          "description": "The laboratory's fixed code."
+        },
+        {
+          "label": "Status",
+          "description": "Active records are offered on forms. Retired ones are not."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "catalog/urls.py",
+    "catalog/clinical_views.py",
+    "catalog/clinical_models.py",
+    "catalog/permissions.py",
+    "catalog/views.py",
+    "catalog/forms.py",
+    "catalog/templates/catalog/clinical_reference_list.html",
+    "templates/includes/grid_toolbar.html"
+  ]
+}

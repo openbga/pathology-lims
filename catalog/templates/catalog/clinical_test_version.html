@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+One version of a clinical test: what it was after one saved change, as frozen
+(catalog.clinical_tests.content), with its checksum. Context (catalog.clinical_views.test_version,
+drawn from one reading): test, version (ClinicalTestVersion, with created_by), frozen (the version's
+"test"), specimen_types (text), fields (the frozen fields, with kind_label), is_newest, section, kind
+(catalog.clinical_views.TESTS), crumb, list_url.
+{% endcomment %}
+{% block title %}Version {{ version.sequence }} · {{ test.name }} · {{ section }} · OpenBGA Pathology LIMS{% endblock %}
+{% block breadcrumbs %}{% url 'catalog:clinical-test-detail' test.pk as test_url %}{% breadcrumbs section=section tab=kind.title tab_url=list_url record=test.name record_url=test_url current=crumb %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% if is_newest %}{% status label="Current version" tone="info" plain=True %}{% else %}{% status label="Earlier version" tone="neutral" plain=True %}{% endif %}</li>
+  <li>Code <span class="vr-id">{{ frozen.code }}</span></li>
+{% endpage_meta %}{% endblock %}
+{% block content %}
+{% if not is_newest %}
+{% notice tone="neutral" label="Earlier version" %}The test has changed since this version. This page keeps what it was then.{% endnotice %}
+{% endif %}
+{% panel title="As saved in this version" heading_id="frozen-heading" %}
+  <dl class="vr-facts">
+    {% fact label="Code" class="vr-id" value=frozen.code %}
+    {% fact label="Name" value=frozen.name %}
+    {% fact label="Section" value=frozen.section.name %}
+    {% fact label="Specimen types" value=specimen_types wide=True %}
+  </dl>
+{% endpanel %}
+{% panel title="Result fields" count=fields|length table=True class="mt-3" %}
+  {% if fields %}
+  <div class="vr-table-wrap">
+    <table class="table vr-table" aria-labelledby="result-fields-heading">
+      <thead>
+        <tr><th scope="col">Result field</th><th scope="col">Code</th><th scope="col">Result type</th><th scope="col">Details</th><th scope="col">Order</th></tr>
+      </thead>
+      <tbody>
+        {% for field in fields %}
+        <tr>
+          <th scope="row">{{ field.name }}</th>
+          <td class="vr-id">{{ field.code }}</td>
+          <td>{{ field.kind_label }}</td>
+          <td>{% include "catalog/_result_field_details.html" with kind=field.kind symbol=field.unit.symbol decimals=field.decimals choices=field.choices only %}</td>
+          <td>{{ field.position }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  {% empty_state kind="empty" title="No result fields" body="The test had no active result field in this version." %}
+  {% endif %}
+{% endpanel %}
+{% panel title="Version" heading_id="version-heading" class="mt-3" %}
+  <dl class="vr-facts">
+    {% fact label="Version" value=version.sequence %}
+    {% fact label="Saved" %}<time datetime="{{ version.created_at|date:'c' }}">{{ version.created_at|date:"Y-m-d H:i:s T" }}</time>{% endfact %}
+    {% fact label="Saved by" value=version.created_by.get_full_name|default:version.created_by.username %}
+    {% fact label="Reason" value=version.reason empty="No reason given" %}
+    {% fact label="Checksum (SHA-256)" class="vr-id vr-id-wrap" wide=True value=version.data_sha256 %}
+  </dl>
+{% endpanel %}
+{% endblock %}
+{% block record_foot %}{% record_foot identifier=page_title %}{% endblock %}

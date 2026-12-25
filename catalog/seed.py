@@ -17,27 +17,38 @@ case types and priorities the demonstration's cases use, all demonstration value
 ships none), so the case lists, the worklist and the dashboards show due dates, Overdue and Due
 today. Set only while the laboratory has no working calendar, and a target only while no target
 covers its case type and priority.
+
+Clinical tests: six sections, specimen types and units under ordinary names, and a few tests with
+numeric, choice and text result fields, one of them changed once and one retired. All demonstration
+values; the software ships none. Added only while the laboratory has none of these records.
 """
 
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import transaction
 
 from accounts.models import User
 from core import demo
 from core.models import Lab
 
+from .clinical_tests import add_field, create_test, update_field, update_test
 from .models import (
     MARKER_KINDS,
     CaseKind,
     CaseType,
+    ClinicalSection,
+    ClinicalTest,
     Fixative,
     MarkerChoice,
     MarkerPanel,
     Priority,
     Procedure,
     ReportTemplate,
+    ResultKind,
+    SpecimenType,
     Stain,
     StainKind,
     TurnaroundTarget,
+    Unit,
     WorkingCalendar,
 )
 from .report_templates import Condition, Item, Kind, Option, Section, create_template
@@ -45,12 +56,15 @@ from .selectors import current_revision
 from .services import (
     MARKS,
     create_case_type,
+    create_clinical_section,
     create_fixative,
     create_marker_choice,
     create_marker_panel,
     create_priority,
     create_procedure,
+    create_specimen_type,
     create_stain,
+    create_unit,
     update_case_type,
     update_fixative,
     update_procedure,
@@ -220,6 +234,7 @@ def seed_setup(ctx):
         _say(ctx, f"Reference lists: left out {left_out} records the laboratory's lists refuse.")
     ctx.created["catalog"] = added
     _seed_turnaround(ctx, actor)
+    _seed_clinical(ctx, actor)
     if ctx.created.get("staff") and demo.is_sealed(Lab.objects.get()):
         _seed_report_template(ctx, actor, added)
 
@@ -286,6 +301,156 @@ def _seed_turnaround(ctx, actor):
             left_out += 1
     if left_out:
         _say(ctx, f"Turnaround: left out {left_out} settings the laboratory's own refuse.")
+
+
+# Demonstration values: the clinical test catalog of the synthetic laboratory.
+SECTIONS = (
+    ("CHEM", "Chemistry"),
+    ("HEME", "Hematology"),
+    ("COAG", "Coagulation"),
+    ("UA", "Urinalysis"),
+    ("MICRO", "Microbiology"),
+    ("SERO", "Serology"),
+)
+SPECIMEN_TYPES = (
+    ("SERUM", "Serum", "Gel separator tube"),
+    ("WB-EDTA", "EDTA whole blood", "Lavender-top tube"),
+    ("PL-CIT", "Citrated plasma", "Light-blue-top tube"),
+    ("PL-HEP", "Heparin plasma", "Green-top tube"),
+    ("URINE", "Urine", "Sterile cup"),
+)
+UNITS = (
+    ("MMOL-L", "Millimoles per liter", "mmol/L"),
+    ("G-L", "Grams per liter", "g/L"),
+    ("E9-L", "Billions per liter", "10⁹/L"),
+    ("SEC", "Seconds", "s"),
+    ("MM-H", "Millimeters per hour", "mm/h"),
+)
+AMOUNTS = ("Negative", "Trace", "1+", "2+", "3+")
+# (code, name, section, specimen types, ((code, name, type, unit, decimal places, choices), ...))
+CLINICAL_TESTS = (
+    (
+        "GLU",
+        "Glucose",
+        "CHEM",
+        ("SERUM", "PL-HEP"),
+        (("GLU", "Glucose", "numeric", "MMOL-L", 1, ()),),
+    ),
+    (
+        "CBC",
+        "Complete blood count",
+        "HEME",
+        ("WB-EDTA",),
+        (
+            ("WBC", "White blood cells", "numeric", "E9-L", 1, ()),
+            ("HGB", "Hemoglobin", "numeric", "G-L", 0, ()),
+            ("PLT", "Platelets", "numeric", "E9-L", 0, ()),
+            ("SMEAR", "Smear comment", "text", None, None, ()),
+        ),
+    ),
+    (
+        "PT",
+        "Prothrombin time",
+        "COAG",
+        ("PL-CIT",),
+        (
+            ("PT", "Prothrombin time", "numeric", "SEC", 1, ()),
+            ("INR", "International normalized ratio", "numeric", None, 1, ()),
+        ),
+    ),
+    (
+        "UA",
+        "Urinalysis",
+        "UA",
+        ("URINE",),
+        (
+            ("COLOR", "Color", "choice", None, None, ("Colorless", "Yellow", "Amber", "Red")),
+            ("UGLU", "Glucose", "choice", None, None, AMOUNTS),
+            ("UPRO", "Protein", "choice", None, None, AMOUNTS),
+        ),
+    ),
+    (
+        "URCX",
+        "Urine culture",
+        "MICRO",
+        ("URINE",),
+        (
+            ("GROWTH", "Growth", "choice", None, None, ("No growth", "Growth")),
+            ("ORG", "Organisms", "text", None, None, ()),
+        ),
+    ),
+    (
+        "RUB-G",
+        "Rubella IgG",
+        "SERO",
+        ("SERUM",),
+        (("RUB-G", "Rubella IgG", "choice", None, None, ("Nonreactive", "Reactive")),),
+    ),
+    (
+        "ESR",
+        "Erythrocyte sedimentation rate (old method)",
+        "HEME",
+        ("WB-EDTA",),
+        (("ESR", "Sedimentation rate", "numeric", "MM-H", 0, ()),),
+    ),
+)
+
+
+def _seed_clinical(ctx, actor):
+    """Every record or none, and none beside records of the laboratory's own."""
+    if any(m.objects.exists() for m in (ClinicalSection, SpecimenType, Unit, ClinicalTest)):
+        return
+    by = {"actor": actor, "reason": REASON}
+    try:
+        with transaction.atomic():
+            sections = {
+                code: create_clinical_section(code=code, name=name, **by) for code, name in SECTIONS
+            }
+            types = {
+                code: create_specimen_type(code=code, name=name, container=container, **by)
+                for code, name, container in SPECIMEN_TYPES
+            }
+            units = {
+                code: create_unit(code=code, name=name, symbol=symbol, **by)
+                for code, name, symbol in UNITS
+            }
+            tests, fields = {}, {}
+            for code, name, section, accepted, lines in CLINICAL_TESTS:
+                tests[code] = create_test(
+                    code=code,
+                    name=name,
+                    section=sections[section],
+                    specimen_types=[types[key] for key in accepted],
+                    **by,
+                )
+                for field_code, field_name, kind, unit, decimals, choices in lines:
+                    fields[code, field_code] = add_field(
+                        test_id=tests[code].pk,
+                        code=field_code,
+                        name=field_name,
+                        kind=ResultKind(kind),
+                        unit=units.get(unit),
+                        decimals=decimals,
+                        choices=choices,
+                        **by,
+                    )
+            serology = fields["RUB-G", "RUB-G"]
+            update_field(
+                actor=actor,
+                field_id=serology.pk,
+                expected_revision=serology.revision,
+                reason="Demonstration seed: borderline results are reported",
+                choices=["Nonreactive", "Equivocal", "Reactive"],
+            )
+            update_test(
+                actor=actor,
+                test_id=tests["ESR"].pk,
+                expected_revision=tests["ESR"].revision,
+                reason="Demonstration seed: sent out instead",
+                is_active=False,
+            )
+    except ValidationError, PermissionDenied:
+        _say(ctx, "Clinical tests: left out the demonstration tests the setup refused.")
 
 
 def _seed_report_template(ctx, actor, added):

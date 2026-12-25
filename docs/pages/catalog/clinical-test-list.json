@@ -1,0 +1,115 @@
+{
+  "id": "catalog-clinical-test-list",
+  "routes": [
+    "catalog:clinical-test-list"
+  ],
+  "title": "Clinical tests: Tests",
+  "purpose": "Find a clinical test, or add one.",
+  "summary": "The tests the laboratory's clinical sections perform, with the specimen types each accepts. Only supervisors and administrators change the list.",
+  "tasks": [
+    {
+      "title": "Find a test",
+      "steps": [
+        "Type part of the name or code in [[Search]] and select [[Apply]].",
+        "Select the test's name to open its page."
+      ]
+    },
+    {
+      "title": "See one section's tests",
+      "steps": [
+        "Set [[Section]] and select [[Apply]]."
+      ]
+    },
+    {
+      "title": "Add a test",
+      "steps": [
+        "Add its section and specimen types first, on their tabs.",
+        "Select [[New clinical test]], fill in the form and select [[Create clinical test]].",
+        "On the test's page, add its result fields."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every staff role can read this page. Only Laboratory supervisors and Administrators add and change records.",
+    "The software ships no tests, units or reference intervals. The laboratory enters its own.",
+    "Orders and results for these tests are not part of the product yet.",
+    "A retired test stays in the list with its versions."
+  ],
+  "sections": [
+    {
+      "title": "Clinical tests tabs",
+      "paragraphs": [
+        "Clinical tests is in the Setup group of the side menu, shown to every staff role. Its tabs are Tests, Sections, Specimen types and Units."
+      ]
+    },
+    {
+      "title": "Search and actions",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Matches part of the name or code, ignoring capitals."
+        },
+        {
+          "label": "Section",
+          "description": "Shows only the tests of one section, retired sections included."
+        },
+        {
+          "label": "Status",
+          "description": "All statuses and All show active and retired records. Active or Retired narrows the list."
+        },
+        {
+          "label": "Apply, Clear all and Clear filters",
+          "description": "Apply uses the entered search and filters. Clear all resets them. If nothing matches or a filter is invalid, Clear filters returns to the full list."
+        },
+        {
+          "label": "Columns",
+          "description": "Choose which columns to show. The name stays visible. Sort and rows per page also affect your view."
+        },
+        {
+          "label": "Filter and sort",
+          "description": "On phones, opens the search, filters and sort in a sheet."
+        },
+        {
+          "label": "New clinical test",
+          "description": "Opens the form for a new test. Shown to Laboratory supervisors and Administrators only."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "items": [
+        {
+          "label": "Test",
+          "description": "The test's name, as a link to its page."
+        },
+        {
+          "label": "Code",
+          "description": "The laboratory's fixed code."
+        },
+        {
+          "label": "Section",
+          "description": "The section that performs the test, by its current name."
+        },
+        {
+          "label": "Specimen types",
+          "description": "Every specimen type the test accepts."
+        },
+        {
+          "label": "Status",
+          "description": "Active, or Retired when the test is no longer offered."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "catalog/urls.py",
+    "catalog/clinical_views.py",
+    "catalog/clinical_models.py",
+    "catalog/permissions.py",
+    "catalog/views.py",
+    "catalog/clinical_tests.py",
+    "catalog/clinical_forms.py",
+    "catalog/templates/catalog/clinical_test_list.html",
+    "templates/includes/grid_toolbar.html"
+  ]
+}

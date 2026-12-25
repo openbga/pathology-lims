@@ -1,0 +1,98 @@
+{
+  "id": "catalog-clinical-test-form",
+  "routes": [
+    "catalog:clinical-test-create",
+    "catalog:clinical-test-edit"
+  ],
+  "title": "Clinical test form",
+  "purpose": "Add a clinical test, or change its name, section, specimen types or status.",
+  "summary": "Name a test, choose the section that performs it and the specimen types it accepts. Result fields are added on the test's page afterwards.",
+  "tasks": [
+    {
+      "title": "Add a test",
+      "steps": [
+        "Enter the [[Name]] and the [[Code]].",
+        "Choose the [[Section]] and one or more [[Specimen types]].",
+        "Select [[Create clinical test]]. The test's page opens, where you add its result fields."
+      ]
+    },
+    {
+      "title": "Change a test",
+      "steps": [
+        "Change the details and write the [[Reason for change]].",
+        "Select [[Save changes]]. The change adds a version."
+      ]
+    },
+    {
+      "title": "Retire or restore a test",
+      "steps": [
+        "Clear or tick [[Active]], write the reason and select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only Laboratory supervisors and Administrators can open this form.",
+    "Add the section and specimen types on their own tabs first. Only active ones are offered.",
+    "A retired section or specimen type the test already uses stays on it, marked retired, until you choose another.",
+    "If someone else saved the record after you opened the form, saving is refused and your typing stays. Reload and review the current record."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Name",
+          "description": "Required, up to 120 characters. Unique among active tests, ignoring capitals."
+        },
+        {
+          "label": "Code",
+          "description": "Required on a new record, up to 20 letters, digits, hyphens and underscores, starting with a letter or digit. Letters are saved as capitals. It is unique, retired records included, and never changes once saved."
+        },
+        {
+          "label": "Section",
+          "description": "Required. The section that performs the test."
+        },
+        {
+          "label": "Specimen types",
+          "description": "At least one. Every specimen type the test can be performed on."
+        },
+        {
+          "label": "Active",
+          "description": "On edit. Clear to retire the test. It keeps its result fields and versions."
+        },
+        {
+          "label": "Reason for change",
+          "description": "Required on edit. Kept in the record's history."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "items": [
+        {
+          "label": "Create clinical test",
+          "description": "Saves the test with its first version and opens its page."
+        },
+        {
+          "label": "Save changes",
+          "description": "Saves the change with its reason. A save that changes nothing is refused, unless a section or specimen type was renamed since the last version."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the list from a new form, or to the record from an edit. In a dialog, changes you typed ask for Keep editing or Discard changes."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "catalog/urls.py",
+    "catalog/clinical_views.py",
+    "catalog/clinical_models.py",
+    "catalog/permissions.py",
+    "catalog/views.py",
+    "catalog/clinical_tests.py",
+    "catalog/clinical_forms.py",
+    "catalog/templates/catalog/record_form.html",
+    "core/form_surfaces.py"
+  ]
+}

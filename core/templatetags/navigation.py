@@ -571,6 +571,23 @@ STAFF_NAV = (
         ),
     ),
     NavItem(
+        "clinical-tests",
+        "Clinical tests",
+        "catalog:clinical-test-list",
+        "list-check",
+        tuple(
+            f"catalog:{kind}-{page}"
+            for kind in ("clinical-test", "clinical-section", "specimen-type", "unit")
+            for page in ("list", "create", "detail", "edit")
+            if (kind, page) != ("clinical-test", "list")
+        )
+        + (
+            "catalog:clinical-test-version",
+            "catalog:result-field-create",
+            "catalog:result-field-edit",
+        ),
+    ),
+    NavItem(
         "deficiency-reasons",
         "Deficiency reasons",
         "catalog:deficiency-reason-list",
@@ -795,6 +812,7 @@ STAFF_SECTIONS = (
             "assistant-access",
             "access-review",
             "reference-data",
+            "clinical-tests",
             "deficiency-reasons",
             "amendment-categories",
             "remote-sites",
@@ -870,6 +888,7 @@ STAFF_MENU_ROLES = {
     "access-review": ROLES,
     "text-snippets": ("pathologist", "supervisor"),
     "reference-data": ROLES,  # every staff role reads the lists; catalog.permissions keeps them
+    "clinical-tests": ROLES,  # every staff role reads the tests; catalog.permissions keeps them
     "turnaround": ROLES,  # every staff role reads the targets; catalog.permissions keeps them
     "code-systems": ROLES,  # every staff role reads them; codes.permissions keeps them
     # Every staff role reads the list; the supervisor keeps it, and client services use it most.
@@ -1017,6 +1036,15 @@ SECTION_TABS = {
             Tab("Marker panels", "catalog:marker-panel-list"),
             Tab("Gynecologic choices", "catalog:gynecology-choice-list"),
             Tab("Report templates", "catalog:report-template-list"),
+        ),
+    ),
+    "clinical-tests": TabSet(
+        "Clinical test lists",
+        (
+            Tab("Tests", "catalog:clinical-test-list"),
+            Tab("Sections", "catalog:clinical-section-list"),
+            Tab("Specimen types", "catalog:specimen-type-list"),
+            Tab("Units", "catalog:unit-list"),
         ),
     ),
     "stain-runs": TabSet(

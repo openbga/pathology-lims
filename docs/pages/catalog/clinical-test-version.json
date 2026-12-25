@@ -1,0 +1,110 @@
+{
+  "id": "catalog-clinical-test-version",
+  "routes": [
+    "catalog:clinical-test-version"
+  ],
+  "title": "Clinical test version",
+  "purpose": "See what a clinical test was after one saved change, with who saved it, when and why.",
+  "summary": "One frozen version of a clinical test: its section, specimen types and result fields as they were when it was saved.",
+  "tasks": [
+    {
+      "title": "See what the test was",
+      "steps": [
+        "Read [[As saved in this version]] and [[Result fields]]."
+      ]
+    },
+    {
+      "title": "See who saved it and why",
+      "steps": [
+        "Read the [[Version]] panel."
+      ]
+    },
+    {
+      "title": "Go back to the test",
+      "steps": [
+        "Select the test's name above the title."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every staff role can read this page. Nobody can change or delete a version.",
+    "An Earlier version keeps the names the section and specimen types had then, even if they were renamed.",
+    "The checksum identifies the exact content. It is not a signature."
+  ],
+  "sections": [
+    {
+      "title": "Header",
+      "items": [
+        {
+          "label": "Current version / Earlier version",
+          "description": "Whether a later version exists. An earlier one shows a notice that the test has changed since."
+        },
+        {
+          "label": "Code",
+          "description": "The test's fixed code."
+        }
+      ]
+    },
+    {
+      "title": "As saved in this version",
+      "items": [
+        {
+          "label": "Name",
+          "description": "The test's name in this version."
+        },
+        {
+          "label": "Section",
+          "description": "The section's name when the version was saved."
+        },
+        {
+          "label": "Specimen types",
+          "description": "The specimen types accepted then, with their containers."
+        }
+      ]
+    },
+    {
+      "title": "Result fields",
+      "items": [
+        {
+          "label": "Result field, Code, Result type and Order",
+          "description": "The active fields of the test in this version, in order."
+        },
+        {
+          "label": "Details",
+          "description": "A number shows its unit, or No unit, and its decimal places. A choice shows its choices in order. Text shows a dash."
+        }
+      ]
+    },
+    {
+      "title": "Version",
+      "items": [
+        {
+          "label": "Version",
+          "description": "The number, from 1 for each test."
+        },
+        {
+          "label": "Saved and Saved by",
+          "description": "When it was saved and by whom."
+        },
+        {
+          "label": "Reason",
+          "description": "The reason given with the change, or No reason given."
+        },
+        {
+          "label": "Checksum (SHA-256)",
+          "description": "64 hexadecimal characters computed from the saved content."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "catalog/urls.py",
+    "catalog/clinical_views.py",
+    "catalog/clinical_models.py",
+    "catalog/permissions.py",
+    "catalog/views.py",
+    "catalog/clinical_tests.py",
+    "catalog/templates/catalog/clinical_test_version.html",
+    "catalog/templates/catalog/_result_field_details.html"
+  ]
+}

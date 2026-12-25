@@ -1,0 +1,79 @@
+{
+  "id": "catalog-unit-detail",
+  "routes": [
+    "catalog:unit-detail"
+  ],
+  "title": "Unit",
+  "purpose": "See one unit: its details, status and the history of its changes.",
+  "summary": "One unit with its fixed code, its details, whether it is active and every change recorded to it.",
+  "tasks": [
+    {
+      "title": "Check the unit",
+      "steps": [
+        "Read the Unit panel and the status beside the title."
+      ]
+    },
+    {
+      "title": "Change or retire the unit",
+      "steps": [
+        "Select [[Edit unit]] and make the change. To retire it, clear [[Active]].",
+        "Write the [[Reason for change]] and select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every staff role can read this page. Only Laboratory supervisors and Administrators add and change records.",
+    "A symbol never changes once saved. To correct one, retire the unit and add another. The same goes for its code.",
+    "A record is retired and never deleted, and its code stays taken."
+  ],
+  "sections": [
+    {
+      "title": "Header",
+      "items": [
+        {
+          "label": "Active / Retired",
+          "description": "Whether the unit is offered on forms. When retired: result fields that use it keep it, and it is no longer offered for others."
+        },
+        {
+          "label": "Code",
+          "description": "The laboratory's fixed code."
+        },
+        {
+          "label": "Edit unit",
+          "description": "Opens the edit form. Shown to Laboratory supervisors and Administrators only."
+        }
+      ]
+    },
+    {
+      "title": "Unit",
+      "items": [
+        {
+          "label": "Name",
+          "description": "The name staff see."
+        },
+        {
+          "label": "Symbol",
+          "description": "Shown with results exactly as entered, and never changes once saved."
+        }
+      ]
+    },
+    {
+      "title": "History",
+      "items": [
+        {
+          "label": "History",
+          "description": "Every recorded change, oldest first: who, when, the reason and the values before and after."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "catalog/urls.py",
+    "catalog/clinical_views.py",
+    "catalog/clinical_models.py",
+    "catalog/permissions.py",
+    "catalog/views.py",
+    "catalog/services.py",
+    "catalog/templates/catalog/record_detail.html"
+  ]
+}

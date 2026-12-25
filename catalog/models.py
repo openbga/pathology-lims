@@ -844,3 +844,15 @@ class ReportTemplateRevision(_CatalogRevision):
                 condition=Q(data_sha256__regex=r"^[0-9a-f]{64}$"), name="reporttemplate_sha256"
             ),
         ]
+
+
+# The clinical test catalog, kept in its own module beside these lists.
+from .clinical_models import (  # noqa: E402, F401
+    ClinicalSection,
+    ClinicalTest,
+    ClinicalTestVersion,
+    ResultField,
+    ResultKind,
+    SpecimenType,
+    Unit,
+)

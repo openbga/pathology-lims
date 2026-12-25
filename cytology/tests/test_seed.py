@@ -398,13 +398,18 @@ def test_upgrading_a_sealed_demo_keeps_its_work_without_new_examples(monkeypatch
             User.user_permissions.through,
         )
         rows = [list(model.objects.order_by("pk").values()) for model in models]
-        # The seed adds the demonstration's remote sites, section codes, export target and list of
-        # reportable tumors to a laboratory that has none.
+        # The seed adds the demonstration's remote sites, section codes, export target, list of
+        # reportable tumors and clinical tests to a laboratory that has none.
         added = (
             "reports.remotesite",
             "reports.sectioncodes",
             "outbound.exporttarget",
             "reportable.reportablelist",
+            "catalog.clinicalsection",
+            "catalog.specimentype",
+            "catalog.unit",
+            "catalog.clinicaltest",
+            "catalog.resultfield",
         )
         events = AuditEvent.objects.exclude(object_type__in=added)
         rows.append(list(events.order_by("pk").values()))
@@ -427,6 +432,7 @@ def test_upgrading_a_sealed_demo_keeps_its_work_without_new_examples(monkeypatch
             previous.setattr("core.management.commands.seed_demo.AUTHORIZE_DISPOSAL_ROLES", ())
             previous.setattr("reports.seed._seed_remote_sites", lambda ctx, actor: None)
             previous.setattr("reports.seed._seed_section_codes", lambda ctx, actor: None)
+            previous.setattr("catalog.seed._seed_clinical", lambda ctx, actor: None)
             previous.setattr("outbound.seed.seed_setup", lambda ctx: None)
             previous.setattr("reportable.seed.seed_setup", lambda ctx: None)
             previous.setattr("cytology.seed._rescreen_setup", lambda ctx, today: None)
