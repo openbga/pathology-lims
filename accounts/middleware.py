@@ -81,10 +81,9 @@ def needs_local_proof(request):
     from allauth.account.internal.flows.reauthentication import (
         did_recently_reauthenticate,
         get_reauthentication_flows,
-        suspend_request,
     )
 
-    from .compromised import is_marked, provider_session_proof
+    from .compromised import ask_for_proof, is_marked, provider_session_proof
 
     if not started_by_single_sign_on(request):
         return None
@@ -103,7 +102,7 @@ def needs_local_proof(request):
     if did_recently_reauthenticate(request):
         return None
     methods = get_adapter(request).get_reauthentication_methods(user)
-    return suspend_request(request, methods[0]["url"])
+    return ask_for_proof(request, methods[0]["url"])
 
 
 class LockedCredentialsMiddleware:

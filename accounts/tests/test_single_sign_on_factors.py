@@ -3,6 +3,7 @@ account's sign-in factors need a fresh local proof (the password or an authentic
 the re-authentication page); an account with neither cannot change them from that session. And the
 provider's answer is taken once, also when two requests carry it at the same moment."""
 
+import json
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
@@ -17,7 +18,7 @@ from django.test import Client as BrowserClient
 from django.urls import reverse
 
 from accounts import single_sign_on as sso
-from accounts.compromised import drawn_password, is_marked, mark_compromised
+from accounts.compromised import NOT_YET, drawn_password, is_marked, mark_compromised
 from accounts.middleware import FACTOR_ROUTES, MARKED_PASSWORD, NO_LOCAL_PROOF
 from accounts.models import AccountSession, SingleSignOnLink
 from core.models import SecondFactorRule
@@ -134,13 +135,58 @@ def test_a_provider_session_adds_no_address_for_a_password_reset_without_the_loc
     assert EmailAddress.objects.filter(user=linked, email=add["email"]).exists()
 
 
+TYPED = "typed-synthetic-passphrase-not-kept"
+
+
+def kept_in_session(browser):
+    return json.dumps(dict(browser.session.items()), default=str)
+
+
+def test_a_form_sent_without_the_local_proof_is_not_kept(client, linked):
+    sso_session(client, linked)
+    typed = {"password1": TYPED, "password2": TYPED}
+    response = client.post(reverse("account_set_password"), typed)
+    assert response["Location"].startswith(reverse("account_reauthenticate") + "?next=")
+    assert NOT_YET in [str(m) for m in get_messages(response.wsgi_request)]
+    assert TYPED not in kept_in_session(client)
+
+
+def test_a_new_password_typed_after_the_proof_lapsed_is_not_kept(client, linked, make_user):
+    TOTP.activate(linked, secret := generate_totp_secret())
+    mark(make_user, linked)
+    assert sign_in(client)["Location"] == reverse("mfa_authenticate")
+    client.post(reverse("mfa_authenticate"), {"code": code_for(secret)})
+    typed = {"new_password1": TYPED, "new_password2": TYPED, "mark": "1"}
+    response = client.post(reverse("account-new-password"), typed)
+    assert response["Location"].startswith(reverse("mfa_reauthenticate") + "?next=")
+    assert TYPED not in kept_in_session(client)
+    assert is_marked(linked.pk)
+
+
+def test_the_local_proof_does_not_open_email_addresses_while_a_factor_is_required(client, linked):
+    """The proof returns the browser to the page as a new request, which the hold refuses."""
+    SecondFactorRule.objects.update_or_create(pk=1, defaults={"staff": True, "revision": 1})
+    sso_session(client, linked)
+    add = {"action_add": "1", "email": "someone-else@example.invalid"}
+    asked = client.post(reverse("account_email"), add)
+    proof = client.post(asked["Location"], {"password": PASSWORD})
+    assert proof["Location"] == reverse("account_email")
+    for held in (client.get(proof["Location"]), client.post(proof["Location"], add)):
+        assert held["Location"] == reverse("account-second-factor")
+    assert not EmailAddress.objects.filter(email=add["email"]).exists()
+
+
+def mark(make_user, account):
+    owner = make_user("mark-owner", "admin", is_staff=True, is_superuser=True)
+    mark_compromised(
+        actor=owner, account_id=account.pk, reason="Synthetic mark", drawn=drawn_password(account)
+    )
+
+
 def test_a_marked_password_is_no_proof_on_the_way_to_a_second_factor(client, linked, make_user):
     """The second-factor rule holds the session before Choose a new password does: from there the
     marked password must not add the app whose code would then choose the new password."""
-    owner = make_user("mark-owner", "admin", is_staff=True, is_superuser=True)
-    mark_compromised(
-        actor=owner, account_id=linked.pk, reason="Synthetic mark", drawn=drawn_password(linked)
-    )
+    mark(make_user, linked)
     SecondFactorRule.objects.update_or_create(pk=1, defaults={"staff": True, "revision": 1})
     sso_session(client, linked)
     assert client.get("/")["Location"] == reverse("account-second-factor")

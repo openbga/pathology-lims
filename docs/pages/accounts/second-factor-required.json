@@ -34,7 +34,8 @@
       "title": "Why you are here",
       "paragraphs": [
         "An administrator of your laboratory chose which accounts must have a second sign-in factor on Security settings: every staff account, staff with chosen roles, accounts that can open the admin console, or client portal accounts. Why it is needed names the parts that cover your account as it stands now.",
-        "Whether the rule covers your account is decided when you sign in. A session it did not cover then is not held, whatever is saved later, until you sign in again; a session it covered comes here whenever your account has no app while the rule covers it. A sign-in through single sign-on is held here as a password sign-in is, except where the deployment says the laboratory's provider asks for a second factor itself: that session is not held."
+        "Whether the rule covers your account is decided when you sign in. A session it did not cover then is not held, whatever is saved later, until you sign in again; a session it covered comes here whenever your account has no app while the rule covers it. A sign-in through single sign-on is held here as a password sign-in is, except where the deployment says the laboratory's provider asks for a second factor itself: that session is not held.",
+        "After single sign-on, a password marked as compromised cannot confirm it is you, so an account without an app cannot add one here: ask your administrator to reset the password."
       ]
     },
     {

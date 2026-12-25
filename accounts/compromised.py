@@ -432,6 +432,24 @@ NO_AUTHENTICATOR = (
 )
 
 
+NOT_YET = "Nothing was saved. Confirm it is you, then try again."
+
+
+def ask_for_proof(request, page):
+    """Send the browser to the re-authentication page at `page`, and back to this address after it.
+    A form sent here is not kept: allauth's own suspend_request would store all of it in the
+    browser's session, a password typed in it included, and then run its view without the holds
+    the middleware applies (accounts.enrolment, PasswordChangeMiddleware)."""
+    from allauth.account.internal.flows.reauthentication import STATE_SESSION_KEY
+    from django.contrib.auth import REDIRECT_FIELD_NAME
+    from django.utils.http import urlencode
+
+    request.session.pop(STATE_SESSION_KEY, None)
+    if request.method not in ("GET", "HEAD"):
+        messages.warning(request, NOT_YET)
+    return redirect(f"{page}?{urlencode({REDIRECT_FIELD_NAME: request.get_full_path()})}")
+
+
 def provider_session_proof(request, user):
     """For a session single sign-on started (accounts.middleware): the provider proved the person,
     not this account, and the marked password proves nothing, so choosing a new password needs a
@@ -443,7 +461,6 @@ def provider_session_proof(request, user):
 
     from allauth.account import app_settings as account_settings
     from allauth.account.internal.flows.login import get_authentication_records
-    from allauth.account.internal.flows.reauthentication import suspend_request
     from allauth.mfa.models import Authenticator
 
     apps = set(
@@ -464,7 +481,7 @@ def provider_session_proof(request, user):
             and 0 <= time.time() - item["at"] < account_settings.REAUTHENTICATION_TIMEOUT
         ):
             return None, None
-    return suspend_request(request, reverse("mfa_reauthenticate")), None
+    return ask_for_proof(request, reverse("mfa_reauthenticate")), None
 
 
 @transaction.non_atomic_requests  # choose_new_password opens its own transaction
