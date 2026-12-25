@@ -55,6 +55,8 @@ NON_PAGE_ROUTES = {
     "account-sessions-sign-out-others": "POST-only Sign out of all other sessions on Where you are "
     "signed in",
     "mfa_download_recovery_codes": "Private text download from recovery-code help",
+    "account-sso-start": "Redirect to the single sign-on provider from Sign in",
+    "account-sso-callback": "Redirect back from the single sign-on provider",
     "admin:login": "Redirect to the application sign-in page",
     "admin:autocomplete": "JSON related-object lookup",
     "admin:jsi18n": "JavaScript translation asset",

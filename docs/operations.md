@@ -898,7 +898,10 @@ with the laboratory and its host.
 
 A superuser marks a password as compromised in the admin console. The mark ends the account's
 sessions and the password no longer signs the account in on its own; the person must choose a new
-password. Server processes of an earlier release neither enforce nor lift a mark: while a
+password. After signing in through single sign-on, the person first gives
+a code from the authenticator app or a recovery code. The marked password cannot confirm their
+identity. If the account has no enrolled authenticator app, the superuser sets a new password on the
+account's password page. Server processes of an earlier release neither enforce nor lift a mark: while a
 deployment is still replacing processes, or after rolling back, mark passwords only once every
 process runs the current release, check open marks after a rollback, and for an urgent case clear
 Active on the account until the deployment has finished. Removing a password hasher from
@@ -982,6 +985,73 @@ cache would give each worker its own counters again, and the Security settings p
 configuration changed. The same setting chooses the address recorded for each session at sign-in
 and shown on Where you are signed in, and for each entry of the sign-in history; without it, every
 session shows the proxy's address.
+
+## Single sign-on
+
+Staff can sign in through the laboratory's own OpenID Connect provider instead of typing their
+password. It is off until `OIDC_ISSUER`, `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET` are all set;
+setting only some of them stops the application at start-up. Until then nothing offers it and its
+addresses answer as not found. The public demonstration has no provider.
+
+To turn it on, register the application at the provider as a confidential client that uses the
+authorization code flow with PKCE (S256), with the redirect address
+`<public address>/accounts/single-sign-on/callback/`, and set the settings below. The public
+address is the one emailed links use: `PUBLIC_URL`, else Render's `RENDER_EXTERNAL_URL`, else the
+first host in `ALLOWED_HOSTS` that is not a local one, over https. The redirect address is the same
+whichever of the deployment's host names a browser used, so set `PUBLIC_URL` to the address people
+use: a sign-in or a link started on another host name returns to the public address, where that
+browser's session is not, and is refused as expired.
+
+| Setting | Meaning |
+| --- | --- |
+| `OIDC_ISSUER` | The provider's issuer address, exactly as its discovery document states it: https, written in URL characters, no query or fragment. Plain http is accepted only on this machine's loopback address (`localhost`, `127.0.0.1`) and only with `DEBUG` on, for a developer's own provider; with `DEBUG` off it stops start-up |
+| `OIDC_CLIENT_ID` | The client identifier the provider issued |
+| `OIDC_CLIENT_SECRET` | The client secret. Keep it in the host's secret settings, never in a file in Git. The application never shows, logs or records it in the audit history |
+| `OIDC_PROVIDER_NAME` | The name on the button, "Sign in with <name>" (default "single sign-on") |
+| `OIDC_SCOPES` | Space-separated scopes; must include `openid` (default `openid profile email`, used only for a label the person and administrators recognize the link by) |
+| `OIDC_TOKEN_AUTH_METHOD` | `client_secret_basic` (default) or `client_secret_post` |
+| `OIDC_PROMPT` | Sent at each sign-in: `login` (default) asks the provider to authenticate the person every time, so a session someone left open at the provider is not used; empty leaves it to the provider. Linking always sends `login` |
+| `OIDC_ENDPOINT_HOSTS` | Comma-separated host names the provider's endpoints may use besides the issuer's own host, where its discovery document names another host for the token endpoint or the keys |
+| `OIDC_SECOND_FACTOR_AT_PROVIDER` | `false` (default): the account's authenticator app is still asked for after the provider, and the laboratory's second-factor rule applies. `true`: the laboratory states that its provider asks every linked person for a second factor itself, so the application does not ask again and the rule does not hold such a session. Set it only if the provider enforces that |
+
+The application reads the provider's discovery document from
+`<issuer>/.well-known/openid-configuration` once a process and again after a day, and its keys when
+a token names a key it has not seen. The document must name `OIDC_ISSUER` as its issuer, and every
+endpoint (authorization, token, keys) must be https, also on loopback and on a host listed in
+`OIDC_ENDPOINT_HOSTS`, on the issuer's host or such a host; only a plain http loopback issuer with
+`DEBUG` on may have plain http loopback endpoints.
+
+There is no single time limit for a whole discovery, keys or token request. The system resolver
+looks up the provider's name under its own time limit.
+Each address tried gets up to 10 seconds to connect. The TLS handshake, each wait for response
+headers and each read of the body also get up to 10 seconds. The application accepts only an
+uncompressed body of at most 1 MiB. It never follows redirects. No answer in time, no
+connection, a redirect, a server error (5xx) or a larger answer means the provider is unavailable:
+the person is told single sign-on is not available right now, the sign-in log records
+`signin.sso_unavailable`, and this server process waits 30 seconds before asking the provider again.
+Restart the application after changing any of these settings. ID tokens must be signed with an asymmetric
+algorithm (RS256 and the like); HS256 and unsigned tokens are refused, as is a subject that is not 1
+to 255 ASCII characters.
+
+Each staff member links their own account on Single sign-on in the account menu, after confirming
+it is them; nobody can link another person's account, and no account is created, changed or given
+a role by the provider. The link is the provider's issuer and subject, never an email address.
+Links are kept in `accounts_singlesignonlink`; the database refuses to delete one or change what it
+links, and an ended link stays with when it ended. A link made with another issuer signs nothing
+in: after moving to another provider, people unlink and link again. A superuser ends a person's
+link on the account's page in the admin console. Unlinking does not end sessions already open: use
+End sessions there for that. An assistant connection the person approved also stays, until it is
+ended or expires.
+
+A person who signed in through the provider proves who they are again, with their password here or
+a code from their authenticator app, before setting a password, opening Email addresses or changing
+their second factor. A password marked as compromised does not count.
+
+When upgrading from a release without single sign-on, set these settings after every process runs
+the new release: an earlier process does not apply the rule above.
+
+To turn single sign-on off, remove the three settings and restart. The links stay, and sign in
+again only if the same issuer is configured again.
 
 ## Browser security headers
 
@@ -1142,7 +1212,15 @@ ID, so a log line can be matched with what that request changed or read.
 session limits (`signout.inactivity`, `signout.maximum`), a deactivation (`signout.deactivated`),
 a new password (`signout.new_password`), the person from another of their sessions
 (`signout.signed_out_elsewhere`), a superuser (`signout.administrator`) and a password marked as
-compromised (`signout.password_compromised`). Treat usernames as personal data. Set access and
+compromised (`signout.password_compromised`). For single sign-on it records an answer from the
+provider that was not accepted or an identity that signs nothing in (`signin.sso_refused`, with a
+fixed word for why) and a provider that could not be used (`signin.sso_unavailable`, with the
+step). Under the product's logging configuration (`config/logging.py`) no log line holds a token, a
+code, the PKCE verifier or anything the provider says about the person: Authlib's exchange logging
+is switched off whatever level is set, and Django's `django` loggers stay at INFO, so the SQL Django
+logs only at DEBUG with `DEBUG` on, which a release refuses (`check --deploy`), is not written. A
+deployment that raises those loggers to DEBUG writes what the database is sent, the identity at the
+provider among it. Treat usernames as personal data. Set access and
 retention limits for platform and proxy logs too. Keep credentials, bodies, URLs carrying tokens
 and personal data, patient information above all, out of operational logs. The request log and the
 sign-in log hold no path, query string, body or form value.

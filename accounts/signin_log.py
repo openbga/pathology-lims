@@ -27,6 +27,13 @@ def _log(event, user, request):
     logger.info("%s user=%s", event, username, extra={"request": request})
 
 
+def log_event(event, user, request, *, reason):
+    """A single sign-on event (accounts.single_sign_on): the username when the account is known,
+    and why, as a fixed word chosen by the application (never anything the provider sent)."""
+    username = quote(user.get_username(), safe="@.+-_") if user is not None else "<unknown>"
+    logger.info("%s user=%s reason=%s", event, username, reason, extra={"request": request})
+
+
 def log_sign_in(request, user):
     """A completed sign-in, logged by accounts.sessions.start_session (Django's user_logged_in,
     sent only after all required authentication stages have completed) once the sign-in's session

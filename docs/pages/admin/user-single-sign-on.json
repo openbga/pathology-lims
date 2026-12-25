@@ -1,0 +1,109 @@
+{
+  "id": "admin-user-single-sign-on",
+  "routes": [
+    "admin:accounts_user_single_sign_on"
+  ],
+  "title": "Unlink single sign-on",
+  "purpose": "End the selected staff account's link to its identity at the laboratory's sign-in provider, with a reason, so the provider no longer signs it in.",
+  "summary": "End a staff account's link to its identity at the laboratory's sign-in provider, with a reason. The person then signs in with their password and can link again themselves. Open sessions stay open.",
+  "tasks": [
+    {
+      "title": "Unlink an account from single sign-on",
+      "steps": [
+        "On the account's page, find Single sign-on and select [[Unlink]].",
+        "Read what the page says will happen, then type why in [[Reason]].",
+        "Confirm it is you if asked, then select [[Unlink]]. You return to the account's page."
+      ]
+    },
+    {
+      "title": "Sign the person out as well",
+      "steps": [
+        "Unlinking leaves open sessions as they are. On the account's page, under Sessions, select [[End sessions]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Unlinking stops the provider signing the account in. It changes no password, role or access, and the person can still sign in with their password.",
+    "Only the person can link their own account. You can end a link here, never make one.",
+    "The link is kept, marked ended, and the reason is recorded in the audit history. The person does not see the reason.",
+    "Sessions already open stay open until they end. Use End sessions on the account's page to sign them out.",
+    "The page and the Single sign-on field exist only while the deployment has set up single sign-on. Otherwise the page answers not found."
+  ],
+  "sections": [
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Requires an active account with Staff and Superuser status, the deployment owner's access, checked again when you save. A laboratory role alone does not open it. It opens from the Unlink link in the Single sign-on field on an account's page. You can unlink your own account here too.",
+        "While the deployment has not set OIDC_ISSUER, OIDC_CLIENT_ID and OIDC_CLIENT_SECRET, the page answers as not found and the account's page shows no Single sign-on field. The hosted demonstration has no provider. Turning single sign-on on is the deployment's work (see the operations guide's Single sign-on section).",
+        "Instead of the form, the page shows why nothing can be unlinked, with Back to the account: The account is not linked to single sign-on."
+      ]
+    },
+    {
+      "title": "What the page says",
+      "items": [
+        {
+          "label": "Unlinking <account> from its identity <identity> at <provider>",
+          "description": "Names the account, the identity the provider gave when the person linked (a user name, email address or name, or the provider's subject identifier when none was given), and the provider."
+        },
+        {
+          "label": "What unlinking does",
+          "description": "Stops the provider signing the account in; the person signs in with their password and can link their account again themselves. Leaves sessions already open as they are (End sessions on the account's page signs them out). Keeps the link, ended, and records the change with your reason in the audit history."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, at most 1,000 characters; spaces alone are refused (Give a reason.). Recorded in the audit history with the link ended, for example that the identity at the provider no longer belongs to the person. The person does not see it."
+        }
+      ]
+    },
+    {
+      "title": "Confirm it is you",
+      "paragraphs": [
+        "Unlink asks you, the person signed in, to confirm it is you, unless you already did in this browser in the last 5 minutes. A Confirm it is you section then appears before the button, and nothing is saved until what you type there is accepted. Signing in does not count as confirming.",
+        "When the confirmation is missing or not accepted, nothing is saved and no audit event is recorded. What you typed in Reason stays on the page. A password or code not accepted is listed in your own Sign-in history as Re-authentication failed and counts toward the failed sign-in limit. What you type there is never stored, logged or put in an audit event."
+      ],
+      "items": [
+        {
+          "label": "Your password",
+          "description": "Shown when your account has a password: your own current password, not the password of the account you are changing. Not accepted: Incorrect password."
+        },
+        {
+          "label": "Authenticator or recovery code",
+          "description": "Shown when your account has an authenticator app: a code from it, or one of your unused recovery codes, which is then used up. Not accepted: Incorrect code."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "items": [
+        {
+          "label": "Unlink",
+          "description": "After you confirm it is you, ends the account's link, records an audit event on the account with your reason, adds an entry to the account's History, and returns to the account's page with a message that the provider no longer signs the account in and that open sessions stay open. It is refused when the link shown is not the open one any more (The link changed while this page was open. Look at it again and start again.); the page is then drawn again for the account's link as it is now, with the reason you typed kept, so selecting Unlink again ends the link shown. When no link is left, the page says The account is not linked to single sign-on. and shows the reason you typed, with nothing to send. A request from an account that is not an active superuser with staff status is refused."
+        },
+        {
+          "label": "Back to the account",
+          "description": "Shown instead of the form when the account is not linked. Changes nothing."
+        }
+      ]
+    },
+    {
+      "title": "Rules and records",
+      "paragraphs": [
+        "Single sign-on field on the account page: shown for a staff account (not a client portal account and not the Scheduled jobs account, which shows a dash) while the deployment has set up single sign-on. It says Not linked, or Linked to the identity at the provider on the date it was made, with the date of the last sign-in with it or not yet, and the Unlink link. A link made with a provider the laboratory no longer uses says that it was made with another provider and signs nothing in.",
+        "Only the person links their own account, after confirming it is them. No administrator can link someone else's account, and the provider never links an account by matching an email address: the link is the provider's issuer and subject. One identity links to one account and one account to one identity.",
+        "Linking, unlinking, each sign-in through single sign-on and each refused sign-in of a linked account are audit events on the account, with the link and the provider's issuer and never the person's details at the provider. An identity at the provider linked to no account names no account: its refusal is written only to the sign-in log. An ended link is kept, and the database refuses to delete a link or change who it links."
+      ]
+    }
+  ],
+  "sources": [
+    "accounts/admin.py",
+    "accounts/single_sign_on.py",
+    "accounts/session_list.py",
+    "accounts/confirmation.py",
+    "accounts/models.py",
+    "templates/admin/accounts/user/single_sign_on.html",
+    "templates/admin/includes/confirm_identity.html",
+    "config/settings.py",
+    "docs/operations.md",
+    "accounts/tests/test_single_sign_on_links.py"
+  ]
+}

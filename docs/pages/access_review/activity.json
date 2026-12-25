@@ -61,7 +61,7 @@
     {
       "title": "Filters and paging",
       "items": [
-        {"label": "Activity", "description": "All activity includes reads, emergency uses and changes. Changes include the start and end of a use as separate events. Choose Emergency uses for one entry per use, even when it allowed no reads."},
+        {"label": "Activity", "description": "All activity includes reads, emergency uses and changes. Changes include the start and end of a use as separate events, and each sign-in through single sign-on. Choose Emergency uses for one entry per use, even when it allowed no reads."},
         {"label": "Person", "description": "Choose an account by username, including an inactive account or a client portal user. This is the person who read, started the use or made the change."},
         {"label": "Kind of read", "description": "Choose a record opening, a change history, who opened a record, a file download, a reveal or a match by identifier. On Possible duplicates, an identifier match counts as Found by an identifier and a name and birth date match as Revealed patient information. Clear the kind to see changes or emergency uses."},
         {"label": "Patient number", "description": "Under More filters, choose a number to include only entries linked to it. This filter never searches names. Open the number in the results to see its report."},

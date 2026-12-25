@@ -155,6 +155,19 @@
       ]
     },
     {
+      "title": "Single sign-on",
+      "items": [
+        {
+          "label": "Single sign-on",
+          "description": "Account page only; read only; in its own Single sign-on group after the other fields. Shown for a staff account while the deployment has set up single sign-on (OIDC_ISSUER, OIDC_CLIENT_ID and OIDC_CLIENT_SECRET); not shown on Add user, for a client portal account or at all otherwise. Says Not linked, or Linked to the identity the person gave at the provider, the provider's name, when it was linked and when it last signed them in (not yet if never), with an Unlink link. A link made with a provider the laboratory no longer uses says so and signs nothing in. The Scheduled jobs account shows a dash."
+        },
+        {
+          "label": "Unlink",
+          "description": "Opens Unlink single sign-on, where a superuser who manages accounts ends the link with a reason, after confirming it is them. Only the person links their own account: no administrator can link it for them, and the provider never links by matching an email address. Unlinking keeps the link, ended, and leaves open sessions open; End sessions signs them out. The group says so too."
+        }
+      ]
+    },
+    {
       "title": "Integrity and history",
       "paragraphs": [
         "The account's page carries the account as it was drawn. Saving waits for any other change to the account being saved at that moment, then compares: if anything the page shows has changed since it was opened (username, names, email, client organization, roles, permissions, Active, Staff status or Superuser status), the save is refused, nothing is recorded, and the page says someone else saved the account. Open it again to see the current values. A change of the password or the sign-in time meanwhile does not refuse the save and is kept: a save writes only the fields this page edits.",
@@ -251,6 +264,8 @@
     "templates/admin/accounts/user/change_form.html",
     "templates/admin/accounts/user/deactivation_field.html",
     "templates/admin/includes/confirm_identity.html",
-    "config/settings.py"
+    "config/settings.py",
+    "accounts/single_sign_on.py",
+    "templates/admin/accounts/user/single_sign_on.html"
   ]
 }

@@ -1,0 +1,59 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static admin_urls %}
+{% comment %}
+Unlink single sign-on (accounts.admin.AccountAdmin.unlink_single_sign_on_view), superusers only, while
+the deployment configures single sign-on: ends the account's link to its identity at the
+laboratory's provider, with a reason, recorded in the audit history. Context: original (the
+account), link (its open SingleSignOnLink, or None), refused (why nothing can be unlinked), kept
+(a form sent when no link was left: its reason is drawn again, without a button), form
+(UnlinkSingleSignOnForm: reason, the link the page showed, Confirm it is you), provider (its name).
+{% endcomment %}
+{% block title %}{% if form.errors %}{% translate "Error:" %} {% endif %}{{ block.super }}{% endblock %}
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'admin/css/forms.css' %}">{% endblock %}
+{% block bodyclass %}{{ block.super }} {{ opts.app_label }}-{{ opts.model_name }} change-form{% endblock %}
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+<a href="{% url 'admin:index' %}">{% translate 'Home' %}</a>
+&rsaquo; <a href="{% url 'admin:app_list' app_label=opts.app_label %}">{{ opts.app_config.verbose_name }}</a>
+&rsaquo; <a href="{% url opts|admin_urlname:'changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a>
+&rsaquo; <a href="{% url opts|admin_urlname:'change' original.pk|admin_urlquote %}">{{ original|truncatewords:"18" }}</a>
+&rsaquo; Unlink single sign-on
+</div>
+{% endblock %}
+{% block content %}<div id="content-main">
+{% if refused %}
+<p class="errornote">{{ refused }}</p>
+{% if kept %}<p>Nothing was unlinked. The reason you typed is kept below, so that you can copy it.</p>
+<fieldset class="module aligned">
+<div class="form-row field-reason">
+  <div class="flex-container">{{ form.reason.label_tag }} {{ form.reason }}</div>
+</div>
+</fieldset>{% endif %}
+<p><a href="{% url opts|admin_urlname:'change' original.pk|admin_urlquote %}">Back to the account</a></p>
+{% else %}
+<form method="post" id="{{ opts.model_name }}_form">{% csrf_token %}
+<div>
+{% if form.errors %}<p class="errornote">Please correct the error below.</p>{{ form.non_field_errors }}{% endif %}
+{{ form.drawn }}
+<p>Unlinking <strong>{{ original.get_username }}</strong> from its identity <strong>{{ link.label|default:link.subject }}</strong> at {{ provider }}:</p>
+<ul>
+<li>stops {{ provider }} signing the account in; the person signs in with their password, and can link their account again themselves;</li>
+<li>leaves sessions already open as they are: use End sessions on the account's page to sign them out;</li>
+<li>keeps the link, ended, and records the change with your reason in the audit history.</li>
+</ul>
+<fieldset class="module aligned">
+<div class="form-row field-reason">
+  {{ form.reason.errors }}
+  <div class="flex-container">{{ form.reason.label_tag }} {{ form.reason }}</div>
+  <div class="help" id="{{ form.reason.id_for_label }}_helptext"><p>{{ form.reason.help_text }}</p></div>
+</div>
+</fieldset>
+{% include "admin/includes/confirm_identity.html" with form=form %}
+<div class="submit-row">
+  <button type="submit" class="button default">Unlink</button>
+</div>
+</div>
+</form>
+{% endif %}
+</div>
+{% endblock %}

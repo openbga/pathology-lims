@@ -61,8 +61,9 @@ LOCKOUT_EVERY = 60
 # writing a refusal by the limit takes for its account, so that two at once take turns.
 SIGN_IN_LOCKOUTS = 19561
 
-# What a step of a sign-in proved, as allauth records it in the browser's session.
-_FIRST = {"password": "password", "code": "code"}
+# What a step of a sign-in proved, as allauth records it in the browser's session; "sso" is a
+# sign-in at the laboratory's OpenID Connect provider (accounts.single_sign_on).
+_FIRST = {"password": "password", "code": "code", "sso": "sso"}
 _SECOND = {"totp": "totp", "recovery_codes": "recovery"}
 
 # The details column, by kind: what an attempt failed at, or why a session ended.
@@ -97,8 +98,12 @@ def sign_in_factor(request, user):
         method = item.get("method")
         if method in _FIRST:
             first, second = _FIRST[method], None
+            if method == "sso" and item.get("provider_second_factor") is True:
+                # The deployment says the provider asks for a second factor
+                # (OIDC_SECOND_FACTOR_AT_PROVIDER): the account's own is not asked after it.
+                second = "provider"
         elif method == "mfa" and not item.get("passwordless"):
-            if first is not None:
+            if first is not None and second != "provider":
                 second = _SECOND.get(item.get("type"))
         else:
             # Another way in (a password reset link that signs in, or a passkey on its own, where
@@ -109,6 +114,27 @@ def sign_in_factor(request, user):
         return ""
     value = first if second is None else f"{first}_{second}"
     return value if value in SignInFactor.values else ""
+
+
+def single_sign_on_link(request, user):
+    """The single sign-on link a sign-in of `user` used (accounts.single_sign_on), from the steps
+    allauth recorded in the browser's session: the link of its last first step when that step was
+    a sign-in at the provider, else None. Read with sign_in_factor."""
+    from allauth.account.internal.flows.login import get_authentication_records
+
+    if request is None or getattr(request, "session", None) is None:
+        return None
+    link = None
+    for item in get_authentication_records(request, user):
+        if not isinstance(item, dict) or item.get("reauthenticated"):
+            continue
+        method = item.get("method")
+        if method in _FIRST:
+            value = item.get("link")
+            link = value if method == "sso" and isinstance(value, int) else None
+        elif method != "mfa" or item.get("passwordless"):
+            link = None
+    return link
 
 
 def account_named(credentials):

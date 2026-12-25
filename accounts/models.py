@@ -206,6 +206,14 @@ class SignInFactor(models.TextChoices):
     CODE_AUTHENTICATOR = "code_totp", "Emailed code and authenticator app"
     CODE_RECOVERY_CODE = "code_recovery", "Emailed code and recovery code"
     SECOND_FACTOR = "second_factor", "Authenticator or recovery code"
+    # A sign-in at the laboratory's OpenID Connect provider (accounts.single_sign_on), which stands
+    # for the password; with the account's own second factor after it, or with the provider's
+    # second factor where the deployment says the provider asks for one
+    # (OIDC_SECOND_FACTOR_AT_PROVIDER).
+    SINGLE_SIGN_ON = "sso", "Single sign-on"
+    SINGLE_SIGN_ON_AUTHENTICATOR = "sso_totp", "Single sign-on and authenticator app"
+    SINGLE_SIGN_ON_RECOVERY_CODE = "sso_recovery", "Single sign-on and recovery code"
+    SINGLE_SIGN_ON_PROVIDER = "sso_provider", "Single sign-on with the provider's second factor"
 
 
 class AccountSession(models.Model):
@@ -228,6 +236,10 @@ class AccountSession(models.Model):
         # The account's password was marked as compromised (accounts.compromised): every session
         # open then, and a later sign-in that proved nothing but the password.
         MARKED_COMPROMISED = "password_compromised", "Password marked as compromised"
+        # A sign-in through single sign-on (accounts.single_sign_on) for an account that is not, or
+        # no longer, a staff account linked to that identity: unlinked meanwhile, a client portal
+        # account, or the scheduled jobs' account.
+        SINGLE_SIGN_ON_REFUSED = "sso_refused", "Single sign-on not accepted for the account"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     # Not PROTECT: this is the state of a sign-in, not history. Accounts are deactivated, never
@@ -481,3 +493,48 @@ class Deactivation(models.Model):
 
     def __str__(self):
         return f"account {self.user_id} deactivated {self.deactivated_at:%Y-%m-%d %H:%M}"
+
+
+class SingleSignOnLink(models.Model):
+    """A staff account's identity at the laboratory's OpenID Connect provider, which signs the
+    account in (accounts.single_sign_on). The provider names a person by issuer and subject (OpenID
+    Connect Core 1.0 sections 2 and 5.7): those two, never an email address, are the link. The
+    account's owner makes it, after confirming it is them; the owner or a superuser in the admin
+    console ends it. An ended link is kept, with when it ended: the database refuses to delete a
+    link, to change who and what it links, and to change a link once it has ended (migration 0010).
+
+    At most one open link for each account and for each identity. The label is the name or address
+    the provider gave when the link was made, so that the owner and administrators recognize it:
+    shown on their pages, never written to the audit history or the logs."""
+
+    user = models.ForeignKey(User, on_delete=models.PROTECT, related_name="single_sign_on_links")
+    issuer = models.CharField(max_length=255)
+    subject = models.CharField(max_length=255)
+    label = models.CharField(max_length=254, blank=True)
+    linked_at = models.DateTimeField(db_default=Now())
+    # The last sign-in this link started, when its session started.
+    last_used_at = models.DateTimeField(null=True, blank=True)
+    unlinked_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        # Changed only through accounts.single_sign_on: no model permission to grant.
+        default_permissions = ()
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user"],
+                condition=models.Q(unlinked_at__isnull=True),
+                name="single_sign_on_one_per_account",
+            ),
+            models.UniqueConstraint(
+                fields=["issuer", "subject"],
+                condition=models.Q(unlinked_at__isnull=True),
+                name="single_sign_on_identity_once",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(issuer__regex=r"\S") & models.Q(subject__regex=r"\S"),
+                name="single_sign_on_identity_given",
+            ),
+        ]
+
+    def __str__(self):
+        return self.label or self.subject

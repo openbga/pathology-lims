@@ -84,18 +84,51 @@ class ClosedSignupAdapter(DefaultAccountAdapter):
             )
         return accepted
 
+    def get_login_stages(self):
+        # allauth's second-factor step, under its own key, also knowing a sign-in through single
+        # sign-on whose provider asks for a second factor itself (accounts.stages).
+        return [
+            "accounts.stages.SecondFactorStage"
+            if path == "allauth.mfa.stages.AuthenticateStage"
+            else path
+            for path in super().get_login_stages()
+        ]
+
     def login(self, request, user):
         # What this sign-in proved, read from allauth's steps before Django signs the browser in
         # (which empties its session when another account was signed in there), for the session
-        # row and the sign-in history (accounts.sessions.start_session).
-        from .signin_history import sign_in_factor
+        # row and the sign-in history (accounts.sessions.start_session); and, for a sign-in through
+        # single sign-on, the link it used, which the session's start reads again under its lock.
+        from .signin_history import sign_in_factor, single_sign_on_link
 
         request.vr_sign_in_factor = sign_in_factor(request, user)
+        request.vr_sign_in_link = single_sign_on_link(request, user)
         try:
             super().login(request, user)
         finally:
             # Taken by the sign-in's session start; gone too when the sign-in failed before it.
             request.__dict__.pop("vr_sign_in_factor", None)
+            request.__dict__.pop("vr_sign_in_link", None)
+
+    def post_login(self, request, user, **kwargs):
+        # A sign-in through single sign-on whose session started ended (accounts.sessions.
+        # start_session: the link ended, or the account was deactivated or is no longer one single
+        # sign-on serves, while the authenticator was asked for): this answer itself returns to
+        # sign-in with the one refusal message, and the browser keeps no signed-in session.
+        if getattr(request, "vr_single_sign_on_refused", False):
+            from django.conf import settings
+            from django.contrib import messages
+            from django.contrib.auth.models import AnonymousUser
+            from django.http import HttpResponseRedirect
+            from django.shortcuts import resolve_url
+
+            from .single_sign_on import NOT_SIGNED_IN
+
+            request.session.flush()
+            request.user = AnonymousUser()
+            messages.error(request, NOT_SIGNED_IN)
+            return HttpResponseRedirect(resolve_url(settings.LOGIN_URL))
+        return super().post_login(request, user, **kwargs)
 
     def pre_login(self, request, user, **kwargs):
         # The scheduled jobs' account (jobs.actor) never signs in, even if someone activates it

@@ -63,3 +63,44 @@ def capability(db, monkeypatch):
     return declare_capabilities(monkeypatch, {EXAMPLE_CAPABILITY: "Can do an example"})[
         EXAMPLE_CAPABILITY
     ]
+
+
+# Single sign-on (accounts.single_sign_on) against a local OpenID Connect provider
+# (accounts/tests/oidc_provider.py), on 127.0.0.1 in this process.
+SSO_SUBJECT = "248289761001"
+
+
+@pytest.fixture
+def provider(settings, monkeypatch):
+    """A running local provider (https, with its own certificate authority, which Requests is
+    told to trust), and the deployment settings that configure it."""
+    from accounts import single_sign_on
+
+    from .oidc_provider import CLIENT_ID, CLIENT_SECRET, Provider
+
+    with Provider() as running:
+        monkeypatch.setenv("REQUESTS_CA_BUNDLE", running.ca_file)
+        settings.SINGLE_SIGN_ON = True
+        settings.OIDC_ISSUER = running.issuer
+        settings.OIDC_CLIENT_ID = CLIENT_ID
+        settings.OIDC_CLIENT_SECRET = CLIENT_SECRET
+        settings.OIDC_PROVIDER_NAME = "Example Identity"
+        settings.OIDC_SCOPES = ["openid", "profile", "email"]
+        settings.OIDC_TOKEN_AUTH_METHOD = "client_secret_basic"
+        settings.OIDC_PROMPT = "login"
+        settings.OIDC_ENDPOINT_HOSTS = []
+        settings.OIDC_SECOND_FACTOR_AT_PROVIDER = False
+        # The deployment's public address, from which the redirect address is built: the test
+        # client's own host.
+        settings.PUBLIC_URL = "https://testserver"
+        running.next_subject = SSO_SUBJECT
+        running.claims[SSO_SUBJECT] = {"preferred_username": "pat.example"}
+        single_sign_on.reset()
+        yield running
+        single_sign_on.reset()
+
+
+@pytest.fixture
+def staff(make_user):
+    """A staff account (a histotechnologist) for the single sign-on tests."""
+    return make_user("quillon-owner", "histotechnologist")
