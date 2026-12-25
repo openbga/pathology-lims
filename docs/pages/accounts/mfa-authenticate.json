@@ -26,13 +26,14 @@
     "A recovery code works only once.",
     "The same app code cannot be used twice. Wait for the next one if it was just accepted.",
     "Wrong codes are rate limited.",
-    "A confirmed code counts as recent for five minutes."
+    "A confirmed code counts as recent for five minutes.",
+    "You are also asked for it after signing in through the laboratory's provider (single sign-on), unless the deployment says the provider asks for a second factor itself."
   ],
   "sections": [
     {
       "title": "Page variants",
       "paragraphs": [
-        "The sign-in variant requires a pending MFA login stage for an account with an enabled primary factor. Without it, the page returns to sign-in. The reauthentication variant requires a signed-in account with an available enrolled code method and may be opened without a stored pending operation. These pages verify existing factors; they do not enroll or reset one."
+        "The sign-in variant requires a pending MFA login stage for an account with an enabled primary factor. Without it, the page returns to sign-in. The reauthentication variant requires a signed-in account with an available enrolled code method and may be opened without a stored pending operation. These pages verify existing factors; they do not enroll or reset one. The sign-in variant follows a password, an emailed code or a sign-in through the laboratory's provider (single sign-on); where the deployment says the provider asks for a second factor itself, a sign-in through it skips this page."
       ]
     },
     {
@@ -70,7 +71,7 @@
       "title": "Sign-in activity",
       "paragraphs": [
         "In the sign-in variant, a rejected code records a failed sign-in in the deployment’s application logs. Completing all required sign-in stages records one successful sign-in. Logs name the stored username and never include the code. Canceling an unfinished sign-in does not record a sign-out for an authenticated session. These logs follow the deployment’s retention and survive database resets. The reauthentication variant does not create a new sign-in or sign-out event.",
-        "Both variants also keep a code that was not accepted, and a code the failed sign-in limit refused before it was checked, in the account's Sign-in history: Sign-in failed or Re-authentication failed (Authenticator or recovery code not accepted), or Too many failed attempts (Refused before the code was checked; at most once a minute for the same address). The code itself is never kept. A completed sign-in is kept there with what it proved, such as Password and recovery code."
+        "Both variants also keep a code that was not accepted, and a code the failed sign-in limit refused before it was checked, in the account's Sign-in history: Sign-in failed or Re-authentication failed (Authenticator or recovery code not accepted), or Too many failed attempts (Refused before the code was checked; at most once a minute for the same address). The code itself is never kept. A completed sign-in is kept there with what it proved, such as Password and recovery code or Single sign-on and authenticator app."
       ]
     }
   ],
@@ -83,6 +84,9 @@
     "accounts/tests/test_signin_log.py",
     "accounts/forms.py",
     "accounts/signin_history.py",
-    "accounts/tests/test_sign_in_history.py"
+    "accounts/tests/test_sign_in_history.py",
+    "accounts/stages.py",
+    "accounts/single_sign_on.py",
+    "accounts/tests/test_single_sign_on.py"
   ]
 }

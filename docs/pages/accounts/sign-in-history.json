@@ -87,11 +87,11 @@
       "items": [
         {
           "label": "Signed in",
-          "description": "A session started. Details: Password; Password and authenticator app; Password and recovery code; Emailed code; Emailed code and authenticator app; Emailed code and recovery code. Not recorded when the steps are not known, for example a session started by the earlier release still running while the deployment was upgraded."
+          "description": "A session started. Details: Password; Password and authenticator app; Password and recovery code; Emailed code; Emailed code and authenticator app; Emailed code and recovery code; Single sign-on; Single sign-on and authenticator app; Single sign-on and recovery code; Single sign-on with the provider's second factor (the laboratory's provider asked for one, so your own was not asked). Not recorded when the steps are not known, for example a session started by the earlier release still running while the deployment was upgraded."
         },
         {
           "label": "Sign-in refused",
-          "description": "The password, or an emailed code, was accepted, but the sign-in was not let through. Details: Password marked as compromised (the password alone was given while a superuser had marked it; the session ended as it started) or Account deactivated (the right password or an emailed code was given for a deactivated account, or the account was deactivated while the sign-in was under way; no usable session started). Recorded for the account the password or code was accepted for."
+          "description": "The password, an emailed code or your identity at the laboratory's provider was accepted, but the sign-in was not let through. Details: Password marked as compromised (the password alone was given while a superuser had marked it; the session ended as it started) or Account deactivated (the right password or an emailed code was given for a deactivated account, or the account was deactivated while the sign-in was under way; no usable session started; also for a sign-in through single sign-on) or Single sign-on not accepted for the account (your identity at the provider is linked to your account, but the account is no longer a staff account, or the link ended while the sign-in was under way). Recorded for the account the password, code or linked identity was accepted for."
         },
         {
           "label": "Sign-in failed",
@@ -114,7 +114,7 @@
     {
       "title": "What is and is not recorded",
       "paragraphs": [
-        "Every session's start and end is recorded, whichever way the session ended. A failed attempt, or one refused by the failed sign-in limit, is recorded only when the username or email address given names exactly one account, in any letter case; an attempt that names no account, or more than one, is not recorded in anyone's history and stays only in the deployment's sign-in log. A refused sign-in is recorded for the account whose password or emailed code was accepted. Failed codes and re-authentication failures belong to the account already identified at that step.",
+        "Every session's start and end is recorded, whichever way the session ended. A failed attempt, or one refused by the failed sign-in limit, is recorded only when the username or email address given names exactly one account, in any letter case; an attempt that names no account, or more than one, is not recorded in anyone's history and stays only in the deployment's sign-in log. A refused sign-in is recorded for the account whose password, emailed code or linked identity at the provider was accepted; an identity linked to no account names no account and stays only in the deployment's sign-in log. Failed codes and re-authentication failures belong to the account already identified at that step.",
         "No entry holds a password, a code, or what was typed as the username or email address.",
         "Not recorded: an attempt that the per-address request limit stopped before the form was read, a Confirm it is you refused because the account tried too many times within a minute, an emailed code form sent without a code, a code entered after its emailed sign-in had expired, a request for an emailed code, and attempts handled by the earlier release's processes while a deployment replaces them (the sessions they start and end are recorded).",
         "The browser and the address are what the request reported. They describe where the request seemed to come from and prove nothing on their own."
@@ -162,6 +162,9 @@
     "accounts/tests/test_sign_in_history.py",
     "accounts/admin.py",
     "accounts/confirmation.py",
-    "accounts/tests/test_confirm_identity.py"
+    "accounts/tests/test_confirm_identity.py",
+    "accounts/single_sign_on.py",
+    "accounts/tests/test_single_sign_on.py",
+    "accounts/tests/test_single_sign_on_links.py"
   ]
 }

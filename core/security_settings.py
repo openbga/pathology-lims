@@ -56,7 +56,7 @@ SETTINGS_MODULE = "config.settings"
 # says so and names the file. Whoever changes either file in this repository checks each fact
 # against it and updates the value (tests/test_security_settings.py prints it).
 RELEASE_FILES = ("config/settings.py", "config/logging.py")
-RELEASE_SETTINGS_SHA256 = "08ce215cbc0be80e2a8a3c61ee5f302b5c89122a5f111b5db487fe83c5df7808"
+RELEASE_SETTINGS_SHA256 = "c6e0da51d7af19da7ffb33c01b489e547cf55fea729165a63827f0f960c5f0d5"
 RELEASE_LOGGING_SHA256 = "ca4aaff0aa4cc877d50260cad2bbd5918b5cfbf88d26cbaa5b50e4e888e99fe0"
 MODULE = "settings module"
 FILES = (MODULE, *RELEASE_FILES)
@@ -438,6 +438,57 @@ def _sign_in_code():
     )
 
 
+def _single_sign_on():
+    """Single sign-on through the laboratory's OpenID Connect provider (accounts.single_sign_on),
+    as the deployment configures it, with how many staff accounts are linked now."""
+    from accounts import single_sign_on
+    from accounts.models import SingleSignOnLink
+
+    if not single_sign_on.configured():
+        return Fact(
+            "single-sign-on",
+            "Single sign-on",
+            "Not configured",
+            "deployment",
+            "Staff sign in with their password. A laboratory offers sign-in through its own "
+            "OpenID Connect provider by setting OIDC_ISSUER, OIDC_CLIENT_ID and OIDC_CLIENT_SECRET "
+            "on the host; each staff member then links their own account.",
+            "OIDC_ISSUER",
+        )
+    linked = SingleSignOnLink.objects.filter(
+        unlinked_at__isnull=True, issuer=settings.OIDC_ISSUER
+    ).count()
+    second = (
+        "The deployment says the provider asks for a second factor itself "
+        "(OIDC_SECOND_FACTOR_AT_PROVIDER), so a sign-in through it is not asked for the "
+        "account's authenticator app and the second-factor rule does not hold its session."
+        if settings.OIDC_SECOND_FACTOR_AT_PROVIDER
+        else "The account's authenticator app is still asked for after it, as after a password, "
+        "and the second-factor rule applies to its session."
+    )
+    return Fact(
+        "single-sign-on",
+        "Single sign-on",
+        f"On: {single_sign_on.provider_name()}",
+        "deployment",
+        f"Staff accounts whose owner linked their identity at {settings.OIDC_ISSUER} sign in "
+        f"there; {_count(linked, 'account is', 'accounts are')} linked now. The provider "
+        "creates no account and gives no role, and client portal accounts cannot use it. "
+        f"{second} From a session started this way, setting a password, adding or removing an "
+        "authenticator app and recovery codes first ask for the account's password or an "
+        "authenticator code again. Provider requests use HTTPS except for local development on "
+        "loopback with a plain HTTP issuer and DEBUG on. There is no single time limit for a whole "
+        "provider request. "
+        "The system resolver looks up the provider's name under its own time limit. Each address "
+        f"tried gets up to {settings.OIDC_TIMEOUT_SECONDS} seconds to connect. The TLS handshake, "
+        "each wait for response headers and each body read get up to "
+        f"{settings.OIDC_TIMEOUT_SECONDS} seconds each. The application accepts at most 1 MiB of "
+        "uncompressed response data and never follows redirects. After a failure, this server "
+        f"process waits {single_sign_on.RETRY_SECONDS} seconds before asking the provider again.",
+        "OIDC_ISSUER",
+    )
+
+
 def _second_factor_rule():
     """The second-factor rule as it stands (a database reading, core.second_factor)."""
     from .second_factor import rule
@@ -628,6 +679,13 @@ def _sign_in(facts):
                 "for the network address they came from; the reset also clears those counted for "
                 "the account's email addresses.",
             ),
+        ),
+        _fact(
+            "single-sign-on",
+            "Single sign-on",
+            # Its sign-in runs allauth's steps (the adapter) and the session rules (the middleware).
+            ["ACCOUNT_ADAPTER", "MIDDLEWARE"],
+            _single_sign_on,
         ),
         _fact(
             "sign-in-code",

@@ -600,6 +600,18 @@ class DeactivateForm(ConfirmIdentity, forms.Form):
     drawn = forms.CharField(widget=forms.HiddenInput)
 
 
+class UnlinkSingleSignOnForm(ConfirmIdentity, forms.Form):
+    reason = forms.CharField(
+        # The page's one field: focused when it opens, and again when a save is refused.
+        widget=forms.Textarea(attrs={"rows": 3, "cols": 60, "autofocus": True}),
+        max_length=1000,
+        help_text="Recorded in the audit history with the link ended, for example the identity at "
+        "the provider no longer belongs to the person. The person does not see it.",
+    )
+    # The link as the page showed it: a link changed since is not ended.
+    drawn = forms.IntegerField(widget=forms.HiddenInput, min_value=1)
+
+
 class AccountPasswordForm(ConfirmIdentity, PasswordGuidance, AdminPasswordChangeForm):
     """The account's password page. It saves the password only: the account was read when the
     request began, and a full save would put back what changed since, such as a deactivation
@@ -736,6 +748,7 @@ class AccountAdmin(SuperuserOnly, UserAdmin):
         "open_sessions",
         "compromised_password",
         "deactivation",
+        "single_sign_on",
     )
     fieldsets = (
         (None, {"fields": ("username", "password", "compromised_password", "drawn")}),
@@ -951,6 +964,56 @@ class AccountAdmin(SuperuserOnly, UserAdmin):
         url = reverse("admin:accounts_user_sessions", args=[user.pk])
         return format_html('{} <a href="{}">End sessions</a>', text, url)
 
+    def get_fieldsets(self, request, obj=None):
+        fieldsets = super().get_fieldsets(request, obj)
+        from .single_sign_on import configured
+
+        # A staff account's link to single sign-on, while the deployment configures it.
+        if obj is None or obj.client_id is not None or not configured():
+            return fieldsets
+        return (
+            *fieldsets,
+            (
+                "Single sign-on",
+                {
+                    "fields": ("single_sign_on",),
+                    "description": "Only the person links their own account, after confirming "
+                    "it is them. Unlinking here stops the provider signing the account in; "
+                    "sessions already open stay open (End sessions signs them out).",
+                },
+            ),
+        )
+
+    @admin.display(description="Single sign-on")
+    def single_sign_on(self, user):
+        """The account's open link to single sign-on, and the way to unlink it."""
+        from jobs.actor import is_system_account
+
+        from .single_sign_on import current_link, provider_name, signs_in
+
+        if user.pk is None or is_system_account(user):
+            return "—"
+        link = current_link(user)
+        if link is None:
+            return "Not linked."
+        linked = formats.localize(timezone.localtime(link.linked_at))
+        used = (
+            formats.localize(timezone.localtime(link.last_used_at))
+            if link.last_used_at
+            else "not yet"
+        )
+        state = "" if signs_in(link) else " It was made with another provider and signs nothing in."
+        url = reverse("admin:accounts_user_single_sign_on", args=[user.pk])
+        return format_html(
+            'Linked to {} at {} on {}; last sign-in with it: {}.{} <a href="{}">Unlink</a>',
+            link.label or link.subject,
+            provider_name(),
+            linked,
+            used,
+            state,
+            url,
+        )
+
     @admin.display(description="Compromised password")
     def compromised_password(self, user):
         """Whether the password is marked as compromised now, and the way to mark it."""
@@ -1010,6 +1073,8 @@ class AccountAdmin(SuperuserOnly, UserAdmin):
         return user
 
     def get_urls(self):
+        from .single_sign_on_views import admin_configured_only
+
         return [
             path(
                 "<id>/sessions/",
@@ -1025,6 +1090,12 @@ class AccountAdmin(SuperuserOnly, UserAdmin):
                 "<id>/deactivate/",
                 self.admin_site.admin_view(self.deactivate_view),
                 name="accounts_user_deactivate",
+            ),
+            path(
+                "<id>/single-sign-on/",
+                # Not found until single sign-on is configured, before the admin's own sign-in.
+                admin_configured_only(self.admin_site.admin_view(self.unlink_single_sign_on_view)),
+                name="accounts_user_single_sign_on",
             ),
             *super().get_urls(),
         ]
@@ -1302,6 +1373,74 @@ class AccountAdmin(SuperuserOnly, UserAdmin):
         }
         request.current_app = self.admin_site.name
         return TemplateResponse(request, "admin/accounts/user/end_sessions.html", context)
+
+    def unlink_single_sign_on_view(self, request, id):
+        """End the account's link to single sign-on, with a reason (accounts.single_sign_on). Not
+        found while the deployment does not configure single sign-on. Decided and recorded by the
+        service, from the link as it stands when it is saved."""
+        from .session_list import can_end_sessions
+        from .single_sign_on import (
+            NOT_LINKED,
+            configured,
+            current_link,
+            provider_name,
+            unlink_by_administrator,
+        )
+        from .single_sign_on_views import redraw_for
+
+        if not configured():
+            raise Http404("Single sign-on is not configured.")
+        user = self.get_object(request, unquote(id))
+        if user is None:
+            raise Http404("No such account.")
+        if not self.has_change_permission(request, user) or not can_end_sessions(request.user):
+            raise PermissionDenied
+        link = current_link(user)
+        if request.method == "POST":
+            form = UnlinkSingleSignOnForm(request.POST)
+        else:
+            form = UnlinkSingleSignOnForm(initial={"drawn": link.pk if link else None})
+        if request.method == "POST" and link is not None and form.is_valid():
+            try:
+                with transaction.atomic():
+                    unlink_by_administrator(
+                        actor=request.user,
+                        account_id=user.pk,
+                        drawn=form.cleaned_data["drawn"],
+                        reason=form.cleaned_data["reason"],
+                    )
+                    self.log_change(request, user, "Unlinked the account from single sign-on.")
+            except ValidationError as error:
+                form.add_error(None, error)
+                # Drawn again for the link as it is now, keeping the reason typed: the form then
+                # ends the link it shows, or there is none left to end.
+                link = current_link(user)
+                if link is not None:
+                    redraw_for(form, link)
+            except User.DoesNotExist:
+                raise Http404("No such account.") from None
+            else:
+                self.message_user(
+                    request,
+                    f"Unlinked {user.get_username()} from single sign-on: {provider_name()} no "
+                    "longer signs the account in. Sessions already open stay open.",
+                )
+                return HttpResponseRedirect(reverse("admin:accounts_user_change", args=[user.pk]))
+        context = {
+            **self.admin_site.each_context(request),
+            "title": f"Unlink single sign-on: {user.get_username()}",
+            "subtitle": None,
+            "opts": self.opts,
+            "original": user,
+            "form": form,
+            "link": link,
+            "refused": None if link is not None else NOT_LINKED,
+            # A form sent when there is no link left to end: what was typed is shown again.
+            "kept": request.method == "POST" and link is None,
+            "provider": provider_name(),
+        }
+        request.current_app = self.admin_site.name
+        return TemplateResponse(request, "admin/accounts/user/single_sign_on.html", context)
 
     def user_change_password(self, request, id, form_url=""):
         with transaction.atomic():

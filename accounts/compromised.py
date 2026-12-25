@@ -71,13 +71,15 @@ NEXT_KEY = "_new_password_next"
 # The steps of a sign-in, as allauth records them, that prove more than the password: an
 # authenticator's code or a recovery code, and a code emailed to the account's address.
 PROOFS = frozenset({"mfa", "code"})
-# What a session waiting for a new password may reach: the page itself; signing out; the session
-# status, Stay signed in and keeping what was typed (accounts.sessions); the laboratory's logo;
-# and the health checks.
+# What a session waiting for a new password may reach: the page itself; signing out; giving an
+# authenticator's code again (a session single sign-on started proves the account that way before
+# choosing a new password, provider_session_proof); the session status, Stay signed in and keeping
+# what was typed (accounts.sessions); the laboratory's logo; and the health checks.
 ALLOWED_VIEWS = frozenset(
     {
         NEW_PASSWORD_ROUTE,
         "account_logout",
+        "mfa_reauthenticate",
         "account-session",
         "account-session-continue",
         "account-session-keep",
@@ -220,6 +222,12 @@ BEYOND_PASSWORD = frozenset(
         SignInFactor.CODE,
         SignInFactor.CODE_AUTHENTICATOR,
         SignInFactor.CODE_RECOVERY_CODE,
+        # A sign-in at the laboratory's provider (accounts.single_sign_on) proves the person
+        # without the local password at all: its session reaches Choose a new password.
+        SignInFactor.SINGLE_SIGN_ON,
+        SignInFactor.SINGLE_SIGN_ON_AUTHENTICATOR,
+        SignInFactor.SINGLE_SIGN_ON_RECOVERY_CODE,
+        SignInFactor.SINGLE_SIGN_ON_PROVIDER,
     }
 )
 
@@ -415,6 +423,50 @@ def _next_page(request):
     return None
 
 
+# A session single sign-on started, of an account without an authenticator app: the marked password
+# cannot prove the account, so no new password is chosen from it.
+NO_AUTHENTICATOR = (
+    "You signed in through single sign-on, and your marked password cannot confirm it is you. Your "
+    "account has no authenticator app to confirm it instead, so a new password cannot be chosen "
+    "from this session. Ask your laboratory's administrator to reset your password."
+)
+
+
+def provider_session_proof(request, user):
+    """For a session single sign-on started (accounts.middleware): the provider proved the person,
+    not this account, and the marked password proves nothing, so choosing a new password needs a
+    code from the account's authenticator app or a recovery code, given again within
+    ACCOUNT_REAUTHENTICATION_TIMEOUT seconds using an authenticator the account still has.
+    Return (answer, guidance) with the re-authentication page or guidance for an account without
+    an authenticator app. Return (None, None) when the code was given."""
+    import time
+
+    from allauth.account import app_settings as account_settings
+    from allauth.account.internal.flows.login import get_authentication_records
+    from allauth.account.internal.flows.reauthentication import suspend_request
+    from allauth.mfa.models import Authenticator
+
+    apps = set(
+        Authenticator.objects.filter(user_id=user.pk, type=Authenticator.Type.TOTP).values_list(
+            "pk", flat=True
+        )
+    )
+    if not apps:
+        return None, NO_AUTHENTICATOR
+    current = set(Authenticator.objects.filter(user_id=user.pk).values_list("pk", flat=True))
+    for item in get_authentication_records(request, user):
+        if (
+            isinstance(item, dict)
+            and item.get("method") == "mfa"
+            and item.get("reauthenticated")
+            and item.get("id") in current
+            and isinstance(item.get("at"), (int, float))
+            and 0 <= time.time() - item["at"] < account_settings.REAUTHENTICATION_TIMEOUT
+        ):
+            return None, None
+    return suspend_request(request, reverse("mfa_reauthenticate")), None
+
+
 @transaction.non_atomic_requests  # choose_new_password opens its own transaction
 @require_http_methods(["GET", "HEAD", "POST"])
 @login_required
@@ -432,7 +484,15 @@ def new_password_page(request):
         return redirect(_next_page(request) or "dashboard")
     locked = user.credentials_locked
     form = None
+    guidance = None
     if not locked:
+        from .middleware import started_by_single_sign_on
+
+        if started_by_single_sign_on(request):
+            answer, guidance = provider_session_proof(request, user)
+            if answer is not None:
+                return answer
+    if not locked and guidance is None:
         if request.method == "POST":
             form = NewPasswordForm(user, request.POST)
             if form.is_valid():
@@ -460,6 +520,7 @@ def new_password_page(request):
             "page_title": "Choose a new password",
             "form": form,
             "locked": locked,
+            "guidance": guidance,
             "marked_at": mark.marked_at,
         },
     )

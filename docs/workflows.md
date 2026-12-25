@@ -65,6 +65,13 @@ the laboratory requires a second factor of their account, they set it up at sign
 anything else. Password resets and emailed sign-in codes depend on the deployment's email
 settings; the demonstration sends no email.
 
+Where the deployment configures the laboratory's OpenID Connect provider (single sign-on), a staff
+member opens Single sign-on in the account menu, confirms it is them and signs in at the provider
+once to link their account. From then on **Sign in with** the provider's name on the sign-in page
+signs them in; their authenticator app is still asked for unless the laboratory's provider asks for
+a second factor itself. The provider never creates an account or gives a role, and client portal
+accounts sign in with their password. The demonstration has no provider.
+
 Saving a change to an account or a role, the session limits or the second-factor rule asks the
 person for their password again, and a code where their account has an authenticator app, unless
 they confirmed in that browser in the last 5 minutes (Confirm it is you).

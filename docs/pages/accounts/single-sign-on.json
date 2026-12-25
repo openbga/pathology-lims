@@ -1,0 +1,178 @@
+{
+  "id": "accounts-single-sign-on",
+  "routes": [
+    "account-single-sign-on"
+  ],
+  "title": "Single sign-on",
+  "purpose": "Link your staff account to your identity at the laboratory's sign-in provider, or unlink it, so the provider can sign you in.",
+  "summary": "Link your own staff account to your identity at the laboratory's sign-in provider so you can sign in there instead of typing your password. You can unlink it again here. Linking changes no role or access.",
+  "tasks": [
+    {
+      "title": "Link your account",
+      "steps": [
+        "Open [[Single sign-on]] from the account menu and select [[Link your account]]. Confirm it is you if asked.",
+        "On the next screen select the button that starts Continue to and the provider's name. Sign in at the provider as yourself.",
+        "You return here with the account linked. The button works once, in this browser, for 10 minutes."
+      ]
+    },
+    {
+      "title": "Sign in through the provider",
+      "steps": [
+        "On the sign-in page select the button that starts Sign in with and the provider's name, and sign in at the provider.",
+        "Unless the laboratory has set its provider to ask for a second factor itself, an authenticator app on your account is then asked for its code, as after a password."
+      ]
+    },
+    {
+      "title": "Unlink your account",
+      "steps": [
+        "In the [[Unlink]] panel, confirm it is you if asked and select [[Unlink]].",
+        "Sign in with your password from then on. You can link again whenever you like."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only you can link your account, after confirming it is you. An administrator cannot link it for you, and the provider never links by matching an email address.",
+    "Unlinking stops the provider signing you in. Sessions already open stay open until they end.",
+    "Pages that ask you to confirm it is you still ask for your password, even when you signed in through the provider.",
+    "One identity at the provider links to one account here, and one account to one identity.",
+    "Not offered to client portal accounts or shared demonstration accounts. Without the deployment's setup the page and its menu item do not exist."
+  ],
+  "sections": [
+    {
+      "title": "Who can use this page",
+      "paragraphs": [
+        "Single sign-on is off until the laboratory's deployment sets OIDC_ISSUER, OIDC_CLIENT_ID and OIDC_CLIENT_SECRET on the host. Until then there is no Sign in with button, no Single sign-on item in the account menu, and this page and the addresses behind the button answer as not found. The hosted demonstration has no provider, so Security settings shows single sign-on there as Not configured.",
+        "When it is on, a signed-in staff account opens this page from Single sign-on in the account menu. The menu item is not shown to a client portal account, to a session that must first set up a second sign-in factor or choose a new password, or on a shared demonstration account. A client portal account that opens the address is refused. The scheduled jobs' account does not sign in at all.",
+        "A shared demonstration account sees the page with a notice that it cannot be linked, and no buttons.",
+        "Turning single sign-on on is the deployment's work, not a setting in the application: the laboratory's administrator sets OIDC_ISSUER, OIDC_CLIENT_ID and OIDC_CLIENT_SECRET on the host, registers the redirect address <public address>/accounts/single-sign-on/callback/ at the provider (the deployment's public address, PUBLIC_URL, which emailed links use too), and restarts the application. Optional settings: OIDC_PROVIDER_NAME, OIDC_SCOPES, OIDC_PROMPT, OIDC_TOKEN_AUTH_METHOD, OIDC_ENDPOINT_HOSTS and OIDC_SECOND_FACTOR_AT_PROVIDER. The operations guide's Single sign-on section lists each."
+      ]
+    },
+    {
+      "title": "Your link",
+      "items": [
+        {
+          "label": "Status",
+          "description": "Linked or Not linked."
+        },
+        {
+          "label": "Provider",
+          "description": "The provider's name as the deployment set it (OIDC_PROVIDER_NAME); single sign-on when none was set."
+        },
+        {
+          "label": "Identity at the provider",
+          "description": "Shown when linked: the user name, verified email address or name the provider gave when you linked, so you recognize it. The link itself is the provider's issuer and a subject identifier the provider keeps for you, never this label or an email address."
+        },
+        {
+          "label": "Linked",
+          "description": "Shown when linked: when the link was made."
+        },
+        {
+          "label": "Last sign-in with it",
+          "description": "Shown when linked: when a sign-in through the provider last started a session, or Not yet."
+        },
+        {
+          "label": "Made with another provider",
+          "description": "A warning shown when the link was made with a provider the laboratory no longer uses. It does not sign you in. Unlink it, then link your account again."
+        },
+        {
+          "label": "Second factor note",
+          "description": "Under the panel. Normally it says that, if your account has an authenticator app, signing in through the provider still asks for a code from it, as after your password. Where the deployment says the provider asks for a second factor itself (OIDC_SECOND_FACTOR_AT_PROVIDER), it says you are not asked for your authenticator app here. Either way it says that pages asking you to confirm it is you still ask for your password."
+        }
+      ]
+    },
+    {
+      "title": "Link your account",
+      "paragraphs": [
+        "Shown while the account is not linked. Linking has two steps because the browser may not send a form to another site. First you confirm it is you on this page, then a second screen offers an ordinary button to the provider."
+      ],
+      "items": [
+        {
+          "label": "Link your account",
+          "description": "Checks Confirm it is you, then opens the Continue to screen. It is refused when the account is already linked (Your account is already linked. Unlink it first.), or when the provider is not available right now (Single sign-on is not available right now. Try again later, or sign in with your password.). Nothing is linked yet."
+        },
+        {
+          "label": "Continue to <provider>",
+          "description": "A button on the second screen that leaves for the provider. It works once, in this browser, for 10 minutes. The provider always asks you to sign in again, even if you are signed in there, so that a session left open at the provider cannot be linked by someone else. Cancel returns to the page without leaving."
+        },
+        {
+          "label": "Coming back",
+          "description": "The provider sends you back here. On success the page says Your account is linked to the identity at the provider and that you can now sign in with it. The link is made only if you come back in the same session that confirmed, which must still be signed in; otherwise it says Linking was started in another session or for another account. Start again. A link or an answer that was already used, came from another browser or took longer than 10 minutes says That single sign-on was not started in this browser, was already used or took longer than 10 minutes. Start again. If the provider's answer is not accepted, or you cancel at the provider, the page says so and nothing is linked."
+        },
+        {
+          "label": "Already linked elsewhere",
+          "description": "One identity at the provider links to one account here. If the identity you signed in with is already linked to another account the page says That identity at the provider is already linked to another account here."
+        }
+      ]
+    },
+    {
+      "title": "Unlink",
+      "items": [
+        {
+          "label": "Unlink",
+          "description": "Shown while linked. Confirm it is you, then select Unlink. The provider no longer signs you in; sign in with your password. Sessions already open stay open until they end. The link is kept, marked ended, and you can link again later. If the link was ended while the page was open, nothing is unlinked and nothing else starts: the page says The link shown was already ended, so nothing was unlinked. The account is not linked to single sign-on. and offers Link your account. If it was replaced by a new link, the unlink is refused with The link changed while this page was open. Look at it again and start again., and the page is drawn again for the new link."
+        },
+        {
+          "label": "Unlinked by an administrator",
+          "description": "A superuser who manages accounts can also end your link in the admin console, with a reason, after confirming it is them. You then see Not linked here and sign in with your password."
+        }
+      ]
+    },
+    {
+      "title": "Confirm it is you",
+      "paragraphs": [
+        "Linking and unlinking ask you to confirm it is you, unless you already did in this browser in the last 5 minutes. The section asks for your password, and for a code from your authenticator app or one of your recovery codes if your account has an app. Nothing is changed until what you type there is accepted. Signing in, including through the provider, does not count as confirming.",
+        "A password or code that is not accepted is listed in your own Sign-in history as Re-authentication failed and counts toward the failed sign-in limit. What you type is never stored, logged or put in an audit event."
+      ],
+      "items": [
+        {
+          "label": "Your password",
+          "description": "Shown when your account has a password: your own current password. Not accepted: Incorrect password."
+        },
+        {
+          "label": "Authenticator or recovery code",
+          "description": "Shown when your account has an authenticator app. Not accepted: Incorrect code."
+        }
+      ]
+    },
+    {
+      "title": "Signing in through the provider",
+      "paragraphs": [
+        "The sign-in page offers Sign in with and the provider's name while single sign-on is on. A staff account that is linked and active signs in. The provider names who you are by its issuer and your subject identifier. It creates no account and gives or removes no role or access.",
+        "The account's authenticator app is asked for after it, as after a password, unless the deployment set OIDC_SECOND_FACTOR_AT_PROVIDER to true. In that case you are not asked here, and the laboratory's second-factor rule does not hold such a session. Otherwise the rule applies as after a password: an account it covers with no app is sent to Set up a second sign-in factor.",
+        "The session follows the session limits, and appears on Where you are signed in and in Sign-in history. Sign-in history names how you signed in: Single sign-on, Single sign-on and authenticator app, Single sign-on and recovery code, or Single sign-on with the provider's second factor.",
+        "If the account's password was marked as compromised, a sign-in through the provider reaches only Choose a new password. Pages that ask you to confirm it is you still ask for your password.",
+        "An identity that is not linked to an active staff account, a deactivated account and an account that is no longer staff all get the same message, which names no account: Single sign-on did not sign you in. Sign in with your password, and link your account under Single sign-on in the account menu, or ask your laboratory's administrator. For a linked account that was deactivated or is no longer staff, the refusal is kept in its Sign-in history as Sign-in refused (Account deactivated, or Single sign-on not accepted for the account) and in its audit history.",
+        "From a session that signed in through the provider, setting a password, adding or removing an authenticator app and seeing or renewing recovery codes first ask for your password or a code from your authenticator app again (unless you gave one in this browser in the last 5 minutes). Changing your password asks for the current one, as always. An account with neither a password nor an authenticator app cannot change them from such a session: you are told to ask your laboratory's administrator to reset your password.",
+        "A staff account with no laboratory role can link and sign in this way too, as it can with a password; signing in through the provider gives it nothing a password sign-in would not."
+      ]
+    },
+    {
+      "title": "Rules and records",
+      "paragraphs": [
+        "Linking, unlinking, each sign-in through the provider and each refused sign-in of a linked account are audit events on the account, with the link and the provider's issuer. An identity at the provider that is linked to no account names no account: its refusal is written only to the sign-in log. They never hold your details at the provider, a token or the code. An unlinked link is kept with when it ended: the database refuses to delete a link or change who it links.",
+        "A sign-in through the provider does not count toward the failed sign-in limit, because nothing is typed there that could be guessed. Starting one is limited like the sign-in form's request limit (Too many sign-in attempts. Wait a minute, then try again.), and the authenticator code asked for afterwards counts as at a password sign-in.",
+        "Linking and unlinking are refused when the database is not in the isolation the application requires (Single sign-on can be changed only at READ COMMITTED.), which is a deployment fault to report to your administrator."
+      ]
+    }
+  ],
+  "sources": [
+    "accounts/single_sign_on.py",
+    "accounts/single_sign_on_views.py",
+    "accounts/single_sign_on_settings.py",
+    "accounts/templatetags/single_sign_on.py",
+    "accounts/stages.py",
+    "accounts/confirmation.py",
+    "accounts/models.py",
+    "accounts/sessions.py",
+    "accounts/signin_history.py",
+    "templates/accounts/single_sign_on.html",
+    "templates/account/login.html",
+    "templates/includes/user_menu.html",
+    "templates/includes/form_actions.html",
+    "config/settings.py",
+    "config/urls.py",
+    "docs/operations.md",
+    "accounts/tests/test_single_sign_on.py",
+    "accounts/tests/test_single_sign_on_links.py"
+  ]
+}

@@ -26,14 +26,15 @@
     "Until your account has an authenticator app, every other page, form and the admin console send you back here.",
     "Continue takes you to the page you were opening when you signed in, or to the start page, and then forgets it.",
     "A shared demonstration account cannot add one. Sign out and use another account.",
-    "If you lose your phone later, a recovery code signs you in once. If your codes are all used, generate new ones on Two-factor authentication after setup."
+    "If you lose your phone later, a recovery code signs you in once. If your codes are all used, generate new ones on Two-factor authentication after setup.",
+    "A sign-in through the laboratory's provider (single sign-on) brings you here too, unless the deployment says the provider asks for a second factor itself."
   ],
   "sections": [
     {
       "title": "Why you are here",
       "paragraphs": [
         "An administrator of your laboratory chose which accounts must have a second sign-in factor on Security settings: every staff account, staff with chosen roles, accounts that can open the admin console, or client portal accounts. Why it is needed names the parts that cover your account as it stands now.",
-        "Whether the rule covers your account is decided when you sign in. A session it did not cover then is not held, whatever is saved later, until you sign in again; a session it covered comes here whenever your account has no app while the rule covers it."
+        "Whether the rule covers your account is decided when you sign in. A session it did not cover then is not held, whatever is saved later, until you sign in again; a session it covered comes here whenever your account has no app while the rule covers it. A sign-in through single sign-on is held here as a password sign-in is, except where the deployment says the laboratory's provider asks for a second factor itself: that session is not held."
       ]
     },
     {
@@ -69,6 +70,8 @@
     "templates/mfa/recovery_codes/index.html",
     "templates/mfa/index.html",
     "templates/layouts/document.html",
-    "accounts/tests/test_second_factor_enrolment.py"
+    "accounts/tests/test_second_factor_enrolment.py",
+    "accounts/single_sign_on.py",
+    "accounts/stages.py"
   ]
 }
