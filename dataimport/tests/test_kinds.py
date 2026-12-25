@@ -1,11 +1,13 @@
 """What a file of each kind adds and changes, through the records' own services. Synthetic."""
 
 import pytest
+from django.core.exceptions import ValidationError
 
 from catalog.models import CaseType, Fixative, Procedure, Stain, StainRevision
+from catalog.services import create_stain
 from clients.clinicians import create_clinician, update_affiliation
 from clients.models import Client, Clinician, ClinicianAffiliation, ClinicianIdentifier
-from dataimport import importing
+from dataimport import csvfile, importing
 from dataimport.kinds import BY_SLUG, KINDS
 
 from .support import errors, events, exported, preview, run, written
@@ -157,8 +159,11 @@ def test_clinicians_confirmed_as_different_may_share_an_identifier(
     assert preview("clinicians", keeper, header, ["LOCAL:0017", "Sample", ""]).rows[0].found == (
         other.pk
     )
-    corrected = preview("clinicians", keeper, header, ["LOCAL:0017", "Example-Hall", "Pat"])
-    assert corrected.rows[0].found == clinician.pk
+    # A name that is neither of theirs, or none, does not pick one of them.
+    for row in (["LOCAL:0017", "Example-Hall", "Pat"], ["LOCAL:0017", "", ""]):
+        assert "more than one clinician" in errors(preview("clinicians", keeper, header, row))[2][0]
+    no_name = preview("clinicians", keeper, ["identifiers", "active"], ["LOCAL:0017", "yes"])
+    assert no_name.failed
     Clinician.objects.filter(pk=other.pk).update(is_active=True)
     # Two new rows may not: that is confirmed on a clinician's page.
     header = ["identifiers", "family_name", "account_codes"]
@@ -201,13 +206,15 @@ def test_clinicians_an_identifier_cannot_tell_apart_are_refused(keeper, clinic, 
         "clinicians",
         keeper,
         header,
-        ["LOCAL:0017;LOCAL:88", "Example-Hale"],
+        ["LOCAL:0017;LOCAL:88", "Neither"],
         ["OTHER:1", "Nobody"],
         ["17", "Nobody"],
         ["LOCAL:90", ""],
     )
     found = errors(plan)
     assert "more than one clinician" in found[2][0]
+    named = preview("clinicians", keeper, header, ["LOCAL:0017;LOCAL:88", "Example-Hale"])
+    assert "Another active clinician holds" in errors(named)[2][0]
     assert "no identifier scheme" in found[3][0]
     assert "a colon and the identifier" in found[4][0]
     assert found[5] == ["account_codes: Give an organization for a new clinician."]
@@ -230,6 +237,48 @@ def test_an_exported_file_changes_nothing_when_it_is_imported_again(kind, keeper
     assert plan.rows and not plan.failed and plan.unchanged == len(plan.rows)
     done = importing.import_file(kind, actor=keeper, file=file, outcome=plan.outcome)
     assert not done.changes_anything and len(events()) == before
+
+
+def test_values_the_records_own_pages_accept_come_back_unchanged(keeper):
+    """A tab in a name, separators and line breaks in notes: refused only in a new value."""
+    Client.objects.create(name="Tab\there", account_number="TAB", notes="a\u2028b\r\nc\rd")
+    create_stain(
+        actor=keeper, code="QI", name="Example", kind="ihc", protocol_note="One\nTwo", reason="x"
+    )
+    for slug in ("organizations", "stains"):
+        file = written(importing.export_file(BY_SLUG[slug]).decode("utf-8-sig"))
+        plan = importing.preview(BY_SLUG[slug], actor=keeper, file=file)
+        assert not plan.failed and plan.unchanged == len(plan.rows) == 1
+    header = ["account_code", "name", "city", "notes"]
+    plan = preview("organizations", keeper, header, ["TAB", "New\tname", "x\ny", "One\nTwo\tb"])
+    assert errors(plan)[2] == [
+        f"{name}: Remove the line break or control character." for name in ("name", "city")
+    ]
+
+
+def test_a_parent_without_an_account_code_is_kept_and_shown_when_replaced(keeper, clinic):
+    parent = Client.objects.create(name="Uncoded Group")
+    Client.objects.create(name="Unit", account_number="UNIT", parent=parent)
+    header = ["account_code", "parent_account_code"]
+    assert preview("organizations", keeper, header, ["UNIT", ""]).unchanged == 1
+    plan = preview("organizations", keeper, header, ["UNIT", "EXCLIN"])
+    assert plan.rows[0].changes == [
+        ("parent_account_code", "Uncoded Group (no account code)", "EXCLIN (Example Clinic)")
+    ]
+
+
+@pytest.mark.parametrize("cell", ["", ";", ";;", '""', " ; "])
+def test_a_clinician_row_without_an_identifier_is_refused(keeper, clinic, scheme, cell):
+    header = ["identifiers", "family_name", "account_codes"]
+    plan = preview("clinicians", keeper, header, [cell, "Sample", "EXCLIN"])
+    assert errors(plan)[2] == ["identifiers: Give a value."]
+
+
+def test_the_identifiers_and_account_codes_of_a_file_are_limited(keeper, scheme, monkeypatch):
+    monkeypatch.setattr(csvfile, "MAX_VALUES", 3)
+    header = ["identifiers", "account_codes"]
+    with pytest.raises(ValidationError, match="more than 3 identifiers and account codes"):
+        preview("clinicians", keeper, header, ["LOCAL:1;LOCAL:2", "A"], ["LOCAL:3", ""])
 
 
 def test_an_export_places_parents_first_and_counts_what_it_leaves_out(clinic):

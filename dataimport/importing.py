@@ -8,8 +8,8 @@ stored. What each record's history keeps is the file's SHA-256, not its name, wh
 person's.
 
 Order of locks: the acting account, the kind's own (`hold`: the organization directory, the
-clinicians' identifiers or a catalog list), the records the file names in ascending id, then what
-each row's service takes.
+clinicians' identifiers or a catalog list), what the kind needs before its records
+(`hold_related`), the records the file names in ascending id, then what each row's service takes.
 """
 
 import hashlib
@@ -136,7 +136,7 @@ def _rows(kind, file):
     """The file's rows with each cell in its canonical form, and what is wrong with them."""
     columns = {column.name: column for column in kind.columns}
     keys = [column.name for column in kind.columns if column.need == KEY]
-    rows, first, by_record = [], {}, {}
+    rows, first, by_record, values = [], {}, {}, 0
     for line, cells in csvfile.read(file.text, columns=list(columns), keys=keys):
         row = Row(line)
         rows.append(row)
@@ -148,7 +148,13 @@ def _rows(kind, file):
                 row.cells[name] = columns[name].read(text)
             except ValidationError as exc:
                 row.errors += [f"{name}: {message}" for message in exc.messages]
-        row.errors += [f"{name}: Give a value." for name in keys if not cells[name]]
+        row.errors += [f"{name}: Give a value." for name in keys if row.cells.get(name) in ("", [])]
+        values += sum(len(cell) for cell in row.cells.values() if isinstance(cell, list))
+        if values > csvfile.MAX_VALUES:
+            raise ValidationError(
+                f"The file has more than {csvfile.MAX_VALUES:,} identifiers and account codes. "
+                "Split it into smaller files."
+            )
         if any(not row.cells.get(name) for name in keys):
             row.label = " ".join(cells[name] for name in keys)
             continue
@@ -183,7 +189,7 @@ def _changed(kind, record, cells):
     """({column: cell to save}, [(column, before, after)]) of a row about `record`, or about a new
     one (None)."""
     current = kind.cells(record) if record is not None else {}
-    saving, shown = {}, []
+    saving, shown, errors = {}, [], []
     for column in kind.columns:
         if column.name not in cells:
             continue
@@ -197,9 +203,18 @@ def _changed(kind, record, cells):
             column.need == KEY or column.same(cell, before) or (column.flag and not cell)
         ):
             continue
+        try:
+            column.check(cell)
+        except ValidationError as exc:
+            errors += exc.messages
+            continue
         saving[column.name] = cell
         if cell or record is not None:
+            if record is not None and not column.many:
+                before = kind.prior(record, column, before)
             shown.append((column.name, before, kind.named(column, cell)))
+    if errors:
+        raise ValidationError(errors)
     return saving, shown
 
 
@@ -244,7 +259,7 @@ def _run(kind, actor, file, reason):
         kind.hold()
         rows = _rows(kind, file)
         found = {row.found for row in rows if row.found is not None and not row.errors}
-        kind.hold_related([row.cells for row in rows if not row.errors])
+        found |= set(kind.hold_related([row.cells for row in rows if not row.errors]))
         held = kind.model.objects.select_for_update().filter(pk__in=found).order_by("pk")
         records = {record.pk: record for record in held}
         for row in rows:

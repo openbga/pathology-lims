@@ -17,7 +17,8 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   <details><summary>Technical notes</summary>
 
-  Files hold at most 300 rows and 1024 KB. The upload is not stored: it returns with the confirmation, signed
+  Files hold at most 200 rows and 1024 KB, and a clinicians file at most 800 identifiers and account
+  codes. The upload is not stored: it returns with the confirmation, signed
   for the account that reviewed it, for one hour. No migration, new dependency, setting, role or capability.
 
   </details>

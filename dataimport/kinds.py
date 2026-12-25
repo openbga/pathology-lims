@@ -45,6 +45,7 @@ from .csvfile import join_values, split_values
 
 YES, NO = "yes", "no"
 FLAGS = {"yes": YES, "true": YES, "no": NO, "false": NO}
+LINES = dict.fromkeys(map(ord, "\n\t\u2028\u2029"), " ")
 KEY, NEW, OPTIONAL = "key", "new", "optional"
 
 
@@ -89,8 +90,6 @@ class Column:
 
     def read(self, text):
         """The cell in the one form it is compared and saved in, or a ValidationError."""
-        if has_control(text.replace("\n", " ").replace("\t", " ") if self.lines else text):
-            raise ValidationError("Remove the line break or control character.")
         if self.many:
             return split_values(text)
         if self.flag and text:
@@ -104,6 +103,15 @@ class Column:
             raise ValidationError(f"Choose one of: {', '.join(self.choices.values)}.")
         return text.upper() if self.capitals else text
 
+    def check(self, cell):
+        """Refuse a control character or, in a detail of one line, a line break in a cell about
+        to be saved. A cell that is as the record has it is not checked."""
+        text = " ".join(cell) if self.many else cell
+        if self.lines:
+            text = text.translate(LINES)
+        if has_control(text):
+            raise ValidationError(f"{self.name}: Remove the line break or control character.")
+
     def same(self, cell, before):
         return cell.casefold() == before.casefold() if self.caseless else cell == before
 
@@ -111,7 +119,7 @@ class Column:
         """A record's value as its cell."""
         if self.flag:
             return YES if value else NO
-        return (value or "").replace("\r\n", "\n").strip()
+        return (value or "").replace("\r\n", "\n").replace("\r", "\n").strip()
 
     def argument_value(self, cell):
         return cell == YES if self.flag else cell
@@ -141,11 +149,34 @@ def _create(columns, cells):
     return values, cells.get("active") == NO
 
 
-class ReferenceList:
-    """A reference list whose records are found by their code."""
+class Kind:
+    """What most kinds share."""
+
+    left_out = ""  # why a record is not in the export
+
+    def hold_related(self, rows):
+        """Lock what must be locked before the rows' own records; the ids of further records of
+        this kind to lock together with them."""
+        return ()
+
+    def prior(self, record, column, cell):
+        """The record's value as the review shows it beside a new one."""
+        return cell
+
+    def named(self, column, cell):
+        """A new cell as the review shows it."""
+        return cell
+
+    def twin(self, cells):
+        """Why a new record may be one that exists, or ""."""
+        return ""
+
+
+class ReferenceList(Kind):
+    """A reference list whose records are found by their code. The database allows one active
+    record of a name."""
 
     can, require = staticmethod(can_keep_catalog), staticmethod(require_catalog_keeper)
-    left_out = ""
 
     def __init__(self, slug, title, noun, model, create, update, record_id, columns, example):
         self.slug, self.title, self.noun, self.model = slug, title, noun, model
@@ -164,9 +195,6 @@ class ReferenceList:
     def hold(self):
         catalog.hold_list(self.model)
 
-    def hold_related(self, rows):
-        """No other record is locked before the rows' own."""
-
     def label(self, cells):
         return cells["code"]
 
@@ -180,12 +208,6 @@ class ReferenceList:
         return {
             column.name: column.show(getattr(record, column.argument)) for column in self.columns
         }
-
-    def named(self, column, cell):
-        return cell
-
-    def twin(self, cells):
-        return ""  # the database allows one active record of a name
 
     def records(self):
         """Retired records first: a name one of them shares with an active record is then free
@@ -229,7 +251,7 @@ def _known_organization(code):
     return found
 
 
-class Organizations:
+class Organizations(Kind):
     slug, title, noun = "organizations", "Client organizations", "client organization"
     model, list_route = Client, "clients:client-list"
     can, require = staticmethod(can_manage_clients), staticmethod(require_client_manager)
@@ -278,7 +300,16 @@ class Organizations:
         services.hold_directory()
 
     def hold_related(self, rows):
-        """No other record is locked before the rows' own."""
+        """The parents the rows name and those above them, which saving a parent locks: with the
+        rows' own, all are locked in one ascending order, as a sign-out locks organizations."""
+        codes = {cells.get("parent_account_code", "").lower() for cells in rows} - {""}
+        coded = Client.objects.annotate(code=Lower("account_number")).filter(code__in=codes)
+        above, level = set(), set(coded.values_list("pk", flat=True))
+        while level:
+            above |= level
+            parents = Client.objects.filter(pk__in=level, parent__isnull=False)
+            level = set(parents.values_list("parent_id", flat=True)) - above
+        return above
 
     def label(self, cells):
         return cells["account_code"]
@@ -296,9 +327,14 @@ class Organizations:
             if column.name != "parent_account_code"
         }
         # A parent without an account code cannot be named: its cell is blank, and a blank cell
-        # read back is then no change.
+        # leaves it.
         cells["parent_account_code"] = record.parent.account_number if record.parent_id else ""
         return cells
+
+    def prior(self, record, column, cell):
+        if column.name == "parent_account_code" and record.parent_id and not cell:
+            return f"{record.parent.name} (no account code)"
+        return cell
 
     def named(self, column, cell):
         if column.name == "parent_account_code" and cell:
@@ -358,7 +394,7 @@ HELD_ELSEWHERE = (
 )
 
 
-class Clinicians:
+class Clinicians(Kind):
     slug, title, noun = "clinicians", "Clinicians", "clinician"
     model, list_route = Clinician, "clinicians:list"
     can, require = staticmethod(can_keep_clinicians), staticmethod(require_clinician_keeper)
@@ -417,6 +453,7 @@ class Clinicians:
         codes = {code.lower() for cells in rows for code in cells.get("account_codes", ())}
         found = Client.objects.annotate(code=Lower("account_number")).filter(code__in=codes - {""})
         share_lock(Client, list(found.values_list("pk", flat=True)))
+        return ()
 
     def label(self, cells):
         return join_values(cells["identifiers"])
@@ -449,8 +486,8 @@ class Clinicians:
 
     def find(self, cells):
         """The clinician who holds most of the row's identifiers. Of several who hold as many (a
-        client's own number that another client gave too), the one the row names, then the active
-        one."""
+        client's own number that another client gave too), the one the row names; of those with
+        the same name, the active one."""
         held = Counter()
         for code, value in dict.fromkeys(self._parsed(cells)):
             held.update(
@@ -461,19 +498,20 @@ class Clinicians:
         most = max(held.values(), default=0)
         best = [who for who, count in held.items() if count == most]
         if len(best) > 1:
-            named = Clinician.objects.filter(
-                pk__in=[pk for pk, _ in best],
-                family_name__iexact=cells.get("family_name", ""),
-                given_names__iexact=cells.get("given_names", ""),
-            )
-            best = list(named.values_list("pk", "is_active")) or best
+            name = {
+                f"{column}__iexact": cells[column]
+                for column in ("family_name", "given_names")
+                if column in cells
+            }
+            named = Clinician.objects.filter(pk__in=[pk for pk, _ in best], **name)
+            best = list(named.values_list("pk", "is_active")) if cells.get("family_name") else []
             if len(best) > 1:
-                best = [who for who in best if who[1]] or best
-        if len(best) > 1:
-            raise ValidationError(
-                "identifiers: more than one clinician holds these identifiers. Give the name as it "
-                "is recorded, or change these clinicians on their own pages."
-            )
+                best = [who for who in best if who[1]]
+            if len(best) != 1:
+                raise ValidationError(
+                    "identifiers: more than one clinician holds these identifiers. Give the name "
+                    "as it is recorded, or change these clinicians on their own pages."
+                )
         return best[0][0] if best else None
 
     def cells(self, record):
@@ -639,7 +677,11 @@ STAINS = ReferenceList(
         Column("note", "Note for staff. Do not name a patient.", lines=True),
         Column("clone", "For ihc and ish only. Leave out patient details."),
         Column("supplier", "For ihc and ish only. Leave out patient details."),
-        Column("protocol_note", "Staff note for ihc and ish only. Leave out patient details."),
+        Column(
+            "protocol_note",
+            "Staff note for ihc and ish only. Leave out patient details.",
+            lines=True,
+        ),
     ),
     {"code": "EXAMPLE", "name": "Example stain", "kind": "special", "needs_control": YES},
 )

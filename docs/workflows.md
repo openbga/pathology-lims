@@ -414,7 +414,8 @@ imported here.
 1. Select **Import** beside the kind of records. The page lists the file's columns. Start from the
    current records or the example file it links to.
 2. Fill in one row for each record and save the file as CSV in UTF-8, separated by commas,
-   semicolons or tabs. A file holds at most 300 rows and 1024 KB.
+   semicolons or tabs. A file holds at most 200 rows and 1024 KB, and a clinicians file at most
+   800 identifiers and account codes.
 3. Choose the file and select **Review file**. Nothing is saved. The review shows rows with errors
    first, then rows to check (another record has the same name), then every value the file adds or
    changes.
@@ -428,7 +429,7 @@ imported here.
 | `active` | **no** deactivates or retires the record, **yes** makes it active again. Records are never deleted |
 | A clinician's `identifiers` | Each is the scheme's code, a colon and the identifier, separated by semicolons. New ones are added; none is removed |
 | A clinician's `account_codes` | Links the clinician to each organization as a whole. New links are added; none is ended |
-| `parent_account_code` | The parent organization's account code: an existing organization or one in an earlier row |
+| `parent_account_code` | The parent organization's account code: an existing organization or one in an earlier row. A blank cell leaves a parent that has no account code |
 
 The import saves every row or none. If a record changed after the review, nothing is saved and the
 review is shown again. A review lasts one hour and works only for the person who made it. Each
@@ -440,9 +441,11 @@ confirming it is a different clinician is done on the clinician's page.
 An export holds active and inactive records. It leaves out organizations without an account code
 and clinicians without an active identifier, and **Import and export** shows how many. Sites,
 contacts, account owners and the default stain are not in the files. A cell that a spreadsheet would
-run as a formula starts with `Text `, which an import removes. Split an export of more than 300
+run as a formula starts with `Text `, which an import removes. Split an export of more than 200
 records before importing it, and keep parent organizations in the first file. For a clinician
-linked to a site, the file names the organization only.
+linked to a site, the file names the organization only. When two clinicians hold the same
+identifier, a row is matched by the name as recorded. If their names are the same too, the file is
+refused until one of the two rows is taken out.
 
 ## Turnaround targets and due dates
 

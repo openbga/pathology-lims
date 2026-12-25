@@ -89,6 +89,26 @@ def test_the_same_import_twice_saves_once(keeper):
     assert Fixative.objects.count() == 1
 
 
+def test_a_parent_is_locked_in_order_with_the_rows_own_organizations(keeper, clinic):
+    """As a sign-out locks organizations, in ascending id: neither ends in a deadlock."""
+    child = Client.objects.create(name="Example Unit", account_number="UNIT")
+    assert clinic.pk < child.pk
+    act = ready(
+        "organizations", keeper, ["account_code", "parent_account_code"], ["UNIT", "EXCLIN"]
+    )
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        with transaction.atomic():
+            Client.objects.select_for_update().get(pk=clinic.pk)
+            pid, waiting = submit(pool, act)
+            wait_for_block(pid, backend_pid(), waiting)
+            # The import holds nothing this change needs next.
+            Client.objects.select_for_update(nowait=True).get(pk=child.pk)
+        waiting.result(timeout=WAIT)
+    child.refresh_from_db()
+    assert child.parent_id == clinic.pk
+
+
 def test_a_new_link_and_an_import_of_the_same_clinician_both_finish(keeper, clinic, scheme):
     annex = Client.objects.create(name="Example Annex", account_number="ANNEX")
     clinician = create_clinician(

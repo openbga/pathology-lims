@@ -14,8 +14,11 @@ from core.spreadsheets import original_text, spreadsheet_text
 
 MAX_BYTES = 1024 * 1024
 # A new clinician with two identifiers and two organizations takes about 60 queries, and a request
-# ends after 60 seconds (Dockerfile, gunicorn): 300 of them take a quarter of that.
-MAX_ROWS = 300
+# ends after 60 seconds (Dockerfile, gunicorn). 200 of them take about 10 seconds on an idle
+# machine, which leaves room for a slow one. As many identifiers and account codes spread over
+# fewer rows take no longer.
+MAX_ROWS = 200
+MAX_VALUES = 800
 DELIMITERS = ",;\t"  # spreadsheets write the list separator of their own regional settings
 MANY = ";"  # between the values of one cell that holds several
 
