@@ -171,7 +171,7 @@ class Kind:
         """Why a new record may be one that exists, or ""."""
         return ""
 
-    def replaced(self, cells, changed):
+    def replaced(self, record, cells):
         """Why the changes of a record may be meant for another one, or ""."""
         return ""
 
@@ -562,9 +562,10 @@ class Clinicians(Kind):
             return "Another clinician already has this name."
         return ""
 
-    def replaced(self, cells, changed):
-        names = {"family_name", "given_names"} & cells.keys()
-        if "family_name" in names and names <= changed.keys():
+    def replaced(self, record, cells):
+        names = [name for name in ("family_name", "given_names") if cells.get(name)]
+        kept = any(cells[name].casefold() == getattr(record, name).casefold() for name in names)
+        if cells.get("family_name") and not kept:
             return "The clinician who holds these identifiers has another name."
         return ""
 

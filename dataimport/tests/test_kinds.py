@@ -189,9 +189,14 @@ def test_a_row_that_replaces_a_clinicians_whole_name_is_pointed_out(keeper, clin
         ("Newperson", "Sam", warned),
         ("Newname", "Pat", []),
         ("Example-Hale", "Patricia", []),
+        ("EXAMPLE-HALE", "PAT", []),
+        ("Newperson", "", warned),
     ):
         plan = preview("clinicians", keeper, header, ["LOCAL:0017", family, given])
         assert plan.rows[0].action == "update" and plan.rows[0].warnings == warnings
+    Clinician.objects.filter(pk=clinician.pk).update(given_names="")
+    plan = preview("clinicians", keeper, header, ["LOCAL:0017", "Newperson", ""])
+    assert plan.rows[0].warnings == warned
 
 
 def test_an_ended_link_is_restored_on_the_clinicians_page_only(keeper, clinic, clinician):
