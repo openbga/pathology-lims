@@ -176,6 +176,24 @@ def test_the_local_proof_does_not_open_email_addresses_while_a_factor_is_require
     assert not EmailAddress.objects.filter(email=add["email"]).exists()
 
 
+def test_the_local_proof_does_not_open_email_addresses_while_the_password_is_marked(
+    client, linked, make_user
+):
+    TOTP.activate(linked, secret := generate_totp_secret())
+    mark(make_user, linked)
+    sign_in(client)
+    client.post(reverse("mfa_authenticate"), {"code": code_for(secret)})
+    add = {"action_add": "1", "email": "someone-else@example.invalid"}
+    asked = client.post(reverse("account_email"), add)
+    assert asked["Location"].startswith(reverse("mfa_reauthenticate") + "?next=")
+    cache.clear()  # the same code again: only the holds are tested here
+    proof = client.post(asked["Location"], {"code": code_for(secret)})
+    assert proof["Location"] == reverse("account_email")
+    for held in (client.get(proof["Location"]), client.post(proof["Location"], add)):
+        assert held["Location"] == reverse("account-new-password")
+    assert not EmailAddress.objects.filter(email=add["email"]).exists()
+
+
 def mark(make_user, account):
     owner = make_user("mark-owner", "admin", is_staff=True, is_superuser=True)
     mark_compromised(

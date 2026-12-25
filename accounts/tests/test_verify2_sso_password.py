@@ -137,10 +137,11 @@ def test_marked_password_requires_fresh_app_or_recovery_proof(
     import time
     from unittest.mock import sentinel
 
-    from allauth.account.internal.flows import login, reauthentication
+    from allauth.account.internal.flows import login
     from allauth.mfa.models import Authenticator
     from django.test import RequestFactory
 
+    from accounts import compromised
     from accounts.compromised import NO_AUTHENTICATOR, provider_session_proof
 
     mark_password(linked_staff)
@@ -148,7 +149,7 @@ def test_marked_password_requires_fresh_app_or_recovery_proof(
     request.user = linked_staff
     record = {"method": "password", "reauthenticated": True, "at": time.time()}
     monkeypatch.setattr(login, "get_authentication_records", lambda *_: [record])
-    monkeypatch.setattr(reauthentication, "suspend_request", lambda *_: sentinel.prompt)
+    monkeypatch.setattr(compromised, "ask_for_proof", lambda *_: sentinel.prompt)
 
     assert provider_session_proof(request, linked_staff) == (None, NO_AUTHENTICATOR)
     TOTP.activate(linked_staff, generate_totp_secret())

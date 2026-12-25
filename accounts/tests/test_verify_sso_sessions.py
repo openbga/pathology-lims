@@ -127,10 +127,10 @@ def test_marked_password_page_directs_sso_owner_to_administrator_without_local_p
     # Read the page only. The owner should see recovery guidance instead of a replacement form.
     page = client.get(reverse("account-new-password"), follow=True)
     assert page.status_code == 200
-    assert ("Save new password" in page.content.decode(), shows_reset_guidance(page)) == (
-        False,
-        True,
-    )
+    # The page help names the button too, so the form itself is what must be missing.
+    main = page.content.decode().split('id="vr-documentation"')[0]
+    assert 'name="new_password1"' not in main
+    assert shows_reset_guidance(page)
 
 
 @pytest.mark.confirmation
