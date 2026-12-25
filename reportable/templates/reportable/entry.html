@@ -1,14 +1,14 @@
 {% extends "base.html" %}
 {% load ui %}
 {% comment %}
-One queue entry (reportable.views.entry): entry (QueuedReport with tone, matched, since, waited),
+One queue entry (reportable.views.entry): entry (QueuedReport with tone, matched, signed, since, waited),
 can_return, related (the case's other entries, labelled alike), history, crumbs.
 {% endcomment %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block page_meta %}{% page_meta %}
   <li>{% status label=entry.get_status_display tone=entry.tone %}</li>
   <li>{{ entry.list.registry }}</li>
-  {% if entry.waited %}<li>Signed {{ entry.waited }} ago</li>{% endif %}
+  {% if entry.waited %}<li>Waiting {{ entry.waited }}</li>{% endif %}
   {% if entry.case.is_demonstration %}<li>Demonstration</li>{% endif %}
 {% endpage_meta %}{% endblock %}
 {% block page_actions %}{% if entry.status == "waiting" %}<a class="btn btn-outline-secondary" href="{% url 'reportable:not-reportable' entry.pk %}">Record as not reportable</a><a class="btn btn-primary" href="{% url 'reportable:reported' entry.pk %}">Record report</a>{% elif can_return %}<a class="btn btn-outline-secondary" href="{% url 'reportable:return' entry.pk %}">Return to queue</a>{% endif %}{% endblock %}
@@ -21,7 +21,8 @@ can_return, related (the case's other entries, labelled alike), history, crumbs.
       {% fact label="Registry" value=entry.list.registry %}
       {% fact label="Source of the list" value=entry.list.source wide=True %}
       {% fact label="Matched" wide=True %}{% if entry.matched %}{% for rule in entry.matched %}{{ rule }}{% if not forloop.last %}<br>{% endif %}{% endfor %}{% else %}No rule{% endif %}{% endfact %}
-      {% fact label="Signed" %}<time datetime="{{ entry.waiting_since|date:'c' }}">{{ entry.since }}</time>{% endfact %}
+      {% fact label="Signed" %}<time datetime="{{ entry.version.signed_at|date:'c' }}">{{ entry.signed }}</time>{% endfact %}
+      {% fact label="Waiting since" %}<time datetime="{{ entry.waiting_since|date:'c' }}">{{ entry.since }}</time>{% endfact %}
       {% if entry.status == "reported" %}
         {% fact label="Reported on" %}<time datetime="{{ entry.reported_on|date:'Y-m-d' }}">{{ entry.reported_on|date:"Y-m-d" }}</time>{% endfact %}
         {% fact label="How it was reported" value=entry.method wide=True %}

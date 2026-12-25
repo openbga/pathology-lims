@@ -800,7 +800,7 @@ for about 16 hours. Administrators see every message and resend one with a reaso
 Supervisors [keep a list of reportable tumors](workflows.md#queue-reportable-tumors-for-a-registry) for
 each registry: its source, and rules that match a diagnosis code, the start of a code or the diagnosis
 text. Signing matches the report with the active lists and queues the case for each registry it
-concerns. Amended reports of a queued case, and addenda of a reported one, are queued again. Staff
+concerns. Later addenda and amended reports of a queued case are queued again. Staff
 record when and how a case was reported, or why it was not reportable. The
 [Laboratory supervisor's dashboard](#dashboards) counts the cases still to report.
 

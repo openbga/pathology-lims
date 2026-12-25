@@ -4,24 +4,26 @@ writes, so a signature that rolls back queues nothing.
 
 What is matched. Codes: those in force on the case's diagnoses when it was signed (codes.coding
 changes none after that). Text: each diagnosis as the version prints it, and what an addendum adds.
-Case, line breaks and repeated spaces do not count, and the text may stand inside a longer word, so
-"carcinoma" finds "adenocarcinoma". It also finds "no carcinoma": a person decides, never this
-module. The microscopic description, the comment, a part's site and its codes are not read.
+Case, line breaks, repeated spaces and the kind of dash do not count, and the text may stand inside
+a longer word, so "carcinoma" finds "adenocarcinoma". It also finds "no carcinoma": a person
+decides, never this module. The microscopic description, the comment, marker results, an
+intraoperative consultation, a part's site and its codes are not read.
 
 What is queued, for each active list:
 
-- an original or an amended report that matches a rule;
-- every amended report of a case the list queued before, whether or not it still matches;
-- an addendum whose own text matches, and every addendum of a case already reported to the
-  registry: it may want the later result too.
+- a report whose own text or codes match a rule;
+- every later report of a case the list queued before, whether or not it matches: a correction or a
+  later result can change what the registry has to hear, and whatever outcome is recorded meanwhile.
 
 A case waits once for each list. A version signed while an earlier one waits takes its place and
-keeps its waiting time. One signed after an outcome waits again from its own signing.
+keeps its waiting time; an addendum, which changes no diagnosis, keeps its matches too. One signed
+after an outcome waits again from its own signing.
 
 Lock order: the signature holds the signer and the case; this takes the case's queue entries.
 reportable.services holds the acting account and one entry, and locks no case.
 """
 
+import re
 import unicodedata
 
 from django.db import connection
@@ -35,10 +37,16 @@ from signout.models import DiagnosisPart
 
 from .models import QueuedReport, ReportableRule, RuleKind, Status
 
+# Dashes a report or a rule may be typed with, as one hyphen; a soft hyphen is no letter.
+DASHES = {ord(dash): "-" for dash in "\u2010\u2011\u2012\u2013\u2014\u2015\u2212"} | {0xAD: None}
 
+
+@sensitive_variables()
 def plain(text):
-    """`text` as rules compare it: compatible letter forms, case and white space made alike."""
-    return " ".join(unicodedata.normalize("NFKC", text).casefold().split())
+    """`text` as rules compare it: compatible letter forms, case, dashes and white space made alike,
+    and a line broken after a hyphen joined again."""
+    text = unicodedata.normalize("NFKC", text.translate(DASHES)).casefold()
+    return re.sub(r"(?<=\w)-\s+", "-", " ".join(text.split()))
 
 
 @sensitive_variables()
@@ -52,6 +60,8 @@ def _texts(content):
         texts = [entry["diagnosis"] for entry in content["diagnoses"]]
         if kind == VersionKind.AMENDMENT:
             added = content["amendment"]["preserved"] or {}
+            # A send-out summary the amendment corrects: the preserved text is the earlier one.
+            texts.append(content["amendment"].get("referral", {}).get("summary"))
     texts += [added.get("text"), added.get("results")]
     return [plain(text) for text in texts if text]
 
@@ -94,20 +104,15 @@ def record_version(version, content, *, actor):
     held = QueuedReport.objects.select_for_update(of=("self",)).filter(case_id=case_id)
     for entry in held.select_related("list").order_by("pk"):
         earlier.setdefault(entry.list_id, []).append(entry)
-    again = {
-        list_id
-        for list_id, entries in earlier.items()
-        if entries[-1].list.is_active
-        and (
-            version.kind == VersionKind.AMENDMENT
-            or (addendum and entries[-1].status == Status.REPORTED)
-        )
-    }
+    again = {list_id for list_id, entries in earlier.items() if entries[0].list.is_active}
     for list_id in sorted(matched.keys() | again):
         waiting_since = version.signed_at
+        found = {rule.pk: rule for rule in matched.get(list_id, ())}
         for entry in earlier.get(list_id, ()):
             if entry.status == Status.WAITING:
                 waiting_since = entry.waiting_since
+                if addendum:
+                    found |= {rule.pk: rule for rule in entry.rules.all()}
                 entry.status = Status.REPLACED
                 entry.save(update_fields=["status"])
                 record_event(
@@ -120,8 +125,7 @@ def record_version(version, content, *, actor):
         entry = QueuedReport.objects.create(
             list_id=list_id, case_id=case_id, version=version, waiting_since=waiting_since
         )
-        found = matched.get(list_id, [])
-        entry.rules.set(found)
+        entry.rules.set(found.values())
         record_event(
             actor=actor,
             action="reportable_case.queued",
@@ -129,7 +133,7 @@ def record_version(version, content, *, actor):
             after={
                 "list": list_id,
                 "version": version.number,
-                "rules": [rule.pk for rule in found],
+                "rules": sorted(found),
                 "waiting_since": waiting_since.isoformat(),
             },
         )

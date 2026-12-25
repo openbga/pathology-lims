@@ -27,8 +27,8 @@
     }
   ],
   "good_to_know": [
-    "Codes are compared with the codes chosen for the diagnoses before sign-out. A site's code is not compared.",
-    "Text is looked for in the diagnosis and in what an addendum adds, not in the microscopic description or a comment.",
+    "Codes are those chosen for the diagnoses before sign-out. An amended diagnosis keeps them, and gynecologic reports have none: add text rules too.",
+    "Text is looked for in the diagnosis and an addendum's text and results, not in the microscopic description, comments or marker results.",
     "A rule never changes. Retire it and add another.",
     "Changes apply to reports signed afterwards. Cases already queued stay in the queue."
   ],
@@ -88,7 +88,7 @@
         },
         {
           "label": "Code system",
-          "description": "The code system of a code. Empty for text. Sortable."
+          "description": "The code system of a code, marked when retired: new diagnoses then take no code from it. Empty for text. Sortable."
         },
         {
           "label": "Status",

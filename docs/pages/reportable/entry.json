@@ -31,7 +31,7 @@
   "good_to_know": [
     "The software sends nothing to a registry. It keeps what you did.",
     "An outcome belongs to one registry. The case's entries for other registries have their own.",
-    "Once a later report of the case is queued, the outcome of an earlier one stays as it is. After Reported, every later addendum or amended report is queued.",
+    "Once a later report of the case is queued, the outcome of an earlier one stays as it is. Every later report is queued.",
     "This page shows no patient name and no report text."
   ],
   "sections": [
@@ -73,10 +73,14 @@
         },
         {
           "label": "Matched",
-          "description": "The rules the report matched when it was signed, retired ones included. No rule means a later report of a case already queued for this registry."
+          "description": "The rules the report matched when it was signed, retired ones included, with those of the waiting report an addendum replaced. No rule means a later report of a case already queued for this registry."
         },
         {
           "label": "Signed",
+          "description": "When this report was signed."
+        },
+        {
+          "label": "Waiting since",
           "description": "The time the wait is counted from. A report that replaced one still waiting keeps the earlier time."
         },
         {

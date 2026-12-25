@@ -42,7 +42,7 @@ QUEUE_COLUMNS = {
     "case": "case__number",
     "report": "version__number",
     "registry": "list__registry",
-    "signed": "waiting_since",
+    "since": "waiting_since",
 }
 LIST_COLUMNS = {
     "registry": "registry",
@@ -81,7 +81,7 @@ def queue(request):
             request,
             queryset=selectors.queue_of(reader),
             columns=QUEUE_COLUMNS,
-            default_sort="signed",
+            default_sort="since",
             **QUEUE_FILTERS,
             present=selectors.with_labels,
             template="reportable/queue.html",

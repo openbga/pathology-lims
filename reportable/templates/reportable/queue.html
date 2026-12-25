@@ -17,7 +17,7 @@ tone, matched, since and waited (reportable.selectors.with_labels); can_keep.
             {% sort_header label="Report" asc="report" desc="-report" col="report" %}
             {% sort_header label="Registry" asc="registry" desc="-registry" col="registry" %}
             <th scope="col" data-vr-col="matched" data-vr-col-label="Matched">Matched</th>
-            {% sort_header label="Signed" asc="signed" desc="-signed" col="signed" %}
+            {% sort_header label="Waiting since" asc="since" desc="-since" col="since" %}
             <th scope="col" data-vr-col="status" data-vr-col-label="Status">Status</th>
           </tr></thead>
           <tbody>
@@ -27,7 +27,7 @@ tone, matched, since and waited (reportable.selectors.with_labels); can_keep.
                 <td><div>{{ entry.version.get_kind_display }}<span class="vr-sub">{{ entry.version.number }}</span></div></td>
                 <td class="vr-break-anywhere">{{ entry.list.registry }}</td>
                 <td class="vr-wrap vr-break-anywhere">{% if entry.matched %}{{ entry.matched|slice:":3"|join:", " }}{% if entry.matched|length > 3 %} and more{% endif %}{% else %}Queued before{% endif %}</td>
-                <td><div><time datetime="{{ entry.waiting_since|date:'c' }}">{{ entry.since }}</time>{% if entry.waited %}<span class="vr-sub">{{ entry.waited }} ago</span>{% endif %}</div></td>
+                <td><div><time datetime="{{ entry.waiting_since|date:'c' }}">{{ entry.since }}</time>{% if entry.waited %}<span class="vr-sub">{{ entry.waited }}</span>{% endif %}</div></td>
                 <td>{% status label=entry.get_status_display tone=entry.tone plain=True %}</td>
               </tr>
             {% endfor %}

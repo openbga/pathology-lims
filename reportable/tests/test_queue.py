@@ -61,7 +61,10 @@ def test_text_is_looked_for_in_the_diagnosis_only(add_rules, signed, values, fou
 
 def test_text_is_compared_without_case_line_breaks_or_letter_forms():
     assert queue.plain("Ductal\n  CARCINOMA\tin situ") == "ductal carcinoma in situ"
-    assert queue.plain("ﬁbro­sarcoma".replace("­", "")) == queue.plain("FIBROsarcoma")
+    assert queue.plain("\ufb01bro\u00adsarcoma") == queue.plain("FIBROsarcoma")
+    for text in ("non\u2013small cell", "Non\u2011small cell", "non-\n  small cell"):
+        assert queue.plain(text) == "non-small cell"
+    assert queue.plain("carcinoma - in situ") == "carcinoma - in situ"
 
 
 @pytest.mark.parametrize(
@@ -172,39 +175,46 @@ def test_a_retired_list_does_not_queue_an_amended_report(
     assert rows() == [("R1", Status.WAITING)]
 
 
-def test_an_addendum_is_matched_by_its_own_text(entry, worker, signer, drafted, add_rules):
-    services.record_not_reportable(actor=worker, entry_id=entry.pk, reason="Benign")
-    second = addendum(signer, drafted, ReportVersion.objects.get(), text="Deeper levels agree.")
-    assert len(rows()) == 1  # the nevus is the original's, and it has its outcome
+def test_an_addendum_is_matched_by_its_own_text(add_rules, signed, signer, drafted):
     add_rules("sarcoma")
-    addendum(
-        signer,
-        drafted,
-        second,
-        text="Outside opinion.",
-        results="Low-grade fibrosarcoma, invented.",
-    )
-    assert rows() == [("R1", Status.NOT_REPORTABLE), ("R3", Status.WAITING)]
+    second = addendum(signer, drafted, signed(), text="Deeper levels agree.")
+    assert rows() == []
+    results = "Low-grade fibrosarcoma, invented."
+    addendum(signer, drafted, second, text="Outside opinion.", results=results)
+    assert rows() == [("R3", Status.WAITING)]
 
 
-def test_every_addendum_of_a_reported_case_waits(entry, worker, signer, drafted):
-    target = ReportVersion.objects.get()
-    services.record_reported(
-        actor=worker,
-        entry_id=entry.pk,
-        reported_on=laboratory_date(target.signed_at),
-        method="Registry website",
-    )
-    addendum(signer, drafted, target, text="Deeper levels agree.")
-    assert rows() == [("R1", Status.REPORTED), ("R2", Status.WAITING)]
+@pytest.mark.parametrize("outcome", [Status.REPORTED, Status.NOT_REPORTABLE])
+def test_every_later_report_waits_whatever_the_outcome_before(
+    entry, worker, signer, drafted, outcome
+):
+    def settle(found):
+        if outcome == Status.REPORTED:
+            day = laboratory_date(found.version.signed_at)
+            services.record_reported(
+                actor=worker, entry_id=found.pk, reported_on=day, method="Registry website"
+            )
+        else:
+            services.record_not_reportable(actor=worker, entry_id=found.pk, reason="Benign")
+
+    settle(entry)
+    second = addendum(signer, drafted, ReportVersion.objects.get(), text="Deeper levels agree.")
     latest = QueuedReport.objects.latest("pk")
     assert not latest.rules.exists()
     assert latest.waiting_since == latest.version.signed_at > entry.waiting_since
+    settle(latest)
+    addendum(signer, drafted, second, text="Outside opinion agrees.")
+    assert rows() == [("R1", outcome), ("R2", outcome), ("R3", Status.WAITING)]
 
 
-def test_an_addendum_leaves_a_case_still_waiting_as_it_is(entry, signer, drafted):
+def test_an_addendum_takes_the_place_of_a_waiting_report_and_keeps_its_matches(
+    entry, signer, drafted
+):
     addendum(signer, drafted, ReportVersion.objects.get(), text="Deeper levels agree.")
-    assert rows() == [("R1", Status.WAITING)]
+    assert rows() == [("R1", Status.REPLACED), ("R2", Status.WAITING)]
+    latest = QueuedReport.objects.latest("pk")
+    assert latest.waiting_since == entry.waiting_since
+    assert list(latest.rules.all()) == list(entry.rules.all()) != []
 
 
 def test_a_signature_that_is_refused_queues_nothing(add_rules, signed, monkeypatch):

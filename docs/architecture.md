@@ -1412,8 +1412,8 @@ outbox](../outbound/outbox.py)
 Signing also calls `reportable.queue.record_version`, which matches the version's frozen diagnoses and the
 diagnosis codes in force with the active rules, and adds one queue entry for each list it concerns. A
 signature that rolls back queues nothing. A rule is never edited, so an entry's rules stay the ones it
-matched. PostgreSQL refuses to delete a list, rule or entry, to change what an entry was queued for, and
-to reopen one that a later report replaced. [The queue](../reportable/queue.py)
+matched. PostgreSQL refuses to delete a list, rule or entry, to change the report an entry was queued for, to
+match it with another list's rule, and to reopen one that a later report replaced. [The queue](../reportable/queue.py)
 
 The `accounts.security` topic covers the compromised mark, the admin console's authenticator
 removal and the person's own two-factor pages. It records one notice per change with event codes,

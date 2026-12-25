@@ -1,7 +1,8 @@
 """Reads of the lists of reportable tumors and of the queue. An entry shows a case number, a report
 version's number and the rules that matched, never the patient or the report (reports.selectors)."""
 
-from django.db.models import Count, Q
+from django.db.models import Count, IntegerField, OuterRef, Q, Subquery
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 from cases.selectors import readable_cases
@@ -40,12 +41,19 @@ LIST_ACTIONS = {
 LIST_FIELDS = {"registry": "Registry", "source": "Source of the list", "is_active": "Active"}
 
 
+def _count(rows):
+    """How many of `rows` belong to each list, counted on their own: a join of a long list's rules
+    with a long queue would multiply them."""
+    counted = rows.filter(list=OuterRef("pk")).order_by().values("list").annotate(n=Count("pk"))
+    return Coalesce(Subquery(counted.values("n"), output_field=IntegerField()), 0)
+
+
 def lists(user):
     """Every list, with `rules_active` and `waiting` (its cases still to report)."""
     require_list_keeper(user)
     return ReportableList.objects.annotate(
-        rules_active=Count("rules", filter=Q(rules__is_active=True), distinct=True),
-        waiting=Count("queued", filter=Q(queued__status=Status.WAITING), distinct=True),
+        rules_active=_count(ReportableRule.objects.filter(is_active=True)),
+        waiting=_count(QueuedReport.objects.filter(status=Status.WAITING)),
     )
 
 
@@ -86,14 +94,16 @@ def rule_label(rule):
 
 
 def with_labels(rows):
-    """Each entry with its `tone`, what matched (`matched`), the time it waits from (`since`) and,
-    while it waits, how long that is (`waited`)."""
+    """Each entry with its `tone`, what matched (`matched`), when its report was signed (`signed`),
+    the time it waits from (`since`: an earlier signing, where this report took the place of one
+    still waiting) and, while it waits, how long that is (`waited`)."""
     now = timezone.now()
     rows = list(rows)
     for entry in rows:
         entry.tone = TONES[entry.status]
         entry.matched = [rule_label(rule) for rule in entry.rules.all()]
         entry.since = laboratory_time(entry.waiting_since)
+        entry.signed = laboratory_time(entry.version.signed_at)
         entry.waited = waited(entry.waiting_since, now) if entry.status == Status.WAITING else ""
     return rows
 

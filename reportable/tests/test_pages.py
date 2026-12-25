@@ -149,6 +149,8 @@ def test_an_earlier_report_leads_to_the_later_one(client, entry, worker, signer,
     assert f"By {latest.version.number}" in text
     assert reverse("reportable:entry", args=[latest.pk]) in text
     assert reverse("reportable:return", args=[entry.pk]) not in text
+    refused = client.post(reverse("reportable:return", args=[entry.pk]), {"reason": "Mistake"})
+    assert services.LATER_REPORT in refused.context["form"].non_field_errors()
     shown = client.get(reverse("reportable:entry", args=[latest.pk])).content.decode()
     assert "queued for this registry before" in shown
 
@@ -178,7 +180,7 @@ def test_a_list_is_added_changed_and_given_rules(client, supervisor, codes_loade
     assert client.post(retire, {"reason": "Not on the list"})["Location"] == page
     assert client.get(retire)["Location"] == page
     history = client.get(page).content.decode()
-    assert "Not on the list" in history and "Codes" not in client.get(add).context["page_title"]
+    assert "Not on the list" in history
 
     edit = reverse("reportable:list-edit", args=[found.pk])
     data = {

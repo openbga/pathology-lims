@@ -3352,15 +3352,17 @@ no deadline, and sends nothing to a registry.
    oldest first. Open a case, read its report, and select **Record report** with the date and how it was
    reported, or **Record as not reportable** with the reason.
 
-Text is found anywhere in the diagnosis, in capitals or not, also inside a longer word. "Carcinoma"
-finds "adenocarcinoma", and also "no carcinoma". Codes match only the diagnoses someone
-[coded](#code-part-sites-and-diagnoses) before sign-out. The microscopic description, the comment and
-the codes of a part's site are not read.
+Text is found anywhere in the diagnosis and in an addendum's text and results, in capitals or not, also
+inside a longer word. "Carcinoma" finds "adenocarcinoma", and also "no carcinoma". Hyphens and spaces
+differ, so enter both "in-situ" and "in situ". Codes match only the diagnoses someone
+[coded](#code-part-sites-and-diagnoses) before sign-out. A diagnosis changed by an amended report keeps
+its earlier codes, and gynecologic reports have none, so add text rules too. The microscopic
+description, the comment, marker results, an intraoperative consultation and the codes of a part's site
+are not read.
 
-A case waits once for each registry. When a report is amended, a case that was queued before is queued
-again, even if the amended report no longer matches. An addendum is queued when its own text matches, or
-when the case was already reported. A later report takes the place of one still waiting and keeps its
-waiting time.
+A case waits once for each registry. Every later report of a case that was queued before, addendum or
+amended, is queued again, even if it does not match. It takes the place of one still waiting and keeps
+its waiting time.
 
 **Return to queue** takes back an outcome with a reason. The entry's history keeps both. Rules are never
 changed: retire one with a reason and add another. Cases already queued stay in the queue.

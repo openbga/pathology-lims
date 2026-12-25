@@ -12,8 +12,8 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   Supervisors and administrators can keep a list of reportable tumors for each registry, with rules for
   diagnosis codes and text. A signed report that matches waits in Reportable cases until staff record when
-  and how it was reported, or why it is not reportable. Amended reports are queued again. The software ships
-  no list and sends nothing to a registry.
+  and how it was reported, or why it is not reportable. Later addenda and amended reports are queued again. The
+  software ships no list and sends nothing to a registry.
 
   <details><summary>Technical notes</summary>
 

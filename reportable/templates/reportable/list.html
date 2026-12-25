@@ -37,7 +37,7 @@ waiting), history, crumbs.
               <tr>
                 <th scope="row" class="vr-break-anywhere">{{ rule.value }}</th>
                 <td>{{ rule.get_kind_display }}</td>
-                <td class="vr-break-anywhere">{% if rule.system %}{{ rule.system.name }}{% else %}<span class="vr-muted">—</span>{% endif %}</td>
+                <td class="vr-break-anywhere">{% if rule.system %}{{ rule.system.name }}{% if not rule.system.is_active %} (retired){% endif %}{% else %}<span class="vr-muted">—</span>{% endif %}</td>
                 <td>{% if rule.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Retired" tone="neutral" plain=True %}{% endif %}</td>
                 <td>{% if rule.is_active %}<a class="btn btn-sm btn-outline-danger" href="{% url 'reportable:rule-retire' rule.pk %}">Retire<span class="visually-hidden"> {{ rule.value }}</span></a>{% endif %}</td>
               </tr>

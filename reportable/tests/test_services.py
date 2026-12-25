@@ -218,6 +218,10 @@ def test_the_database_keeps_lists_rules_and_entries(entry, supervisor, worker):
     rule, found = ReportableRule.objects.get(), ReportableList.objects.get()
     entries = QueuedReport.objects.filter(pk=entry.pk)
     match = QueuedReport.rules.through.objects.all()
+    other = services.create_list(actor=supervisor, registry="Another registry", source="Invented")
+    (foreign,) = services.add_rules(
+        actor=supervisor, list_id=other.pk, kind=RuleKind.TEXT, system_id=None, values="nevus"
+    )
     for change in (
         lambda: entries._raw_delete("default"),
         lambda: ReportableRule.objects.filter(pk=rule.pk)._raw_delete("default"),
@@ -229,6 +233,7 @@ def test_the_database_keeps_lists_rules_and_entries(entry, supervisor, worker):
         lambda: QueuedReport.objects.create(
             list=found, case=entry.case, version=entry.version, waiting_since=timezone.now()
         ),
+        lambda: entry.rules.add(foreign),
     ):
         with pytest.raises(DatabaseError), transaction.atomic():
             change()

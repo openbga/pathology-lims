@@ -30,9 +30,9 @@
   ],
   "good_to_know": [
     "A match is a suggestion. Text rules also find “no carcinoma”, so read the report before you decide.",
-    "The oldest signature is listed first. The software sets no deadline.",
+    "The case that has waited longest is listed first. The software sets no deadline.",
     "Reports signed before a rule was added are not listed.",
-    "An amended report of a case queued before is listed again even if it no longer matches, and so is every addendum of a case already reported.",
+    "Every later report of a case queued before, addendum or amended, is listed again even if it does not match.",
     "Pathologists, Pathologists' assistants and Laboratory supervisors open this page, and Administrators."
   ],
   "sections": [
@@ -82,11 +82,11 @@
         },
         {
           "label": "Matched",
-          "description": "Up to three rules the report matched. Queued before means a later report that matches none, of a case already queued for this registry."
+          "description": "Up to three rules the report matched. An addendum also keeps those of the report it replaced in the queue. Queued before means a later report that matches none."
         },
         {
-          "label": "Signed",
-          "description": "When the report was signed, in the laboratory's time, and how long ago while the case waits. A report that replaced one still waiting keeps the earlier time. Sortable; the default sort is oldest first."
+          "label": "Waiting since",
+          "description": "When the report was signed, in the laboratory's time, and how long the case has waited. A report that replaced one still waiting keeps the earlier time. Sortable; the default sort is oldest first."
         },
         {
           "label": "Status",

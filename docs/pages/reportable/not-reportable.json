@@ -25,7 +25,7 @@
   "good_to_know": [
     "Leave patient names and identifiers out of the reason.",
     "This settles one registry only. The case's entries for other registries still wait.",
-    "An amended report signed later puts the case in the queue again. An addendum does so only if its own text matches."
+    "An addendum or amended report signed later puts the case in the queue again."
   ],
   "sections": [
     {

@@ -25,7 +25,7 @@
   "good_to_know": [
     "Use codes your laboratory loaded in Code systems. A code the system does not hold is refused.",
     "Text is found inside longer words: “carcinoma” also finds “adenocarcinoma”, and “no carcinoma”.",
-    "Codes match only the diagnoses someone coded before sign-out. Add text rules too if some are not coded.",
+    "Codes match only diagnoses coded before sign-out, not an amended diagnosis or a gynecologic report. Add text rules too.",
     "If one line is refused, none is added."
   ],
   "sections": [
@@ -34,7 +34,7 @@
       "items": [
         {
           "label": "Matches",
-          "description": "Diagnosis code compares the whole code. Diagnosis codes that start with compares its beginning. Diagnosis text that contains looks for the words, in capitals or not."
+          "description": "Diagnosis code compares the whole code. Diagnosis codes that start with compares its beginning. Diagnosis text that contains looks for the words, in capitals or not and with any dash. A hyphen and a space differ: enter both “in-situ” and “in situ”."
         },
         {
           "label": "Code system",
