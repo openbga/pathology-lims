@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Import and export (dataimport.views.index): rows, one for each kind this account may import and
+export, each with kind (dataimport.kinds), records (how many the export holds) and left_out (how
+many it leaves out).
+{% endcomment %}
+{% block page_intro %}<p class="vr-page-intro">Add and correct records from a CSV file, or download them in the same format. Patients and cases are not imported here.</p>{% endblock %}
+{% block content %}
+{% panel title="Records" heading_id="kinds-heading" table=True hidden_title=True %}
+  <div class="vr-table-wrap">
+    <table class="table vr-table" aria-labelledby="kinds-heading">
+      <thead><tr><th scope="col">Records</th><th scope="col">In the export</th><th scope="col">Import</th><th scope="col">Export</th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <th scope="row"><a class="vr-row-link" href="{% url row.kind.list_route %}">{{ row.kind.title }}</a></th>
+          <td><div>{{ row.records }}{% if row.left_out %}<span class="vr-sub">Not in the file: {{ row.left_out }} {{ row.kind.left_out }}</span>{% endif %}</div></td>
+          <td><a class="btn btn-sm btn-outline-secondary" href="{% url 'dataimport:upload' row.kind.slug %}" aria-label="Import {{ row.kind.title|lower }}">{% icon name="file-earmark-arrow-up" %}Import</a></td>
+          <td><a class="btn btn-sm btn-outline-secondary" href="{% url 'dataimport:export' row.kind.slug %}" aria-label="Download {{ row.kind.title|lower }}">{% icon name="download" %}Download</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endpanel %}
+{% endblock %}

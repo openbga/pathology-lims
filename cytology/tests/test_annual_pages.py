@@ -22,6 +22,7 @@ from clients.services import set_portal_access
 from core import demo
 from core.audit import record_event
 from core.models import AccessRecord
+from core.spreadsheets import spreadsheet_text
 from cytology import statistics_views
 from histology.tests.conftest import he as he
 from reports.tests.addenda import synthetic_pdf as synthetic_pdf
@@ -420,4 +421,4 @@ def test_direct_reads_recheck_grant_under_normal_head_and_partial_requests(
     ],
 )
 def test_formula_sensitive_text_is_prefixed_without_normalizing_stored_text(value, expected):
-    assert statistics_views._spreadsheet_text(value) == expected
+    assert spreadsheet_text(value) == expected

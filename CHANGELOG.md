@@ -8,6 +8,20 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
 ### High impact
 
+- **Added:** Import and export organizations, clinicians and reference lists (2026-12-25, Import and export)
+
+  Supervisors and administrators can add and correct client organizations, clinicians, case types,
+  procedures, fixatives and stains from a CSV file. Accessioning and client services staff can do this
+  for organizations and clinicians. A review shows what each row would change, and the import saves every
+  row or none. The same page downloads the current records in the same format.
+
+  <details><summary>Technical notes</summary>
+
+  Files hold at most 300 rows and 1024 KB. The upload is not stored: it returns with the confirmation, signed
+  for the account that reviewed it, for one hour. No migration, new dependency, setting, role or capability.
+
+  </details>
+
 - **Added:** Queue reportable tumors for a registry (2026-12-25, Reports)
 
   Supervisors and administrators can keep a list of reportable tumors for each registry, with rules for

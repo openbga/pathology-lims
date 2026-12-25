@@ -47,6 +47,8 @@ STAFF = [
     "/lab/record-retention/",
     "/lab/scheduled-jobs/",
     "/whats-new/",
+    "/import-export/",
+    "/import-export/clinicians/",
     "/text-snippets/",
     "/text-snippets/new/",
     "/text-snippets/{snippet}/",

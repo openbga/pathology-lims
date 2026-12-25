@@ -829,6 +829,21 @@ for it. The public demonstration has no provider, so it shows single sign-on as 
 - **Patient information:** none.
 - **Leaves out:** portal accounts; SAML.
 
+### Import of clients, clinicians and the catalog
+
+Staff can [import and export](workflows.md#import-and-export-setup-records) client organizations,
+clinicians, case types, procedures, fixatives and stains, one CSV file for each. A preview shows
+what every row would add or change. The import saves all rows or none, and only while the records
+are as the preview showed them. An exported file has the import's columns.
+
+- **Depends on:** [Client organizations](workflows.md#client-organizations-and-portal-access),
+  [ordering clinicians](workflows.md#ordering-clinicians) and [reference
+  data](workflows.md#reference-data) (all built).
+- **Ported from:** OpenBGA Lab Ops `dataimport/importing.py`.
+- **Patient information:** none: patients and cases are not imported here.
+- **Leaves out:** sites, contacts, account owners and the default stain; ending a clinician's
+  link or identifier; [importing patients or past cases](#exploring).
+
 ## Why this order
 
 The laboratory can issue a signed surgical pathology report, and the referring practice can
@@ -890,8 +905,9 @@ arrive, and staff [accession the case from it](#accession-from-a-portal-order). 
 [print the site of a remote review on the report](#remote-review-records),
 [download a signed report as data](#machine-readable-copy-of-each-report-version),
 [send it to another system](#outbound-message-outbox-and-resend),
-[queue reportable tumors for a registry](#reportable-tumors-list-and-registry-queue) and
-[sign in through the laboratory's own provider](#single-sign-on-for-staff).
+[queue reportable tumors for a registry](#reportable-tumors-list-and-registry-queue),
+[sign in through the laboratory's own provider](#single-sign-on-for-staff) and
+[import setup records from files](#import-of-clients-clinicians-and-the-catalog).
 
 Further plans include exchange with other systems, [multiple languages](#multiple-languages) and
 [clinical pathology](#clinical-sections-and-tests-with-result-components).
@@ -920,17 +936,6 @@ the outbox.
 - **Leaves out:** other registries; synoptic data in messages.
 - **Skip until:** a state registry and a laboratory agree to test it with the project ([open
   decision](#open-decisions) 11).
-
-### Import of clients, clinicians and the catalog
-
-Preview an import of client organizations, clinicians, case types, procedures, fixatives or
-stains, one CSV per kind. Import all rows or none and export in the same formats.
-
-- **Depends on:** Ordering clinicians and their identifiers (built); Case types, procedures and
-  fixatives (built); Stain and procedure catalog.
-- **Port from:** OpenBGA Lab Ops `dataimport/importing.py`.
-- **Patient information:** none: patients and cases are not imported here.
-- **Leaves out:** importing patients or past cases (Exploring).
 
 ### Accessibility conformance review
 

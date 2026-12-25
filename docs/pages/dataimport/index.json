@@ -1,0 +1,74 @@
+{
+  "id": "dataimport-index",
+  "routes": [
+    "dataimport:index"
+  ],
+  "title": "Import and export",
+  "purpose": "Choose which setup records to import from a CSV file or download in the same format.",
+  "summary": "Add and correct client organizations, clinicians and reference lists from CSV files, or download the current records. Each row is a kind of record you can change.",
+  "tasks": [
+    {
+      "title": "Import records",
+      "steps": [
+        "Select [[Import]] beside the kind of records.",
+        "Choose the file, review what it would change, then import it."
+      ]
+    },
+    {
+      "title": "Download the current records",
+      "steps": [
+        "Select [[Download]] beside the kind of records.",
+        "Open the file in a spreadsheet. It has the columns the import takes."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Laboratory supervisors and Administrators see every kind. Accessioning and client services staff see client organizations and clinicians.",
+    "An export holds active and inactive records. The count shows how many, and how many it leaves out and why.",
+    "Patients and cases are not imported or exported here.",
+    "A clinicians file holds names and contact details. Keep it where only the staff who need it can open it."
+  ],
+  "sections": [
+    {
+      "title": "Who can use it",
+      "paragraphs": [
+        "The staff who change the records import and export them. Other staff roles are refused, and client portal accounts cannot open the page. The server checks the role again for each download and import."
+      ]
+    },
+    {
+      "title": "The list",
+      "items": [
+        {
+          "label": "Records",
+          "description": "The kind of record, linked to its own list."
+        },
+        {
+          "label": "In the export",
+          "description": "How many records the download holds now. Not in the file counts organizations without an account code or clinicians without an active identifier: a file has no way to name them."
+        },
+        {
+          "label": "Import",
+          "description": "Opens the page to choose a file for this kind."
+        },
+        {
+          "label": "Download",
+          "description": "A CSV file in UTF-8 named after the kind and the laboratory's date, with one row for each record. A cell that a spreadsheet would run as a formula starts with the word Text and a space; an import removes them again."
+        }
+      ]
+    },
+    {
+      "title": "What the files leave out",
+      "paragraphs": [
+        "Organizations: account owner, sites and contacts. Clinicians: the site of a link (the file names the organization), ended links and inactive identifiers. Stains: which one is the default for new blocks. Change these on the record's own page."
+      ]
+    }
+  ],
+  "sources": [
+    "dataimport/urls.py",
+    "dataimport/views.py",
+    "dataimport/kinds.py",
+    "dataimport/importing.py",
+    "dataimport/templates/dataimport/index.html",
+    "dataimport/tests/test_pages.py"
+  ]
+}

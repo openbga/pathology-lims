@@ -104,6 +104,9 @@ NON_PAGE_ROUTES = {
     "billing:lines-make",
     "billing:lines-review",
     "billing:export-file",
+    # Import and export: CSV downloads.
+    "dataimport:export",
+    "dataimport:example",
 }
 
 # Items whose label is not the title (h1) of the page they open, with the title expected. The
@@ -348,6 +351,7 @@ CLIENT_SERVICES_MENU = CLINICIAN_KEEPER_MENU | {
     "amended-reports",
     "client-orders",
     "outage-receipts",
+    "import-export",
 }
 ROLE_MENUS = {
     "supervisor": CLIENT_SERVICES_MENU

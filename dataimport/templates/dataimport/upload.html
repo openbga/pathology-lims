@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Import one kind of records (dataimport.views.upload). Without a plan: the file field (FileForm)
+and the columns the file takes. With one (dataimport.importing.Plan): what each row would do and,
+when every row can be saved and something changes, the confirmation (ImportForm). Context:
+page_title, kind (dataimport.kinds), plan, form (None when there is nothing to confirm), refusal
+(why the last import saved nothing), no_reason (the confirmation asks nothing), index_url.
+{% endcomment %}
+{% block title %}{{ page_title }} · OpenBGA Pathology LIMS{% endblock %}
+{% block breadcrumbs %}{% breadcrumbs section="Import and export" section_url=index_url current=page_title %}{% endblock %}
+{% block content %}
+{% if refusal %}{% notice tone="danger" label="Not imported" blocking=True %}{{ refusal }}{% endnotice %}{% endif %}
+{% if plan %}
+  {% if plan.failed %}
+    {% notice tone="danger" label="Correct the file" blocking=True %}{{ plan.failed|length }} of {{ plan.rows|length }} rows cannot be imported. Nothing is saved until every row can be. Correct the file and choose it again.{% endnotice %}
+  {% elif not plan.changes_anything %}
+    {% notice tone="info" label="Nothing to import" %}All {{ plan.rows|length }} rows match the records as they are.{% endnotice %}
+  {% else %}
+    {% notice tone="info" label="Review before importing" %}Nothing is saved until you select Import file. The file adds {{ plan.created }}, changes {{ plan.updated }} and leaves {{ plan.unchanged }} as they are.{% endnotice %}
+  {% endif %}
+  {% if plan.shown %}
+  {% panel title="Rows" heading_id="rows-heading" table=True class="mb-3" %}
+    <div class="vr-table-wrap">
+      <table class="table vr-table" aria-labelledby="rows-heading">
+        <thead><tr><th scope="col">Record</th><th scope="col">Line</th><th scope="col">Result</th><th scope="col">Details</th></tr></thead>
+        <tbody>
+          {% for row in plan.shown %}
+          <tr>
+            <th scope="row" class="vr-id vr-wrap">{{ row.label|default:"No value" }}</th>
+            <td>{{ row.line }}</td>
+            <td>{% if row.errors %}{% status label="Error" tone="danger" plain=True %}{% elif row.action == "create" %}{% status label="Added" tone="success" plain=True %}{% else %}{% status label="Changed" tone="info" plain=True %}{% endif %}</td>
+            <td class="vr-wrap">
+              <ul class="list-unstyled mb-0">
+                {% for error in row.errors %}<li>{{ error }}</li>{% endfor %}
+                {% if not row.errors %}
+                {% for warning in row.warnings %}<li>{% status label="Check" tone="warning" plain=True %} {{ warning }}</li>{% endfor %}
+                {% for name, before, after in row.changes %}<li><strong>{{ name }}:</strong> {% if before %}<del class="vr-prior">{{ before }}</del> <span aria-hidden="true">→</span><span class="visually-hidden">changed to</span> {% endif %}{{ after|default:"blank" }}</li>{% endfor %}
+                {% endif %}
+              </ul>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endpanel %}
+  {% endif %}
+  {% if form %}
+    {% form_page form=form cancel_url=request.path submit_label="Import file" no_required_note=no_reason %}
+      <fieldset class="vr-form-section">
+        <legend>Change record</legend>
+        {{ form.upload }}
+        {% if form.reason %}{{ form.reason.as_field_group }}{% else %}<p>No existing record changes, so no reason is needed. The history of each new record names this file by its SHA-256.</p>{% endif %}
+        <p class="vr-muted mb-0">File SHA-256 <span class="vr-id vr-id-wrap">{{ plan.file.sha256 }}</span></p>
+      </fieldset>
+    {% endform_page %}
+  {% else %}
+    <p><a class="btn btn-primary" href="{{ request.path }}">Choose another file</a></p>
+  {% endif %}
+{% else %}
+  {% form_page form=form multipart=True cancel_url=index_url submit_label="Review file" %}
+    <fieldset class="vr-form-section">
+      <legend>File</legend>
+      <p>The first row names the columns. Start from <a href="{% url 'dataimport:export' kind.slug %}">the current records</a> or <a href="{% url 'dataimport:example' kind.slug %}">an example file</a>.</p>
+      {{ form.file.as_field_group }}
+    </fieldset>
+  {% endform_page %}
+  {% panel title="Columns" heading_id="columns-heading" table=True class="mt-3" %}
+    <div class="vr-table-wrap">
+      <table class="table vr-table" aria-labelledby="columns-heading">
+        <thead><tr><th scope="col">Column</th><th scope="col">Holds</th><th scope="col">Written as</th><th scope="col">Needed</th></tr></thead>
+        <tbody>
+          {% for column in kind.columns %}
+          <tr><th scope="row" class="vr-id">{{ column.name }}</th><td class="vr-wrap">{{ column.help }}</td><td class="vr-wrap">{{ column.format }}</td><td class="vr-wrap">{{ column.requirement }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endpanel %}
+{% endif %}
+{% endblock %}

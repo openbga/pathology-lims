@@ -213,6 +213,7 @@ urlpatterns = [
     path("external-systems/", include("external_systems.urls")),
     path("outbound/", include("outbound.urls")),
     path("reportable/", include("reportable.urls")),
+    path("import-export/", include("dataimport.urls")),
     path("archive/", include("archive.urls")),
     path("referrals/", include("referrals.urls")),
     path("labels/", include("labels.urls")),
