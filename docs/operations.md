@@ -1254,9 +1254,10 @@ attempt of a message always tries it. After an outage of about 16 hours these me
 an administrator resends each one with a reason.
 
 If a run is cut off, or the disk reports an error after the file is in place, the file can be in the
-folder while its message says Waiting, Failed or Not sent. Look in the folder before you conclude that a
-report did not leave. A run that is killed can also leave a hidden `.part` file, which holds patient
-information. Remove any that stay once the scheduled jobs have run again.
+folder while its message says Waiting, Failed or Not sent. Look in the folder and check with the
+collecting system before you conclude that a report did not leave. A run that is killed can also leave a
+hidden `.part` file, which holds patient information. Remove any that stay once the scheduled jobs have
+run again.
 
 Without `OUTBOUND_ROOT` every attempt fails, and after eight the message is marked Failed. The
 `pathology_lims.outbound` log records the message, the target's id and the error's class.
