@@ -28,11 +28,13 @@ TONES = {
 # What an error class means to the person who can act on it.
 ERRORS = {
     "NoFolder": "The target's folder was not found on the server.",
+    "OSError": "The server could not write the file, for example because the disk is full.",
     "PermissionError": "The server may not write to the target's folder.",
     "FileChanged": "The file is no longer the one that was queued, for example after a software "
     "update. Resend the message to queue the current file.",
     "Damaged": "The stored report does not match its checksum. Tell whoever runs the server.",
 }
+OTHER_ERROR = "The file could not be sent. Whoever runs the server can find the error in its log."
 
 
 def targets(user):
@@ -57,10 +59,11 @@ def with_folders(rows):
 
 
 def messages_of(user):
+    """The messages, with their version but not its report: only the number is shown."""
     require_keeper(user)
     return OutboundMessage.objects.select_related(
         "target", "version", "resent_as", "resends", "resent_by"
-    )
+    ).defer("version__content", "version__content_sha256")
 
 
 def with_labels(rows):
@@ -68,11 +71,7 @@ def with_labels(rows):
     rows = list(rows)
     for message in rows:
         message.tone = TONES[message.status]
-        message.problem = (
-            ERRORS.get(message.last_error, "The server could not write the file.")
-            if message.last_error
-            else ""
-        )
+        message.problem = ERRORS.get(message.last_error, OTHER_ERROR) if message.last_error else ""
     return rows
 
 

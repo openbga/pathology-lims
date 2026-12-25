@@ -3325,8 +3325,8 @@ When an administrator retires a target, later reports are not queued for it and 
 are marked **Not sent**. Demonstration cases are not sent either, except in the public demonstration.
 
 The synthetic demo has one target. Sign a demonstration case, then open **Outbound messages** as
-`demo_admin` to see it queued. It stays there unless the deployment has the folder and runs the
-scheduled jobs.
+`demo_admin` to see it queued. It waits until the scheduled jobs run, and fails after eight attempts
+if the deployment has no folder for it.
 
 ## Sign an addendum
 

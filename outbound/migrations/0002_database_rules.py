@@ -24,7 +24,7 @@ CREATE TRIGGER outbound_message_is_kept BEFORE DELETE ON outbound_outboundmessag
 CREATE FUNCTION outbound_message_moves_on() RETURNS trigger AS $$
 DECLARE
     delivery text[] := ARRAY['status', 'not_sent_reason', 'attempts', 'next_attempt_at',
-        'first_attempt_at', 'last_attempt_at', 'last_error', 'sent_at'];
+        'first_attempt_at', 'last_attempt_at', 'last_error', 'settled_at'];
 BEGIN
     IF OLD.status <> 'waiting' OR (to_jsonb(NEW) - delivery) IS DISTINCT FROM (to_jsonb(OLD) - delivery)
     THEN

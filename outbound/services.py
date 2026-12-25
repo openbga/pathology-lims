@@ -15,6 +15,7 @@ from catalog.services import _expected_revision, _text
 from core.audit import record_event, snapshot
 from external_systems.services import NO_CHANGE, _held, _id, _reason
 from jobs.locks import share_lock
+from reports.selectors import Damaged
 
 from . import outbox
 from .models import (
@@ -39,6 +40,10 @@ STILL_WAITING = "This message is still waiting to send. Resend it once it is sen
 ALREADY_RESENT = "This message was resent already. Nothing was changed."
 TARGET_RETIRED = "The export target is retired. Make it active again to resend this message."
 DEMONSTRATION = "Demonstration cases are not sent to other systems."
+DAMAGED = (
+    "The stored report does not match its checksum, so it was not queued. Tell whoever runs the "
+    "server."
+)
 TAKEN = {
     "export_target_active_name": {"name": NAME_TAKEN},
     "export_target_active_folder": {"folder": FOLDER_TAKEN},
@@ -148,13 +153,16 @@ def resend(*, actor, message_id, reason):
     if refused := refusal(message):
         raise ValidationError(refused)
     target = message.target
-    again = outbox.queue(
-        target,
-        message.version_id,
-        resends=message,
-        resent_by=current,
-        resend_reason=reason,
-    )
+    try:
+        again = outbox.queue(
+            target,
+            message.version_id,
+            resends=message,
+            resent_by=current,
+            resend_reason=reason,
+        )
+    except Damaged:
+        raise ValidationError(DAMAGED) from None
     record_event(
         actor=current,
         action="outbound_message.resent",

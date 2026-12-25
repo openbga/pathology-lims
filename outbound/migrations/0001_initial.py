@@ -108,7 +108,7 @@ class Migration(migrations.Migration):
                 ("first_attempt_at", models.DateTimeField(null=True)),
                 ("last_attempt_at", models.DateTimeField(null=True)),
                 ("last_error", models.CharField(blank=True, max_length=80)),
-                ("sent_at", models.DateTimeField(null=True)),
+                ("settled_at", models.DateTimeField(null=True)),
                 ("resend_reason", models.TextField(blank=True, max_length=1000)),
                 (
                     "resends",
@@ -168,14 +168,14 @@ class Migration(migrations.Migration):
                     ),
                     models.CheckConstraint(
                         condition=models.Q(
-                            models.Q(("sent_at__isnull", False), ("status", "sent")),
+                            models.Q(("settled_at__isnull", True), ("status", "waiting")),
                             models.Q(
-                                models.Q(("status", "sent"), _negated=True),
-                                ("sent_at__isnull", True),
+                                models.Q(("status", "waiting"), _negated=True),
+                                ("settled_at__isnull", False),
                             ),
                             _connector="OR",
                         ),
-                        name="outbound_sent_at",
+                        name="outbound_settled_at",
                     ),
                     models.CheckConstraint(
                         condition=models.Q(

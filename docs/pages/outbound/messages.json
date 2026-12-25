@@ -84,7 +84,7 @@
         },
         {
           "label": "Attempts",
-          "description": "How many times the software tried to write the file. Sortable."
+          "description": "Failed and successful attempts to write the file. When a folder fails, each message due for it counts an attempt. Sortable."
         },
         {
           "label": "Next attempt",

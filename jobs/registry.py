@@ -42,7 +42,8 @@ JOBS = (
         "Selects cases for rescreening when a group has waited an hour.",
         "cytology.rescreen.draw_due",
     ),
-    # Last: a slow network folder delays no other job.
+    # Last, so a slow folder delays no other job of the run. One that hangs holds up later runs
+    # too: docs/operations.md says to mount a share with a timeout.
     Job(
         "send_outbound",
         "Send outbound messages",

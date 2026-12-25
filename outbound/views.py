@@ -180,7 +180,7 @@ def _history(chain):
             entries.append(
                 {
                     "title": row.get_status_display(),
-                    "at": row.last_attempt_at or row.queued_at,
+                    "at": row.settled_at,
                     "actor": None,
                     "reason": "",
                     "detail": f"{row.get_not_sent_reason_display()}."

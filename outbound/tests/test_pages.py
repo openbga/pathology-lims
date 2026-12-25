@@ -6,6 +6,7 @@ from django.utils import timezone
 
 from outbound import outbox, services
 from outbound.models import OutboundMessage, Status
+from reports.selectors import Damaged
 from tests.test_admin_dashboard import dashboard, figures
 
 from .conftest import FOLDER
@@ -110,10 +111,34 @@ def test_the_list_keeps_a_query_budget(
         message = OutboundMessage.objects.order_by("-pk").first()
         now = timezone.now()
         OutboundMessage.objects.filter(pk=message.pk).update(
-            status=Status.SENT, attempts=1, first_attempt_at=now, last_attempt_at=now, sent_at=now
+            status=Status.SENT,
+            attempts=1,
+            first_attempt_at=now,
+            last_attempt_at=now,
+            settled_at=now,
         )
         services.resend(actor=administrator, message_id=message.pk, reason=f"Again {number}")
     with django_assert_max_num_queries(30):
         response = signed_in.get(reverse("outbound:messages"))
     assert len(response.context["page_obj"]) == 25
     assert signed_in.get(reverse("outbound:message", args=[signed.pk])).status_code == 200
+
+
+def test_a_damaged_report_is_refused_with_its_reason(signed_in, signed, monkeypatch):
+    def damaged(pk):
+        raise Damaged
+
+    monkeypatch.setitem(outbox.BUILDERS, signed.kind, (damaged, ".json"))
+    assert outbox.deliver_due() == {"messages_failed": 1}
+    url = reverse("outbound:resend", args=[signed.pk])
+    refused = signed_in.post(url, {"reason": "Try again"})
+    assert refused.status_code == 200
+    assert services.DAMAGED in refused.context["form"].non_field_errors()
+    assert OutboundMessage.objects.count() == 1
+
+
+def test_the_pages_never_read_the_report(signed_in, signed):
+    listed = signed_in.get(reverse("outbound:messages")).context["page_obj"][0]
+    shown = signed_in.get(reverse("outbound:message", args=[signed.pk])).context["message"]
+    for message in (listed, shown):
+        assert {"content", "content_sha256"} <= message.version.get_deferred_fields()

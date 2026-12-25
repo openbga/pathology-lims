@@ -96,7 +96,8 @@ class OutboundMessage(models.Model):
     last_attempt_at = models.DateTimeField(null=True)
     # The class of the last error only: its message can name a path.
     last_error = models.CharField(max_length=80, blank=True)
-    sent_at = models.DateTimeField(null=True)
+    # When it was sent, failed for good or was found not to apply.
+    settled_at = models.DateTimeField(null=True)
     resends = models.OneToOneField(
         "self", on_delete=models.PROTECT, null=True, related_name="resent_as"
     )
@@ -126,9 +127,9 @@ class OutboundMessage(models.Model):
                 condition=Q(payload_sha256__regex=SHA256_PATTERN), name="outbound_payload_sha256"
             ),
             models.CheckConstraint(
-                condition=Q(status="sent", sent_at__isnull=False)
-                | (~Q(status="sent") & Q(sent_at__isnull=True)),
-                name="outbound_sent_at",
+                condition=Q(status="waiting", settled_at__isnull=True)
+                | (~Q(status="waiting") & Q(settled_at__isnull=False)),
+                name="outbound_settled_at",
             ),
             models.CheckConstraint(
                 condition=Q(status="not_sent") & ~Q(not_sent_reason="")

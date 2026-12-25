@@ -13,12 +13,14 @@ it. It holds the target FOR SHARE, then in order:
 2. Build the file again from the frozen report (reports.selectors.export_data) and compare it with
    the queued checksum. A difference is final: Failed.
 3. Write it to the target's folder under settings.OUTBOUND_ROOT: a hidden temporary file first, then
-   renamed to `<version number>.json`, so a collector never sees half a file. The folder must exist:
-   a share that is not mounted is a failure, not a new folder on the server's own disk.
+   renamed to `<version number>.json`, so a collector never sees half a file. The folder must exist
+   and is never made here. docs/operations.md says how to mount a share so that a lost one is a
+   failure and not a folder on the server's own disk.
 4. Sent, with an audit event by the scheduled jobs' account (jobs.actor).
 
 An attempt that fails is counted and the next one waits RETRY_DELAYS; after MAX_ATTEMPTS it is
-Failed. A run leaves the rest of a target's messages for the next run once its folder fails.
+Failed. Once a target's folder fails, the run counts the same failure for the rest of that target's
+due messages without trying the folder again, so each of them fails for good at its own time.
 
 A row, the audit event and the log carry ids, the version's number and the class of an error, never
 a name, report text or a path. The row alone keeps the file's checksum, and no page shows it: like a
@@ -34,7 +36,7 @@ from collections import Counter
 from pathlib import Path
 
 from django.conf import settings
-from django.db import connection, transaction
+from django.db import DatabaseError, connection, transaction
 from django.utils import timezone
 from django.views.decorators.debug import sensitive_variables
 
@@ -89,7 +91,11 @@ def queue(target, version_id, **values):
     if not connection.in_atomic_block:
         raise RuntimeError("Queue a message in the transaction of the change that raises it.")
     if held_back(version_id):
-        values |= {"status": Status.NOT_SENT, "not_sent_reason": NotSentReason.DEMONSTRATION}
+        values |= {
+            "status": Status.NOT_SENT,
+            "not_sent_reason": NotSentReason.DEMONSTRATION,
+            "settled_at": timezone.now(),
+        }
     return OutboundMessage.objects.create(
         target=target,
         version_id=version_id,
@@ -119,19 +125,31 @@ def _write(target, name, data):
     if folder is None:
         raise NoFolder
     # One temporary name for each report, so the next attempt clears up after one that was cut
-    # short. Owner and group: the collector reads the file through the folder's group.
+    # short. Owner and group: the collector reads the file through its group, which the folder
+    # gives it when it has the setgid bit (docs/operations.md).
     temporary = folder / f".{name}.part"
     try:
-        flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW
+        temporary.unlink(missing_ok=True)
+        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
         with os.fdopen(os.open(temporary, flags, 0o600), "wb") as file:
             file.write(data)
             file.flush()
             os.fchmod(file.fileno(), 0o640)
             os.fsync(file.fileno())
         os.replace(temporary, folder / name)
+        _sync(folder)
     except BaseException:
         temporary.unlink(missing_ok=True)
         raise
+
+
+def _sync(folder):
+    """Make the new name last before the message is marked sent."""
+    descriptor = os.open(folder, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(descriptor)
+    finally:
+        os.close(descriptor)
 
 
 def _due(now):
@@ -145,53 +163,72 @@ def _due(now):
 
 def deliver_due(now=None):
     """The `send_outbound` job: an attempt for each waiting message whose time has come, oldest
-    first, at most SEND_BATCH of them."""
+    first. At most SEND_BATCH of them reach for a folder; the rest wait for the next run."""
     now = now or timezone.now()
     counts = Counter()
-    unreachable = set()
+    down = {}  # target: what its folder failed with in this run
     tried = 0
     for pk, target_id in _due(now):
-        if target_id in unreachable or tried >= SEND_BATCH:
-            counts["busy"] += 1
-            continue
-        tried += 1
-        outcome, exc = attempt(pk, now=max(now, timezone.now()))
+        if target_id not in down:
+            if tried >= SEND_BATCH:
+                counts["busy"] += 1
+                continue
+            tried += 1
+        outcome, exc = attempt(pk, now=max(now, timezone.now()), down=down.get(target_id))
         if outcome != "skipped":
             counts[outcome if outcome == "busy" else f"messages_{outcome}"] += 1
         if isinstance(exc, (NoFolder, OSError)):
-            unreachable.add(target_id)
+            down[target_id] = exc
     return dict(counts)
 
 
-def attempt(pk, now=None):
+def attempt(pk, now=None, down=None):
     """Try to deliver message `pk` once. Returns (outcome, error): "sent", "retrying", "failed",
-    "not_sent", "busy" (a row it needs is being changed; tried again a minute later, uncounted) or
-    "skipped" (locked, settled or not due), and the exception behind a failure."""
-    now = now or timezone.now()
-    with transaction.atomic():
-        with connection.cursor() as cursor:
-            cursor.execute(f"SET LOCAL lock_timeout = '{LOCK_WAIT}'")
-        message = (
-            OutboundMessage.objects.select_for_update(skip_locked=True)
-            .filter(pk=pk, status=Status.WAITING, next_attempt_at__lte=now)
-            .first()
-        )
-        if message is None:
-            return "skipped", None
-        try:
-            with transaction.atomic():
-                return _deliver(message, now), None
-        except Exception as exc:  # rolled back to the savepoint; the message is still held
-            message.refresh_from_db()
-            if is_lock_unavailable(exc):
-                message.next_attempt_at = now + BUSY_DELAY
-                message.save(update_fields=["next_attempt_at"])
-                return "busy", exc
-            return _failed(message, exc, now), exc
+    "not_sent", "busy" (a row it needs is being changed; tried again soon, uncounted) or "skipped"
+    (locked, settled or not due), and the exception behind a failure. `down` is what the target's
+    folder failed with just now: the attempt fails the same way without trying it."""
+    try:
+        return _attempt(pk, now or timezone.now(), down)
+    except DatabaseError as exc:
+        if is_lock_unavailable(exc):  # such as a reset of the demonstration
+            return "busy", exc
+        raise
+
+
+@transaction.atomic
+def _attempt(pk, now, down):
+    _reserve()
+    message = (
+        OutboundMessage.objects.select_for_update(skip_locked=True)
+        .filter(pk=pk, status=Status.WAITING, next_attempt_at__lte=now)
+        .first()
+    )
+    if message is None:
+        return "skipped", None
+    try:
+        with transaction.atomic():
+            return _deliver(message, now, down), None
+    except Exception as exc:  # rolled back to the savepoint; the message is still held
+        message.refresh_from_db()
+        if is_lock_unavailable(exc):
+            message.next_attempt_at = now + BUSY_DELAY
+            message.save(update_fields=["next_attempt_at"])
+            return "busy", exc
+        return _failed(message, exc, now), exc
+
+
+def _reserve():
+    """Bound the lock waits and take the table's write lock first, as jobs.outbox does: a
+    whole-database lock (core.demo.lock_application_tables) then waits for the attempt instead of
+    the two waiting on each other."""
+    table = connection.ops.quote_name(OutboundMessage._meta.db_table)
+    with connection.cursor() as cursor:
+        cursor.execute(f"SET LOCAL lock_timeout = '{LOCK_WAIT}'")
+        cursor.execute(f"LOCK TABLE {table} IN ROW EXCLUSIVE MODE")
 
 
 @sensitive_variables("data")
-def _deliver(message, now):
+def _deliver(message, now, down):
     share_lock(ExportTarget, [message.target_id])
     target = ExportTarget.objects.get(pk=message.target_id)
     reason = (
@@ -202,15 +239,17 @@ def _deliver(message, now):
         else None
     )
     if reason:
-        message.status, message.not_sent_reason = Status.NOT_SENT, reason
-        message.save(update_fields=["status", "not_sent_reason"])
+        message.status, message.not_sent_reason, message.settled_at = Status.NOT_SENT, reason, now
+        message.save(update_fields=["status", "not_sent_reason", "settled_at"])
         return "not_sent"
+    if down is not None:
+        raise down.with_traceback(None)
     data, checksum = _payload(message.kind, message.version_id)
     if checksum != message.payload_sha256:
         raise FileChanged
     number = ReportVersion.objects.values_list("number", flat=True).get(pk=message.version_id)
-    message.status, message.sent_at, message.last_error = Status.SENT, now, ""
-    _count(message, now, "status", "sent_at")
+    message.status, message.settled_at, message.last_error = Status.SENT, now, ""
+    _count(message, now, "status", "settled_at")
     record_event(
         actor=system_account(),
         action="outbound_message.sent",
@@ -235,10 +274,10 @@ def _failed(message, exc, now):
     message.last_error = type(exc).__name__[:80]
     final = isinstance(exc, FINAL_ERRORS) or message.attempts + 1 >= MAX_ATTEMPTS
     if final:
-        message.status = Status.FAILED
+        message.status, message.settled_at = Status.FAILED, now
     else:
         message.next_attempt_at = now + RETRY_DELAYS[message.attempts]
-    _count(message, now, "status", "next_attempt_at")
+    _count(message, now, "status", "next_attempt_at", "settled_at")
     logger.warning(
         "Outbound message not sent: message=%s target=%s attempt=%s error=%s %s",
         message.pk,

@@ -76,7 +76,7 @@
         },
         {
           "label": "Attempts",
-          "description": "How many times the software tried to write the file."
+          "description": "Failed and successful attempts to write the file."
         },
         {
           "label": "Sent",

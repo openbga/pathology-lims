@@ -1140,7 +1140,9 @@ hours but stays in the database until a run removes it. Feature work adds its pe
 On Render, a cron job with the web service's image works: schedule `*/5 * * * *`, command
 `python manage.py run_scheduled_jobs`, and the web service's `DATABASE_URL`, `SECRET_KEY`,
 `TIME_ZONE`, `PUBLIC_URL` and mail settings. It is a separate paid service that `render.yaml`
-does not create. Deploy it from the same release as the web service.
+does not create. Deploy it from the same release as the web service. A Render cron job cannot use a
+persistent disk, so it cannot write to [export targets](#export-targets): run the scheduled jobs where
+the folders are.
 
 ## Export targets
 
@@ -1149,19 +1151,31 @@ another system collects report data files from. Set `OUTBOUND_ROOT` to one folde
 for each target, for the web service and the scheduled jobs alike:
 
 1. Create `OUTBOUND_ROOT` and a folder in it for each target, named with lower-case letters, digits,
-   hyphens and underscores. Mount a shared or persistent disk if the scheduled jobs run in another
-   container. The application never creates a folder, so a share that is not mounted fails visibly.
-2. Let the account that runs the scheduled jobs write to the target's folder, and give the collecting
-   system access through the folder's group. Files are written with mode `0640`.
+   hyphens and underscores. The scheduled jobs write the files. If they run in another container or
+   machine than the web service, both need the same disk.
+2. Give the folder the group of the collecting system and the setgid bit, for example
+   `chgrp engine <folder>` and `chmod 2770 <folder>`, and let the account that runs the scheduled jobs
+   write to it. Files have mode `0640`. Without the setgid bit they keep the job's own group and the
+   collecting system cannot read them, while the message says Sent.
 3. Protect the folder as you protect the database: each file holds the patient's identity and the whole
    report. Encrypt the disk, and keep the folder out of any web root and out of logs and backups that do
    not have the same protection.
 4. Have the collecting system remove or archive each file. The application never deletes one, and
    ignores what is in the folder.
 
+For a network share:
+
+- Mount it at `OUTBOUND_ROOT` or above. A missing folder is then a failed attempt. If you mount a share
+  at a target's own folder, make the empty mount point read-only for the job's account
+  (`chown root` and `chmod 0555` before mounting). Otherwise a lost mount leaves an ordinary folder,
+  files go to the server's own disk and the message says Sent.
+- Mount it with a timeout (for NFS, the `soft` option). The scheduled jobs run one after another, so a
+  share that hangs would stop every job, email notices included, and the Export targets page.
+
 Files are named after the report version (`S26-000123-R1.json`) and appear whole: a name that starts
 with a dot is still being written. The collecting system must skip those. One run tries at most 500
-messages. Once a target's folder fails, the run leaves that target's other messages for the next run.
+messages. Once a target's folder fails, the run counts a failed attempt for each of that target's due
+messages without trying the folder again.
 Without `OUTBOUND_ROOT` every attempt fails, and after eight the message is marked Failed. The
 `pathology_lims.outbound` log records the message, the target's id and the error's class.
 

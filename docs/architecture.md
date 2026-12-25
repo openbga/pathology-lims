@@ -1401,7 +1401,8 @@ Signed reports for other systems have an outbox of their own, with the same stat
 each active export target, with the checksum of the version's JSON copy. Signing writes no file. The
 job builds the copy again (`reports.selectors.export_data`), refuses one that no longer matches the
 checksum, and writes it to a temporary name in the target's folder under `OUTBOUND_ROOT` before
-renaming it. The audit event is written first and rolls back with a failed write, so delivery is at
+renaming it. When a target's folder fails, the run counts the failure for all of its due messages, so
+each fails for good at its own time. The audit event is written first and rolls back with a failed write, so delivery is at
 least once. A settled message never changes: a resend is a new row that names the one it repeats, and
 the database keeps both. A later format adds a kind and its builder. [The outbound
 outbox](../outbound/outbox.py)
