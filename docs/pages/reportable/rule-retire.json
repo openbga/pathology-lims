@@ -1,0 +1,65 @@
+{
+  "id": "reportable-rule-retire",
+  "routes": [
+    "reportable:rule-retire"
+  ],
+  "title": "Retire rule",
+  "purpose": "Stop matching signed reports with one rule.",
+  "summary": "Give a reason to retire this rule. Reports signed from then on are not matched with it, and the cases it queued stay in the queue.",
+  "tasks": [
+    {
+      "title": "Retire the rule",
+      "steps": [
+        "Check the rule named at the top of the form.",
+        "Enter the [[Reason for retiring]] and select [[Retire rule]]."
+      ]
+    },
+    {
+      "title": "Replace a rule",
+      "steps": [
+        "Retire it here.",
+        "On the list's page, select [[Add rules]] and enter the new one."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A retired rule stays on the list's page with status Retired.",
+    "It cannot be made active again. Add it again if you need it.",
+    "Entries it matched still show it."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Reason for retiring",
+          "description": "Required, up to 1,000 characters."
+        }
+      ]
+    },
+    {
+      "title": "Saving",
+      "items": [
+        {
+          "label": "Retire rule",
+          "description": "Saves and returns to the list."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns without saving."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "reportable/urls.py",
+    "reportable/views.py",
+    "reportable/forms.py",
+    "reportable/models.py",
+    "reportable/services.py",
+    "reportable/queue.py",
+    "reportable/selectors.py",
+    "reportable/permissions.py",
+    "reportable/templates/reportable/rule_retire.html"
+  ]
+}

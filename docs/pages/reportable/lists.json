@@ -1,0 +1,107 @@
+{
+  "id": "reportable-lists",
+  "routes": [
+    "reportable:lists"
+  ],
+  "title": "Reportable tumor lists",
+  "purpose": "Keep the list of tumors each registry asks the laboratory to report.",
+  "summary": "One list for each registry, with its source and rules. Every report signed from now on is matched with the active lists. Only Laboratory supervisors and Administrators open this page.",
+  "tasks": [
+    {
+      "title": "Add a list",
+      "steps": [
+        "Select [[New list]] and enter the registry and where its list comes from.",
+        "On the list's page, select [[Add rules]]."
+      ]
+    },
+    {
+      "title": "Check a list",
+      "steps": [
+        "Select the registry to see its rules, its source and its history."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The software ships no list and no deadline. Enter what your registry asks for, under any licence its codes need.",
+    "Reports signed before a rule was added are not matched. Check those yourself.",
+    "A list without rules matches nothing."
+  ],
+  "sections": [
+    {
+      "title": "Search and actions",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Matches the registry or the source, anywhere in the text."
+        },
+        {
+          "label": "Status",
+          "description": "All statuses, Active or Retired."
+        },
+        {
+          "label": "Apply",
+          "description": "Applies the search and filters and returns to page 1."
+        },
+        {
+          "label": "Clear all",
+          "description": "Appears while a search or filter is active and restores the full list."
+        },
+        {
+          "label": "New list",
+          "description": "Adds a list. An empty page offers it too."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "items": [
+        {
+          "label": "Registry",
+          "description": "Opens the list. Sortable; the default sort."
+        },
+        {
+          "label": "Source",
+          "description": "The document the list comes from."
+        },
+        {
+          "label": "Rules",
+          "description": "How many rules are active. Sortable."
+        },
+        {
+          "label": "To report",
+          "description": "Cases of this registry still waiting in the queue. Sortable."
+        },
+        {
+          "label": "Status",
+          "description": "Active, or Retired. Sortable."
+        }
+      ]
+    },
+    {
+      "title": "Table controls",
+      "items": [
+        {
+          "label": "Columns",
+          "description": "Show, hide or reorder columns. The first column stays visible. The layout is saved for your account."
+        },
+        {
+          "label": "Rows per page and page links",
+          "description": "25 rows by default. Changing the size returns to page 1."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "reportable/urls.py",
+    "reportable/views.py",
+    "reportable/forms.py",
+    "reportable/models.py",
+    "reportable/services.py",
+    "reportable/queue.py",
+    "reportable/selectors.py",
+    "reportable/permissions.py",
+    "reportable/templates/reportable/lists.html",
+    "core/templatetags/navigation.py",
+    "core/lists.py"
+  ]
+}

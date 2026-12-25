@@ -795,6 +795,26 @@ for about 16 hours. Administrators see every message and resend one with a reaso
 - **Leaves out:** any other message format, which comes with its own item; delivery over a network
   protocol; confirmation that the other system read a file; reports signed before a target existed.
 
+### Reportable tumors list and registry queue
+
+Supervisors [keep a list of reportable tumors](workflows.md#queue-reportable-tumors-for-a-registry) for
+each registry: its source, and rules that match a diagnosis code, the start of a code or the diagnosis
+text. Signing matches the report with the active lists and queues the case for each registry it
+concerns. Later addenda and amended reports of a queued case are queued again. Staff
+record when and how a case was reported, or why it was not reportable. The
+[Laboratory supervisor's dashboard](#dashboards) counts the cases still to report.
+
+- **Basis:** NAACCR, Laboratory Electronic Pathology Reporting Guidelines, version 5.1 (January
+  2024, revised March 2024): sections 1.5.1.3 and 1.5.1.4 on addenda and amended reports. What is
+  reportable varies by state and province, which publish their own definitions (United States and
+  Canada).
+- **Depends on:** [Outbound message outbox and resend](#outbound-message-outbox-and-resend) and
+  [coded part sites and diagnoses](workflows.md#code-part-sites-and-diagnoses) (both built).
+- **Patient information:** the queue shows case and report numbers and the rules that matched, never
+  the patient or the report (rule 1). Opening an entry is an access record of its case.
+- **Leaves out:** a shipped list or deadline; [sending messages](#registry-pathology-messages);
+  reports signed before a rule existed; adding a case by hand.
+
 ### Single sign-on for staff
 
 Staff can [sign in through the laboratory's OpenID Connect
@@ -869,28 +889,14 @@ arrive, and staff [accession the case from it](#accession-from-a-portal-order). 
 [name the system a patient's identifier comes from](#patient-identifiers-from-other-systems),
 [print the site of a remote review on the report](#remote-review-records),
 [download a signed report as data](#machine-readable-copy-of-each-report-version),
-[send it to another system](#outbound-message-outbox-and-resend) and
+[send it to another system](#outbound-message-outbox-and-resend),
+[queue reportable tumors for a registry](#reportable-tumors-list-and-registry-queue) and
 [sign in through the laboratory's own provider](#single-sign-on-for-staff).
 
 Further plans include exchange with other systems, [multiple languages](#multiple-languages) and
 [clinical pathology](#clinical-sections-and-tests-with-result-components).
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
-
-### Reportable tumors list and registry queue
-
-Queue signed cases matching the laboratory's list of reportable tumors. The laboratory keeps the
-codes and code system or diagnosis text rules, its registry and its source. Show time since
-sign-out. Record when and how a case was reported, or why it was not reportable. Queue amended
-cases again.
-
-- **Basis:** NAACCR, Laboratory Electronic Pathology Reporting Guidelines, version 5.1 (January
-  2024, revised March 2024; HL7 v2.5.1; requirements vary by state and province; United States and
-  Canada). Registry duties are state law; the product ships no list or deadline.
-- **Depends on:** [Outbound message outbox and resend](#outbound-message-outbox-and-resend) and Coded
-  part sites and diagnoses (both built).
-- **Patient information:** the queue shows case numbers (rule 1).
-- **Leaves out:** a shipped list; sending messages (next items).
 
 ### HL7 v2 reports to a clinician system
 
@@ -909,7 +915,7 @@ Use the outbox and OpenBGA Interface Engine, by file or MLLP.
 Send NAACCR version 5.1 pathology messages from the registry queue to one state registry through
 the outbox.
 
-- **Depends on:** Reportable tumors list and registry queue.
+- **Depends on:** [Reportable tumors list and registry queue](#reportable-tumors-list-and-registry-queue) (built).
 - **Patient information:** as for the previous item.
 - **Leaves out:** other registries; synoptic data in messages.
 - **Skip until:** a state registry and a laboratory agree to test it with the project ([open
@@ -1118,8 +1124,9 @@ The dashboards include these figures for [requisition follow-up](workflows.md#re
 [amended reports](#amended-reports), [significant findings](#significant-findings-and-the-call-log),
 [further work](#further-work-ordered-from-the-microscope),
 [cytology screening and workload](#cytotechnologists-dashboard),
-[loans](#loans-and-retrievals) and
-[outbound messages](#outbound-message-outbox-and-resend).
+[loans](#loans-and-retrievals),
+[outbound messages](#outbound-message-outbox-and-resend) and
+[reportable tumors](#reportable-tumors-list-and-registry-queue).
 
 | Figure | Page and section | What it counts | Opens |
 | --- | --- | --- | --- |
@@ -1148,6 +1155,7 @@ The dashboards include these figures for [requisition follow-up](workflows.md#re
 | Charge lines to review | Billing, Work | Each charge line neither reviewed nor voided. Age starts at the oldest service date. | Charge lines, To review |
 | Ready lines not exported | Billing, Work | Each reviewed charge line not voided that no export has taken. Age starts at the oldest service date. | Charge lines, Ready |
 | Signed-out cases without a charge line | Billing, At risk | Each case signed out before the laboratory's working day before today (yesterday while the working week is not set) with no charge line that is not voided. Age starts at the earliest signing. | Cases, Signed out, Charge line None a laboratory day after sign-out |
+| Reportable cases to report | Laboratory supervisor, Work | Each signed case waiting for an outcome, once for each registry. Age starts when its report was signed, or the earlier one it replaced in the queue. | Reportable cases, To report |
 | Outbound messages that failed | Administrator, At risk | Each message to an export target that failed for good and was not resent. Age starts at the first attempt. | Outbound messages, Failed |
 | Turnaround within target | Laboratory supervisor, Performance | Cases first signed in the last complete month on or before their due date, as a share of cases first signed that month with a target, beside the month before. Hidden until the working days are set and a target is active. | First reports signed within target, for that month |
 
@@ -1274,7 +1282,7 @@ contracts that apply to it.
 | [ONC, SAFER Guide on contingency planning](https://healthit.gov/wp-content/uploads/2025/01/SAFER-Guide-2.-Contingency-Planning-Final.pdf#page=12) (United States) | 2026-12-12 | August 2024, practice 1.3. Guidance on reconciling records kept on paper during an electronic health record outage. |
 | [College of American Pathologists, Current Cancer Protocols terms of use](https://www.cap.org/protocols-and-guidelines/cancer-protocols/current-cancer-protocols/) (United States) | 2026-12-15 | The computerized text exception permits certain uses of intact documents. Storing protocol content as discrete fields requires a written licence from the publisher, as does public distribution of originals or modified protocols. |
 | [Commission on Cancer, Optimal Resources for Cancer Care, 2020 Standards](https://accreditation.facs.org/accreditationdocuments/CoC/Standards/Optimal_Resources_for_Cancer_Care.pdf) | 2026-12-08 | Effective January 2020, updated March 2026. Standard 5.1: each diagnostic parameter pair listed on its own line; binds accredited cancer programs |
-| [NAACCR, Laboratory Electronic Pathology Reporting Guidelines, version 5.1](https://www.naaccr.org/wp-content/uploads/2024/04/NAACCR-EPath-Reporting-guide_v51_Revised_20240328.pdf) (United States and Canada) | 2026-12-08 | January 2024, revised March 2024. HL7 v2.5.1 |
+| [NAACCR, Laboratory Electronic Pathology Reporting Guidelines, version 5.1](https://www.naaccr.org/wp-content/uploads/2024/04/NAACCR-EPath-Reporting-guide_v51_Revised_20240328.pdf) (United States and Canada) | 2026-12-08 | January 2024, revised March 2024. HL7 v2.5.1. Sections 1.2 and 1.5.1 were read again on 2026-12-25 before the reportable tumors list was built: registries define what is reportable, and an addendum can be reportable too. |
 | ISO 15189:2022, Medical laboratories: requirements for quality and competence (international) | 2026-12-09, with 5.5 d) and 8.8.2 reviewed again on 2026-12-10 and 2026-12-12 | Reviewed the [August 2022 final draft](https://nata.com.au/files/2022/09/ISO_FDIS_15189_E.pdf) and [NATA's Australian assessment worksheet](https://nata.com.au/files/2023/06/15189-Assessment-Worksheet-2022.pdf). The published text was unavailable for review. Clauses 3.30 (turnaround time), 5.5 d) and its note (quality indicators), 7.4.1.3 (critical result reports), 7.4.1.8 (amended results), 8.8.2 (monitoring quality indicators), 8.9.2 c) (indicators as management review input) |
 | [The Royal College of Pathologists, Key performance indicators: proposals for implementation](https://www.rcpath.org/static/a428b2af-7ae9-42da-bf9343e184ee05cf/Key-Performance-Indicators-Proposals-for-implementation-Current-version.pdf) (United Kingdom) | 2026-12-09 and 2026-12-12 | July 2013. KPI 6.4 covered the monthly share of cellular pathology cases reported within 7 and 10 calendar days of the procedure. KPI 6.5 covered cases unreported after 20 calendar days. The College [replaced this guidance](https://www.rcpath.org/profession/guidelines/kpis-for-laboratory-services.html) with key assurance indicators in November 2019. |
 | [28 CFR §35.200](https://www.law.cornell.edu/cfr/text/28/35.200), web and mobile accessibility of state and local governments | 2026-12-08 | Cornell LII copy. WCAG 2.1 Level AA from 2027-04-26 for public entities of 50,000 people or more, from 2028-04-26 for smaller ones and special districts |

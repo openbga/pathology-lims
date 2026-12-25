@@ -1,0 +1,125 @@
+{
+  "id": "reportable-list",
+  "routes": [
+    "reportable:list"
+  ],
+  "title": "Reportable tumor list",
+  "purpose": "See and change the rules that decide which signed reports are queued for one registry.",
+  "summary": "One registry's list: its source, its rules and every change. A signed report that matches at least one active rule is queued for the registry.",
+  "tasks": [
+    {
+      "title": "Add codes or text",
+      "steps": [
+        "Select [[Add rules]]."
+      ]
+    },
+    {
+      "title": "Stop matching a rule",
+      "steps": [
+        "In its row, select [[Retire]] and give a reason."
+      ]
+    },
+    {
+      "title": "Update the source or retire the list",
+      "steps": [
+        "Select [[Edit list]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Codes are those chosen for the diagnoses before sign-out. An amended diagnosis keeps them, and gynecologic reports have none: add text rules too.",
+    "Text is looked for in the diagnosis and an addendum's text and results, not in the microscopic description, comments or marker results.",
+    "A rule never changes. Retire it and add another.",
+    "Changes apply to reports signed afterwards. Cases already queued stay in the queue."
+  ],
+  "sections": [
+    {
+      "title": "Page header",
+      "items": [
+        {
+          "label": "Status, active rules and to report",
+          "description": "Whether the list is in use, how many rules are active and how many of its cases wait."
+        },
+        {
+          "label": "Edit list",
+          "description": "Corrects, retires or restores the list."
+        },
+        {
+          "label": "Add rules",
+          "description": "Hidden while the list is retired."
+        }
+      ]
+    },
+    {
+      "title": "List",
+      "items": [
+        {
+          "label": "Registry",
+          "description": "Who the laboratory reports to."
+        },
+        {
+          "label": "Source of the list",
+          "description": "Where the registry says what is reportable."
+        }
+      ]
+    },
+    {
+      "title": "Rules",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Matches the code or text, or the code system's name."
+        },
+        {
+          "label": "Matches filter",
+          "description": "All rules, Diagnosis code, Diagnosis codes that start with, or Diagnosis text that contains."
+        },
+        {
+          "label": "Status filter",
+          "description": "All statuses, Active or Retired."
+        },
+        {
+          "label": "Code or text",
+          "description": "What is looked for. Sortable."
+        },
+        {
+          "label": "Matches",
+          "description": "How it is compared. Sortable."
+        },
+        {
+          "label": "Code system",
+          "description": "The code system of a code, marked when retired: new diagnoses then take no code from it. Empty for text. Sortable."
+        },
+        {
+          "label": "Status",
+          "description": "Active, or Retired. Sortable."
+        },
+        {
+          "label": "Retire",
+          "description": "Stops matching an active rule."
+        }
+      ]
+    },
+    {
+      "title": "History",
+      "items": [
+        {
+          "label": "Entries",
+          "description": "Each change of the list and its rules, with who, when and the reason. Nothing is deleted."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "reportable/urls.py",
+    "reportable/views.py",
+    "reportable/forms.py",
+    "reportable/models.py",
+    "reportable/services.py",
+    "reportable/queue.py",
+    "reportable/selectors.py",
+    "reportable/permissions.py",
+    "reportable/templates/reportable/list.html",
+    "core/lists.py"
+  ]
+}

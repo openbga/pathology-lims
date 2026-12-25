@@ -369,10 +369,13 @@ ROLE_MENUS = {
         "text-snippets",
         "charge-lines",
         "charge-rules",
+        "reportable-cases",
+        "reportable-lists",
     },
     "histotechnologist": COMMON_MENU | {"processing", "microtomy", "staining", "stain-runs"},
     "cytotechnologist": COMMON_MENU | {"screening", "my-workload"},
-    "pathologist": COMMON_MENU | {"grossing", "worklist", "unassigned", "uncoded", "text-snippets"},
+    "pathologist": COMMON_MENU
+    | {"grossing", "worklist", "unassigned", "uncoded", "text-snippets", "reportable-cases"},
     "client_services": CLIENT_SERVICES_MENU,
     "billing": COMMON_MENU | {"charge-lines", "charge-rules"},
     "admin": STAFF_KEYS

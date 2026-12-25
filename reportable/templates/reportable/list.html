@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+One list of reportable tumors with its rules (reportable.views.list_rules,
+core.lists.list_response): page_obj of ReportableRule; object (ReportableList with rules_active and
+waiting), history, crumbs.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% if object.is_active %}{% status label="Active" tone="success" %}{% else %}{% status label="Retired" tone="neutral" %}{% endif %}</li>
+  <li>{{ object.rules_active }} active rule{{ object.rules_active|pluralize }}</li>
+  <li>{{ object.waiting }} to report</li>
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'reportable:list-edit' object.pk %}">Edit list</a>{% if object.is_active %}<a class="btn btn-primary" href="{% url 'reportable:rules-add' object.pk %}">{% icon name="plus-lg" %}Add rules</a>{% endif %}{% endblock %}
+{% block content %}
+  {% if not object.is_active %}{% notice tone="neutral" label="Retired" %}Reports are not matched with this list. Cases already in the queue stay there.{% endnotice %}{% endif %}
+  {% panel title="List" class="mb-3" %}
+    <dl class="vr-facts">
+      {% fact label="Registry" value=object.registry %}
+      {% fact label="Source of the list" value=object.source wide=True %}
+    </dl>
+  {% endpanel %}
+  {% panel title="Rules" table=True %}
+    {% grid_toolbar label="Filter rules" grid="reportable.rules" invalid=filter_form.errors chips=active_filters sort=sort %}
+    {% list_results items=page_obj noun="rules" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter to see the rules." no_results_title="No rules match these filters" empty_title="No rules yet" empty_body="This list matches no report until it has a rule." %}
+      <div class="vr-table-wrap">
+        <table class="table table-hover vr-table" data-vr-grid="reportable.rules" data-vr-grid-version="1" aria-labelledby="rules-heading">
+          <thead><tr>
+            {% sort_header label="Code or text" asc="value" desc="-value" col="value" locked=True %}
+            {% sort_header label="Matches" asc="kind" desc="-kind" col="kind" %}
+            {% sort_header label="Code system" asc="system" desc="-system" col="system" %}
+            {% sort_header label="Status" asc="is_active" desc="-is_active" col="is_active" %}
+            <th scope="col" data-vr-col="actions" data-vr-col-label="Actions" data-vr-col-locked><span class="visually-hidden">Actions</span></th>
+          </tr></thead>
+          <tbody>
+            {% for rule in page_obj %}
+              <tr>
+                <th scope="row" class="vr-break-anywhere">{{ rule.value }}</th>
+                <td>{{ rule.get_kind_display }}</td>
+                <td class="vr-break-anywhere">{% if rule.system %}{{ rule.system.name }}{% if not rule.system.is_active %} (retired){% endif %}{% else %}<span class="vr-muted">—</span>{% endif %}</td>
+                <td>{% if rule.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Retired" tone="neutral" plain=True %}{% endif %}</td>
+                <td>{% if rule.is_active %}<a class="btn btn-sm btn-outline-danger" href="{% url 'reportable:rule-retire' rule.pk %}">Retire<span class="visually-hidden"> {{ rule.value }}</span></a>{% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endlist_results %}
+  {% endpanel %}
+  {% history_panel events=history class="mt-3" empty_title="No recorded changes" %}
+    {% for item in history %}{% history_item title=item.title at=item.at actor=item.actor reason=item.reason detail=item.detail changes=item.changes by=None extra=None %}{% endfor %}
+  {% endhistory_panel %}
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Reportable cases (reportable.views.queue, core.lists.list_response): page_obj of QueuedReport with
+tone, matched, since and waited (reportable.selectors.with_labels); can_keep.
+{% endcomment %}
+{% block page_intro %}<p class="vr-page-intro">Signed cases that match the laboratory's lists of reportable tumors.</p>{% endblock %}
+{% block page_actions %}{% if can_keep %}<a class="btn btn-outline-secondary" href="{% url 'reportable:lists' %}">Reportable tumor lists</a>{% endif %}{% endblock %}
+{% block content %}
+  {% panel title="Reportable cases" table=True hidden_title=True %}
+    {% grid_toolbar label="Filter reportable cases" grid="reportable.queue" invalid=filter_form.errors chips=active_filters sort=sort %}
+    {% list_results items=page_obj noun="reportable cases" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter to see reportable cases." no_results_title="No reportable cases match these filters" empty_title="No cases to report" empty_body="A case is listed here once it is signed out and matches an active list of reportable tumors." %}
+      <div class="vr-table-wrap">
+        <table class="table table-hover vr-table" data-vr-grid="reportable.queue" data-vr-grid-version="1" aria-labelledby="reportable-cases-heading">
+          <thead><tr>
+            {% sort_header label="Case" asc="case" desc="-case" col="case" locked=True %}
+            {% sort_header label="Report" asc="report" desc="-report" col="report" %}
+            {% sort_header label="Registry" asc="registry" desc="-registry" col="registry" %}
+            <th scope="col" data-vr-col="matched" data-vr-col-label="Matched">Matched</th>
+            {% sort_header label="Waiting since" asc="since" desc="-since" col="since" %}
+            <th scope="col" data-vr-col="status" data-vr-col-label="Status">Status</th>
+          </tr></thead>
+          <tbody>
+            {% for entry in page_obj %}
+              <tr>
+                <th scope="row"><a class="vr-row-link vr-id" href="{% url 'reportable:entry' entry.pk %}">{{ entry.case.number }}</a>{% if entry.case.is_demonstration %} (demonstration){% endif %}</th>
+                <td><div>{{ entry.version.get_kind_display }}<span class="vr-sub">{{ entry.version.number }}</span></div></td>
+                <td class="vr-break-anywhere">{{ entry.list.registry }}</td>
+                <td class="vr-wrap vr-break-anywhere">{% if entry.matched %}{{ entry.matched|slice:":3"|join:", " }}{% if entry.matched|length > 3 %} and more{% endif %}{% else %}Queued before{% endif %}</td>
+                <td><div><time datetime="{{ entry.waiting_since|date:'c' }}">{{ entry.since }}</time>{% if entry.waited %}<span class="vr-sub">{{ entry.waited }}</span>{% endif %}</div></td>
+                <td>{% status label=entry.get_status_display tone=entry.tone plain=True %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endlist_results %}
+  {% endpanel %}
+{% endblock %}

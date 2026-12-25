@@ -212,6 +212,7 @@ urlpatterns = [
     path("outages/", include("outages.urls")),
     path("external-systems/", include("external_systems.urls")),
     path("outbound/", include("outbound.urls")),
+    path("reportable/", include("reportable.urls")),
     path("archive/", include("archive.urls")),
     path("referrals/", include("referrals.urls")),
     path("labels/", include("labels.urls")),

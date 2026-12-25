@@ -439,6 +439,18 @@ STAFF_NAV = (
     NavItem("unassigned", "Unassigned cases", "signout:unassigned", "inbox", ("signout:take-now",)),
     NavItem("uncoded", "Uncoded diagnoses", "coding:uncoded", "tag"),
     NavItem(
+        "reportable-cases",
+        "Reportable cases",
+        "reportable:queue",
+        "list-check",
+        (
+            "reportable:entry",
+            "reportable:reported",
+            "reportable:not-reportable",
+            "reportable:return",
+        ),
+    ),
+    NavItem(
         "patients",
         "Patients",
         "patients:list",
@@ -664,6 +676,19 @@ STAFF_NAV = (
         "building",
         ("external_systems:create", "external_systems:edit"),
     ),
+    NavItem(
+        "reportable-lists",
+        "Reportable tumor lists",
+        "reportable:lists",
+        "list-check",
+        (
+            "reportable:list",
+            "reportable:list-create",
+            "reportable:list-edit",
+            "reportable:rules-add",
+            "reportable:rule-retire",
+        ),
+    ),
     NavItem("record-retention", "Record retention", "record-retention", "archive"),
     NavItem(
         "retention-rules",
@@ -747,6 +772,7 @@ STAFF_SECTIONS = (
             "worklist",
             "unassigned",
             "uncoded",
+            "reportable-cases",
             "patients",
         ),
     ),
@@ -769,6 +795,7 @@ STAFF_SECTIONS = (
             "text-snippets",
             "turnaround",
             "code-systems",
+            "reportable-lists",
             "identifier-schemes",
             "label-layouts",
             "locations",
@@ -824,6 +851,9 @@ STAFF_MENU_ROLES = {
     "unassigned": ("supervisor", "pathologists_assistant", "pathologist"),
     # signout.permissions.DRAFT_READERS read diagnosis drafts and the codes chosen for them.
     "uncoded": ("supervisor", "pathologists_assistant", "pathologist"),
+    # reportable.permissions: the readers of diagnoses work the queue; supervisors keep the lists.
+    "reportable-cases": ("supervisor", "pathologists_assistant", "pathologist"),
+    "reportable-lists": ("supervisor",),
     "patients": ROLES,  # every staff role reads patients; KEEPER_ROLES (patients.permissions) keep
     "lab-profile": ROLES,  # every staff role reads it; the admin role changes it
     "security-settings": ("admin",),  # core.security_settings.SECURITY_ROLES

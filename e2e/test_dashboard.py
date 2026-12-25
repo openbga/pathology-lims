@@ -51,7 +51,11 @@ PAGES = {
         ],
     },
     "supervisor": {
-        "Work": ["Unassigned cases ready for review", WAITING_RESCREENS],
+        "Work": [
+            "Unassigned cases ready for review",
+            "Reportable cases to report",
+            WAITING_RESCREENS,
+        ],
         "At risk": [
             "Cases sent back to histology",
             "Requisition holds",

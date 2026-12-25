@@ -103,7 +103,7 @@ the dashboard was calculated. Dashboards show counts and times without patient d
 | Pathologist | My cases ready for review; My cases in histology; My cases waiting for further work; Unassigned cases ready for review; Cases to gross; My amendments not signed, with Can sign out cases | My significant findings without a call. Specimens in fixative too long, as for the Pathologists' assistant |
 | Pathologists' assistant | Unassigned cases ready for review; Cases to gross | Specimens in fixative too long, once an administrator sets the longest time in fixative before grossing on the laboratory profile; parts without a recorded time placed in fixative are not counted |
 | Histotechnologist | Blocks to cut; Cases with slides to stain; Cases with slides to check; Further work to cut and stain | Cases with slides to cut again; Cases sent back to histology; Slides to stain again after a control |
-| Laboratory supervisor | Work in progress by stage, including delayed cases when a limit is set. Unassigned cases ready for review | Cases sent back to histology, requisition holds and Significant findings without a call |
+| Laboratory supervisor | Work in progress by stage, including delayed cases when a limit is set. Unassigned cases ready for review; [Reportable cases to report](#queue-reportable-tumors-for-a-registry) | Cases sent back to histology, requisition holds and Significant findings without a call |
 | Cytotechnologist | [Non-gynecologic cases to screen](#find-cases-that-need-screening) and [Gynecologic cases to screen](#find-gynecologic-screening-work) | [My slides in the current 24 hours](#review-daily-hours-and-rolling-totals), when the allowance is available, and [My days without hours entered](#record-or-correct-screening-hours) |
 | Accessioning and client services | Cases without a requisition file; Cases without an ordering clinician; Clinicians without an urgent-findings contact; Active organizations without an active contact; Open deficiencies; Report versions not delivered | Amended reports without a client notice; Oral requests past the laboratory's limit, once an administrator sets it |
 | Billing | [Cases without a bill-to party](#record-bill-to-and-coverage-details); [Charge lines to review; Ready lines not exported](#charge-lines-and-their-export) | [Signed-out cases without a charge line](#charge-lines-and-their-export) |
@@ -3334,6 +3334,41 @@ are marked **Not sent**. Demonstration cases are not sent either, except in the 
 The synthetic demo has one target. Sign a demonstration case, then open **Outbound messages** as
 `demo_admin` to see it queued. It waits until the scheduled jobs run, and fails after eight attempts
 if the deployment has no folder for it.
+
+## Queue reportable tumors for a registry
+
+A laboratory can keep the list of tumors each registry asks it to report. Signed reports that match
+wait in **Reportable cases** until someone records what became of them. The software ships no list and
+no deadline, and sends nothing to a registry.
+
+1. A supervisor or an administrator opens **Setup** > **Reportable tumor lists**, selects **New list**
+   and enters the registry and the document its list comes from.
+2. **Add rules** takes codes or text, one on each line. A rule matches one diagnosis code, the codes
+   that start with it, or text in the diagnosis. Codes come from the laboratory's own
+   [code systems](#code-systems).
+3. From then on, each report is matched when it is signed. Reports signed earlier are not, so check
+   those another way.
+4. Pathologists, pathologists' assistants and supervisors open **Records** > **Reportable cases**, the
+   oldest first. Open a case, read its report, and select **Record report** with the date and how it was
+   reported, or **Record as not reportable** with the reason.
+
+Text is found anywhere in the diagnosis and in an addendum's text and results, in capitals or not, also
+inside a longer word. "Carcinoma" finds "adenocarcinoma", and also "no carcinoma". Hyphens and spaces
+differ, so enter both "in-situ" and "in situ". Codes match only the diagnoses someone
+[coded](#code-part-sites-and-diagnoses) before sign-out. A diagnosis changed by an amended report keeps
+its earlier codes, and gynecologic reports have none, so add text rules too. The microscopic
+description, the comment, marker results, an intraoperative consultation and the codes of a part's site
+are not read.
+
+A case waits once for each registry. Every later report of a case that was queued before, addendum or
+amended, is queued again, even if it does not match. It takes the place of one still waiting and keeps
+its waiting time.
+
+**Return to queue** takes back an outcome with a reason. The entry's history keeps both. Rules are never
+changed: retire one with a reason and add another. Cases already queued stay in the queue.
+
+In the demonstration, sign DEMO-REQ-003 as `demo_pathologist`. Its keratosis matches the invented list, so
+the case waits in **Reportable cases** and on the supervisor's dashboard.
 
 ## Sign an addendum
 

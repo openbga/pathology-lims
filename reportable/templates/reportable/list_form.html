@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Add or edit a list of reportable tumors, or add rules to one (reportable.views.list_form and
+rules_add): form, submit_label, crumbs, cancel_url.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label %}
+  {% include "includes/grouped_fields.html" %}
+{% endform_page %}
+{% endblock %}

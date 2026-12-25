@@ -1,0 +1,124 @@
+{
+  "id": "reportable-queue",
+  "routes": [
+    "reportable:queue"
+  ],
+  "title": "Reportable cases",
+  "purpose": "Work through the signed cases that match the laboratory's lists of reportable tumors.",
+  "summary": "Signed cases that match the laboratory's lists of reportable tumors, one row for each registry. Open a case to record how it was reported, or why it does not have to be.",
+  "tasks": [
+    {
+      "title": "Report a case",
+      "steps": [
+        "Select the case number and read what [[Matched]].",
+        "Report the case the way the registry asks. The software sends nothing.",
+        "Select [[Record report]] and enter the date and how it was reported."
+      ]
+    },
+    {
+      "title": "Find a case that has its outcome",
+      "steps": [
+        "Set [[Status]] to Reported, Not reportable or All statuses and select [[Apply]]."
+      ]
+    },
+    {
+      "title": "Change what is listed",
+      "steps": [
+        "As a Laboratory supervisor or an Administrator, select [[Reportable tumor lists]] and open a list."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A match is a suggestion. Text rules also find “no carcinoma”, so read the report before you decide.",
+    "The case that has waited longest is listed first. The software sets no deadline.",
+    "Reports signed before a rule was added are not listed.",
+    "Every later report of a case queued before, addendum or amended, is listed again even if it does not match.",
+    "Pathologists, Pathologists' assistants and Laboratory supervisors open this page, and Administrators."
+  ],
+  "sections": [
+    {
+      "title": "Search and actions",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Matches the case number, anywhere in the text."
+        },
+        {
+          "label": "Status",
+          "description": "To report (the default), Reported, Not reportable, Replaced by a later report, or All statuses. An invalid filter shows no rows."
+        },
+        {
+          "label": "Registry",
+          "description": "The registry of one list, active or retired."
+        },
+        {
+          "label": "Apply",
+          "description": "Applies the search and filters and returns to page 1."
+        },
+        {
+          "label": "Clear all",
+          "description": "Appears while a search or filter is active and restores the default list."
+        },
+        {
+          "label": "Reportable tumor lists",
+          "description": "Opens the lists behind the queue. Shown to Laboratory supervisors and Administrators."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "items": [
+        {
+          "label": "Case",
+          "description": "The case number. It opens the entry. Demonstration cases are marked. Sortable."
+        },
+        {
+          "label": "Report",
+          "description": "Whether the signed report is the original, an addendum or an amendment, with its number. Sortable."
+        },
+        {
+          "label": "Registry",
+          "description": "Who the case may have to be reported to. A case that matches two lists has two rows. Sortable."
+        },
+        {
+          "label": "Matched",
+          "description": "Up to three rules the report matched. An addendum also keeps those of the report it replaced in the queue. Queued before means a later report that matches none."
+        },
+        {
+          "label": "Waiting since",
+          "description": "When the report was signed, in the laboratory's time, and how long the case has waited. A report that replaced one still waiting keeps the earlier time. Sortable; the default sort is oldest first."
+        },
+        {
+          "label": "Status",
+          "description": "To report, Reported, Not reportable or Replaced by a later report."
+        }
+      ]
+    },
+    {
+      "title": "Table controls",
+      "items": [
+        {
+          "label": "Columns",
+          "description": "Show, hide or reorder columns. The first column stays visible. The layout is saved for your account."
+        },
+        {
+          "label": "Rows per page and page links",
+          "description": "25 rows by default. Changing the size returns to page 1."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "reportable/urls.py",
+    "reportable/views.py",
+    "reportable/forms.py",
+    "reportable/models.py",
+    "reportable/services.py",
+    "reportable/queue.py",
+    "reportable/selectors.py",
+    "reportable/permissions.py",
+    "reportable/templates/reportable/queue.html",
+    "core/templatetags/navigation.py",
+    "core/lists.py"
+  ]
+}

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Lists of reportable tumors (reportable.views.lists, core.lists.list_response): page_obj of
+ReportableList with rules_active and waiting.
+{% endcomment %}
+{% block page_intro %}<p class="vr-page-intro">What each registry asks the laboratory to report. The software ships no list and no deadline.</p>{% endblock %}
+{% block page_actions %}<a class="btn btn-primary" href="{% url 'reportable:list-create' %}">{% icon name="plus-lg" %}New list</a>{% endblock %}
+{% block content %}
+  {% url 'reportable:list-create' as create_url %}
+  {% panel title="Reportable tumor lists" table=True hidden_title=True %}
+    {% grid_toolbar label="Filter lists" grid="reportable.lists" invalid=filter_form.errors chips=active_filters sort=sort %}
+    {% list_results items=page_obj noun="lists" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter to see the lists." no_results_title="No lists match these filters" empty_title="No lists yet" empty_body="No case is queued for a registry until you add a list and its rules." action_url=create_url action_label="New list" %}
+      <div class="vr-table-wrap">
+        <table class="table table-hover vr-table" data-vr-grid="reportable.lists" data-vr-grid-version="1" aria-labelledby="reportable-tumor-lists-heading">
+          <thead><tr>
+            {% sort_header label="Registry" asc="registry" desc="-registry" col="registry" locked=True %}
+            <th scope="col" data-vr-col="source" data-vr-col-label="Source">Source</th>
+            {% sort_header label="Rules" asc="rules" desc="-rules" first="desc" col="rules" %}
+            {% sort_header label="To report" asc="waiting" desc="-waiting" first="desc" col="waiting" %}
+            {% sort_header label="Status" asc="is_active" desc="-is_active" col="is_active" %}
+          </tr></thead>
+          <tbody>
+            {% for row in page_obj %}
+              <tr>
+                <th scope="row"><a class="vr-row-link vr-break-anywhere" href="{% url 'reportable:list' row.pk %}">{{ row.registry }}</a></th>
+                <td class="vr-wrap vr-break-anywhere">{{ row.source }}</td>
+                <td>{{ row.rules_active }}</td>
+                <td>{{ row.waiting }}</td>
+                <td>{% if row.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Retired" tone="neutral" plain=True %}{% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endlist_results %}
+  {% endpanel %}
+{% endblock %}

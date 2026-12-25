@@ -125,6 +125,10 @@
           "description": "Pathologists, Pathologists' assistants and Laboratory supervisors. Counts cases ready for review that need a pathologist: none is assigned, or the one assigned can no longer take cases. The oldest is by when the case was received. Shows how many are ahead of the default priority and is marked as needing attention. Opens Unassigned cases with Stage set to Ready for review."
         },
         {
+          "label": "Reportable cases to report",
+          "description": "Laboratory supervisors. Counts signed cases that match a list of reportable tumors and have no outcome yet, once for each registry. The oldest is the case that has waited longest since its report was signed. Opens Reportable cases with Status set to To report."
+        },
+        {
           "label": "Cases to gross",
           "description": "Counts cases with a remaining part that needs grossing. New cases on either cytology workflow are excluded. Older cytology cases that follow the original workflow can still appear. Seen by Pathologists' assistants and Pathologists. The oldest is by when the case was received. Opens the Grossing queue. On a consultation, only parts with a tissue container count."
         },
@@ -351,6 +355,7 @@
   "sources": [
     "histology/tests/test_consultation_bench_review.py",
     "archive/dashboard.py",
+    "reportable/dashboard.py",
     "consultations/tests/test_material.py",
     "histology/rejections.py",
     "cytology/correlation_selectors.py",

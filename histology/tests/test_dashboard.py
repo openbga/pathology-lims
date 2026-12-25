@@ -78,6 +78,7 @@ EXPECTED = {
     "supervisor": [
         "work_by_stage",
         "unassigned_ready_for_review",
+        "reportable_cases_waiting",
         "sent_back",
         "requisition_holds",
         "slides_rejected",
