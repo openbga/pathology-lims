@@ -1,0 +1,52 @@
+{% load ui %}{% comment %}
+A clinical test's result fields and versions on its record page (catalog/record_detail.html
+related_template). Context: object (ClinicalTest), fields (ResultField, active ones first, with
+unit), can_change_fields (the reader keeps the catalog and the test is active),
+versions (ClinicalTestVersion, newest first, with created_by).
+{% endcomment %}
+{% panel title="Result fields" count=fields|length table=True %}
+  {% fill actions %}{% if can_change_fields %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'catalog:result-field-create' object.pk %}">Add result field</a>{% endif %}{% endfill %}
+  {% if fields %}
+  <div class="vr-table-wrap">
+    <table class="table vr-table" aria-labelledby="result-fields-heading">
+      <thead>
+        <tr><th scope="col">Result field</th><th scope="col">Code</th><th scope="col">Result type</th><th scope="col">Details</th><th scope="col">Order</th><th scope="col">Status</th>{% if can_change_fields %}<th scope="col"><span class="visually-hidden">Actions</span></th>{% endif %}</tr>
+      </thead>
+      <tbody>
+        {% for field in fields %}
+        <tr>
+          <th scope="row">{{ field.name }}</th>
+          <td class="vr-id">{{ field.code }}</td>
+          <td>{{ field.get_kind_display }}</td>
+          <td>{% include "catalog/_result_field_details.html" with kind=field.kind symbol=field.unit.symbol decimals=field.decimals choices=field.choices only %}</td>
+          <td>{{ field.position }}</td>
+          <td>{% if field.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Retired" tone="neutral" plain=True %}{% endif %}</td>
+          {% if can_change_fields %}<td><a class="btn btn-sm btn-outline-secondary" href="{% url 'catalog:result-field-edit' object.pk field.pk %}">Edit<span class="visually-hidden"> {{ field.name }}</span></a></td>{% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  {% empty_state kind="empty" title="No result fields yet" body="Add what staff record for this test: a number, a choice from a list, or text." %}
+  {% endif %}
+{% endpanel %}
+{% panel title="Versions" count=versions|length table=True %}
+  <div class="vr-table-wrap">
+    <table class="table vr-table" aria-labelledby="versions-heading">
+      <thead>
+        <tr><th scope="col">Version</th><th scope="col">Saved</th><th scope="col">By</th><th scope="col">Reason</th></tr>
+      </thead>
+      <tbody>
+        {% for version in versions %}
+        <tr>
+          <th scope="row"><a class="vr-row-link" href="{% url 'catalog:clinical-test-version' object.pk version.sequence %}">Version {{ version.sequence }}</a>{% if forloop.first %} {% status label="Current" tone="info" plain=True %}{% endif %}</th>
+          <td><time datetime="{{ version.created_at|date:'c' }}">{{ version.created_at|date:"Y-m-d H:i:s T" }}</time></td>
+          <td>{{ version.created_by.get_full_name|default:version.created_by.username }}</td>
+          <td>{{ version.reason|default:"—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endpanel %}

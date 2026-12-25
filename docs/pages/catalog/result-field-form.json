@@ -1,0 +1,117 @@
+{
+  "id": "catalog-result-field-form",
+  "routes": [
+    "catalog:result-field-create",
+    "catalog:result-field-edit"
+  ],
+  "title": "Result field form",
+  "purpose": "Add a line to a clinical test's result, or change one.",
+  "summary": "Say what staff record on one line of a test's result: a number with its unit, a choice from a list, or text.",
+  "tasks": [
+    {
+      "title": "Add a number",
+      "steps": [
+        "Enter the [[Name]] and [[Code]] and choose Number in [[Result type]].",
+        "Choose the [[Unit]], or leave No unit, and enter the [[Decimal places]].",
+        "Select [[Add result field]]."
+      ]
+    },
+    {
+      "title": "Add a choice from a list",
+      "steps": [
+        "Choose Choice from a list in [[Result type]].",
+        "Enter the [[Choices]], one on each line, in the order staff should see them.",
+        "Select [[Add result field]]."
+      ]
+    },
+    {
+      "title": "Change or retire a field",
+      "steps": [
+        "Make the change, or clear [[Active]] to retire the field.",
+        "Write the [[Reason for change]] and select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only Laboratory supervisors and Administrators can open this form.",
+    "The code and the result type never change once saved. To change the type, retire the field and add another.",
+    "Every saved change adds a version to the test. Earlier versions keep the field as it was.",
+    "The form records decimal places only. It holds no reference interval.",
+    "If someone else saved the record after you opened the form, saving is refused and your typing stays. Reload and review the current record."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "paragraphs": [
+        "The new form shows the details of the chosen result type. Details already entered for another type stay in view, so you can clear them. Without JavaScript every field shows."
+      ],
+      "items": [
+        {
+          "label": "Name",
+          "description": "Required, up to 80 characters. Unique among the test's active fields, ignoring capitals."
+        },
+        {
+          "label": "Code",
+          "description": "Required on a new field, unique within the test, retired fields included. Letters are saved as capitals."
+        },
+        {
+          "label": "Result type",
+          "description": "Number, Choice from a list or Text."
+        },
+        {
+          "label": "Order",
+          "description": "Lower numbers come first. A new field is placed after the last."
+        },
+        {
+          "label": "Unit",
+          "description": "For a number, optional. Active units are offered, and a retired one the field already uses."
+        },
+        {
+          "label": "Decimal places",
+          "description": "Required for a number: 0 to 6."
+        },
+        {
+          "label": "Choices",
+          "description": "For a choice from a list: 1 to 50 different choices of up to 80 characters, one on each line. Empty lines are ignored."
+        },
+        {
+          "label": "Active",
+          "description": "On edit. Clear to retire the field."
+        },
+        {
+          "label": "Reason for change",
+          "description": "Required on edit. Kept in the record's history."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "items": [
+        {
+          "label": "Add result field",
+          "description": "Saves the field with the test's next version and returns to the test."
+        },
+        {
+          "label": "Save changes",
+          "description": "Saves the change with its reason and the test's next version."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the test. In a dialog, changes you typed ask for Keep editing or Discard changes."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "catalog/urls.py",
+    "catalog/clinical_views.py",
+    "catalog/clinical_models.py",
+    "catalog/permissions.py",
+    "catalog/views.py",
+    "catalog/clinical_tests.py",
+    "catalog/clinical_forms.py",
+    "catalog/templates/catalog/result_field_form.html",
+    "static/js/result-field-form.js",
+    "core/form_surfaces.py"
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "id": "catalog-specimen-type-form",
+  "routes": [
+    "catalog:specimen-type-create",
+    "catalog:specimen-type-edit"
+  ],
+  "title": "Specimen type form",
+  "purpose": "Add a specimen type, or change, retire or restore one.",
+  "summary": "Add a specimen type to the laboratory's list or change one. Editing needs a reason.",
+  "tasks": [
+    {
+      "title": "Add a specimen type",
+      "steps": [
+        "Enter the [[Name]] and the [[Code]], and the [[Container]] if it helps staff.",
+        "Select [[Create specimen type]]. Its page opens."
+      ]
+    },
+    {
+      "title": "Change, retire or restore it",
+      "steps": [
+        "Change the name or [[Container]], or clear or tick [[Active]].",
+        "Write the [[Reason for change]] and select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only Laboratory supervisors and Administrators can open this form.",
+    "Changing the name or container changes no test version. The next saved change to a test takes it into a new version.",
+    "If someone else saved the record after you opened the form, saving is refused and your typing stays. Reload and review the current record."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Name",
+          "description": "Required, up to 80 characters. Unique among active records, ignoring capitals."
+        },
+        {
+          "label": "Code",
+          "description": "Required on a new record, up to 20 letters, digits, hyphens and underscores, starting with a letter or digit. Letters are saved as capitals. It is unique, retired records included, and never changes once saved."
+        },
+        {
+          "label": "Container",
+          "description": "Optional, up to 80 characters. What the specimen arrives in, such as a tube or a sterile cup."
+        },
+        {
+          "label": "Active",
+          "description": "On edit. Clear to retire. Tests that accept it keep it, and it is no longer offered for other tests."
+        },
+        {
+          "label": "Reason for change",
+          "description": "Required on edit. Kept in the record's history."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "items": [
+        {
+          "label": "Create specimen type",
+          "description": "Saves the new record as active and opens its page."
+        },
+        {
+          "label": "Save changes",
+          "description": "Saves the change with its reason. A save that changes nothing is refused."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the list from a new form, or to the record from an edit. In a dialog, changes you typed ask for Keep editing or Discard changes."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "catalog/urls.py",
+    "catalog/clinical_views.py",
+    "catalog/clinical_models.py",
+    "catalog/permissions.py",
+    "catalog/views.py",
+    "catalog/services.py",
+    "catalog/clinical_forms.py",
+    "catalog/templates/catalog/record_form.html",
+    "core/form_surfaces.py"
+  ]
+}

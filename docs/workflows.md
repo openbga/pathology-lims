@@ -404,6 +404,46 @@ A fresh [synthetic demonstration](#the-public-demonstration) has result choices 
 `DEMO-B` and panel `DEMO-PAIR`, with an IHC stain followed by an ISH stain. A regular laboratory
 starts with empty marker lists. [Upgrade for marker reference data](operations.md#upgrade-for-marker-reference-data)
 
+## Clinical tests
+
+**Clinical tests** (under Setup, read by every staff role) holds what the laboratory's clinical
+sections perform. A Laboratory supervisor or an Administrator keeps it. The software ships no
+section, unit or test. [Orders and results](roadmap.md#clinical-specimens-orders-and-results) for
+these tests are planned.
+
+| Tab | What each record holds |
+| --- | --- |
+| Tests | Name, the section that performs the test, the specimen types it accepts and its result fields |
+| Sections | A part of the laboratory under its own name, such as Chemistry or Hematology |
+| Specimen types | What a test is performed on, such as serum or urine, and the container it arrives in |
+| Units | The unit's name and its symbol as shown with a result, such as `mmol/L` |
+
+Set up a test in this order:
+
+1. Add its section on **Sections**, its specimen types on **Specimen types** and any units on
+   **Units**.
+2. On **Tests**, select **New clinical test**. Enter the name and code, choose the section and at
+   least one specimen type, and select **Create clinical test**.
+3. On the test's page, select **Add result field** for each line of the result and choose its
+   **Result type**:
+   - **Number**, with its decimal places (0 to 6) and, when it has one, its unit;
+   - **Choice from a list**, with the choices in the order staff see them;
+   - **Text**.
+
+Codes, a unit's symbol and a field's result type never change once saved. To correct one, retire
+the record and add another. Every edit needs a reason. A form opened before someone else saved the
+same record is refused with what was typed kept.
+
+Each saved change to a test's name, section, specimen types or result fields adds a permanent
+numbered version with a SHA-256 checksum. **Versions** on the test's page opens what the test was
+then. Retiring or restoring the test adds none, and **History** records it. Renaming a section or a
+specimen type changes no version. The new name enters the next version the test saves, and you can
+save the test with a reason and no other change to take it in.
+
+Retired sections, specimen types and units stay on the tests that use them and are no longer
+offered. Restore a retired test before changing its result fields. The demonstration has invented
+settings for six sections.
+
 ## Import and export setup records
 
 **Import and export** (under Setup) adds and corrects many records from a CSV file and downloads

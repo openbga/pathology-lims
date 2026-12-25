@@ -1,6 +1,7 @@
 from django.urls import path
 
 from . import (
+    clinical_views,
     gynecology_views,
     report_template_editor,
     report_template_views,
@@ -29,6 +30,41 @@ for prefix, route, name in (
         path(f"{prefix}/<int:pk>/", getattr(views, f"{name}_detail"), name=f"{route}-detail"),
         path(f"{prefix}/<int:pk>/edit/", getattr(views, f"{name}_edit"), name=f"{route}-edit"),
     ]
+for prefix, route, name in (
+    ("clinical-tests", "clinical-test", "test"),
+    ("clinical-sections", "clinical-section", "section"),
+    ("specimen-types", "specimen-type", "specimen_type"),
+    ("units", "unit", "unit"),
+):
+    urlpatterns += [
+        path(f"{prefix}/", getattr(clinical_views, f"{name}_list"), name=f"{route}-list"),
+        path(f"{prefix}/new/", getattr(clinical_views, f"{name}_create"), name=f"{route}-create"),
+        path(
+            f"{prefix}/<int:pk>/", getattr(clinical_views, f"{name}_detail"), name=f"{route}-detail"
+        ),
+        path(
+            f"{prefix}/<int:pk>/edit/",
+            getattr(clinical_views, f"{name}_edit"),
+            name=f"{route}-edit",
+        ),
+    ]
+urlpatterns += [
+    path(
+        "clinical-tests/<int:pk>/versions/<int:sequence>/",
+        clinical_views.test_version,
+        name="clinical-test-version",
+    ),
+    path(
+        "clinical-tests/<int:pk>/fields/new/",
+        clinical_views.field_create,
+        name="result-field-create",
+    ),
+    path(
+        "clinical-tests/<int:pk>/fields/<int:field_pk>/edit/",
+        clinical_views.field_edit,
+        name="result-field-edit",
+    ),
+]
 urlpatterns.append(
     path(
         "stains/<int:pk>/revisions/<int:sequence>/",

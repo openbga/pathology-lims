@@ -1,0 +1,15 @@
+{% extends "core/record_form.html" %}
+{% load static %}
+{% comment %}
+New result field of a clinical test, or edit one (catalog.clinical_views): core/record_form.html,
+with the test, and the code and result type an edit never changes. Context: as
+core/record_form.html, with test (ClinicalTest).
+{% endcomment %}
+{% block content %}
+<p class="vr-muted">For {{ test.name }} (<span class="vr-id">{{ test.code }}</span>).{% if object %} Code <span class="vr-id">{{ object.code }}</span>, {{ object.get_kind_display|lower }}. The code and the result type stay fixed after creation.{% endif %}</p>
+{{ block.super }}
+{% endblock %}
+{% block extra_js %}
+{{ block.super }}
+{% if not object %}<script src="{% static 'js/result-field-form.js' %}" defer></script>{% endif %}
+{% endblock %}

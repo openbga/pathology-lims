@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load ui navigation %}
+{% comment %}
+Clinical tests, the Tests tab. Context (core.lists.list_response): page_obj (ClinicalTest, with
+section and specimen_types read), filter_form (catalog.clinical_forms.ClinicalTestFilter), q, sort,
+per_page, active_filters and the toolbar context; kind (catalog.views.Kind), can_keep_catalog, and
+create_url (for those who may add one, else None).
+{% endcomment %}
+{% block title %}Tests · Clinical tests · OpenBGA Pathology LIMS{% endblock %}
+{% block page_actions %}{% if can_keep_catalog %}<a class="btn btn-primary" href="{{ create_url }}">{% icon name="plus-lg" %}New clinical test</a>{% endif %}{% endblock %}
+{% block content %}
+{% section_tabs "clinical-tests" %}
+{% panel title="Tests" table=True hidden_title=True %}
+  {% grid_toolbar label="Filter clinical tests" grid="catalog.clinical-tests" invalid=filter_form.errors chips=active_filters sort=sort %}
+  {% list_results items=page_obj noun="clinical tests" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter above to see clinical tests." no_results_title="No clinical tests match these filters" empty_title="No clinical tests yet" empty_body=kind.empty_body action_url=create_url action_label="New clinical test" %}
+  <div class="vr-table-wrap">
+    <table class="table table-hover vr-table" data-vr-grid="catalog.clinical-tests" data-vr-grid-version="1" aria-labelledby="tests-heading">
+      <thead>
+        <tr>
+          {% sort_header label="Test" asc="name" desc="-name" col="name" locked=True %}
+          {% sort_header label="Code" asc="code" desc="-code" col="code" %}
+          {% sort_header label="Section" asc="section" desc="-section" col="section" %}
+          <th scope="col" data-col="specimen_types">Specimen types</th>
+          {% sort_header label="Status" asc="is_active" desc="-is_active" col="is_active" %}
+        </tr>
+      </thead>
+      {% chosen_query_string as list_query %}<tbody>
+        {% for row in page_obj %}
+        <tr>
+          <th scope="row"><a class="vr-row-link" href="{% url 'catalog:clinical-test-detail' row.pk %}{% if list_query %}?list={{ list_query|urlencode:"" }}{% endif %}">{{ row.name }}</a></th>
+          <td class="vr-id">{{ row.code }}</td>
+          <td>{{ row.section.name }}</td>
+          <td>{% for type in row.specimen_types.all %}{{ type.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+          <td>{% if row.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Retired" tone="neutral" plain=True %}{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

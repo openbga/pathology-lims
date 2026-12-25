@@ -1,0 +1,152 @@
+{
+  "id": "catalog-clinical-test-detail",
+  "routes": [
+    "catalog:clinical-test-detail"
+  ],
+  "title": "Clinical test",
+  "purpose": "See one clinical test: its section, specimen types, result fields, versions and history.",
+  "summary": "One clinical test with what staff record for it, a numbered version for each saved change, and who changed it and why.",
+  "tasks": [
+    {
+      "title": "Add a result field",
+      "steps": [
+        "In [[Result fields]], select [[Add result field]].",
+        "Choose a number, a choice from a list, or text, and fill in its details."
+      ]
+    },
+    {
+      "title": "Change or retire a result field",
+      "steps": [
+        "Select [[Edit]] beside the field, make the change and write the reason."
+      ]
+    },
+    {
+      "title": "See what the test was earlier",
+      "steps": [
+        "In [[Versions]], select a version's link, such as [[Version 1]]."
+      ]
+    },
+    {
+      "title": "Change or retire the test",
+      "steps": [
+        "Select [[Edit clinical test]]. To retire the test, clear [[Active]].",
+        "Write the [[Reason for change]] and select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every staff role can read this page. Only Laboratory supervisors and Administrators add and change records.",
+    "Each saved change to the test's name, section, specimen types or result fields adds a version. Versions never change.",
+    "Retiring or restoring the test adds no version. The history records it.",
+    "Restore a retired test before you change its result fields.",
+    "A renamed section or specimen type reaches the versions with the test's next saved change."
+  ],
+  "sections": [
+    {
+      "title": "Header",
+      "items": [
+        {
+          "label": "Active / Retired",
+          "description": "Whether the test is offered. A retired test keeps its result fields and versions."
+        },
+        {
+          "label": "Code",
+          "description": "The laboratory's fixed code."
+        },
+        {
+          "label": "Edit clinical test",
+          "description": "Opens the edit form. Shown to Laboratory supervisors and Administrators only."
+        }
+      ]
+    },
+    {
+      "title": "Clinical test",
+      "items": [
+        {
+          "label": "Name",
+          "description": "The name staff see."
+        },
+        {
+          "label": "Section",
+          "description": "The section that performs the test, by its current name."
+        },
+        {
+          "label": "Specimen types",
+          "description": "Every specimen type the test accepts, with its container when one is recorded."
+        }
+      ]
+    },
+    {
+      "title": "Result fields",
+      "paragraphs": [
+        "What staff record for the test, active fields first, then in the laboratory's order. A new test has none until someone adds them."
+      ],
+      "items": [
+        {
+          "label": "Result field",
+          "description": "The name of the line."
+        },
+        {
+          "label": "Code",
+          "description": "The field's fixed code, unique within the test."
+        },
+        {
+          "label": "Result type",
+          "description": "Number, Choice from a list or Text. Fixed once saved."
+        },
+        {
+          "label": "Details",
+          "description": "A number shows its unit, or No unit, and its decimal places. A choice shows its choices in order. Text shows a dash."
+        },
+        {
+          "label": "Order",
+          "description": "Lower numbers come first."
+        },
+        {
+          "label": "Status",
+          "description": "Retired fields are left out of new versions."
+        },
+        {
+          "label": "Add result field and Edit",
+          "description": "Shown to Laboratory supervisors and Administrators while the test is active."
+        }
+      ]
+    },
+    {
+      "title": "Versions",
+      "paragraphs": [
+        "Newest first. Each is a frozen copy of the test and its active result fields after one saved change."
+      ],
+      "items": [
+        {
+          "label": "Version",
+          "description": "The number, from 1 for each test, as a link. The newest is marked Current."
+        },
+        {
+          "label": "Saved, By and Reason",
+          "description": "When it was saved, who saved it and the reason given, or a dash."
+        }
+      ]
+    },
+    {
+      "title": "History",
+      "items": [
+        {
+          "label": "History",
+          "description": "Every recorded change to the test and its result fields, oldest first: who, when, the reason, the values before and after, and the version it added. Sections and specimen types show by code, units by symbol."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "catalog/urls.py",
+    "catalog/clinical_views.py",
+    "catalog/clinical_models.py",
+    "catalog/permissions.py",
+    "catalog/views.py",
+    "catalog/clinical_tests.py",
+    "catalog/templates/catalog/record_detail.html",
+    "catalog/templates/catalog/_clinical_test_related.html",
+    "catalog/templates/catalog/_result_field_details.html"
+  ]
+}

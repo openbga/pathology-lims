@@ -338,6 +338,7 @@ COMMON_MENU = {
     "cases",
     "lab-profile",
     "reference-data",
+    "clinical-tests",
     "referral-laboratories",
     "turnaround",
     "retention-rules",

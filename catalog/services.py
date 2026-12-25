@@ -1,6 +1,7 @@
 """Changes to the laboratory's reference lists: case types, procedures, fixatives, priorities,
 deficiency reasons, amendment categories, remote sites, patient sex values, stains, marker results
-and panels.
+and panels, and the clinical sections, specimen types and units that clinical tests name
+(catalog.clinical_tests changes the tests).
 Each change holds the acting account, checks its role, locks the record, rechecks its revision and
 records an attributed audit event in the same transaction. Codes are fixed. Records can be retired.
 
@@ -42,6 +43,8 @@ from .models import (
     MARKER_FIELDS,
     CaseKind,
     CaseType,
+    ClinicalSection,
+    ClinicalTest,
     Fixative,
     GynecologyChoice,
     GynecologyChoiceRevision,
@@ -53,8 +56,10 @@ from .models import (
     Priority,
     Procedure,
     SexValue,
+    SpecimenType,
     Stain,
     StainRevision,
+    Unit,
 )
 from .permissions import require_catalog_keeper
 from .revisions import checksum, content, freeze
@@ -83,6 +88,9 @@ FIELDS = {
     ),
     MarkerChoice: ("name", "position", "is_active"),
     MarkerPanel: ("name", "is_active"),
+    ClinicalSection: ("name", "is_active"),
+    SpecimenType: ("name", "container", "is_active"),
+    Unit: ("name", "symbol", "is_active"),
 }
 # Text fields saved without the spaces around them.
 STRIPPED = {
@@ -98,6 +106,9 @@ STRIPPED = {
     GynecologyChoice: ("wording",),
     MarkerChoice: ("name",),
     MarkerPanel: ("name",),
+    ClinicalSection: ("name",),
+    SpecimenType: ("name", "container"),
+    Unit: ("name", "symbol"),
 }
 # The field that marks one record of the list, and what is said when it would be lost, when the
 # marked record would be retired, and when a retired record would be marked.
@@ -137,6 +148,10 @@ NOUNS = {
     GynecologyChoice: "gynecologic choice",
     MarkerChoice: "marker result",
     MarkerPanel: "marker panel",
+    ClinicalSection: "clinical section",
+    SpecimenType: "specimen type",
+    Unit: "unit",
+    ClinicalTest: "clinical test",
 }
 CHANGED = {
     model: f"This {noun} changed. Reload and review the current record."
@@ -159,6 +174,7 @@ CYTOLOGY_FIXED = (
 GYNECOLOGY_FIXED = (
     "Cases already use this type. Create a new case type to switch to or from gynecologic cytology."
 )
+SYMBOL_FIXED = "A symbol never changes once saved. Retire this unit and add another."
 CHANGED_MEANWHILE = "Another change was saved meanwhile. Review the record and save again."
 
 
@@ -463,7 +479,18 @@ def _position(value):
     return value
 
 
-TEXT = ("code", "name", "location", "wording", "kind", "prefix", "note", *MARKER_FIELDS)
+TEXT = (
+    "code",
+    "name",
+    "location",
+    "wording",
+    "kind",
+    "prefix",
+    "note",
+    "container",
+    "symbol",
+    *MARKER_FIELDS,
+)
 
 
 def _typed(model, data):
@@ -735,6 +762,65 @@ def update_remote_site(*, actor, site_id, expected_revision, reason, **data):
     actor = _held_keeper(actor)
     data = _typed(RemoteSite, data)
     return _update(RemoteSite, actor, site_id, expected_revision, data, reason)
+
+
+# Clinical sections, specimen types and units
+
+
+@transaction.atomic
+def create_clinical_section(*, actor, code, name, reason=""):
+    actor = _held_keeper(actor)
+    values = _typed(ClinicalSection, {"code": code, "name": name})
+    return _create(ClinicalSection, actor, values, reason)
+
+
+@transaction.atomic
+def update_clinical_section(*, actor, section_id, expected_revision, reason, **data):
+    """Rename, retire or restore a section. Saved test versions keep the name they had."""
+    require_catalog_keeper(actor)
+    reason = _reason(reason)
+    actor = _held_keeper(actor)
+    data = _typed(ClinicalSection, data)
+    return _update(ClinicalSection, actor, section_id, expected_revision, data, reason)
+
+
+@transaction.atomic
+def create_specimen_type(*, actor, code, name, container="", reason=""):
+    actor = _held_keeper(actor)
+    values = _typed(SpecimenType, {"code": code, "name": name, "container": container})
+    return _create(SpecimenType, actor, values, reason)
+
+
+@transaction.atomic
+def update_specimen_type(*, actor, specimen_type_id, expected_revision, reason, **data):
+    """Change a specimen type's name, container or status. Saved test versions keep theirs."""
+    require_catalog_keeper(actor)
+    reason = _reason(reason)
+    actor = _held_keeper(actor)
+    data = _typed(SpecimenType, data)
+    return _update(SpecimenType, actor, specimen_type_id, expected_revision, data, reason)
+
+
+@transaction.atomic
+def create_unit(*, actor, code, name, symbol, reason=""):
+    actor = _held_keeper(actor)
+    values = _typed(Unit, {"code": code, "name": name, "symbol": symbol})
+    return _create(Unit, actor, values, reason)
+
+
+@transaction.atomic
+def update_unit(*, actor, unit_id, expected_revision, reason, **data):
+    """Change a unit's name or status. Its symbol never changes, so a number keeps its meaning."""
+    require_catalog_keeper(actor)
+    reason = _reason(reason)
+    actor = _held_keeper(actor)
+    data = _typed(Unit, data)
+
+    def check(unit, before):
+        if unit.symbol != before["symbol"]:
+            raise ValidationError({"symbol": SYMBOL_FIXED})
+
+    return _update(Unit, actor, unit_id, expected_revision, data, reason, check)
 
 
 @transaction.atomic

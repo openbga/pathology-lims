@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load ui navigation %}
+{% comment %}
+Clinical tests, the Sections, Specimen types and Units tabs: one list whose extra column is the
+container of a specimen type or the symbol of a unit. Context (core.lists.list_response): page_obj,
+filter_form (catalog.forms.StatusFilter), q, sort, per_page, active_filters and the toolbar context;
+kind (catalog.views.Kind), grid, can_keep_catalog, and create_url (for those who may add one, else
+None).
+{% endcomment %}
+{% block title %}{{ kind.title }} · {{ kind.section }} · OpenBGA Pathology LIMS{% endblock %}
+{% block page_actions %}{% if can_keep_catalog %}<a class="btn btn-primary" href="{{ create_url }}">{% icon name="plus-lg" %}New {{ kind.noun }}</a>{% endif %}{% endblock %}
+{% block content %}
+{% section_tabs "clinical-tests" %}
+{% with noun=kind.title|lower %}{% with label="Filter "|add:noun new_label="New "|add:kind.noun empty_title="No "|add:noun|add:" yet" no_results_title="No "|add:noun|add:" match these filters" error_body="Correct the highlighted filter above to see "|add:noun|add:"." %}
+{% panel title=kind.title heading_id="clinical-list-heading" table=True hidden_title=True %}
+  {% grid_toolbar label=label grid=grid invalid=filter_form.errors chips=active_filters sort=sort %}
+  {% list_results items=page_obj noun=noun filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body=error_body no_results_title=no_results_title empty_title=empty_title empty_body=kind.empty_body action_url=create_url action_label=new_label %}
+  <div class="vr-table-wrap">
+    <table class="table table-hover vr-table" data-vr-grid="{{ grid }}" data-vr-grid-version="1" aria-labelledby="clinical-list-heading">
+      <thead>
+        <tr>
+          {% sort_header label="Name" asc="name" desc="-name" col="name" locked=True %}
+          {% if "symbol" in kind.columns %}{% sort_header label="Symbol" asc="symbol" desc="-symbol" col="symbol" %}{% endif %}
+          {% if "container" in kind.columns %}{% sort_header label="Container" asc="container" desc="-container" col="container" %}{% endif %}
+          {% sort_header label="Code" asc="code" desc="-code" col="code" %}
+          {% sort_header label="Status" asc="is_active" desc="-is_active" col="is_active" %}
+        </tr>
+      </thead>
+      {% chosen_query_string as list_query %}<tbody>
+        {% for row in page_obj %}
+        <tr>
+          <th scope="row"><a class="vr-row-link" href="{% url kind.route|add:'-detail' row.pk %}{% if list_query %}?list={{ list_query|urlencode:"" }}{% endif %}">{{ row.name }}</a></th>
+          {% if "symbol" in kind.columns %}<td>{{ row.symbol }}</td>{% endif %}
+          {% if "container" in kind.columns %}<td>{{ row.container|default:"—" }}</td>{% endif %}
+          <td class="vr-id">{{ row.code }}</td>
+          <td>{% if row.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Retired" tone="neutral" plain=True %}{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endlist_results %}
+{% endpanel %}
+{% endwith %}{% endwith %}
+{% endblock %}

@@ -39,6 +39,21 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+- **Added:** Set up clinical sections and tests (2026-12-25, Clinical tests)
+
+  Supervisors and administrators can set up clinical sections such as chemistry or hematology, specimen types
+  with their containers, units, and tests with number, choice or text result fields. Each saved change to a
+  test keeps a numbered version, and every staff role can read them. The software ships no tests or units.
+  Orders and results for these tests are not included yet.
+
+  <details><summary>Technical notes</summary>
+
+  Migration `catalog.0012_clinical_tests` adds the tables for sections, specimen types, units, tests, result
+  fields and test versions, and their database rules. It changes no existing record, and reversing it is
+  refused while one of these records or its history exists. No new dependency, setting, role or capability.
+
+  </details>
+
 - **Added:** Print where a report was reviewed remotely (2026-12-24, Remote sites)
 
   Add the laboratory's remote sites under Setup. Anyone signing away from the laboratory chooses the
