@@ -28,7 +28,9 @@ class ImportForm(StyledForm, forms.Form):
     reason = forms.CharField(
         label="Reason for change",
         max_length=2000,
-        help_text="Kept in the history of every record the file changes. Leave out patient details.",
+        help_text=(
+            "Kept in the history of every record the file changes. Leave out patient details."
+        ),
         widget=forms.Textarea(attrs={"rows": 2}),
     )
 
