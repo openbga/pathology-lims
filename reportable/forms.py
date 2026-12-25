@@ -106,8 +106,9 @@ class ReportedForm(StyledForm, forms.Form):
     method = forms.CharField(
         label="How it was reported",
         max_length=METHOD_MAX,
-        help_text="For example the registry's website and its confirmation number. Leave out "
-        "patient names and identifiers.",
+        help_text="For example the registry's website and its confirmation number. If an earlier "
+        "report of this case was sent and never recorded, say so and when. Leave out patient names "
+        "and identifiers.",
     )
 
 

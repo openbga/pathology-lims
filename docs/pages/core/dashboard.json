@@ -126,7 +126,7 @@
         },
         {
           "label": "Reportable cases to report",
-          "description": "Laboratory supervisors. Counts signed cases that match a list of reportable tumors and have no outcome yet, once for each registry. The oldest is by when its report was signed. Opens Reportable cases with Status set to To report."
+          "description": "Laboratory supervisors. Counts signed cases that match a list of reportable tumors and have no outcome yet, once for each registry. The oldest is the case that has waited longest since its report was signed. Opens Reportable cases with Status set to To report."
         },
         {
           "label": "Cases to gross",

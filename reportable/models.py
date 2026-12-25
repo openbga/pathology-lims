@@ -111,7 +111,7 @@ class QueuedReport(models.Model):
     list = models.ForeignKey(ReportableList, on_delete=models.PROTECT, related_name="queued")
     case = models.ForeignKey("cases.Case", on_delete=models.PROTECT, related_name="+")
     version = models.ForeignKey("reports.ReportVersion", on_delete=models.PROTECT, related_name="+")
-    # What matched. Empty for an amended case that was queued before and matches no longer.
+    # What matched. Empty for a later report of a case queued before that matches nothing itself.
     rules = models.ManyToManyField(ReportableRule, related_name="+")
     # When the version was signed, or the earlier one it replaced while that was still waiting.
     waiting_since = models.DateTimeField()

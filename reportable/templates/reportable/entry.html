@@ -13,7 +13,7 @@ can_return, related (the case's other entries, labelled alike), history, crumbs.
 {% endpage_meta %}{% endblock %}
 {% block page_actions %}{% if entry.status == "waiting" %}<a class="btn btn-outline-secondary" href="{% url 'reportable:not-reportable' entry.pk %}">Record as not reportable</a><a class="btn btn-primary" href="{% url 'reportable:reported' entry.pk %}">Record report</a>{% elif can_return %}<a class="btn btn-outline-secondary" href="{% url 'reportable:return' entry.pk %}">Return to queue</a>{% endif %}{% endblock %}
 {% block content %}
-  {% if not entry.matched %}{% notice tone="info" label="No rule matched" %}The case was queued for this registry before, so this later report is queued too.{% endnotice %}{% endif %}
+  {% if not entry.matched %}{% notice tone="info" label="No rule matched" %}The case was queued for this registry before, so this later report is queued too. Its other entries below show what matched.{% endnotice %}{% endif %}
   {% panel title="Reportable case" %}
     <dl class="vr-facts">
       {% fact label="Case" %}<a class="vr-id" href="{% url 'cases:detail' entry.case_id %}">{{ entry.case.number }}</a>{% endfact %}

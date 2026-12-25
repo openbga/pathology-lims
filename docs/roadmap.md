@@ -1155,7 +1155,7 @@ The dashboards include these figures for [requisition follow-up](workflows.md#re
 | Charge lines to review | Billing, Work | Each charge line neither reviewed nor voided. Age starts at the oldest service date. | Charge lines, To review |
 | Ready lines not exported | Billing, Work | Each reviewed charge line not voided that no export has taken. Age starts at the oldest service date. | Charge lines, Ready |
 | Signed-out cases without a charge line | Billing, At risk | Each case signed out before the laboratory's working day before today (yesterday while the working week is not set) with no charge line that is not voided. Age starts at the earliest signing. | Cases, Signed out, Charge line None a laboratory day after sign-out |
-| Reportable cases to report | Laboratory supervisor, Work | Each signed case waiting for an outcome, once for each registry. Age starts when its report was signed. | Reportable cases, To report |
+| Reportable cases to report | Laboratory supervisor, Work | Each signed case waiting for an outcome, once for each registry. Age starts when its report was signed, or the earlier one it replaced in the queue. | Reportable cases, To report |
 | Outbound messages that failed | Administrator, At risk | Each message to an export target that failed for good and was not resent. Age starts at the first attempt. | Outbound messages, Failed |
 | Turnaround within target | Laboratory supervisor, Performance | Cases first signed in the last complete month on or before their due date, as a share of cases first signed that month with a target, beside the month before. Hidden until the working days are set and a target is active. | First reports signed within target, for that month |
 

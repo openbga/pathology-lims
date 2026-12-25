@@ -214,7 +214,7 @@ def test_an_outcome_of_an_earlier_report_stays_once_a_later_one_is_queued(
     ]
 
 
-def test_the_database_keeps_lists_rules_and_entries(entry, supervisor, worker):
+def test_the_database_keeps_lists_rules_and_entries(entry, supervisor, worker, another_case):
     rule, found = ReportableRule.objects.get(), ReportableList.objects.get()
     entries = QueuedReport.objects.filter(pk=entry.pk)
     match = QueuedReport.rules.through.objects.all()
@@ -234,6 +234,16 @@ def test_the_database_keeps_lists_rules_and_entries(entry, supervisor, worker):
             list=found, case=entry.case, version=entry.version, waiting_since=timezone.now()
         ),
         lambda: entry.rules.add(foreign),
+        lambda: QueuedReport.objects.create(
+            list=other,
+            case=entry.case,
+            version=entry.version,
+            waiting_since=timezone.now(),
+            status=Status.REPLACED,
+        ),
+        lambda: QueuedReport.objects.create(
+            list=other, case=another_case, version=entry.version, waiting_since=timezone.now()
+        ),
     ):
         with pytest.raises(DatabaseError), transaction.atomic():
             change()

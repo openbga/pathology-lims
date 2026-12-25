@@ -29,7 +29,7 @@ def register_figures():
             icon="list-check",
             unit="case",
             definition="Signed cases that match a list of reportable tumors and have no outcome "
-            "yet, counted once for each registry. The oldest is by when its report was signed.",
+            "yet, counted once for each registry. The oldest is the case that has waited longest.",
             rows=_waiting,
             url="reportable:queue",
             oldest=_since,

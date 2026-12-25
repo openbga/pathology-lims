@@ -26,7 +26,8 @@
   "good_to_know": [
     "Leave patient names and identifiers out of How it was reported.",
     "The date is in the laboratory's time zone: the day the report was signed, or later, and not after today.",
-    "If a later report of the case was signed meanwhile, this entry no longer waits and nothing is saved. Work on the later one."
+    "If a later report of the case was signed meanwhile, this entry no longer waits and nothing is saved. Work on the later one.",
+    "If an earlier report was sent and never recorded, note that and its date in How it was reported."
   ],
   "sections": [
     {
