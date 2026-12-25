@@ -11,7 +11,7 @@ later (the message that repeats it, or None), can_resend, history, crumbs.
 {% endpage_meta %}{% endblock %}
 {% block page_actions %}{% if can_resend %}<a class="btn btn-primary" href="{% url 'outbound:resend' message.pk %}">Resend message</a>{% endif %}{% endblock %}
 {% block content %}
-  {% if later %}{% notice tone="info" label="Resent" %}<a href="{% url 'outbound:message' later.pk %}">Open the message that repeats this one</a>.{% endnotice %}
+  {% if later %}{% notice tone="info" label="Resent" %}<a href="{% url 'outbound:message' later.pk %}">The message that repeats this one</a>.{% endnotice %}
   {% elif message.problem %}{% notice tone="warning" label="Last attempt" %}{{ message.problem }}{% endnotice %}{% endif %}
   {% panel title="Message" %}
     <dl class="vr-facts">
