@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+One outbound message (outbound.views.message): message (OutboundMessage with tone and problem),
+later (the message that repeats it, or None), can_resend, history, crumbs.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% status label=message.get_status_display tone=message.tone %}</li>
+  <li>{{ message.target.name }}</li>
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}{% if can_resend %}<a class="btn btn-primary" href="{% url 'outbound:resend' message.pk %}">Resend message</a>{% endif %}{% endblock %}
+{% block content %}
+  {% if later %}{% notice tone="info" label="Resent" %}<a href="{% url 'outbound:message' later.pk %}">Open the message that repeats this one</a>.{% endnotice %}
+  {% elif message.problem %}{% notice tone="warning" label="Last attempt" %}{{ message.problem }}{% endnotice %}{% endif %}
+  {% panel title="Message" %}
+    <dl class="vr-facts">
+      {% fact label="Report" %}<a class="vr-id" href="{% url 'reports:version' message.version.number %}">{{ message.version.number }}</a>{% endfact %}
+      {% fact label="Contents" value=message.get_kind_display %}
+      {% fact label="Export target" value=message.target.name %}
+      {% fact label="Queued" %}<time datetime="{{ message.queued_at|date:'c' }}">{{ message.queued_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+      {% fact label="Attempts" value=message.attempts %}
+      {% if message.sent_at %}{% fact label="Sent" %}<time datetime="{{ message.sent_at|date:'c' }}">{{ message.sent_at|date:"Y-m-d H:i T" }}</time>{% endfact %}{% endif %}
+      {% if message.status == "waiting" %}{% fact label="Next attempt" %}<time datetime="{{ message.next_attempt_at|date:'c' }}">{{ message.next_attempt_at|date:"Y-m-d H:i T" }}</time>{% endfact %}{% endif %}
+      {% if message.not_sent_reason %}{% fact label="Reason" value=message.get_not_sent_reason_display %}{% endif %}
+      {% if message.last_error %}{% fact label="Last error" class="vr-id" value=message.last_error %}{% endif %}
+    </dl>
+  {% endpanel %}
+  {% history_panel events=history class="mt-3" empty_title="No recorded changes" %}
+    {% for entry in history %}{% history_item title=entry.title at=entry.at actor=entry.actor reason=entry.reason detail=entry.detail changes=None by=None extra=None %}{% endfor %}
+  {% endhistory_panel %}
+{% endblock %}

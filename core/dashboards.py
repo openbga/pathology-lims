@@ -70,6 +70,7 @@ AREAS = (
     ("security", "Security settings", "setup"),
     ("emergency", "Emergency access", "setup"),
     ("jobs", "Scheduled jobs", "setup"),
+    ("outbound", "Outbound messages", "setup"),
 )
 # What a figure shows: a count of a list's rows (COUNT); a small table of counts by case stage,
 # each opening the list with its stage (STAGES); a count of queue records by group (GROUPED);

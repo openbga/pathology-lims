@@ -71,6 +71,7 @@ EXPECTED = {
         "accounts_without_second_factor",
         "jobs_needing_attention",
         "notices_needing_attention",
+        "outbound_messages_failed",
         "emergency_uses_awaiting_review",
         "my_workload_missing_days",
     ],

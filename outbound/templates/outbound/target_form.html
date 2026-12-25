@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Add or edit an export target (outbound.views.target_form): form, submit_label, crumbs, cancel_url,
+object (ExportTarget with waiting, or None for a new one).
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% if object %}{% page_meta %}<li>{{ object.name }}</li><li>{{ object.waiting }} waiting to send</li>{% endpage_meta %}{% endif %}{% endblock %}
+{% block content %}
+{% if object and not object.is_active %}{% notice tone="neutral" label="Retired" %}Signed reports are not queued for this target.{% endnotice %}
+{% else %}{% notice tone="info" label="Patient information" %}Each file holds the patient's identity and the full report. Check who can read the folder.{% endnotice %}{% endif %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label %}
+  {% include "includes/grouped_fields.html" %}
+{% endform_page %}
+{% endblock %}

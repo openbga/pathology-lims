@@ -468,6 +468,9 @@ holder of Can sign out cases signs, only for a case assigned to them, with their
 entered again; nobody signs for another person. The sign-off keeps exactly what was signed with a
 checksum. The report is released to the client at sign-out.
 
+Administrators can also [send each signed report to another system](workflows.md#send-signed-reports-to-another-system)
+as a data file in a folder on the server, follow each message and resend it with a reason.
+
 The assigned pathologist can [compare earlier local cases](workflows.md#review-and-link-previous-cases)
 while drafting, including cases on a locally merged patient record. With **Can view patient
 information**, they can review signed diagnoses and supplemental findings after any required

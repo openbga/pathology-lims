@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Export targets (outbound.views.target_list, core.lists.list_response): page_obj of ExportTarget with
+waiting, failed (messages) and found (whether the server has the folder now).
+{% endcomment %}
+{% block page_intro %}<p class="vr-page-intro">Folders on the server where other systems collect the data file of each signed report.</p>{% endblock %}
+{% block page_actions %}<a class="btn btn-primary" href="{% url 'outbound:target-create' %}">{% icon name="plus-lg" %}New export target</a>{% endblock %}
+{% block content %}
+  {% url 'outbound:target-create' as create_url %}
+  {% panel title="Export targets" table=True hidden_title=True %}
+    {% grid_toolbar label="Filter export targets" grid="outbound.targets" invalid=filter_form.errors chips=active_filters sort=sort %}
+    {% list_results items=page_obj noun="export targets" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter to see export targets." no_results_title="No export targets match these filters" empty_title="No export targets yet" empty_body="Signed reports are not sent to another system until you add a target." action_url=create_url action_label="New export target" %}
+      <div class="vr-table-wrap">
+        <table class="table table-hover vr-table" data-vr-grid="outbound.targets" data-vr-grid-version="1" aria-labelledby="export-targets-heading">
+          <thead><tr>
+            {% sort_header label="Export target" asc="name" desc="-name" col="name" locked=True %}
+            {% sort_header label="Folder" asc="folder" desc="-folder" col="folder" %}
+            <th scope="col" data-vr-col="found" data-vr-col-label="On the server">On the server</th>
+            {% sort_header label="Waiting" asc="waiting" desc="-waiting" first="desc" col="waiting" %}
+            {% sort_header label="Failed" asc="failed" desc="-failed" first="desc" col="failed" %}
+            {% sort_header label="Status" asc="is_active" desc="-is_active" col="is_active" %}
+          </tr></thead>
+          <tbody>
+            {% for target in page_obj %}
+              <tr>
+                <th scope="row"><a class="vr-row-link vr-break-anywhere" href="{% url 'outbound:target-edit' target.pk %}">{{ target.name }}</a></th>
+                <td class="vr-id vr-id-wrap">{{ target.folder }}</td>
+                <td>{% if target.found %}Found{% elif target.is_active %}{% status label="Not found" tone="warning" plain=True %}{% else %}<span class="vr-muted">Not found</span>{% endif %}</td>
+                <td>{{ target.waiting }}</td>
+                <td>{{ target.failed }}</td>
+                <td>{% if target.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Retired" tone="neutral" plain=True %}{% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endlist_results %}
+  {% endpanel %}
+{% endblock %}

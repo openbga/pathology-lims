@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Outbound messages (outbound.views.message_list, core.lists.list_response): page_obj of
+OutboundMessage with tone and problem (outbound.selectors.with_labels).
+{% endcomment %}
+{% block page_intro %}<p class="vr-page-intro">Signed reports on their way to the laboratory's export targets.</p>{% endblock %}
+{% block page_actions %}<a class="btn btn-outline-secondary" href="{% url 'outbound:targets' %}">Export targets</a>{% endblock %}
+{% block content %}
+  {% url 'outbound:targets' as targets_url %}
+  {% panel title="Outbound messages" table=True hidden_title=True %}
+    {% grid_toolbar label="Filter outbound messages" grid="outbound.messages" invalid=filter_form.errors chips=active_filters sort=sort %}
+    {% list_results items=page_obj noun="outbound messages" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter to see outbound messages." no_results_title="No outbound messages match these filters" empty_title="No outbound messages yet" empty_body="Each report signed while an export target is active is listed here." action_url=targets_url action_label="Export targets" %}
+      <div class="vr-table-wrap">
+        <table class="table table-hover vr-table" data-vr-grid="outbound.messages" data-vr-grid-version="1" aria-labelledby="outbound-messages-heading">
+          <thead><tr>
+            {% sort_header label="Report" asc="report" desc="-report" col="report" locked=True %}
+            {% sort_header label="Export target" asc="target" desc="-target" col="target" %}
+            <th scope="col" data-vr-col="status" data-vr-col-label="Status">Status</th>
+            {% sort_header label="Queued" asc="queued" desc="-queued" first="desc" col="queued" %}
+            {% sort_header label="Attempts" asc="attempts" desc="-attempts" first="desc" col="attempts" %}
+            <th scope="col" data-vr-col="next" data-vr-col-label="Next attempt">Next attempt</th>
+          </tr></thead>
+          <tbody>
+            {% for message in page_obj %}
+              <tr>
+                <th scope="row"><a class="vr-row-link vr-id" href="{% url 'outbound:message' message.pk %}">{{ message.version.number }}</a></th>
+                <td class="vr-break-anywhere">{{ message.target.name }}</td>
+                <td><div>{% status label=message.get_status_display tone=message.tone plain=True %}{% if message.resent_as %}<span class="vr-sub">Resent later</span>{% elif message.problem %}<span class="vr-sub">{{ message.problem }}</span>{% endif %}</div></td>
+                <td class="vr-nowrap"><time datetime="{{ message.queued_at|date:'c' }}">{{ message.queued_at|date:"Y-m-d H:i" }}</time></td>
+                <td>{{ message.attempts }}</td>
+                <td class="vr-nowrap">{% if message.status == "waiting" %}<time datetime="{{ message.next_attempt_at|date:'c' }}">{{ message.next_attempt_at|date:"Y-m-d H:i" }}</time>{% else %}<span class="vr-muted">—</span>{% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endlist_results %}
+  {% endpanel %}
+{% endblock %}

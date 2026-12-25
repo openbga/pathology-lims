@@ -880,6 +880,15 @@ changes no signed report and adds no permission. Reports signed before the upgra
 as data too, without section codes. Reversing it is refused once codes are recorded: keep the schema
 and roll forward.
 
+## Upgrade for export targets and outbound messages
+
+Apply `outbound.0001_initial` and `outbound.0002_database_rules` before the updated application serves
+requests. They add the tables for [export targets](#export-targets) and outbound messages, with the
+database guards that keep each message. They change no existing record and add no permission. Nothing
+is sent until an administrator adds a target. Update the web service and the scheduled jobs together:
+an older web process signs reports without queuing them. Reversing the migrations is refused once a
+message is recorded: keep the schema and roll forward.
+
 ## Security settings
 
 Setup > Security settings shows administrators the values this deployment runs with, among them
@@ -1114,7 +1123,8 @@ once 24 hours have passed since that sign-out (`remove_kept_typing`). It also ru
 **Draw rescreens** (`draw_rescreens`), which closes a pending group after one elapsed hour
 under the scheduled-job account. A busy or delayed run leaves the case on hold. The next
 eligible run can close the due group, as can a qualifying case entry or an authorized
-**Draw now**. Without the schedule, notices are
+**Draw now**. Last, it writes the files of signed reports to the [export targets](#export-targets)
+(`send_outbound`), which nothing else does. Without the schedule, notices are
 still sent once right after each change, and kept typing is no longer given back after its 24
 hours but stays in the database until a run removes it. Feature work adds its periodic jobs to
 `jobs/registry.py`.
@@ -1131,6 +1141,29 @@ On Render, a cron job with the web service's image works: schedule `*/5 * * * *`
 `python manage.py run_scheduled_jobs`, and the web service's `DATABASE_URL`, `SECRET_KEY`,
 `TIME_ZONE`, `PUBLIC_URL` and mail settings. It is a separate paid service that `render.yaml`
 does not create. Deploy it from the same release as the web service.
+
+## Export targets
+
+An [export target](workflows.md#send-signed-reports-to-another-system) is a folder on the server that
+another system collects report data files from. Set `OUTBOUND_ROOT` to one folder that holds a folder
+for each target, for the web service and the scheduled jobs alike:
+
+1. Create `OUTBOUND_ROOT` and a folder in it for each target, named with lower-case letters, digits,
+   hyphens and underscores. Mount a shared or persistent disk if the scheduled jobs run in another
+   container. The application never creates a folder, so a share that is not mounted fails visibly.
+2. Let the account that runs the scheduled jobs write to the target's folder, and give the collecting
+   system access through the folder's group. Files are written with mode `0640`.
+3. Protect the folder as you protect the database: each file holds the patient's identity and the whole
+   report. Encrypt the disk, and keep the folder out of any web root and out of logs and backups that do
+   not have the same protection.
+4. Have the collecting system remove or archive each file. The application never deletes one, and
+   ignores what is in the folder.
+
+Files are named after the report version (`S26-000123-R1.json`) and appear whole: a name that starts
+with a dot is still being written. The collecting system must skip those. One run tries at most 500
+messages. Once a target's folder fails, the run leaves that target's other messages for the next run.
+Without `OUTBOUND_ROOT` every attempt fails, and after eight the message is marked Failed. The
+`pathology_lims.outbound` log records the message, the target's id and the error's class.
 
 ## Logs
 

@@ -42,6 +42,14 @@ JOBS = (
         "Selects cases for rescreening when a group has waited an hour.",
         "cytology.rescreen.draw_due",
     ),
+    # Last: a slow network folder delays no other job.
+    Job(
+        "send_outbound",
+        "Send outbound messages",
+        "Writes the files of signed reports to the export targets' folders and retries those that "
+        "could not be written.",
+        "outbound.outbox.deliver_due",
+    ),
 )
 JOBS_BY_NAME = {job.name: job for job in JOBS}
 

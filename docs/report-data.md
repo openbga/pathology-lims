@@ -6,6 +6,9 @@ report in without reading a PDF. This page describes the format for the people w
 system. Staff and client steps are in the
 [workflow guide](workflows.md#download-a-report-as-data).
 
+An [export target](workflows.md#send-signed-reports-to-another-system) receives the same file in a
+folder when a report is signed.
+
 The file contains patient information. Handle it like the PDF.
 
 ## The file

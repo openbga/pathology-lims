@@ -72,6 +72,7 @@ INSTALLED_APPS = [
     "portal_orders",
     "outages",
     "external_systems",
+    "outbound",
 ]
 MIDDLEWARE = [
     # Outermost: marks every answer to a signed-in session not to be stored, whichever layer drew
@@ -226,6 +227,9 @@ DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "noreply@example.inval
 # sent after a change commits, with no request to take the host from. Unset: Render's
 # RENDER_EXTERNAL_URL, then the first non-local ALLOWED_HOSTS entry over https.
 PUBLIC_URL = os.environ.get("PUBLIC_URL", "").strip().rstrip("/")
+# The folder on the server that holds one folder for each export target (outbound.outbox). Unset:
+# signed reports queued for a target cannot be delivered.
+OUTBOUND_ROOT = os.environ.get("OUTBOUND_ROOT", "").strip()
 # A sealed public demonstration accepts no assistant until its operator names one by client ID
 # (assistants.base.demo_allows), separated by commas.
 ASSISTANT_DEMO_CLIENTS = tuple(

@@ -106,7 +106,8 @@ which print or fax copy they delivered, who sent it, where it went and when. The
 [Accessioning and client services dashboard](#dashboards) counts versions still waiting.
 
 The laboratory decides who may receive a copy. Staff handle print and fax outside the
-application. Interface delivery is future work. See [Open decisions](#open-decisions) for
+application. An [export target](#outbound-message-outbox-and-resend) receives every signed report, not
+one recipient's copy. See [Open decisions](#open-decisions) for
 reports by email.
 
 ### Addenda
@@ -774,8 +775,25 @@ force when it was signed.
 - **Depends on:** [Sign out a case and issue the report](workflows.md#sign-out-a-case-and-issue-the-report) (built).
 - **Ported from:** OpenBGA QM LIMS `reporting/certificate_data.py`.
 - **Patient information:** the copy holds what the PDF holds; each download is an access record.
-- **Leaves out:** shipped section codes ([open decision](#open-decisions) 5) and sending the file to
-  another system.
+- **Leaves out:** shipped section codes ([open decision](#open-decisions) 5). An
+  [export target](#outbound-message-outbox-and-resend) sends the file to another system.
+
+### Outbound message outbox and resend
+
+Administrators can [set export targets](workflows.md#send-signed-reports-to-another-system): folders
+on the server that another system collects files from. Each report version signed while a target is
+active is queued for it in the signing transaction, and a scheduled job writes its
+[data file](#machine-readable-copy-of-each-report-version) to the folder. Failed attempts are retried
+for about 16 hours. Administrators see every message and resend one with a reason. The
+[Administrator's dashboard](#dashboards) counts those that failed.
+
+- **Depends on:** [Machine-readable copy of each report version](#machine-readable-copy-of-each-report-version) (built).
+- **Ported from:** the notification outbox (`jobs/outbox.py`, `jobs/models.py`) for its states and
+  retries.
+- **Patient information:** outbox rows hold identifiers and checksums, never content (rule 3). The
+  files hold what the PDF holds and go only to a folder the deployment provides.
+- **Leaves out:** any other message format, which comes with its own item; delivery over a network
+  protocol; confirmation that the other system read a file; reports signed before a target existed.
 
 ## Why this order
 
@@ -835,26 +853,14 @@ arrive, and staff [accession the case from it](#accession-from-a-portal-order). 
 [open a slide's image from its case](#external-systems-and-slide-image-links),
 [record the numbers other systems give a case](#case-identifiers-from-other-systems),
 [name the system a patient's identifier comes from](#patient-identifiers-from-other-systems),
-[print the site of a remote review on the report](#remote-review-records) and
-[download a signed report as data](#machine-readable-copy-of-each-report-version).
+[print the site of a remote review on the report](#remote-review-records),
+[download a signed report as data](#machine-readable-copy-of-each-report-version) and
+[send it to another system](#outbound-message-outbox-and-resend).
 
 Further plans include exchange with other systems, [multiple languages](#multiple-languages) and
 [clinical pathology](#clinical-sections-and-tests-with-result-components).
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
-
-### Outbound message outbox and resend
-
-Write an outbox entry for each administrator-configured export target in the same transaction as
-the signed report version. Keep the kind, target, source version, payload checksum, state,
-attempts, next attempt and last error class. Show sent and failed messages and require a reason to
-resend. Add Outbound messages that failed to the [Administrator's
-dashboard](#dashboards).
-
-- **Depends on:** [Machine-readable copy of each report version](#machine-readable-copy-of-each-report-version) (built).
-- **Port from:** the built outbox (`jobs/outbox.py`, `jobs/models.py`) for its states.
-- **Patient information:** outbox rows hold identifiers and checksums, never content (rule 3).
-- **Leaves out:** any message format, which comes with its own item.
 
 ### Reportable tumors list and registry queue
 
@@ -866,7 +872,8 @@ cases again.
 - **Basis:** NAACCR, Laboratory Electronic Pathology Reporting Guidelines, version 5.1 (January
   2024, revised March 2024; HL7 v2.5.1; requirements vary by state and province; United States and
   Canada). Registry duties are state law; the product ships no list or deadline.
-- **Depends on:** Outbound message outbox and resend; Coded part sites and diagnoses (built).
+- **Depends on:** [Outbound message outbox and resend](#outbound-message-outbox-and-resend) and Coded
+  part sites and diagnoses (both built).
 - **Patient information:** the queue shows case numbers (rule 1).
 - **Leaves out:** a shipped list; sending messages (next items).
 
@@ -875,7 +882,7 @@ cases again.
 Send HL7 v2 result messages with embedded PDFs for signed versions to one health record system.
 Use the outbox and OpenBGA Interface Engine, by file or MLLP.
 
-- **Depends on:** Outbound message outbox and resend.
+- **Depends on:** [Outbound message outbox and resend](#outbound-message-outbox-and-resend) (built).
 - **Patient information:** messages carry the report to an authorized destination; outbox rows hold
   identifiers only.
 - **Leaves out:** orders from health record systems (Exploring).
@@ -1106,8 +1113,9 @@ The dashboards include these figures for [requisition follow-up](workflows.md#re
 [stain controls](workflows.md#record-stain-runs-and-controls),
 [amended reports](#amended-reports), [significant findings](#significant-findings-and-the-call-log),
 [further work](#further-work-ordered-from-the-microscope),
-[cytology screening and workload](#cytotechnologists-dashboard) and
-[loans](#loans-and-retrievals).
+[cytology screening and workload](#cytotechnologists-dashboard),
+[loans](#loans-and-retrievals) and
+[outbound messages](#outbound-message-outbox-and-resend).
 
 | Figure | Page and section | What it counts | Opens |
 | --- | --- | --- | --- |
@@ -1136,15 +1144,15 @@ The dashboards include these figures for [requisition follow-up](workflows.md#re
 | Charge lines to review | Billing, Work | Each charge line neither reviewed nor voided. Age starts at the oldest service date. | Charge lines, To review |
 | Ready lines not exported | Billing, Work | Each reviewed charge line not voided that no export has taken. Age starts at the oldest service date. | Charge lines, Ready |
 | Signed-out cases without a charge line | Billing, At risk | Each case signed out before the laboratory's working day before today (yesterday while the working week is not set) with no charge line that is not voided. Age starts at the earliest signing. | Cases, Signed out, Charge line None a laboratory day after sign-out |
+| Outbound messages that failed | Administrator, At risk | Each message to an export target that failed for good and was not resent. Age starts at the first attempt. | Outbound messages, Failed |
 | Turnaround within target | Laboratory supervisor, Performance | Cases first signed in the last complete month on or before their due date, as a share of cases first signed that month with a target, beside the month before. Hidden until the working days are set and a target is active. | First reports signed within target, for that month |
 
-Later items add these figures to the dashboard pages that are built:
+Later items added these figures to the dashboard pages that are built:
 
 | Figure | Page and section | What it counts | Opens | Added by |
 | --- | --- | --- | --- | --- |
 | Overdue and due today | Pathologist: Columns of my work figures | My cases past their due date, and due today | Worklist, with that due state | [Turnaround targets and due dates](workflows.md#turnaround-targets-and-due-dates) (built) |
 | Overdue and due today | Laboratory supervisor: Work in progress by stage, columns | Cases past their due date, and due today, by stage | Cases, with that status and due state | [Turnaround targets and due dates](workflows.md#turnaround-targets-and-due-dates) (built) |
-| Outbound messages that failed | Administrator: At risk | Outbox messages in a failed state; the oldest by first attempt | The outbox page, failed | [Outbound message outbox and resend](#outbound-message-outbox-and-resend) |
 
 ### Planned cytology dashboard figures
 

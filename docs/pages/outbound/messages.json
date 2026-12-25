@@ -1,0 +1,123 @@
+{
+  "id": "outbound-messages",
+  "routes": [
+    "outbound:messages"
+  ],
+  "title": "Outbound messages",
+  "purpose": "See which signed reports were sent to each export target, and which failed.",
+  "summary": "One row for each signed report version and export target, with how its delivery stands. Open a message to see its history or resend it. Only Administrators open this page.",
+  "tasks": [
+    {
+      "title": "Find messages that failed",
+      "steps": [
+        "Set [[Status]] to Failed and select [[Apply]].",
+        "Read the problem under the status, then select the report number."
+      ]
+    },
+    {
+      "title": "Check whether a report was sent",
+      "steps": [
+        "Type its number in [[Search]] and select [[Apply]]."
+      ]
+    },
+    {
+      "title": "See the folders the files go to",
+      "steps": [
+        "Select [[Export targets]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Sent means the file is in the target's folder. It does not mean the other system has read it.",
+    "A failed attempt is tried again after 5, 15, 30, 60, 120, 240 and 480 minutes. The eighth failure is final.",
+    "Files can arrive in another order than the reports were signed.",
+    "Demonstration cases are marked Not sent, except in the public demonstration."
+  ],
+  "sections": [
+    {
+      "title": "Search and actions",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Matches the report version's number, anywhere in the text."
+        },
+        {
+          "label": "Status",
+          "description": "All statuses, Waiting to send, Failed, Sent, Not sent, or Failed, then resent. Failed leaves out messages that were resent. An invalid filter shows no rows."
+        },
+        {
+          "label": "Export target",
+          "description": "One target, active or retired."
+        },
+        {
+          "label": "Apply",
+          "description": "Applies the search and filters and returns to page 1."
+        },
+        {
+          "label": "Clear all",
+          "description": "Appears while a search or filter is active and restores the full list."
+        },
+        {
+          "label": "Export targets",
+          "description": "Opens the list of targets. An empty list offers it too."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "items": [
+        {
+          "label": "Report",
+          "description": "The signed version's number. It opens the message. Sortable."
+        },
+        {
+          "label": "Export target",
+          "description": "The target's current name. Sortable."
+        },
+        {
+          "label": "Status",
+          "description": "Waiting to send, Sent, Failed or Not sent. Under it, what the last error means, or Resent later."
+        },
+        {
+          "label": "Queued",
+          "description": "When the report was signed or the message resent, in the laboratory's time. Sortable; the default sort is newest first."
+        },
+        {
+          "label": "Attempts",
+          "description": "How many times the software tried to write the file. Sortable."
+        },
+        {
+          "label": "Next attempt",
+          "description": "The earliest time of the next try while the message waits. The scheduled job must be running."
+        }
+      ]
+    },
+    {
+      "title": "Table controls",
+      "items": [
+        {
+          "label": "Columns",
+          "description": "Show, hide or reorder columns. The first column stays visible. The layout is saved for your account."
+        },
+        {
+          "label": "Rows per page and page links",
+          "description": "25 rows by default. Changing the size returns to page 1."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "outbound/urls.py",
+    "outbound/views.py",
+    "outbound/forms.py",
+    "outbound/models.py",
+    "outbound/services.py",
+    "outbound/outbox.py",
+    "outbound/selectors.py",
+    "outbound/permissions.py",
+    "outbound/templates/outbound/messages.html",
+    "jobs/outbox.py",
+    "core/templatetags/navigation.py",
+    "core/lists.py"
+  ]
+}

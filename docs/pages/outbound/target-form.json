@@ -1,0 +1,107 @@
+{
+  "id": "outbound-target-form",
+  "routes": [
+    "outbound:target-create",
+    "outbound:target-edit"
+  ],
+  "title": "Export target form",
+  "purpose": "Add an export target, correct its name or folder, or retire it.",
+  "summary": "Enter the target's name and its folder on the server. Changing or retiring a target needs a reason and decides where waiting messages go.",
+  "tasks": [
+    {
+      "title": "Add a target",
+      "steps": [
+        "Enter the [[Name]] of the system that collects the files.",
+        "Enter the [[Folder]] that was created for it on the server.",
+        "Select [[Create export target]]."
+      ]
+    },
+    {
+      "title": "Move a target to another folder",
+      "steps": [
+        "Change the [[Folder]].",
+        "Enter the [[Reason for change]] and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Retire a target",
+      "steps": [
+        "Clear [[Active]], enter the [[Reason for change]] and select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only Administrators can add or change an export target.",
+    "The software never creates the folder. A missing folder, such as a network share that is not connected, counts as a failed attempt.",
+    "Messages still waiting go to the folder the target names when they are sent.",
+    "A target made active again takes reports signed from then on. Resend the messages that were not sent meanwhile."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Name",
+          "description": "Required, up to 120 characters. Two active targets cannot share a name, ignoring case."
+        },
+        {
+          "label": "Folder",
+          "description": "Required, up to 60 characters: lower-case letters, digits, hyphens and underscores, starting with a letter or digit. It is one folder, never a path. Two active targets cannot share a folder."
+        },
+        {
+          "label": "Active",
+          "description": "Edit only. Clear to retire the target, or select to restore it. Reports signed while it is retired are not queued for it, and a message whose turn comes then is marked Not sent. A new target starts active."
+        },
+        {
+          "label": "Reason for change",
+          "description": "Edit only. Required, up to 1,000 characters."
+        }
+      ]
+    },
+    {
+      "title": "Page header and notices",
+      "items": [
+        {
+          "label": "Waiting to send",
+          "description": "Edit only. How many messages wait for this target now."
+        },
+        {
+          "label": "Patient information",
+          "description": "Reminds you that each file identifies the patient. Check who can read the folder."
+        },
+        {
+          "label": "Retired",
+          "description": "Edit only. Signed reports are not queued for this target."
+        }
+      ]
+    },
+    {
+      "title": "Saving",
+      "items": [
+        {
+          "label": "Create export target / Save changes",
+          "description": "Saves and returns to Export targets. A save that changes nothing is refused. Each change is kept in the change history."
+        },
+        {
+          "label": "Changed by someone else",
+          "description": "If another change was saved after you opened the form, nothing is saved and your entries stay. Reload to see the current details."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to Export targets without saving."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "outbound/urls.py",
+    "outbound/views.py",
+    "outbound/forms.py",
+    "outbound/models.py",
+    "outbound/services.py",
+    "outbound/outbox.py",
+    "outbound/selectors.py",
+    "outbound/permissions.py",
+    "outbound/templates/outbound/target_form.html"
+  ]
+}

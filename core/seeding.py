@@ -37,6 +37,7 @@ SEED_APPS = (
     "portal_orders",  # orders of demo_client (portal_orders.seed)
     "outages",  # paper receipts of an invented outage (outages.seed)
     "external_systems",  # an image link and an order number (external_systems.seed)
+    "outbound",  # an export target (outbound.seed)
     "billing",  # bill-to and coverage of demonstration cases (billing.seed)
 )
 PHASES = ("seed_setup", "seed_records")

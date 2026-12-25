@@ -1,0 +1,120 @@
+{
+  "id": "outbound-targets",
+  "routes": [
+    "outbound:targets"
+  ],
+  "title": "Export targets",
+  "purpose": "Keep the list of folders where other systems collect the data files of signed reports.",
+  "summary": "Each target is a folder on the server that another system, such as an interface engine, collects files from. Every report signed while a target is active is queued for it. Only Administrators open this page.",
+  "tasks": [
+    {
+      "title": "Add a target",
+      "steps": [
+        "Ask whoever runs the server to create the folder and give the other system access to it.",
+        "Select [[New export target]], enter the name and folder, and select [[Create export target]].",
+        "Check that [[On the server]] says Found."
+      ]
+    },
+    {
+      "title": "Change or retire a target",
+      "steps": [
+        "Select the target's name.",
+        "Change its details or clear [[Active]], give a reason and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Find a target",
+      "steps": [
+        "Type part of its name or folder in [[Search]], or set [[Status]], and select [[Apply]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Each file holds the patient's identity and the full report. Anyone who can read the folder can read it.",
+    "Reports signed before a target was added are not queued for it.",
+    "The scheduled job Send outbound messages writes the files. Signing a report never waits for a folder.",
+    "The software sends one kind of file, the report data file. It sends no HL7 message."
+  ],
+  "sections": [
+    {
+      "title": "Search and actions",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Matches the name or folder, anywhere in the text and ignoring case."
+        },
+        {
+          "label": "Status",
+          "description": "All statuses, Active or Retired. An invalid filter shows no rows."
+        },
+        {
+          "label": "Apply",
+          "description": "Applies the search and filter and returns to page 1."
+        },
+        {
+          "label": "Clear all",
+          "description": "Appears while a search or filter is active and restores the full list."
+        },
+        {
+          "label": "New export target",
+          "description": "Opens the form to add a target. An empty list offers it too."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "items": [
+        {
+          "label": "Export target",
+          "description": "The name staff see. It opens the edit form. Sortable; the default sort is by name."
+        },
+        {
+          "label": "Folder",
+          "description": "The folder's name on the server, under the folder the deployment sets for all targets. Sortable."
+        },
+        {
+          "label": "On the server",
+          "description": "Found when the web server sees the folder now. Not found when it is missing or the deployment has set no outbound folder: messages for the target then fail. The scheduled jobs may run on another machine, which needs the folder too."
+        },
+        {
+          "label": "Waiting",
+          "description": "Messages waiting for their first or next attempt. Sortable."
+        },
+        {
+          "label": "Failed",
+          "description": "Messages that failed for good and were not resent. Sortable."
+        },
+        {
+          "label": "Status",
+          "description": "Active, or Retired. Sortable."
+        }
+      ]
+    },
+    {
+      "title": "Table controls",
+      "items": [
+        {
+          "label": "Columns",
+          "description": "Show, hide or reorder columns. The first column stays visible. The layout is saved for your account."
+        },
+        {
+          "label": "Rows per page and page links",
+          "description": "25 rows by default. Changing the size returns to page 1."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "outbound/urls.py",
+    "outbound/views.py",
+    "outbound/forms.py",
+    "outbound/models.py",
+    "outbound/services.py",
+    "outbound/outbox.py",
+    "outbound/selectors.py",
+    "outbound/permissions.py",
+    "outbound/templates/outbound/targets.html",
+    "core/templatetags/navigation.py",
+    "core/lists.py"
+  ]
+}

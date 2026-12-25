@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Resend one outbound message (outbound.views.resend): form, message, submit_label, crumbs, cancel_url.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}<li class="vr-id">{{ message.version.number }}</li><li>{{ message.target.name }}</li><li>{{ message.get_status_display }}</li>{% endpage_meta %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label %}
+  <fieldset class="vr-form-section">{% field field=form.reason %}</fieldset>
+{% endform_page %}
+{% endblock %}
