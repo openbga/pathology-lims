@@ -224,6 +224,33 @@ def test_a_file_system_that_cannot_sync_a_folder_still_takes_the_file(signed, ro
     assert files(root) == [f"{signed.version.number}.json"]
 
 
+def test_the_last_attempt_always_tries_the_folder(signed, root):
+    """A message whose attempts were all counted for the folder still gets one try of its own."""
+    down = PermissionError(13, "Permission denied")
+    now = timezone.now()
+    for _ in range(MAX_ATTEMPTS - 1):
+        assert outbox.attempt(signed.pk, now=now, down=down) == ("retrying", down)
+        signed.refresh_from_db()
+        now = signed.next_attempt_at
+    assert files(root) == []
+    assert outbox.attempt(signed.pk, now=now, down=down) == ("sent", None)
+
+
+def test_a_busy_message_does_not_replace_what_the_folder_failed_with(monkeypatch):
+    broken, busy = PermissionError(13, "Permission denied"), DatabaseError("locked")
+    results = [("retrying", broken)] * outbox.FOLDER_FAILURES + [("busy", busy)]
+    passed = []
+
+    def attempt(pk, now, down):
+        passed.append(down)
+        return results[pk] if pk < len(results) else ("retrying", down)
+
+    monkeypatch.setattr(outbox, "attempt", attempt)
+    monkeypatch.setattr(outbox, "_due", lambda now: [(pk, 1) for pk in range(len(results) + 1)])
+    outbox.deliver_due()
+    assert passed == [None] * outbox.FOLDER_FAILURES + [broken, broken]
+
+
 def test_a_run_reaches_for_a_folder_a_limited_number_of_times(
     administrator, renderer, target, root, drafted, signer, monkeypatch
 ):

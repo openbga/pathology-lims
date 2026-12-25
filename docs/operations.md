@@ -1179,8 +1179,9 @@ For a network share:
 Files are named after the report version (`S26-000123-R1.json`) and appear whole: a name that starts
 with a dot is still being written. The collecting system must skip those. One run tries at most 500
 messages. Once a target's folder is missing, or three files in a row cannot be written to it, the run counts
-a failed attempt for each of that target's due messages without trying the folder again. After an outage
-of about 16 hours these messages are Failed, and an administrator resends each one with a reason.
+a failed attempt for each of that target's due messages without trying the folder again. The last
+attempt of a message always tries it. After an outage of about 16 hours these messages are Failed, and
+an administrator resends each one with a reason.
 Without `OUTBOUND_ROOT` every attempt fails, and after eight the message is marked Failed. The
 `pathology_lims.outbound` log records the message, the target's id and the error's class.
 

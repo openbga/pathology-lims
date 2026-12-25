@@ -192,7 +192,8 @@ def deliver_due(now=None):
             in_a_row[target_id] += 1
         elif outcome == "sent":
             in_a_row[target_id] = 0
-        if isinstance(exc, NoFolder) or in_a_row[target_id] >= FOLDER_FAILURES:
+        failed = isinstance(exc, NoFolder) or in_a_row[target_id] >= FOLDER_FAILURES
+        if failed and target_id not in down:
             down[target_id] = exc
     return dict(counts)
 
@@ -201,7 +202,8 @@ def attempt(pk, now=None, down=None):
     """Try to deliver message `pk` once. Returns (outcome, error): "sent", "retrying", "failed",
     "not_sent", "busy" (a row it needs is being changed; tried again soon, uncounted) or "skipped"
     (locked, settled or not due), and the exception behind a failure. `down` is what the target's
-    folder failed with just now: the attempt fails the same way without trying it."""
+    folder failed with just now: the attempt fails the same way without trying it, unless it is the
+    message's last."""
     try:
         return _attempt(pk, now or timezone.now(), down)
     except DatabaseError as exc:
@@ -257,7 +259,7 @@ def _deliver(message, now, down):
         message.status, message.not_sent_reason, message.settled_at = Status.NOT_SENT, reason, now
         message.save(update_fields=["status", "not_sent_reason", "settled_at"])
         return "not_sent"
-    if down is not None:
+    if down is not None and message.attempts + 1 < MAX_ATTEMPTS:  # the last one always tries
         raise down.with_traceback(None)
     data, checksum = _payload(message.kind, message.version_id)
     if checksum != message.payload_sha256:
