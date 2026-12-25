@@ -25,7 +25,7 @@
   ],
   "good_to_know": [
     "Only Laboratory supervisors and Administrators can open this form.",
-    "A symbol never changes once saved. To correct one, retire the unit and add another.",
+    "A symbol never changes once saved. To correct one, retire the unit and add another. The same goes for its code.",
     "If someone else saved the record after you opened the form, saving is refused and your typing stays. Reload and review the current record."
   ],
   "sections": [
@@ -42,7 +42,7 @@
         },
         {
           "label": "Symbol",
-          "description": "Required on a new unit, up to 40 characters, unique as written: mg and Mg are two units. Shown with results exactly as entered, and never changes once saved."
+          "description": "Required on a new unit, up to 40 characters, unique among active units as written: mg and Mg are two units. Shown with results exactly as entered, and never changes once saved."
         },
         {
           "label": "Active",

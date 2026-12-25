@@ -158,13 +158,15 @@ def _held(model, ids, name, keep=()):
     return found
 
 
-def _hold_units(test, *, chosen=None, keep=()):
-    """The units a version of `test` will hold, and the one the change chooses."""
+def _hold_units(test, *, chosen=None, current=None):
+    """The units a version of `test` will hold, and the one the change chooses. The chosen one must
+    be active unless the field being changed has it already (`current`): another field that still
+    uses a retired unit does not offer it again."""
     used = set(
         test.fields.filter(is_active=True, unit__isnull=False).values_list("unit_id", flat=True)
     )
     ids = used | ({chosen} if chosen is not None else set())
-    return _held(Unit, ids, "unit", keep=used | set(keep))
+    return _held(Unit, ids, "unit", keep=(used - {chosen}) | {current})
 
 
 def _lock_test(test_id):
@@ -220,6 +222,8 @@ def check_kind(field):
     if field.kind == ResultKind.NUMERIC:
         if field.decimals is None:
             errors["decimals"] = "Give the decimal places a number is reported with."
+        elif field.decimals > DECIMALS_MAX:
+            errors["decimals"] = f"Give a whole number from 0 to {DECIMALS_MAX}."
     else:
         if field.unit_id is not None:
             errors["unit"] = "Only a number has a unit."
@@ -396,8 +400,9 @@ def add_field(
 
 @transaction.atomic
 def update_field(*, actor, field_id, expected_revision, reason, **data):
-    """Change a field's name, unit, decimal places, choices, order or status, and write the test's
-    next version. Its test, code and result type never change."""
+    """Change a field's name, unit, decimal places, choices, order or status. Its test, code and
+    result type never change. The test's next version is written unless the field is and stays
+    retired, which changes nothing a version holds."""
     require_catalog_keeper(actor)
     reason = services._reason(reason)
     expected_revision = services._expected_revision(expected_revision)
@@ -421,7 +426,7 @@ def update_field(*, actor, field_id, expected_revision, reason, **data):
     unit_id = field.unit_id
     if "unit" in data:
         unit_id = services._record_id(Unit, data["unit"]) if data["unit"] is not None else None
-    field.unit = _hold_units(test, chosen=unit_id, keep={field.unit_id}).get(unit_id)
+    field.unit = _hold_units(test, chosen=unit_id, current=field.unit_id).get(unit_id)
     if "name" in data:
         field.name = _given_name(data["name"])
     if "decimals" in data:

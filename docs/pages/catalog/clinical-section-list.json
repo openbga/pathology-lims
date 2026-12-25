@@ -24,7 +24,7 @@
   "good_to_know": [
     "Every staff role can read this page. Only Laboratory supervisors and Administrators add and change records.",
     "The software ships no clinical sections. The laboratory adds its own.",
-    "Retired records stay in the list. Its tests keep it, and it is no longer offered for other tests."
+    "Retired records stay in the list. Tests of a retired section keep it, and it is no longer offered for other tests."
   ],
   "sections": [
     {

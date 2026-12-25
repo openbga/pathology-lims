@@ -24,7 +24,7 @@
   "good_to_know": [
     "Every staff role can read this page. Only Laboratory supervisors and Administrators add and change records.",
     "The software ships no specimen types. The laboratory adds its own.",
-    "Retired records stay in the list. Tests that accept it keep it, and it is no longer offered for other tests."
+    "Retired records stay in the list. Tests that accept a retired specimen type keep it, and it is no longer offered for other tests."
   ],
   "sections": [
     {

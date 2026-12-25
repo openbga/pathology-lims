@@ -65,8 +65,12 @@ def test_every_staff_role_reads_and_only_keepers_change(client, make_user, gluco
         assert {client.get(page).status_code for page in edit} == {expected}, role
         assert role in KEEPERS or {client.post(page).status_code for page in edit} == {403}
         shown = client.get(url("clinical-test-detail", glucose.pk)).content.decode()
-        assert ("Add result field" in shown) == (role in KEEPERS)
-        assert ("Edit clinical test" in shown) == (role in KEEPERS)
+        for page in (
+            url("result-field-create", glucose.pk),
+            url("result-field-edit", glucose.pk, glucose.fields.get().pk),
+            url("clinical-test-edit", glucose.pk),
+        ):
+            assert (f'href="{page}"' in shown) == (role in KEEPERS), (role, page)
 
 
 def test_portal_accounts_and_visitors_read_nothing(client, portal_user, glucose):
@@ -139,6 +143,11 @@ def test_a_refused_field_says_what_to_correct_and_keeps_the_typing(client, keepe
         {"name": "Look", "code": "GLU", "kind": "text", "position": 20},
     )
     assert "already uses this code" in page.content.decode()
+    page = client.post(
+        url("result-field-create", glucose.pk),
+        {"name": "Ratio", "code": "RATIO", "kind": "numeric", "position": 20, "decimals": 7},
+    )
+    assert page.context["form"].errors == {"decimals": ["Give a whole number from 0 to 6."]}
     assert glucose.fields.count() == 1
 
 
@@ -189,14 +198,16 @@ def test_a_retired_test_sends_its_field_forms_back(client, keeper, glucose):
     )
     client.force_login(keeper)
     detail = url("clinical-test-detail", glucose.pk)
-    for page in (
+    forms = (
         url("result-field-create", glucose.pk),
         url("result-field-edit", glucose.pk, glucose.fields.get().pk),
-    ):
+    )
+    for page in forms:
         response = client.get(page, follow=True)
         assert response.redirect_chain == [(detail, 302)]
         assert "Restore it before changing its result fields." in response.content.decode()
-    assert "Add result field" not in client.get(detail).content.decode()
+    shown = client.get(detail).content.decode()
+    assert not any(f'href="{page}"' in shown for page in forms)
 
 
 def test_a_stale_test_form_is_refused(client, keeper, glucose):

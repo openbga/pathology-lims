@@ -23,7 +23,7 @@
   ],
   "good_to_know": [
     "Every staff role can read this page. Only Laboratory supervisors and Administrators add and change records.",
-    "A symbol never changes once saved. To correct one, retire the unit and add another.",
+    "A symbol never changes once saved. To correct one, retire the unit and add another. The same goes for its code.",
     "A record is retired and never deleted, and its code stays taken."
   ],
   "sections": [

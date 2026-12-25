@@ -133,6 +133,25 @@ def test_a_symbol_is_kept_as_written_and_never_changes(keeper, lists):
             services.create_unit(actor=keeper, code="BAD", name="Bad", symbol=symbol)
 
 
+def test_a_unit_saved_with_the_wrong_code_is_retired_and_added_again(keeper, lists):
+    old = lists["mmol"]
+    services.update_unit(
+        actor=keeper, unit_id=old.pk, expected_revision=1, reason="Wrong code", is_active=False
+    )
+    services.create_unit(actor=keeper, code="MMOLL", name=old.name, symbol="mmol/L")
+    with pytest.raises(ValidationError) as refused:
+        services.update_unit(
+            actor=keeper, unit_id=old.pk, expected_revision=2, reason="Back", is_active=True
+        )
+    assert "symbol" in refused.value.message_dict
+
+
+def test_names_keep_the_joiners_some_languages_are_spelled_with(keeper, test_):
+    name = "می\u200cشود"
+    field = choice(keeper, test_, name=name, choices=[name])
+    assert (field.name, field.choices) == (name, [name])
+
+
 # Tests and versions
 
 
@@ -213,6 +232,15 @@ def test_retiring_a_test_writes_no_version_and_closes_its_fields(keeper, lists, 
     assert newest(test_).sequence == 3
 
 
+def test_correcting_a_retired_field_writes_no_version(keeper, test_):
+    look = choice(keeper, test_)
+    change(keeper, look, is_active=False)
+    before = newest(test_).sequence
+    change(keeper, look, name="Clarity")
+    assert newest(test_).sequence == before
+    assert AuditEvent.objects.filter(action="resultfield.updated").count() == 2
+
+
 def test_retiring_a_field_leaves_it_out_of_the_next_version(keeper, lists, test_):
     number(keeper, test_, lists)
     look = choice(keeper, test_)
@@ -245,6 +273,7 @@ def test_a_renamed_section_reaches_the_test_with_its_next_save(keeper, lists, te
 
 def test_retired_entries_stay_where_they_are_and_are_refused_anew(keeper, lists, test_):
     field = number(keeper, test_, lists)
+    ratio = number(keeper, test_, lists, code="RATIO", name="Ratio", unit=None)
     for call, key, record in (
         (services.update_clinical_section, "section_id", lists["chem"]),
         (services.update_specimen_type, "specimen_type_id", lists["serum"]),
@@ -270,6 +299,9 @@ def test_retired_entries_stay_where_they_are_and_are_refused_anew(keeper, lists,
         lambda: change(keeper, other, section=lists["chem"]),
         lambda: change(keeper, other, specimen_types=[lists["urine"], lists["serum"]]),
         lambda: number(keeper, other, lists),
+        # The test's other field still uses the retired unit; that does not offer it again.
+        lambda: number(keeper, test_, lists, code="NEW", name="New"),
+        lambda: change(keeper, ratio, unit=lists["mmol"]),
         lambda: number(keeper, test_, lists, code="NEW", name="New", unit=lists["mmol"].pk + 999),
     ):
         with pytest.raises(ValidationError, match="is retired|Choose from the list"):

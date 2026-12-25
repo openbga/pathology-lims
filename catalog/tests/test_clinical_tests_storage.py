@@ -116,6 +116,20 @@ def test_a_change_without_its_version_does_not_commit(glucose):
 
 
 @pytest.mark.django_db
+def test_a_specimen_type_moved_to_another_test_needs_both_versions(keeper, glucose):
+    urine = services.create_specimen_type(actor=keeper, code="URINE", name="Urine")
+    other = clinical_tests.create_test(
+        actor=keeper, code="OTHER", name="Other", section=glucose.section, specimen_types=[urine]
+    )
+    with pytest.raises(IntegrityError, match="next version"), transaction.atomic():
+        glucose.specimen_types.through.objects.filter(clinicaltest=glucose).update(
+            clinicaltest=other
+        )
+        clinical_tests._freeze(other, keeper, "Moved")
+        immediate()
+
+
+@pytest.mark.django_db
 def test_a_version_holds_the_test_as_it_is_with_its_number_and_checksum(keeper, glucose):
     data = clinical_tests.content(glucose)
     forged = {**data, "test": {**data["test"], "name": "Forged"}}
@@ -187,36 +201,45 @@ def test_two_changes_at_once_take_the_versions_in_turn(keeper):
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_unit_retired_meanwhile_is_not_taken_by_a_new_field(keeper):
+@pytest.mark.parametrize("model", [ClinicalSection, SpecimenType, Unit])
+def test_an_entry_retired_meanwhile_is_not_taken(keeper, model):
     test = set_up(keeper)
-    unit = services.create_unit(actor=keeper, code="G-L", name="Grams", symbol="g/L")
+    if model is Unit:  # one the test's first field uses, which does not offer it to another
+        entry = Unit.objects.get()
+        values = {"kind": "numeric", "unit": entry.pk, "decimals": 0}
+    elif model is SpecimenType:
+        entry = services.create_specimen_type(actor=keeper, code="URINE", name="Urine")
+        values = {"specimen_types": [entry.pk]}
+    else:
+        entry = services.create_clinical_section(actor=keeper, code="HEME", name="Hematology")
+        values = {"section": entry.pk}
+    before = clinical_tests.latest_version(test).sequence
     results = []
 
-    def add():
+    def save():
         try:
-            clinical_tests.add_field(
-                actor=keeper,
-                test_id=test.pk,
-                code="NEW",
-                name="New",
-                kind="numeric",
-                unit=unit.pk,
-                decimals=0,
-            )
+            if model is Unit:
+                clinical_tests.add_field(
+                    actor=keeper, test_id=test.pk, code="NEW", name="New", **values
+                )
+            else:
+                clinical_tests.update_test(
+                    actor=keeper, test_id=test.pk, expected_revision=1, reason="Moved", **values
+                )
             results.append("saved")
         except Exception as error:
             results.append(str(error))
         finally:
             connection.close()
 
-    thread = threading.Thread(target=add)
+    thread = threading.Thread(target=save)
     with transaction.atomic():
-        # Holds the unit's row as the service does; the other change waits for the commit.
-        Unit.objects.select_for_update().get(pk=unit.pk)
+        # Holds the entry's row as the service does; the other change waits for the commit.
+        model.objects.select_for_update().get(pk=entry.pk)
         thread.start()
         thread.join(1)
         assert thread.is_alive()
-        Unit.objects.filter(pk=unit.pk).update(is_active=False, revision=2)
+        model.objects.filter(pk=entry.pk).update(is_active=False, revision=2)
     thread.join(30)
-    assert "retired" in results[0]
-    assert not ResultField.objects.filter(code="NEW").exists()
+    assert "is retired" in results[0]
+    assert clinical_tests.latest_version(test).sequence == before

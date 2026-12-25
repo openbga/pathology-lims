@@ -34,12 +34,17 @@ DECIMALS_MAX = 6
 CHOICES_MAX = 50
 CHOICE_LENGTH_MAX = 80
 NOT_BLANK = r"\S"
+JOINERS = "\u200c\u200d"  # zero width non-joiner and joiner
 
 
 def one_printed_line(value):
     """Refuse text a printed line cannot hold: control and formatting characters (a tab, a
-    zero-width space) and line or paragraph separators. Signs such as µ and ³ are kept as typed."""
-    if any(unicodedata.category(char) in ("Cc", "Cf", "Zl", "Zp") for char in value):
+    zero-width space) and line or paragraph separators. Signs such as µ and ³ are kept as typed, and
+    so are the two joiners that the spelling of some languages needs."""
+    if any(
+        unicodedata.category(char) in ("Cc", "Cf", "Zl", "Zp") and char not in JOINERS
+        for char in value
+    ):
         raise ValidationError(
             "Remove line breaks, tabs and other characters that do not print.", code="unprinted"
         )
@@ -92,7 +97,8 @@ class SpecimenType(models.Model):
 
 
 class Unit(models.Model):
-    """A unit of numeric results. Its symbol is unique as written, so mg and Mg are two units."""
+    """A unit of numeric results. Its symbol is unique among active units as written, so mg and Mg
+    are two units, and a unit saved with the wrong code can be retired and added again."""
 
     code = _code_field("unit", "MMOL-L")
     name = models.CharField(
@@ -100,11 +106,9 @@ class Unit(models.Model):
     )
     symbol = models.CharField(
         max_length=40,
-        unique=True,
         validators=[one_printed_line],
         help_text="Shown with results exactly as written here, for example mmol/L. It never "
         "changes once saved.",
-        error_messages={"unique": "Another unit already has this symbol."},
     )
     is_active = models.BooleanField("Active", default=True)
     revision = models.PositiveIntegerField(default=1)
@@ -115,6 +119,13 @@ class Unit(models.Model):
         constraints = [
             _active_name("unit", "unit"),
             _code_format("unit", "unit"),
+            models.UniqueConstraint(
+                fields=["symbol"],
+                condition=Q(is_active=True),
+                name="unit_active_symbol",
+                violation_error_code="unique",
+                violation_error_message="Another active unit already has this symbol.",
+            ),
             models.CheckConstraint(condition=Q(symbol__regex=NOT_BLANK), name="unit_symbol_given"),
         ]
 

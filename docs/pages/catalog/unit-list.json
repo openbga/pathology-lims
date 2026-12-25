@@ -24,7 +24,7 @@
   "good_to_know": [
     "Every staff role can read this page. Only Laboratory supervisors and Administrators add and change records.",
     "The software ships no units. The laboratory adds its own.",
-    "Retired records stay in the list. Result fields that use it keep it, and it is no longer offered for others."
+    "Retired records stay in the list. Result fields that use a retired unit keep it, and it is no longer offered for others."
   ],
   "sections": [
     {

@@ -35,7 +35,7 @@
   "good_to_know": [
     "Only Laboratory supervisors and Administrators can open this form.",
     "The code and the result type never change once saved. To change the type, retire the field and add another.",
-    "Every saved change adds a version to the test. Earlier versions keep the field as it was.",
+    "Each saved change to an active field adds a version to the test, and so does retiring or restoring one. Earlier versions keep the field as it was.",
     "The form records decimal places only. It holds no reference interval.",
     "If someone else saved the record after you opened the form, saving is refused and your typing stays. Reload and review the current record."
   ],
@@ -72,7 +72,7 @@
         },
         {
           "label": "Choices",
-          "description": "For a choice from a list: 1 to 50 different choices of up to 80 characters, one on each line. Empty lines are ignored."
+          "description": "For a choice from a list: 1 to 50 choices of up to 80 characters, one on each line and each different, ignoring capitals. Empty lines are ignored."
         },
         {
           "label": "Active",
@@ -93,7 +93,7 @@
         },
         {
           "label": "Save changes",
-          "description": "Saves the change with its reason and the test's next version."
+          "description": "Saves the change with its reason. The test gains a version, unless the field was retired and stays retired."
         },
         {
           "label": "Cancel",

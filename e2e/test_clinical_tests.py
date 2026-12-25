@@ -5,13 +5,18 @@ import re
 
 import pytest
 from conftest import View
-from helpers import field, pick, sign_in
+from helpers import check_direct_form_dialog, field, pick, sign_in
 from playwright.sync_api import Page, expect
 from test_phone_layout import check
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
 TESTS = "/reference-data/clinical-tests/"
+CLINICAL_TEST_DIALOGS = {
+    f"catalog:{kind}-{action}"
+    for kind in ("clinical-section", "specimen-type", "unit", "clinical-test", "result-field")
+    for action in ("create", "edit")
+}
 
 
 def open_form(page: Page, name: str, title: str | None = None):
@@ -112,3 +117,32 @@ def test_clinical_test_pages_fit_a_phone(page: Page, demo, phone, scheme):
         page.goto(url)
         check(page, url, problems)
     assert not problems, "\n".join(problems)
+
+
+def test_each_form_opens_by_its_address_and_cancel_leaves_it(page: Page, demo):
+    from catalog.models import ClinicalTest
+
+    test = ClinicalTest.objects.get(code="GLU")
+    result = test.fields.get()
+    serum = test.specimen_types.get(code="SERUM")
+    record = f"{TESTS}{test.pk}/"
+    sign_in(page, "demo_supervisor", demo.password)
+    forms = [
+        ("clinical-test-create", f"{TESTS}new/", "New clinical test", TESTS),
+        ("clinical-test-edit", f"{record}edit/", "Edit Glucose", record),
+        ("result-field-create", f"{record}fields/new/", "New result field", record),
+        ("result-field-edit", f"{record}fields/{result.pk}/edit/", "Edit Glucose", record),
+    ]
+    for route, noun, row in (
+        ("clinical-section", "clinical section", test.section),
+        ("specimen-type", "specimen type", serum),
+        ("unit", "unit", result.unit),
+    ):
+        rows = f"/reference-data/{route}s/"
+        forms += [
+            (f"{route}-create", f"{rows}new/", f"New {noun}", rows),
+            (f"{route}-edit", f"{rows}{row.pk}/edit/", f"Edit {row.name}", f"{rows}{row.pk}/"),
+        ]
+    assert {f"catalog:{name}" for name, *_ in forms} == CLINICAL_TEST_DIALOGS
+    for _name, path, title, destination in forms:
+        check_direct_form_dialog(page, path, title=title, destination=destination)

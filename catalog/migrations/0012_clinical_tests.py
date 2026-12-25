@@ -118,23 +118,24 @@ CREATE TRIGGER catalog_clinicaltestversion_agrees
     FOR EACH ROW EXECUTE FUNCTION catalog_clinical_version_agrees();
 
 -- Checked at commit, when the change's version has been written. The trigger's argument is the
--- column of its table that names the test.
+-- column of its table that names the test. A row moved between two tests changes both.
 CREATE FUNCTION catalog_clinical_test_is_frozen() RETURNS trigger AS $$
 DECLARE
     test_key bigint;
     newest jsonb;
 BEGIN
-    IF TG_OP = 'DELETE' THEN
-        test_key := to_jsonb(OLD)->>TG_ARGV[0];
-    ELSE
-        test_key := to_jsonb(NEW)->>TG_ARGV[0];
-    END IF;
-    SELECT data INTO newest FROM catalog_clinicaltestversion
-        WHERE test_id = test_key ORDER BY sequence DESC LIMIT 1;
-    IF newest IS DISTINCT FROM catalog_clinical_test_content(test_key) THEN
-        RAISE EXCEPTION 'A change to what a clinical test is, or to its result fields, is saved '
-            'with its next version.' USING ERRCODE = 'check_violation';
-    END IF;
+    FOR test_key IN
+        SELECT DISTINCT changed.id FROM (VALUES
+            ((to_jsonb(OLD)->>TG_ARGV[0])::bigint), ((to_jsonb(NEW)->>TG_ARGV[0])::bigint)
+        ) AS changed (id) WHERE changed.id IS NOT NULL
+    LOOP
+        SELECT data INTO newest FROM catalog_clinicaltestversion
+            WHERE test_id = test_key ORDER BY sequence DESC LIMIT 1;
+        IF newest IS DISTINCT FROM catalog_clinical_test_content(test_key) THEN
+            RAISE EXCEPTION 'A change to what a clinical test is, or to its result fields, is '
+                'saved with its next version.' USING ERRCODE = 'check_violation';
+        END IF;
+    END LOOP;
     RETURN NULL;
 END;
 $$ LANGUAGE plpgsql;
@@ -409,10 +410,8 @@ class Migration(migrations.Migration):
                 (
                     "symbol",
                     models.CharField(
-                        error_messages={"unique": "Another unit already has this symbol."},
                         help_text="Shown with results exactly as written here, for example mmol/L. It never changes once saved.",
                         max_length=40,
-                        unique=True,
                         validators=[catalog.clinical_models.one_printed_line],
                     ),
                 ),
@@ -433,6 +432,13 @@ class Migration(migrations.Migration):
                         condition=models.Q(("code__regex", "^[A-Z0-9][A-Z0-9_-]*$")),
                         name="unit_code_format",
                         violation_error_message="Use capital letters, digits, hyphens and underscores in the code.",
+                    ),
+                    models.UniqueConstraint(
+                        condition=models.Q(("is_active", True)),
+                        fields=("symbol",),
+                        name="unit_active_symbol",
+                        violation_error_code="unique",
+                        violation_error_message="Another active unit already has this symbol.",
                     ),
                     models.CheckConstraint(
                         condition=models.Q(("symbol__regex", "\\S")), name="unit_symbol_given"
