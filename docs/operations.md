@@ -1252,6 +1252,12 @@ messages. Once a target's folder is missing, or three files in a row cannot be w
 a failed attempt for each of that target's due messages without trying the folder again. The last
 attempt of a message always tries it. After an outage of about 16 hours these messages are Failed, and
 an administrator resends each one with a reason.
+
+If a run is cut off, or the disk reports an error after the file is in place, the file can be in the
+folder while its message says Waiting, Failed or Not sent. Look in the folder before you conclude that a
+report did not leave. A run that is killed can also leave a hidden `.part` file, which holds patient
+information. Remove any that stay once the scheduled jobs have run again.
+
 Without `OUTBOUND_ROOT` every attempt fails, and after eight the message is marked Failed. The
 `pathology_lims.outbound` log records the message, the target's id and the error's class.
 

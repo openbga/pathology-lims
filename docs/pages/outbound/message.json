@@ -28,7 +28,7 @@
     }
   ],
   "good_to_know": [
-    "Resend message appears once a message is sent, failed or not sent, while its target is active.",
+    "Resend message appears once a message is sent, failed or not sent, while its target is active. A demonstration case is resent only in the sealed demonstration.",
     "A message is resent once. To send the file again, resend the newest message.",
     "A message that says the file changed was queued before a software update. Resending queues the current file.",
     "Opening the report asks for the access that report pages ask for."

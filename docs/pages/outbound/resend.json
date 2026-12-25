@@ -25,7 +25,7 @@
     "Only Administrators can resend a message.",
     "The file goes out with the next run of the scheduled jobs, not at once.",
     "It replaces a file with the same name that is still in the folder.",
-    "A message still waiting, resent already or for a retired target cannot be resent."
+    "A message still waiting, resent already or for a retired target cannot be resent. Nor can a demonstration case, outside the sealed demonstration."
   ],
   "sections": [
     {
