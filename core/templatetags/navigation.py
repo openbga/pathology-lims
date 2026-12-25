@@ -918,6 +918,7 @@ ACCOUNT_ROUTES = frozenset(
         "whats-new",
         "account-sessions",
         "account-sign-ins",
+        "account-single-sign-on",
         "assistants:connections",
         "assistants:authorize",
         "account-second-factor",

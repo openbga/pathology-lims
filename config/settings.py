@@ -241,6 +241,54 @@ ASSISTANT_DEMO_CLIENTS = tuple(
 ACCOUNT_LOGIN_BY_CODE_ENABLED = EMAIL_BACKEND != "django.core.mail.backends.dummy.EmailBackend"
 ACCOUNT_LOGIN_BY_CODE_TIMEOUT = 300
 ACCOUNT_LOGIN_BY_CODE_SUPPORTS_RESEND = True
+# Single sign-on for staff through the laboratory's OpenID Connect provider (accounts.
+# single_sign_on). Off unless OIDC_ISSUER, OIDC_CLIENT_ID and OIDC_CLIENT_SECRET are all set: then
+# a staff account whose owner linked it signs in at the provider. The provider creates no account
+# and gives no role. Set the client secret in the environment only; it is never shown, logged or
+# written to the audit history.
+OIDC_ISSUER = os.environ.get("OIDC_ISSUER", "").strip()
+OIDC_CLIENT_ID = os.environ.get("OIDC_CLIENT_ID", "").strip()
+OIDC_CLIENT_SECRET = os.environ.get("OIDC_CLIENT_SECRET", "")
+# The name on the sign-in button ("Sign in with <name>") and on the account's page.
+OIDC_PROVIDER_NAME = os.environ.get("OIDC_PROVIDER_NAME", "").strip() or "single sign-on"
+OIDC_SCOPES = os.environ.get("OIDC_SCOPES", "openid profile email").split()
+# How the application proves itself at the token endpoint: client_secret_basic or _post.
+OIDC_TOKEN_AUTH_METHOD = os.environ.get("OIDC_TOKEN_AUTH_METHOD", "client_secret_basic").strip()
+# The prompt parameter of a sign-in. "login" asks the provider to authenticate the person at every
+# sign-in, so a session someone left open at the provider is not used; empty leaves it to the
+# provider. Linking an account always asks with "login".
+OIDC_PROMPT = os.environ.get("OIDC_PROMPT", "login").strip()
+# Hosts besides the issuer's that the provider's endpoints may use (its discovery document names
+# them), separated by commas: the application sends nothing to any other host.
+OIDC_ENDPOINT_HOSTS = [
+    host.strip().lower() for host in os.environ.get("OIDC_ENDPOINT_HOSTS", "").split(",")
+]
+OIDC_ENDPOINT_HOSTS = [host for host in OIDC_ENDPOINT_HOSTS if host]
+# true: the laboratory's provider asks for a second factor itself, so a sign-in through it is not
+# asked for the account's authenticator, and the laboratory's second-factor rule does not hold
+# such a session. false (the default): the account's own second factor is asked for as after a
+# password, and the rule applies.
+OIDC_SECOND_FACTOR_AT_PROVIDER = (
+    os.environ.get("OIDC_SECOND_FACTOR_AT_PROVIDER", "false").strip().lower() == "true"
+)
+# The system resolver looks up the provider's name under its own time limit. This setting caps
+# each address's connection attempt, the TLS handshake, each wait for headers and each body read.
+# There is no single time limit for the whole request.
+OIDC_TIMEOUT_SECONDS = 10
+SINGLE_SIGN_ON = bool(OIDC_ISSUER and OIDC_CLIENT_ID and OIDC_CLIENT_SECRET)
+if SINGLE_SIGN_ON:
+    from accounts.single_sign_on_settings import check_settings
+
+    check_settings(
+        issuer=OIDC_ISSUER,
+        scopes=OIDC_SCOPES,
+        auth_method=OIDC_TOKEN_AUTH_METHOD,
+        prompt=OIDC_PROMPT,
+        hosts=OIDC_ENDPOINT_HOSTS,
+        debug=DEBUG,
+    )
+elif OIDC_ISSUER or OIDC_CLIENT_ID or OIDC_CLIENT_SECRET:
+    raise RuntimeError("Single sign-on needs OIDC_ISSUER, OIDC_CLIENT_ID and OIDC_CLIENT_SECRET.")
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = os.environ.get("TIME_ZONE", "America/New_York")
 USE_I18N = True

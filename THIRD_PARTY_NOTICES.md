@@ -25,6 +25,10 @@ files in the image. Do not strip those files or the notices in bundled browser a
 | zopfli (via fontTools) | Apache-2.0; retain COPYING |
 | Pyphen (with its dictionaries, via WeasyPrint) | GPL-2.0-or-later OR LGPL-2.1-or-later OR MPL-1.1; retain LICENSE and the per-dictionary README_hyph_*.txt files |
 | dj-database-url | BSD-3-Clause; https://github.com/jazzband/dj-database-url/blob/master/LICENSE |
+| Authlib | BSD-3-Clause; https://github.com/authlib/authlib/blob/main/LICENSE |
+| joserfc (installed with Authlib) | BSD-3-Clause; https://github.com/authlib/joserfc/blob/main/LICENSE |
+| Requests | Apache-2.0; https://github.com/psf/requests/blob/main/LICENSE |
+| Installed with Requests: urllib3, idna, charset-normalizer, certifi | urllib3 MIT (https://github.com/urllib3/urllib3/blob/main/LICENSE.txt); idna BSD-3-Clause (https://github.com/kjd/idna/blob/master/LICENSE.md); charset-normalizer MIT (https://github.com/jawah/charset_normalizer/blob/master/LICENSE); certifi MPL-2.0 (https://github.com/certifi/python-certifi/blob/master/LICENSE) |
 | tzdata (Python time zone fallback) | Apache-2.0; retain LICENSE and LICENSE_APACHE |
 | Bootstrap 5.3.8 | MIT; https://github.com/twbs/bootstrap/blob/v5.3.8/LICENSE; retain bundled license header/file under static/vendor/bootstrap-5.3.8/ |
 | Popper (bundled in the Bootstrap JavaScript) | MIT. [Popper license and copyright](static/vendor/bootstrap-5.3.8/popper.LICENSE) |

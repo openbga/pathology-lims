@@ -78,6 +78,9 @@ NON_PAGE_ROUTES = {
     "account-sessions-sign-out-others",
     "ready",
     "mfa_download_recovery_codes",
+    # Single sign-on: redirects to the provider and back (accounts.single_sign_on_views)
+    "account-sso-start",
+    "account-sso-callback",
     # Attachments and signed report versions: binary downloads
     "attachments:download",
     "reports:download",

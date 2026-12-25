@@ -1,7 +1,7 @@
 {% extends "account/base_entrance.html" %}
 {% load ui %}
-{% load i18n allauth account announcements %}
-{% comment %}allauth sign-in without the self-signup prompt: accounts are invitation-only. Login and password, then Remember me and the password-reset link on one row (the link is the password field's help text, under the same id).{% endcomment %}
+{% load i18n allauth account announcements single_sign_on %}
+{% comment %}allauth sign-in without the self-signup prompt: accounts are invitation-only. Sign in with the provider's name links to single sign-on while the deployment configures it (accounts.single_sign_on), keeping the page to return to. Login and password, then Remember me and the password-reset link on one row (the link is the password field's help text, under the same id).{% endcomment %}
 {% block head_title %}{% trans "Sign In" %}{% endblock head_title %}
 {% block content %}
   {% element h1 %}{% trans "Sign in" %}{% endelement %}
@@ -23,9 +23,14 @@
       {% element button type="submit" tags="prominent,login" %}{% trans "Sign in" %}{% endelement %}
     {% endslot %}
   {% endelement %}
-  {% if LOGIN_BY_CODE_ENABLED or PASSKEY_LOGIN_ENABLED %}
+  {% single_sign_on_provider as sso_provider %}
+  {% if LOGIN_BY_CODE_ENABLED or PASSKEY_LOGIN_ENABLED or sso_provider %}
     <p class="vr-entrance-or"><span>{% trans "or" %}</span></p>
     {% element button_group vertical=True %}
+      {% if sso_provider %}
+        {% single_sign_on_start_url redirect_field_value as sso_start_url %}
+        {% element button href=sso_start_url tags="prominent,login,outline,primary" %}{% icon name="key" %} Sign in with {{ sso_provider }}{% endelement %}
+      {% endif %}
       {% if PASSKEY_LOGIN_ENABLED %}
         {% element button type="submit" form="mfa_login" id="passkey_login" tags="prominent,login,outline,primary" %}{% trans "Sign in with a passkey" %}{% endelement %}
       {% endif %}

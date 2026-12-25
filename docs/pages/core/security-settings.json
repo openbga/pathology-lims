@@ -141,7 +141,11 @@
       "items": [
         {
           "label": "Sign-in",
-          "description": "New accounts, Passwords, Second sign-in factor, Changing the second factor, Changing access and security settings, Failed sign-ins, Sign-in with an emailed code, Record of sign-ins, Sign-in history."
+          "description": "New accounts, Passwords, Second sign-in factor, Changing the second factor, Changing access and security settings, Failed sign-ins, Single sign-on, Sign-in with an emailed code, Record of sign-ins, Sign-in history."
+        },
+        {
+          "label": "Single sign-on",
+          "description": "In the Sign-in panel. Not configured: staff sign in with their password; a laboratory offers sign-in through its own OpenID Connect provider by setting OIDC_ISSUER, OIDC_CLIENT_ID and OIDC_CLIENT_SECRET on the host. This is what the hosted demonstration shows. On: followed by the provider's name: how many staff accounts are linked now to that provider, that the provider creates no account and gives no role, and that client portal accounts cannot use it. It also says how the second factor is treated: normally the account's authenticator app is still asked for after the provider and the second-factor rule applies to the session; where the deployment set OIDC_SECOND_FACTOR_AT_PROVIDER, it is not asked and the rule does not hold the session. It ends with what a session started this way must do before changing sign-in factors (give the password or an authenticator code again) and how requests to the provider are limited. The system resolver looks up the provider's name under its own time limit. Each address tried gets up to 10 seconds to connect. The TLS handshake, each wait for response headers and each body read get up to 10 seconds each. There is no single time limit for the whole request. The application accepts at most 1 MiB of uncompressed response data and never follows redirects. After a failure, the server process waits 30 seconds before asking the provider again. Set by names the deployment setting (OIDC_ISSUER); it is not changed on this page. Each staff member links their own account on Single sign-on in the account menu."
         },
         {
           "label": "Sessions",
@@ -210,6 +214,9 @@
     "core/access.py",
     "emergency/templates/emergency/_settings_panel.html",
     "emergency/services.py",
-    "emergency/access.py"
+    "emergency/access.py",
+    "accounts/single_sign_on.py",
+    "accounts/models.py",
+    "config/settings.py"
   ]
 }

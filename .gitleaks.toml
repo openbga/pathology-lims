@@ -25,4 +25,9 @@ regexes = [
   '''^invalid-choice-89167$''',
   # The synthetic patient ID keyword argument after accessioner in reports/tests/test_call_pages.py.
   '''^patient_id=other_patient\.pk$''',
+  # The client secret of the local OpenID Connect provider the single sign-on tests run
+  # (accounts/tests/oidc_provider.py).
+  '''^synthetic-client-secret-for-tests$''',
+  # The invented demonstration administrator's password in accounts/tests/test_review_sso_deployment.py.
+  '''^Synthetic-private-fixture-7713$''',
 ]

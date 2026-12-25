@@ -6,7 +6,7 @@ from django.shortcuts import redirect, resolve_url
 from django.urls import include, path
 from django.views.decorators.cache import never_cache
 
-from accounts import compromised, enrolment, session_views
+from accounts import compromised, enrolment, session_views, single_sign_on_views
 from core import (
     announcement_views,
     lab_profile_views,
@@ -66,6 +66,22 @@ urlpatterns = [
     path("account/new-password/", compromised.new_password_page, name="account-new-password"),
     path("account/sessions/", session_views.sessions_page, name="account-sessions"),
     path("account/sign-ins/", session_views.sign_in_history_page, name="account-sign-ins"),
+    # Single sign-on (accounts.single_sign_on): routes matched only while it is configured.
+    single_sign_on_views.configured_path(
+        "account/single-sign-on/",
+        single_sign_on_views.single_sign_on_page,
+        name="account-single-sign-on",
+    ),
+    single_sign_on_views.configured_path(
+        "accounts/single-sign-on/",
+        single_sign_on_views.sign_in_start,
+        name="account-sso-start",
+    ),
+    single_sign_on_views.configured_path(
+        "accounts/single-sign-on/callback/",
+        single_sign_on_views.callback,
+        name="account-sso-callback",
+    ),
     path(
         "account/confirm-reveal/",
         reveal_confirmation_views.confirm_before_reveal,

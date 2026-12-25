@@ -795,6 +795,20 @@ for about 16 hours. Administrators see every message and resend one with a reaso
 - **Leaves out:** any other message format, which comes with its own item; delivery over a network
   protocol; confirmation that the other system read a file; reports signed before a target existed.
 
+### Single sign-on for staff
+
+Staff can [sign in through the laboratory's OpenID Connect
+provider](operations.md#single-sign-on) once the deployment configures it. Each person links their
+own account after confirming it is them. The provider creates no accounts and assigns no roles.
+The account's authenticator app is still asked for unless the deployment states that its provider
+asks for a second factor. Pages that ask for the password, signing a report included, still ask
+for it. The public demonstration has no provider, so it shows single sign-on as not configured.
+
+- **Depends on:** nothing unbuilt.
+- **Ported from:** OpenBGA Veterinary LIMS `accounts/single_sign_on.py`, which came from OpenBGA QM LIMS.
+- **Patient information:** none.
+- **Leaves out:** portal accounts; SAML.
+
 ## Why this order
 
 The laboratory can issue a signed surgical pathology report, and the referring practice can
@@ -854,8 +868,9 @@ arrive, and staff [accession the case from it](#accession-from-a-portal-order). 
 [record the numbers other systems give a case](#case-identifiers-from-other-systems),
 [name the system a patient's identifier comes from](#patient-identifiers-from-other-systems),
 [print the site of a remote review on the report](#remote-review-records),
-[download a signed report as data](#machine-readable-copy-of-each-report-version) and
-[send it to another system](#outbound-message-outbox-and-resend).
+[download a signed report as data](#machine-readable-copy-of-each-report-version),
+[send it to another system](#outbound-message-outbox-and-resend) and
+[sign in through the laboratory's own provider](#single-sign-on-for-staff).
 
 Further plans include exchange with other systems, [multiple languages](#multiple-languages) and
 [clinical pathology](#clinical-sections-and-tests-with-result-components).
@@ -899,17 +914,6 @@ the outbox.
 - **Leaves out:** other registries; synoptic data in messages.
 - **Skip until:** a state registry and a laboratory agree to test it with the project ([open
   decision](#open-decisions) 11).
-
-### Single sign-on for staff
-
-Let staff sign in through the laboratory's optional OpenID Connect provider after linking their
-own accounts. The provider creates no accounts and assigns no roles. Second-factor rules and
-password confirmations still apply.
-
-- **Depends on:** nothing unbuilt.
-- **Port from:** OpenBGA QM LIMS `accounts/single_sign_on.py`.
-- **Patient information:** none.
-- **Leaves out:** portal accounts; SAML.
 
 ### Import of clients, clinicians and the catalog
 
