@@ -398,9 +398,9 @@ def test_upgrading_a_sealed_demo_keeps_its_work_without_new_examples(monkeypatch
             User.user_permissions.through,
         )
         rows = [list(model.objects.order_by("pk").values()) for model in models]
-        # The seed adds the demonstration's remote sites and section codes to a laboratory that
-        # has none.
-        added = ("reports.remotesite", "reports.sectioncodes")
+        # The seed adds the demonstration's remote sites, section codes and export target to a
+        # laboratory that has none.
+        added = ("reports.remotesite", "reports.sectioncodes", "outbound.exporttarget")
         events = AuditEvent.objects.exclude(object_type__in=added)
         rows.append(list(events.order_by("pk").values()))
         return (rows, workload_history() if workload else None)
@@ -422,6 +422,7 @@ def test_upgrading_a_sealed_demo_keeps_its_work_without_new_examples(monkeypatch
             previous.setattr("core.management.commands.seed_demo.AUTHORIZE_DISPOSAL_ROLES", ())
             previous.setattr("reports.seed._seed_remote_sites", lambda ctx, actor: None)
             previous.setattr("reports.seed._seed_section_codes", lambda ctx, actor: None)
+            previous.setattr("outbound.seed.seed_setup", lambda ctx: None)
             previous.setattr("cytology.seed._rescreen_setup", lambda ctx, today: None)
             previous.setattr("cytology.rescreen.hold_selection", lambda: None)
             previous.setattr("cytology.rescreen.defer_selection", lambda: None)
