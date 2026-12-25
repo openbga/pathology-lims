@@ -1155,7 +1155,7 @@ for each target, for the web service and the scheduled jobs alike:
    machine than the web service, both need the same disk.
 2. Give the folder the group of the collecting system and the setgid bit, for example
    `chgrp engine <folder>` and `chmod 2770 <folder>`, and let the account that runs the scheduled jobs
-   write to it. Files have mode `0640`. Without the setgid bit they keep the job's own group and the
+   read and write it. Files have mode `0640`. Without the setgid bit they keep the job's own group and the
    collecting system cannot read them, while the message says Sent.
 3. Protect the folder as you protect the database: each file holds the patient's identity and the whole
    report. Encrypt the disk, and keep the folder out of any web root and out of logs and backups that do
@@ -1165,17 +1165,22 @@ for each target, for the web service and the scheduled jobs alike:
 
 For a network share:
 
-- Mount it at `OUTBOUND_ROOT` or above. A missing folder is then a failed attempt. If you mount a share
-  at a target's own folder, make the empty mount point read-only for the job's account
-  (`chown root` and `chmod 0555` before mounting). Otherwise a lost mount leaves an ordinary folder,
-  files go to the server's own disk and the message says Sent.
-- Mount it with a timeout (for NFS, the `soft` option). The scheduled jobs run one after another, so a
-  share that hangs would stop every job, email notices included, and the Export targets page.
+- Mount it first, at `OUTBOUND_ROOT` or above, and create the targets' folders on the share. Keep the
+  directory under the mount point empty and not writable by the job's account, for example owned by
+  root with mode `0555`. A lost mount is then a missing folder and a failed attempt. If a target's
+  folder also exists on the server's own disk, files go there and the message says Sent.
+- If you mount a share at one target's own folder, the same applies to the directory under it. The job
+  must not run as root, which can write there anyway.
+- Mount it with a short timeout. For NFS, `soft,timeo=50,retrans=2` gives up after some seconds, where
+  the defaults can take minutes. The scheduled jobs run one after another, so a share that hangs would
+  stop every job, email notices included. It would also hold up the Export targets page and retiring the
+  target.
 
 Files are named after the report version (`S26-000123-R1.json`) and appear whole: a name that starts
 with a dot is still being written. The collecting system must skip those. One run tries at most 500
-messages. Once a target's folder fails, the run counts a failed attempt for each of that target's due
-messages without trying the folder again.
+messages. Once a target's folder is missing, or three files in a row cannot be written to it, the run counts
+a failed attempt for each of that target's due messages without trying the folder again. After an outage
+of about 16 hours these messages are Failed, and an administrator resends each one with a reason.
 Without `OUTBOUND_ROOT` every attempt fails, and after eight the message is marked Failed. The
 `pathology_lims.outbound` log records the message, the target's id and the error's class.
 

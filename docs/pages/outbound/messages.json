@@ -84,7 +84,7 @@
         },
         {
           "label": "Attempts",
-          "description": "Failed and successful attempts to write the file. When a folder fails, each message due for it counts an attempt. Sortable."
+          "description": "Failed and successful attempts to write the file. When a folder is missing, each message due for it counts an attempt. Sortable."
         },
         {
           "label": "Next attempt",

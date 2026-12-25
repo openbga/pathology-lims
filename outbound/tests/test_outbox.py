@@ -1,7 +1,10 @@
 """A signed report version is queued with its signature and written to the target's folder."""
 
+import errno
 import hashlib
 import json
+import os
+import stat
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from importlib import import_module
@@ -169,6 +172,56 @@ def test_every_due_message_of_a_failed_folder_counts_the_failure_without_trying_
     assert outbox.deliver_due() == {"messages_retrying": 1 + len(others)}
     assert len(tried) == 1
     assert set(OutboundMessage.objects.values_list("attempts", "last_error")) == {(1, "NoFolder")}
+
+
+@pytest.mark.parametrize(
+    ("blocked", "counts"),
+    [
+        (1, {"messages_retrying": 1, "messages_sent": 1}),
+        (outbox.FOLDER_FAILURES, {"messages_retrying": outbox.FOLDER_FAILURES + 1}),
+    ],
+)
+def test_one_file_that_cannot_be_written_costs_the_others_nothing(
+    administrator, renderer, target, root, drafted, signer, monkeypatch, blocked, counts
+):
+    """Several files in a row that cannot be written are the folder's failure, one is not."""
+    for name in [f"blocked-{number}" for number in range(blocked)]:
+        services.create_target(actor=administrator, name=name, folder=name)
+    sign(signer, drafted)
+    good = OutboundMessage.objects.get(target=target)
+    for message in OutboundMessage.objects.exclude(pk=good.pk):
+        # A folder stands where the file should go.
+        (root / message.target.folder / f"{good.version.number}.json").mkdir(parents=True)
+    # As if all were for one target, the good one last.
+    due = [(m.pk, target.pk) for m in OutboundMessage.objects.exclude(pk=good.pk)]
+    monkeypatch.setattr(outbox, "_due", lambda now: [*due, (good.pk, target.pk)])
+    assert outbox.deliver_due() == counts
+    assert (files(root) == []) is (blocked > 1)
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root may read every folder")
+def test_a_folder_that_may_not_be_read_is_refused_before_a_file_is_in_place(signed, root):
+    (root / FOLDER).chmod(0o300)
+    try:
+        assert outbox.deliver_due() == {"messages_retrying": 1}
+    finally:
+        (root / FOLDER).chmod(0o700)
+    signed.refresh_from_db()
+    assert signed.last_error == "PermissionError"
+    assert files(root) == []
+
+
+def test_a_file_system_that_cannot_sync_a_folder_still_takes_the_file(signed, root, monkeypatch):
+    real = os.fsync
+
+    def files_only(descriptor):
+        if stat.S_ISDIR(os.fstat(descriptor).st_mode):
+            raise OSError(errno.EINVAL, "Invalid argument")
+        real(descriptor)
+
+    monkeypatch.setattr(outbox.os, "fsync", files_only)
+    assert outbox.deliver_due() == {"messages_sent": 1}
+    assert files(root) == [f"{signed.version.number}.json"]
 
 
 def test_a_run_reaches_for_a_folder_a_limited_number_of_times(

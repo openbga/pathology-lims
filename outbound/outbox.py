@@ -19,8 +19,10 @@ it. It holds the target FOR SHARE, then in order:
 4. Sent, with an audit event by the scheduled jobs' account (jobs.actor).
 
 An attempt that fails is counted and the next one waits RETRY_DELAYS; after MAX_ATTEMPTS it is
-Failed. Once a target's folder fails, the run counts the same failure for the rest of that target's
-due messages without trying the folder again, so each of them fails for good at its own time.
+Failed. Once a target's folder is missing, or FOLDER_FAILURES files in a row cannot be written to
+it, the run counts the same failure for the rest of that target's due messages without trying the
+folder again, so each of them fails for good at its own time. One file that cannot be written costs
+the others nothing.
 
 A row, the audit event and the log carry ids, the version's number and the class of an error, never
 a name, report text or a path. The row alone keeps the file's checksum, and no page shows it: like a
@@ -29,6 +31,7 @@ Delivery is at least once: if the process stops after the file is in place and b
 is marked sent, the next attempt writes the same file again, under the same name.
 """
 
+import errno
 import hashlib
 import logging
 import os
@@ -62,6 +65,9 @@ class NoFolder(Exception):
 class FileChanged(Exception):
     """The file built now is not the one that was queued."""
 
+
+# This many files in a row that cannot be written: the folder is at fault, not a file.
+FOLDER_FAILURES = 3
 
 # Trying again cannot help: the same file would be built.
 FINAL_ERRORS = (Damaged, FileChanged)
@@ -128,6 +134,8 @@ def _write(target, name, data):
     # short. Owner and group: the collector reads the file through its group, which the folder
     # gives it when it has the setgid bit (docs/operations.md).
     temporary = folder / f".{name}.part"
+    # Opened first: a folder that may not be read is refused before a file is in place.
+    directory = os.open(folder, os.O_RDONLY | os.O_DIRECTORY)
     try:
         temporary.unlink(missing_ok=True)
         flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
@@ -137,19 +145,21 @@ def _write(target, name, data):
             os.fchmod(file.fileno(), 0o640)
             os.fsync(file.fileno())
         os.replace(temporary, folder / name)
-        _sync(folder)
+        _sync(directory)
     except BaseException:
         temporary.unlink(missing_ok=True)
         raise
-
-
-def _sync(folder):
-    """Make the new name last before the message is marked sent."""
-    descriptor = os.open(folder, os.O_RDONLY | os.O_DIRECTORY)
-    try:
-        os.fsync(descriptor)
     finally:
-        os.close(descriptor)
+        os.close(directory)
+
+
+def _sync(directory):
+    """Make the new name last before the message is marked sent, where the file system can."""
+    try:
+        os.fsync(directory)
+    except OSError as exc:
+        if exc.errno not in (errno.EINVAL, errno.ENOTSUP):
+            raise
 
 
 def _due(now):
@@ -167,6 +177,7 @@ def deliver_due(now=None):
     now = now or timezone.now()
     counts = Counter()
     down = {}  # target: what its folder failed with in this run
+    in_a_row = Counter()  # target: files that could not be written since the last one that was
     tried = 0
     for pk, target_id in _due(now):
         if target_id not in down:
@@ -177,7 +188,11 @@ def deliver_due(now=None):
         outcome, exc = attempt(pk, now=max(now, timezone.now()), down=down.get(target_id))
         if outcome != "skipped":
             counts[outcome if outcome == "busy" else f"messages_{outcome}"] += 1
-        if isinstance(exc, (NoFolder, OSError)):
+        if isinstance(exc, OSError):
+            in_a_row[target_id] += 1
+        elif outcome == "sent":
+            in_a_row[target_id] = 0
+        if isinstance(exc, NoFolder) or in_a_row[target_id] >= FOLDER_FAILURES:
             down[target_id] = exc
     return dict(counts)
 
@@ -220,7 +235,7 @@ def _attempt(pk, now, down):
 def _reserve():
     """Bound the lock waits and take the table's write lock first, as jobs.outbox does: a
     whole-database lock (core.demo.lock_application_tables) then waits for the attempt instead of
-    the two waiting on each other."""
+    the two waiting on each other over this table."""
     table = connection.ops.quote_name(OutboundMessage._meta.db_table)
     with connection.cursor() as cursor:
         cursor.execute(f"SET LOCAL lock_timeout = '{LOCK_WAIT}'")
