@@ -37,6 +37,7 @@ from .clinical_models import (
     SpecimenType,
     Unit,
     one_printed_line,
+    without_joiners,
 )
 from .models import POSITION_MAX
 from .permissions import require_catalog_keeper
@@ -121,12 +122,14 @@ def _test_state(test, version):
 
 
 def _field_state(field, version):
+    """A retired unit and the one that replaced it can share a symbol, so the unit is kept with its
+    code too. Neither ever changes."""
     return {
         "test": field.test.code,
         "code": field.code,
         "name": field.name,
         "kind": field.kind,
-        "unit": field.unit.symbol if field.unit else None,
+        "unit": f"{field.unit.symbol} ({field.unit.code})" if field.unit else None,
         "decimals": field.decimals,
         "choices": field.choices,
         "position": field.position,
@@ -176,8 +179,10 @@ def _lock_test(test_id):
 
 def _given_name(value):
     name = services._text("name", value).strip()
+    if name and not without_joiners(name).strip():
+        raise ValidationError({"name": "Give a name that can be seen."})
     try:
-        one_printed_line(name)
+        one_printed_line(without_joiners(name))
     except ValidationError as error:
         raise ValidationError({"name": error.messages}) from None
     return name
@@ -197,17 +202,18 @@ def clean_choices(values):
     choices, seen = [], set()
     for value in values:
         label = services._text("choices", value).strip()
-        if not label:
+        plain = without_joiners(label).strip()
+        if not plain:
             raise ValidationError({"choices": "Remove the empty choice."})
         if len(label) > CHOICE_LENGTH_MAX:
             raise ValidationError(
                 {"choices": f"Use at most {CHOICE_LENGTH_MAX} characters for each choice."}
             )
         try:
-            one_printed_line(label)
+            one_printed_line(plain)
         except ValidationError as error:
             raise ValidationError({"choices": error.messages}) from None
-        key = unicodedata.normalize("NFC", label).casefold()
+        key = unicodedata.normalize("NFC", plain).casefold()
         if key in seen:
             raise ValidationError({"choices": f"{label} is on the list more than once."})
         seen.add(key)

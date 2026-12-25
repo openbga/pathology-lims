@@ -123,7 +123,8 @@ def _shown(value):
 
 def _test_history(test):
     """The recorded changes to a test and to its result fields, oldest first. A section, specimen
-    type or unit shows as the audit event kept it: by its code or symbol, which never change."""
+    type or unit shows as the audit event kept it: by its code, and a unit by its symbol too.
+    Neither ever changes."""
     fields = {str(pk): code for pk, code in test.fields.values_list("pk", "code")}
     events = (
         AuditEvent.objects.filter(

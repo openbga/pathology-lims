@@ -128,17 +128,23 @@ def test_a_symbol_is_kept_as_written_and_never_changes(keeper, lists):
         services.update_unit(
             actor=keeper, unit_id=small.pk, expected_revision=1, reason="x", symbol="g"
         )
-    for symbol in ("", "   ", "mg\u200b/L", "mg\n/L"):
+    for symbol in ("", "   ", "mg\u200b/L", "mg\u200d/L", "mg\n/L"):
         with pytest.raises(ValidationError):
             services.create_unit(actor=keeper, code="BAD", name="Bad", symbol=symbol)
 
 
-def test_a_unit_saved_with_the_wrong_code_is_retired_and_added_again(keeper, lists):
+def test_a_unit_saved_with_the_wrong_code_is_retired_and_added_again(keeper, lists, test_):
     old = lists["mmol"]
+    field = number(keeper, test_, lists)
     services.update_unit(
         actor=keeper, unit_id=old.pk, expected_revision=1, reason="Wrong code", is_active=False
     )
-    services.create_unit(actor=keeper, code="MMOLL", name=old.name, symbol="mmol/L")
+    new = services.create_unit(actor=keeper, code="MMOLL", name=old.name, symbol="mmol/L")
+    # The field moves to the new unit, and its history tells the two apart.
+    change(keeper, field, unit=new)
+    assert newest(test_).data["test"]["fields"][0]["unit"]["code"] == "MMOLL"
+    event = AuditEvent.objects.get(action="resultfield.updated")
+    assert event.before["unit"] == "mmol/L (MMOL-L)" and event.after["unit"] == "mmol/L (MMOLL)"
     with pytest.raises(ValidationError) as refused:
         services.update_unit(
             actor=keeper, unit_id=old.pk, expected_revision=2, reason="Back", is_active=True
@@ -150,6 +156,14 @@ def test_names_keep_the_joiners_some_languages_are_spelled_with(keeper, test_):
     name = "می\u200cشود"
     field = choice(keeper, test_, name=name, choices=[name])
     assert (field.name, field.choices) == (name, [name])
+    # A joiner alone shows nothing, and does not tell two choices apart.
+    for values in (
+        {"name": "\u200c"},
+        {"name": "Other", "choices": ["\u200d"]},
+        {"name": "Other", "choices": ["Clear", "Clear\u200c"]},
+    ):
+        with pytest.raises(ValidationError):
+            choice(keeper, test_, code="OTHER", **values)
 
 
 # Tests and versions

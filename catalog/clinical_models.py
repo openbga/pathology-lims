@@ -34,17 +34,18 @@ DECIMALS_MAX = 6
 CHOICES_MAX = 50
 CHOICE_LENGTH_MAX = 80
 NOT_BLANK = r"\S"
-JOINERS = "\u200c\u200d"  # zero width non-joiner and joiner
+# Zero width non-joiner and joiner: the spelling of some languages needs them in a name.
+JOINERS = "\u200c\u200d"
+
+
+def without_joiners(value):
+    return value.translate(dict.fromkeys(map(ord, JOINERS)))
 
 
 def one_printed_line(value):
     """Refuse text a printed line cannot hold: control and formatting characters (a tab, a
-    zero-width space) and line or paragraph separators. Signs such as µ and ³ are kept as typed, and
-    so are the two joiners that the spelling of some languages needs."""
-    if any(
-        unicodedata.category(char) in ("Cc", "Cf", "Zl", "Zp") and char not in JOINERS
-        for char in value
-    ):
+    zero-width space) and line or paragraph separators. Signs such as µ and ³ are kept as typed."""
+    if any(unicodedata.category(char) in ("Cc", "Cf", "Zl", "Zp") for char in value):
         raise ValidationError(
             "Remove line breaks, tabs and other characters that do not print.", code="unprinted"
         )
