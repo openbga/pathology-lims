@@ -1,0 +1,88 @@
+{
+  "id": "reportable-list-form",
+  "routes": [
+    "reportable:list-create",
+    "reportable:list-edit"
+  ],
+  "title": "Reportable tumor list form",
+  "purpose": "Add a registry's list, correct its details, or retire it.",
+  "summary": "Name the registry and say where its list of reportable tumors comes from. Changing or retiring a list needs a reason.",
+  "tasks": [
+    {
+      "title": "Add a list",
+      "steps": [
+        "Enter the [[Registry]] and the [[Source of the list]].",
+        "Select [[Create list]], then add its rules."
+      ]
+    },
+    {
+      "title": "Record a newer edition",
+      "steps": [
+        "Change the [[Source of the list]] and enter the [[Reason for change]].",
+        "Select [[Save changes]], then add and retire rules to match the edition."
+      ]
+    },
+    {
+      "title": "Retire a list",
+      "steps": [
+        "Clear [[Active]], enter the [[Reason for change]] and select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only Laboratory supervisors and Administrators can add or change a list.",
+    "Reports signed while a list is retired are not matched with it, also after it is made active again.",
+    "Cases a retired list queued stay in the queue until each has an outcome."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Registry",
+          "description": "Required, up to 120 characters. Two active lists cannot name the same registry, ignoring case."
+        },
+        {
+          "label": "Source of the list",
+          "description": "Required, up to 500 characters, on one line. Name the document, its version and date."
+        },
+        {
+          "label": "Active",
+          "description": "Edit only. Clear to retire the list, or select to restore it. A new list starts active."
+        },
+        {
+          "label": "Reason for change",
+          "description": "Edit only. Required, up to 1,000 characters."
+        }
+      ]
+    },
+    {
+      "title": "Saving",
+      "items": [
+        {
+          "label": "Create list / Save changes",
+          "description": "Saves and opens the list. A save that changes nothing is refused. Each change is kept in the history."
+        },
+        {
+          "label": "Changed by someone else",
+          "description": "If another change was saved after you opened the form, nothing is saved and your entries stay. Reload to see the current details."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns without saving."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "reportable/urls.py",
+    "reportable/views.py",
+    "reportable/forms.py",
+    "reportable/models.py",
+    "reportable/services.py",
+    "reportable/queue.py",
+    "reportable/selectors.py",
+    "reportable/permissions.py",
+    "reportable/templates/reportable/list_form.html"
+  ]
+}

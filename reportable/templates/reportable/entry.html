@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+One queue entry (reportable.views.entry): entry (QueuedReport with tone, matched, since, waited),
+can_return, related (the case's other entries, labelled alike), history, crumbs.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}
+  <li>{% status label=entry.get_status_display tone=entry.tone %}</li>
+  <li>{{ entry.list.registry }}</li>
+  {% if entry.waited %}<li>Signed {{ entry.waited }} ago</li>{% endif %}
+  {% if entry.case.is_demonstration %}<li>Demonstration</li>{% endif %}
+{% endpage_meta %}{% endblock %}
+{% block page_actions %}{% if entry.status == "waiting" %}<a class="btn btn-outline-secondary" href="{% url 'reportable:not-reportable' entry.pk %}">Record as not reportable</a><a class="btn btn-primary" href="{% url 'reportable:reported' entry.pk %}">Record report</a>{% elif can_return %}<a class="btn btn-outline-secondary" href="{% url 'reportable:return' entry.pk %}">Return to queue</a>{% endif %}{% endblock %}
+{% block content %}
+  {% if not entry.matched %}{% notice tone="info" label="No rule matched" %}The case was queued for this registry before, so this later report is queued too.{% endnotice %}{% endif %}
+  {% panel title="Reportable case" %}
+    <dl class="vr-facts">
+      {% fact label="Case" %}<a class="vr-id" href="{% url 'cases:detail' entry.case_id %}">{{ entry.case.number }}</a>{% endfact %}
+      {% fact label="Report" %}<a class="vr-id" href="{% url 'reports:version' entry.version.number %}">{{ entry.version.number }}</a> ({{ entry.version.get_kind_display }}){% endfact %}
+      {% fact label="Registry" value=entry.list.registry %}
+      {% fact label="Source of the list" value=entry.list.source wide=True %}
+      {% fact label="Matched" wide=True %}{% if entry.matched %}{% for rule in entry.matched %}{{ rule }}{% if not forloop.last %}<br>{% endif %}{% endfor %}{% else %}No rule{% endif %}{% endfact %}
+      {% fact label="Signed" %}<time datetime="{{ entry.waiting_since|date:'c' }}">{{ entry.since }}</time>{% endfact %}
+      {% if entry.status == "reported" %}
+        {% fact label="Reported on" %}<time datetime="{{ entry.reported_on|date:'Y-m-d' }}">{{ entry.reported_on|date:"Y-m-d" }}</time>{% endfact %}
+        {% fact label="How it was reported" value=entry.method wide=True %}
+      {% elif entry.status == "not_reportable" %}
+        {% fact label="Why it is not reportable" value=entry.reason wide=True %}
+      {% endif %}
+      {% if entry.decided_by %}{% fact label="Recorded by" value=entry.decided_by.get_full_name|default:entry.decided_by.username %}{% endif %}
+    </dl>
+  {% endpanel %}
+  {% if related %}
+    {% panel title="Other entries of this case" heading_id="related-heading" count=related|length table=True class="mt-3" %}
+      <div class="vr-table-wrap">
+        <table class="table vr-table" aria-labelledby="related-heading">
+          <thead><tr><th scope="col">Report</th><th scope="col">Registry</th><th scope="col">Status</th></tr></thead>
+          <tbody>
+            {% for other in related %}
+              <tr>
+                <th scope="row"><a class="vr-row-link vr-id" href="{% url 'reportable:entry' other.pk %}">{{ other.version.number }}</a></th>
+                <td class="vr-break-anywhere">{{ other.list.registry }}</td>
+                <td>{% status label=other.get_status_display tone=other.tone plain=True %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endpanel %}
+  {% endif %}
+  {% history_panel events=history class="mt-3" empty_title="No recorded changes" %}
+    {% for item in history %}{% history_item title=item.title at=item.at actor=item.actor reason=item.reason detail=item.detail changes=None by=None extra=None %}{% endfor %}
+  {% endhistory_panel %}
+{% endblock %}

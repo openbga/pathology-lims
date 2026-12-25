@@ -1,0 +1,70 @@
+{
+  "id": "reportable-reported",
+  "routes": [
+    "reportable:reported"
+  ],
+  "title": "Record report",
+  "purpose": "Record when and how a case was reported to a registry.",
+  "summary": "Enter the date the case was reported and how. The case then leaves the queue. The software sends nothing to the registry.",
+  "tasks": [
+    {
+      "title": "Record a report",
+      "steps": [
+        "Enter the date in [[Reported on]].",
+        "In [[How it was reported]], name the way and the registry's confirmation number, if it gave one.",
+        "Select [[Record report]]."
+      ]
+    },
+    {
+      "title": "Correct it later",
+      "steps": [
+        "Open the case from Reportable cases with Status set to Reported.",
+        "Select [[Return to queue]], give a reason and record it again."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Leave patient names and identifiers out of How it was reported.",
+    "The date is in the laboratory's time zone: the day the report was signed, or later, and not after today.",
+    "If a later report of the case was signed meanwhile, this entry no longer waits and nothing is saved. Work on the later one."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Reported on",
+          "description": "Required. Starts as today."
+        },
+        {
+          "label": "How it was reported",
+          "description": "Required, up to 300 characters, on one line."
+        }
+      ]
+    },
+    {
+      "title": "Saving",
+      "items": [
+        {
+          "label": "Record report",
+          "description": "Saves the outcome, with you and the time, and returns to the entry."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns without saving."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "reportable/urls.py",
+    "reportable/views.py",
+    "reportable/forms.py",
+    "reportable/models.py",
+    "reportable/services.py",
+    "reportable/queue.py",
+    "reportable/selectors.py",
+    "reportable/permissions.py",
+    "reportable/templates/reportable/entry_form.html"
+  ]
+}

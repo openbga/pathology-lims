@@ -45,6 +45,7 @@
 !outages/**/*.py
 !external_systems/**/*.py
 !outbound/**/*.py
+!reportable/**/*.py
 !changelog.d/*.md
 !docs/pages/**/*.json
 !static/**

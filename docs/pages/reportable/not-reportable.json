@@ -1,0 +1,65 @@
+{
+  "id": "reportable-not-reportable",
+  "routes": [
+    "reportable:not-reportable"
+  ],
+  "title": "Record as not reportable",
+  "purpose": "Record why a matched case does not have to be reported.",
+  "summary": "Say why this case does not have to be reported to this registry. The case then leaves the queue, and the reason stays with it.",
+  "tasks": [
+    {
+      "title": "Record the reason",
+      "steps": [
+        "Read the report first: a rule can match words such as “no carcinoma”.",
+        "Enter [[Why it is not reportable]] and select [[Record as not reportable]]."
+      ]
+    },
+    {
+      "title": "Correct it later",
+      "steps": [
+        "Open the case from Reportable cases with Status set to Not reportable.",
+        "Select [[Return to queue]] and give a reason."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Leave patient names and identifiers out of the reason.",
+    "This settles one registry only. The case's entries for other registries still wait.",
+    "An amended report signed later puts the case in the queue again. An addendum does so only if its own text matches."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Why it is not reportable",
+          "description": "Required, up to 1,000 characters."
+        }
+      ]
+    },
+    {
+      "title": "Saving",
+      "items": [
+        {
+          "label": "Record as not reportable",
+          "description": "Saves the outcome, with you and the time, and returns to the entry."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns without saving."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "reportable/urls.py",
+    "reportable/views.py",
+    "reportable/forms.py",
+    "reportable/models.py",
+    "reportable/services.py",
+    "reportable/queue.py",
+    "reportable/selectors.py",
+    "reportable/permissions.py",
+    "reportable/templates/reportable/entry_form.html"
+  ]
+}

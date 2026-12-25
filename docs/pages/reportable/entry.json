@@ -1,0 +1,126 @@
+{
+  "id": "reportable-entry",
+  "routes": [
+    "reportable:entry"
+  ],
+  "title": "Reportable case",
+  "purpose": "See why a signed case is in the queue and record what became of it.",
+  "summary": "One signed report that matched a registry's list: the rules it matched, how long it has waited and its outcome. Your visit is kept in the case's access records.",
+  "tasks": [
+    {
+      "title": "Record that the case was reported",
+      "steps": [
+        "Open the [[Report]] to check what has to be reported.",
+        "Select [[Record report]] and enter the date and how it was reported."
+      ]
+    },
+    {
+      "title": "Record that it does not have to be reported",
+      "steps": [
+        "Select [[Record as not reportable]] and say why."
+      ]
+    },
+    {
+      "title": "Correct an outcome",
+      "steps": [
+        "Select [[Return to queue]] and give a reason.",
+        "Record the right outcome."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The software sends nothing to a registry. It keeps what you did.",
+    "An outcome belongs to one registry. The case's entries for other registries have their own.",
+    "Once a later report of the case is queued, the outcome of an earlier one stays as it is. After Reported, every later addendum or amended report is queued.",
+    "This page shows no patient name and no report text."
+  ],
+  "sections": [
+    {
+      "title": "Page header",
+      "items": [
+        {
+          "label": "Status",
+          "description": "To report, Reported, Not reportable, or Replaced by a later report: one signed while this one still waited took its place."
+        },
+        {
+          "label": "Record report",
+          "description": "Shown while the case waits."
+        },
+        {
+          "label": "Record as not reportable",
+          "description": "Shown while the case waits."
+        },
+        {
+          "label": "Return to queue",
+          "description": "Shown once an outcome is recorded, unless a later report of the case is queued for this registry."
+        }
+      ]
+    },
+    {
+      "title": "Reportable case",
+      "items": [
+        {
+          "label": "Case",
+          "description": "Opens the case."
+        },
+        {
+          "label": "Report",
+          "description": "Opens the signed report version that was matched."
+        },
+        {
+          "label": "Registry and Source of the list",
+          "description": "As the list names them now."
+        },
+        {
+          "label": "Matched",
+          "description": "The rules the report matched when it was signed, retired ones included. No rule means a later report of a case already queued for this registry."
+        },
+        {
+          "label": "Signed",
+          "description": "The time the wait is counted from. A report that replaced one still waiting keeps the earlier time."
+        },
+        {
+          "label": "Reported on and How it was reported",
+          "description": "Shown once the case is reported."
+        },
+        {
+          "label": "Why it is not reportable",
+          "description": "Shown once that is recorded."
+        },
+        {
+          "label": "Recorded by",
+          "description": "Who recorded the outcome."
+        }
+      ]
+    },
+    {
+      "title": "Other entries of this case",
+      "items": [
+        {
+          "label": "Report, Registry and Status",
+          "description": "Earlier and later reports of the case, and its entries for other registries. The report number opens the entry. Hidden when there are none."
+        }
+      ]
+    },
+    {
+      "title": "History",
+      "items": [
+        {
+          "label": "Entries",
+          "description": "When the report was queued or replaced, each outcome and each return to the queue, with who, when and the reason. Nothing is deleted."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "reportable/urls.py",
+    "reportable/views.py",
+    "reportable/forms.py",
+    "reportable/models.py",
+    "reportable/services.py",
+    "reportable/queue.py",
+    "reportable/selectors.py",
+    "reportable/permissions.py",
+    "reportable/templates/reportable/entry.html"
+  ]
+}

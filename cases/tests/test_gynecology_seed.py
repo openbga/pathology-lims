@@ -502,10 +502,11 @@ def test_upgrading_a_sealed_rescreen_demo_preserves_grants_choices_and_signed_hi
 
     with monkeypatch.context() as previous:
         previous.setattr("catalog.seed._seed_report_template", lambda *args: None)
-        # Billing, outage receipts and export targets are later than the release this
-        # demonstration comes from.
+        # Billing, outage receipts, export targets and reportable tumors are later than the release
+        # this demonstration comes from.
         previous.setattr("billing.seed.seed_setup", lambda ctx: None)
         previous.setattr("outbound.seed.seed_setup", lambda ctx: None)
+        previous.setattr("reportable.seed.seed_setup", lambda ctx: None)
         previous.setattr("billing.seed.seed_records", lambda ctx: None)
         previous.setattr("outages.seed.seed_records", lambda ctx: None)
         previous.setattr("cytology.seed.create_choice", legacy_choice)
@@ -548,14 +549,20 @@ def test_upgrading_a_sealed_rescreen_demo_preserves_grants_choices_and_signed_hi
     command("seed_demo")
     assert not ReportTemplate.objects.exists() and not ReportTemplateRevision.objects.exists()
     assert archive(*grants) == grants
-    # An older demonstration gains the billing charge rules and the export target, once. Nothing
-    # else is recorded.
+    # An older demonstration gains the billing charge rules, the export target and the list of
+    # reportable tumors, once. Nothing else is recorded.
     after = archive(*history)
     added = [row for row in after[AuditEvent] if row["object_type"] == "billing.chargerule"]
     assert [row["action"] for row in added] == ["chargerule.created"] * len(RULES)
     target = [row for row in after[AuditEvent] if row["object_type"] == "outbound.exporttarget"]
     assert [row["action"] for row in target] == ["export_target.created"]
     added += target
+    tumors = [row for row in after[AuditEvent] if row["object_type"] == "reportable.reportablelist"]
+    assert sorted(row["action"] for row in tumors) == [
+        "reportable_list.created",
+        "reportable_list.rules_added",
+    ]
+    added += tumors
     after[AuditEvent] = [row for row in after[AuditEvent] if row not in added]
     assert after == history
     assert Case.objects.count() == 24
@@ -587,6 +594,7 @@ def test_upgrading_a_sealed_intake_demo_does_not_add_grants_or_change_routes(mon
             previous.setattr("catalog.seed._seed_report_template", lambda *args: None)
             previous.setattr("billing.seed.seed_setup", lambda ctx: None)
             previous.setattr("outbound.seed.seed_setup", lambda ctx: None)
+            previous.setattr("reportable.seed.seed_setup", lambda ctx: None)
             previous.setattr("billing.seed.seed_records", lambda ctx: None)
             # The current draft writer checks intraoperative entries even on this earlier schema.
             previous.setattr(Entry, "objects", Entry.objects.none())

@@ -4,9 +4,25 @@
 
 Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
-## December 2026 (2026-12-08 to 2026-12-24)
+## December 2026 (2026-12-08 to 2026-12-25)
 
 ### High impact
+
+- **Added:** Queue reportable tumors for a registry (2026-12-25, Reports)
+
+  Supervisors and administrators can keep a list of reportable tumors for each registry, with rules for
+  diagnosis codes and text. A signed report that matches waits in Reportable cases until staff record when
+  and how it was reported, or why it is not reportable. Amended reports are queued again. The software ships
+  no list and sends nothing to a registry.
+
+  <details><summary>Technical notes</summary>
+
+  Migrations `reportable.0001_initial` and `reportable.0002_database_rules` add the tables for lists, rules
+  and queue entries, and their database rules. They change no existing record, and reversing them is refused
+  once a case is queued. Reports signed before a rule was added are not matched. No new dependency, setting,
+  role or capability.
+
+  </details>
 
 - **Added:** Print where a report was reviewed remotely (2026-12-24, Remote sites)
 

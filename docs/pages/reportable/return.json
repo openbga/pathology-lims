@@ -1,0 +1,63 @@
+{
+  "id": "reportable-return",
+  "routes": [
+    "reportable:return"
+  ],
+  "title": "Return to queue",
+  "purpose": "Take back an outcome that was recorded by mistake.",
+  "summary": "Give a reason to take back this case's outcome. The case waits in the queue again, still counted from when its report was signed.",
+  "tasks": [
+    {
+      "title": "Take back an outcome",
+      "steps": [
+        "Enter the [[Reason for returning it]] and select [[Return to queue]]."
+      ]
+    },
+    {
+      "title": "Record the right outcome",
+      "steps": [
+        "On the case's entry, select [[Record report]] or [[Record as not reportable]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The outcome you take back stays in the entry's History with your reason.",
+    "It cannot be taken back once a later report of the case is queued for this registry. Work on that entry.",
+    "Leave patient names and identifiers out of the reason."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Reason for returning it",
+          "description": "Required, up to 1,000 characters."
+        }
+      ]
+    },
+    {
+      "title": "Saving",
+      "items": [
+        {
+          "label": "Return to queue",
+          "description": "Saves and returns to the entry, which waits again."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns without saving."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "reportable/urls.py",
+    "reportable/views.py",
+    "reportable/forms.py",
+    "reportable/models.py",
+    "reportable/services.py",
+    "reportable/queue.py",
+    "reportable/selectors.py",
+    "reportable/permissions.py",
+    "reportable/templates/reportable/entry_form.html"
+  ]
+}

@@ -38,6 +38,7 @@ SEED_APPS = (
     "outages",  # paper receipts of an invented outage (outages.seed)
     "external_systems",  # an image link and an order number (external_systems.seed)
     "outbound",  # an export target (outbound.seed)
+    "reportable",  # a list of reportable tumors (reportable.seed)
     "billing",  # bill-to and coverage of demonstration cases (billing.seed)
 )
 PHASES = ("seed_setup", "seed_records")

@@ -73,6 +73,7 @@ INSTALLED_APPS = [
     "outages",
     "external_systems",
     "outbound",
+    "reportable",
 ]
 MIDDLEWARE = [
     # Outermost: marks every answer to a signed-in session not to be stored, whichever layer drew

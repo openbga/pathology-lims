@@ -67,6 +67,7 @@ hold protected health information under the [safeguards](safeguards.md).
 | `outages` | Paper receipts written during an outage: one list for each paper log, each receipt with its append-only changes, matching to a case, conflicts worked out on each read, and closing a list against the paper count. `accession.py` matches a receipt in the accession's own transaction |
 | `external_systems` | The register of the laboratory's other systems, the links from slides to their images there, and the numbers those systems give a case, each under a case scheme (`clients.IdentifierScheme`). A patient's identifier can name its system too (`patients`). `addresses.py` holds the one rule for an address; `selectors.with_images` adds each slide's link to rows a page has already read, and decides on each read whether it opens. The application stores addresses and never fetches one |
 | `outbound` | Export targets, the outbox of signed report versions for each target, their delivery as files (`outbox.py`), and resending |
+| `reportable` | The laboratory's lists of reportable tumors with their rules, and the queue of signed report versions that match them (`queue.py`), with how each case ended |
 
 Views and forms handle HTTP input, display and validation. Domain services use the Django ORM,
 database constraints and explicit transactions. An action that affects multiple records checks
@@ -1407,6 +1408,12 @@ each fails for good at its own time. The audit event is written first and rolls 
 least once. A settled message never changes: a resend is a new row that names the one it repeats, and
 the database keeps both. A later format adds a kind and its builder. [The outbound
 outbox](../outbound/outbox.py)
+
+Signing also calls `reportable.queue.record_version`, which matches the version's frozen diagnoses and the
+diagnosis codes in force with the active rules, and adds one queue entry for each list it concerns. A
+signature that rolls back queues nothing. A rule is never edited, so an entry's rules stay the ones it
+matched. PostgreSQL refuses to delete a list, rule or entry, to change what an entry was queued for, and
+to reopen one that a later report replaced. [The queue](../reportable/queue.py)
 
 The `accounts.security` topic covers the compromised mark, the admin console's authenticator
 removal and the person's own two-factor pages. It records one notice per change with event codes,

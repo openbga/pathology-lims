@@ -60,14 +60,18 @@ def before_intraoperative(case):
 def before_remote_sites():
     """Current code names a version's remote site (reports.0026), which this schema has not: give it
     an empty column for the historical signature, dropped before the upgrade. Export targets
-    (outbound.0001) are later still, so the signature queues no message."""
+    (outbound.0001) and reportable tumors (reportable.0001) are later still, so the signature queues
+    nothing for them."""
     table = ReportVersion._meta.db_table
     with connection.cursor() as cursor:
         columns = connection.introspection.get_table_description(cursor, table)
         assert "remote_site_id" not in {column.name for column in columns}
         cursor.execute(f"ALTER TABLE {table} ADD COLUMN remote_site_id bigint")
     try:
-        with patch("outbound.outbox.record_messages"):
+        with (
+            patch("outbound.outbox.record_messages"),
+            patch("reportable.queue.record_version"),
+        ):
             yield
     finally:
         with connection.cursor() as cursor:

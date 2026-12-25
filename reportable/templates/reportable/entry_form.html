@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+An outcome of one queue entry, or taking it back (reportable.views._entry_form): form, entry,
+submit_label, crumbs, cancel_url.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}<li class="vr-id">{{ entry.version.number }}</li><li>{{ entry.list.registry }}</li><li>{{ entry.get_status_display }}</li>{% endpage_meta %}{% endblock %}
+{% block content %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label %}
+  <fieldset class="vr-form-section">{% for item in form.visible_fields %}{% field field=item %}{% endfor %}</fieldset>
+{% endform_page %}
+{% endblock %}

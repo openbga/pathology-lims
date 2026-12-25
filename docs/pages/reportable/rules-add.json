@@ -1,0 +1,74 @@
+{
+  "id": "reportable-rules-add",
+  "routes": [
+    "reportable:rules-add"
+  ],
+  "title": "Add rules",
+  "purpose": "Add the codes or text that make a signed report reportable.",
+  "summary": "Enter the codes or the text one registry's list names, one on each line. Reports signed from then on are matched with them.",
+  "tasks": [
+    {
+      "title": "Add codes",
+      "steps": [
+        "Set [[Matches]] to Diagnosis code, or to Diagnosis codes that start with to cover a range, and choose the [[Code system]].",
+        "Enter the codes in [[Codes or text]], one on each line, and select [[Add rules]]."
+      ]
+    },
+    {
+      "title": "Add text",
+      "steps": [
+        "Set [[Matches]] to Diagnosis text that contains and leave [[Code system]] empty.",
+        "Enter each word or phrase on its own line and select [[Add rules]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Use codes your laboratory loaded in Code systems. A code the system does not hold is refused.",
+    "Text is found inside longer words: “carcinoma” also finds “adenocarcinoma”, and “no carcinoma”.",
+    "Codes match only the diagnoses someone coded before sign-out. Add text rules too if some are not coded.",
+    "If one line is refused, none is added."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Matches",
+          "description": "Diagnosis code compares the whole code. Diagnosis codes that start with compares its beginning. Diagnosis text that contains looks for the words, in capitals or not."
+        },
+        {
+          "label": "Code system",
+          "description": "Needed for codes: an active code system. Leave it empty for text."
+        },
+        {
+          "label": "Codes or text",
+          "description": "Required. At most 200 lines at once. Text needs 3 to 200 characters a line. A line the list already has is refused, and empty or repeated lines are ignored."
+        }
+      ]
+    },
+    {
+      "title": "Saving",
+      "items": [
+        {
+          "label": "Add rules",
+          "description": "Adds one rule for each line and returns to the list."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns without saving."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "reportable/urls.py",
+    "reportable/views.py",
+    "reportable/forms.py",
+    "reportable/models.py",
+    "reportable/services.py",
+    "reportable/queue.py",
+    "reportable/selectors.py",
+    "reportable/permissions.py",
+    "reportable/templates/reportable/list_form.html"
+  ]
+}

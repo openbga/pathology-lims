@@ -23,6 +23,7 @@ from test_marker_results import MARKER_RESULT_DIALOGS
 from test_outages import OUTAGE_DIALOGS
 from test_outbound import OUTBOUND_DIALOGS
 from test_primary_screening import PRIMARY_SCREENING_DIALOGS
+from test_reportable import REPORTABLE_DIALOGS
 from test_rescreen_pages import RESCREEN_DIALOGS
 from test_workload_pages import WORKLOAD_DIALOGS
 
@@ -635,6 +636,7 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         | OUTAGE_DIALOGS
         | EXTERNAL_SYSTEM_DIALOGS
         | OUTBOUND_DIALOGS
+        | REPORTABLE_DIALOGS
     )
     assert set(paths) | {"emergency:start"} | specialized == set(FORM_SURFACES), (
         "A form route was added or removed: update this test."

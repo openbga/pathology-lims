@@ -165,6 +165,8 @@ DEMO_LISTS = [
     "/external-systems/",
     "/outbound/",
     "/outbound/targets/",
+    "/reportable/",
+    "/reportable/lists/",
     "/cases/deficiencies/",
     "/cases/deficiencies/holds/",
     "/cases/oral-requests/",
