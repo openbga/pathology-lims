@@ -21,8 +21,8 @@ it. It holds the target FOR SHARE, then in order:
 An attempt that fails is counted and the next one waits RETRY_DELAYS; after MAX_ATTEMPTS it is
 Failed. Once a target's folder is missing, or FOLDER_FAILURES files in a row cannot be written to
 it, the run counts the same failure for the rest of that target's due messages without trying the
-folder again, so each of them fails for good at its own time. One file that cannot be written costs
-the others nothing.
+folder again, so each of them fails for good at its own time. A message's last attempt always tries
+it. One file that cannot be written costs the others nothing.
 
 A row, the audit event and the log carry ids, the version's number and the class of an error, never
 a name, report text or a path. The row alone keeps the file's checksum, and no page shows it: like a
@@ -167,7 +167,7 @@ def _due(now):
     return list(
         OutboundMessage.objects.filter(status=Status.WAITING, next_attempt_at__lte=now)
         .order_by("next_attempt_at", "pk")
-        .values_list("pk", "target_id")
+        .values_list("pk", "target_id", "attempts")
     )
 
 
@@ -179,8 +179,8 @@ def deliver_due(now=None):
     down = {}  # target: what its folder failed with in this run
     in_a_row = Counter()  # target: files that could not be written since the last one that was
     tried = 0
-    for pk, target_id in _due(now):
-        if target_id not in down:
+    for pk, target_id, attempts in _due(now):
+        if target_id not in down or _is_last(attempts):
             if tried >= SEND_BATCH:
                 counts["busy"] += 1
                 continue
@@ -196,6 +196,11 @@ def deliver_due(now=None):
         if failed and target_id not in down:
             down[target_id] = exc
     return dict(counts)
+
+
+def _is_last(attempts):
+    """Whether a message with this many attempts behind it has one left, which always tries."""
+    return attempts + 1 >= MAX_ATTEMPTS
 
 
 def attempt(pk, now=None, down=None):
@@ -259,7 +264,7 @@ def _deliver(message, now, down):
         message.status, message.not_sent_reason, message.settled_at = Status.NOT_SENT, reason, now
         message.save(update_fields=["status", "not_sent_reason", "settled_at"])
         return "not_sent"
-    if down is not None and message.attempts + 1 < MAX_ATTEMPTS:  # the last one always tries
+    if down is not None and not _is_last(message.attempts):
         raise down.with_traceback(None)
     data, checksum = _payload(message.kind, message.version_id)
     if checksum != message.payload_sha256:
@@ -289,7 +294,7 @@ def _count(message, now, *fields):
 
 def _failed(message, exc, now):
     message.last_error = type(exc).__name__[:80]
-    final = isinstance(exc, FINAL_ERRORS) or message.attempts + 1 >= MAX_ATTEMPTS
+    final = isinstance(exc, FINAL_ERRORS) or _is_last(message.attempts)
     if final:
         message.status, message.settled_at = Status.FAILED, now
     else:

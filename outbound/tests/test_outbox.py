@@ -163,7 +163,7 @@ def test_every_due_message_of_a_failed_folder_counts_the_failure_without_trying_
     sign(signer, drafted)
     (root / FOLDER).rmdir()
     monkeypatch.setattr(
-        outbox, "_due", lambda now: [(m.pk, target.pk) for m in OutboundMessage.objects.all()]
+        outbox, "_due", lambda now: [(m.pk, target.pk, 0) for m in OutboundMessage.objects.all()]
     )
     tried = []
     real = outbox.folder_of
@@ -193,8 +193,8 @@ def test_one_file_that_cannot_be_written_costs_the_others_nothing(
         # A folder stands where the file should go.
         (root / message.target.folder / f"{good.version.number}.json").mkdir(parents=True)
     # As if all were for one target, the good one last.
-    due = [(m.pk, target.pk) for m in OutboundMessage.objects.exclude(pk=good.pk)]
-    monkeypatch.setattr(outbox, "_due", lambda now: [*due, (good.pk, target.pk)])
+    due = [(m.pk, target.pk, 0) for m in OutboundMessage.objects.exclude(pk=good.pk)]
+    monkeypatch.setattr(outbox, "_due", lambda now: [*due, (good.pk, target.pk, 0)])
     assert outbox.deliver_due() == counts
     assert (files(root) == []) is (blocked > 1)
 
@@ -246,7 +246,7 @@ def test_a_busy_message_does_not_replace_what_the_folder_failed_with(monkeypatch
         return results[pk] if pk < len(results) else ("retrying", down)
 
     monkeypatch.setattr(outbox, "attempt", attempt)
-    monkeypatch.setattr(outbox, "_due", lambda now: [(pk, 1) for pk in range(len(results) + 1)])
+    monkeypatch.setattr(outbox, "_due", lambda now: [(pk, 1, 0) for pk in range(len(results) + 1)])
     outbox.deliver_due()
     assert passed == [None] * outbox.FOLDER_FAILURES + [broken, broken]
 
@@ -260,6 +260,24 @@ def test_a_run_reaches_for_a_folder_a_limited_number_of_times(
     monkeypatch.setattr(outbox, "SEND_BATCH", 1)
     assert outbox.deliver_due() == {"messages_sent": 1, "busy": 1}
     assert outbox.deliver_due() == {"messages_sent": 1}
+
+
+def test_last_attempts_on_a_failed_folder_count_toward_the_limit(monkeypatch):
+    broken, last = PermissionError(13, "Permission denied"), MAX_ATTEMPTS - 1
+    tried = []
+
+    def attempt(pk, now, down):
+        tried.append(pk)
+        return "retrying", broken
+
+    limit = outbox.FOLDER_FAILURES + 1
+    due = [(pk, 1, last) for pk in range(limit + 2)] + [(99, 1, 0)]
+    monkeypatch.setattr(outbox, "SEND_BATCH", limit)
+    monkeypatch.setattr(outbox, "attempt", attempt)
+    monkeypatch.setattr(outbox, "_due", lambda now: due)
+    assert outbox.deliver_due() == {"messages_retrying": limit + 1, "busy": 2}
+    # The first ones reach for the folder; the one that only counts the failure needs no place.
+    assert tried == [*range(limit), 99]
 
 
 def test_a_changed_file_fails_at_once(signed, root, monkeypatch):
