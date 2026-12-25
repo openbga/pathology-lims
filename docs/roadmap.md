@@ -844,6 +844,21 @@ are as the preview showed them. An exported file has the import's columns.
 - **Leaves out:** sites, contacts, account owners and the default stain; ending a clinician's
   link or identifier; [importing patients or past cases](#exploring).
 
+### Accessibility conformance review
+
+[Accessibility](accessibility.md) says what was checked with an automated tool and with the keyboard,
+what was corrected and which problems are known. A browser journey checks every page the
+demonstration leads to, at a desktop and a phone width in both themes, and other journeys can check
+the pages they open.
+
+- **Basis:** 28 CFR §35.200 (WCAG 2.1 Level AA for web content of state and local governments, from
+  2027-04-26 or 2028-04-26 by population; United States): a buyer's obligation that sets the design
+  target.
+- **Depends on:** nothing unbuilt.
+- **Patient information:** none.
+- **Leaves out:** a conformance claim without an outside audit; a trial with a screen reader; the
+  accessibility of report PDFs.
+
 ## Why this order
 
 The laboratory can issue a signed surgical pathology report, and the referring practice can
@@ -907,7 +922,8 @@ arrive, and staff [accession the case from it](#accession-from-a-portal-order). 
 [send it to another system](#outbound-message-outbox-and-resend),
 [queue reportable tumors for a registry](#reportable-tumors-list-and-registry-queue),
 [sign in through the laboratory's own provider](#single-sign-on-for-staff) and
-[import setup records from files](#import-of-clients-clinicians-and-the-catalog).
+[import setup records from files](#import-of-clients-clinicians-and-the-catalog). The project has
+also [reviewed the pages for accessibility](#accessibility-conformance-review).
 
 Further plans include exchange with other systems, [multiple languages](#multiple-languages) and
 [clinical pathology](#clinical-sections-and-tests-with-result-components).
@@ -936,18 +952,6 @@ the outbox.
 - **Leaves out:** other registries; synoptic data in messages.
 - **Skip until:** a state registry and a laboratory agree to test it with the project ([open
   decision](#open-decisions) 11).
-
-### Accessibility conformance review
-
-Check every page for accessibility in automated browser journeys. Manually check keyboard use and
-screen reader labels on the main journeys. Publish what passed review and any known problems.
-
-- **Basis:** 28 CFR §35.200 (WCAG 2.1 Level AA for web content of state and local governments, from
-  2027-04-26 or 2028-04-26 by population; United States): a buyer's obligation that sets the design
-  target.
-- **Depends on:** nothing unbuilt.
-- **Patient information:** none.
-- **Leaves out:** a conformance claim without an outside audit.
 
 ### Multiple languages
 

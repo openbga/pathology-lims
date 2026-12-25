@@ -318,7 +318,7 @@ def test_form_responses_are_never_cached(client, lab, admin):
 
 def nav(response):
     text = response.content.decode()
-    start = text.find('<nav class="vr-sidenav')
+    start = text.find('<div class="vr-sidenav')
     return text[start : text.find("</nav>", start)]
 
 

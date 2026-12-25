@@ -15,7 +15,7 @@
 {% endblock %}
 {% block content %}
 {% if page.blocked %}{% notice tone="warning" label=page.status %}{{ page.blocked }}{% endnotice %}{% endif %}
-{% record_layout aside_label="Related records" %}
+{% record_layout aside_label="Links to related records" %}
   {% fill lead %}{% panel title="Request" %}
     <dl class="vr-facts">
       {% fact label="Kind of work" value=page.kind.label %}

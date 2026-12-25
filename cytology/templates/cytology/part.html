@@ -12,7 +12,7 @@
   {% if closed %}{% notice tone="neutral" label="Closed" %}Cytology records are read-only for this case.{% endnotice %}{% endif %}
   {% if part.rejected %}{% notice tone="neutral" label="Part rejected" %}This part takes no new work.{% endnotice %}{% endif %}
   {% if holding %}{% include "cytology/_hold.html" with case_url=case_url only %}{% endif %}
-  {% record_layout aside_label="Record a preparation" %}
+  {% record_layout aside_label="Preparations to record" %}
     {% fill lead %}
       {% panel title="Current part details" %}
         {% include "cytology/_part_facts.html" with part=part include_details=True only %}

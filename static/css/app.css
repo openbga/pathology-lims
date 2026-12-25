@@ -646,11 +646,12 @@ h4 {
 }
 
 /* Links (docs/ui-standards.md section 8, Interaction states). A text link is brown text that takes
-   an underline on hover; inside running text it has the underline from the start, so colour is
-   never the only cue. A link drawn as a control (button, tile, tab, menu or navigation item)
-   answers on its own surface and never underlines. A control carries its component's class, so
-   the underline goes only to links without a class and to the named text links below; a
-   component that draws a bare <a> as a control turns the underline off in its own rule. */
+   an underline on hover; inside running text, in a record's facts and beside other text
+   (.vr-beside-text), it has the underline from the start, so colour is never the only cue. A link
+   drawn as a control (button, tile, tab, menu or navigation item) answers on its own surface and
+   never underlines. A control carries its component's class, so the underline goes only to links
+   without a class and to the named text links below; a component that draws a bare <a> as a
+   control turns the underline off in its own rule. */
 a {
   text-decoration: none;
   text-underline-offset: 0.2em;
@@ -660,7 +661,7 @@ a:where(:not([class]), .vr-row-link, .vr-id, .vr-entry-file-name):hover {
   text-decoration: underline;
 }
 
-:is(p, .alert, .form-text) a:where(:not([class]), .vr-id) {
+:is(p, .alert, .form-text, .vr-facts dd, .vr-beside-text) a:where(:not([class]), .vr-id) {
   text-decoration: underline;
 }
 
@@ -745,6 +746,11 @@ kbd,
 pre,
 samp {
   font-family: var(--vr-font-mono);
+}
+
+/* Bootstrap's pink has under 4.5:1 on a table's rows. */
+code {
+  color: var(--vr-text);
 }
 
 mark,
@@ -1576,6 +1582,7 @@ html:hover::-webkit-scrollbar-thumb,
   --bs-breadcrumb-divider-color: var(--vr-text-muted);
   --bs-breadcrumb-item-active-color: var(--vr-text-muted);
   --bs-breadcrumb-item-padding-x: var(--vr-space-2);
+  row-gap: var(--vr-space-1); /* wrapped lines leave 24px from link to link (WCAG 2.5.8) */
 }
 
 .breadcrumb-item a {
@@ -1880,6 +1887,11 @@ html:hover::-webkit-scrollbar-thumb,
   font-weight: var(--vr-font-weight-bold);
   line-height: var(--vr-line-height-base);
   text-align: center;
+}
+
+/* Drawn, not text: the link's name already gives the count in words. */
+.vr-topbar-count::before {
+  content: attr(data-count);
 }
 
 /* Client lookup: a field-A box on the shell's field surface. */
@@ -2715,6 +2727,19 @@ a.vr-navlink[aria-current="page"]:hover {
 .vr-table > tbody > tr > .vr-wrap {
   white-space: normal;
   min-width: 14rem;
+}
+
+/* Links to different pages stacked in one cell. */
+.vr-cell-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--vr-space-2);
+}
+
+/* A list of links to related records: far enough apart to press one without its neighbour. */
+.vr-link-list > li + li {
+  margin-top: var(--vr-space-2);
 }
 
 /* A list in a cell (intended tests, containers) wraps its items, so a record table fits its card. */
@@ -5616,7 +5641,8 @@ details.card:not([open]) > summary.card-header {
 
   /* A link that is a cell's whole value (the card's title, an email address, a count) is a touch
      target, in both dimensions. */
-  table.vr-table:not(.vr-table-scroll) > :is(tbody, tfoot) > tr > :is(th, td) > a {
+  table.vr-table:not(.vr-table-scroll) > :is(tbody, tfoot) > tr > :is(th, td) > a,
+  .vr-cell-links > a {
     display: inline-flex;
     align-items: center;
     min-width: var(--vr-touch-target);

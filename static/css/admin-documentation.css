@@ -8,6 +8,43 @@
   --vr-border-strong: var(--border-color);
   --vr-band: var(--darkened-bg);
   --vr-pen: var(--link-fg);
+  --vr-text-strong: var(--body-fg);
+  --vr-surface-hover: var(--darkened-bg);
+  --vr-focus: var(--link-fg);
+  --vr-backdrop: rgba(6, 7, 10, 0.5);
+  --vr-help-bg: var(--body-bg);
+  --vr-help-label-bg: var(--darkened-bg);
+  --vr-help-mark: var(--selected-row);
+  --vr-help-shadow: -12px 0 32px rgba(6, 7, 10, 0.2);
+  --vr-help-step: var(--link-fg);
+  --vr-help-tip-bg: var(--selected-row);
+  --vr-on-help-step: var(--body-bg);
+  /* The sizes of app.css, which the admin console does not load. */
+  --vr-font-size-1: 0.75rem;
+  --vr-font-size-3: 0.875rem;
+  --vr-font-size-5: 1rem;
+  --vr-font-size-8: 1.5rem;
+  --vr-font-weight-semibold: 600;
+  --vr-font-weight-bold: 700;
+  --vr-font-weight-black: 800;
+  --vr-motion-fast: 140ms;
+  --vr-radius-xs: 1px;
+  --vr-radius-tag: 6px;
+  --vr-radius-lg: 10px;
+  --vr-radius-xl: 16px;
+  --vr-radius-pill: 999px;
+  --vr-space-0-5: 0.125rem;
+  --vr-space-1: 0.25rem;
+  --vr-space-1-5: 0.375rem;
+  --vr-space-2: 0.5rem;
+  --vr-space-2-5: 0.625rem;
+  --vr-space-3: 0.75rem;
+  --vr-space-4: 1rem;
+  --vr-space-5: 1.25rem;
+  --vr-space-6: 1.5rem;
+  --vr-space-8: 2rem;
+  --vr-space-10: 2.5rem;
+  --vr-touch-target: 2.75rem;
 }
 .vr-documentation-admin .vr-documentation,
 .vr-documentation-admin .vr-documentation * { box-sizing: border-box; }
@@ -41,6 +78,7 @@
 }
 .vr-documentation-admin .vr-documentation h2,
 .vr-documentation-admin .vr-documentation h3 { color: var(--body-fg); }
+.vr-documentation-admin .vr-help-jump > li { list-style: none; }
 .vr-documentation-admin .vr-documentation table { border-collapse: collapse; }
 .vr-documentation-admin .vr-documentation :is(th, td) { border-bottom: 1px solid var(--border-color); }
 .vr-documentation-admin .vr-documentation th { text-transform: none; font-size: inherit; }

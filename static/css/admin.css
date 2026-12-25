@@ -38,6 +38,7 @@ html[data-theme="dark"] {
   --button-hover-bg: #a33a69;
   --default-button-bg: #a3285c;
   --default-button-hover-bg: #85204b;
+  --selected-row: #46293a;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -56,6 +57,7 @@ html[data-theme="dark"] {
     --button-hover-bg: #a33a69;
     --default-button-bg: #a3285c;
     --default-button-hover-bg: #85204b;
+    --selected-row: #46293a;
   }
 }
 
@@ -143,4 +145,14 @@ div.breadcrumbs,
 /* A long name without spaces (a team, an organization) wraps instead of widening the page. */
 ul.vr-held li {
   overflow-wrap: anywhere;
+}
+
+/* A link beside other text in a read-only field is underlined, so colour is never the only cue. */
+.readonly a {
+  text-decoration: underline;
+}
+
+/* The list filters' links are far enough apart to press one without its neighbour. */
+#changelist-filter li a {
+  padding-block: 2px;
 }

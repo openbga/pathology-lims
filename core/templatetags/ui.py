@@ -381,7 +381,7 @@ COMPONENTS = {
     ),
     "page_toc": Component(I + "page_toc.html", ("items", "label")),
     "record_foot": Component(I + "record_foot.html", ("identifier",)),
-    "source_footer": Component(I + "source_footer.html", ("css",)),
+    "source_footer": Component(I + "source_footer.html", ("css", "inside")),
 }  # fmt: skip
 
 for _name, _spec in COMPONENTS.items():

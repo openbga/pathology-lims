@@ -8,11 +8,12 @@ development/demo database, whatever DATABASE_URL points at.
 import os
 import secrets
 from dataclasses import dataclass
+from pathlib import Path
 
 import pytest
 from django.core.management import call_command
 from helpers import sign_in
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Locator, Page, expect
 
 # Playwright's sync API keeps an asyncio loop running in the test thread; Django then refuses
 # ORM calls there. Fixture/assertion queries are synchronous test-side code, so the guard is
@@ -36,6 +37,12 @@ VIEWS = [
     for name, size in (("desktop", DESKTOP), ("phone", NARROW))
     for theme in THEMES
 ]
+
+
+# An --accessibility run checks a page before these acts on it, and keeps the "route width-theme" of
+# each page it has checked.
+ACTS = ("click", "press", "fill", "check", "select_option", "set_input_files")
+ACCESSIBILITY_CHECKED = set()
 
 
 @dataclass(frozen=True)
@@ -127,6 +134,55 @@ def _bounded_timeouts(page: Page):
 
 
 @pytest.fixture(autouse=True)
+def _accessible_pages(request, page: Page, monkeypatch):
+    """With --accessibility, a journey also runs the accessibility check on each page and form
+    dialog it uses, just before it acts on it and at its end: by then the page is ready. Each
+    page is checked once a run at each width and theme."""
+    if not request.config.getoption("--accessibility"):
+        yield
+        return
+    report = Path(request.config.getoption("--accessibility"))
+    from accessibility import SETTLED, documented_routes, shown_route, violations
+
+    found, routes = [], documented_routes()
+
+    def look(page):
+        if page.is_closed() or not page.url.startswith("http"):
+            return
+        # axe-core needs the page's scripts: a journey with JavaScript off is not checked.
+        if not page.evaluate(f"matchMedia('(scripting: enabled)').matches && ({SETTLED})()"):
+            return
+        if (route := shown_route(page)) not in routes:
+            return
+        phone = page.viewport_size["width"] < 576
+        dark = page.evaluate("document.documentElement.dataset.bsTheme === 'dark'")
+        seen = f"{route} {'phone' if phone else 'desktop'}-{THEMES[dark]}"
+        if seen in ACCESSIBILITY_CHECKED:
+            return
+        problems = violations(page)
+        ACCESSIBILITY_CHECKED.add(seen)
+        found.extend(f"{seen}: {problem}" for problem in problems)
+        report.parent.mkdir(parents=True, exist_ok=True)
+        with report.open("a") as lines:
+            lines.write("\n    ".join([f"{seen} {len(problems)}", *problems]) + "\n")
+
+    def looking_first(act):
+        def wrapper(target, *args, **kwargs):
+            look(target if isinstance(target, Page) else target.page)
+            return act(target, *args, **kwargs)
+
+        return wrapper
+
+    acts = ((Page, "goto"), (Page, "close"), *((Locator, name) for name in ACTS))
+    for owner, name in acts:
+        monkeypatch.setattr(owner, name, looking_first(getattr(owner, name)))
+    yield
+    for shown in page.context.pages:
+        look(shown)
+    assert not found, "Accessibility problems:\n" + "\n".join(found)
+
+
+@pytest.fixture(autouse=True)
 def _plain_static_storage(settings):
     """Serve current static source through staticfiles finders, not a possibly stale manifest.
 
@@ -215,6 +271,12 @@ OPT_IN = {"screenshots": "--screenshots-dir", "website_shots": "--website-shots-
 
 
 def pytest_addoption(parser):
+    parser.addoption(
+        "--accessibility",
+        default=None,
+        help="Also check the accessibility of the pages the journeys use, and add a line for "
+        "each checked page to this file (docs/accessibility.md).",
+    )
     parser.addoption(
         "--screenshots-dir",
         default=None,

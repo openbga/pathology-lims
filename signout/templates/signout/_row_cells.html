@@ -9,7 +9,7 @@ viewer, csrf_token.
 {% include "cases/_due_cell.html" with due=row.due only %}
 <td class="vr-nowrap"><time datetime="{{ row.received|date:'c' }}">{{ row.received|date:"Y-m-d H:i" }}</time></td>
 <td>{{ row.days }} day{{ row.days|pluralize }}</td>
-<td><span><a href="{% url 'patients:detail' row.patient_pk %}">{{ row.patient_number }}</a>{% if row.patient_is_demonstration %} (demonstration){% endif %}</span></td>
+<td><span class="vr-beside-text"><a href="{% url 'patients:detail' row.patient_pk %}">{{ row.patient_number }}</a>{% if row.patient_is_demonstration %} (demonstration){% endif %}</span></td>
 <td>{{ row.sex_label|default:"Not recorded" }}</td><td>{{ row.age|default:"Unknown" }}</td>
 {% if viewer %}<td>{% url 'patients:reveal' row.patient_pk 'name' as name_url %}{% with cell="patient-name-"|add:row.case_pk_text %}{% include "patients/_reveal_button.html" with url=name_url cell=cell what="the patient name of case "|add:row.case_number masked="" csrf_token=csrf_token only %}{% endwith %}</td>{% endif %}
 <td>{{ row.type_name }}</td><td>{{ row.client_name }}</td><td>{{ row.part_count }}</td>

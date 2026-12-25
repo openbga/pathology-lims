@@ -42,6 +42,7 @@ files in the image. Do not strip those files or the notices in bundled browser a
 | [ZXing JS @zxing/library 0.23.0](https://github.com/zxing-js/library/tree/v0.23.0) | Apache-2.0. Retain the [license and notices](static/vendor/zxing-0.23.0/LICENSE), including the jai-imageio notice. |
 | ts-custom-error 3.3.1 (bundled in ZXing JS) | MIT. Retain the [license and copyright](static/vendor/ts-custom-error-3.3.1/LICENSE). |
 | Playwright / pytest-playwright (optional test tools) | Apache-2.0; https://github.com/microsoft/playwright-python/blob/main/LICENSE |
+| axe-playwright-python 0.1.10, with axe-core 4.14.1 (optional test tools) | MIT; axe-core MPL-2.0, https://github.com/dequelabs/axe-core/blob/v4.14.1/LICENSE |
 
 Pyphen's code is GPL-2.0-or-later, LGPL-2.1-or-later or MPL-1.1, at the recipient's choice; the
 GPL-2.0-or-later option, used as GPLv3, is compatible with AGPL-3.0 ([GNU license compatibility

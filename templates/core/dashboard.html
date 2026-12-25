@@ -48,7 +48,7 @@ Counts, case numbers and times only: never a patient's details.
     {% if can_manage_clients %}{% url 'clients:client-create' as create_url %}{% endif %}
     {% panel title="Recently added organizations" heading_id="recent-heading" table=True class="vr-dashboard-recent" %}
       {% fill title %}<span class="vr-dashboard-area" data-family="clients" aria-hidden="true">Clients</span>Recently added organizations{% endfill %}
-      {% fill actions %}{% if recent_clients %}<a class="btn btn-link btn-sm" href="{% url 'clients:client-list' %}" aria-label="All client organizations">All organizations {% icon name="arrow-right" %}</a>{% endif %}{% endfill %}
+      {% fill actions %}{% if recent_clients %}<a class="btn btn-link btn-sm" href="{% url 'clients:client-list' %}">All organizations {% icon name="arrow-right" %}</a>{% endif %}{% endfill %}
       {% list_results items=recent_clients empty_title="No client organizations yet" empty_body="Organizations appear here once they are added." action_url=create_url action_label="New organization" %}
         <div class="vr-table-wrap">
           {# Keep native columns on phones. Location moves beside the code so the table fits its panel. #}
@@ -56,7 +56,7 @@ Counts, case numbers and times only: never a patient's details.
             <thead><tr><th scope="col">Organization</th><th class="vr-directory-location" scope="col">Location</th><th class="text-end" scope="col">Status</th></tr></thead>
             <tbody>{% for client in recent_clients %}
               <tr>
-                <th scope="row" class="vr-wrap"><a class="vr-row-link" href="{% url 'clients:client-detail' client.pk %}" aria-labelledby="org-{{ client.pk }}" aria-describedby="org-meta-{{ client.pk }}"><span id="org-{{ client.pk }}">{{ client.name }}</span><small id="org-meta-{{ client.pk }}"><span class="visually-hidden">Account code </span>{{ client.account_number|default:"—" }}<span class="vr-directory-inline-location"> · {{ client.city }}{% if client.city and client.region %}, {% endif %}{{ client.region }}{% if not client.city and not client.state %}—{% endif %}</span></small></a></th>
+                <th scope="row" class="vr-wrap"><a class="vr-row-link" href="{% url 'clients:client-detail' client.pk %}"><span>{{ client.name }}</span><small><span class="visually-hidden">Account code </span>{{ client.account_number|default:"—" }}<span class="vr-directory-inline-location"> · {{ client.city }}{% if client.city and client.region %}, {% endif %}{{ client.region }}{% if not client.city and not client.state %}—{% endif %}</span></small></a></th>
                 <td class="vr-directory-location">{{ client.city }}{% if client.city and client.region %}, {% endif %}{{ client.region }}{% if not client.city and not client.state %}—{% endif %}</td>
                 <td class="text-end">{% if client.is_active %}{% status label="Active" tone="success" %}{% else %}{% status label="Inactive" tone="neutral" %}{% endif %}</td>
               </tr>

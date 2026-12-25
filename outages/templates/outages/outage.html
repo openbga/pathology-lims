@@ -49,7 +49,7 @@ can_resolve, crumbs.
               <tr>
                 <th scope="row"><a class="vr-row-link vr-id" href="{% url 'outages:receipt' receipt.pk %}">{{ receipt.number }}</a></th>
                 <td>{% status label=row.status tone=row.tone %}</td>
-                <td>{% if receipt.case %}<span><a class="vr-id" href="{% url 'cases:detail' receipt.case_id %}">{{ receipt.case.number }}</a>{% if receipt.case.is_demonstration %} <span class="vr-muted small">Demonstration</span>{% endif %}</span>{% else %}—{% endif %}</td>
+                <td>{% if receipt.case %}<span class="vr-beside-text"><a class="vr-id" href="{% url 'cases:detail' receipt.case_id %}">{{ receipt.case.number }}</a>{% if receipt.case.is_demonstration %} <span class="vr-muted small">Demonstration</span>{% endif %}</span>{% else %}—{% endif %}</td>
                 <td><time datetime="{{ receipt.received_at|date:'c' }}">{{ receipt.received_at|date:"Y-m-d H:i" }}</time></td>
                 <td>{{ receipt.received_by.get_full_name|default:receipt.received_by.get_username }}</td>
                 <td><time datetime="{{ receipt.entered_at|date:'c' }}">{{ receipt.entered_at|date:"Y-m-d H:i" }}</time></td>

@@ -272,6 +272,7 @@ for migration and rollback behavior. For the separate, destructive demo reset jo
 | [Safeguards reference](docs/safeguards.md) | What the application records or enforces for sign-in, sessions, access, history and patient information, what arrives with the first patient record, and what stays with the laboratory and its host |
 | [Architecture](docs/architecture.md) | Application boundaries, storage and integrity |
 | [UI standards](docs/ui-standards.md) | Interface conventions and phone support |
+| [Accessibility](docs/accessibility.md) | What was checked on the pages, and the known problems |
 
 ## Contributing
 

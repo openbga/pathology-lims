@@ -74,7 +74,7 @@ which is an access record. Every staff role reads the facts and the history.
     <tbody>{% for row in related_cases %}<tr>
       <th scope="row"><a class="vr-row-link vr-id" href="{% url 'cases:detail' row.pk %}">{{ row.number }}</a>{% if row.is_demonstration %} <span class="vr-muted small">Demonstration</span>{% endif %}</th>
       <td>{{ row.status }}</td>
-      <td><a class="vr-id" href="{% url 'patients:detail' row.patient_id %}">{{ row.patient__number }}</a>{% if row.patient__is_demonstration %} <span class="vr-muted small">Demonstration</span>{% endif %}</td>
+      <td class="vr-beside-text"><a class="vr-id" href="{% url 'patients:detail' row.patient_id %}">{{ row.patient__number }}</a>{% if row.patient__is_demonstration %} <span class="vr-muted small">Demonstration</span>{% endif %}</td>
     </tr>{% endfor %}</tbody>
   </table></div>
 {% endpanel %}
@@ -95,7 +95,7 @@ which is an access record. Every staff role reads the facts and the history.
           <td>{{ identifier.issuer|default:"—" }}</td>
           {% if names_system %}<td>{{ identifier.system|default:"—" }}{% if not identifier.system_active %} <span class="vr-muted">(retired)</span>{% endif %}</td>{% endif %}
           <td class="vr-nowrap"><time datetime="{{ identifier.created_at|date:'c' }}">{{ identifier.created_at|date:"Y-m-d" }}</time></td>
-          <td>{% if can_correct_patients %}<a href="{% url 'patients:identifier-status' identifier.pk %}">{% if identifier.is_active %}Active{% else %}Inactive{% endif %}<span class="visually-hidden">: {% if identifier.is_active %}deactivate{% else %}reactivate{% endif %} this {{ identifier.scheme }}</span></a>{% elif identifier.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Inactive" tone="neutral" plain=True %}{% endif %}{% if can_correct_patients and identifier.is_active and patient.is_active and identifier.scheme_active %}<span class="d-block small"><a href="{% url 'patients:identifier-correct' identifier.pk %}">Correct<span class="visually-hidden"> this {{ identifier.scheme }}</span></a></span>{% endif %}</td>
+          <td>{% if can_correct_patients %}<span class="vr-cell-links"><a href="{% url 'patients:identifier-status' identifier.pk %}">{% if identifier.is_active %}Active{% else %}Inactive{% endif %}<span class="visually-hidden">: {% if identifier.is_active %}deactivate{% else %}reactivate{% endif %} this {{ identifier.scheme }}</span></a>{% if identifier.is_active and patient.is_active and identifier.scheme_active %}<a href="{% url 'patients:identifier-correct' identifier.pk %}">Correct<span class="visually-hidden"> this {{ identifier.scheme }}</span></a>{% endif %}</span>{% elif identifier.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Inactive" tone="neutral" plain=True %}{% endif %}</td>
         </tr>
         {% endfor %}
       </tbody>

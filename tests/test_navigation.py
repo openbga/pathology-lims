@@ -239,7 +239,7 @@ def region(content, start):
 
 
 def sidebar_current(response):
-    nav = region(response.content, '<nav class="vr-sidenav')
+    nav = region(response.content, '<div class="vr-sidenav')
     assert nav is not None, "staff shell expected"
     return [
         text(label)
@@ -395,7 +395,7 @@ ROLE_MENUS = {
 
 
 def sidebar_links(response):
-    nav = region(response.content, '<nav class="vr-sidenav')
+    nav = region(response.content, '<div class="vr-sidenav')
     assert nav is not None
     links = re.findall(r'<a class="vr-navlink" href="([^"]+)"', nav)
     assert len(links) == len(set(links)), "Menu destinations must not repeat"
@@ -412,7 +412,7 @@ def test_staff_menu_matches_work_capabilities_and_every_destination_opens(client
     response = client.get(reverse("dashboard"))
     assert response.status_code == 200
     assert sidebar_links(response) == menu_urls(ROLE_MENUS[role])
-    nav = region(response.content, '<nav class="vr-sidenav')
+    nav = region(response.content, '<div class="vr-sidenav')
     # Hidden destinations must not leave empty headings or inaccessible list labels behind.
     for key, label, keys in STAFF_SECTIONS:
         if label:

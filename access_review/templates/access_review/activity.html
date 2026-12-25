@@ -20,7 +20,7 @@
 {% panel title="Linked patient reports" class="mb-3" %}
   <p>{% if target.merged_into_id %}This number was merged into another record.{% else %}This is the record kept after a merge.{% endif %} Each report covers one number. Earlier reads and signed reports stay with their original number.</p>
   <ul class="vr-link-list">
-    {% for row in related %}<li><a href="{% url 'access_review:patient' row.patient.pk %}">{% include "patients/_number.html" with patient=row.patient only %}</a> · {% if row.kept %}Record kept{% else %}Merged record{% endif %}</li>{% endfor %}
+    {% for row in related %}<li class="vr-beside-text"><a href="{% url 'access_review:patient' row.patient.pk %}">{% include "patients/_number.html" with patient=row.patient only %}</a> · {% if row.kept %}Record kept{% else %}Merged record{% endif %}</li>{% endfor %}
   </ul>
 {% endpanel %}
 {% endif %}
