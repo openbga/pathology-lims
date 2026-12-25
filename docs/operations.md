@@ -880,6 +880,15 @@ changes no signed report and adds no permission. Reports signed before the upgra
 as data too, without section codes. Reversing it is refused once codes are recorded: keep the schema
 and roll forward.
 
+## Upgrade for export targets and outbound messages
+
+Apply `outbound.0001_initial` and `outbound.0002_database_rules` before the updated application serves
+requests. They add the tables for [export targets](#export-targets) and outbound messages, with the
+database guards that keep each message. They change no existing record and add no permission. Nothing
+is sent until an administrator adds a target. Update the web service and the scheduled jobs together:
+an older web process signs reports without queuing them. Reversing the migrations is refused once a
+message is recorded: keep the schema and roll forward.
+
 ## Security settings
 
 Setup > Security settings shows administrators the values this deployment runs with, among them
@@ -1184,7 +1193,8 @@ once 24 hours have passed since that sign-out (`remove_kept_typing`). It also ru
 **Draw rescreens** (`draw_rescreens`), which closes a pending group after one elapsed hour
 under the scheduled-job account. A busy or delayed run leaves the case on hold. The next
 eligible run can close the due group, as can a qualifying case entry or an authorized
-**Draw now**. Without the schedule, notices are
+**Draw now**. Last, it writes the files of signed reports to the [export targets](#export-targets)
+(`send_outbound`), which nothing else does. Without the schedule, notices are
 still sent once right after each change, and kept typing is no longer given back after its 24
 hours but stays in the database until a run removes it. Feature work adds its periodic jobs to
 `jobs/registry.py`.
@@ -1200,7 +1210,57 @@ hours but stays in the database until a run removes it. Feature work adds its pe
 On Render, a cron job with the web service's image works: schedule `*/5 * * * *`, command
 `python manage.py run_scheduled_jobs`, and the web service's `DATABASE_URL`, `SECRET_KEY`,
 `TIME_ZONE`, `PUBLIC_URL` and mail settings. It is a separate paid service that `render.yaml`
-does not create. Deploy it from the same release as the web service.
+does not create. Deploy it from the same release as the web service. A Render cron job cannot use a
+persistent disk, so it cannot write to [export targets](#export-targets): run the scheduled jobs where
+the folders are.
+
+## Export targets
+
+An [export target](workflows.md#send-signed-reports-to-another-system) is a folder on the server that
+another system collects report data files from. Set `OUTBOUND_ROOT` to one folder that holds a folder
+for each target, for the web service and the scheduled jobs alike:
+
+1. Create `OUTBOUND_ROOT` and a folder in it for each target, named with lower-case letters, digits,
+   hyphens and underscores. The scheduled jobs write the files. If they run in another container or
+   machine than the web service, both need the same disk.
+2. Give the folder the group of the collecting system and the setgid bit, for example
+   `chgrp engine <folder>` and `chmod 2770 <folder>`, and let the account that runs the scheduled jobs
+   read and write it. Files have mode `0640`. Without the setgid bit they keep the job's own group and the
+   collecting system cannot read them, while the message says Sent.
+3. Protect the folder as you protect the database: each file holds the patient's identity and the whole
+   report. Encrypt the disk, and keep the folder out of any web root and out of logs and backups that do
+   not have the same protection.
+4. Have the collecting system remove or archive each file. The application never deletes one, and
+   ignores what is in the folder.
+
+For a network share:
+
+- Mount it first, at `OUTBOUND_ROOT` or above, and create the targets' folders on the share. Keep the
+  directory under the mount point empty and not writable by the job's account, for example owned by
+  root with mode `0555`. A lost mount is then a missing folder and a failed attempt. If a target's
+  folder also exists on the server's own disk, files go there and the message says Sent.
+- If you mount a share at one target's own folder, the same applies to the directory under it. The job
+  must not run as root, which can write there anyway.
+- Mount it with a short timeout. For NFS, `soft,timeo=50,retrans=2` gives up after some seconds, where
+  the defaults can take minutes. The scheduled jobs run one after another, so a share that hangs would
+  stop every job, email notices included. It would also hold up the Export targets page and retiring the
+  target.
+
+Files are named after the report version (`S26-000123-R1.json`) and appear whole: a name that starts
+with a dot is still being written. The collecting system must skip those. One run tries at most 500
+messages. Once a target's folder is missing, or three files in a row cannot be written to it, the run counts
+a failed attempt for each of that target's due messages without trying the folder again. The last
+attempt of a message always tries it. After an outage of about 16 hours these messages are Failed, and
+an administrator resends each one with a reason.
+
+If a run is cut off, or the disk reports an error after the file is in place, the file can be in the
+folder while its message says Waiting, Failed or Not sent. Look in the folder and check with the
+collecting system before you conclude that a report did not leave. A run that is killed can also leave a
+hidden `.part` file, which holds patient information. Remove any that stay once the scheduled jobs have
+run again.
+
+Without `OUTBOUND_ROOT` every attempt fails, and after eight the message is marked Failed. The
+`pathology_lims.outbound` log records the message, the target's id and the error's class.
 
 ## Logs
 

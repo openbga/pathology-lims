@@ -1,0 +1,64 @@
+{
+  "id": "outbound-resend",
+  "routes": [
+    "outbound:resend"
+  ],
+  "title": "Resend message",
+  "purpose": "Queue a report version for the same export target again, with a reason.",
+  "summary": "Give a reason to send the report's file to the same target again. The earlier message stays as it is.",
+  "tasks": [
+    {
+      "title": "Resend the file",
+      "steps": [
+        "Enter the [[Reason for resending]].",
+        "Select [[Resend message]]."
+      ]
+    },
+    {
+      "title": "Go back without resending",
+      "steps": [
+        "Select [[Cancel]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only Administrators can resend a message.",
+    "The file goes out with the next run of the scheduled jobs, not at once.",
+    "It replaces a file with the same name that is still in the folder.",
+    "A message still waiting, resent already or for a retired target cannot be resent. Nor can a demonstration case, outside the sealed demonstration."
+  ],
+  "sections": [
+    {
+      "title": "Form",
+      "items": [
+        {
+          "label": "Report, target and status",
+          "description": "The report version, its target and how the message ended."
+        },
+        {
+          "label": "Reason for resending",
+          "description": "Required, up to 1,000 characters. Kept in the history as written. Leave out patient names and identifiers."
+        },
+        {
+          "label": "Resend message",
+          "description": "Queues the file as it is built now and opens the new message."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the message without resending."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "outbound/urls.py",
+    "outbound/views.py",
+    "outbound/forms.py",
+    "outbound/models.py",
+    "outbound/services.py",
+    "outbound/outbox.py",
+    "outbound/selectors.py",
+    "outbound/permissions.py",
+    "outbound/templates/outbound/resend_form.html"
+  ]
+}

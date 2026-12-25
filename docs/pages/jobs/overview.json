@@ -52,7 +52,7 @@
       "items": [
         {
           "label": "Job, What it does",
-          "description": "Send email notices sends waiting notices and retries those that could not be sent. Remove kept typing removes typing kept after a session limit, 24 hours after sign-out. Draw rescreens closes selection for a pending group when it has waited one elapsed hour since the first case joined. A late run leaves cases on hold until the group closes. An eligible staff member can confirm Draw now from a pending case when early closure is needed."
+          "description": "Send email notices sends waiting notices and retries those that could not be sent. Remove kept typing removes typing kept after a session limit, 24 hours after sign-out. Draw rescreens closes selection for a pending group when it has waited one elapsed hour since the first case joined. A late run leaves cases on hold until the group closes. An eligible staff member can confirm Draw now from a pending case when early closure is needed. Send outbound messages writes the files of signed reports to the export targets' folders and retries those that could not be written; Outbound messages lists them."
         },
         {
           "label": "Last run",

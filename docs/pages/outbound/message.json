@@ -1,0 +1,117 @@
+{
+  "id": "outbound-message",
+  "routes": [
+    "outbound:message"
+  ],
+  "title": "Outbound message",
+  "purpose": "Follow one signed report version on its way to one export target.",
+  "summary": "How delivery of one report version to one target stands, with every attempt to resend it. The page shows the report's number, never its content. Only Administrators open it.",
+  "tasks": [
+    {
+      "title": "Resend a message",
+      "steps": [
+        "Correct the problem the page names, such as a missing folder.",
+        "Select [[Resend message]], give a reason and submit it."
+      ]
+    },
+    {
+      "title": "Open the report",
+      "steps": [
+        "Select the number next to [[Report]]."
+      ]
+    },
+    {
+      "title": "See what happened",
+      "steps": [
+        "Read [[History]], which covers every resend of this report to this target."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Resend message appears once a message is sent, failed or not sent, while its target is active. A demonstration case is resent only in the sealed demonstration.",
+    "A message is resent once. To send the file again, resend the newest message.",
+    "A message that says the file changed was queued before a software update. Resending queues the current file.",
+    "Opening the report asks for the access that report pages ask for."
+  ],
+  "sections": [
+    {
+      "title": "Header and notices",
+      "items": [
+        {
+          "label": "Status and target",
+          "description": "Waiting to send, Sent, Failed or Not sent, and the target's current name."
+        },
+        {
+          "label": "Resend message",
+          "description": "Opens the form that queues the report for the target again."
+        },
+        {
+          "label": "Resent",
+          "description": "Links to the message that repeats this one."
+        },
+        {
+          "label": "Last attempt",
+          "description": "What the last error means and what to do."
+        }
+      ]
+    },
+    {
+      "title": "Message",
+      "items": [
+        {
+          "label": "Report",
+          "description": "The signed version's number. It opens the version's page."
+        },
+        {
+          "label": "Contents",
+          "description": "The kind of file: Report data file (JSON)."
+        },
+        {
+          "label": "Export target",
+          "description": "The target's current name."
+        },
+        {
+          "label": "Queued",
+          "description": "When the report was signed, or the earlier message resent."
+        },
+        {
+          "label": "Attempts",
+          "description": "Failed and successful attempts to write the file."
+        },
+        {
+          "label": "Sent",
+          "description": "When the file was written to the target's folder."
+        },
+        {
+          "label": "Next attempt",
+          "description": "Shown while the message waits: the earliest time of the next try."
+        },
+        {
+          "label": "Reason",
+          "description": "Why a message was not sent: the export target is retired, or it is a demonstration case."
+        },
+        {
+          "label": "Last error",
+          "description": "The technical name of the last error, for whoever runs the server."
+        }
+      ]
+    },
+    {
+      "title": "History",
+      "paragraphs": [
+        "Queued when the report was signed, each resend with who asked for it and why, and how each message ended. Nothing in it is changed or deleted."
+      ]
+    }
+  ],
+  "sources": [
+    "outbound/urls.py",
+    "outbound/views.py",
+    "outbound/forms.py",
+    "outbound/models.py",
+    "outbound/services.py",
+    "outbound/outbox.py",
+    "outbound/selectors.py",
+    "outbound/permissions.py",
+    "outbound/templates/outbound/message.html"
+  ]
+}

@@ -681,6 +681,20 @@ STAFF_NAV = (
     ),
     NavItem("scheduled-jobs", "Scheduled jobs", "jobs:overview", "arrow-counterclockwise"),
     NavItem(
+        "outbound-messages",
+        "Outbound messages",
+        "outbound:messages",
+        "file-earmark-arrow-up",
+        ("outbound:message", "outbound:resend"),
+    ),
+    NavItem(
+        "export-targets",
+        "Export targets",
+        "outbound:targets",
+        "box-arrow-right",
+        ("outbound:target-create", "outbound:target-edit"),
+    ),
+    NavItem(
         "announcements",
         "Announcements",
         "announcement-list",
@@ -760,10 +774,12 @@ STAFF_SECTIONS = (
             "locations",
             "referral-laboratories",
             "external-systems",
+            "export-targets",
             "record-retention",
             "retention-rules",
             "charge-rules",
             "scheduled-jobs",
+            "outbound-messages",
             "announcements",
             "accounts-roles",
         ),
@@ -835,6 +851,8 @@ STAFF_MENU_ROLES = {
     "charge-lines": ("billing", "supervisor"),
     "charge-rules": ("billing", "supervisor"),
     "scheduled-jobs": ("admin",),
+    "outbound-messages": ("admin",),  # outbound.permissions.KEEPER_ROLES
+    "export-targets": ("admin",),
     "announcements": ("admin",),
     "accounts-roles": (),  # deployment-owner access is separate from lab roles
 }

@@ -42,6 +42,15 @@ JOBS = (
         "Selects cases for rescreening when a group has waited an hour.",
         "cytology.rescreen.draw_due",
     ),
+    # Last, so a slow folder delays no other job of the run. One that hangs holds up later runs
+    # too: docs/operations.md says to mount a share with a timeout.
+    Job(
+        "send_outbound",
+        "Send outbound messages",
+        "Writes the files of signed reports to the export targets' folders and retries those that "
+        "could not be written.",
+        "outbound.outbox.deliver_due",
+    ),
 )
 JOBS_BY_NAME = {job.name: job for job in JOBS}
 

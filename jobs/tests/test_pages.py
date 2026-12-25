@@ -92,12 +92,18 @@ def test_never_run_notice_and_every_job_listed(signed_in):
     text = page_text(signed_in.get(reverse(OVERVIEW)))
     assert NEVER in text and "python manage.py run_scheduled_jobs" in text
     assert STALE_NOTICE not in text
-    for label in ("Send email notices", "Remove kept typing", "Draw rescreens"):
+    for label in (
+        "Send email notices",
+        "Remove kept typing",
+        "Draw rescreens",
+        "Send outbound messages",
+    ):
         assert label in text
     assert [job.label for job in JOBS] == [
         "Send email notices",
         "Remove kept typing",
         "Draw rescreens",
+        "Send outbound messages",
     ]
     assert text.count("Never") >= len(JOBS)
 

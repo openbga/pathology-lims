@@ -3307,6 +3307,34 @@ the address of the code system if they come from one, and a reason. Leave a sect
 no code. The software ships no codes. A change applies to reports signed after it. Earlier reports
 keep the codes in force when they were signed, or none.
 
+### Send signed reports to another system
+
+An administrator can have the [data file](#download-a-report-as-data) of every signed report written to
+a folder that another system, such as an interface engine, collects from.
+
+1. Whoever runs the server [prepares the folder](operations.md#export-targets) and decides who can
+   read it. Each file identifies the patient.
+2. The administrator opens **Setup** > **Export targets**, selects **New export target** and enters a
+   name and the folder's name. **On the server** says whether the folder was found.
+3. From then on every signed report, addendum and amendment is queued for the target when it is
+   signed. Earlier reports are not. The scheduled jobs write the file, usually within minutes.
+
+**Setup** > **Outbound messages** lists each report and target. **Sent** means that the file is in the
+folder, not that the other system has read it. If a file cannot be written, the software tries again
+for about 16 hours and then marks the message **Failed**. The Administrator's dashboard counts failed
+messages. Correct the problem, open the message, select **Resend message** and give a reason. The first
+message stays in the history. A message that was sent can be resent the same way.
+
+Files can arrive in another order than the reports were signed, and a file can be written twice under
+the same name. The receiving system should go by the version's number and what it says it replaces.
+
+When an administrator retires a target, later reports are not queued for it and messages still waiting
+are marked **Not sent**. Demonstration cases are not sent either, except in the public demonstration.
+
+The synthetic demo has one target. Sign a demonstration case, then open **Outbound messages** as
+`demo_admin` to see it queued. It waits until the scheduled jobs run, and fails after eight attempts
+if the deployment has no folder for it.
+
 ## Sign an addendum
 
 An active staff account with the Pathologist role and **Can sign out cases** can sign an addendum

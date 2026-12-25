@@ -44,6 +44,7 @@
 !portal_orders/**/*.py
 !outages/**/*.py
 !external_systems/**/*.py
+!outbound/**/*.py
 !changelog.d/*.md
 !docs/pages/**/*.json
 !static/**

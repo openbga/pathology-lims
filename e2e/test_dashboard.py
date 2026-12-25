@@ -98,6 +98,7 @@ ADMIN_AT_RISK = [
     "My days without hours entered",
     "Scheduled jobs needing attention",
     "Email notices needing attention",
+    "Outbound messages that failed",
     "Accounts without a required second factor",
     "Laboratory certificates to renew",
 ]

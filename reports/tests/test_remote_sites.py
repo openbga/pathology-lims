@@ -7,6 +7,7 @@ import re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from threading import Event
+from unittest.mock import patch
 
 import pytest
 from django.core.exceptions import ValidationError
@@ -567,7 +568,9 @@ def test_the_migration_keeps_signed_versions_and_is_not_reversed_once_a_site_exi
         site = create_remote_site(
             actor=supervisor, code="RS-01", name="Home desk", location=LOCATION
         )
-        assert listed(add(signer, drafted, before, site)) == [("R2", 2, "RS-01")]
+        # Export targets (outbound.0001) are later: this signature queues no message.
+        with patch("outbound.outbox.record_messages"):
+            assert listed(add(signer, drafted, before, site)) == [("R2", 2, "RS-01")]
         with pytest.raises(DatabaseError, match="Refusing to unapply reports.0026"):
             migrate(("reports", "0025_intraoperative_release"))
         assert site_of(ReportVersion.objects.get(kind="addendum")) == site.pk

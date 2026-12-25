@@ -20,7 +20,9 @@ A version's frozen content and its PDF hold the patient's identity.
   JSON copy only through portal_data. Their one scope combines
   the ordering organization and unwithdrawn Portal destinations for that exact version,
   each subject to the account's current organization and site grant. The staff selectors
-  above still start from cases.selectors.readable_cases, which refuses portal accounts.
+  above still start from cases.selectors.readable_cases, which refuses portal accounts;
+- the outbox builds a version's JSON copy for the export targets an administrator set
+  (`export_data`, outbound.outbox).
 
 Emergency access (decided for this item). A use of emergency access on a case (the emergency app,
 emergency.access.locked_grant and page_grant) gives its holder what Can view patient information
@@ -460,6 +462,19 @@ def version_data(user, number):
     facts = readable_version(user, number)
     content = _checked_content(facts.pk, facts.number, facts.case_pk, facts.content_sha256)
     return facts, _data_copy(facts.pk, content)
+
+
+@sensitive_variables()
+def export_data(pk):
+    """The bytes of the JSON copy (reports.data_copy) of version `pk` for the laboratory's export
+    targets, built from the checked content. Only outbound.outbox calls it, and no person reads
+    the answer: an administrator chose the targets, and the message records the delivery."""
+    number, case_pk, checksum = (
+        ReportVersion.objects.filter(pk=pk)
+        .values_list("number", "report__case_id", "content_sha256")
+        .get()
+    )
+    return _data_copy(pk, _checked_content(pk, number, case_pk, checksum))
 
 
 @sensitive_variables()

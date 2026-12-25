@@ -24,6 +24,24 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+- **Added:** Send signed reports to another system (2026-12-24, Reports)
+
+  Administrators can add an export target, a folder that another system collects from. Each report signed
+  after that is written there as a data file. Outbound messages shows what was sent and what failed, and
+  resends a message with a reason. The Administrator's dashboard counts failed messages.
+
+  <details><summary>Technical notes</summary>
+
+  Migrations `outbound.0001_initial` and `outbound.0002_database_rules` add two tables and their database
+  rules. They change no existing record, and reversing them is refused once a message is recorded. Nothing
+  is sent until an administrator adds a target. The new setting `OUTBOUND_ROOT` names the folder that holds
+  one folder for each target, for the web service and the scheduled jobs alike. The new scheduled job
+  `send_outbound` writes the files, in the `pl.report-data/1` format. They hold patient information:
+  protect the folder like the database. The operations guide says how to set it up. No new dependency, role
+  or capability.
+
+  </details>
+
 - **Added:** Sign in through the laboratory's own single sign-on (2026-12-24, Accounts and security)
 
   Staff can sign in with the laboratory's own sign-in service once the laboratory sets it up. Each

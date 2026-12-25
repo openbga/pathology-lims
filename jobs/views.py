@@ -34,6 +34,10 @@ COUNT_WORDS = {
     "retrying": ("notice to retry", "notices to retry"),
     "failed": ("notice failed", "notices failed"),
     "not_sent": ("notice not sent", "notices not sent"),
+    "messages_sent": ("message sent", "messages sent"),
+    "messages_retrying": ("message to retry", "messages to retry"),
+    "messages_failed": ("message failed", "messages failed"),
+    "messages_not_sent": ("message not sent", "messages not sent"),
     "kept_removed": ("kept copy of typing removed", "kept copies of typing removed"),
     "busy": ("left for the next run", "left for the next run"),
     "left_for_next_run": (

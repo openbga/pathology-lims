@@ -4,8 +4,8 @@
 types their password again (and a code from their authenticator app where the account has one).
 The signature writes the report's original version (reports.models: `S26-000123-R1`), its frozen
 content and PDF with their checksums, the sign-off that signed it (core.signoffs, meaning Signed
-out), an audit event, the destinations and report-ready notices in one transaction. Delivery
-begins after commit.
+out), an audit event, the destinations, report-ready notices and a message for each export target
+(outbound.outbox) in one transaction. Delivery begins after commit.
 The version is the released report from its commit on (roadmap open decision 7:
 no hold). The case is then Signed out (reports.stage), a closed stage.
 
@@ -162,6 +162,7 @@ from histology.checking import handoffs, histology_work
 from intraoperative import reporting as operative
 from jobs import report_notices
 from jobs.locks import hold_group_names, share_lock
+from outbound import outbox
 from requisitions.status import holds, issue_sequence, rejected_parts
 from signout import marker_projection, second_review
 from signout.models import Assignment, Diagnosis, DiagnosisPart, DiagnosisRevision
@@ -799,6 +800,7 @@ def _write(
             },
         )
         report_notices.record_notices(version.pk)
+        outbox.record_messages(version.pk)
     return facts_by_pk(version.pk, current)
 
 

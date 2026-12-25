@@ -66,6 +66,7 @@ hold protected health information under the [safeguards](safeguards.md).
 | `portal_orders` | Surgical pathology orders submitted in the client portal: the right to order (`rights.py`, one rule for submitting, reading and printing), the immutable order with its own request number, its requisition as a PDF, and the staff list and page. `accession.py` links a case to the order it was accessioned from, inside `cases.services.accession_receipt`. An order names no patient record, and has at most one case that is not cancelled |
 | `outages` | Paper receipts written during an outage: one list for each paper log, each receipt with its append-only changes, matching to a case, conflicts worked out on each read, and closing a list against the paper count. `accession.py` matches a receipt in the accession's own transaction |
 | `external_systems` | The register of the laboratory's other systems, the links from slides to their images there, and the numbers those systems give a case, each under a case scheme (`clients.IdentifierScheme`). A patient's identifier can name its system too (`patients`). `addresses.py` holds the one rule for an address; `selectors.with_images` adds each slide's link to rows a page has already read, and decides on each read whether it opens. The application stores addresses and never fetches one |
+| `outbound` | Export targets, the outbox of signed report versions for each target, their delivery as files (`outbox.py`), and resending |
 
 Views and forms handle HTTP input, display and validation. Domain services use the Django ORM,
 database constraints and explicit transactions. An action that affects multiple records checks
@@ -1363,8 +1364,9 @@ selector. See [report delivery workflow](workflows.md#copy-to-clinicians-and-rep
 
 `manage.py run_scheduled_jobs` runs every job in [the registry](../jobs/registry.py) once, in
 order, holding a PostgreSQL advisory lock so two runs never overlap. The current order is
-`send_notices` (`jobs.outbox.deliver_due`), `remove_kept_typing` (`accounts.kept.remove_expired`)
-and `draw_rescreens` (`cytology.rescreen.draw_due`). The draw job closes a pending group when it
+`send_notices` (`jobs.outbox.deliver_due`), `remove_kept_typing` (`accounts.kept.remove_expired`),
+`draw_rescreens` (`cytology.rescreen.draw_due`) and `send_outbound`
+(`outbound.outbox.deliver_due`). The draw job closes a pending group when it
 has waited one elapsed hour. Jobs that record notices come before the one that sends them, and
 feature work adds its jobs and notice topics in the registry. Each job works in short transactions
 and locks each record it changes the way the services do. It skips a record another transaction
@@ -1393,6 +1395,18 @@ until the notice is sent, so a change to those rows waits; rows are taken withou
 possible ([jobs/locks.py](../jobs/locks.py)), so an attempt never waits while holding a lock a
 writer needs. A failed attempt is counted and retried later; delivery is at least once. [The
 outbox](../jobs/outbox.py)
+
+Signed reports for other systems have an outbox of their own, with the same states and retry times.
+`reports.services` calls `outbound.outbox.record_messages` in the signing transaction: one message for
+each active export target, with the checksum of the version's JSON copy. Signing writes no file. The
+job builds the copy again (`reports.selectors.export_data`), refuses one that no longer matches the
+checksum, and writes it to a temporary name in the target's folder under `OUTBOUND_ROOT` before
+renaming it. When a target's folder is missing or three files in a row cannot be written, the run counts
+the failure for its other due messages without trying the folder, except on a message's last attempt, so
+each fails for good at its own time. The audit event is written first and rolls back with a failed write, so delivery is at
+least once. A settled message never changes: a resend is a new row that names the one it repeats, and
+the database keeps both. A later format adds a kind and its builder. [The outbound
+outbox](../outbound/outbox.py)
 
 The `accounts.security` topic covers the compromised mark, the admin console's authenticator
 removal and the person's own two-factor pages. It records one notice per change with event codes,
