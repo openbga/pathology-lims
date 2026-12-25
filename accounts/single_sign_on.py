@@ -667,11 +667,13 @@ def identity(pending, params):
 
 def valid_subject(subject):
     """A subject as OpenID Connect Core 1.0 section 2 defines it: 1 to 255 ASCII characters (the
-    database holds the same limit, migration 0010), and not blank."""
+    database holds the same limit, migration 0010), not blank and without control characters
+    (PostgreSQL cannot store a NUL)."""
     return (
         isinstance(subject, str)
         and 1 <= len(subject) <= SUBJECT_LIMIT
         and subject.isascii()
+        and subject.isprintable()
         and bool(subject.strip())
     )
 

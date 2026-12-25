@@ -8,14 +8,16 @@ account-settings page is refused except signing in and out; the user menu hides 
 
 A session that single sign-on started (accounts.single_sign_on) proved the person at the
 laboratory's provider, not here. From such a session, the pages that set the account's own sign-in
-factors (FACTOR_ROUTES: setting a password, adding or removing an authenticator app, recovery
-codes) need a fresh local proof first: the account's password, or a code from its authenticator
-app, given on the re-authentication page within the last ACCOUNT_REAUTHENTICATION_TIMEOUT seconds.
-An account with neither cannot change them from that session: it is told to ask the laboratory's
-administrator for a password reset. Changing the password asks for the current one on its own
-form, and linking or unlinking asks Confirm it is you (accounts.confirmation), so both need that
-proof already. Choose a new password, after a superuser marked the password as compromised
-(accounts.compromised), is not one of these pages: the marked password cannot be the proof.
+factors (FACTOR_ROUTES: setting a password, the email addresses a password reset or a sign-in code
+is sent to, adding or removing an authenticator app, recovery codes) need a fresh local proof
+first: the account's password, or a code from its authenticator app, given on the re-authentication
+page within the last ACCOUNT_REAUTHENTICATION_TIMEOUT seconds. A password marked as compromised is
+not that proof: only a code is then. An account with neither cannot change them from that session:
+it is told to ask the laboratory's administrator for a password reset. Changing the password asks
+for the current one on its own form, and linking or unlinking asks Confirm it is you
+(accounts.confirmation), so both need that proof already. Choose a new password, after a superuser
+marked the password as compromised (accounts.compromised), is not one of these pages: the marked
+password cannot be the proof.
 """
 
 from django.contrib import messages
@@ -35,6 +37,7 @@ SINGLE_SIGN_ON_ADMIN_ROUTES = frozenset({"admin:accounts_user_single_sign_on"})
 FACTOR_ROUTES = frozenset(
     {
         "account_set_password",
+        "account_email",
         "mfa_activate_totp",
         "mfa_deactivate_totp",
         "mfa_generate_recovery_codes",
@@ -46,6 +49,11 @@ NO_LOCAL_PROOF = (
     "You signed in through single sign-on, and your account has no password or authenticator app "
     "to confirm it is you here, so its sign-in settings cannot be changed from this session. Ask "
     "your laboratory's administrator to reset your password."
+)
+MARKED_PASSWORD = (
+    "You signed in through single sign-on. Your password was marked as compromised, so it cannot "
+    "confirm it is you, and your account has no authenticator app to confirm it instead. Ask your "
+    "laboratory's administrator to reset your password."
 )
 
 
@@ -76,9 +84,19 @@ def needs_local_proof(request):
         suspend_request,
     )
 
+    from .compromised import is_marked, provider_session_proof
+
     if not started_by_single_sign_on(request):
         return None
     user = request.user
+    if is_marked(user.pk):
+        # Someone else may know the password: only a code from an authenticator the account already
+        # has counts, as on Choose a new password.
+        answer, unproved = provider_session_proof(request, user)
+        if unproved:
+            messages.error(request, MARKED_PASSWORD)
+            return redirect("dashboard")
+        return answer
     if not get_reauthentication_flows(user):
         messages.error(request, NO_LOCAL_PROOF)
         return redirect("dashboard")

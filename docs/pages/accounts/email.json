@@ -32,7 +32,8 @@
     "Re-sending a link does not verify the address. Only following the link does.",
     "You cannot remove the primary address while other addresses remain. Make another one primary first.",
     "Verifying an address is optional. An unverified address does not stop you adding an authenticator app.",
-    "Changes here affect only your sign-in account, never any client contact's address."
+    "Changes here affect only your sign-in account, never any client contact's address.",
+    "After single sign-on, the page first asks for your password or an authenticator code."
   ],
   "sections": [
     {
@@ -69,7 +70,7 @@
     {
       "title": "Empty state and rules",
       "paragraphs": [
-        "With no addresses, the page warns that an email is needed for notifications and password reset, and offers the add form. Verification is optional for ordinary login. An unverified address does not block adding an authenticator app in this deployment. Existing address actions are limited to the signed-in account; they do not modify client contacts. The committed configuration does not require separate recent reauthentication for ordinary email management."
+        "With no addresses, the page warns that an email is needed for notifications and password reset, and offers the add form. Verification is optional for ordinary login. An unverified address does not block adding an authenticator app in this deployment. Existing address actions are limited to the signed-in account; they do not modify client contacts. After a sign-in with a password the page does not ask you to confirm it is you again. After a sign-in through single sign-on it does, unless you confirmed in the last 5 minutes: a password reset is sent to these addresses. An account with no password or authenticator app is sent to the start page and told to ask the administrator."
       ]
     }
   ],
@@ -78,6 +79,7 @@
     "templates/allauth/layouts/base.html",
     "templates/allauth/layouts/manage.html",
     "uv.lock",
-    "accounts/models.py"
+    "accounts/models.py",
+    "accounts/middleware.py"
   ]
 }

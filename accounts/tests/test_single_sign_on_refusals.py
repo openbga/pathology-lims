@@ -160,6 +160,8 @@ PROTOCOL_REFUSALS = {
     "no subject": (claims(sub=None), "id_token"),
     "oversized subject": (claims(sub="x" * 300), "subject"),
     "blank subject": (claims(sub="   "), "subject"),
+    # PostgreSQL cannot store a NUL.
+    "subject with a control character": (claims(sub="a\x00b"), "subject"),
     "subject that is not text": (claims(sub=248289761001), "id_token"),
     "older sign-in at the provider than asked for": (stale_login, "auth_time"),
     "issuer named by another provider in the answer": (

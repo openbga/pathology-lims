@@ -7,6 +7,7 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
+from allauth.account.models import EmailAddress
 from allauth.mfa.models import Authenticator
 from allauth.mfa.totp.internal.auth import TOTP, generate_totp_secret
 from django.contrib.messages import get_messages
@@ -16,8 +17,10 @@ from django.test import Client as BrowserClient
 from django.urls import reverse
 
 from accounts import single_sign_on as sso
-from accounts.middleware import FACTOR_ROUTES, NO_LOCAL_PROOF
+from accounts.compromised import drawn_password, is_marked, mark_compromised
+from accounts.middleware import FACTOR_ROUTES, MARKED_PASSWORD, NO_LOCAL_PROOF
 from accounts.models import AccountSession, SingleSignOnLink
+from core.models import SecondFactorRule
 
 from .conftest import PASSWORD
 from .test_confirm_identity import code_for
@@ -115,6 +118,39 @@ def test_setting_a_password_from_a_provider_session_needs_the_local_proof(client
     assert response["Location"] == reverse("dashboard")
     linked.refresh_from_db()
     assert not linked.has_usable_password()
+
+
+def test_a_provider_session_adds_no_address_for_a_password_reset_without_the_local_proof(
+    client, linked
+):
+    """A password reset is sent to the account's addresses: adding one would set a password."""
+    sso_session(client, linked)
+    add = {"action_add": "1", "email": "someone-else@example.invalid"}
+    response = client.post(reverse("account_email"), add)
+    assert response["Location"].startswith(reverse("account_reauthenticate"))
+    assert not EmailAddress.objects.filter(email=add["email"]).exists()
+    client.post(reverse("account_reauthenticate"), {"password": PASSWORD})
+    client.post(reverse("account_email"), add)
+    assert EmailAddress.objects.filter(user=linked, email=add["email"]).exists()
+
+
+def test_a_marked_password_is_no_proof_on_the_way_to_a_second_factor(client, linked, make_user):
+    """The second-factor rule holds the session before Choose a new password does: from there the
+    marked password must not add the app whose code would then choose the new password."""
+    owner = make_user("mark-owner", "admin", is_staff=True, is_superuser=True)
+    mark_compromised(
+        actor=owner, account_id=linked.pk, reason="Synthetic mark", drawn=drawn_password(linked)
+    )
+    SecondFactorRule.objects.update_or_create(pk=1, defaults={"staff": True, "revision": 1})
+    sso_session(client, linked)
+    assert client.get("/")["Location"] == reverse("account-second-factor")
+    client.post(reverse("account_reauthenticate"), {"password": PASSWORD})
+    for page in ("mfa_activate_totp", "mfa_view_recovery_codes"):
+        response = client.get(reverse(page))
+        assert response["Location"] == reverse("dashboard"), page
+        assert MARKED_PASSWORD in [str(m) for m in get_messages(response.wsgi_request)]
+    assert is_marked(linked.pk)
+    assert not Authenticator.objects.filter(user=linked).exists()
 
 
 def test_changing_the_password_from_a_provider_session_asks_for_the_current_one(client, linked):

@@ -6,6 +6,9 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 from django.urls import reverse
 
+from accounts.models import SingleSignOnLink
+from accounts.tests import conftest as sign_on
+from accounts.tests.test_single_sign_on import sign_in
 from assistants import registry
 from assistants.models import Activity, Client, Connection, Policy
 from clients.models import Client as Organization
@@ -13,6 +16,8 @@ from clients.models import Client as Organization
 from .helpers import PASSWORD, account
 
 pytestmark = pytest.mark.django_db
+# The local provider the account tests run, as a fixture here.
+identity_provider = sign_on.provider
 ISSUER = "https://lab.example"
 DESTINATION = "https://reader.example/connect?theme=light"
 LOCAL = "http://127.0.0.1:52801/connect"
@@ -332,3 +337,19 @@ def test_a_role_removed_while_the_page_is_open_ends_that_page_without_a_fetch(
     assert again.status_code == 400 and "Location" not in again
     assert "invalid or has expired" in again.content.decode()
     assert not Connection.objects.exists()
+
+
+@pytest.mark.confirmation
+def test_approval_from_a_provider_session_needs_the_password(client, identity_provider, person):
+    """A sign-in at the laboratory's provider (accounts.single_sign_on) is not the confirmation."""
+    client.logout()
+    SingleSignOnLink.objects.create(
+        user=person, issuer=identity_provider.issuer, subject=sign_on.SSO_SUBJECT
+    )
+    sign_in(client)
+    page = start(client)
+    missing = decide(client, page)
+    assert "Enter your password" in missing.text
+    assert not Connection.objects.exists()
+    decide(client, missing, confirm_password=PASSWORD)
+    assert Connection.objects.get().user == person

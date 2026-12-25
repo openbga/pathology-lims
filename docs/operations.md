@@ -1040,7 +1040,15 @@ Links are kept in `accounts_singlesignonlink`; the database refuses to delete on
 links, and an ended link stays with when it ended. A link made with another issuer signs nothing
 in: after moving to another provider, people unlink and link again. A superuser ends a person's
 link on the account's page in the admin console. Unlinking does not end sessions already open: use
-End sessions there for that.
+End sessions there for that. An assistant connection the person approved also stays, until it is
+ended or expires.
+
+A person who signed in through the provider proves who they are again, with their password here or
+a code from their authenticator app, before setting a password, opening Email addresses or changing
+their second factor. A password marked as compromised does not count.
+
+When upgrading from a release without single sign-on, set these settings after every process runs
+the new release: an earlier process does not apply the rule above.
 
 To turn single sign-on off, remove the three settings and restart. The links stay, and sign in
 again only if the same issuer is configured again.
