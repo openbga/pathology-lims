@@ -68,6 +68,7 @@ hold protected health information under the [safeguards](safeguards.md).
 | `external_systems` | The register of the laboratory's other systems, the links from slides to their images there, and the numbers those systems give a case, each under a case scheme (`clients.IdentifierScheme`). A patient's identifier can name its system too (`patients`). `addresses.py` holds the one rule for an address; `selectors.with_images` adds each slide's link to rows a page has already read, and decides on each read whether it opens. The application stores addresses and never fetches one |
 | `outbound` | Export targets, the outbox of signed report versions for each target, their delivery as files (`outbox.py`), and resending |
 | `reportable` | The laboratory's lists of reportable tumors with their rules, and the queue of signed report versions that match them (`queue.py`), with how each case ended |
+| `dataimport` | Import and export of client organizations, clinicians, case types, procedures, fixatives and stains as CSV files. `kinds.py` names each file's columns and saves a row through the records' own services; `importing.py` runs the same work for the preview, which is rolled back, and for the import, which is kept only when its outcome is the one previewed. It has no tables |
 
 Views and forms handle HTTP input, display and validation. Domain services use the Django ORM,
 database constraints and explicit transactions. An action that affects multiple records checks

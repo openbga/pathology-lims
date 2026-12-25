@@ -313,6 +313,8 @@ matches, select a fresh count. Reviewing the figures leaves signed reports uncha
 8. A supervisor or administrator adds the laboratory's own places under **Setup > Locations**
    ([Track material custody](#track-material-custody)). Use **Setup > Referral laboratories**
    to [register outside laboratory sites](#set-up-referral-laboratories).
+9. Add client organizations, clinicians and stains one at a time, or
+   [import them from files](#import-and-export-setup-records).
 
 ## Reference data
 
@@ -363,7 +365,8 @@ include Surgical pathology with prefix `S`, STAT, Rush and Routine in that order
 as the default priority, and Female, Male, Other and Unknown with the codes F, M, O and U. It
 adds only codes that are missing and never changes a record that exists, so running it again
 keeps the laboratory's edits. The laboratory enters its own stains, marker result choices and
-panels.
+panels. Case types, procedures, fixatives and stains can also be
+[imported from a file](#import-and-export-setup-records).
 
 ### Set up marker reference data
 
@@ -400,6 +403,50 @@ reports stay as issued. Pathologists can [order an available panel](#order-a-mar
 A fresh [synthetic demonstration](#the-public-demonstration) has result choices `DEMO-A` and
 `DEMO-B` and panel `DEMO-PAIR`, with an IHC stain followed by an ISH stain. A regular laboratory
 starts with empty marker lists. [Upgrade for marker reference data](operations.md#upgrade-for-marker-reference-data)
+
+## Import and export setup records
+
+**Import and export** (under Setup) adds and corrects many records from a CSV file and downloads
+them in the same format. Laboratory supervisors and Administrators can use every kind. Accessioning
+and client services staff can use client organizations and clinicians. Patients and cases are not
+imported here.
+
+1. Select **Import** beside the kind of records. The page lists the file's columns. Start from the
+   current records or the example file it links to.
+2. Fill in one row for each record and save the file as CSV in UTF-8, separated by commas,
+   semicolons or tabs. A file holds at most 200 rows and 1024 KB, and a clinicians file at most
+   800 identifiers and account codes.
+3. Choose the file and select **Review file**. Nothing is saved. The review shows rows with errors
+   first, then rows to check (another record has the same name, or a clinician's whole name would
+   change), then every value the file adds or
+   changes.
+4. Give a **Reason for change** if the file changes existing records, and select **Import file**.
+
+| In the file | What it does |
+| --- | --- |
+| The key column | Finds the record: the account code of an organization, the code of a reference list entry, or a clinician's identifiers. A key that is not found adds a record |
+| A column left out | Leaves that detail as it is |
+| A blank cell | Clears the detail. A blank **yes** or **no** cell leaves it as it is |
+| `active` | **no** deactivates or retires the record, **yes** makes it active again. Records are never deleted |
+| A clinician's `identifiers` | Each is the scheme's code, a colon and the identifier, separated by semicolons. New ones are added; none is removed |
+| A clinician's `account_codes` | Links the clinician to each organization as a whole. New links are added; none is ended |
+| `parent_account_code` | The parent organization's account code: an existing organization or one in an earlier row. A blank cell leaves a parent that has no account code |
+
+The import saves every row or none. If a record changed after the review, nothing is saved and the
+review is shown again. A review lasts one hour and works only for the person who made it. Each
+record's history keeps who imported it, the reason and the file's SHA-256, so the laboratory can
+match a change to the file it kept. The rules of each record's own page apply: a case type's prefix
+stays once a case uses it, and an identifier another active clinician holds is refused here, since
+confirming it is a different clinician is done on the clinician's page.
+
+An export holds active and inactive records. It leaves out organizations without an account code
+and clinicians without an active identifier, and **Import and export** shows how many. Sites,
+contacts, account owners and the default stain are not in the files. A cell that a spreadsheet would
+run as a formula starts with `Text `, which an import removes. Split an export of more than 200
+records before importing it, and keep parent organizations in the first file. For a clinician
+linked to a site, the file names the organization only. When two clinicians hold the same
+identifier, a row is matched by the name as recorded. If their names are the same too, the file is
+refused: take out the rows of both and change them on their own pages.
 
 ## Turnaround targets and due dates
 
@@ -540,7 +587,8 @@ every staff role reads them.
 
 Changes need a reason where a record exists already, and are refused when someone else changed
 the record after the form was opened. An organization, site or contact is deactivated, not
-deleted, and stays readable with its history.
+deleted, and stays readable with its history. Many organizations can be added or changed at once
+[from a file](#import-and-export-setup-records).
 
 ## Ordering clinicians
 
@@ -568,7 +616,8 @@ sign-in account.
    identifier scheme.
 
 The history of a clinician records that a name or contact detail was given or changed, never its
-value. A clinician is deactivated, not deleted, and stays readable with their history.
+value. A clinician is deactivated, not deleted, and stays readable with their history. Clinicians
+can also be [imported from a file](#import-and-export-setup-records).
 
 **Identifier schemes** (under Setup) lists the kinds of identifier the laboratory records for
 clinicians, [patients](#patients) and [cases](#record-identifiers-from-other-systems). `setup_lab` adds a starter list: National provider number, Professional registration

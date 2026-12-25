@@ -1,0 +1,160 @@
+{
+  "id": "dataimport-upload",
+  "routes": [
+    "dataimport:upload"
+  ],
+  "title": "Import records from a file",
+  "purpose": "Review what a CSV file would add and change, then import all of it or none.",
+  "summary": "Choose a CSV file, check what each row would add or change, then import it. The import saves every row or none.",
+  "tasks": [
+    {
+      "title": "Import a file",
+      "steps": [
+        "In [[CSV file]], choose the file and select [[Review file]].",
+        "Check each row under [[Rows]]. Rows marked [[Check]] may be about another record.",
+        "Give a [[Reason for change]] if the page asks for one, and select [[Import file]]."
+      ]
+    },
+    {
+      "title": "Correct a refused file",
+      "steps": [
+        "Read the messages in the rows marked [[Error]]. Each gives the line in the file and the column.",
+        "Correct the file, select [[Choose another file]] and review it again."
+      ]
+    },
+    {
+      "title": "Prepare a file",
+      "steps": [
+        "Download the current records or the example file from this page.",
+        "Keep the first row, which names the columns. Remove columns and rows you do not want to change.",
+        "Save it as CSV in UTF-8."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Nothing is saved until you select [[Import file]]. One row with an error keeps the whole file out.",
+    "A blank cell clears the detail. A column left out of the file leaves it as it is, and so does a blank yes or no cell.",
+    "An import never deletes a record. Write no in the active column to deactivate or retire one.",
+    "A review lasts one hour and works only for you. After that, choose the file again.",
+    "Leave patient details out of every column, notes included."
+  ],
+  "sections": [
+    {
+      "title": "Who can import",
+      "paragraphs": [
+        "Laboratory supervisors and Administrators can import every kind. Accessioning and client services staff can import client organizations and clinicians. Other staff roles and client portal accounts are refused. The server checks the role again when the import is saved."
+      ]
+    },
+    {
+      "title": "Choose a file",
+      "items": [
+        {
+          "label": "CSV file",
+          "description": "Required. CSV in UTF-8, separated by commas, semicolons or tabs, of at most 200 rows and 1024 KB, with at most 800 identifiers and account codes in a clinicians file. The first row names the columns, in any order. A file with an unknown or repeated column, or without the column that finds the record, is refused."
+        },
+        {
+          "label": "Columns",
+          "description": "Every column the file can have, what it holds, how it is written and whether it is needed. A choice can be written as its short form in this table or as its name on the record's page. A cell that starts with the word Text and a space before a formula sign (=, +, - or @) is read without that word, which the export adds."
+        },
+        {
+          "label": "Review file",
+          "description": "Checks every row as the record's own form would, without saving anything."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to Import and export."
+        }
+      ]
+    },
+    {
+      "title": "How a row finds its record",
+      "items": [
+        {
+          "label": "Reference lists",
+          "description": "By code. Codes are read as capitals and never change."
+        },
+        {
+          "label": "Client organizations",
+          "description": "By account code, capitals ignored. A parent is named by its account code and must be an existing organization or an earlier row. A blank parent cell leaves a parent that has no account code."
+        },
+        {
+          "label": "Clinicians",
+          "description": "By identifiers, each written as the scheme's code, a colon and the identifier, with semicolons between several. Spaces, hyphens and capitals in the identifier do not matter. The row is about the clinician who holds most of them. If two clinicians hold as many, the row must give the name of one of them as it is recorded, or it is refused. If they have the same name, take out the rows of both and change them on their own pages."
+        }
+      ]
+    },
+    {
+      "title": "Review the rows",
+      "paragraphs": [
+        "Rows with errors come first, then rows to check, then the others in the file's order. Rows that change nothing are only counted."
+      ],
+      "items": [
+        {
+          "label": "Error",
+          "description": "The row cannot be saved, with the reason. Two rows about the same record are refused too."
+        },
+        {
+          "label": "Check",
+          "description": "Another organization or clinician already has this name, or the row would replace the whole name of the clinician who holds its identifiers. The row can be imported; first make sure it is about the right record."
+        },
+        {
+          "label": "Added",
+          "description": "A new record with the values shown."
+        },
+        {
+          "label": "Changed",
+          "description": "An existing record, with each earlier value struck through. For a clinician's identifiers and account codes only the ones the file adds are shown: an import never removes one."
+        },
+        {
+          "label": "Reason for change",
+          "description": "Asked for when the file changes an existing record. Kept in the history of each record it changes, with the file's SHA-256. Up to 2000 characters. Leave out patient details."
+        },
+        {
+          "label": "File SHA-256",
+          "description": "The checksum of the file as chosen, so the laboratory can match the change to the file it kept. The file itself and its name are not stored."
+        },
+        {
+          "label": "Import file",
+          "description": "Saves every row and opens the records' list. The history of each record names you."
+        },
+        {
+          "label": "Choose another file",
+          "description": "Shown when the file has an error or changes nothing. Returns to the first step."
+        }
+      ]
+    },
+    {
+      "title": "When an import is refused",
+      "items": [
+        {
+          "label": "The records changed after the preview",
+          "description": "Someone changed one of the records meanwhile, and nothing was imported. The review is shown again with the records as they are now."
+        },
+        {
+          "label": "This preview has expired or could not be verified",
+          "description": "The review is older than one hour, was made by another account, or was altered. Choose the file again."
+        },
+        {
+          "label": "Another change was saved at the same moment",
+          "description": "Nothing was imported. Choose the file again."
+        },
+        {
+          "label": "Another active clinician holds one of these identifiers",
+          "description": "Add it on the clinician's page, where you can confirm that it is a different clinician."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "dataimport/urls.py",
+    "dataimport/views.py",
+    "dataimport/kinds.py",
+    "dataimport/importing.py",
+    "dataimport/forms.py",
+    "dataimport/csvfile.py",
+    "core/spreadsheets.py",
+    "dataimport/templates/dataimport/upload.html",
+    "dataimport/tests/test_importing.py",
+    "dataimport/tests/test_kinds.py"
+  ]
+}

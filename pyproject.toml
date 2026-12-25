@@ -76,6 +76,7 @@ testpaths = [
     "external_systems/tests",
     "outbound/tests",
     "reportable/tests",
+    "dataimport/tests",
 ]
 markers = [
     "confirmation: runs Confirm it is you (accounts.confirmation) for real instead of as confirmed",

@@ -74,6 +74,7 @@ INSTALLED_APPS = [
     "external_systems",
     "outbound",
     "reportable",
+    "dataimport",
 ]
 MIDDLEWARE = [
     # Outermost: marks every answer to a signed-in session not to be stored, whichever layer drew

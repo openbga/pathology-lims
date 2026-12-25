@@ -587,7 +587,7 @@ def update_clinician(
 
 @transaction.atomic
 def add_identifier(
-    *, actor, clinician_id, scheme, value, confirm_duplicates=False, confirmation=""
+    *, actor, clinician_id, scheme, value, confirm_duplicates=False, confirmation="", reason=""
 ):
     """Give an active clinician another identifier, its value exactly as written apart from
     surrounding spaces, under an active scheme."""
@@ -613,6 +613,7 @@ def add_identifier(
         identifier,
         "clinician_identifier.added",
         holders=holders.get((identifier.scheme_id, identifier.value), ()),
+        reason=(reason or "").strip(),
     )
     return identifier
 

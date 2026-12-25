@@ -30,6 +30,7 @@ from core.lab_profile_views import menu_reading
 from core.lists import list_response
 from core.models import AccessKind, AuditEvent
 from core.patient_information import handles_patient_information
+from core.spreadsheets import spreadsheet_text
 
 from . import charges, rules
 from .forms import (
@@ -599,10 +600,3 @@ def export_file(request, pk):
     for case_id, patient_id in cases.items():
         access.note(request, AccessKind.REVEALED, target=Case(pk=case_id), patient_id=patient_id)
     return response
-
-
-def spreadsheet_text(value):
-    """A cell a spreadsheet will not read as a formula (cytology.statistics_views)."""
-    from cytology.statistics_views import _spreadsheet_text
-
-    return _spreadsheet_text(value)

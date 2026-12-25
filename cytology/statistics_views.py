@@ -1,7 +1,6 @@
 """The annual comparison and a fresh download of the same counts."""
 
 import csv
-import unicodedata
 
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
@@ -15,6 +14,7 @@ from django.views.decorators.http import require_safe
 from cases.days import laboratory_date
 from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import menu_reading
+from core.spreadsheets import spreadsheet_text
 
 from .permissions import can_correlate
 from .statistics import UnavailableStatisticsYear, statistics_for
@@ -23,7 +23,6 @@ from .statistics_forms import StatisticsYearForm
 TITLE = "Annual cytology statistics"
 PAGE = "cytology:statistics"
 CSV = "cytology:statistics-csv"
-_TEXT_PREFIX = "Text "
 CSV_FIELDS = (
     "year",
     "zone",
@@ -84,19 +83,6 @@ def statistics_page(request):
         )
 
 
-def _spreadsheet_text(value):
-    """Guard the normalized leading characters while preserving the original cell text."""
-    # Escape the marker itself so that literal and protected text stay distinct.
-    if value.startswith(_TEXT_PREFIX):
-        return f"{_TEXT_PREFIX}{value}"
-    for char in unicodedata.normalize("NFKC", value):
-        if char in "=+-@\t\r\n":
-            return f"{_TEXT_PREFIX}{value}"
-        if not (char.isspace() or unicodedata.category(char) in {"Cc", "Cf"}):
-            break
-    return value
-
-
 @transaction.non_atomic_requests
 @require_safe
 @login_required
@@ -118,7 +104,7 @@ def statistics_csv(request):
     writer.writerow(CSV_FIELDS)
     period = (
         year,
-        _spreadsheet_text(reading.zone),
+        spreadsheet_text(reading.zone),
         reading.start.isoformat(),
         reading.end_exclusive.isoformat(),
         reading.calculated_at.isoformat(),
@@ -129,10 +115,10 @@ def statistics_csv(request):
         writer.writerow(
             (
                 *period,
-                _spreadsheet_text(row.measure),
-                _spreadsheet_text(row.code),
-                _spreadsheet_text(row.label),
-                _spreadsheet_text(row.screener),
+                spreadsheet_text(row.measure),
+                spreadsheet_text(row.code),
+                spreadsheet_text(row.label),
+                spreadsheet_text(row.screener),
                 row.screener_count,
                 row.laboratory_count,
             )

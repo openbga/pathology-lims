@@ -689,6 +689,13 @@ STAFF_NAV = (
             "reportable:rule-retire",
         ),
     ),
+    NavItem(
+        "import-export",
+        "Import and export",
+        "dataimport:index",
+        "arrow-down-up",
+        ("dataimport:upload",),
+    ),
     NavItem("record-retention", "Record retention", "record-retention", "archive"),
     NavItem(
         "retention-rules",
@@ -802,6 +809,7 @@ STAFF_SECTIONS = (
             "referral-laboratories",
             "external-systems",
             "export-targets",
+            "import-export",
             "record-retention",
             "retention-rules",
             "charge-rules",
@@ -874,6 +882,8 @@ STAFF_MENU_ROLES = {
     "locations": ("supervisor", "admin"),  # custody.permissions
     "referral-laboratories": ROLES,  # every staff role reads the register
     "external-systems": ("admin",),  # external_systems.permissions.KEEPER_ROLES
+    # dataimport.kinds: the keepers of organizations and clinicians, and of the reference lists.
+    "import-export": ("supervisor", "client_services"),
     "record-retention": ("admin",),
     # Every staff role reads the rules; retention.permissions keeps them.
     "retention-rules": ROLES,

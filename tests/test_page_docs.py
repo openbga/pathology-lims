@@ -37,6 +37,8 @@ NON_PAGE_ROUTES = {
     "billing:lines-make": "POST-only Make lines from rules, explained on a case's Charge lines",
     "billing:lines-review": "POST-only Mark lines reviewed, explained on a case's Charge lines",
     "billing:export-file": "CSV download explained on Charge exports and New charge export",
+    "dataimport:export": "CSV download explained on Import and export",
+    "dataimport:example": "CSV download explained on Import records",
     "catalog:report-template-file": "JSON file download explained on the report template and "
     "version pages",
     "portal:download": "Binary PDF download explained on the portal Cases list and case page",
