@@ -1,14 +1,15 @@
-"""The demonstration clinical case. Synthetic data only."""
+"""The demonstration clinical case and its results. Synthetic data only."""
 
 from io import StringIO
 
 import pytest
 from django.core.management import call_command
 
+from accounts.models import User
 from cases.models import Case
-from clinical.models import ClinicalOrder
+from clinical.models import ClinicalOrder, ClinicalResult
 from clinical.seed import CASE
-from clinical.selectors import offered_tests
+from clinical.selectors import offered_tests, waiting_orders
 
 
 @pytest.mark.django_db
@@ -28,3 +29,11 @@ def test_the_demonstration_has_one_clinical_case_with_orders(monkeypatch, settin
     }
     serum = case.parts.get(designator="A")
     assert [test.code for test in offered_tests(serum.pk)] == ["RUB-G"]
+    results = ClinicalResult.objects.filter(order__in=orders)
+    assert {(r.order.ordered["code"], r.sequence, r.recorded_by.username) for r in results} == {
+        ("CBC", 1, "demo_histotechnologist"),
+        ("CBC", 2, "demo_histotechnologist"),
+        ("UA", 1, "demo_histotechnologist"),
+    }
+    waiting = waiting_orders(User.objects.get(username="demo_histotechnologist"))
+    assert [order.ordered["code"] for order in waiting] == ["GLU"]

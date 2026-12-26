@@ -69,10 +69,13 @@ def test_an_order_is_cancelled_with_a_reason(client, page, accessioner, specimen
     url = reverse("clinical:cancel", args=[order.part.case_id, order.pk])
     assert url in main(client.get(page))
     assert client.post(url, {"reason": " "}).context["form"].errors["reason"]
-    shown = client.post(url, {"reason": WHY}, follow=True)
+    shown = client.post(url, {"reason": WHY, "result": 0}, follow=True)
     assert WHY in main(shown) and "Cancelled" in main(shown) and url not in main(shown)
     # The form again, asked for or posted, says so and changes nothing.
-    for again in (client.get(url, follow=True), client.post(url, {"reason": WHY}, follow=True)):
+    for again in (
+        client.get(url, follow=True),
+        client.post(url, {"reason": WHY, "result": 0}, follow=True),
+    ):
         assert again.redirect_chain == [(page, 302)]
         assert "cancelled already" in again.content.decode()
 

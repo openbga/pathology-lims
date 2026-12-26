@@ -2,6 +2,7 @@
 first, the other decides from what it committed. Synthetic data only."""
 
 from concurrent.futures import ThreadPoolExecutor
+from decimal import Decimal
 
 import pytest
 from django.core.exceptions import ValidationError
@@ -10,9 +11,11 @@ from django.db import transaction
 from cases.tests import issued
 from cases.tests.test_corrections_concurrency import fresh, in_thread, waits
 from catalog.clinical_tests import update_test
-from clinical import services
-from clinical.models import ClinicalOrder
+from clinical import results, services
+from clinical.models import ClinicalOrder, ClinicalResult
+from clinical.tests.conftest import allow_results
 from clinical.tests.test_orders import WHY, cancel, place, retype
+from clinical.tests.test_results import record
 from requisitions.tests.conftest import reason as reason
 from requisitions.tests.helpers import decided, raised
 
@@ -91,3 +94,45 @@ def test_an_order_is_cancelled_once(accessioner, supervisor, specimen, glucose):
         assert services.ORDER_CANCELLED in outcome(second)
     order.refresh_from_db()
     assert order.cancelled_by == accessioner
+
+
+@pytest.mark.parametrize(
+    ("first", "expected"),
+    [
+        ("record", results.CHANGED),
+        ("cancel", results.CANCELLED),
+        ("hold", results.HELD),
+        ("cancel case", "This case is closed"),
+    ],
+)
+def test_a_result_waits_and_decides_from_what_was_committed(
+    accessioner, supervisor, recorder, case, specimen, count, reason, first, expected
+):
+    (order,) = place(accessioner, specimen, count)
+    values = (Decimal(1), "None", "")
+    changes = {
+        "record": lambda: record(recorder, order, *values),
+        "cancel": lambda: cancel(accessioner, order),
+        "hold": lambda: raised(accessioner, case, reason, specimen),
+        "cancel case": lambda: issued.cancel_case(actor=supervisor, case_id=case.pk, reason=WHY),
+    }
+    other = allow_results(fresh(supervisor))
+    with ThreadPoolExecutor(max_workers=1) as worker:
+        with transaction.atomic():
+            changes[first]()
+            result = worker.submit(in_thread(record, other, order, *values))
+            assert waits(result)
+        assert expected in outcome(result)
+    assert ClinicalResult.objects.count() == (1 if first == "record" else 0)
+
+
+def test_a_cancellation_waits_for_a_result(accessioner, recorder, specimen, count):
+    (order,) = place(accessioner, specimen, count)
+    with ThreadPoolExecutor(max_workers=1) as worker:
+        with transaction.atomic():
+            record(recorder, order, Decimal(1), "None", "")
+            cancelled = worker.submit(in_thread(cancel, fresh(accessioner), order))
+            assert waits(cancelled)
+        assert services.RESULT_RECORDED in outcome(cancelled)
+    order.refresh_from_db()
+    assert order.cancelled_at is None

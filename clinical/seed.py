@@ -1,9 +1,11 @@
-"""One demonstration clinical case, with its specimens and the tests ordered on them: one order was
-cancelled, and one specimen still has a test to order. Added in the run that accessions the other
+"""One demonstration clinical case, with its specimens, the tests ordered on them and two results,
+one of them corrected: one order was cancelled, one waits for its result, and one specimen still has
+a test to order. Added in the run that accessions the other
 demonstration cases, and only where the demonstration has its clinical case type and tests
 (catalog.seed)."""
 
 from datetime import timedelta
+from decimal import Decimal
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
@@ -17,10 +19,12 @@ from cases.services import accession_case
 from catalog.clinical_models import ClinicalTest, SpecimenType
 from catalog.models import CaseKind, CaseType, Priority
 
-from . import services
+from . import results, services
 from .models import ClinicalOrder
 
 ACTOR = "demo_client_services"
+# Holds Can record clinical results in the demonstration (seed_demo.RECORD_RESULTS_ROLES).
+RECORDER = "demo_histotechnologist"
 CASE = "DEMO-REQ-CLIN-01"
 # The patient and client organization of this example's case are used again.
 SAME_PATIENT = "DEMO-REQ-003"
@@ -29,6 +33,15 @@ SPECIMENS = (("SERUM", 1, ("GLU",)), ("WB-EDTA", 1, ("CBC",)), ("URINE", 1, ("UA
 CASE_TYPE = {"code": "CLIN", "kind": CaseKind.CLINICAL}
 CANCELLED = "URCX"
 CANCEL_REASON = "Demonstration cancellation: the clinic asked for the urinalysis only."
+# Invented results by test and result field, each in the order it was recorded. Glucose waits.
+RESULTS = {
+    "CBC": (
+        {"WBC": Decimal("7.2"), "HGB": Decimal(141), "PLT": Decimal(25), "SMEAR": ""},
+        {"WBC": Decimal("7.2"), "HGB": Decimal(141), "PLT": Decimal(252), "SMEAR": ""},
+    ),
+    "UA": ({"COLOR": "Yellow", "UGLU": "Negative", "UPRO": "Trace"},),
+}
+CORRECTION = "Demonstration correction: a digit of the platelet count was left out."
 
 
 def seed_setup(ctx):
@@ -38,11 +51,12 @@ def seed_setup(ctx):
 def seed_records(ctx):
     actor = User.objects.filter(username=ACTOR, is_active=True).first()
     earlier = ctx.created.get("cases", {}).get(SAME_PATIENT)
-    if actor is None or earlier is None or not CaseType.objects.filter(**CASE_TYPE).exists():
+    recorder = User.objects.filter(username=RECORDER, is_active=True).first()
+    if None in (actor, recorder, earlier) or not CaseType.objects.filter(**CASE_TYPE).exists():
         return
     try:
         with transaction.atomic():
-            _seed_case(actor, Case.objects.get(pk=earlier.pk))
+            _seed_case(actor, recorder, Case.objects.get(pk=earlier.pk))
     except (
         CaseType.DoesNotExist,
         ClinicalTest.DoesNotExist,
@@ -55,7 +69,7 @@ def seed_records(ctx):
             ctx.stdout.write("Skipped the demonstration clinical case: the setup refused it.")
 
 
-def _seed_case(actor, earlier):
+def _seed_case(actor, recorder, earlier):
     received = timezone.now() - timedelta(hours=2)
     case = accession_case(
         actor=actor,
@@ -91,3 +105,14 @@ def _seed_case(actor, earlier):
         )
     order = ClinicalOrder.objects.get(part__case_id=case.pk, test__code=CANCELLED)
     services.cancel_order(actor=actor, case_id=case.pk, order_id=order.pk, reason=CANCEL_REASON)
+    for code, recordings in RESULTS.items():
+        order = ClinicalOrder.objects.get(part__case_id=case.pk, test__code=code)
+        for number, values in enumerate(recordings):
+            results.record_result(
+                actor=recorder,
+                case_id=case.pk,
+                order_id=order.pk,
+                expected=number,
+                values={line["id"]: values[line["code"]] for line in order.ordered["fields"]},
+                reason=CORRECTION if number else "",
+            )

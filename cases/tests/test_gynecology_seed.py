@@ -618,6 +618,7 @@ def test_upgrading_a_sealed_intake_demo_does_not_add_grants_or_change_routes(mon
             previous.setattr("core.management.commands.seed_demo.SUPERVISE_CYTOLOGY_ROLES", ())
             previous.setattr("core.management.commands.seed_demo.RESCREEN_CYTOLOGY_ROLES", ())
             previous.setattr("core.management.commands.seed_demo.AUTHORIZE_DISPOSAL_ROLES", ())
+            previous.setattr("core.management.commands.seed_demo.RECORD_RESULTS_ROLES", ())
             previous.setattr("cytology.seed.seed_setup", lambda ctx: None)
             previous.setattr("cytology.screening.hold_workload", lambda user_id: None)
             case = seed_example()

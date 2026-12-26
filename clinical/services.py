@@ -1,10 +1,12 @@
-"""Ordering clinical tests on the specimens of a clinical case, and cancelling an order.
+"""Ordering clinical tests on the specimens of a clinical case, and cancelling an order. Their
+results are recorded by clinical.results.
 
 Who: the staff who accession cases (cases.permissions), checked before anything is locked and
 again on the account as the change holds it. Lock order (cases.services): the acting account, the
 tests FOR SHARE by id, so a change of one or its retirement waits, then the case FOR UPDATE and the
 specimen, then the order. A closed case and a rejected specimen take no new order. A requisition
-hold does not stop one: it records what the requisition asks for.
+hold does not stop one: it records what the requisition asks for. An order that has a result is
+cancelled only by someone who saw it: the result stays with the cancelled order.
 
 Each order and each cancellation writes its audit event in the same transaction.
 """
@@ -35,6 +37,10 @@ ORDERED = "{test} is already ordered on this specimen."
 SPECIMEN_MISSING = "Choose a specimen of a clinical case."
 ORDER_MISSING = "Choose an order of this case."
 ORDER_CANCELLED = "This order was cancelled already. Nothing was changed."
+RESULT_RECORDED = (
+    "A result of this test was recorded after you opened this page, so the order was not "
+    "cancelled. Open the order again to decide."
+)
 
 
 def _facts(order, part):
@@ -117,8 +123,9 @@ def order_tests(*, actor, case_id, part_id, test_ids):
 
 
 @transaction.atomic
-def cancel_order(*, actor, case_id, order_id, reason):
-    """Cancel an open order with a reason. It stays on the case's page."""
+def cancel_order(*, actor, case_id, order_id, reason, result=0):
+    """Cancel an open order with a reason. It stays on the case's page. `result` is the sequence
+    of the order's result that the person saw, 0 for none."""
     current = _held(actor, require_accessioner)
     reason = _reason(reason)
     order_id = _id(order_id, ORDER_MISSING)
@@ -133,7 +140,10 @@ def cancel_order(*, actor, case_id, order_id, reason):
         raise ValidationError(ORDER_MISSING)
     if order.cancelled_at is not None:
         raise ValidationError(ORDER_CANCELLED)
-    order.cancelled_at = max(timezone.now(), order.ordered_at)
+    latest = order.results.order_by("-sequence").first()
+    if result != (latest.sequence if latest else 0):
+        raise ValidationError(RESULT_RECORDED)
+    order.cancelled_at = max(timezone.now(), latest.recorded_at if latest else order.ordered_at)
     order.cancelled_by = current
     order.cancel_reason = reason
     order.save(update_fields=["cancelled_at", "cancelled_by", "cancel_reason"])
@@ -141,7 +151,7 @@ def cancel_order(*, actor, case_id, order_id, reason):
         actor=current,
         action="clinical_order.cancelled",
         obj=order,
-        before=_facts(order, order.part),
+        before={**_facts(order, order.part), **({"result": result} if result else {})},
         after={"cancelled": True},
         reason=reason,
     )

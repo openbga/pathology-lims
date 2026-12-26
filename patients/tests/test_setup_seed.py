@@ -428,7 +428,10 @@ DEMO_AUTHORITY = {
     ),
     "demo_pathologist": ({"pathologist"}, {"sign_out_cases", "view_patient_information"}),
     "demo_pathologists_assistant": ({"pathologists_assistant"}, {"view_patient_information"}),
-    "demo_histotechnologist": ({"histotechnologist"}, {"view_patient_information"}),
+    "demo_histotechnologist": (
+        {"histotechnologist"},
+        {"record_clinical_results", "view_patient_information"},
+    ),
     "demo_cytotechnologist": ({"cytotechnologist"}, {"view_patient_information"}),
     "demo_client_services": ({"client_services"}, {"view_patient_information"}),
     "demo_billing": ({"billing"}, {"use_emergency_access"}),

@@ -22,6 +22,7 @@ from django.core.exceptions import ImproperlyConfigured
 from django.urls import NoReverseMatch, reverse
 
 from accounts.roles import (
+    RECORD_RESULTS_CAPABILITY,
     RESCREEN_CYTOLOGY_CAPABILITY,
     REVIEW_ACCESS_CAPABILITY,
     ROLES,
@@ -198,6 +199,7 @@ STAFF_NAV = (
             "external_systems:identifier-remove",
             "clinical:order",
             "clinical:cancel",
+            "clinical:result",
             "retention:hold-place",
             "retention:hold-release",
             "billing:details",
@@ -410,6 +412,7 @@ STAFF_NAV = (
             "stain_runs:lot-remove",
         ),
     ),
+    NavItem("clinical-work", "Clinical tests to perform", "clinical:work", "list-check"),
     NavItem(
         "worklist",
         "Worklist",
@@ -795,6 +798,7 @@ STAFF_SECTIONS = (
             "my-workload",
             "workload-limits",
             "stain-runs",
+            "clinical-work",
             "archive",
             "charge-lines",
             "worklist",
@@ -875,6 +879,8 @@ STAFF_MENU_ROLES = {
     "workload-policy": ("admin",),
     "rescreen-policy": ("admin",),
     "stain-runs": ("supervisor", "histotechnologist"),
+    # clinical.permissions.READER_ROLES, and whoever records the results.
+    "clinical-work": ("supervisor", "pathologist"),
     "archive": ROLES,  # every staff role reads it; archive.permissions.FILE_ROLES file
     # signout.permissions.LIST_ROLES: those who assign cases and those who take them.
     "worklist": ("supervisor", "pathologists_assistant", "pathologist"),
@@ -946,6 +952,8 @@ def visible_staff_items(user, roles=None, request=None, capabilities=None):
             visible.update(("rescreening", "my-workload"))
         if SUPERVISE_CYTOLOGY_CAPABILITY in capabilities:
             visible.add("rescreening")
+        if RECORD_RESULTS_CAPABILITY in capabilities:
+            visible.add("clinical-work")
     for key, codename in CAPABILITY_ITEMS.items():
         if codename not in capabilities:
             visible.discard(key)

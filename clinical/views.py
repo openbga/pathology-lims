@@ -1,9 +1,13 @@
-"""Staff pages that order clinical tests on a specimen of a clinical case and cancel an order.
+"""Staff pages that order clinical tests on a specimen of a clinical case, cancel an order and
+record a result, and the list of the tests to perform.
 
-Both open from the Clinical tests panel of the case's page and return there. The staff who
-accession cases use them (cases.permissions); the services check again on the account as they hold
-it. Each page is drawn from one reading and leaves an access record of the case. No page shows a
-patient detail. Like a cancelled case's other work pages, they answer as missing for one.
+The forms open from the Clinical tests panel of the case's page and return there; a result opened
+from the list returns to the list. The staff who accession cases order and cancel
+(cases.permissions), and the people the laboratory names record results (clinical.permissions);
+the services check again on the account as they hold it. Each form is drawn from one reading and
+leaves an access record of the case. No page shows a patient detail. The result form wears
+handles_patient_information: a result is a clinical finding, and an error report must not carry
+one. Like a cancelled case's other work pages, the forms answer as missing for one.
 """
 
 from django.contrib import messages
@@ -12,7 +16,7 @@ from django.db import transaction
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
-from django.views.decorators.http import require_http_methods
+from django.views.decorators.http import require_http_methods, require_safe
 
 from cases.models import Case
 from cases.permissions import require_accessioner
@@ -20,33 +24,47 @@ from cases.selectors import case_facts, part_rows
 from core import access
 from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import menu_reading
+from core.lists import list_response
 from core.models import AccessKind
+from core.patient_information import handles_patient_information
 from external_systems.views import _save
 from requisitions.status import rejected_parts
 
-from . import services
-from .forms import CancelForm, OrderForm
+from . import results, services
+from .forms import CancelForm, OrderForm, ResultForm, WorkFilter
 from .models import ClinicalOrder
-from .selectors import offered_tests
+from .permissions import can_record, require_recorder, require_result_reader
+from .selectors import offered_tests, shown_number, waiting_orders
 
 REJECTED = "Specimen {label} was rejected, so no test can be ordered on it."
+REJECTED_RESULT = "Specimen {label} was rejected, so no result can be recorded on it."
+WORK_TITLE = "Clinical tests to perform"
+ORDERED_NAME = "test_version__data__test__name"
+WORK_COLUMNS = {
+    "specimen": "label",
+    "test": (ORDERED_NAME, "pk"),
+    "section": ("section_name", "pk"),
+    "priority": ("part__case__priority__position", "received_at", "pk"),
+    "received": ("received_at", "pk"),
+    "ordered": ("ordered_at", "pk"),
+}
 
 
-def _facts(request, pk):
+def _facts(request, pk, require=require_accessioner):
     """The reader and the facts of a clinical case, read together."""
     reader = reading_account(request)
-    require_accessioner(reader)
+    require(reader)
     facts = case_facts(reader, pk, clinical=True)
     if facts is None or not facts.clinical_workflow:
         raise Http404("No such clinical case.")
     return reader, facts
 
 
-def _render(request, reader, facts, title, **context):
+def _render(request, reader, facts, title, template="clinical/order_form.html", **context):
     case_url = reverse("cases:detail", args=[facts.pk])
     page = render(
         request,
-        "clinical/order_form.html",
+        template,
         {
             "page_title": title,
             "crumbs": [("Cases", reverse("cases:list")), (facts.number, case_url), (title, None)],
@@ -116,7 +134,11 @@ def cancel(request, pk, order_pk):
         and _save(
             form,
             lambda data: services.cancel_order(
-                actor=request.user, case_id=pk, order_id=order_pk, reason=data["reason"]
+                actor=request.user,
+                case_id=pk,
+                order_id=order_pk,
+                reason=data["reason"],
+                result=data["result"],
             ),
         )
     ):
@@ -134,13 +156,129 @@ def cancel(request, pk, order_pk):
         if found.cancelled_at is not None:
             messages.info(request, services.ORDER_CANCELLED)
             return redirect("cases:detail", pk=pk)
+        latest = _latest(found)
         return _render(
             request,
             reader,
             facts,
             "Cancel test order",
-            form=form or CancelForm(),
+            form=form or CancelForm(initial={"result": latest.sequence if latest else 0}),
             order=found,
+            result=latest,
             part=next(row for row in part_rows(reader, pk) if row.pk == found.part_id),
             submit_label="Cancel order",
+        )
+
+
+def _latest(order):
+    return order.results.select_related("recorded_by").order_by("-sequence").first()
+
+
+@transaction.non_atomic_requests
+@login_required
+@require_safe
+def work(request):
+    with one_reading():
+        reader = reading_account(request)
+        require_result_reader(reader)
+
+        def refine(orders, cleaned):
+            hold = cleaned.get("hold")
+            return orders.filter(held=hold == "yes") if hold else orders
+
+        return list_response(
+            request,
+            queryset=waiting_orders(reader),
+            columns=WORK_COLUMNS,
+            default_sort="priority",
+            form_class=WorkFilter,
+            search_fields=("label", ORDERED_NAME, "test__code"),
+            filter_fields={"section": "test__section"},
+            refine=refine,
+            template="clinical/work.html",
+            title=WORK_TITLE,
+            inline=("section", "hold"),
+            placeholder="Specimen or test",
+            extra={"can_record": can_record(reader), **menu_reading(request, reader)},
+        )
+
+
+@transaction.non_atomic_requests
+@handles_patient_information
+@login_required
+@require_http_methods(["GET", "POST"])
+def result(request, pk, order_pk):
+    """Record an order's result, or correct the one it has."""
+    require_recorder(request.user)
+    from_list = request.GET.get("from") == "list"
+    back = reverse("clinical:work") if from_list else reverse("cases:detail", args=[pk])
+    orders = ClinicalOrder.objects.filter(pk=order_pk, part__case_id=pk).select_related(
+        "part", "test_version", "ordered_by"
+    )
+    form = None
+    if request.method == "POST":
+        found = orders.first()  # what the order asks for never changes
+        if found is None:
+            raise Http404("No such order.")
+        form = ResultForm(
+            request.POST,
+            lines=found.ordered["fields"],
+            correcting=request.POST.get("expected") not in ("", "0", None),
+        )
+        if form.is_valid() and _save(
+            form,
+            lambda data: results.record_result(
+                actor=request.user,
+                case_id=pk,
+                order_id=order_pk,
+                expected=data["expected"],
+                values=form.values(),
+                reason=data.get("reason", ""),
+            ),
+        ):
+            corrected = form.cleaned_data["expected"]
+            messages.success(request, "Result corrected." if corrected else "Result recorded.")
+            return redirect(back)
+    with one_reading():
+        reader, facts = _facts(request, pk, require_recorder)
+        found = orders.first()
+        if found is None:
+            raise Http404("No such order.")
+        part = next(row for row in part_rows(reader, pk) if row.pk == found.part_id)
+        latest = _latest(found)
+        refusal = None
+        if found.cancelled_at is not None:
+            refusal = results.CANCELLED
+        elif rejected_parts(pk).filter(part_id=part.pk).exists():
+            refusal = REJECTED_RESULT.format(label=part.label)
+        elif latest is None and results.on_hold(found.part):
+            refusal = results.HELD
+        if refusal:
+            messages.info(request, refusal)
+            return redirect(back)
+        if form is None:
+            initial = {"expected": latest.sequence if latest else 0}
+            if latest is not None:
+                values = {row.field_id: row for row in latest.values.all()}
+                for line in found.ordered["fields"]:
+                    row = values[line["id"]]
+                    initial[results.field_name(line)] = (
+                        row.text if row.number is None else shown_number(row.number, line)
+                    )
+            form = ResultForm(
+                lines=found.ordered["fields"], correcting=latest is not None, initial=initial
+            )
+        name = found.ordered["name"]
+        return _render(
+            request,
+            reader,
+            facts,
+            f"Correct result of {name}" if latest else f"Record result of {name}",
+            template="clinical/result_form.html",
+            form=form,
+            order=found,
+            part=part,
+            result=latest,
+            cancel_url=back,
+            submit_label="Save correction" if latest else "Record result",
         )

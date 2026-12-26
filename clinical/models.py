@@ -1,4 +1,4 @@
-"""The tests ordered on the specimens of clinical cases.
+"""The tests ordered on the specimens of clinical cases, and their results.
 
 A ClinicalOrder asks for one test from the clinical test catalog on one specimen (a part of a
 clinical case). It keeps the version of the test it was ordered at, so it reads as the test was
@@ -6,7 +6,11 @@ then, whatever changes in the catalog later. A specimen has at most one open ord
 order never changes: a wrong one is cancelled with a reason and kept, and another is placed
 (migration 0002).
 
-Everything is written by clinical.services, which audits it.
+A ClinicalResult is one recording of an order's whole result: a ClinicalResultValue for every
+result field of the version the test was ordered at. It never changes either. A correction is the
+order's next result, with a reason, and the earlier ones are kept (migration 0004).
+
+Everything is written by clinical.services and clinical.results, which audit it.
 """
 
 from django.conf import settings
@@ -14,7 +18,10 @@ from django.db import models
 from django.db.models import F, Q
 from django.utils import timezone
 
+from catalog.clinical_models import DECIMALS_MAX, LIMIT_DIGITS
+
 REASON_MAX = 1000
+TEXT_MAX = 1000
 ALREADY_ORDERED = "This specimen already has an open order of this test."
 
 
@@ -65,3 +72,53 @@ class ClinicalOrder(models.Model):
     def ordered(self):
         """The test as it was ordered (catalog.clinical_tests.content)."""
         return self.test_version.data["test"]
+
+
+class ClinicalResult(models.Model):
+    """An order's result as one person recorded it. The one with the highest sequence stands."""
+
+    order = models.ForeignKey(ClinicalOrder, on_delete=models.PROTECT, related_name="results")
+    sequence = models.PositiveIntegerField()
+    recorded_at = models.DateTimeField(default=timezone.now)
+    recorded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    # Why the result before this one was corrected; empty on the first.
+    reason = models.TextField(max_length=REASON_MAX, blank=True)
+
+    class Meta:
+        default_permissions = ()
+        ordering = ["order", "sequence"]
+        constraints = [
+            models.UniqueConstraint(fields=["order", "sequence"], name="clinical_result_once"),
+            models.CheckConstraint(
+                condition=Q(sequence=1, reason="") | Q(sequence__gt=1, reason__regex=r"\S"),
+                name="clinical_result_correction_reason",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Clinical result {self.pk}"
+
+
+class ClinicalResultValue(models.Model):
+    """What a result says for one field of the test: a number, or the choice or text as written. An
+    empty text says nothing was written."""
+
+    result = models.ForeignKey(ClinicalResult, on_delete=models.PROTECT, related_name="values")
+    field = models.ForeignKey("catalog.ResultField", on_delete=models.PROTECT, related_name="+")
+    number = models.DecimalField(max_digits=LIMIT_DIGITS, decimal_places=DECIMALS_MAX, null=True)
+    text = models.TextField(max_length=TEXT_MAX, blank=True)
+
+    class Meta:
+        default_permissions = ()
+        ordering = ["result", "pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["result", "field"], name="clinical_value_once"),
+            models.CheckConstraint(
+                condition=Q(number__isnull=True) | Q(text=""), name="clinical_value_one_kind"
+            ),
+        ]
+
+    def __str__(self):
+        return f"Clinical result value {self.pk}"

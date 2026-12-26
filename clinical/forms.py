@@ -1,11 +1,19 @@
-"""The forms that order clinical tests on a specimen and cancel an order."""
+"""The forms that order clinical tests on a specimen, cancel an order and record a result, and the
+filter of the list of tests to perform."""
 
 from django import forms
 
-from catalog.clinical_models import ClinicalTest
-from core.forms import REASON_HELP, StyledForm
+from catalog.clinical_models import (
+    DECIMALS_MAX,
+    LIMIT_DIGITS,
+    ClinicalSection,
+    ClinicalTest,
+    ResultKind,
+)
+from core.forms import REASON_HELP, SearchFilter, StyledForm
 
-from .models import REASON_MAX
+from .models import REASON_MAX, TEXT_MAX
+from .results import CHOICE_MISSING, NUMBER_MISSING, field_name, places
 
 
 class TestChoices(forms.ModelMultipleChoiceField):
@@ -39,4 +47,74 @@ class CancelForm(StyledForm, forms.Form):
         max_length=REASON_MAX,
         help_text=REASON_HELP,
         widget=forms.Textarea(attrs={"rows": 2}),
+    )
+    # The result the page showed: the order is not cancelled over one nobody saw.
+    result = forms.IntegerField(min_value=0, widget=forms.HiddenInput)
+
+
+def _line_field(line):
+    """The form field of one result field of the test as ordered. clinical.results decides."""
+    if line["kind"] == ResultKind.NUMERIC:
+        unit = f" ({line['unit']['symbol']})" if line["unit"] else ""
+        wrong = places(line["decimals"])
+        return forms.DecimalField(
+            label=f"{line['name']}{unit}",
+            max_digits=LIMIT_DIGITS - DECIMALS_MAX + line["decimals"],
+            decimal_places=line["decimals"],
+            error_messages={
+                "required": NUMBER_MISSING,
+                "invalid": wrong,
+                "max_decimal_places": wrong,
+            },
+            help_text=wrong.replace("Enter a", "A"),
+            widget=forms.TextInput(attrs={"inputmode": "decimal", "autocomplete": "off"}),
+        )
+    if line["kind"] == ResultKind.CHOICE:
+        return forms.ChoiceField(
+            label=line["name"],
+            choices=[("", "Choose a result"), *((choice, choice) for choice in line["choices"])],
+            error_messages={"required": CHOICE_MISSING, "invalid_choice": CHOICE_MISSING},
+        )
+    return forms.CharField(
+        label=line["name"],
+        required=False,
+        max_length=TEXT_MAX,
+        help_text="Optional. Leave out the patient's name and identifiers.",
+        widget=forms.Textarea(attrs={"rows": 2, "autocomplete": "off"}),
+    )
+
+
+class _Lines(forms.Form):
+    # The result the page was drawn from, 0 for none.
+    expected = forms.IntegerField(min_value=0, widget=forms.HiddenInput)
+
+    def __init__(self, *args, lines, correcting, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.names = {line["id"]: field_name(line) for line in lines}
+        for line in lines:
+            self.fields[self.names[line["id"]]] = _line_field(line)
+        if correcting:
+            self.fields["reason"] = forms.CharField(
+                label="Reason for correction",
+                max_length=REASON_MAX,
+                help_text=REASON_HELP,
+                widget=forms.Textarea(attrs={"rows": 2}),
+            )
+
+
+class ResultForm(StyledForm, _Lines):
+    """A field for each result field of the test, and a reason when a result is corrected."""
+
+    def values(self):
+        return {pk: self.cleaned_data[name] for pk, name in self.names.items()}
+
+
+class WorkFilter(SearchFilter):
+    section = forms.ModelChoiceField(
+        queryset=ClinicalSection.objects.all(), required=False, empty_label="All sections"
+    )
+    hold = forms.ChoiceField(
+        required=False,
+        choices=[("", "Any"), ("no", "Not on hold"), ("yes", "On hold")],
+        label="Requisition hold",
     )

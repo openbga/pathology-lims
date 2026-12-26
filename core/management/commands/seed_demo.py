@@ -21,6 +21,7 @@ from accounts.roles import (
     AUTHORIZE_DISPOSAL_CAPABILITY,
     EMERGENCY_CAPABILITY,
     PATIENT_CAPABILITY,
+    RECORD_RESULTS_CAPABILITY,
     RESCREEN_CYTOLOGY_CAPABILITY,
     REVIEW_ACCESS_CAPABILITY,
     ROLE_LABELS,
@@ -108,7 +109,7 @@ ANNOUNCED_ACCOUNTS = (
     (
         "demo_histotechnologist",
         "histotechnologist: reads client organizations, clinicians and patients, sees patient "
-        "information",
+        "information, records clinical results",
     ),
     (
         "demo_cytotechnologist",
@@ -141,6 +142,8 @@ RESCREEN_CYTOLOGY_ROLES = ("supervisor",)
 REVIEW_ACCESS_ROLES = ("supervisor",)
 # ... and the supervisor authorizes disposals. The seed authorizes none: nothing is due.
 AUTHORIZE_DISPOSAL_ROLES = ("supervisor",)
+# ... and the histotechnologist's account records the results of clinical tests (clinical.seed).
+RECORD_RESULTS_ROLES = ("histotechnologist",)
 
 # Every account the seed's steps act as (see each app's seed).
 SEED_ACTORS = ("demo_admin", *(username for username, _summary in ANNOUNCED_ACCOUNTS))
@@ -324,6 +327,8 @@ class Command(BaseCommand):
                     user.user_permissions.add(patient_capability(REVIEW_ACCESS_CAPABILITY))
                 if role in AUTHORIZE_DISPOSAL_ROLES:
                     user.user_permissions.add(patient_capability(AUTHORIZE_DISPOSAL_CAPABILITY))
+                if role in RECORD_RESULTS_ROLES:
+                    user.user_permissions.add(patient_capability(RECORD_RESULTS_CAPABILITY))
                 staff[role] = user
                 # Recorded as the account administration records a new account, less its email
                 # address (seed_snapshot), so the history says who gave the role and when: the
@@ -524,8 +529,9 @@ def seeded_authority(username):
     built: the staff role in the account's name (this command), Can view patient information for
     every staff role but billing (PATIENT_INFORMATION_ROLES), Can use emergency access for billing
     (EMERGENCY_ROLES), signing and cytology supervision for the pathologist, rescreening, access
-    review and disposal authorization for the laboratory supervisor, personal release authority
-    for the cytotechnologist, and the portal grant (clients.seed).
+    review and disposal authorization for the laboratory supervisor, recording clinical results
+    for the histotechnologist, personal release authority for the cytotechnologist, and the
+    portal grant (clients.seed).
     A portal grant is (account code, linked contact's email, site codes or None for the whole
     organization).
     """
@@ -549,6 +555,8 @@ def seeded_authority(username):
         capabilities.add(REVIEW_ACCESS_CAPABILITY)
     if roles & set(AUTHORIZE_DISPOSAL_ROLES):
         capabilities.add(AUTHORIZE_DISPOSAL_CAPABILITY)
+    if roles & set(RECORD_RESULTS_ROLES):
+        capabilities.add(RECORD_RESULTS_CAPABILITY)
     return {
         "roles": roles,
         "capabilities": capabilities,

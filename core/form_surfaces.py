@@ -146,6 +146,7 @@ FORM_SURFACES = {
     "external_systems:identifier-remove": "lg",
     "clinical:order": "lg",
     "clinical:cancel": "lg",
+    "clinical:result": "lg",
     "outbound:target-create": "lg",
     "outbound:target-edit": "lg",
     "outbound:resend": "lg",
