@@ -163,8 +163,8 @@ def part_statuses(user, case_id):
 
 def with_results(case_id, statuses):
     """These statuses with the number of open test orders that have a result, for the review that a
-    rejection asks for: a rejected specimen's results can no longer be corrected. Only a clinical
-    case has any."""
+    rejection asks for: a rejected specimen's results can no longer be corrected or reviewed. Only a
+    clinical case has any."""
     if not Case.objects.filter(pk=case_id, case_type__kind=CaseKind.CLINICAL).exists():
         return statuses
     from clinical.models import ClinicalOrder

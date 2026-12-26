@@ -1074,7 +1074,7 @@ ends specimen work and removes the part from diagnosis coverage. Review any exis
 when prompted, resolve the other issues on the affected record and ask the assigned pathologist
 to revise or remove a diagnosis that covers the part before proceeding. On a clinical case, check
 which tests have a [result](#record-clinical-test-results) first: a rejected specimen's results stay on
-the case and can no longer be corrected. Rejection of all
+the case and can no longer be corrected or reviewed. Rejection of all
 remaining parts requires staff to confirm cancellation of the case.
 
 ### Follow up on an oral request

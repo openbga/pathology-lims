@@ -195,7 +195,7 @@ def test_a_result_is_reviewed_from_the_list_and_shown_so_on_the_case(
         client.force_login(person)
         shown = main(client.get(case_url(order)))
         assert "Result reviewed" in shown and "Reviewed by" in shown
-        assert "Result corrected" not in shown and url_of(order) not in shown
+        assert "Corrects an earlier result" in shown and url_of(order) not in shown
         assert (SECRET in shown) == reads
     client.force_login(recorder)
     correcting = main(client.get(reverse("clinical:result", args=[order.part.case_id, order.pk])))
@@ -261,18 +261,41 @@ def test_what_takes_no_review_says_so(
     answer = client.get(f"{url_of(order)}?from=list")
     assert (answer.url, said(answer)[-1]) == (LIST, reviews.NO_RESULT)
     record(recorder, order, Decimal(1), "None", "")
+    client.force_login(allow_review(recorder))
+    assert said(client.get(url_of(order)))[-1] == reviews.OWN
+    client.force_login(reviewer)
     issue = raised(accessioner, case, reason, specimen)
     assert "On hold" in main(client.get(LIST)) and url_of(order) not in main(client.get(LIST))
     answer = client.post(url_of(order), {"result": 1})
     assert (answer.url, said(answer)[-1]) == (case_url(order), reviews.HELD)
+    raised(accessioner, case, reason)
     decided(accessioner, issue, "reject", reviewed_material=True)
+    # The hold that stays on the case is not why.
     assert "was rejected" in said(client.get(url_of(order)))[-1]
     assert url_of(order) not in main(client.get(case_url(order)))
     for send in (client.get, client.post):
         assert send(reverse("clinical:review", args=[case.pk, 10**9])).status_code == 404
 
-    client.force_login(allow_review(recorder))
-    assert said(client.get(url_of(order)))[-1] == reviews.OWN
+
+def test_a_reviewer_with_nothing_to_review_sees_no_actions(
+    client, reviewer, accessioner, order, result
+):
+    client.force_login(reviewer)
+    assert ">Actions<" in main(client.get(case_url(order)))
+    services.cancel_order(
+        actor=accessioner, case_id=order.part.case_id, order_id=order.pk, reason=WHY, result=1
+    )
+    assert ">Actions<" not in main(client.get(case_url(order)))
+
+
+def test_cancelling_an_order_says_that_its_result_was_reviewed(
+    client, reviewer, accessioner, order, result
+):
+    client.force_login(accessioner)
+    url = reverse("clinical:cancel", args=[order.part.case_id, order.pk])
+    assert "Reviewed by" not in main(client.get(url))
+    mark(reviewer, order)
+    assert "Reviewed by" in main(client.get(url)) and SECRET not in main(client.get(url))
 
 
 def test_the_recorder_sees_which_results_wait_for_someone_else(client, recorder, order, result):
@@ -345,6 +368,17 @@ def test_the_database_refuses_a_review_of_a_cancelled_orders_result(
     services.cancel_order(
         actor=accessioner, case_id=order.part.case_id, order_id=order.pk, reason=WHY, result=1
     )
+    database_refuses(
+        "take no review",
+        lambda: ClinicalResultReview.objects.create(result=result, reviewed_by=reviewer),
+    )
+
+
+def test_the_database_refuses_a_review_on_a_rejected_specimen(
+    accessioner, reviewer, case, specimen, order, result, reason
+):
+    issue = raised(accessioner, case, reason, specimen)
+    decided(accessioner, issue, "reject", reviewed_material=True)
     database_refuses(
         "take no review",
         lambda: ClinicalResultReview.objects.create(result=result, reviewed_by=reviewer),

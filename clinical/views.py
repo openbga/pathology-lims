@@ -380,9 +380,10 @@ def review(request, pk, order_pk):
             .order_by("-sequence")
         )
         latest = recorded[0] if recorded else None
-        refusal = reviews.refusal(reader, found, latest)
-        if refusal is None and rejected_parts(pk).filter(part_id=part.pk).exists():
+        if rejected_parts(pk).filter(part_id=part.pk).exists():
             refusal = REJECTED_REVIEW.format(label=part.label)
+        else:
+            refusal = reviews.refusal(reader, found, latest)
         if refusal:
             messages.info(request, refusal)
             return redirect(back)

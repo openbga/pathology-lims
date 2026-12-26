@@ -147,6 +147,7 @@ def test_a_cancellation_waits_for_a_result(accessioner, recorder, specimen, coun
         ("review", reviews.REVIEWED),
         ("cancel", reviews.CANCELLED),
         ("hold", reviews.HELD),
+        ("reject", "A rejected part takes no new work"),
         ("cancel case", "This case is closed"),
     ],
 )
@@ -155,6 +156,7 @@ def test_a_review_waits_and_decides_from_what_was_committed(
 ):
     (order,) = place(accessioner, specimen, count)
     record(recorder, order, Decimal(1), "None", "")
+    issue = raised(accessioner, case, reason, specimen) if first == "reject" else None
     changes = {
         "correct": lambda: record(recorder, order, Decimal(2), "None", "", expected=1, why=WHY),
         "review": lambda: mark(reviewer, order, 1),
@@ -162,6 +164,7 @@ def test_a_review_waits_and_decides_from_what_was_committed(
             actor=accessioner, case_id=case.pk, order_id=order.pk, reason=WHY, result=1
         ),
         "hold": lambda: raised(accessioner, case, reason, specimen),
+        "reject": lambda: decided(accessioner, issue, "reject", reviewed_material=True),
         "cancel case": lambda: issued.cancel_case(actor=supervisor, case_id=case.pk, reason=WHY),
     }
     other = allow_review(fresh(supervisor))

@@ -194,6 +194,8 @@ def case_panel(user, facts):
         order.reviewed = order.result is not None and hasattr(order.result, "review")
         order.to_review = (
             can_check
+            and order.cancelled_at is None
+            and order.part_id not in rejected
             and order.result is not None
             and not order.reviewed
             and order.result.recorded_by_id != user.pk

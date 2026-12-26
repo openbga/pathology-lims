@@ -49,7 +49,7 @@
         },
         {
           "label": "Result",
-          "description": "Shown when the test has a result: who recorded the latest one, and when."
+          "description": "Shown when the test has a result: who recorded the latest one and, once it is reviewed, who reviewed it, with the times."
         }
       ]
     },

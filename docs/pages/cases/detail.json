@@ -182,7 +182,7 @@
         },
         {
           "label": "Results (in Clinical tests)",
-          "description": "Who recorded the latest result and who reviewed it, and when, for every staff role. Laboratory supervisors, Pathologists, Administrators and staff who can record or review clinical results also read its values, the reason for a correction and, under Earlier result, what was recorded before with its review. Result recorded and Result corrected mean that nobody has reviewed the latest result yet."
+          "description": "Who recorded the latest result and who reviewed it, and when, for every staff role. Laboratory supervisors, Pathologists, Administrators and staff who can record or review clinical results also read its values, the reason for a correction and, under Earlier result, what was recorded before with its review. Result recorded and Result corrected mean that nobody has reviewed the latest result yet. A reviewed result that replaced another says Corrects an earlier result."
         },
         {
           "label": "Record result and Correct result",
