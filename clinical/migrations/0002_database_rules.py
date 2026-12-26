@@ -1,13 +1,13 @@
 """The database rules of clinical test orders (clinical.models).
 
 An order is placed open, on a clinical specimen that is not rejected, of an open case, whose type
-the ordered version of the test accepts, at a version of that test that has result fields. It is never deleted and changes only by its
-cancellation, written once. A specimen's type does not change to one that a test with an open order
-on it was not performed on when ordered. Both changes hold the case, so neither misses the other.
-clinical.services and cases.corrections never do otherwise, and hold the case already; the database
-refuses it whatever path makes the change. reset_demo and the test runner's
-flush empty the table with TRUNCATE, which fires no trigger. Unapplying is refused while an order is
-recorded.
+the ordered version of the test accepts, at a version of that test that has result fields. It is
+never deleted and changes only by its cancellation, written once. A specimen's type does not change
+to one that a test with an open order on it was not performed on when ordered. Both changes hold the
+case, so neither misses the other. clinical.services and cases.corrections never do otherwise, and
+hold the case already; the database refuses it whatever path makes the change. reset_demo and the
+test runner's flush empty the table with TRUNCATE, which fires no trigger. Unapplying is refused
+while an order is recorded.
 """
 
 from django.db import migrations

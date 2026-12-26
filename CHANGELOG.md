@@ -1185,8 +1185,8 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   Migrations `clinical.0001_clinical_orders` and `clinical.0002_database_rules` add one table and its database
   rules, including one that keeps a specimen's type in line with the tests ordered on it. They change no existing
-  record. Reversing them is refused once an order is recorded. The demonstration gains one clinical case. No new
-  dependency, setting, role or capability.
+  record. Reversing them is refused once an order is recorded. A new or reset demonstration has one clinical
+  case. No new dependency, setting, role or capability.
 
   </details>
 

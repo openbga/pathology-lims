@@ -147,6 +147,7 @@ def test_a_demonstration_an_earlier_release_seeded_gets_no_case_and_no_work(monk
         earlier.setattr("core.management.commands.seed_demo.RESCREEN_CYTOLOGY_ROLES", ())
         earlier.setattr("signout.seed.seed_records", lambda ctx: None)
         earlier.setattr("emergency.seed.seed_records", lambda ctx: None)
+        earlier.setattr("clinical.seed.seed_records", lambda ctx: None)
         seed()
     assert case_seed.seeded_by_an_earlier_release()
 
