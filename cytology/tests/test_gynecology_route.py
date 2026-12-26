@@ -11,7 +11,7 @@ from django.db import DatabaseError, IntegrityError, connection, transaction
 from django.db.migrations.executor import MigrationExecutor
 
 from cases.models import Case
-from catalog.models import CaseKind, CaseType
+from catalog.models import CaseKind, CaseType, SpecimenType
 from catalog.services import GYNECOLOGY_FIXED
 from core.models import AuditEvent
 from cytology.gynecology import is_gynecologic
@@ -32,6 +32,8 @@ def test_marker_depends_on_kind_and_survives_a_retry(accessioner, route_args, ki
         code="LOCAL" if kind == GYN else "GYN", name="Local type", kind=kind, prefix="Z"
     )
     args = route_args(case_type=case_type, submission_id=uuid4())
+    if kind == CaseKind.CLINICAL:
+        args["parts"] = [{"specimen_type": SpecimenType.objects.create(code="CSF", name="CSF")}]
     with transaction.atomic():
         first = accession_case(actor=accessioner, **args)
         assert is_gynecologic(first) is (kind == GYN)
