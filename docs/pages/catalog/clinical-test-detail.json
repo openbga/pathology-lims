@@ -4,8 +4,8 @@
     "catalog:clinical-test-detail"
   ],
   "title": "Clinical test",
-  "purpose": "See one clinical test: its section, specimen types, result fields, versions and history.",
-  "summary": "One clinical test with what staff record for it, a numbered version for each saved change, and who changed it and why.",
+  "purpose": "See one clinical test: its section, specimen types, result fields, reference intervals, versions and history.",
+  "summary": "One clinical test with what staff record for it, the laboratory's reference intervals, a numbered version for each saved change, and who changed it and why.",
   "tasks": [
     {
       "title": "Add a result field",
@@ -18,6 +18,13 @@
       "title": "Change or retire a result field",
       "steps": [
         "Select [[Edit]] beside the field, make the change and write the reason."
+      ]
+    },
+    {
+      "title": "Add or correct a reference interval",
+      "steps": [
+        "In [[Result fields]], select [[Add interval]] beside a number.",
+        "To correct an interval, select [[Retire]] beside it and write the reason, then add another."
       ]
     },
     {
@@ -37,8 +44,8 @@
   "good_to_know": [
     "Every staff role can read this page. Only Laboratory supervisors and Administrators add and change records.",
     "Each saved change to the test's name, section, specimen types or result fields adds a version. Versions never change.",
-    "Retiring or restoring the test adds no version. The history records it.",
-    "Restore a retired test before you change its result fields.",
+    "Retiring or restoring the test adds no version, and neither does a reference interval. The history records both.",
+    "Restore a retired test before you change its result fields or reference intervals.",
     "A renamed section or specimen type reaches the versions with the test's next saved change."
   ],
   "sections": [
@@ -107,8 +114,41 @@
           "description": "Retired fields are left out of new versions."
         },
         {
-          "label": "Add result field and Edit",
-          "description": "Shown to Laboratory supervisors and Administrators while the test is active."
+          "label": "Add result field, Edit and Add interval",
+          "description": "Shown to Laboratory supervisors and Administrators while the test is active. Add interval appears beside active numbers only."
+        }
+      ]
+    },
+    {
+      "title": "Reference intervals",
+      "paragraphs": [
+        "The laboratory's limits for the test's numbers, active ones first, then by result field, sex and age. The software ships none.",
+        "Two active intervals of a field never cover the same sex and age."
+      ],
+      "items": [
+        {
+          "label": "Result field",
+          "description": "The number the limits are for."
+        },
+        {
+          "label": "Patients",
+          "description": "Every patient, or the sex and ages the interval covers. An age range starts at its first age and ends before the age after \"under\"."
+        },
+        {
+          "label": "Limits",
+          "description": "The lower and upper limit with the unit. Up to marks an interval without a lower limit, and or above one without an upper limit. A result equal to a limit is within them."
+        },
+        {
+          "label": "Source",
+          "description": "Where the limits come from."
+        },
+        {
+          "label": "Status",
+          "description": "Active or Retired. A retired interval cannot be restored."
+        },
+        {
+          "label": "Retire",
+          "description": "Asks for a reason, then retires the interval. Shown to Laboratory supervisors and Administrators while the test and the interval are active."
         }
       ]
     },
@@ -133,7 +173,7 @@
       "items": [
         {
           "label": "History",
-          "description": "Every recorded change to the test and its result fields, oldest first: who, when, the reason, the values before and after, and the version it added. Sections and specimen types show by code, units by symbol and code."
+          "description": "Every recorded change to the test, its result fields and its reference intervals, oldest first: who, when, the reason, the values before and after, and the version it added. Sections and specimen types show by code, units by symbol and code."
         }
       ]
     }
@@ -147,6 +187,7 @@
     "catalog/clinical_tests.py",
     "catalog/templates/catalog/record_detail.html",
     "catalog/templates/catalog/_clinical_test_related.html",
-    "catalog/templates/catalog/_result_field_details.html"
+    "catalog/templates/catalog/_result_field_details.html",
+    "catalog/reference_intervals.py"
   ]
 }

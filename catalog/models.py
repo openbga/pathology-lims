@@ -848,9 +848,11 @@ class ReportTemplateRevision(_CatalogRevision):
 
 # The clinical test catalog, kept in its own module beside these lists.
 from .clinical_models import (  # noqa: E402, F401
+    AgeUnit,
     ClinicalSection,
     ClinicalTest,
     ClinicalTestVersion,
+    ReferenceInterval,
     ResultField,
     ResultKind,
     SpecimenType,

@@ -6,7 +6,7 @@ facts and its history. Context (catalog.views._detail, drawn from one reading): 
 (catalog.views.Kind), section ("Reference data"), facts ((label, value) pairs), can_keep_catalog,
 retired_notice, history (entries oldest first: title, at, actor, reason, changes), list_url;
 related_template (optional): a partial drawn between the facts and the history (a stain's
-revisions, a clinical test's result fields and versions).
+revisions, a clinical test's result fields, reference intervals and versions).
 {% endcomment %}
 {% block title %}{{ object.name }} · {{ kind.title }} · {{ section }} · OpenBGA Pathology LIMS{% endblock %}
 {% block breadcrumbs %}{% breadcrumbs section=section tab=kind.title tab_url=list_url current=object.name %}{% endblock %}

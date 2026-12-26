@@ -1,0 +1,79 @@
+{
+  "id": "catalog-reference-interval-retire",
+  "routes": [
+    "catalog:reference-interval-retire"
+  ],
+  "title": "Retire reference interval",
+  "purpose": "Stop using a reference interval of a clinical test.",
+  "summary": "Retire one reference interval with a reason. It stays on the test's page and in its history.",
+  "tasks": [
+    {
+      "title": "Retire the interval",
+      "steps": [
+        "Check the patients, limits and source shown.",
+        "Write the [[Reason for change]] and select [[Retire reference interval]]."
+      ]
+    },
+    {
+      "title": "Replace it",
+      "steps": [
+        "After retiring it, select [[Add interval]] beside the result field on the test's page and enter the new limits."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only Laboratory supervisors and Administrators can open this form.",
+    "A retired interval cannot be restored. Add another with the same details if you need it again.",
+    "Until you add another, those patients have no active interval for this result field."
+  ],
+  "sections": [
+    {
+      "title": "The interval",
+      "items": [
+        {
+          "label": "Patients",
+          "description": "Every patient, or the sex and ages it covers."
+        },
+        {
+          "label": "Limits",
+          "description": "The lower and upper limit with the unit they were saved in."
+        },
+        {
+          "label": "Source",
+          "description": "Where the limits come from."
+        }
+      ]
+    },
+    {
+      "title": "Change record",
+      "items": [
+        {
+          "label": "Reason for change",
+          "description": "Required. Kept in the test's history."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "items": [
+        {
+          "label": "Retire reference interval",
+          "description": "Retires the interval and returns to the test. Refused when it is already retired or the test is retired."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the test without a change."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "catalog/urls.py",
+    "catalog/clinical_views.py",
+    "catalog/permissions.py",
+    "catalog/reference_intervals.py",
+    "catalog/clinical_forms.py",
+    "catalog/templates/catalog/reference_interval_form.html",
+    "core/form_surfaces.py"
+  ]
+}

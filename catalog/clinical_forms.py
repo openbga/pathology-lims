@@ -12,6 +12,7 @@ from core.forms import GroupedForm, StyledForm
 from .clinical_models import (
     ClinicalSection,
     ClinicalTest,
+    ReferenceInterval,
     ResultField,
     ResultKind,
     SpecimenType,
@@ -19,6 +20,8 @@ from .clinical_models import (
 )
 from .clinical_tests import check_kind, clean_choices
 from .forms import CodeField, StatusFilter, _reason_field, _retire_help
+from .models import SexValue
+from .reference_intervals import check
 
 STATUS = ("Status", (("is_active", "col-12"),))
 CHANGE = ("Change record", (("reason", "col-12"),))
@@ -250,3 +253,70 @@ class ResultFieldEditForm(ResultFieldForm):
             del self.fields["unit"], self.fields["decimals"]
         if self.instance.kind != ResultKind.CHOICE:
             del self.fields["choices"]
+
+
+class ReferenceIntervalForm(GroupedForm, StyledForm, forms.ModelForm):
+    """A new interval of one numeric result field, `expected_revision` as the page showed it."""
+
+    expected_revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
+    groups = (
+        (
+            "Patients",
+            (
+                ("sex", "col-12"),
+                ("age_from", "col-6"),
+                ("age_from_unit", "col-6"),
+                ("age_under", "col-6"),
+                ("age_under_unit", "col-6"),
+            ),
+        ),
+        ("Limits", (("low", "col-6"), ("high", "col-6"), ("source", "col-12"))),
+    )
+
+    class Meta:
+        model = ReferenceInterval
+        fields = [
+            "sex",
+            "age_from",
+            "age_from_unit",
+            "age_under",
+            "age_under_unit",
+            "low",
+            "high",
+            "source",
+        ]
+        help_texts = {
+            "sex": "Leave empty for every sex.",
+            "age_from": "The first age it covers. Leave empty to start at birth.",
+            "age_under": "The first age it no longer covers. Leave empty for no end.",
+        }
+        widgets = {
+            **{
+                name: forms.NumberInput(attrs={"inputmode": "numeric"})
+                for name in ("age_from", "age_under")
+            },
+            **{name: forms.NumberInput(attrs={"inputmode": "decimal"}) for name in ("low", "high")},
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["sex"].queryset = SexValue.objects.filter(is_active=True, means_unknown=False)
+        self.fields["sex"].empty_label = "Every sex"
+        for name in ("age_from_unit", "age_under_unit"):
+            self.fields[name].choices = [("", "No age"), *self.fields[name].choices[1:]]
+
+    def clean(self):
+        data = super().clean()
+        shown = {name: data.get(name) for name in self._meta.fields if name != "source"}
+        try:
+            check(ReferenceInterval(**shown))
+        except ValidationError as error:
+            for name, messages in error.message_dict.items():
+                if name not in self.errors:
+                    self.add_error(name, messages)
+        return data
+
+
+class RetireIntervalForm(GroupedForm, StyledForm, forms.Form):
+    groups = (CHANGE,)
+    reason = _reason_field()

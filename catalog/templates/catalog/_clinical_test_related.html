@@ -1,7 +1,7 @@
 {% load ui %}{% comment %}
-A clinical test's result fields and versions on its record page (catalog/record_detail.html
+A clinical test's result fields, reference intervals and versions on its record page (catalog/record_detail.html
 related_template). Context: object (ClinicalTest), fields (ResultField, active ones first, with
-unit), can_change_fields (the reader keeps the catalog and the test is active),
+unit), intervals (ReferenceInterval, active ones first, with result_field, unit and sex), can_change_fields (the reader keeps the catalog and the test is active),
 versions (ClinicalTestVersion, newest first, with created_by).
 {% endcomment %}
 {% panel title="Result fields" count=fields|length table=True %}
@@ -21,7 +21,10 @@ versions (ClinicalTestVersion, newest first, with created_by).
           <td>{% include "catalog/_result_field_details.html" with kind=field.kind symbol=field.unit.symbol decimals=field.decimals choices=field.choices only %}</td>
           <td>{{ field.position }}</td>
           <td>{% if field.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Retired" tone="neutral" plain=True %}{% endif %}</td>
-          {% if can_change_fields %}<td><a class="btn btn-sm btn-outline-secondary" href="{% url 'catalog:result-field-edit' object.pk field.pk %}">Edit<span class="visually-hidden"> {{ field.name }}</span></a></td>{% endif %}
+          {% if can_change_fields %}<td>
+            <a class="btn btn-sm btn-outline-secondary" href="{% url 'catalog:result-field-edit' object.pk field.pk %}">Edit<span class="visually-hidden"> {{ field.name }}</span></a>
+            {% if field.is_active and field.kind == "numeric" %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'catalog:reference-interval-create' object.pk field.pk %}">Add interval<span class="visually-hidden"> for {{ field.name }}</span></a>{% endif %}
+          </td>{% endif %}
         </tr>
         {% endfor %}
       </tbody>
@@ -29,6 +32,31 @@ versions (ClinicalTestVersion, newest first, with created_by).
   </div>
   {% else %}
   {% empty_state kind="empty" title="No result fields yet" body="Add what staff record for this test: a number, a choice from a list, or text." %}
+  {% endif %}
+{% endpanel %}
+{% panel title="Reference intervals" count=intervals|length table=True %}
+  {% if intervals %}
+  <div class="vr-table-wrap">
+    <table class="table vr-table" aria-labelledby="reference-intervals-heading">
+      <thead>
+        <tr><th scope="col">Result field</th><th scope="col">Patients</th><th scope="col">Limits</th><th scope="col">Source</th><th scope="col">Status</th>{% if can_change_fields %}<th scope="col"><span class="visually-hidden">Actions</span></th>{% endif %}</tr>
+      </thead>
+      <tbody>
+        {% for interval in intervals %}
+        <tr>
+          <th scope="row">{{ interval.result_field.name }}</th>
+          <td>{{ interval.applies_to }}</td>
+          <td>{{ interval.limits }}</td>
+          <td>{{ interval.source }}</td>
+          <td>{% if interval.is_active %}{% status label="Active" tone="success" plain=True %}{% else %}{% status label="Retired" tone="neutral" plain=True %}{% endif %}</td>
+          {% if can_change_fields %}<td>{% if interval.is_active %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'catalog:reference-interval-retire' object.pk interval.pk %}">Retire<span class="visually-hidden"> {{ interval.result_field.name }}, {{ interval }}</span></a>{% endif %}</td>{% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  {% empty_state kind="empty" title="No reference intervals yet" body="The laboratory's limits for this test's numbers are listed here, for every patient or by sex and age." %}
   {% endif %}
 {% endpanel %}
 {% panel title="Versions" count=versions|length table=True %}

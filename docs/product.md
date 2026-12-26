@@ -228,6 +228,7 @@ Case --< Charge line
 | Marker reference data (built) | Laboratory result choices and their display order, named panels with ordered IHC and ISH stain revisions | Choice and panel changes keep permanent attributed revisions. Active panels require roster review after a member changes revision, is retired or is restored |
 | Clinical section, specimen type and unit (built) | Code and name, with the container of a specimen type and the symbol of a unit | Codes and symbols never change. Entries can be retired |
 | Clinical test (built) | Code, name, section, accepted specimen types and result fields: a number with its unit and decimal places, a choice from the laboratory's list, or text | Permanent numbered versions with checksums. A result field keeps its code and type. Tests and fields can be retired |
+| Reference interval (built) | Numeric result field, its unit, sex or every sex, age range or every age, lower limit, upper limit, source | Never changes; retired, not deleted. Two active intervals of a field never cover the same sex and age |
 | Stain run (built) | Stainer, frozen stain revision, expected slides, scan attempts, counted slides, control reference and applicable reactions, operators and times | One final result or reasoned abandonment. A new run keeps the earlier evidence in history |
 | Lot on a stain run (built) | Material, manufacturer, lot number, expiry date, who recorded it and when | A run lists each material and lot number once. A correction or removal is a new entry with a reason and keeps the earlier one. An entry after the run ended needs a reason. There is no stock or reagent register |
 | External system (built) | Name, HTTPS address and active or retired status | Administrators maintain it. Each edit requires a reason. Retiring a system stops its links opening |
@@ -772,7 +773,7 @@ roadmap item.
 | 61 | Part sites and diagnoses coded with the laboratory's code systems, and uncoded diagnoses listed | Built: [Code part sites and diagnoses](workflows.md#code-part-sites-and-diagnoses) |
 | 62 | Signed cases that match the laboratory's lists of reportable tumors, queued for each registry until an outcome is recorded | Built: [Queue reportable tumors for a registry](workflows.md#queue-reportable-tumors-for-a-registry) |
 | 63 | Client organizations, clinicians, case types, procedures, fixatives and stains imported from and exported to CSV files | Built: [Import and export setup records](workflows.md#import-and-export-setup-records) |
-| 64 | Clinical sections with their specimen types, units and versioned tests | Built: [Clinical tests](workflows.md#clinical-tests) |
+| 64 | Clinical sections with their specimen types, units, versioned tests and reference intervals | Built: [Clinical tests](workflows.md#clinical-tests) |
 
 Already in place for the first version: accounts with roles, capabilities and second factors,
 client organizations, sites, contacts and portal access, the patient-information safeguards of the

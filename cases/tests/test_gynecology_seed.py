@@ -570,6 +570,7 @@ def test_upgrading_a_sealed_rescreen_demo_preserves_grants_choices_and_signed_hi
         "catalog.unit",
         "catalog.clinicaltest",
         "catalog.resultfield",
+        "catalog.referenceinterval",
     }
     tests = [row for row in after[AuditEvent] if row["object_type"] in clinical]
     assert {row["object_type"] for row in tests} == clinical

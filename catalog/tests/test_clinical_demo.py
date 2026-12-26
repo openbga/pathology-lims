@@ -5,7 +5,14 @@ import pytest
 from django.core.management import call_command
 
 from catalog import services
-from catalog.models import ClinicalSection, ClinicalTest, ClinicalTestVersion, ResultField, Unit
+from catalog.models import (
+    ClinicalSection,
+    ClinicalTest,
+    ClinicalTestVersion,
+    ReferenceInterval,
+    ResultField,
+    Unit,
+)
 from core import seeding
 
 pytestmark = pytest.mark.django_db
@@ -18,7 +25,14 @@ def catalog_only(monkeypatch, settings):
 
 
 def saved():
-    models = (ClinicalSection, Unit, ClinicalTest, ResultField, ClinicalTestVersion)
+    models = (
+        ClinicalSection,
+        Unit,
+        ClinicalTest,
+        ResultField,
+        ClinicalTestVersion,
+        ReferenceInterval,
+    )
     return [list(model.objects.order_by("pk").values()) for model in models]
 
 
@@ -29,6 +43,11 @@ def test_the_demonstration_has_tests_of_every_kind_once():
     assert ClinicalTest.objects.filter(is_active=False).count() == 1
     rubella = ClinicalTest.objects.get(code="RUB-G").versions.first()
     assert rubella.sequence == 3
+    intervals = ReferenceInterval.objects.all()
+    assert intervals.filter(is_active=True).count() == 10
+    assert intervals.filter(is_active=False).count() == 1
+    assert set(intervals.values_list("sex__code", flat=True)) == {None, "F", "M"}
+    assert all("Invented" in source for source in intervals.values_list("source", flat=True))
     before = saved()
     call_command("seed_demo", verbosity=0)
     assert saved() == before
