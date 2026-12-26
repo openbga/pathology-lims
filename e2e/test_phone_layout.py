@@ -375,7 +375,7 @@ def test_list_rows_come_first_behind_one_filter_and_sort_button(page: Page, demo
         name="Example phone panel",
         member_revision_ids=[offered_marker_stains().first().pk],
     )
-    case_type = offered_case_types().first()
+    case_type = offered_case_types().exclude(kind="clinical").first()
     create_template(
         actor=actor,
         code="PHONE",
