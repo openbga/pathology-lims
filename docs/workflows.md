@@ -409,8 +409,9 @@ starts with empty marker lists. [Upgrade for marker reference data](operations.m
 **Clinical tests** (under Setup, read by every staff role) holds what the laboratory's clinical
 sections perform. A Laboratory supervisor or an Administrator keeps it. The software ships no
 section, unit, test or reference interval. Its specimen types are also the ones offered when staff
-[accession a clinical case](#accession-a-clinical-case). [Orders and
-results](roadmap.md#clinical-test-orders-and-results) for these tests are planned.
+[accession a clinical case](#accession-a-clinical-case) and [order these
+tests](#order-clinical-tests) on its specimens. Recording [results](roadmap.md#clinical-test-results)
+is planned.
 
 | Tab | What each record holds |
 | --- | --- |
@@ -452,8 +453,8 @@ save the test with a reason and no other change to take it in.
 
 Retired sections, specimen types and units stay on the tests that use them and are no longer
 offered. Restore a retired test before changing its result fields or reference
-intervals. The demonstration has invented settings for six sections, with invented intervals, and a
-clinical case type.
+intervals. The demonstration has invented settings for six sections, with invented intervals, a
+clinical case type and one clinical case with tests ordered on its specimens.
 
 ## Import and export setup records
 
@@ -797,11 +798,28 @@ another patient and cancelling work as for any other case. A specimen type retir
 the specimens that have it.
 
 A clinical case takes no gross description, block, slide, pathologist, diagnosis or send-out, and
-is left out of the lists for that work. [Test orders and
-results](roadmap.md#clinical-test-orders-and-results) are planned. Until then a clinical case stays
-**Accessioned** until it is cancelled, and counts as an open case in the case list, on dashboards
-and against any turnaround target set for its case type. Portal orders are accessioned under the
-other kinds of case type.
+is left out of the lists for that work. [Test results](roadmap.md#clinical-test-results) are
+planned. Until then a clinical case stays **Accessioned** until it is cancelled, and counts as an
+open case in the case list, on dashboards and against any turnaround target set for its case type.
+Portal orders are accessioned under the other kinds of case type.
+
+### Order clinical tests
+
+Accessioning and client services staff, a supervisor or an administrator orders the tests a
+requisition asks for on the specimens of a [clinical case](#accession-a-clinical-case).
+
+1. On the case page, find the specimen under **Clinical tests** and select **Order tests**.
+2. Choose one or more **Tests**. The list offers the active [clinical tests](#clinical-tests) that
+   have result fields, are performed on the specimen's type and are not already ordered on it.
+3. Select **Order tests**.
+
+Each order keeps the version of the test it was placed at, so a later change to the test does not
+change it. Every staff role that opens the case sees its orders, with who placed each and when. A
+requisition hold does not stop an order. A rejected specimen and a cancelled case take none.
+
+An order is never edited. To correct one, select **Cancel** beside it, give a reason and order the
+right test. The cancelled order stays on the case with its reason. A specimen's type cannot be
+corrected to one that a test ordered on it is not performed on until that order is cancelled.
 
 ### Accession a case from a portal order
 

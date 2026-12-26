@@ -26,16 +26,17 @@ an earlier waiter, so two orders can deadlock even with FOR SHARE):
    organization, FOR SHARE (clients.clinicians takes organizations, sites, the clinician, then
    the link in this order too);
 5. the laboratory's reference rows the change names, FOR SHARE, by kind in this order and by id
-   within a kind: the case type, the priority, procedures, fixatives, specimen types (and, for
-   later items, stains and their revisions). Consultation intake then holds its internal location.
-   A sign-out holds the laboratory's profile row (core.Lab);
+   within a kind: the case type, the priority, procedures, fixatives, specimen types, clinical tests
+   (and, for later items, stains and their revisions). Consultation intake then holds its internal
+   location. A sign-out holds the laboratory's profile row (core.Lab);
 6. the case row: FOR UPDATE to change the case or to add a part, a block or a slide to it, FOR
    SHARE to decide from it alone or to add a file to it;
 7. its parts in letter order (by sequence), then blocks by id, slides by id, work orders by id
    (a sign-out holds the gross photographs of the case's parts FOR SHARE by id here instead:
    histology.checking.histology_work), then the case's assignments by sequence
    (signout.services), its diagnosis drafts by id and their part links by id
-   (signout.diagnosis), then report rows (reports.services);
+   (signout.diagnosis), then report rows (reports.services). A clinical case's test orders come
+   after its parts (clinical.services);
 8. the number counters last, in the order of their tables' names (core.numbering): the case
    number counter, then the patient number counter.
 
@@ -191,6 +192,10 @@ PRIORITY_NOT_OFFERED = "Choose an active priority."
 PROCEDURE_NOT_OFFERED = "Choose an active procedure."
 FIXATIVE_NOT_OFFERED = "Choose an active fixative."
 SPECIMEN_TYPE_NOT_OFFERED = "Choose an active specimen type."
+SPECIMEN_TYPE_HAS_ORDERS = (
+    "Tests ordered on this specimen are not performed on {type}: {tests}. "
+    "Cancel those orders first."
+)
 SPECIMENS_REQUIRED = "A clinical case type needs a specimen type for each part."
 SPECIMENS_ONLY_CLINICAL = "Specimen types need a clinical pathology case type."
 CLINICAL_CASE = "This step is not part of clinical pathology cases. Nothing was saved."

@@ -69,6 +69,7 @@ hold protected health information under the [safeguards](safeguards.md).
 | `outbound` | Export targets, the outbox of signed report versions for each target, their delivery as files (`outbox.py`), and resending |
 | `reportable` | The laboratory's lists of reportable tumors with their rules, and the queue of signed report versions that match them (`queue.py`), with how each case ended |
 | `dataimport` | Import and export of client organizations, clinicians, case types, procedures, fixatives and stains as CSV files. `kinds.py` names each file's columns and saves a row through the records' own services; `importing.py` runs the same work for the preview, which is rolled back, and for the import, which is kept only when its outcome is the one previewed. It has no tables |
+| `clinical` | Tests ordered on the specimens of clinical cases, each at the version of the test it was placed at, their cancellation, and the Clinical tests panel of the case's page |
 
 Views and forms handle HTTP input, display and validation. Domain services use the Django ORM,
 database constraints and explicit transactions. An action that affects multiple records checks
@@ -555,6 +556,12 @@ Services take a case through `cases.services.lock_case_parts` and pages read it 
 `clinical=True`, so a feature written for tissue never sees one by accident. An action
 registered with `register_case_action` is likewise hidden unless it is registered with
 `clinical=True`.
+
+`clinical.ClinicalOrder` orders one test of the catalog on one of these parts. It names the
+`ClinicalTestVersion` current when it was placed, and pages read the test from that version. The
+database allows one open order of a test on a specimen, only at a version that has result fields and
+accepts the specimen's type, and lets an order change only by its cancellation. A specimen's type
+cannot change to one that a test with an open order on it does not accept.
 
 ### Consultation cases on outside material
 

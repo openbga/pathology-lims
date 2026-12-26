@@ -77,8 +77,9 @@ and requested local work before review.
 | Reference data | Supervisors maintain case types and number prefixes, procedures, fixatives, ordered priorities with a default, and patient sex values including unknown. Keep codes fixed and retire entries while retaining them. The audit records each change and its reason. `setup_lab` loads a small starter list for each. |
 | Stain and procedure catalog | Keep routine and special stains, immunohistochemistry, in situ hybridization and other procedures. Record whether each needs a control slide and add a staff note. Choose one default stain for new blocks. Changes to name, kind, required control and note create permanent numbered revisions with checksums. Slides and orders keep the revision they used. Retire entries while retaining them. |
 | [Marker reference data](workflows.md#set-up-marker-reference-data) | Supervisors and administrators can enter internal clone, supplier and protocol notes on IHC and ISH stains, define result choices and save ordered panels. Staff can read the lists and their revision history. Active panels need review when a member's revision or availability changes. |
-| [Clinical tests](workflows.md#clinical-tests) | Supervisors and administrators set up clinical sections, specimen types with their containers, units, and tests with number, choice or text result fields. Numbers can have reference intervals by sex and age. Staff can read them. Each saved change to a test keeps a numbered version. Orders and results are [planned](#clinical-test-orders-and-results). |
-| [Clinical cases and their specimens](workflows.md#accession-a-clinical-case) | Accessioning staff open a case of a clinical case type for chemistry, hematology and similar work. Each specimen names its type from the laboratory's list and keeps a permanent letter. Custody, container labels, requisition follow-up, corrections and cancellation work as for other cases. Tissue work is refused. Test orders and results are [planned](#clinical-test-orders-and-results). |
+| [Clinical tests](workflows.md#clinical-tests) | Supervisors and administrators set up clinical sections, specimen types with their containers, units, and tests with number, choice or text result fields. Numbers can have reference intervals by sex and age. Staff can read them. Each saved change to a test keeps a numbered version. Results are [planned](#clinical-test-results). |
+| [Clinical cases and their specimens](workflows.md#accession-a-clinical-case) | Accessioning staff open a case of a clinical case type for chemistry, hematology and similar work. Each specimen names its type from the laboratory's list and keeps a permanent letter. Custody, container labels, requisition follow-up, corrections and cancellation work as for other cases. Tissue work is refused. |
+| [Clinical test orders](workflows.md#order-clinical-tests) | Accessioning staff order tests from the catalog on the specimens of a clinical case. Each order keeps the version of the test it was placed at, and is cancelled with a reason. Results are [planned](#clinical-test-results). |
 | [Code systems](workflows.md#code-systems) | Supervisors record each code system the laboratory loads under its own licence: its name, canonical address and licence note. They load its concepts from the laboratory's CSV file under a version. Each load keeps who made it, when, the file's name and SHA-256 and what it added, changed, retired or restored. A concept a later load leaves out is retired and kept. Every staff role can look up the concepts. The product ships no code system. |
 | [Coded part sites and diagnoses](workflows.md#code-part-sites-and-diagnoses) | Accessioning staff, supervisors and pathologists code a part's site, and the case's pathologist codes each diagnosis draft, with active concepts of the loaded code systems. The text stays the record. Each code keeps the code system, version, code and display text as chosen, and a diagnosis code names the draft revision. Removing a code takes a reason and keeps it. Codes stop changing at sign-out. Uncoded diagnoses lists the drafts of open cases with no code. |
 | [Turnaround targets and due dates](workflows.md#turnaround-targets-and-due-dates) | Supervisors set the laboratory's working days and holidays, and a target in working days for each case type and priority, counted from receipt or collection. Open cases show their due date on the case page and in the case list, worklist and unassigned list, with a Due filter for overdue cases and those due today. The Pathologist's and Laboratory supervisor's dashboards count them. No working week or target ships. |
@@ -857,7 +858,7 @@ test keeps a numbered version with its checksum.
 - **Ported from:** OpenBGA Veterinary LIMS `catalog/models.py`, `catalog/revisions.py` and
   `catalog/services.py`.
 - **Patient information:** none.
-- **Leaves out:** [orders and results](#clinical-test-orders-and-results); [reference
+- **Leaves out:** [orders](#clinical-test-orders); [results](#clinical-test-results); [reference
   intervals](#reference-intervals-by-sex-and-age); shipped tests, units or codes; importing tests
   from a file.
 
@@ -873,7 +874,7 @@ a reason and another added.
 - **Ported from:** OpenBGA Veterinary LIMS `catalog/intervals.py` and `catalog/interval_models.py`,
   without species, breeds, dates in use and an order of precedence.
 - **Patient information:** none.
-- **Leaves out:** [comparing a result with its interval](#clinical-test-orders-and-results);
+- **Leaves out:** [comparing a result with its interval](#clinical-test-results);
   critical limits; shipped intervals; ages in hours; intervals by specimen type.
 
 ### Clinical cases and their specimens
@@ -886,9 +887,21 @@ like any other. It takes no grossing, blocks, slides, diagnosis or sign-out.
 - **Depends on:** [Clinical sections and tests](#clinical-sections-and-tests-with-result-components)
   (built).
 - **Patient information:** as for surgical cases.
-- **Leaves out:** [test orders and results](#clinical-test-orders-and-results), so a clinical case
-  stays open until it is cancelled; clinical specimens on portal orders; retention rules for clinical
+- **Leaves out:** [test orders](#clinical-test-orders); [results](#clinical-test-results), so a
+  clinical case stays open until it is cancelled; clinical specimens on portal orders; retention rules for clinical
   specimens.
+
+### Clinical test orders
+
+Accessioning staff [order tests](workflows.md#order-clinical-tests) on the specimens of a clinical
+case, from the active tests that accept the specimen's type. An order keeps the version of the test
+it was placed at. It never changes: a wrong one is cancelled with a reason and another placed.
+
+- **Depends on:** [Clinical sections and tests](#clinical-sections-and-tests-with-result-components)
+  and [Clinical cases](#clinical-cases-and-their-specimens) (both built).
+- **Patient information:** as for surgical cases.
+- **Leaves out:** [section lists and results](#clinical-test-results); tests on portal orders; panels
+  of tests ordered together.
 
 ### Accessibility conformance review
 
@@ -971,10 +984,11 @@ arrive, and staff [accession the case from it](#accession-from-a-portal-order). 
 [import setup records from files](#import-of-clients-clinicians-and-the-catalog). Supervisors can
 [set up clinical sections and tests](#clinical-sections-and-tests-with-result-components) with
 [reference intervals](#reference-intervals-by-sex-and-age), and accessioning staff can
-[record clinical cases with their specimens](#clinical-cases-and-their-specimens). The project has also [reviewed the pages for accessibility](#accessibility-conformance-review).
+[record clinical cases with their specimens](#clinical-cases-and-their-specimens) and
+[order tests on them](#clinical-test-orders). The project has also [reviewed the pages for accessibility](#accessibility-conformance-review).
 
 Further plans include exchange with other systems, [multiple languages](#multiple-languages) and
-[clinical test orders and results](#clinical-test-orders-and-results).
+[clinical test results](#clinical-test-results).
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
 
@@ -1018,16 +1032,16 @@ and name order.
 - **Skip until:** the maintainers choose the order of the languages and a reviewer for each ([open
   decision](#open-decisions) 12).
 
-### Clinical test orders and results
+### Clinical test results
 
-Order tests from the catalog on the specimens of a clinical case. Work from section lists and
+Work through the [tests ordered](#clinical-test-orders) on clinical cases from section lists and
 record numeric, choice or text results with the laboratory's reference interval for the patient's
 sex and age. Keep the interval with the result. Have someone other than the entrant review it, then
 print it in the case report. Add retention rules for clinical specimens.
 
 - **Depends on:** [Clinical sections and tests](#clinical-sections-and-tests-with-result-components),
   [Reference intervals](#reference-intervals-by-sex-and-age) and
-  [Clinical cases](#clinical-cases-and-their-specimens) (all built).
+  [Clinical test orders](#clinical-test-orders) (all built).
 - **Port from:** OpenBGA Environmental LIMS `analytical/` (results with revisions kept).
 - **Patient information:** as for surgical cases; results are clinical data (rule 4).
 - **Leaves out:** instrument interfaces, runs and quality control statistics, microbiology,

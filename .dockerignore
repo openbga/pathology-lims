@@ -47,6 +47,7 @@
 !outbound/**/*.py
 !reportable/**/*.py
 !dataimport/**/*.py
+!clinical/**/*.py
 !changelog.d/*.md
 !docs/pages/**/*.json
 !static/**

@@ -1,0 +1,87 @@
+{
+  "id": "clinical-order",
+  "routes": [
+    "clinical:order"
+  ],
+  "title": "Order tests on a specimen",
+  "purpose": "Order clinical tests on one specimen of a clinical case.",
+  "summary": "Choose the tests to perform on this specimen, as the requisition asks. The list offers the tests that accept the specimen's type.",
+  "tasks": [
+    {
+      "title": "Order tests",
+      "steps": [
+        "Check the case number in the header, and the [[Specimen]] and its [[Specimen type]].",
+        "Choose one or more tests in [[Tests]] and select [[Order tests]]."
+      ]
+    },
+    {
+      "title": "Leave without ordering",
+      "steps": [
+        "Select [[Cancel]] to return to the case."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A test missing from the list is retired, has no result fields, is not performed on this specimen type, or is already ordered on this specimen.",
+    "Each order keeps the test as it is now. A later change to the test in Clinical tests does not change the order.",
+    "If one chosen test is refused, none is ordered. Review the list and choose again.",
+    "An order cannot be edited. Cancel a wrong one with a reason and order the right test."
+  ],
+  "sections": [
+    {
+      "title": "The specimen",
+      "items": [
+        {
+          "label": "Specimen",
+          "description": "The case number and the specimen's letter."
+        },
+        {
+          "label": "Specimen type",
+          "description": "The type recorded at accession or by a correction. It decides which tests are offered."
+        },
+        {
+          "label": "Site",
+          "description": "Shown when the requisition gave one."
+        }
+      ]
+    },
+    {
+      "title": "Form",
+      "items": [
+        {
+          "label": "Tests",
+          "description": "Required, one or more. Active tests from Clinical tests that have a result field, are performed on this specimen type and have no open order on this specimen. Each shows its name, code and section."
+        },
+        {
+          "label": "Order tests",
+          "description": "Places one order for each test with your name and the time, at the test's current version, and returns to the case. Refused if a test was retired, changed or ordered by someone else meanwhile, or if the specimen's type changed, the specimen was rejected or the case was cancelled."
+        },
+        {
+          "label": "No test to order",
+          "description": "Shown in place of the form when no test can be ordered on this specimen now."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the case without ordering."
+        }
+      ]
+    },
+    {
+      "title": "Who",
+      "paragraphs": [
+        "Accessioning and client services, Laboratory supervisors and Administrators, on an open clinical case. Opening this page leaves an access record of the case. A rejected specimen takes no order: the page returns to the case and says so. A requisition hold does not stop an order."
+      ]
+    }
+  ],
+  "sources": [
+    "clinical/urls.py",
+    "clinical/views.py",
+    "clinical/forms.py",
+    "clinical/models.py",
+    "clinical/services.py",
+    "clinical/selectors.py",
+    "cases/permissions.py",
+    "requisitions/status.py",
+    "clinical/templates/clinical/order_form.html"
+  ]
+}

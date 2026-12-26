@@ -9,8 +9,8 @@ records the diagnosis by part and signs the case out. The signed report is kept 
 versions, with addenda and amendments, and the client reads it in a portal. Every part, block and
 slide has its own identifier and label, and the system records where each is and who last
 handled it. Staff can also set up [clinical sections and their tests](workflows.md#clinical-tests) and
-[accession clinical cases](workflows.md#accession-a-clinical-case) with their specimens. Orders and
-results for those tests follow later.
+[accession clinical cases](workflows.md#accession-a-clinical-case) with their specimens, and
+[order those tests](workflows.md#order-clinical-tests) on them. Results follow later.
 
 Today the application is the frame the laboratory work is built into: accounts with roles and
 capabilities, client organizations with their sites, contacts and portal accounts, patients with
@@ -230,6 +230,7 @@ Case --< Charge line
 | Marker reference data (built) | Laboratory result choices and their display order, named panels with ordered IHC and ISH stain revisions | Choice and panel changes keep permanent attributed revisions. Active panels require roster review after a member changes revision, is retired or is restored |
 | Clinical section, specimen type and unit (built) | Code and name, with the container of a specimen type and the symbol of a unit | Codes and symbols never change. Entries can be retired |
 | Clinical test (built) | Code, name, section, accepted specimen types and result fields: a number with its unit and decimal places, a choice from the laboratory's list, or text | Permanent numbered versions with checksums. A result field keeps its code and type. Tests and fields can be retired |
+| Clinical test order (built) | Specimen, test at the version it was ordered at, ordered by and when, cancelled by and when with the reason | One open order of a test on a specimen. Never edited or deleted; cancelled once with a reason |
 | Reference interval (built) | Numeric result field, its unit, sex or every sex, age range or every age, lower limit, upper limit, source | Never changes; retired, not deleted. Two active intervals of a field never cover the same sex and age |
 | Stain run (built) | Stainer, frozen stain revision, expected slides, scan attempts, counted slides, control reference and applicable reactions, operators and times | One final result or reasoned abandonment. A new run keeps the earlier evidence in history |
 | Lot on a stain run (built) | Material, manufacturer, lot number, expiry date, who recorded it and when | A run lists each material and lot number once. A correction or removal is a new entry with a reason and keeps the earlier one. An entry after the run ended needs a reason. There is no stock or reagent register |
@@ -777,6 +778,7 @@ roadmap item.
 | 63 | Client organizations, clinicians, case types, procedures, fixatives and stains imported from and exported to CSV files | Built: [Import and export setup records](workflows.md#import-and-export-setup-records) |
 | 64 | Clinical sections with their specimen types, units, versioned tests and reference intervals | Built: [Clinical tests](workflows.md#clinical-tests) |
 | 65 | Clinical cases with their specimens | Built: [Accession a clinical case](workflows.md#accession-a-clinical-case) |
+| 66 | Clinical tests ordered on the specimens of clinical cases | Built: [Order clinical tests](workflows.md#order-clinical-tests) |
 
 Already in place for the first version: accounts with roles, capabilities and second factors,
 client organizations, sites, contacts and portal access, the patient-information safeguards of the
