@@ -320,7 +320,7 @@ def test_a_second_seed_run_reports_no_refusal_of_grossing_it_already_made(monkey
     call_command("seed_demo", stdout=first)
     assert Grossing.objects.count() == expected_grossing and "Skipped" not in first.getvalue()
     cases = Case.objects.filter(is_demonstration=True)
-    assert cases.count() == 24
+    assert cases.count() == 25
     assert set(cases.values_list("client__account_number", flat=True)) == {
         "EXDERM",
         "EXGI",
@@ -334,6 +334,7 @@ def test_a_second_seed_run_reports_no_refusal_of_grossing_it_already_made(monkey
         "GYN",
         "NONGYN",
         "CONSULT",
+        "CLIN",
     }
     assert set(cases.values_list("priority__code", flat=True)) == {
         "STAT",

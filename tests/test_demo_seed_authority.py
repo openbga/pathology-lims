@@ -61,7 +61,7 @@ def test_seed_on_other_leftover_records_is_not_sealed(demo_env):
     Group.objects.create(name="synthetic-leftover-group")
     call_command("seed_demo", verbosity=0)
     assert not demo.is_sealed(Lab.objects.get())
-    assert Case.objects.count() == 20
+    assert Case.objects.count() == 21
     assert not GynecologyChoice.objects.exists() and not GynecologyAuthority.objects.exists()
     assert not User.objects.filter(user_permissions__codename="supervise_cytology").exists()
     assert not User.objects.filter(user_permissions__codename=RESCREEN_CYTOLOGY_CAPABILITY).exists()

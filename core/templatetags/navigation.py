@@ -196,6 +196,8 @@ STAFF_NAV = (
             "external_systems:identifiers",
             "external_systems:identifier-add",
             "external_systems:identifier-remove",
+            "clinical:order",
+            "clinical:cancel",
             "retention:hold-place",
             "retention:hold-release",
             "billing:details",

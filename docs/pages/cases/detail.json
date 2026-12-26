@@ -165,12 +165,24 @@
     {
       "title": "Clinical cases",
       "paragraphs": [
-        "A case whose type is of the Clinical pathology kind has specimens such as serum or urine in place of tissue. Test orders and results are not part of the product yet, so it stays Accessioned until it is cancelled."
+        "A case whose type is of the Clinical pathology kind has specimens such as serum or urine in place of tissue. Recording the results of ordered tests is not available yet, so it stays Accessioned until it is cancelled."
       ],
       "items": [
         {
           "label": "Specimen type",
           "description": "Shown first under each part, with its site, container label and containers. The name reads as the laboratory's list has it now. A retired type stays on the part."
+        },
+        {
+          "label": "Clinical tests",
+          "description": "The tests ordered on each specimen: the test and its section as they were when ordered, the status (Ordered or Cancelled), who ordered it and when. A cancelled order shows its reason, who cancelled it and when. A rejected specimen keeps its orders and takes no new one. Every staff role that opens the case reads this panel, on a cancelled case too."
+        },
+        {
+          "label": "Order tests",
+          "description": "Opens the form that orders tests on that specimen. Shown on an open case to Accessioning and client services, Laboratory supervisors and Administrators, unless the specimen is rejected."
+        },
+        {
+          "label": "Cancel (in Clinical tests)",
+          "description": "Opens the form that cancels that order with a reason. Shown to the same roles while the order and the case are open."
         },
         {
           "label": "Print labels",
@@ -446,6 +458,8 @@
     "reports/tests/test_gynecology_gates.py",
     "consultations/presentation.py",
     "consultations/selectors.py",
-    "consultations/templates/consultations/_case_panel.html"
+    "consultations/templates/consultations/_case_panel.html",
+    "clinical/selectors.py",
+    "clinical/templates/clinical/_case_panel.html"
   ]
 }

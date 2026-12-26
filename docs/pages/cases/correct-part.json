@@ -43,7 +43,7 @@
       {"label": "Case history", "description": "A correction appears as Part corrected: part A, with who, when, the reason and each changed field before and after. A changed container label is said to have changed, without its value; the label it replaced is kept apart from the history."}
     ]},
     {"title": "Clinical specimens", "items": [
-      {"label": "Specimen type", "description": "Shown for a part of a clinical case. A newly chosen type must be offered now; the current one stays selectable if retired. The history shows the type before and after."},
+      {"label": "Specimen type", "description": "Shown for a part of a clinical case. A newly chosen type must be offered now; the current one stays selectable if retired. Refused while a test ordered on the specimen is not performed on the new type, as the test was when ordered: cancel that order on the case first, then order the test again if the new type takes it. The history shows the type before and after."},
       {"label": "Other details", "description": "Site is optional. Containers and Container label work as for other parts. Laterality, procedure, fixative, pieces and handling times are not recorded for a clinical specimen."}
     ]},
     {"title": "Outside receipt groups", "items": [
@@ -64,5 +64,5 @@
       ]
     }
   ],
-  "sources": ["intraoperative/selectors.py", "intraoperative/views.py", "intraoperative/templates/intraoperative/history.html", "intraoperative/services.py", "intraoperative/migrations/0002_guards.py", "cases/urls.py", "cases/views.py", "cases/forms.py", "cases/corrections.py", "cases/permissions.py", "core/reveal_confirmation.py", "cases/templates/cases/part_correct.html", "cytology/templates/cytology/_gynecology_case_panel.html", "histology/templates/histology/_gynecology_part_slides.html", "consultations/intake.py", "consultations/services.py"]
+  "sources": ["intraoperative/selectors.py", "intraoperative/views.py", "intraoperative/templates/intraoperative/history.html", "intraoperative/services.py", "intraoperative/migrations/0002_guards.py", "cases/urls.py", "cases/views.py", "cases/forms.py", "cases/corrections.py", "cases/permissions.py", "core/reveal_confirmation.py", "cases/templates/cases/part_correct.html", "cytology/templates/cytology/_gynecology_case_panel.html", "histology/templates/histology/_gynecology_part_slides.html", "consultations/intake.py", "consultations/services.py", "clinical/selectors.py"]
 }

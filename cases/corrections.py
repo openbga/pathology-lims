@@ -91,6 +91,7 @@ from .services import (
     PROCEDURE_NOT_OFFERED,
     RECEIVER_NOT_STAFF,
     SITE_NOT_OFFERED,
+    SPECIMEN_TYPE_HAS_ORDERS,
     SPECIMEN_TYPE_NOT_OFFERED,
     _check_case,
     _check_part,
@@ -1021,6 +1022,17 @@ def correct_part(*, actor, case_id, part_id, shown, reason, **details):
             ).exists()
         ):
             raise ValidationError({"specimen_type": SPECIMEN_TYPE_NOT_OFFERED})
+        if "specimen_type" in changed:
+            from clinical.selectors import not_performed_on
+
+            if tests := not_performed_on(part.pk, specimen.specimen_type_id):
+                raise ValidationError(
+                    {
+                        "specimen_type": SPECIMEN_TYPE_HAS_ORDERS.format(
+                            type=specimen.specimen_type.name, tests=", ".join(tests)
+                        )
+                    }
+                )
         try:
             if outside:
                 check_group(after, 0)

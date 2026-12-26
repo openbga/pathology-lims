@@ -1,0 +1,86 @@
+{
+  "id": "clinical-cancel",
+  "routes": [
+    "clinical:cancel"
+  ],
+  "title": "Cancel test order",
+  "purpose": "Cancel a clinical test order with a reason that stays on the case.",
+  "summary": "Cancel a test that was ordered by mistake or is no longer wanted. The order stays on the case with your reason.",
+  "tasks": [
+    {
+      "title": "Cancel the order",
+      "steps": [
+        "Check the [[Test]] and the [[Specimen]].",
+        "Type why in [[Reason for cancelling]] and select [[Cancel order]]."
+      ]
+    },
+    {
+      "title": "Keep the order",
+      "steps": [
+        "Select [[Cancel]] to return to the case."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A cancelled order cannot be restored. Order the test again if it is wanted after all.",
+    "Every staff role that opens the case can read the reason. Do not name the patient in it.",
+    "Cancel an order before correcting the specimen to a type the test is not performed on."
+  ],
+  "sections": [
+    {
+      "title": "The order",
+      "items": [
+        {
+          "label": "Test",
+          "description": "The test's name when it was ordered."
+        },
+        {
+          "label": "Specimen",
+          "description": "The case number and the specimen's letter."
+        },
+        {
+          "label": "Specimen type",
+          "description": "The specimen's type now."
+        },
+        {
+          "label": "Ordered",
+          "description": "Who ordered the test, and when."
+        }
+      ]
+    },
+    {
+      "title": "Form",
+      "items": [
+        {
+          "label": "Reason for cancelling",
+          "description": "Required, up to 1,000 characters."
+        },
+        {
+          "label": "Cancel order",
+          "description": "Cancels the order with your name and the time and returns to the case. If someone cancelled it first, nothing changes and the case says so."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the case. The order stays open."
+        }
+      ]
+    },
+    {
+      "title": "Who",
+      "paragraphs": [
+        "Accessioning and client services, Laboratory supervisors and Administrators, on an open clinical case. Opening this page leaves an access record of the case."
+      ]
+    }
+  ],
+  "sources": [
+    "clinical/urls.py",
+    "clinical/views.py",
+    "clinical/forms.py",
+    "clinical/models.py",
+    "clinical/services.py",
+    "clinical/selectors.py",
+    "cases/permissions.py",
+    "requisitions/status.py",
+    "clinical/templates/clinical/order_form.html"
+  ]
+}

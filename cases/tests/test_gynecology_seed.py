@@ -115,7 +115,7 @@ def seed_example():
 
 def test_fresh_seed_records_one_attributed_history_and_leaves_first_slide_waiting():
     case = seed_example()
-    assert Case.objects.count() == Case.objects.filter(is_demonstration=True).count() == 24
+    assert Case.objects.count() == Case.objects.filter(is_demonstration=True).count() == 25
     assert set(GynecologyWorkflow.objects.values_list("case__submitter_reference", flat=True)) == {
         EXAMPLE,
         *SCREENED,
