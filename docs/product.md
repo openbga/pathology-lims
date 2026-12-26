@@ -8,8 +8,9 @@ the gross specimen and submit blocks, cut and stain slides, and hand the case to
 records the diagnosis by part and signs the case out. The signed report is kept in numbered
 versions, with addenda and amendments, and the client reads it in a portal. Every part, block and
 slide has its own identifier and label, and the system records where each is and who last
-handled it. Staff can also set up [clinical sections and their tests](workflows.md#clinical-tests).
-Orders and results for those tests follow later.
+handled it. Staff can also set up [clinical sections and their tests](workflows.md#clinical-tests) and
+[accession clinical cases](workflows.md#accession-a-clinical-case) with their specimens. Orders and
+results for those tests follow later.
 
 Today the application is the frame the laboratory work is built into: accounts with roles and
 capabilities, client organizations with their sites, contacts and portal accounts, patients with
@@ -216,12 +217,13 @@ Case --< Charge line
 | --- | --- | --- |
 | Clinician | Family and given names, credentials, identifiers (scheme, value), client organizations, phone, fax, email, preferred contact for urgent findings | Names and contact details stay out of audit payloads, logs and notices; deactivated, never deleted |
 | Patient | Number `PT-000123`, family name, given names, other names, date of birth (or an estimate from an age), sex from the laboratory's list, identifiers (scheme, issuer, the external system each comes from, value), optional address and phone | Identifying fields are marked as patient information; a family name or an identifier is required; no identifier scheme is required, so no national identifier is ever compulsory; a correction keeps the details it replaced; deactivated or merged, never deleted |
-| Case type (built) | Code, name, prefix for case numbers (one to three capital letters), kind (surgical, gynecologic cytology, non-gynecologic cytology, consultation) | The code is permanent. The prefix is unique and becomes permanent at first use. A type in use cannot switch into or out of either cytology kind. You can switch between Surgical pathology and Consultation only until any case of that type has a signed report, a consultation accessioned with outside material or an intraoperative consultation receipt. An intraoperative consultation receipt fixes the surgical kind even before sign-out and after the receipt is voided. Renaming and retirement remain available. |
+| Case type (built) | Code, name, prefix for case numbers (one to three capital letters), kind (surgical, gynecologic cytology, non-gynecologic cytology, consultation, clinical pathology) | The code is permanent. The prefix is unique and becomes permanent at first use. A type in use cannot switch into or out of either cytology kind or the clinical kind. You can switch between Surgical pathology and Consultation only until any case of that type has a signed report, a consultation accessioned with outside material or an intraoperative consultation receipt. An intraoperative consultation receipt fixes the surgical kind even before sign-out and after the receipt is voided. Renaming and retirement remain available. |
 | Procedure, fixative (built) | Code, name | Code never changes once saved; retired, not deleted |
 | Priority (built) | Code, name, order, default for new cases | One active priority is the default; code never changes; retired, not deleted |
 | Sex value (built) | Code, name, order, means unknown | One value means unknown and stays active, so every patient names a value; code never changes; retired, not deleted |
 | Case | Number, case type, patient, sex and age at collection (kept), client organization and site, ordering clinician, submitter's reference, priority, collected date and time, received at, by and how, clinical history, clinical diagnosis as written, diagnosis codes as written on the requisition, status, assigned pathologist (its latest assignment) | Number never reused; cancelled with a reason, never deleted; moved to another patient only through an audited correction |
 | Part | Designator (A, B, C), container label as received, site as written, laterality (optional), procedure, fixative, number of pieces or containers, times removed from the patient and placed in fixative (optional), gross description, submitted entirely or representative, residual tissue kept, coded site values the laboratory adds (built: [coding](workflows.md#code-part-sites-and-diagnoses)) | Designators never change and are never reused within the case |
+| Clinical specimen (built) | A part of a clinical case with its specimen type, site as written (optional), container label as received and number of containers | Every part of a clinical case has one and no other part does. The type changes only through a correction with a reason. It takes no gross description, block or slide |
 | Block | Identifier (part and number, `A1`), content as written, frozen-section flag, decalcified flag, created by and when | Never renumbered; added after grossing as needed; withdrawn with a reason while it has no slide, keeping its number |
 | Slide | Identifier (block and number, `A1-2`, or part and number, `A-1`), level or recut kind, stain, cut by and when, stained by and when, checked by and when, rejected by and when with the reason and whether it is cut again, the slide it was cut again in place of, counted runs and their control results | Never renumbered; each slide step is recorded once and is never undone |
 | Stain and procedure (built) | Code, name, kind (routine, special stain, immunohistochemistry, in situ hybridization, other procedure), whether a control slide is needed with each run, staff note, default for new blocks and optional internal marker details for IHC and ISH | Permanent numbered revisions with checksums. Slides and orders keep the revision they used. One active stain is the default. Stains can be retired |
@@ -774,6 +776,7 @@ roadmap item.
 | 62 | Signed cases that match the laboratory's lists of reportable tumors, queued for each registry until an outcome is recorded | Built: [Queue reportable tumors for a registry](workflows.md#queue-reportable-tumors-for-a-registry) |
 | 63 | Client organizations, clinicians, case types, procedures, fixatives and stains imported from and exported to CSV files | Built: [Import and export setup records](workflows.md#import-and-export-setup-records) |
 | 64 | Clinical sections with their specimen types, units, versioned tests and reference intervals | Built: [Clinical tests](workflows.md#clinical-tests) |
+| 65 | Clinical cases with their specimens | Built: [Accession a clinical case](workflows.md#accession-a-clinical-case) |
 
 Already in place for the first version: accounts with roles, capabilities and second factors,
 client organizations, sites, contacts and portal access, the patient-information safeguards of the

@@ -103,7 +103,7 @@
       "items": [
         {
           "label": "Case type / Add case type",
-          "description": "Choose one active case type at a time. Select Add case type to add it to Case types. At least one active case type is required."
+          "description": "Choose one active case type at a time. Select Add case type to add it to Case types. At least one active case type is required. Types of the Clinical pathology kind are not offered, because their cases have no diagnosis."
         },
         {
           "label": "Procedure / Add procedure",

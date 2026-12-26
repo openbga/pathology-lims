@@ -16,6 +16,7 @@ from django.views.decorators.debug import sensitive_variables
 from accounts.acting import holding
 from cases.models import Case, CaseCorrection, CorrectionKind
 from cases.selectors import open_cases, readable_cases
+from catalog.models import CaseKind
 from core import access, reveal_confirmation
 from core.models import AccessKind
 from core.patient_information import may_view
@@ -125,7 +126,8 @@ def peer_rows(cases):
 
 
 def previous_peers(reader, anchor, family):
-    """Earlier readable local cases, using the same receipt and accession order as Cases."""
+    """Earlier readable local cases, using the same receipt and accession order as Cases. A
+    clinical case has no diagnosis to compare."""
     return (
         readable_cases(reader)
         .filter(
@@ -136,6 +138,7 @@ def previous_peers(reader, anchor, family):
             Q(received_at__lt=anchor.received_at)
             | Q(received_at=anchor.received_at, pk__lt=anchor.pk)
         )
+        .exclude(case_type__kind=CaseKind.CLINICAL)
     )
 
 

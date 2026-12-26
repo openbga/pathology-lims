@@ -165,10 +165,11 @@ def _page_url(case_pk):
     return reverse("external_systems:images", args=[case_pk])
 
 
-def _case_reading(request, case_pk):
-    """The reader and the case's facts, read together."""
+def _case_reading(request, case_pk, *, clinical=False):
+    """The reader and the case's facts, read together. A clinical case has no slides, so only the
+    identifiers pages open for one (`clinical`)."""
     reader = reading_account(request)
-    facts = case_facts(reader, case_pk)
+    facts = case_facts(reader, case_pk, clinical=clinical)
     if facts is None:
         raise Http404("No such case.")
     return reader, facts
@@ -327,7 +328,7 @@ def image_remove(request, case_pk, image_pk):
 @require_GET
 def identifiers(request, case_pk):
     with one_reading():
-        reader, facts = _case_reading(request, case_pk)
+        reader, facts = _case_reading(request, case_pk, clinical=True)
         recorded = case_identifiers(case_pk)
         keeper = can_accession(reader)
         # What has to be set up before one can be added, or "".
@@ -364,7 +365,7 @@ def _identifier_form(
         messages.success(request, done)
         return redirect(page_url)
     with one_reading():
-        reader, facts = _case_reading(request, case_pk)
+        reader, facts = _case_reading(request, case_pk, clinical=True)
         require_accessioner(reader)
         identifier = None
         if identifier_pk is not None:

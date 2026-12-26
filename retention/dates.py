@@ -180,7 +180,8 @@ def case_starts(collected_on, received_at, first_signed_at, cancelled_at):
 
 def case_rows(case, facts, rules):
     """The case's records and material with their retain-until dates: its report versions, its
-    requisition, then each part, block and slide in custody order (custody.material)."""
+    requisition, then each part, block and slide in custody order (custody.material). A clinical
+    case's specimens are left out."""
     versions = _versions(case.pk)
     starts, closed_on = case_starts(
         facts.collected_on,
@@ -210,7 +211,9 @@ def case_rows(case, facts, rules):
         Kind.BLOCK: ItemType.BLOCK,
         Kind.SLIDE: slide_type(facts.case_kind),
     }
-    for record in material.items(case):
+    # No rule covers a clinical specimen yet, and the residual tissue rules are not about it.
+    tissue = () if facts.case_kind == CaseKind.CLINICAL else material.items(case)
+    for record in tissue:
         item_type = types[record.item.kind]
         rows.append(
             Row(

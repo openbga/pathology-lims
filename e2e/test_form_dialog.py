@@ -434,7 +434,7 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     snippet = Snippet.objects.get(owner__isnull=True, target=Target.COMMENT, code="DEMO-NOTE")
     admin = User.objects.get(username="demo_admin")
     admin.groups.add(Group.objects.get(name="pathologist"))
-    case_type = offered_case_types().first()
+    case_type = offered_case_types().exclude(kind="clinical").first()
     template = create_template(
         actor=admin,
         code="DIALOG",

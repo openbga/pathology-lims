@@ -18,6 +18,8 @@ from assistants import base, case_lookups, clients, registry
 from assistants.models import Activity, Connection, Disclosure, Policy
 from assistants.models import Client as Registration
 from assistants.schema import NESTED_LIMIT, Context, Field, Result, Tool
+from cases.services import accession_case
+from catalog.models import CaseType, SpecimenType
 from consultations.tests import arrivals
 from consultations.tests.arrivals import consultation_args as consultation_args
 from consultations.tests.conftest import consultation_type as consultation_type
@@ -378,7 +380,12 @@ def test_open_case_returns_its_material_and_records_the_read_marked_with_the_ass
     assert data["number"] == case.number and data["stage"] == "Ready for review"
     assert data["assigned_pathologist"] == signer.username
     assert data["parts"] == [
-        {"letter": "A", "procedure": "Punch biopsy", "fixative": "10% neutral buffered formalin"}
+        {
+            "letter": "A",
+            "specimen_type": "",
+            "procedure": "Punch biopsy",
+            "fixative": "10% neutral buffered formalin",
+        }
     ]
     assert data["blocks"] == [{"label": f"{case.number}-A1", "part": "A", "withdrawn": False}]
     assert data["slides"] == [
@@ -416,13 +423,11 @@ def test_open_case_shows_local_slide_details_without_outside_wording(
     consultation_args,
     signer,  # noqa: F405
 ):
-    from cases.services import accession_case
-
     case = accession_case(actor=accessioner, **consultation_args())
     result = call(worker, "open_case", {"case_number": case.number})
     assert result["isError"] is False
     data = result["structuredContent"]
-    assert data["parts"] == [{"letter": "A", "procedure": "", "fixative": ""}]
+    assert data["parts"] == [{"letter": "A", "specimen_type": "", "procedure": "", "fixative": ""}]
     [slide] = data["slides"]
     assert slide["label"] == f"{case.number}-A-1" and slide["block"] is None
     assert slide["kind"] == "Received slide"
@@ -433,6 +438,27 @@ def test_open_case_shows_local_slide_details_without_outside_wording(
         read.object_id == str(case.pk)
         and read.assistant_connection_id == Connection.objects.get().pk
     )
+
+
+def test_open_case_names_the_specimen_types_of_a_clinical_case(
+    worker, accessioner, accession_args, db
+):
+    kind = CaseType.objects.create(code="CLIN", name="Clinical", kind="clinical", prefix="L")
+    serum = SpecimenType.objects.create(code="SERUM", name="Serum")
+    part = {"specimen_type": serum, "container_label": "Zzsealed", "site_text": "Zzleft arm"}
+    case = accession_case(actor=accessioner, **accession_args(case_type=kind, parts=[part]))
+    result = call(worker, "open_case", {"case_number": case.number})
+    data = result["structuredContent"]
+    assert data["parts"] == [
+        {"letter": "A", "specimen_type": "Serum", "procedure": "", "fixative": ""}
+    ]
+    assert data["stage"] == "Accessioned" and data["blocks"] == data["slides"] == []
+    assert "Zz" not in answer_text(result)
+    [found] = call(worker, "find_cases", {"case_number": case.number})["structuredContent"]["items"]
+    assert found["number"] == case.number
+    # No pathologist takes a clinical case, so it is not one that waits for one.
+    unassigned = call(worker, "find_cases", {"assigned": "to_nobody"})["structuredContent"]
+    assert unassigned["items"] == []
 
 
 def test_open_case_lists_report_versions_once_signed(renderer, worker, slide_case, signer):  # noqa: F405

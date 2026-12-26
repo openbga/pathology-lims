@@ -13,7 +13,7 @@ from catalog.selectors import offered_case_types
 @pytest.mark.django_db(transaction=True)
 def test_keyboard_preview_and_button_only_change_offer_discard(page: Page, sign_in_as):
     sign_in_as("supervisor")
-    case_type = offered_case_types().first()
+    case_type = offered_case_types().exclude(kind="clinical").first()
     template = create_template(
         actor=User.objects.get(username="demo_supervisor"),
         code="DIALOG-FOCUS",
@@ -42,7 +42,7 @@ def test_keyboard_preview_and_button_only_change_offer_discard(page: Page, sign_
 def test_long_choice_wording_and_selected_option_remain_visible_on_a_phone(page: Page, sign_in_as):
     page.set_viewport_size({"width": 360, "height": 800})
     sign_in_as("supervisor")
-    case_type = offered_case_types().first()
+    case_type = offered_case_types().exclude(kind="clinical").first()
     question = "Which pattern can be seen on the longer edge of this demonstration paper sheet?"
     source = Item(question, Kind.SINGLE, True, options=(Option("Stripes"), Option("Spots")))
     template = create_template(

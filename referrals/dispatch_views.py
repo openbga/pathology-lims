@@ -54,6 +54,8 @@ CHANGES = {
 
 
 def case_panel(user, facts):
+    if facts.clinical_workflow:  # it has no blocks or slides to send
+        return None
     panel = read.case_panel(user, facts)
     return {
         "case_id": facts.pk,

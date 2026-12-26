@@ -21,8 +21,9 @@ For a caller in another app:
 - readable_cases(user) -> a composable queryset of the permitted case ids in work (not cancelled);
   case_records(user) -> the same with cancelled cases. Portal and role-less accounts receive
   PermissionDenied.
-- case_facts(user, case_id, records=False) -> CaseFacts or None; part_rows(user, case_id,
-  records=False) -> rows in letter order; `records=True` reads a cancelled case too (its own page);
+- case_facts(user, case_id, records=False, clinical=False) -> CaseFacts or None; part_rows(user,
+  case_id, records=False) -> rows in letter order; `records=True` reads a cancelled case too (its
+  own page), and `clinical=True` a clinical case, for a page that serves those as well;
 - cases.status.with_status(queryset) / status_of(user, case): the status worked out from the parts;
 - cases.services documents the lock order a change to a case or its parts takes.
 """
@@ -33,11 +34,12 @@ from django.core.exceptions import PermissionDenied
 from django.db.models import Count, F, OuterRef, Q, Subquery
 
 from accounts.roles import require_staff
+from catalog.models import CaseKind
 from cytology import coverage, gynecology
 from intraoperative.models import Entry
 from patients.ages import age_range
 
-from .models import Case, Part
+from .models import Case, ClinicalSpecimen, Part
 from .status import label_of, with_status
 
 
@@ -185,14 +187,21 @@ class CaseFacts:
     case_type_pk: int | None = None
     priority_pk: int | None = None
 
+    @property
+    def clinical_workflow(self):
+        """Its parts are specimens for clinical tests: no tissue work and no diagnosis."""
+        return self.case_kind == CaseKind.CLINICAL
+
 
 def _person(first, last, username):
     return " ".join(part for part in (first, last) if part) or (username or "")
 
 
-def case_facts(user, case_id, records=False):
+def case_facts(user, case_id, records=False, clinical=False):
     """The facts of case `case_id` (CaseFacts), or None: None for a cancelled case unless
-    `records` (the case's own page). Reads no marked field of the patient."""
+    `records` (the case's own page), and for a clinical case unless the page serves those too
+    (`clinical`): the tissue and diagnosis pages answer as if it were missing. Reads no marked
+    field of the patient."""
     from .models import ReceivedVia
 
     # History includes voids. Only the current case's count is needed, never the wording.
@@ -250,7 +259,7 @@ def case_facts(user, case_id, records=False):
         )
         .first()
     )
-    if row is None:
+    if row is None or (row["case_type__kind"] == CaseKind.CLINICAL and not clinical):
         return None
     clinician = " ".join(
         part
@@ -325,6 +334,8 @@ class PartRow:
     removed_at: object
     fixed_at: object
     revision: int = 1
+    # Of a clinical case's part only, which has no procedure or fixative.
+    specimen_type: str = ""
 
 
 def part_rows(user, case_id, records=False):
@@ -332,6 +343,7 @@ def part_rows(user, case_id, records=False):
     from .models import Laterality
 
     rows = []
+    specimen_types = None
     for row in (
         Part.objects.filter(case__in=_scope(user, records).filter(pk=case_id))
         .order_by("sequence")
@@ -339,6 +351,7 @@ def part_rows(user, case_id, records=False):
             "pk",
             "designator",
             "case__number",
+            "case__case_type__kind",
             "site_text",
             "laterality",
             "procedure__name",
@@ -351,6 +364,16 @@ def part_rows(user, case_id, records=False):
             has_container_label=~Q(container_label=""),
         )
     ):
+        if specimen_types is None:
+            specimen_types = (
+                dict(
+                    ClinicalSpecimen.objects.filter(part__case_id=case_id).values_list(
+                        "part_id", "specimen_type__name"
+                    )
+                )
+                if row["case__case_type__kind"] == CaseKind.CLINICAL
+                else {}
+            )
         rows.append(
             PartRow(
                 pk=row["pk"],
@@ -366,6 +389,7 @@ def part_rows(user, case_id, records=False):
                 removed_at=row["removed_at"],
                 fixed_at=row["fixed_at"],
                 revision=row["revision"],
+                specimen_type=specimen_types.get(row["pk"], ""),
             )
         )
     return rows

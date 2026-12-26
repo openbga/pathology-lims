@@ -87,7 +87,7 @@ def _hold_order(user, case_id, contact_id, affiliation_id):
 def _locked(user, case_id, action, seen, target=None, *, contact_id=None, affiliation_id=None):
     delivery._id(case_id, "case_id")
     route = _hold_order(user, case_id, contact_id, affiliation_id)
-    lock_case_parts(actor=user, case_id=case_id, part_ids=[], open_only=False)
+    lock_case_parts(actor=user, case_id=case_id, part_ids=[], open_only=False, clinical=True)
     # Every assignment, move, cancellation and issue takes this case lock. The
     # new reading must match the page, including a change made and undone.
     review = call_review(user, case_id, action, target)

@@ -1,6 +1,6 @@
 """What the reference lists offer to the records that use them: accessioning (a case's type and
-priority, a part's procedure and fixative), patients (their sex) and histology (the stains ordered
-on blocks and slides, each made against a stain revision).
+priority, a part's procedure and fixative, a clinical part's specimen type), patients (their sex)
+and histology (the stains ordered on blocks and slides, each made against a stain revision).
 
 A retired record is not offered for a new record, but stays chosen on a record that already
 names it, so saving that record's other details keeps it: pass it as `current`. Whether a record
@@ -22,6 +22,7 @@ from .models import (
     Priority,
     Procedure,
     SexValue,
+    SpecimenType,
     Stain,
     StainRevision,
 )
@@ -49,6 +50,12 @@ def offered_procedures(current=None):
 def offered_fixatives(current=None):
     """Active fixatives by name, plus `current` (a Fixative or its id) when it is retired."""
     return _offered(Fixative, current).order_by("name", "pk")
+
+
+def offered_specimen_types(current=None):
+    """Active specimen types by name, plus `current` (a SpecimenType or its id) when it is
+    retired."""
+    return _offered(SpecimenType, current).order_by("name", "pk")
 
 
 def offered_priorities(current=None):

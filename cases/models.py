@@ -14,6 +14,9 @@ the patient-information capability and leaves a patient access record.
 Its parts (Part) are lettered in the order they are recorded, A to Z, then AA, AB and on, and keep
 their letter for good: every later record (a block, a slide) names the part it belongs to.
 
+A part of a clinical case is a specimen of a type from the laboratory's clinical tests catalog
+(ClinicalSpecimen): it has containers and may name a site, and has none of the tissue details.
+
 A case's status is worked out from its parts (cases.status), never stored. Nothing here is deleted,
 and a case's number and type and a part's case and letter never change: the database refuses it
 (migration 0002). Every change goes through cases.services, which audits it.
@@ -253,8 +256,8 @@ class Part(models.Model):
     laterality = models.CharField(
         max_length=20, choices=Laterality, blank=True, help_text="Where the requisition gives it."
     )
-    # Ordinary parts still require these fields. The database checks the route
-    # when a consultation omits a fact the sender did not supply.
+    # Ordinary parts still require these fields. The database checks the route when a consultation
+    # omits a fact the sender did not supply, and refuses them on a clinical specimen.
     procedure = models.ForeignKey(
         "catalog.Procedure", on_delete=models.PROTECT, related_name="+", null=True
     )
@@ -346,6 +349,26 @@ def designator_for(sequence):
         return chr(64 + sequence)
     first, second = divmod(sequence - 27, 26)
     return chr(65 + first) + chr(65 + second)
+
+
+class ClinicalSpecimen(models.Model):
+    """What a part of a clinical case is: its specimen type, from the laboratory's own list.
+    Every part of a clinical case has one, written with the part, and no other part does. The type
+    changes only with a part correction recorded in the same transaction (migration 0008)."""
+
+    part = models.OneToOneField(
+        Part, on_delete=models.PROTECT, primary_key=True, related_name="clinical_specimen"
+    )
+    specimen_type = models.ForeignKey(
+        "catalog.SpecimenType", on_delete=models.PROTECT, related_name="+"
+    )
+
+    class Meta:
+        # Written only by cases.services and cases.corrections: no model permission to grant.
+        default_permissions = ()
+
+    def __str__(self):
+        return f"Specimen of part {self.part_id}"
 
 
 class CorrectionKind(models.TextChoices):

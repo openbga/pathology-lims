@@ -10,6 +10,7 @@
   {% if can_accession %}<a class="btn btn-outline-secondary" href="{% url 'cases:files' case.pk %}">Add files</a>{% endif %}
   {% if can_correct %}<a class="btn btn-outline-secondary" href="{% url 'cases:correct' case.pk %}">Correct details</a>{% endif %}
   {% for label, url in case_actions %}<a class="btn btn-outline-secondary" href="{{ url }}">{{ label }}</a>{% endfor %}
+  {% if can_print_labels %}<a class="btn btn-outline-secondary" href="{% url 'labels:print' case.pk 'container' %}">Print labels</a>{% endif %}
   {% if emergency_offer %}<a class="btn btn-outline-secondary" href="{% url 'emergency:start' case.pk %}">Use emergency access</a>{% endif %}
   {% if can_move or can_read_calls %}{% more_actions %}
     {% if can_read_calls %}<li><a class="dropdown-item" href="{% url 'reports:call_log' case.pk %}">Call log</a></li>{% endif %}
@@ -64,13 +65,16 @@
       {% elif requisition_part.holding and not cancelled %}<p>{% status label="On requisition hold" tone="warning" plain=True %}</p>{% endif %}
       {% if can_correct %}<p><a class="btn btn-sm btn-outline-secondary" href="{% url 'cases:correct-part' case.pk part.pk %}">Correct part {{ part.designator }}</a></p>{% endif %}
       <dl class="vr-facts">
-        {% fact label="Site" value=part.site_text %}{% fact label="Laterality" value=part.laterality %}{% fact label="Procedure" value=part.procedure %}{% fact label="Fixative" value=part.fixative %}
+        {% if case.clinical_workflow %}{% fact label="Specimen type" value=part.specimen_type %}{% endif %}
+        {% fact label="Site" value=part.site_text %}
+        {% if not case.clinical_workflow %}{% fact label="Laterality" value=part.laterality %}{% fact label="Procedure" value=part.procedure %}{% fact label="Fixative" value=part.fixative %}{% endif %}
         {% if not consultation %}{% fact label="Container label" %}{% if part.has_container_label %}{% if viewer %}{% url 'cases:container-label' case.pk part.pk as reveal_url %}{% post_button action=reveal_url label="Reveal container label" variant="outline-secondary" %}{% else %}Recorded{% endif %}{% else %}Not recorded{% endif %}{% endfact %}{% endif %}
         {% if consultation and part.containers is None %}
           {% fact label="Material" value="Outside material grouping" %}
         {% else %}
-        {% fact label="Containers" value=part.containers %}{% fact label="Pieces" value=part.pieces %}
-        {% fact label="Removed from the patient" value=part.removed_at %}{% fact label="Placed in fixative" value=part.fixed_at %}
+        {% fact label="Containers" value=part.containers %}
+        {% if not case.clinical_workflow %}{% fact label="Pieces" value=part.pieces %}
+        {% fact label="Removed from the patient" value=part.removed_at %}{% fact label="Placed in fixative" value=part.fixed_at %}{% endif %}
         {% endif %}
       </dl>
     {% endpanel_section %}

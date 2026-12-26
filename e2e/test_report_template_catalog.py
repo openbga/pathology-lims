@@ -34,7 +34,7 @@ def make_versions():
     from catalog.selectors import offered_case_types
 
     keeper = User.objects.get(username="demo_supervisor")
-    case_type = offered_case_types().first()
+    case_type = offered_case_types().exclude(kind="clinical").first()
     choice = Item("Which colour?", Kind.MULTIPLE, False, options=(Option("Blue"), Option("Amber")))
     sections = [
         Section(
@@ -190,7 +190,7 @@ def make_keeper_template():
     from catalog.selectors import offered_case_types
 
     keeper = User.objects.get(username="demo_supervisor")
-    case_type = offered_case_types().first()
+    case_type = offered_case_types().exclude(kind="clinical").first()
     template = create_template(
         actor=keeper,
         code="ENTRY-DIAGRAM",

@@ -543,6 +543,19 @@ deferred rules before a change returns, so a refusal is an ordinary message, not
 Draft wording is read only by `DRAFT_READERS` (`signout.selectors.case_drafts`, `draft_history`);
 other readers get `draft_coverage`, which reads no wording.
 
+### Clinical cases
+
+The kind of the case type makes a case clinical. Each of its parts has a `ClinicalSpecimen` row that
+names the specimen type, required by the database at commit and refused on any other case. The
+database also refuses grossing, blocks and slides on these parts, and keeps the kind of a case type
+once a case uses it.
+
+Services take a case through `cases.services.lock_case_parts` and pages read it through
+`cases.selectors.case_facts`. Both leave clinical cases out unless the caller passes
+`clinical=True`, so a feature written for tissue never sees one by accident. An action
+registered with `register_case_action` is likewise hidden unless it is registered with
+`clinical=True`.
+
 ### Consultation cases on outside material
 
 The accession trigger fixes the route for a newly inserted case of consultation kind. Existing

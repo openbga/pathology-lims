@@ -77,7 +77,7 @@ def _draw_start(request, pk, form=None, initial=None, error=None):
     with one_reading():
         account = reading_account(request)
         require_staff(account)
-        facts = case_facts(account, pk)
+        facts = case_facts(account, pk, clinical=True)
         if facts is None:
             raise Http404("No such case.")
         roles = menu_reading(request, account)
@@ -146,7 +146,7 @@ def start(request, case_pk):
     # either.
     with one_reading():
         account = reading_account(request)
-        if case_facts(account, case_pk) is None:
+        if case_facts(account, case_pk, clinical=True) is None:
             raise Http404("No such case.")
         if not access.is_eligible(account):
             raise PermissionDenied(services.NOT_ELIGIBLE)

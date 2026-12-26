@@ -26,6 +26,7 @@ from django.views.decorators.debug import sensitive_variables
 from cases.days import laboratory_date
 from cases.models import Case
 from cases.selectors import readable_cases
+from catalog.models import CaseKind
 from catalog.services import _expected_revision, _text
 from core.audit import record_event
 from stations.identifiers import resolve
@@ -43,6 +44,7 @@ RETURNED = "archive.loan_item_returned"
 LOAN_MISSING = "Choose a loan from the list."
 LOAN_CHANGED = "This loan changed. Reload it and review it before saving again."
 NO_CASE = "No case found. Enter the full case number."
+NO_TISSUE = "Case {number} is a clinical case: it has no blocks or slides."
 CASE_CANCELLED = "Case {number} is cancelled: no material is requested from it."
 ALREADY_AUTHORIZED = "This loan is already recorded."
 IS_CANCELLED = "This request is cancelled."
@@ -121,6 +123,8 @@ def request_loan(*, actor, case_number, requester, purpose, needed_by):
     case = Case.objects.filter(pk__in=readable_cases(current), pk=found.case_id).first()
     if case is None:
         raise ValidationError({"case_number": CASE_CANCELLED.format(number=found.identifier)})
+    if case.case_type.kind == CaseKind.CLINICAL:
+        raise ValidationError({"case_number": NO_TISSUE.format(number=case.number)})
     loan = Loan.objects.create(
         case=case,
         requested_at=timezone.now(),

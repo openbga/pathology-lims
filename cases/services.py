@@ -26,8 +26,8 @@ an earlier waiter, so two orders can deadlock even with FOR SHARE):
    organization, FOR SHARE (clients.clinicians takes organizations, sites, the clinician, then
    the link in this order too);
 5. the laboratory's reference rows the change names, FOR SHARE, by kind in this order and by id
-   within a kind: the case type, the priority, procedures, fixatives (and, for later items,
-   stains and their revisions). Consultation intake then holds its internal location.
+   within a kind: the case type, the priority, procedures, fixatives, specimen types (and, for
+   later items, stains and their revisions). Consultation intake then holds its internal location.
    A sign-out holds the laboratory's profile row (core.Lab);
 6. the case row: FOR UPDATE to change the case or to add a part, a block or a slide to it, FOR
    SHARE to decide from it alone or to add a file to it;
@@ -55,6 +55,11 @@ opened before the case closed is refused so when it is posted. The one writer th
 case's stage itself, the sign-out that closes it (reports.services), asks for the lock with
 `open_only=False` and refuses every stage but Ready for review on its own.
 
+A clinical case takes no tissue work. Its parts are specimens for clinical tests, so
+`lock_case_parts` refuses it (CLINICAL_CASE, code "clinical") to every change that does not say it
+serves clinical cases too (`clinical=True`: corrections, custody, container labels, requisition
+problems and calls).
+
 Patient information. A case names its patient by id; it copies the patient's sex value and the age
 on the collection day. Every ordinary read shows the calendar-year age range. Events for
 a new patient go through patients.services.create_patient, whose events
@@ -77,7 +82,15 @@ from accounts.acting import hold_actors, scope
 from accounts.models import User
 from accounts.roles import ROLES, has_role
 from attachments.services import attach
-from catalog.models import CaseKind, CaseType, Fixative, Priority, Procedure, SexValue
+from catalog.models import (
+    CaseKind,
+    CaseType,
+    Fixative,
+    Priority,
+    Procedure,
+    SexValue,
+    SpecimenType,
+)
 from clients.models import (
     Client,
     ClientSite,
@@ -101,7 +114,15 @@ from patients.services import (
 
 from . import stages
 from .days import laboratory_date, wall_time
-from .models import MAX_PARTS, Case, Part, ReceivedVia, case_label, designator_for
+from .models import (
+    MAX_PARTS,
+    Case,
+    ClinicalSpecimen,
+    Part,
+    ReceivedVia,
+    case_label,
+    designator_for,
+)
 from .numbering import take_number
 from .permissions import require_accessioner
 
@@ -138,6 +159,8 @@ PART_FIELDS = (
     "fixed_at",
 )
 PART_TEXT_FIELDS = ("container_label", "site_text")
+# What a part of a clinical case records: its specimen type (ClinicalSpecimen) and these.
+SPECIMEN_FIELDS = ("specimen_type", "site_text", "container_label", "containers")
 # What a new patient on the accessioning form gives (patients.services.create_patient's details).
 NEW_PATIENT_FIELDS = (
     "family_name",
@@ -167,6 +190,10 @@ GYNECOLOGY_ONLY = "Gynecologic history and preparations require a gynecologic ca
 PRIORITY_NOT_OFFERED = "Choose an active priority."
 PROCEDURE_NOT_OFFERED = "Choose an active procedure."
 FIXATIVE_NOT_OFFERED = "Choose an active fixative."
+SPECIMEN_TYPE_NOT_OFFERED = "Choose an active specimen type."
+SPECIMENS_REQUIRED = "A clinical case type needs a specimen type for each part."
+SPECIMENS_ONLY_CLINICAL = "Specimen types need a clinical pathology case type."
+CLINICAL_CASE = "This step is not part of clinical pathology cases. Nothing was saved."
 RECEIVER_NOT_STAFF = "Choose an active laboratory account with a role."
 VIA_NOT_OFFERED = "Choose how the specimens arrived from the list."
 NO_PARTS = "Record at least one part."
@@ -287,32 +314,53 @@ def _details(details):
     return typed
 
 
+def _specimen_row(row):
+    return {
+        "container_label": _text("container_label", row.get("container_label")),
+        "site_text": _text("site_text", row.get("site_text")),
+        "containers": _count("containers", row.get("containers", 1)),
+        "specimen_type_id": _pk(row.get("specimen_type"), SpecimenType, "specimen_type"),
+    }
+
+
 def _part_rows(parts, *, outside=False):
-    """The parts as given, read once: each a dict of PART_FIELDS, typed."""
+    """The parts as given, read once: each a dict of PART_FIELDS, or of SPECIMEN_FIELDS for a
+    clinical case, typed."""
     if isinstance(parts, (str, bytes, dict)):
         raise ValidationError({"parts": NO_PARTS})
+    parts = list(parts)
+    # One specimen type makes it a clinical accession: every part must then have one.
+    clinical = not outside and any("specimen_type" in row for row in parts if isinstance(row, dict))
     rows = []
-    for index, row in enumerate(list(parts)):
+    for index, row in enumerate(parts):
         if not isinstance(row, dict):
             raise PartError(index, ValidationError("Give each part as its details."))
-        if unknown := set(row) - set(PART_FIELDS):
+        if unknown := set(row) - set(SPECIMEN_FIELDS if clinical else PART_FIELDS):
             raise PartError(
                 index, ValidationError(f"Unknown part details: {', '.join(sorted(unknown))}.")
             )
         try:
-            typed = {
-                "container_label": _text("container_label", row.get("container_label")),
-                "site_text": _text("site_text", row.get("site_text")),
-                "laterality": _text("laterality", row.get("laterality")),
-                "procedure_id": _pk(row.get("procedure"), Procedure, "procedure", optional=outside),
-                "fixative_id": _pk(row.get("fixative"), Fixative, "fixative", optional=outside),
-                "containers": _count(
-                    "containers", row.get("containers", None if outside else 1), optional=outside
-                ),
-                "pieces": _count("pieces", row.get("pieces"), optional=True),
-                "removed_at": _instant("removed_at", row.get("removed_at"), optional=True),
-                "fixed_at": _instant("fixed_at", row.get("fixed_at"), optional=True),
-            }
+            typed = (
+                _specimen_row(row)
+                if clinical
+                else {
+                    "container_label": _text("container_label", row.get("container_label")),
+                    "site_text": _text("site_text", row.get("site_text")),
+                    "laterality": _text("laterality", row.get("laterality")),
+                    "procedure_id": _pk(
+                        row.get("procedure"), Procedure, "procedure", optional=outside
+                    ),
+                    "fixative_id": _pk(row.get("fixative"), Fixative, "fixative", optional=outside),
+                    "containers": _count(
+                        "containers",
+                        row.get("containers", None if outside else 1),
+                        optional=outside,
+                    ),
+                    "pieces": _count("pieces", row.get("pieces"), optional=True),
+                    "removed_at": _instant("removed_at", row.get("removed_at"), optional=True),
+                    "fixed_at": _instant("fixed_at", row.get("fixed_at"), optional=True),
+                }
+            )
         except ValidationError as exc:
             raise PartError(index, exc) from exc
         rows.append(typed)
@@ -445,9 +493,10 @@ def _check_case(case, errors):
             errors.setdefault(name, messages)
 
 
-def _check_part(index, part, case, skip=(), *, outside=False):
+def _check_part(index, part, case, skip=(), *, outside=False, clinical=False):
     """A part's own checks, against the case's dates; fields in `skip` are not checked (a
-    correction that leaves the container label as it is does not read it)."""
+    correction that leaves the container label as it is does not read it). A consultation's part
+    and a clinical specimen may leave the site out."""
     errors = {}
     now = timezone.now()
     if part.removed_at is not None:
@@ -460,11 +509,10 @@ def _check_part(index, part, case, skip=(), *, outside=False):
             errors["fixed_at"] = FIXED_IN_FUTURE
         elif part.removed_at is not None and part.fixed_at < part.removed_at:
             errors["fixed_at"] = FIXED_BEFORE_REMOVED
-    if outside:
-        if not part.site_text:
-            skip = (*skip, "site_text")
-        if part.containers is None:
-            skip = (*skip, "containers")
+    if (outside or clinical) and not part.site_text:
+        skip = (*skip, "site_text")
+    if outside and part.containers is None:
+        skip = (*skip, "containers")
     try:
         part.full_clean(
             exclude=["case", "procedure", "fixative", "created_by", *errors, *skip],
@@ -603,7 +651,8 @@ def accession_receipt(
     (PatientFacts from a picker, an active patient or its id), or for `new_patient`, its details
     (NEW_PATIENT_FIELDS, the sex as a SexValue or its id) with `identifiers` (as create_patient
     takes them), recorded here by patients.services.create_patient. `parts` is a list of dicts of
-    PART_FIELDS, lettered A, B, C in that order; `files` (attachments.inspection) are the
+    PART_FIELDS (of SPECIMEN_FIELDS for a clinical case type), lettered A, B, C in that order;
+    `files` (attachments.inspection) are the
     requisition scan; `details` are DETAIL_FIELDS. `received_by` defaults to the acting account and
     `received_at` to now. Returns (AccessionedCase, created).
 
@@ -652,6 +701,7 @@ def accession_receipt(
     typed = _details(details)
     outside = consultation is not None
     rows = _part_rows(parts, outside=outside)
+    clinical = "specimen_type_id" in rows[0]
     if outside:
         typed["submitter_reference"] = outside_intake.outside_number(
             details.get("submitter_reference")
@@ -777,7 +827,7 @@ def accession_receipt(
         )
         # 4. The organization, site and clinician.
         _held_directory(client_id, typed, errors)
-        # 5. Reference rows: case type, priority, procedures, fixatives.
+        # 5. Reference rows: case type, priority, procedures, fixatives, specimen types.
         share_lock(CaseType, [case_type_id])
         case_type = CaseType.objects.filter(pk=case_type_id).first()
         if case_type is None or not case_type.is_active:
@@ -790,6 +840,8 @@ def accession_receipt(
                 errors["case_type"] = (
                     outside_intake.WRONG_KIND if outside else outside_intake.REQUIRED
                 )
+            elif clinical != (case_type.kind == CaseKind.CLINICAL):
+                errors["case_type"] = SPECIMENS_ONLY_CLINICAL if clinical else SPECIMENS_REQUIRED
             elif expected_gynecologic is not None and expected_gynecologic != is_gynecologic:
                 errors["case_type"] = GYNECOLOGY_ROUTE_CHANGED
             elif gynecology is not None:
@@ -799,8 +851,12 @@ def accession_receipt(
                     errors["case_type"] = GYNECOLOGY_ONLY
         if not _held_reference(Priority, [typed["priority_id"]]):
             errors["priority"] = PRIORITY_NOT_OFFERED
-        procedures = _held_reference(Procedure, [row["procedure_id"] for row in rows])
-        fixatives = _held_reference(Fixative, [row["fixative_id"] for row in rows])
+        specimen_types = [row.pop("specimen_type_id") for row in rows] if clinical else []
+        if clinical:
+            active_types = _held_reference(SpecimenType, specimen_types)
+        else:
+            procedures = _held_reference(Procedure, [row["procedure_id"] for row in rows])
+            fixatives = _held_reference(Fixative, [row["fixative_id"] for row in rows])
         intake = None
         if deficiency is not None or oral_requested_at is not None:
             from requisitions.services import prepare_intake
@@ -839,11 +895,16 @@ def accession_receipt(
             part = Part(
                 sequence=index + 1, designator=designator_for(index + 1), created_by=current, **row
             )
-            if row["procedure_id"] is not None and row["procedure_id"] not in procedures:
+            if clinical:
+                if specimen_types[index] not in active_types:
+                    raise PartError(
+                        index, ValidationError({"specimen_type": SPECIMEN_TYPE_NOT_OFFERED})
+                    )
+            elif row["procedure_id"] is not None and row["procedure_id"] not in procedures:
                 raise PartError(index, ValidationError({"procedure": PROCEDURE_NOT_OFFERED}))
-            if row["fixative_id"] is not None and row["fixative_id"] not in fixatives:
+            elif row["fixative_id"] is not None and row["fixative_id"] not in fixatives:
                 raise PartError(index, ValidationError({"fixative": FIXATIVE_NOT_OFFERED}))
-            _check_part(index, part, case, outside=outside)
+            _check_part(index, part, case, outside=outside, clinical=clinical)
             new_parts.append(part)
 
         # 8. The number, then the new patient (whose number is taken last, inside
@@ -865,10 +926,14 @@ def accession_receipt(
         _copy_patient_facts(case, chosen)
         case.save()
         record_event(actor=current, action="case.accessioned", obj=case, after=_audited(case))
-        for part in new_parts:
+        for index, part in enumerate(new_parts):
             part.case = case
             part.save()
-            record_event(actor=current, action="part.added", obj=part, after=_audited_part(part))
+            added = _audited_part(part)
+            if clinical:
+                ClinicalSpecimen.objects.create(part=part, specimen_type_id=specimen_types[index])
+                added["specimen_type"] = specimen_types[index]
+            record_event(actor=current, action="part.added", obj=part, after=added)
         if order is not None:
             orders.record(current, case, order)
         if receipt is not None:
@@ -960,14 +1025,15 @@ class LockedPart:
     revision: int
 
 
-def lock_case_parts(*, actor, case_id, part_ids=None, open_only=True):
+def lock_case_parts(*, actor, case_id, part_ids=None, open_only=True, clinical=False):
     """Inside a case mutation's transaction, lock its case first, then its parts in letter order.
 
     The caller holds the actor and any earlier locks described above and checks its own mutation
     role. This helper checks case read scope. If supplied, every requested part must belong to
     this case. A case at a closed stage is refused (refuse_closed: the module docstring) unless
-    `open_only` is False, for the one writer that decides the stage itself. Returns a
-    LockedCase and a list of LockedPart in sequence order. Use the part's pk for foreign-key
+    `open_only` is False, for the one writer that decides the stage itself. A clinical case is
+    refused unless `clinical` is True: the change serves clinical cases too. Returns a LockedCase
+    and a list of LockedPart in sequence order. Use the part's pk for foreign-key
     writes and case_facts for display. An empty selection locks only the case. Locks last
     through the caller's commit.
     """
@@ -983,9 +1049,15 @@ def lock_case_parts(*, actor, case_id, part_ids=None, open_only=True):
     scope = case_records(actor)
     pk = _pk(case_id, Case, "case")
     scoped_case = scope.filter(pk=pk)
-    case = scoped_case.select_for_update().values("pk", "revision").first()
+    case = (
+        scoped_case.select_for_update(of=("self",))
+        .values("pk", "revision", "case_type__kind")
+        .first()
+    )
     if case is None:
         raise ValidationError({"case": "Choose a case you may open."})
+    if not clinical and case["case_type__kind"] == CaseKind.CLINICAL:
+        raise ValidationError(CLINICAL_CASE, code="clinical")
     # Read again under the lock, in a fresh statement: a case that closed while this waited (a
     # cancellation or a sign-out holds the case row until it commits) is seen, and takes no work.
     if open_only:

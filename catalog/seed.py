@@ -18,11 +18,11 @@ ships none), so the case lists, the worklist and the dashboards show due dates, 
 today. Set only while the laboratory has no working calendar, and a target only while no target
 covers its case type and priority.
 
-Clinical tests: six sections, specimen types and units under ordinary names, and a few tests with
-numeric, choice and text result fields, one of them changed once and one retired. Some numbers have
-reference intervals, by sex and age or for every patient, whose source says they are invented. All
-demonstration values; the software ships none. Added only while the laboratory has none of these
-records.
+Clinical tests: a clinical case type, six sections, specimen types and units under ordinary names,
+and a few tests with numeric, choice and text result fields, one of them changed once and one
+retired. Some numbers have reference intervals, by sex and age or for every patient, whose source
+says they are invented. All demonstration values; the software ships none. Added only while the
+laboratory has none of these sections, specimen types, units or tests.
 """
 
 from decimal import Decimal
@@ -309,7 +309,13 @@ def _seed_turnaround(ctx, actor):
         _say(ctx, f"Turnaround: left out {left_out} settings the laboratory's own refuse.")
 
 
-# Demonstration values: the clinical test catalog of the synthetic laboratory.
+# Demonstration values: the case type and the clinical test catalog of the synthetic laboratory.
+CLINICAL_CASE_TYPE = {
+    "code": "CLIN",
+    "name": "Clinical laboratory",
+    "kind": CaseKind.CLINICAL,
+    "prefix": "L",
+}
 SECTIONS = (
     ("CHEM", "Chemistry"),
     ("HEME", "Hematology"),
@@ -452,6 +458,7 @@ def _seed_clinical(ctx, actor):
                 code: create_unit(code=code, name=name, symbol=symbol, **by)
                 for code, name, symbol in UNITS
             }
+            create_case_type(**CLINICAL_CASE_TYPE, **by)
             tests, fields = {}, {}
             for code, name, section, accepted, lines in CLINICAL_TESTS:
                 tests[code] = create_test(

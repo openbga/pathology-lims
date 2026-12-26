@@ -11,6 +11,7 @@ from datetime import datetime
 
 from cases.models import Case, Part
 from cases.selectors import open_cases
+from catalog.models import CaseKind
 from consultations.return_guards import is_returned
 from core.signoffs import name_of
 from custody import evidence as custody_evidence
@@ -223,7 +224,8 @@ def _latest(case_id):
 def expectation(user, target, confirmed=None, *, lock=False):
     """Resolve an authorized selection. Only an open case can have a new expectation."""
     require_scanner(user, target.station)
-    cases = open_cases(user)
+    # Every station is about tissue: a clinical case has no work at any of them.
+    cases = open_cases(user).exclude(case_type__kind=CaseKind.CLINICAL)
     if target.station in PAIRED:
         cases = cases.exclude(gynecology.workflow())
     case = case_keys(cases).get(pk=target.case_id)

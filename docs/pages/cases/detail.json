@@ -163,6 +163,26 @@
       ]
     },
     {
+      "title": "Clinical cases",
+      "paragraphs": [
+        "A case whose type is of the Clinical pathology kind has specimens such as serum or urine in place of tissue. Test orders and results are not part of the product yet, so it stays Accessioned until it is cancelled."
+      ],
+      "items": [
+        {
+          "label": "Specimen type",
+          "description": "Shown first under each part, with its site, container label and containers. The name reads as the laboratory's list has it now. A retired type stays on the part."
+        },
+        {
+          "label": "Print labels",
+          "description": "Opens container labels for the case. Shown on an open clinical case to staff who can print labels. For other cases, print from Grossing or Slides."
+        },
+        {
+          "label": "What is not offered",
+          "description": "Grossing, slides, assignment, diagnosis, cytology, send-outs and sign-out do not apply. Retention lists the requisition, not the specimens. Correct details, Correct part, Cancel case, Move to another patient, Material custody and requisition follow-up work as for any case."
+        }
+      ]
+    },
+    {
       "title": "Actions and states",
       "items": [
         {

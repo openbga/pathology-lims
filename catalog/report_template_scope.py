@@ -9,13 +9,19 @@ from django.db.models import Value
 
 from core.lookups import MAX_QUERY, Lookup, RemoteSelect, register, search
 
-from .models import ReportTemplate
+from .models import CaseKind, ReportTemplate
 from .permissions import require_catalog_keeper
 from .report_templates import MAX_REFERENCES, Reference
 from .selectors import offered_case_types, offered_procedures
 
+
+def _reported_case_types():
+    """A clinical case has no diagnosis to report with a template (report_templates._scope)."""
+    return offered_case_types().exclude(kind=CaseKind.CLINICAL)
+
+
 SOURCES = {
-    "case_types": ("Case type", offered_case_types),
+    "case_types": ("Case type", _reported_case_types),
     "procedures": ("Procedure", offered_procedures),
 }
 SEARCH = ("name", "code")

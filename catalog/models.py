@@ -142,6 +142,7 @@ class CaseKind(models.TextChoices):
     GYN_CYTOLOGY = "gyn_cytology", "Gynecologic cytology"
     NONGYN_CYTOLOGY = "nongyn_cytology", "Non-gynecologic cytology"
     CONSULTATION = "consultation", "Consultation"
+    CLINICAL = "clinical", "Clinical pathology"
 
 
 class CaseType(models.Model):

@@ -551,7 +551,7 @@ def test_upgrading_a_sealed_rescreen_demo_preserves_grants_choices_and_signed_hi
     assert not ReportTemplate.objects.exists() and not ReportTemplateRevision.objects.exists()
     assert archive(*grants) == grants
     # An older demonstration gains the billing charge rules, the export target, the list of
-    # reportable tumors and the clinical tests, once. Nothing else is recorded.
+    # reportable tumors, the clinical tests and their case type, once. Nothing else is recorded.
     after = archive(*history)
     added = [row for row in after[AuditEvent] if row["object_type"] == "billing.chargerule"]
     assert [row["action"] for row in added] == ["chargerule.created"] * len(RULES)
@@ -575,6 +575,10 @@ def test_upgrading_a_sealed_rescreen_demo_preserves_grants_choices_and_signed_hi
     tests = [row for row in after[AuditEvent] if row["object_type"] in clinical]
     assert {row["object_type"] for row in tests} == clinical
     added += tests
+    types = [row for row in after[AuditEvent] if row["object_type"] == "catalog.casetype"]
+    types = [row for row in types if row["after"].get("kind") == "clinical"]
+    assert [row["action"] for row in types] == ["casetype.created"]
+    added += types
     after[AuditEvent] = [row for row in after[AuditEvent] if row not in added]
     assert after == history
     assert Case.objects.count() == 24

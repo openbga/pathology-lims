@@ -175,9 +175,18 @@ CYTOLOGY_FIXED = (
 GYNECOLOGY_FIXED = (
     "Cases already use this type. Create a new case type to switch to or from gynecologic cytology."
 )
+CLINICAL_FIXED = (
+    "Cases already use this type. Create a new case type to switch to or from clinical pathology."
+)
 SEX_IN_INTERVAL = (
     "Active reference intervals of clinical tests are for this sex value. Retire them first."
 )
+# The kinds a used case type never switches to or from, in the order their messages are given.
+KIND_FIXED = {
+    CaseKind.CLINICAL: CLINICAL_FIXED,
+    CaseKind.GYN_CYTOLOGY: GYNECOLOGY_FIXED,
+    CaseKind.NONGYN_CYTOLOGY: CYTOLOGY_FIXED,
+}
 SYMBOL_FIXED = "A symbol never changes once saved. Retire this unit and add another."
 CHANGED_MEANWHILE = "Another change was saved meanwhile. Review the record and save again."
 
@@ -556,14 +565,11 @@ def update_case_type(*, actor, case_type_id, expected_revision, reason, **data):
     def check(case_type, before):
         changes_prefix = case_type.prefix != before["prefix"]
         kinds = {before["kind"], case_type.kind}
-        changes_route = len(kinds) > 1 and (
-            CaseKind.NONGYN_CYTOLOGY in kinds or CaseKind.GYN_CYTOLOGY in kinds
-        )
-        if (changes_prefix or changes_route) and prefix_in_use(case_type.pk):
+        fixed = next((kind for kind in KIND_FIXED if len(kinds) > 1 and kind in kinds), None)
+        if (changes_prefix or fixed) and prefix_in_use(case_type.pk):
             if changes_prefix:
                 raise ValidationError({"prefix": PREFIX_FIXED})
-            message = GYNECOLOGY_FIXED if CaseKind.GYN_CYTOLOGY in kinds else CYTOLOGY_FIXED
-            raise ValidationError({"kind": message})
+            raise ValidationError({"kind": KIND_FIXED[fixed]})
         if kinds == {CaseKind.SURGICAL, CaseKind.CONSULTATION}:
             if _has_signed_case(case_type.pk):
                 raise ValidationError({"kind": SIGNED_KIND_FIXED})

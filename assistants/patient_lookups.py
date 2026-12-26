@@ -226,7 +226,7 @@ def _reveal(context, arguments):
         .values_list("pk", flat=True)
         .first()
     )
-    facts = case_facts(user, pk, records=True) if pk else None
+    facts = case_facts(user, pk, records=True, clinical=True) if pk else None
     if facts is None:
         raise Refusal(NOT_FOUND)
     patient_pk = facts.patient_pk
