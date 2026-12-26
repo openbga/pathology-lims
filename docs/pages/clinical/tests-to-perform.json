@@ -24,7 +24,7 @@
     }
   ],
   "good_to_know": [
-    "Laboratory supervisors, pathologists, administrators and staff with Can record clinical results read this list.",
+    "Laboratory supervisors, pathologists, administrators and staff who can record or review clinical results read this list.",
     "Only staff with Can record clinical results see Record result. No role includes that permission.",
     "A test leaves the list when its result is recorded, its order or case is cancelled, or its specimen is rejected. Correct a result from the case.",
     "The list shows no patient details and no results."

@@ -58,6 +58,7 @@ def test_demo_seed_creates_synthetic_records_and_preserves_existing_data(
         + [("demo_supervisor", "review_access_records")]
         + [("demo_supervisor", "authorize_disposal")]
         + [("demo_histotechnologist", "record_clinical_results")]
+        + [("demo_supervisor", "review_clinical_results")]
     )
     assert not CapabilityEnd.objects.exists()
     assert not AuditEvent.objects.filter(action="account.capability_end_set").exists()

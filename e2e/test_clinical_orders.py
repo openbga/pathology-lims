@@ -1,5 +1,5 @@
-"""Order a clinical test on a specimen of the demonstration's clinical case, cancel an order, and
-record and correct a result: with the keyboard, at desktop and phone widths in both themes.
+"""Order a clinical test on a specimen of the demonstration's clinical case, cancel an order, record
+and correct a result, and review one: with the keyboard, at desktop and phone widths in both themes.
 Synthetic data only."""
 
 import re
@@ -18,7 +18,12 @@ from clinical.models import ClinicalOrder
 pytestmark = pytest.mark.django_db(transaction=True)
 
 CASE = "DEMO-REQ-CLIN-01"
-CLINICAL_ORDER_DIALOGS = {"clinical:order", "clinical:cancel", "clinical:result"}
+CLINICAL_ORDER_DIALOGS = {
+    "clinical:order",
+    "clinical:cancel",
+    "clinical:result",
+    "clinical:review",
+}
 
 
 def looker(page, view, problems):
@@ -120,9 +125,44 @@ def test_a_result_is_recorded_from_the_list_and_corrected_on_the_case(page: Page
     assert not problems, "\n".join(problems)
 
 
+def test_a_corrected_result_is_reviewed_from_the_list(page: Page, demo, view: View):
+    problems = []
+    look = looker(page, view, problems)
+    case = demo_cases([CASE])[CASE]
+    sign_in(page, "demo_supervisor", demo.password)
+    page.goto("/clinical/to-review/")
+    waiting = page.get_by_role("row", name=re.compile("CBC"))
+    expect(waiting).to_contain_text(f"{case.number}-B")
+    expect(waiting).to_contain_text("Correction")
+    look("list")
+    waiting.get_by_role("link", name=re.compile("^Review result")).press("Enter")
+    dialog = dialog_of(page, "Review result of Complete blood count")
+    expect(dialog.get_by_text("252", exact=True)).to_be_visible()
+    expect(dialog.get_by_text("25", exact=True)).to_be_hidden()
+    dialog.locator("summary").press("Enter")
+    expect(dialog.get_by_text("25", exact=True)).to_be_visible()
+    look("review")
+    dialog.get_by_role("button", name="Mark reviewed", exact=True).press("Enter")
+    expect(page.get_by_text("Result marked reviewed.", exact=True)).to_be_visible()
+    expect(page).to_have_url(re.compile("/clinical/to-review/$"))
+    expect(page.get_by_text("No results to review")).to_be_visible()
+    look("empty list")
+
+    page.goto(f"/cases/{case.pk}/")
+    panel = page.get_by_role("region", name=re.compile("^Clinical tests"))
+    count = panel.get_by_role("row", name=re.compile("CBC"))
+    expect(count).to_contain_text("Result reviewed")
+    expect(count.get_by_role("link", name=re.compile("^Review result"))).to_have_count(0)
+    for wrap in panel.locator(".vr-table-wrap").all():
+        assert wrap.evaluate("wrap => wrap.scrollWidth <= wrap.clientWidth")
+    look("case")
+    assert not problems, "\n".join(problems)
+
+
 def test_each_form_opens_by_its_address_and_cancel_leaves_it(page: Page, demo):
     case = demo_cases([CASE])[CASE]
     order = ClinicalOrder.objects.get(part__case=case, test__code="GLU")
+    counted = ClinicalOrder.objects.get(part__case=case, test__code="CBC")
     record = f"/cases/{case.pk}/"
     sign_in(page, "demo_client_services", demo.password)
     forms = {
@@ -148,4 +188,13 @@ def test_each_form_opens_by_its_address_and_cancel_leaves_it(page: Page, demo):
         destination=record,
         primary="Record result",
     )
-    assert {*forms, "clinical:result"} == CLINICAL_ORDER_DIALOGS
+    page.context.clear_cookies()
+    sign_in(page, "demo_supervisor", demo.password)
+    check_direct_form_dialog(
+        page,
+        f"/clinical/cases/{case.pk}/orders/{counted.pk}/review/",
+        title=f"Review result of {counted.ordered['name']}",
+        destination=record,
+        primary="Mark reviewed",
+    )
+    assert {*forms, "clinical:result", "clinical:review"} == CLINICAL_ORDER_DIALOGS

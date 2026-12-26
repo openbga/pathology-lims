@@ -1,0 +1,105 @@
+{
+  "id": "clinical-review",
+  "routes": [
+    "clinical:review"
+  ],
+  "title": "Review a clinical result",
+  "purpose": "Check a clinical result that someone else recorded and mark it reviewed.",
+  "summary": "Read the latest result of an ordered test and mark it reviewed. Only staff with Can review clinical results do this, and never for a result they recorded.",
+  "tasks": [
+    {
+      "title": "Review a result",
+      "steps": [
+        "Check the [[Specimen]], its [[Specimen type]] and the [[Test]].",
+        "Compare each value with the laboratory's records and reference intervals. On a correction, read its reason and select [[Earlier result]].",
+        "Select [[Mark reviewed]]."
+      ]
+    },
+    {
+      "title": "Deal with a result that is wrong",
+      "steps": [
+        "Select [[Cancel]]. The result stays in Clinical results to review.",
+        "Ask someone with Can record clinical results to correct it from the case. Review the corrected result when it is in the list."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "A review cannot be taken back. A result found wrong later is corrected, and the correction is reviewed again.",
+    "If the result was corrected after you opened the page, nothing is marked. Select Start from the latest result to review that one.",
+    "The page does not compare a number with the test's reference intervals. Compare it yourself.",
+    "Marking a result reviewed does not put it on a report or in the portal."
+  ],
+  "sections": [
+    {
+      "title": "The result",
+      "items": [
+        {
+          "label": "Specimen",
+          "description": "The case number and the specimen's letter."
+        },
+        {
+          "label": "Specimen type",
+          "description": "The specimen's type now."
+        },
+        {
+          "label": "Test",
+          "description": "The test's name and code when it was ordered."
+        },
+        {
+          "label": "Result",
+          "description": "Every result field of the test as it was ordered, with its unit. Nothing written means an optional text was left empty."
+        },
+        {
+          "label": "Correction",
+          "description": "On a corrected result, the reason of the correction."
+        },
+        {
+          "label": "Recorded",
+          "description": "Who recorded this result and when."
+        },
+        {
+          "label": "Earlier result",
+          "description": "On a corrected result, what was recorded before, newest first, with who recorded and who reviewed it."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "items": [
+        {
+          "label": "Mark reviewed",
+          "description": "Records your name and the time as the review of this result and returns to the page you came from, with the filters you had set on the list. The case then shows Result reviewed."
+        },
+        {
+          "label": "Cancel",
+          "description": "Leaves without a review."
+        }
+      ]
+    },
+    {
+      "title": "When no review is taken",
+      "paragraphs": [
+        "A result you recorded, one already reviewed, an order without a result, a cancelled order and a rejected specimen take no review, and this page does not open for a cancelled case. An open requisition hold on the specimen or the whole case stops the review until it is resolved. The page says why and returns."
+      ]
+    },
+    {
+      "title": "Who",
+      "paragraphs": [
+        "Staff with Can review clinical results, which an administrator grants by name or to a group. No role includes it. Opening this page leaves an access record of the case."
+      ]
+    }
+  ],
+  "sources": [
+    "clinical/urls.py",
+    "clinical/views.py",
+    "clinical/forms.py",
+    "clinical/models.py",
+    "clinical/reviews.py",
+    "clinical/results.py",
+    "clinical/permissions.py",
+    "clinical/selectors.py",
+    "requisitions/status.py",
+    "clinical/templates/clinical/review_form.html",
+    "clinical/templates/clinical/_result.html"
+  ]
+}

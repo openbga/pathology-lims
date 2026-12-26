@@ -165,7 +165,7 @@
     {
       "title": "Clinical cases",
       "paragraphs": [
-        "A case whose type is of the Clinical pathology kind has specimens such as serum or urine in place of tissue. Its results are recorded test by test and are not reviewed or printed in a report, so it stays Accessioned until it is cancelled."
+        "A case whose type is of the Clinical pathology kind has specimens such as serum or urine in place of tissue. Its results are recorded test by test, reviewed by a second person and not printed in a report, so it stays Accessioned until it is cancelled."
       ],
       "items": [
         {
@@ -174,7 +174,7 @@
         },
         {
           "label": "Clinical tests",
-          "description": "The tests ordered on each specimen: the test and its section as they were when ordered, the status (Ordered, Result recorded, Result corrected or Cancelled), who ordered it and when. A cancelled order shows its reason, who cancelled it and when, and keeps any result. A rejected specimen keeps its orders and takes no new one. Every staff role that opens the case reads this panel, on a cancelled case too."
+          "description": "The tests ordered on each specimen: the test and its section as they were when ordered, the status (Ordered, Result recorded, Result corrected, Result reviewed or Cancelled), who ordered it and when. A cancelled order shows its reason, who cancelled it and when, and keeps any result. A rejected specimen keeps its orders and takes no new one. Every staff role that opens the case reads this panel, on a cancelled case too."
         },
         {
           "label": "Order tests",
@@ -182,11 +182,15 @@
         },
         {
           "label": "Results (in Clinical tests)",
-          "description": "Who recorded the latest result and when, for every staff role. Laboratory supervisors, Pathologists, Administrators and staff with Can record clinical results also read its values, the reason for a correction and, under Earlier result, what was recorded before."
+          "description": "Who recorded the latest result and who reviewed it, and when, for every staff role. Laboratory supervisors, Pathologists, Administrators and staff who can record or review clinical results also read its values, the reason for a correction and, under Earlier result, what was recorded before with its review. Result recorded and Result corrected mean that nobody has reviewed the latest result yet."
         },
         {
           "label": "Record result and Correct result",
           "description": "Open the form for that order. Shown to staff with Can record clinical results while the order and the case are open, unless the specimen is rejected. An open requisition hold stops the first result."
+        },
+        {
+          "label": "Review result",
+          "description": "Opens the latest result to mark it reviewed. Shown to staff with Can review clinical results while the order and the case are open, for a result that nobody has reviewed and someone else recorded, unless the specimen is rejected. An open requisition hold stops the review."
         },
         {
           "label": "Cancel (in Clinical tests)",

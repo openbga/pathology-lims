@@ -64,6 +64,8 @@ CAPABILITIES = {
     # Recording and correcting the results of clinical tests (clinical.results): the laboratory
     # names the people who perform its tests. No role implies it.
     "record_clinical_results": "Can record clinical results",
+    # Reviewing a result that someone else recorded (clinical.reviews). No role implies it.
+    "review_clinical_results": "Can review clinical results",
 }
 PATIENT_CAPABILITY = "view_patient_information"
 EMERGENCY_CAPABILITY = "use_emergency_access"
@@ -73,6 +75,7 @@ SUPERVISE_CYTOLOGY_CAPABILITY = "supervise_cytology"
 RESCREEN_CYTOLOGY_CAPABILITY = "rescreen_gynecologic_cytology"
 AUTHORIZE_DISPOSAL_CAPABILITY = "authorize_disposal"
 RECORD_RESULTS_CAPABILITY = "record_clinical_results"
+REVIEW_RESULTS_CAPABILITY = "review_clinical_results"
 
 
 def effective_roles(user):

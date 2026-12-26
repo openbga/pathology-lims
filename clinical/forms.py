@@ -1,5 +1,5 @@
-"""The forms that order clinical tests on a specimen, cancel an order and record a result, and the
-filter of the list of tests to perform."""
+"""The forms that order clinical tests on a specimen, cancel an order, and record and review a
+result, and the filter of the lists of tests to perform and results to review."""
 
 import re
 
@@ -122,6 +122,11 @@ class ResultForm(StyledForm, _Lines):
 
     def values(self):
         return {pk: self.cleaned_data[name] for pk, name in self.names.items()}
+
+
+class ReviewForm(StyledForm, forms.Form):
+    # The result the page showed: a later correction is not reviewed with it.
+    result = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
 
 
 class WorkFilter(SearchFilter):

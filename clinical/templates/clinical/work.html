@@ -2,7 +2,7 @@
 {% load ui %}
 {% comment %}
 The clinical tests to perform (clinical.views.work, core.lists.list_response): page_obj of
-ClinicalOrder as clinical.selectors.waiting_orders reads them, can_record.
+ClinicalOrder as clinical.selectors.waiting_orders reads them, may (record a result).
 {% endcomment %}
 {% block page_intro %}<p class="vr-page-intro">Ordered tests that have no result yet. A requisition hold stops a test until it is resolved.</p>{% endblock %}
 {% block content %}
@@ -29,7 +29,7 @@ ClinicalOrder as clinical.selectors.waiting_orders reads them, can_record.
                 <td>{{ order.priority_name }}</td>
                 <td><time datetime="{{ order.received_at|date:'c' }}">{{ order.received_at|date:"Y-m-d H:i" }}</time></td>
                 <td><time datetime="{{ order.ordered_at|date:'c' }}">{{ order.ordered_at|date:"Y-m-d H:i" }}</time></td>
-                <td>{% if order.held %}{% status label="On hold" tone="hold" plain=True %}{% elif can_record %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'clinical:result' order.case_pk order.pk %}?from=list{% if list_query %}&amp;list={{ list_query|urlencode:"" }}{% endif %}">Record result<span class="visually-hidden"> of {{ order.ordered.name }} on specimen {{ order.label }}</span></a>{% else %}{% status label="To record" tone="info" plain=True %}{% endif %}</td>
+                <td>{% if order.held %}{% status label="On hold" tone="hold" plain=True %}{% elif may %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'clinical:result' order.case_pk order.pk %}?from=list{% if list_query %}&amp;list={{ list_query|urlencode:"" }}{% endif %}">Record result<span class="visually-hidden"> of {{ order.ordered.name }} on specimen {{ order.label }}</span></a>{% else %}{% status label="To record" tone="info" plain=True %}{% endif %}</td>
               </tr>
             {% endfor %}
           </tbody>

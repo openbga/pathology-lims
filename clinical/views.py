@@ -1,11 +1,11 @@
-"""Staff pages that order clinical tests on a specimen of a clinical case, cancel an order and
-record a result, and the list of the tests to perform.
+"""Staff pages that order clinical tests on a specimen of a clinical case, cancel an order, and
+record and review a result, and the lists of the tests to perform and the results to review.
 
-The forms open from the Clinical tests panel of the case's page and return there; a result opened
-from the list returns to the list. The staff who accession cases order and cancel
-(cases.permissions), and the people the laboratory names record results (clinical.permissions);
-the services check again on the account as they hold it. Each form is drawn from one reading and
-leaves an access record of the case. No page shows a patient detail. The result form wears
+The forms open from the Clinical tests panel of the case's page and return there; one opened from a
+list returns to the list. The staff who accession cases order and cancel (cases.permissions), and
+the people the laboratory names record and review results (clinical.permissions); the services
+check again on the account as they hold it. Each form is drawn from one reading and leaves an
+access record of the case. No page shows a patient detail. The pages that show a result wear
 handles_patient_information: a result is a clinical finding, and an error report must not carry
 one. Like a cancelled case's other work pages, the forms answer as missing for one.
 """
@@ -30,15 +30,29 @@ from core.patient_information import handles_patient_information
 from external_systems.views import _save
 from requisitions.status import rejected_parts
 
-from . import results, services
-from .forms import CancelForm, OrderForm, ResultForm, WorkFilter
+from . import results, reviews, services
+from .forms import CancelForm, OrderForm, ResultForm, ReviewForm, WorkFilter
 from .models import ClinicalOrder
-from .permissions import can_record, require_recorder, require_result_reader
-from .selectors import offered_tests, shown_number, waiting_orders
+from .permissions import (
+    can_record,
+    can_review,
+    require_recorder,
+    require_result_reader,
+    require_reviewer,
+)
+from .selectors import (
+    offered_tests,
+    result_lines,
+    results_to_review,
+    shown_number,
+    waiting_orders,
+)
 
 REJECTED = "Specimen {label} was rejected, so no test can be ordered on it."
 REJECTED_RESULT = "Specimen {label} was rejected, so no result can be recorded on it."
+REJECTED_REVIEW = "Specimen {label} was rejected, so its results take no review."
 WORK_TITLE = "Clinical tests to perform"
+REVIEW_TITLE = "Clinical results to review"
 ORDERED_NAME = "test_version__data__test__name"
 WORK_COLUMNS = {
     "specimen": "label",
@@ -47,6 +61,14 @@ WORK_COLUMNS = {
     "priority": ("part__case__priority__position", "received_at", "pk"),
     "received": ("received_at", "pk"),
     "ordered": ("ordered_at", "pk"),
+}
+REVIEW_COLUMNS = {
+    "specimen": "label",
+    "test": (f"order__{ORDERED_NAME}", "pk"),
+    "section": ("section_name", "pk"),
+    "priority": ("order__part__case__priority__position", "received_at", "pk"),
+    "received": ("received_at", "pk"),
+    "recorded": ("recorded_at", "pk"),
 }
 
 
@@ -171,36 +193,67 @@ def cancel(request, pk, order_pk):
 
 
 def _latest(order):
-    return order.results.select_related("recorded_by").order_by("-sequence").first()
+    results = order.results.select_related("recorded_by", "review__reviewed_by")
+    return results.order_by("-sequence").first()
+
+
+def _list(request, rows, columns, template, title, may, to=""):
+    """One of the two lists: `rows` as clinical.selectors lists them for the reader, reached `to`
+    their order, and what the reader `may` do there."""
+    with one_reading():
+        reader = reading_account(request)
+        require_result_reader(reader)
+
+        def refine(queryset, cleaned):
+            hold = cleaned.get("hold")
+            return queryset.filter(held=hold == "yes") if hold else queryset
+
+        return list_response(
+            request,
+            queryset=rows(reader),
+            columns=columns,
+            default_sort="priority",
+            form_class=WorkFilter,
+            search_fields=("label", f"{to}{ORDERED_NAME}", f"{to}test__code"),
+            filter_fields={"section": f"{to}test__section"},
+            refine=refine,
+            template=template,
+            title=title,
+            inline=("section", "hold"),
+            placeholder="Specimen or test",
+            extra={"may": may(reader), "reader_pk": reader.pk, **menu_reading(request, reader)},
+        )
 
 
 @transaction.non_atomic_requests
 @login_required
 @require_safe
 def work(request):
-    with one_reading():
-        reader = reading_account(request)
-        require_result_reader(reader)
+    return _list(
+        request, waiting_orders, WORK_COLUMNS, "clinical/work.html", WORK_TITLE, can_record
+    )
 
-        def refine(orders, cleaned):
-            hold = cleaned.get("hold")
-            return orders.filter(held=hold == "yes") if hold else orders
 
-        return list_response(
-            request,
-            queryset=waiting_orders(reader),
-            columns=WORK_COLUMNS,
-            default_sort="priority",
-            form_class=WorkFilter,
-            search_fields=("label", ORDERED_NAME, "test__code"),
-            filter_fields={"section": "test__section"},
-            refine=refine,
-            template="clinical/work.html",
-            title=WORK_TITLE,
-            inline=("section", "hold"),
-            placeholder="Specimen or test",
-            extra={"can_record": can_record(reader), **menu_reading(request, reader)},
-        )
+@transaction.non_atomic_requests
+@login_required
+@require_safe
+def to_review(request):
+    return _list(
+        request,
+        results_to_review,
+        REVIEW_COLUMNS,
+        "clinical/to_review.html",
+        REVIEW_TITLE,
+        can_review,
+        to="order__",
+    )
+
+
+def _back(request, pk, listed):
+    """Where a form returns: the list it was opened from, as it was filtered, or the case."""
+    if request.GET.get("from") == "list":
+        return reverse(listed, query=return_list_params(request, WorkFilter))
+    return reverse("cases:detail", args=[pk])
 
 
 @transaction.non_atomic_requests
@@ -210,10 +263,7 @@ def work(request):
 def result(request, pk, order_pk):
     """Record an order's result, or correct the one it has."""
     require_recorder(request.user)
-    if request.GET.get("from") == "list":
-        back = reverse("clinical:work", query=return_list_params(request, WorkFilter))
-    else:
-        back = reverse("cases:detail", args=[pk])
+    back = _back(request, pk, "clinical:work")
     orders = ClinicalOrder.objects.filter(pk=order_pk, part__case_id=pk).select_related(
         "part", "test_version", "ordered_by"
     )
@@ -290,4 +340,70 @@ def result(request, pk, order_pk):
             else "",
             cancel_url=back,
             submit_label="Save correction" if correcting else "Record result",
+        )
+
+
+@transaction.non_atomic_requests
+@handles_patient_information
+@login_required
+@require_http_methods(["GET", "POST"])
+def review(request, pk, order_pk):
+    """Show an order's latest result to the person who reviews it, and mark it reviewed."""
+    require_reviewer(request.user)
+    back = _back(request, pk, "clinical:to-review")
+    form = ReviewForm(request.POST) if request.method == "POST" else None
+    if (
+        form is not None
+        and form.is_valid()
+        and _save(
+            form,
+            lambda data: reviews.review_result(
+                actor=request.user, case_id=pk, order_id=order_pk, result=data["result"]
+            ),
+        )
+    ):
+        messages.success(request, "Result marked reviewed.")
+        return redirect(back)
+    with one_reading():
+        reader, facts = _facts(request, pk, require_reviewer)
+        found = (
+            ClinicalOrder.objects.filter(pk=order_pk, part__case_id=pk)
+            .select_related("part", "test_version")
+            .first()
+        )
+        if found is None:
+            raise Http404("No such order.")
+        part = next(row for row in part_rows(reader, pk) if row.pk == found.part_id)
+        recorded = list(
+            found.results.select_related("recorded_by", "review__reviewed_by")
+            .prefetch_related("values")
+            .order_by("-sequence")
+        )
+        latest = recorded[0] if recorded else None
+        refusal = reviews.refusal(reader, found, latest)
+        if refusal is None and rejected_parts(pk).filter(part_id=part.pk).exists():
+            refusal = REJECTED_REVIEW.format(label=part.label)
+        if refusal:
+            messages.info(request, refusal)
+            return redirect(back)
+        for row in recorded:
+            row.lines = result_lines(found, {value.field_id: value for value in row.values.all()})
+        form = form or ReviewForm(initial={"result": latest.sequence})
+        return _render(
+            request,
+            reader,
+            facts,
+            f"Review result of {found.ordered['name']}",
+            template="clinical/review_form.html",
+            form=form,
+            order=found,
+            part=part,
+            result=latest,
+            earlier=recorded[1:],
+            # A form opened on an earlier result is refused each time: the order opens anew.
+            reopen_url=request.get_full_path()
+            if str(form["result"].value()) != str(latest.sequence)
+            else "",
+            cancel_url=back,
+            submit_label="Mark reviewed",
         )

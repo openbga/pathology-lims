@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Review the latest result of an ordered clinical test (clinical.views.review): crumbs, case
+(CaseFacts), part (PartRow), order (ClinicalOrder), result (the ClinicalResult to review, with its
+lines), earlier (the results it corrected, newest first, with theirs), form (ReviewForm), reopen_url
+(when the result was corrected since the form was opened), cancel_url, submit_label.
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}<li class="vr-id">{{ case.number }}</li><li>{{ case.status_label }}</li>{% if case.is_demonstration %}<li>Demonstration record</li>{% endif %}{% endpage_meta %}{% endblock %}
+{% block content %}
+{% if reopen_url %}{% notice tone="warning" label="The result was corrected meanwhile" %}<a href="{{ reopen_url }}">Start from the latest result</a>.{% endnotice %}{% endif %}
+{% form_page form=form cancel_url=cancel_url submit_label=submit_label no_required_note=True %}
+  <fieldset class="vr-form-section">
+    <dl class="vr-facts">{% fact label="Specimen" value=part.label class="vr-id vr-id-wrap" %}{% fact label="Specimen type" value=part.specimen_type %}{% fact label="Test" %}{{ order.ordered.name }} <span class="vr-id">{{ order.ordered.code }}</span>{% endfact %}</dl>
+  </fieldset>
+  <fieldset class="vr-form-section">
+    <legend>Result</legend>
+    <dl class="vr-facts">{% for line in result.lines %}{% fact label=line.name %}{% if line.value %}<strong>{{ line.value|linebreaksbr }}</strong>{% if line.unit %} {{ line.unit }}{% endif %}{% else %}Nothing written{% endif %}{% endfact %}{% endfor %}{% if result.reason %}{% fact label="Correction" %}{{ result.reason|linebreaksbr }}{% endfact %}{% endif %}{% fact label="Recorded" %}{{ result.recorded_by.get_full_name|default:result.recorded_by.get_username }} · <time datetime="{{ result.recorded_at|date:'c' }}">{{ result.recorded_at|date:"Y-m-d H:i T" }}</time>{% endfact %}</dl>
+    {% if earlier %}<details class="vr-disclosure"><summary>Earlier result{{ earlier|pluralize }}</summary>{% for row in earlier %}{% include "clinical/_result.html" with result=row %}{% endfor %}</details>{% endif %}
+    {{ form.result }}
+  </fieldset>
+{% endform_page %}
+{% endblock %}
