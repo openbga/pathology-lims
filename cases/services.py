@@ -193,7 +193,7 @@ PROCEDURE_NOT_OFFERED = "Choose an active procedure."
 FIXATIVE_NOT_OFFERED = "Choose an active fixative."
 SPECIMEN_TYPE_NOT_OFFERED = "Choose an active specimen type."
 SPECIMEN_TYPE_HAS_ORDERS = (
-    "Tests ordered on this specimen are not performed on {type}: {tests}. "
+    "Tests ordered on this specimen are not performed on {type}, as ordered: {tests}. "
     "Cancel those orders first."
 )
 SPECIMENS_REQUIRED = "A clinical case type needs a specimen type for each part."

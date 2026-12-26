@@ -815,7 +815,8 @@ requisition asks for on the specimens of a [clinical case](#accession-a-clinical
 
 Each order keeps the version of the test it was placed at, so a later change to the test does not
 change it. Every staff role that opens the case sees its orders, with who placed each and when. A
-requisition hold does not stop an order. A rejected specimen and a cancelled case take none.
+requisition hold does not stop an order. A rejected specimen and a cancelled case take none, and the
+orders of a cancelled case stay as they were.
 
 An order is never edited. To correct one, select **Cancel** beside it, give a reason and order the
 right test. The cancelled order stays on the case with its reason. A specimen's type cannot be

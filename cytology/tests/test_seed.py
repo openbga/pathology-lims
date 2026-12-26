@@ -104,7 +104,7 @@ def workload_history():
 def test_fresh_workload_counts_five_primary_and_two_rescreened_slides():
     assert "Skipped" not in seed_demo()
     assert demo.is_sealed(Lab.objects.get())
-    assert Case.objects.count() == Case.objects.filter(is_demonstration=True).count() == 24
+    assert Case.objects.count() == Case.objects.filter(is_demonstration=True).count() == 25
     admin = User.objects.get(username="demo_admin")
     pathologist = User.objects.get(username="demo_pathologist")
     screener = User.objects.get(username="demo_cytotechnologist")

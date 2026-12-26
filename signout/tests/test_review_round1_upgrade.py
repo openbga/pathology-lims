@@ -368,9 +368,9 @@ def seed_layout(*, further_work=True, screening=True):
     assert set(
         waiting.filter(status="ready_for_review").values_list("submitter_reference", flat=True)
     ) == {"DEMO-REQ-016"}
-    assert (
-        Case.objects.count() == Case.objects.filter(is_demonstration=True).count() == expected_count
-    )
+    # The clinical case takes no pathologist and is in none of these lists (clinical.seed).
+    total = expected_count + 1 if screening else expected_count
+    assert Case.objects.count() == Case.objects.filter(is_demonstration=True).count() == total
     events = AuditEvent.objects.filter(object_type="signout.assignment")
     assert sorted(events.values_list("action", flat=True)) == ["case.assigned"] * 2 + [
         "case.taken"

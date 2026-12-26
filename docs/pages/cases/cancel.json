@@ -25,7 +25,7 @@
     ]},
     {"title": "What cancelling does", "items": [
       {"label": "What is kept", "description": "The case keeps its number, its parts, files and history. Who cancelled it, when and why are recorded and shown in its history."},
-      {"label": "What changes", "description": "The case's status becomes Cancelled. It leaves the grossing, microtomy and staining queues, the worklists and every list of work, and its work pages are no longer offered: no diagnosis is drafted on it any more. The Cases list still shows it with the status Cancelled."},
+      {"label": "What changes", "description": "The case's status becomes Cancelled. It leaves the grossing, microtomy and staining queues, the worklists and every list of work, and its work pages are no longer offered: no diagnosis is drafted on it any more. The Cases list still shows it with the status Cancelled. Clinical tests ordered on it stay as they were and can no longer be cancelled."},
       {"label": "Cannot be undone", "description": "There is no action to reopen a cancelled case. Accession the specimens again if work should go on."}
     ]},
     {"title": "Form", "items": [
@@ -43,5 +43,5 @@
       ]
     }
   ],
-  "sources": ["intraoperative/selectors.py", "intraoperative/views.py", "intraoperative/templates/intraoperative/history.html", "cases/urls.py", "cases/views.py", "cases/forms.py", "cases/corrections.py", "cases/status.py", "cases/selectors.py", "cases/templates/cases/case_cancel.html"]
+  "sources": ["intraoperative/selectors.py", "intraoperative/views.py", "intraoperative/templates/intraoperative/history.html", "cases/urls.py", "cases/views.py", "cases/forms.py", "cases/corrections.py", "cases/status.py", "cases/selectors.py", "cases/templates/cases/case_cancel.html", "clinical/services.py"]
 }

@@ -10,8 +10,11 @@ from django.db import transaction
 from cases.tests import issued
 from cases.tests.test_corrections_concurrency import fresh, in_thread, waits
 from catalog.clinical_tests import update_test
+from clinical import services
 from clinical.models import ClinicalOrder
-from clinical.tests.test_orders import WHY, place, retype
+from clinical.tests.test_orders import WHY, cancel, place, retype
+from requisitions.tests.conftest import reason as reason
+from requisitions.tests.helpers import decided, raised
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -65,3 +68,26 @@ def test_a_type_correction_waits_for_an_order(accessioner, supervisor, specimen,
             correction = worker.submit(in_thread(retype, fresh(supervisor), specimen, urine))
             assert waits(correction)
         assert "Cancel those orders first" in outcome(correction)
+
+
+def test_an_order_waits_for_a_rejection(accessioner, supervisor, case, specimen, glucose, reason):
+    issue = raised(accessioner, case, reason, specimen)
+    with ThreadPoolExecutor(max_workers=1) as worker:
+        with transaction.atomic():
+            decided(accessioner, issue, "reject")
+            order = worker.submit(in_thread(place, fresh(supervisor), specimen, glucose))
+            assert waits(order)
+        assert "A rejected part takes no new work" in outcome(order)
+    assert not ClinicalOrder.objects.exists()
+
+
+def test_an_order_is_cancelled_once(accessioner, supervisor, specimen, glucose):
+    (order,) = place(accessioner, specimen, glucose)
+    with ThreadPoolExecutor(max_workers=1) as worker:
+        with transaction.atomic():
+            cancel(accessioner, order)
+            second = worker.submit(in_thread(cancel, fresh(supervisor), order))
+            assert waits(second)
+        assert services.ORDER_CANCELLED in outcome(second)
+    order.refresh_from_db()
+    assert order.cancelled_by == accessioner

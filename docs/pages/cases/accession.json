@@ -155,7 +155,7 @@
     {
       "title": "Clinical specimens",
       "paragraphs": [
-        "A case type of the Clinical pathology kind takes specimens such as serum or urine in place of tissue parts. It has no laterality, procedure, fixative, pieces or handling times. Test orders and results are not part of the product yet, so the case stays Accessioned until it is cancelled."
+        "A case type of the Clinical pathology kind takes specimens such as serum or urine in place of tissue parts. It has no laterality, procedure, fixative, pieces or handling times. Order its tests from the case page once it is accessioned. Recording their results is not available yet, so the case stays Accessioned until it is cancelled."
       ],
       "items": [
         {

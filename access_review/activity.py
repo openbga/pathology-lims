@@ -828,8 +828,11 @@ LINKS = f"""
       ON b.id = CASE WHEN s.object_type = 'histology.block' THEN s.target ELSE issue.block_id END
     LEFT JOIN histology_slide sl
       ON sl.id = CASE WHEN s.object_type = 'histology.slide' THEN s.target ELSE issue.slide_id END
+    LEFT JOIN clinical_clinicalorder test_order
+      ON s.object_type = 'clinical.clinicalorder' AND test_order.id = s.target
     LEFT JOIN cases_part part
       ON part.id = coalesce(CASE WHEN s.object_type = 'cases.part' THEN s.target END,
+                            test_order.part_id,
                             g.part_id, b.part_id, sl.part_id, rejected.part_id, issue.part_id)
     LEFT JOIN histology_sendback back ON s.object_type = 'histology.sendback' AND back.id = s.target
     LEFT JOIN signout_assignment a ON s.object_type = 'signout.assignment' AND a.id = s.target

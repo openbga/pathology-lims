@@ -62,7 +62,7 @@ def test_fresh_consultation_inventory_and_staff_routes(cases, client):
     accessioner = User.objects.get(username="demo_client_services")
     supervisor = User.objects.get(username="demo_supervisor")
     assert demo.is_sealed(Lab.objects.get())
-    assert Case.objects.count() == Case.objects.filter(is_demonstration=True).count() == 24
+    assert Case.objects.count() == Case.objects.filter(is_demonstration=True).count() == 25
     assert not User.objects.filter(client__account_number="EXREF").exists()
     assert not ReportVersion.objects.exists() and not ReturnBatch.objects.exists()
     assert set(Consultation.objects.values_list("case_id", flat=True)) == {

@@ -1,6 +1,7 @@
 """One demonstration clinical case, with its specimens and the tests ordered on them: one order was
-cancelled, and one specimen still has a test to order. Added once, and only where the demonstration
-setup has the clinical case type and tests (catalog.seed)."""
+cancelled, and one specimen still has a test to order. Added in the run that accessions the other
+demonstration cases, and only where the demonstration has its clinical case type and tests
+(catalog.seed)."""
 
 from datetime import timedelta
 
@@ -11,7 +12,7 @@ from django.utils import timezone
 from accounts.models import User
 from cases.days import laboratory_date
 from cases.models import Case
-from cases.seed import demo_cases, demo_submission, seeded_by_an_earlier_release
+from cases.seed import demo_submission
 from cases.services import accession_case
 from catalog.clinical_models import ClinicalTest, SpecimenType
 from catalog.models import CaseKind, CaseType, Priority
@@ -25,6 +26,7 @@ CASE = "DEMO-REQ-CLIN-01"
 SAME_PATIENT = "DEMO-REQ-003"
 # (specimen type, containers, tests ordered). Rubella IgG is left to order on the serum.
 SPECIMENS = (("SERUM", 1, ("GLU",)), ("WB-EDTA", 1, ("CBC",)), ("URINE", 1, ("UA", "URCX")))
+CASE_TYPE = {"code": "CLIN", "kind": CaseKind.CLINICAL}
 CANCELLED = "URCX"
 CANCEL_REASON = "Demonstration cancellation: the clinic asked for the urinalysis only."
 
@@ -35,17 +37,12 @@ def seed_setup(ctx):
 
 def seed_records(ctx):
     actor = User.objects.filter(username=ACTOR, is_active=True).first()
-    earlier = demo_cases([SAME_PATIENT]).get(SAME_PATIENT)
-    if (
-        actor is None
-        or earlier is None
-        or seeded_by_an_earlier_release()
-        or Case.objects.filter(submission_id=demo_submission(CASE)).exists()
-    ):
+    earlier = ctx.created.get("cases", {}).get(SAME_PATIENT)
+    if actor is None or earlier is None or not CaseType.objects.filter(**CASE_TYPE).exists():
         return
     try:
         with transaction.atomic():
-            _seed_case(actor, earlier)
+            _seed_case(actor, Case.objects.get(pk=earlier.pk))
     except (
         CaseType.DoesNotExist,
         ClinicalTest.DoesNotExist,
@@ -66,7 +63,7 @@ def _seed_case(actor, earlier):
         client=earlier.client_id,
         site=earlier.site_id,
         ordering_clinician=earlier.ordering_clinician_id,
-        case_type=CaseType.objects.get(code="CLIN", kind=CaseKind.CLINICAL, is_active=True),
+        case_type=CaseType.objects.get(**CASE_TYPE, is_active=True),
         priority=Priority.objects.get(code="ROUTINE", is_active=True),
         submitter_reference=CASE,
         submission_id=demo_submission(CASE),

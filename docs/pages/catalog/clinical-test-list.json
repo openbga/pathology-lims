@@ -32,7 +32,7 @@
   "good_to_know": [
     "Every staff role can read this page. Only Laboratory supervisors and Administrators add and change records.",
     "The software ships no tests, units or reference intervals. The laboratory enters its own.",
-    "Orders and results for these tests are not part of the product yet.",
+    "Staff order these tests from the page of a clinical case. Recording results is not available yet.",
     "A retired test stays in the list with its versions."
   ],
   "sections": [

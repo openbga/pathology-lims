@@ -198,7 +198,7 @@ def test_a_type_correction_waits_for_the_orders_it_would_contradict(
 ):
     order, _kept = place(accessioner, specimen, glucose, protein)
     refused(
-        "Tests ordered on this specimen are not performed on Urine: Glucose.",
+        "Tests ordered on this specimen are not performed on Urine, as ordered: Glucose.",
         retype,
         accessioner,
         specimen,
@@ -288,6 +288,36 @@ def test_the_database_keeps_a_specimen_type_its_orders_accept(accessioner, speci
         ClinicalSpecimen.objects.filter(pk=specimen.pk).update(specimen_type=plasma)
 
     database_refuses("not performed on that type", change)
+
+
+def test_the_database_takes_no_order_on_a_rejected_specimen_or_a_cancelled_case(
+    accessioner, supervisor, case, specimen, protein, reason
+):
+    def add(part):
+        ClinicalOrder.objects.create(
+            part=part, test=protein, test_version=latest_version(protein), ordered_by=accessioner
+        )
+
+    issue = raised(accessioner, case, reason, specimen)
+    decided(accessioner, issue, "reject")
+    database_refuses("take no test order", lambda: add(specimen))
+    issued.cancel_case(actor=supervisor, case_id=case.pk, reason=WHY)
+    database_refuses("take no test order", lambda: add(case.parts.get(designator="B")))
+
+
+def test_the_rules_are_reversed_and_applied_again_while_no_order_exists(
+    accessioner, specimen, glucose
+):
+    from importlib import import_module
+
+    rules = import_module("clinical.migrations.0002_database_rules")
+    with connection.cursor() as cursor:
+        cursor.execute("SET CONSTRAINTS ALL IMMEDIATE")
+        cursor.execute(rules.REVERSE)
+        cursor.execute(rules.CREATE)
+    (order,) = place(accessioner, specimen, glucose)
+    row = ClinicalOrder.objects.filter(pk=order.pk)
+    database_refuses("never changes", lambda: row._raw_delete("default"))
 
 
 def test_reversing_the_rules_is_refused_once_an_order_exists(accessioner, specimen, glucose):
