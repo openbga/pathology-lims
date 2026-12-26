@@ -114,7 +114,7 @@ def _actors(actor, staff_id=None):
 
 def _lock(actor, case_id, *, follow_up=False):
     case, parts = lock_case_parts(
-        actor=actor, case_id=_id("case_id", case_id), open_only=not follow_up
+        actor=actor, case_id=_id("case_id", case_id), open_only=not follow_up, clinical=True
     )
     if case.status == CANCELLED_STAGE:
         raise ValidationError(CANCELLED, code="cancelled")

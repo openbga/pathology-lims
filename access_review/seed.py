@@ -30,7 +30,7 @@ def seed_records(ctx):
             object_id=str(case.pk),
         ).exists():
             continue
-        facts = case_facts(reader, case.pk)
+        facts = case_facts(reader, case.pk, clinical=True)
         if facts is not None:
             request = SimpleNamespace(user=reader)
             access.note(

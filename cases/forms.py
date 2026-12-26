@@ -25,6 +25,7 @@ from catalog.selectors import (
     offered_priorities,
     offered_procedures,
     offered_sex_values,
+    offered_specimen_types,
     unknown_sex_value,
 )
 from clients.models import Client, ClientSite, Clinician
@@ -498,15 +499,25 @@ def initial_case(user):
 # --- Parts --------------------------------------------------------------------------------------
 
 
-class PartForm(StyledForm, forms.Form):
-    patient_information_fields = ("container_label",)
-
-    container_label = forms.CharField(
+def _container_label():
+    return forms.CharField(
         label="Container label",
         required=False,
         max_length=120,
         help_text=Part._meta.get_field("container_label").help_text,
     )
+
+
+def _containers():
+    return forms.IntegerField(label="Containers", min_value=1, max_value=32767, initial=1)
+
+
+class PartForm(StyledForm, forms.Form):
+    patient_information_fields = ("container_label",)
+    # Where an earlier part left empty says so.
+    first_field = "site_text"
+
+    container_label = _container_label()
     site_text = forms.CharField(
         label="Site",
         max_length=200,
@@ -519,7 +530,7 @@ class PartForm(StyledForm, forms.Form):
     )
     procedure = forms.ModelChoiceField(queryset=offered_procedures())
     fixative = forms.ModelChoiceField(queryset=offered_fixatives())
-    containers = forms.IntegerField(label="Containers", min_value=1, max_value=32767, initial=1)
+    containers = _containers()
     pieces = forms.IntegerField(label="Pieces", required=False, min_value=1, max_value=32767)
     removed_at = LabTimeField(
         label="Removed from the patient",
@@ -552,6 +563,45 @@ class PartForm(StyledForm, forms.Form):
         }
 
 
+class SpecimenForm(StyledForm, forms.Form):
+    """A part of a clinical case (cases.services.SPECIMEN_FIELDS)."""
+
+    patient_information_fields = ("container_label",)
+    first_field = "specimen_type"
+
+    specimen_type = forms.ModelChoiceField(
+        label="Specimen type",
+        queryset=offered_specimen_types(),
+        help_text="From the specimen types of the laboratory's clinical tests.",
+    )
+    site_text = forms.CharField(
+        label="Site",
+        required=False,
+        max_length=200,
+        help_text="Where the requisition or container gives it, for example left arm.",
+    )
+    container_label = _container_label()
+    containers = _containers()
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["specimen_type"].queryset = offered_specimen_types()
+
+    @property
+    def specimen_fields(self):
+        return self.visible_fields()
+
+    def row(self):
+        """The part details as the services take them: the container label only from a form that
+        has the field."""
+        data = self.cleaned_data
+        row = {name: data[name] for name in ("site_text", "containers")}
+        row["specimen_type"] = data["specimen_type"].pk
+        if "container_label" in self.fields:
+            row["container_label"] = data["container_label"]
+        return row
+
+
 class AccessionPartForm(PartForm):
     preparation = forms.ChoiceField(
         label="Preparation",
@@ -582,7 +632,9 @@ class BaseParts(forms.BaseFormSet):
             if form.has_changed():
                 later_part = True
             elif later_part:
-                form.add_error("site_text", "Complete this part before recording the next letter.")
+                form.add_error(
+                    form.first_field, "Complete this part before recording the next letter."
+                )
         if not later_part:
             raise forms.ValidationError("Record at least one part.")
 
@@ -596,7 +648,21 @@ Parts = forms.formset_factory(
     validate_max=True,
     absolute_max=MAX_FORM_PARTS,
 )
+Specimens = forms.formset_factory(
+    SpecimenForm,
+    formset=BaseParts,
+    extra=0,
+    min_num=1,
+    max_num=MAX_FORM_PARTS,
+    validate_max=True,
+    absolute_max=MAX_FORM_PARTS,
+)
 PARTS_PREFIX = "part"
+
+
+def drawn_as_specimens(data):
+    """Whether a posted accession form was drawn for a clinical case type."""
+    return f"{PARTS_PREFIX}-0-specimen_type" in data
 
 
 def gynecology_values(form, parts, other):
@@ -954,6 +1020,35 @@ def initial_part(row, label=None):
             local = timezone.localtime(moment, laboratory_zone())
             initial[f"{name}_at"] = local
             initial[f"{name}_shown"] = local.isoformat()
+    if label is not None:
+        initial["container_label"] = label
+    return initial
+
+
+class SpecimenCorrectionForm(SpecimenForm):
+    """Correct part, for a part of a clinical case: as PartCorrectionForm."""
+
+    kept_revision = "expected_revision"
+    reason = _reason_field("Reason for the correction")
+    expected_revision = _revision_field()
+    shown = _shown_field()
+
+    def __init__(self, *args, holder, current, **kwargs):
+        """`current`: the part's specimen_type_id now (a retired one stays selectable)."""
+        super().__init__(*args, **kwargs)
+        if not holder:
+            del self.fields["container_label"]
+        self.fields["specimen_type"].queryset = offered_specimen_types(current["specimen_type_id"])
+
+
+def initial_specimen(row, label=None):
+    """initial_part for a part of a clinical case."""
+    initial = {
+        "specimen_type": row["specimen_type_id"],
+        "site_text": row["site_text"],
+        "containers": row["containers"],
+        "expected_revision": row["revision"],
+    }
     if label is not None:
         initial["container_label"] = label
     return initial

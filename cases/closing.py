@@ -31,7 +31,7 @@ def closed_facts(request, pk, *, records=False):
     """The case's facts read now when it is closed, else None (a case the reader may not open
     included: the view answers it)."""
     with one_reading():
-        facts = case_facts(reading_account(request), pk, records=records)
+        facts = case_facts(reading_account(request), pk, records=records, clinical=True)
     return facts if facts is not None and is_closed(facts.status) else None
 
 

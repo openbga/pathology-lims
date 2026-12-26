@@ -6,9 +6,11 @@ from django.urls import reverse
 _actions = {}
 
 
-def register_case_action(route, label, *, visible_to):
-    """Register a named URL taking the case id, with a predicate (user, CaseFacts)."""
-    _actions[route] = (label, visible_to)
+def register_case_action(route, label, *, visible_to, clinical=False):
+    """Register a named URL taking the case id, with a predicate (user, CaseFacts). A clinical
+    case offers it only with `clinical`: the tissue and diagnosis pages do not open for one
+    (cases.selectors.case_facts)."""
+    _actions[route] = (label, visible_to, clinical)
 
 
 def case_actions(user, facts):
@@ -21,8 +23,8 @@ def case_actions(user, facts):
         return []
     return [
         (label, reverse(route, args=[facts.pk]))
-        for route, (label, visible_to) in _actions.items()
-        if visible_to(user, facts)
+        for route, (label, visible_to, clinical) in _actions.items()
+        if (clinical or not facts.clinical_workflow) and visible_to(user, facts)
     ]
 
 

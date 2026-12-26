@@ -32,7 +32,7 @@
   ],
   "good_to_know": [
     "Only Laboratory supervisors and Administrators can open this form. Other staff can read the lists.",
-    "A code stays fixed once saved. The first case fixes the case number prefix and prevents a switch to or from either cytology kind.",
+    "A code stays fixed once saved. The first case fixes the case number prefix and prevents a switch to or from either cytology kind or Clinical pathology.",
     "A signed report, a consultation with outside material or an intraoperative consultation receipt on any case of this type fixes its kind. A voided receipt still counts.",
     "Retiring a case type keeps it on existing cases. Select [[Active]] to offer it again.",
     "If someone else changed the record after you opened the form, saving is refused and your typing stays. Reload and review first."
@@ -54,7 +54,7 @@
         },
         {
           "label": "Kind",
-          "description": "Required. Choose Surgical pathology, Gynecologic cytology, Non-gynecologic cytology or Consultation. The kind determines how staff record new cases, regardless of the code. For Consultation, staff record the referring laboratory, pathologist, outside case number, diagnosis and items received. Cases accessioned before their workflow became available keep their original workflow, including open cases. See Change of kind below for when a kind can be edited."
+          "description": "Required. Choose Surgical pathology, Gynecologic cytology, Non-gynecologic cytology, Consultation or Clinical pathology. The kind determines how staff record new cases, regardless of the code. For Consultation, staff record the referring laboratory, pathologist, outside case number, diagnosis and items received. For Clinical pathology, they record specimens by specimen type instead of tissue parts. Cases accessioned before their workflow became available keep their original workflow, including open cases. See Change of kind below for when a kind can be edited."
         },
         {
           "label": "Case number prefix",
@@ -79,7 +79,7 @@
         },
         {
           "label": "Change of kind",
-          "description": "You can change to or from either cytology kind only before the first case uses the type. You can switch between Surgical pathology and Consultation only until any case of this type has a signed report, a consultation with outside material or an intraoperative consultation receipt. The first intraoperative consultation receipt fixes the kind even before a report is signed, and a void leaves it fixed. Saving checks the current records, including any cases, signed reports or receipts added while the form was open. If the kind is fixed, create a new type with an unused code and prefix for future cases. You can still rename or retire this type."
+          "description": "You can change to or from either cytology kind or Clinical pathology only before the first case uses the type. You can switch between Surgical pathology and Consultation only until any case of this type has a signed report, a consultation with outside material or an intraoperative consultation receipt. The first intraoperative consultation receipt fixes the kind even before a report is signed, and a void leaves it fixed. Saving checks the current records, including any cases, signed reports or receipts added while the form was open. If the kind is fixed, create a new type with an unused code and prefix for future cases. You can still rename or retire this type."
         },
         {
           "label": "No change",

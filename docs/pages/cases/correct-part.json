@@ -42,6 +42,10 @@
       {"label": "Changed after you opened the page", "description": "If someone changed the part, changed or moved its case after this page was drawn, nothing is saved. The page shows the part as it is now, with the details you changed applied; a detail someone else changed too shows its current value and both values are listed. If the case was moved to another patient, the page names that patient's number first. If the part's procedure or fixative, as this page showed them when it opened, was renamed before you saved, or another procedure or fixative offered was renamed, retired or restored, nothing is saved either: the page lists it as it reads now and keeps what you chose. Check it and save again. A page left open for more than 12 hours saves nothing in the same way, and lists what you typed instead of applying it."},
       {"label": "Case history", "description": "A correction appears as Part corrected: part A, with who, when, the reason and each changed field before and after. A changed container label is said to have changed, without its value; the label it replaced is kept apart from the history."}
     ]},
+    {"title": "Clinical specimens", "items": [
+      {"label": "Specimen type", "description": "Shown for a part of a clinical case. A newly chosen type must be offered now; the current one stays selectable if retired. The history shows the type before and after."},
+      {"label": "Other details", "description": "Site is optional. Containers and Container label work as for other parts. Laterality, procedure, fixative, pieces and handling times are not recorded for a clinical specimen."}
+    ]},
     {"title": "Outside receipt groups", "items": [
       {"label": "Part details", "description": "The part can be a physical tissue container or a group of slides and blocks. Site, laterality, procedure and fixative may be left blank. Pieces and removal and fixation times are only offered for tissue."},
       {"label": "Received wording", "description": "Open the item's own received record from Outside consultation to correct the outside wording. The item's identity and whether it represents a physical container remain fixed."}

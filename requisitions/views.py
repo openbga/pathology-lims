@@ -90,7 +90,7 @@ def case_follow_up(reader, facts, *, patient_viewer):
 
 def _case(reader, pk):
     require_accessioner(reader)
-    facts = case_facts(reader, pk, records=True)
+    facts = case_facts(reader, pk, records=True, clinical=True)
     if facts is None:
         raise Http404("No such case.")
     return facts

@@ -1,0 +1,127 @@
+"""What reaches a clinical specimen beside its case page: custody, container labels, requisition
+follow-up, retention, the assistant look-up, and the migration's own rules. Synthetic data only."""
+
+from importlib import import_module
+
+import pytest
+from django.db import DatabaseError, connection, transaction
+
+from cases.models import Part
+from cases.selectors import case_facts
+from cases.services import accession_case
+from cases.status import CANCELLED, status_of
+from cases.tests.test_clinical_cases import (  # noqa: F401
+    LABEL,
+    case,
+    clinical,
+    clinical_args,
+    serum,
+    urine,
+)
+from catalog.models import CaseType
+from catalog.services import create_reason
+from custody.models import CustodyEvent
+from custody.tests.helpers import location, move
+from labels.models import LabelIssue, LabelKind
+from labels.selectors import label_options
+from labels.services import issue_labels
+from labels.tests.helpers import configure, selected
+from labels.tests.test_services import pdf_text
+from referrals.dispatch_views import case_panel
+from reports.tests.conftest import renderer  # noqa: F401
+from requisitions.tests.helpers import decided, raised
+from retention.dates import case_panel as retention_panel
+
+MIGRATION = import_module("cases.migrations.0008_clinical_specimens")
+
+
+@pytest.fixture
+def specimen(case):  # noqa: F811
+    return case.parts.get(designator="A")
+
+
+def test_a_specimen_is_handed_over_and_the_handling_corrected(
+    supervisor,
+    accessioner,
+    case,  # noqa: F811
+    specimen,
+):
+    bench, fridge = location(supervisor), location(supervisor, "FRIDGE")
+    move(accessioner, case, specimen, bench)
+    move(accessioner, case, specimen, fridge, correction=True, reason="Wrong shelf recorded.")
+    assert [event.destination.location_id for event in CustodyEvent.objects.order_by("pk")] == [
+        bench.pk,
+        fridge.pk,
+    ]
+
+
+def test_container_labels_print_the_identifier_only(
+    renderer,  # noqa: F811
+    supervisor,
+    case,  # noqa: F811
+    specimen,
+):
+    configure(supervisor)
+    text = pdf_text(issue_labels(**selected(supervisor, case)))
+    assert text.count(specimen.label) == 2  # one page per container
+    assert LABEL not in text
+    assert LabelIssue.objects.get().pages == 2
+    for kind in (LabelKind.CASSETTE, LabelKind.SLIDE):
+        assert not label_options(supervisor, case.pk, kind).items
+
+
+def test_a_requisition_problem_is_raised_and_a_specimen_rejected(
+    supervisor,
+    accessioner,
+    case,  # noqa: F811
+    specimen,
+):
+    reason = create_reason(actor=supervisor, code="LEAK", name="Leaking container")
+    issue = raised(accessioner, case, reason, specimen, specimen_failure=True)
+    decided(accessioner, issue, "reject", reviewed_material=True)
+    case.refresh_from_db()
+    assert status_of(accessioner, case) == "accessioned"
+    # Rejecting the last one cancels the case, as for tissue.
+    last = raised(accessioner, case, reason, case.parts.get(designator="B"), specimen_failure=True)
+    decided(accessioner, last, "reject", cancel=True)
+    assert status_of(accessioner, case) == CANCELLED
+
+
+def test_retention_lists_the_requisition_and_no_tissue(supervisor, case):  # noqa: F811
+    facts = case_facts(supervisor, case.pk, clinical=True)
+    assert [row.item_type for row in retention_panel(supervisor, facts).rows] == ["requisition"]
+    assert case_panel(supervisor, facts) is None
+
+
+def test_the_migration_is_not_unapplied_over_a_clinical_case(case):  # noqa: F811
+    with pytest.raises(DatabaseError, match="stays applied"), transaction.atomic():
+        with connection.cursor() as cursor:
+            cursor.execute(MIGRATION.GUARD)
+
+
+def test_unapplying_puts_the_earlier_part_rules_back(
+    accessioner,
+    accession_args,
+    clinical,  # noqa: F811
+    punch,
+):
+    """The reversed SQL and the rules again, in one transaction of a laboratory with no clinical
+    case: tissue parts keep their rules both ways."""
+    with connection.cursor() as cursor:
+        cursor.execute(MIGRATION.GUARD)
+        cursor.execute(MIGRATION.REVERSE)
+        cursor.execute("SELECT count(*) FROM pg_proc WHERE proname LIKE 'cases\\_clinical%'")
+        assert cursor.fetchone() == (0,)
+    part = Part.objects.get(case_id=accession_case(actor=accessioner, **accession_args()).pk)
+    with pytest.raises(DatabaseError, match="requires a count"), transaction.atomic():
+        Part.objects.create(
+            case_id=part.case_id,
+            sequence=9,
+            designator="I",
+            created_by=accessioner,
+            procedure=punch,
+        )
+    with connection.cursor() as cursor:
+        cursor.execute(MIGRATION.RULES)
+    with pytest.raises(DatabaseError, match="cannot switch"), transaction.atomic():
+        CaseType.objects.filter(pk=part.case.case_type_id).update(kind="clinical")

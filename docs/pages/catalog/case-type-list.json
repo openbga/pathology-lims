@@ -68,7 +68,7 @@
         },
         {
           "label": "Kind",
-          "description": "Any kind, or one of Surgical pathology, Gynecologic cytology, Non-gynecologic cytology or Consultation. Keeps the case types of that kind."
+          "description": "Any kind, or one of Surgical pathology, Gynecologic cytology, Non-gynecologic cytology, Consultation or Clinical pathology. Keeps the case types of that kind."
         },
         {
           "label": "Apply",
@@ -101,7 +101,7 @@
         },
         {
           "label": "Kind",
-          "description": "Surgical pathology, Gynecologic cytology, Non-gynecologic cytology or Consultation. Sortable. New cytology and consultation cases follow the workflow for their kind regardless of the catalog code. A change to or from either cytology kind is possible only before the first case. You can switch between Surgical pathology and Consultation only until any case of this type has a signed report, a consultation with outside material or an intraoperative consultation receipt. Voiding the receipt leaves the kind fixed, even before a report is signed. You can still rename or retire the case type."
+          "description": "Surgical pathology, Gynecologic cytology, Non-gynecologic cytology, Consultation or Clinical pathology. Sortable. New cytology, consultation and clinical cases follow the workflow for their kind regardless of the catalog code. A change to or from either cytology kind or Clinical pathology is possible only before the first case. You can switch between Surgical pathology and Consultation only until any case of this type has a signed report, a consultation with outside material or an intraoperative consultation receipt. Voiding the receipt leaves the kind fixed, even before a report is signed. You can still rename or retire the case type."
         },
         {
           "label": "Prefix",

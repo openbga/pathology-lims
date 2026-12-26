@@ -10,7 +10,7 @@ from django.utils import timezone
 
 from cases.models import Case
 from cases.numbering import take_number
-from catalog.models import CaseKind, CaseType
+from catalog.models import CaseKind, CaseType, SpecimenType
 from catalog.services import CYTOLOGY_FIXED, PREFIX_FIXED, update_case_type
 from core.models import AuditEvent
 from cytology.models import Workflow
@@ -38,6 +38,8 @@ def test_the_locked_kind_decides_even_with_a_misleading_code(accessioner, route_
         code="CUSTOM" if kind == NONGYN else "NONGYN", name="Local type", kind=kind, prefix="X"
     )
     args = route_args(case_type=case_type, submission_id=uuid4())
+    if kind == CaseKind.CLINICAL:
+        args["parts"] = [{"specimen_type": SpecimenType.objects.create(code="CSF", name="CSF")}]
     case = accession_case(actor=accessioner, **args)
     assert accession_case(actor=accessioner, **args) == case
     assert has_workflow(case.pk) is (kind == NONGYN)

@@ -140,7 +140,7 @@ def _locked_case(current, case_id, layout):
         if layout.include_name:
             before = selectors.case_for_labels(current, case_id)
             share_lock(Patient, [before["patient_id"]])
-        lock_case_parts(actor=current, case_id=case_id)
+        lock_case_parts(actor=current, case_id=case_id, clinical=True)
         case, items = selectors.case_items(current, case_id, layout)
     except Case.DoesNotExist as exc:
         raise ValidationError("This case is no longer open.") from exc

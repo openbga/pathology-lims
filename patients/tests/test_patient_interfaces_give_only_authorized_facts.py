@@ -475,6 +475,9 @@ def test_new_patient_consumers_and_modules_require_review():
         # reports/tests/test_render.py, test_the_report_names_what_the_content_holds: the
         # clinical age the case copied, formatted into the PDF that only those staff download.
         ("reports/render.py", "patients.ages"): {"Age"},
+        # catalog/tests/test_reference_intervals.py, test_an_interval_reads_in_words: the ages the
+        # laboratory's limits apply to, in words. No patient is read.
+        ("catalog/clinical_models.py", "patients.ages"): {"Age"},
         # labels/tests/test_services.py: test_either_bench_prints_without_a_patient_read,
         # test_patient_move_or_name_change_refuses_old_selection and
         # test_authority_checked_on_the_held_account cover implicit disclosure, stale choices
@@ -524,6 +527,8 @@ def test_new_patient_consumers_and_modules_require_review():
         },
         "cases/views.py": {"patients.selectors", "patients.selectors.find_patients"},
         "assistants/patient_lookups.py": {"patients.selectors", "patients.selectors.PatientFacts"},
+        # AgeUnit names the function whose units it shares.
+        "catalog/clinical_models.py": {"patients.ages", "patients.ages.age_on"},
         # The module's lock order names the two holds it takes (see the approved bindings above).
         "cases/corrections.py": {
             "patients.services",

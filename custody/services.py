@@ -261,7 +261,7 @@ def handover(
         raise ValidationError({"destination_id": DESTINATION})
 
     share_lock(Location, [claim.source_id, destination_id])
-    lock_case_parts(actor=current, case_id=case_id)
+    lock_case_parts(actor=current, case_id=case_id, clinical=True)
     case = material.case_key(current, case_id)
     record = material.one_item(case, kind, item_id, lock=True)
     # A hold permits handling. A rejection ends it for the part and every descendant.

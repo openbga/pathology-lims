@@ -6,6 +6,7 @@ from django.core.management import call_command
 
 from catalog import services
 from catalog.models import (
+    CaseType,
     ClinicalSection,
     ClinicalTest,
     ClinicalTestVersion,
@@ -27,6 +28,7 @@ def catalog_only(monkeypatch, settings):
 
 def saved():
     models = (
+        CaseType,
         ClinicalSection,
         Unit,
         ClinicalTest,
@@ -40,6 +42,7 @@ def saved():
 def test_the_demonstration_has_tests_of_every_kind_once():
     call_command("seed_demo", verbosity=0)
     assert ClinicalSection.objects.count() == 6
+    assert CaseType.objects.get(kind="clinical").prefix == "L"
     assert set(ResultField.objects.values_list("kind", flat=True)) == {"numeric", "choice", "text"}
     assert ClinicalTest.objects.filter(is_active=False).count() == 1
     rubella = ClinicalTest.objects.get(code="RUB-G").versions.first()

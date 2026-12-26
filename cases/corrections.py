@@ -9,7 +9,8 @@ after. The case and its parts hold the current values; nothing recorded is rewri
   cancelled and accessioned again. A new collection day copies the patient's sex and age on that
   day again, as accessioning does (the database checks it). Accessioning and client services and
   the supervisor (cases.permissions.KEEPER_ROLES).
-- `correct_part`: a part's details (cases.services.PART_FIELDS). Its container label is patient
+- `correct_part`: a part's details (cases.services.PART_FIELDS; SPECIMEN_FIELDS on a clinical
+  case, whose specimen type is kept in ClinicalSpecimen). Its container label is patient
   information: only a keeper who holds "Can view patient information" sees or changes it, and
   the label it replaced is kept in its own marked column, never in the history's details.
 - `move_case`: the patient the case names. The supervisor only (MOVE_ROLES; the Administrator
@@ -33,7 +34,8 @@ Lock order (cases.services gives the whole order; each step only where the chang
    for a new collection day, the case's patient FOR SHARE (patients.services.hold_case_patient);
 3. the organization, then the site and the clinician a correction names (and the clinician's
    links to the organization), FOR SHARE;
-4. the reference rows a correction names (priority; a part's procedure and fixative) FOR SHARE;
+4. the reference rows a correction names (priority; a part's procedure and fixative, or its
+   specimen type) FOR SHARE;
 5. the case FOR UPDATE, then the part a correction names FOR UPDATE (lock_case_parts);
 6. the correction record, then the case or part row, then the change events.
 
@@ -57,8 +59,13 @@ from django.views.decorators.debug import sensitive_variables
 from accounts.acting import hold_actors, scope
 from accounts.models import User
 from accounts.roles import ROLES, has_role, require_role
-from catalog.models import Fixative, Priority, Procedure
-from catalog.selectors import offered_fixatives, offered_priorities, offered_procedures
+from catalog.models import CaseKind, Fixative, Priority, Procedure, SpecimenType
+from catalog.selectors import (
+    offered_fixatives,
+    offered_priorities,
+    offered_procedures,
+    offered_specimen_types,
+)
 from clients.models import Client, ClientSite, Clinician, ClinicianAffiliation
 from core.audit import record_event
 from core.request_logging import current_request_id
@@ -73,7 +80,7 @@ from patients.services import (
 from referrals.guards import require_returns
 
 from . import stages
-from .models import Case, CaseCorrection, CorrectionKind, Laterality, Part
+from .models import Case, CaseCorrection, ClinicalSpecimen, CorrectionKind, Laterality, Part
 from .permissions import require_accessioner
 from .services import (
     CLINICIAN_NOT_OFFERED,
@@ -84,6 +91,7 @@ from .services import (
     PROCEDURE_NOT_OFFERED,
     RECEIVER_NOT_STAFF,
     SITE_NOT_OFFERED,
+    SPECIMEN_TYPE_NOT_OFFERED,
     _check_case,
     _check_part,
     _count,
@@ -147,6 +155,7 @@ CASE_LABELS = {
     "patient": "Patient",
 }
 PART_LABELS = {
+    "specimen_type": "Specimen type",
     "container_label": "Container label",
     "site_text": "Site",
     "laterality": "Laterality",
@@ -401,11 +410,31 @@ def part_choices(*, procedure_id, fixative_id):
     by field, for the form to draw from this one reading)."""
     from .forms import PartCorrectionForm
 
-    fields = PartCorrectionForm.base_fields
-    offered = {
-        "procedure": (list(offered_procedures(procedure_id)), procedure_id),
-        "fixative": (list(offered_fixatives(fixative_id)), fixative_id),
-    }
+    return _offered_choices(
+        PartCorrectionForm.base_fields,
+        {
+            "procedure": (list(offered_procedures(procedure_id)), procedure_id),
+            "fixative": (list(offered_fixatives(fixative_id)), fixative_id),
+        },
+    )
+
+
+def specimen_choices(*, specimen_type_id):
+    """part_choices for a clinical part, whose form chooses its specimen type."""
+    from .forms import SpecimenCorrectionForm
+
+    return _offered_choices(
+        SpecimenCorrectionForm.base_fields,
+        {
+            "specimen_type": (
+                list(offered_specimen_types(specimen_type_id)),
+                specimen_type_id,
+            ),
+        },
+    )
+
+
+def _offered_choices(fields, offered):
     shown = {}
     for name, (records, current) in offered.items():
         chosen = next((record for record in records if record.pk == current), None)
@@ -600,6 +629,7 @@ def correct_case(*, actor, case_id, shown, reason, **details):
             "site_id",
             "ordering_clinician_id",
             "priority_id",
+            "case_type__kind",
             outside=Q(consultation__isnull=False),
         )
         .first()
@@ -717,7 +747,14 @@ def _correct_case(current, readings, case_id, stored, claim, reason, typed):
             Part.objects.filter(case_id=case.pk).defer("container_label").order_by("sequence")
         ):
             try:
-                _check_part(0, part, case, skip=("container_label",), outside=stored["outside"])
+                _check_part(
+                    0,
+                    part,
+                    case,
+                    skip=("container_label",),
+                    outside=stored["outside"],
+                    clinical=stored["case_type__kind"] == CaseKind.CLINICAL,
+                )
             except ValidationError:
                 field = _date_a_part_refuses(part, case, changed, stored_receipt)
                 errors[field] = PARTS_OUTSIDE_DATES.format(letter=part.designator)
@@ -808,14 +845,16 @@ def _date_a_part_refuses(part, case, changed, stored_receipt):
 # --- A part's details ---------------------------------------------------------------------------
 
 
-def _part_details(details, *, outside=False):
+def _part_details(details, *, outside=False, clinical=False):
     """The part details given, typed; absent ones are left as they are (a keeper without the
     patient-information permission gives no container label)."""
-    from .services import PART_FIELDS
+    from .services import PART_FIELDS, SPECIMEN_FIELDS
 
-    if unknown := set(details) - set(PART_FIELDS):
+    if unknown := set(details) - set(SPECIMEN_FIELDS if clinical else PART_FIELDS):
         raise ValidationError(f"Unknown part details: {', '.join(sorted(unknown))}.")
     typed = {}
+    if "specimen_type" in details:
+        typed["specimen_type_id"] = _pk(details["specimen_type"], SpecimenType, "specimen_type")
     for name in ("container_label", "site_text", "laterality"):
         if name in details:
             typed[name] = _text(name, details[name])
@@ -834,6 +873,12 @@ def _part_details(details, *, outside=False):
 
 
 def _part_values(part):
+    if specimen := getattr(part, "specimen", None):
+        return {
+            "specimen_type": specimen.specimen_type_id,
+            "site_text": part.site_text,
+            "containers": part.containers,
+        }
     return {
         "site_text": part.site_text,
         "laterality": part.laterality,
@@ -848,6 +893,12 @@ def _part_values(part):
 
 def _part_labels(values):
     labels = {}
+    if values.get("specimen_type"):
+        labels["specimen_type_name"] = (
+            SpecimenType.objects.filter(pk=values["specimen_type"])
+            .values_list("name", flat=True)
+            .first()
+        )
     if values.get("procedure"):
         labels["procedure_name"] = (
             Procedure.objects.filter(pk=values["procedure"]).values_list("name", flat=True).first()
@@ -865,13 +916,13 @@ def _part_labels(values):
 @transaction.atomic
 @stages.follow
 def correct_part(*, actor, case_id, part_id, shown, reason, **details):
-    """Correct the details of part `part_id` of case `case_id` (PART_FIELDS; those not given stay
-    as they are). `shown`: the evidence the form was issued with (issue, form "part"): verified
-    first, then compared under the case's and the part's locks with the case's revision and the
-    patient it names, the part's revision and each detail it holds (the container label, when the
-    change gives one); a difference is refused (code CHANGED), so a part form opened before the
-    case moved saves nothing. A container label is given only by a keeper who holds "Can view
-    patient information". Returns the CaseCorrection."""
+    """Correct the details of part `part_id` of case `case_id` (PART_FIELDS, or SPECIMEN_FIELDS of
+    a clinical case; those not given stay as they are). `shown`: the evidence the form was issued
+    with (issue, form "part"): verified first, then compared under the case's and the part's locks
+    with the case's revision and the patient it names, the part's revision and each detail it holds
+    (the container label, when the change gives one); a difference is refused (code CHANGED), so a
+    part form opened before the case moved saves nothing. A container label is given only by a
+    keeper who holds "Can view patient information". Returns the CaseCorrection."""
     from consultations.intake import check_group
     from consultations.selectors import is_consultation
     from core.patient_information import may_view
@@ -889,25 +940,34 @@ def correct_part(*, actor, case_id, part_id, shown, reason, **details):
         raise PermissionDenied("Your role does not permit this action.")
     require_accessioner(current)
     outside = is_consultation(current, case_id)
-    typed = _part_details(details, outside=outside)
+    # The records the part names now (the page showed them; read again under the part's lock).
+    named = (
+        Part.objects.filter(pk=part_id, case_id=case_id)
+        .values("procedure_id", "fixative_id", "clinical_specimen__specimen_type_id")
+        .first()
+    ) or {}
+    clinical = named.get("clinical_specimen__specimen_type_id") is not None
+    typed = _part_details(details, outside=outside, clinical=clinical)
     if "container_label" in typed and not may_view(current):
         raise PermissionDenied(LABEL_NEEDS_PERMISSION)
     with scope(readings):
-        # 4. The procedure and fixative the correction names, and those the part names now (the
-        # page showed them; read again under the part's lock).
-        named = Part.objects.filter(pk=part_id, case_id=case_id).values(
-            "procedure_id", "fixative_id"
-        )
-        named = named.first() or {"procedure_id": None, "fixative_id": None}
-        share_lock(Procedure, [typed.get("procedure_id"), named["procedure_id"]])
-        share_lock(Fixative, [typed.get("fixative_id"), named["fixative_id"]])
+        # 4. The procedure, fixative and specimen type the correction names, and those named now.
+        share_lock(Procedure, [typed.get("procedure_id"), named.get("procedure_id")])
+        share_lock(Fixative, [typed.get("fixative_id"), named.get("fixative_id")])
+        if clinical:
+            share_lock(
+                SpecimenType,
+                [typed.get("specimen_type_id"), named["clinical_specimen__specimen_type_id"]],
+            )
         # 5. The case, then the part, each still what the form showed.
         held = _held_case(current, case_id)
         if held.patient_id != claim["patient"]:
             raise _changed(PATIENT_MOVED_MEANWHILE)
         if held.revision != claim["revision"]:
             raise _changed(PART_CHANGED_MEANWHILE)
-        _locked, locked_parts = lock_case_parts(actor=current, case_id=case_id, part_ids=[part_id])
+        _locked, locked_parts = lock_case_parts(
+            actor=current, case_id=case_id, part_ids=[part_id], clinical=True
+        )
         if not locked_parts:
             raise ValidationError({"part": NOT_A_RECORD})
         # The container label is patient information: read only when the change gives one, and
@@ -915,14 +975,17 @@ def correct_part(*, actor, case_id, part_id, shown, reason, **details):
         labelled = "container_label" in typed
         parts = Part.objects.all() if labelled else Part.objects.defer("container_label")
         part = parts.get(pk=part_id)
+        specimen = part.specimen = ClinicalSpecimen.objects.get(pk=part_id) if clinical else None
         if (
             part.revision != claim["part_revision"]
             or not _shows(claim, _part_values(part))
             or (labelled and claim.get("container_label") != label_digest(part.container_label))
         ):
             raise _changed(PART_CHANGED_MEANWHILE)
-        shown_choices, _offered = part_choices(
-            procedure_id=part.procedure_id, fixative_id=part.fixative_id
+        shown_choices, _offered = (
+            specimen_choices(specimen_type_id=specimen.specimen_type_id)
+            if clinical
+            else part_choices(procedure_id=part.procedure_id, fixative_id=part.fixative_id)
         )
         if not _shows(claim, shown_choices):
             raise _changed(RELABELLED)
@@ -931,7 +994,7 @@ def correct_part(*, actor, case_id, part_id, shown, reason, **details):
         before = _part_values(part)
         previous_label = part.container_label if labelled else ""
         for name, value in typed.items():
-            setattr(part, name, value)
+            setattr(specimen if name == "specimen_type_id" else part, name, value)
         after = _part_values(part)
         changed = [key for key in after if after[key] != before[key]]
         label_changed = "container_label" in typed and part.container_label != previous_label
@@ -951,11 +1014,23 @@ def correct_part(*, actor, case_id, part_id, shown, reason, **details):
             and not Fixative.objects.filter(pk=part.fixative_id, is_active=True).exists()
         ):
             raise ValidationError({"fixative": FIXATIVE_NOT_OFFERED})
+        if (
+            "specimen_type" in changed
+            and not SpecimenType.objects.filter(
+                pk=specimen.specimen_type_id, is_active=True
+            ).exists()
+        ):
+            raise ValidationError({"specimen_type": SPECIMEN_TYPE_NOT_OFFERED})
         try:
             if outside:
                 check_group(after, 0)
             _check_part(
-                0, part, case, skip=() if labelled else ("container_label",), outside=outside
+                0,
+                part,
+                case,
+                skip=() if labelled else ("container_label",),
+                outside=outside,
+                clinical=clinical,
             )
         except ValidationError as exc:
             raise ValidationError(exc.error_dict if hasattr(exc, "error_dict") else exc) from None
@@ -979,7 +1054,10 @@ def correct_part(*, actor, case_id, part_id, shown, reason, **details):
         columns = [
             {"procedure": "procedure_id", "fixative": "fixative_id"}.get(key, key)
             for key in changed
+            if key != "specimen_type"
         ]
+        if "specimen_type" in changed:
+            specimen.save(update_fields=["specimen_type"])
         if label_changed:
             columns.append("container_label")
         part.save(update_fields=[*columns, "revision"])

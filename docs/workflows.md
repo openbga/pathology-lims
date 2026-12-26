@@ -323,7 +323,7 @@ one tab each.
 
 | List | What each record holds |
 | --- | --- |
-| Case types | Name, kind (surgical pathology, gynecologic cytology, non-gynecologic cytology or consultation) and the prefix of its case numbers, one to three capital letters such as `S` for `S26-000123` |
+| Case types | Name, kind (surgical pathology, gynecologic cytology, non-gynecologic cytology, consultation or clinical pathology) and the prefix of its case numbers, one to three capital letters such as `S` for `S26-000123` |
 | Procedures | How a specimen was obtained, such as a punch biopsy, an excision or a fine-needle aspiration |
 | Fixatives | What a specimen arrives in, such as 10% neutral buffered formalin |
 | Priorities | How urgently a case is worked, most urgent first (the work queues take a lower order first); one is the default for a new case |
@@ -342,7 +342,7 @@ it with **Edit** on its page, giving a reason that the record's history keeps wi
 - Names are unique, ignoring capitals, among the active records of a list.
 - A case type's prefix is unique among all case types, retired ones included, and never changes
   once a case uses it. After a case uses a type, its kind cannot change into or out of
-  **Gynecologic cytology** or **Non-gynecologic cytology**. A type can switch between
+  **Gynecologic cytology**, **Non-gynecologic cytology** or **Clinical pathology**. A type can switch between
   **Surgical pathology** and **Consultation** only until any case of that type has a signed
   report, a consultation with outside material or an intraoperative consultation receipt.
   The first intraoperative consultation receipt fixes the surgical kind even before sign-out.
@@ -408,8 +408,9 @@ starts with empty marker lists. [Upgrade for marker reference data](operations.m
 
 **Clinical tests** (under Setup, read by every staff role) holds what the laboratory's clinical
 sections perform. A Laboratory supervisor or an Administrator keeps it. The software ships no
-section, unit, test or reference interval. [Orders and results](roadmap.md#clinical-specimens-orders-and-results) for
-these tests are planned.
+section, unit, test or reference interval. Its specimen types are also the ones offered when staff
+[accession a clinical case](#accession-a-clinical-case). [Orders and
+results](roadmap.md#clinical-test-orders-and-results) for these tests are planned.
 
 | Tab | What each record holds |
 | --- | --- |
@@ -451,7 +452,8 @@ save the test with a reason and no other change to take it in.
 
 Retired sections, specimen types and units stay on the tests that use them and are no longer
 offered. Restore a retired test before changing its result fields or reference
-intervals. The demonstration has invented settings for six sections, with invented intervals.
+intervals. The demonstration has invented settings for six sections, with invented intervals, and a
+clinical case type.
 
 ## Import and export setup records
 
@@ -548,7 +550,8 @@ a retain-until date.
 
 The case page's **Retention** panel lists each signed report version, the requisition, and each
 part (residual tissue), block and slide with its **Retain until** date and the rule that gives it.
-Slides of a cytology case are cytology slides; every other slide is a histopathology slide. A rule
+Slides of a cytology case are cytology slides; every other slide is a histopathology slide. The
+specimens of a clinical case are not listed, because no rule covers them yet. A rule
 counting from a report not yet signed shows **After the first signed report**; on a case cancelled
 before any report was signed, such a rule counts from the day of cancellation. Residual tissue that
 a rule covers is kept at least until the case closes, at its first signed report or its
@@ -775,6 +778,30 @@ If collection predates the recorded birth date, accession still saves the receip
 reveal says the clinical age is unavailable, check the requisition and the patient record. A container label or requisition scan
 may carry identifying details. Opening either requires **Can view patient information** and leaves
 an access record. Select **Add files** on the case to attach a requisition scanned after receipt.
+
+### Accession a clinical case
+
+A clinical case holds specimens such as serum or urine for the laboratory's clinical sections. A
+Laboratory supervisor or an Administrator first adds the [specimen types](#clinical-tests) and a
+[case type](#reference-data) of kind **Clinical pathology** with its own prefix.
+
+1. Open **Cases > New case**, choose the clinical case type and select **Show fields for case type**.
+   The form asks for specimens instead of tissue parts.
+2. For each specimen, choose its **Specimen type** and enter the container label as received, how
+   many containers came and, when the requisition gives one, the site it was taken from.
+3. Select **Accession case**. The case gets its number and each specimen a permanent letter.
+
+The case page lists the specimens with their types. From there, print container labels, record
+custody and correct a specimen with a reason. Requisition problems, holds, moving the case to
+another patient and cancelling work as for any other case. A specimen type retired later stays on
+the specimens that have it.
+
+A clinical case takes no gross description, block, slide, pathologist, diagnosis or send-out, and
+is left out of the lists for that work. [Test orders and
+results](roadmap.md#clinical-test-orders-and-results) are planned. Until then a clinical case stays
+**Accessioned** until it is cancelled, and counts as an open case in the case list, on dashboards
+and against any turnaround target set for its case type. Portal orders are accessioned under the
+other kinds of case type.
 
 ### Accession a case from a portal order
 
@@ -1099,7 +1126,8 @@ height in millimeters, choose QR code or Code 128, and give a reason to save. A 
 the patient's name unless you turn it on. Each change adds a revision. If someone saves a newer
 revision first, use **Load current settings** and review the latest values before saving again.
 
-Staff who can gross or cut can select **Print labels** from Grossing or Microtomy. Open one case,
+Staff who can gross or cut can select **Print labels** from Grossing or Microtomy, or from the page of
+a [clinical case](#accession-a-clinical-case), which has container labels only. Open one case,
 choose **Container labels**, **Cassette labels** or **Slide labels**, select the items and open the
 PDF. It has one page per container, cassette or slide. Containers for the same part repeat its
 identifier. Each page shows the full identifier in text and encodes just that identifier in the

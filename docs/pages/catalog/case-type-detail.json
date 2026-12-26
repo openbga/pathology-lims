@@ -79,7 +79,7 @@
         },
         {
           "label": "Kind",
-          "description": "Surgical pathology, Gynecologic cytology, Non-gynecologic cytology or Consultation. Changes to or from either cytology kind are possible only before the first case uses the type. You can switch between Surgical pathology and Consultation only until any case of this type has a signed report, a consultation with outside material or an intraoperative consultation receipt. The first intraoperative consultation receipt fixes the surgical kind even before a report is signed. Voiding it leaves the kind fixed. For cases signed before the upgrade that introduced correlation, the system uses the kind in effect at that upgrade. You can still rename or retire the type. Earlier cytology and consultation cases keep their original workflow, even if still open."
+          "description": "Surgical pathology, Gynecologic cytology, Non-gynecologic cytology, Consultation or Clinical pathology. Changes to or from either cytology kind or Clinical pathology are possible only before the first case uses the type. You can switch between Surgical pathology and Consultation only until any case of this type has a signed report, a consultation with outside material or an intraoperative consultation receipt. The first intraoperative consultation receipt fixes the surgical kind even before a report is signed. Voiding it leaves the kind fixed. For cases signed before the upgrade that introduced correlation, the system uses the kind in effect at that upgrade. You can still rename or retire the type. Earlier cytology and consultation cases keep their original workflow, even if still open."
         },
         {
           "label": "Case number prefix",

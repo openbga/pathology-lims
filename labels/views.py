@@ -136,8 +136,8 @@ def layout_edit(request, kind):
 def _print_reading(request, pk, kind):
     reader = reading_account(request)
     require_printer(reader)
-    facts = case_facts(reader, pk, records=True)
-    if facts is None:
+    facts = case_facts(reader, pk, records=True, clinical=True)
+    if facts is None or (facts.clinical_workflow and kind != LabelKind.CONTAINER):
         raise Http404("No such case.")
     options = None
     if not is_closed(facts.status):
@@ -170,7 +170,7 @@ def _print_context(facts, options, kind, form, tokens, problem, *, bench, manage
         section_name, section_route = "Grossing", "histology:queue"
     from_slides = bench != "grossing"
     case_url = reverse("cases:detail", args=[pk])
-    if facts.consultation_workflow:
+    if facts.consultation_workflow or facts.clinical_workflow:
         bench_url, bench_page = case_url, "Case page"
     elif from_slides:
         bench_url, bench_page = reverse("histology:slides", args=[pk]), "Slides page"
@@ -196,6 +196,8 @@ def _print_context(facts, options, kind, form, tokens, problem, *, bench, manage
                 "current": choice == kind,
             }
             for choice in LabelKind
+            # A clinical specimen has a container, and no cassettes or slides.
+            if choice == LabelKind.CONTAINER or not facts.clinical_workflow
         ],
         "bench_url": bench_url,
         "bench_page": bench_page,
@@ -231,7 +233,7 @@ def print_page(request, pk, kind):
         with one_reading():
             reader = reading_account(request)
             require_printer(reader)
-            facts = case_facts(reader, pk, records=True)
+            facts = case_facts(reader, pk, records=True, clinical=True)
             if facts is None:
                 raise Http404("No such case.")
         if not is_closed(facts.status) and form.is_valid():
@@ -248,7 +250,7 @@ def print_page(request, pk, kind):
 
     with one_reading():
         reader, facts, options = _print_reading(request, pk, kind)
-        if facts.gynecology_workflow or facts.consultation_workflow:
+        if facts.gynecology_workflow or facts.consultation_workflow or facts.clinical_workflow:
             bench = "cases"
         elif can_cut(reader) and (kind == LabelKind.SLIDE or not can_gross(reader)):
             bench = "microtomy"

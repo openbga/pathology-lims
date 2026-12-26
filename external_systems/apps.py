@@ -13,7 +13,10 @@ class ExternalSystemsConfig(AppConfig):
 
         register_case_action("external_systems:images", "Slide images", visible_to=_always)
         register_case_action(
-            "external_systems:identifiers", "Other system identifiers", visible_to=_always
+            "external_systems:identifiers",
+            "Other system identifiers",
+            visible_to=_always,
+            clinical=True,
         )
 
 

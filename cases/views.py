@@ -31,7 +31,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import models, transaction
-from django.db.models import CharField, Exists, OuterRef, Q
+from django.db.models import CharField, Exists, F, OuterRef, Q
 from django.db.models.functions import Cast
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
@@ -65,6 +65,7 @@ from core.models import AccessKind, AuditEvent
 from core.patient_information import handles_patient_information, may_view
 from cytology.gynecology_forms import OTHER_HISTORY_PREFIX, OtherHistory
 from intraoperative.selectors import summary_in_reading as intraoperative_summary
+from labels.permissions import can_print
 from outages.forms import receipt_intake
 from patients.ages import Age
 from patients.models import Patient
@@ -100,11 +101,15 @@ from .forms import (
     MoveForm,
     PartCorrectionForm,
     Parts,
+    SpecimenCorrectionForm,
+    Specimens,
     StartForm,
+    drawn_as_specimens,
     gynecology_values,
     initial_case,
     initial_correction,
     initial_part,
+    initial_specimen,
     quiet,
     quiet_formset,
 )
@@ -409,23 +414,33 @@ def accession_page(
     found = None
     added_history = None
     outside_rows = outside_items = review = outside_focus = None
-    # A portal order is a surgical pathology request: it offers no other kind of case.
-    consultation_types = set(
-        offered_case_types().filter(kind=CaseKind.CONSULTATION).values_list("pk", flat=True)
+    # The case types whose material takes fields of its own, with their kind. A portal order is a
+    # surgical pathology request: it offers no other kind of case.
+    own_fields = dict(
+        offered_case_types()
+        .filter(kind__in=(CaseKind.CONSULTATION, CaseKind.CLINICAL))
+        .values_list("pk", "kind")
         if order is None
         else ()
     )
-    use_outside = whole_number(request.POST.get("case_type")) in consultation_types
-    drawn_outside = order is None and f"{GROUPS_PREFIX}-TOTAL_FORMS" in request.POST
-    switching = request.method == "POST" and use_outside != drawn_outside
+    wanted = own_fields.get(whole_number(request.POST.get("case_type")))
+    drawn = None
+    if order is None and f"{GROUPS_PREFIX}-TOTAL_FORMS" in request.POST:
+        drawn = CaseKind.CONSULTATION
+    elif order is None and drawn_as_specimens(request.POST):
+        drawn = CaseKind.CLINICAL
+    drawn_outside = drawn == CaseKind.CONSULTATION
+    switching = request.method == "POST" and wanted != drawn
     switch_blocked = (
         switching
         and "discard_case_type_fields" not in request.POST
         and outside.has_branch_entries(request.POST, drawn_outside)
     )
-    is_outside = drawn_outside if switch_blocked else use_outside
+    fields_for = drawn if switch_blocked else wanted
+    is_outside = fields_for == CaseKind.CONSULTATION
+    is_clinical = fields_for == CaseKind.CLINICAL
     form_class = ConsultationCaseForm if is_outside else IntakeForm
-    part_set = Parts
+    part_set = Specimens if is_clinical else Parts
     if order is not None:
         form_class, part_set = OrderIntakeForm, OrderParts
     if receipt is not None:
@@ -488,7 +503,8 @@ def accession_page(
                     data.setdefault(f"{OTHER_HISTORY_PREFIX}-INITIAL_FORMS", "0")
             other_history = quiet_formset(_other_history(data))
             if not is_outside:
-                part_data = data if f"{PARTS_PREFIX}-TOTAL_FORMS" in data else None
+                kept = fields_for == drawn and f"{PARTS_PREFIX}-TOTAL_FORMS" in data
+                part_data = data if kept else None
                 formset = quiet_formset(part_set(part_data, prefix=PARTS_PREFIX))
             form = quiet(
                 form_class(
@@ -521,7 +537,9 @@ def accession_page(
                 if is_outside
                 else [row for row in formset.forms if row.has_changed()]
             )
-            gynecology = gynecology_values(form, [] if is_outside else rows, other_history)
+            gynecology = gynecology_values(
+                form, [] if is_outside or is_clinical else rows, other_history
+            )
             if not is_outside and f"{ITEMS_PREFIX}-TOTAL_FORMS" in data:
                 form.add_error("case_type", "Select Show fields for case type before saving.")
             if not other_valid:
@@ -621,7 +639,7 @@ def accession_page(
         or form.has_gynecology_answers
         or other_history.has_changed()
         or other_history.total_error_count()
-        or (not is_outside and any(row["preparation"].value() for row in formset))
+        or (fields_for is None and any(row["preparation"].value() for row in formset))
     )
     return render(
         request,
@@ -634,7 +652,7 @@ def accession_page(
             "outside_review": review,
             "outside_receipt": is_outside,
             "switch_blocked": switch_blocked,
-            "has_consultation_types": bool(consultation_types),
+            "has_types_with_own_fields": bool(own_fields),
             **(outside.draw(formset, outside_items, outside_focus) if is_outside else {}),
             "form": form,
             "formset": formset,
@@ -757,7 +775,7 @@ def _shown_value(key, values, clinicians):
     """One value of a correction's details as the history shows it: a record by the name it had
     then (a clinician by its current name), a date or time as the laboratory reads it."""
     value = values.get(key)
-    if key in ("site", "priority", "procedure", "fixative", "received_by"):
+    if key in ("site", "priority", "procedure", "fixative", "specimen_type", "received_by"):
         return values.get(f"{key}_name") or "" if value else ""
     if key == "ordering_clinician":
         return clinicians.get(value, "") if value else ""
@@ -863,7 +881,7 @@ def case_detail(request, pk):
     # A cancelled case's page opens too (records=True), with its notice and no action but reading.
     with one_reading():
         reader = reading_account(request)
-        facts = case_facts(reader, pk, records=True)
+        facts = case_facts(reader, pk, records=True, clinical=True)
         if facts is None:
             raise Http404("No such case.")
         roles = menu_reading(request, reader)
@@ -944,6 +962,8 @@ def case_detail(request, pk):
             and emergency.reading_is_eligible(reader, **reading),
             "can_withdraw": may_withdraw(reader),
             "can_accession": keeper,
+            # A clinical case has no Grossing page, where a tissue case's labels are printed.
+            "can_print_labels": facts.clinical_workflow and not closed_case and can_print(reader),
             "can_correct": keeper,
             "can_move": not closed_case
             and bool(roles["user_roles"].intersection(corrections.MOVE_ROLES)),
@@ -1260,6 +1280,8 @@ PART_FIELDS = (
     "removed_at",
     "fixed_at",
 )
+# The same for a part of a clinical case.
+SPECIMEN_FIELDS = ("specimen_type", "site_text", "containers")
 SHOWN_HELPERS = ("received_shown", "removed_shown", "fixed_shown")
 # The one claim a form still carries beside its evidence: the revision a kept draft was typed
 # against (accounts.kept, the form's kept_revision), which may be older than the evidence's.
@@ -1632,6 +1654,7 @@ def _part_row(reader, pk, part_pk, label=False):
         .values(
             *PART_READ,
             has_label=~Q(container_label=""),
+            specimen_type_id=F("clinical_specimen__specimen_type_id"),
             outside=Q(case__consultation__isnull=False),
             **extra,
         )
@@ -1644,15 +1667,19 @@ def _part_row(reader, pk, part_pk, label=False):
 
 def _part_form(row, holder, data=None, offered=None, **kwargs):
     """The part's correction form; `offered` (corrections.part_choices): the procedures and
-    fixatives read with the page's evidence, which the form draws instead of reading them again."""
-    form = PartCorrectionForm(
-        data,
-        holder=holder,
-        outside=row["outside"],
-        grouping=row["outside"] and row["containers"] is None,
-        current={"procedure_id": row["procedure_id"], "fixative_id": row["fixative_id"]},
-        **kwargs,
-    )
+    fixatives, or specimen types, read with the page's evidence, which the form draws instead of
+    reading them again."""
+    if row["specimen_type_id"] is not None:
+        form = SpecimenCorrectionForm(data, holder=holder, current=row, **kwargs)
+    else:
+        form = PartCorrectionForm(
+            data,
+            holder=holder,
+            outside=row["outside"],
+            grouping=row["outside"] and row["containers"] is None,
+            current={"procedure_id": row["procedure_id"], "fixative_id": row["fixative_id"]},
+            **kwargs,
+        )
     for name, records in (offered or {}).items():
         field = form.fields[name]
         empty = [("", field.empty_label)] if field.empty_label is not None else []
@@ -1740,16 +1767,20 @@ def _part_page(request, reader, roles, pk, part_pk, posted, refused, shown, *, h
     if serves_label and not read_label:
         return reveal_confirmation_views.ask(request)
     stored_label = row["stored_label"] if serves_label else ""
-    choices, offered = corrections.part_choices(
-        procedure_id=row["procedure_id"], fixative_id=row["fixative_id"]
-    )
-    initial = initial_part(row, stored_label if holder else None)
+    if row["specimen_type_id"] is not None:
+        choices, offered = corrections.specimen_choices(specimen_type_id=row["specimen_type_id"])
+        initial, fields = initial_specimen(row, stored_label if holder else None), SPECIMEN_FIELDS
+    else:
+        choices, offered = corrections.part_choices(
+            procedure_id=row["procedure_id"], fixative_id=row["fixative_id"]
+        )
+        initial, fields = initial_part(row, stored_label if holder else None), PART_FIELDS
     initial["shown"] = _shown_token(
         request.user,
         "part",
         pk,
         initial=initial,
-        fields=PART_FIELDS,
+        fields=fields,
         label=stored_label if holder else None,
         choices=choices,
         revision=row["case__revision"],
@@ -1762,7 +1793,7 @@ def _part_page(request, reader, roles, pk, part_pk, posted, refused, shown, *, h
         data, conflicts, unapplied = _changed_page(
             posted,
             _part_form(row, holder, initial=initial, offered=offered),
-            PART_FIELDS,
+            fields,
             shown=shown,
             label=(stored_label, typed_label) if holder else None,
         )
@@ -1835,7 +1866,7 @@ def _mover_case(request, pk):
     reader = reading_account(request)
     if not corrections.may_move(reader):
         raise PermissionDenied("Your role does not permit this action.")
-    facts = case_facts(reader, pk)
+    facts = case_facts(reader, pk, clinical=True)
     if facts is None:
         raise Http404("No such case.")
     return reader, facts, menu_reading(request, reader)

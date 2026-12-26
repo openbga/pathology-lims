@@ -67,6 +67,7 @@ from accounts.roles import require_role
 from cases.days import laboratory_date
 from cases.selectors import case_records, open_cases, readable_cases
 from cases.status import STAGES, label_of, status_expression
+from catalog.models import CaseKind
 from consultations import selectors as consultation
 from core import access
 from core.models import AccessKind
@@ -156,10 +157,11 @@ def _able(user_ref):
 
 def _cases(user):
     """The open cases `user` may read (cases.selectors.open_cases): the worklist's, Unassigned
-    cases' and their figures' records, before their own stage groups."""
+    cases' and their figures' records, before their own stage groups. A clinical case waits for no
+    pathologist."""
     from cases.models import Case
 
-    return Case.objects.filter(pk__in=open_cases(user))
+    return Case.objects.filter(pk__in=open_cases(user)).exclude(case_type__kind=CaseKind.CLINICAL)
 
 
 def worklist_cases(user, pathologist_id, group=None):

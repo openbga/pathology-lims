@@ -216,7 +216,7 @@ def _open(context, arguments):
         .values_list("pk", flat=True)
         .first()
     )
-    facts = case_facts(user, pk, records=True) if pk else None
+    facts = case_facts(user, pk, records=True, clinical=True) if pk else None
     if facts is None:
         raise Refusal(NOT_FOUND)
     parts = part_rows(user, pk, records=True)
@@ -252,6 +252,7 @@ def _open(context, arguments):
             "parts": [
                 {
                     "letter": part.designator,
+                    "specimen_type": part.specimen_type,
                     "procedure": part.procedure,
                     "fixative": part.fixative,
                 }
@@ -305,7 +306,7 @@ def _text(context, arguments):
         .values_list("pk", flat=True)
         .first()
     )
-    facts = case_facts(user, pk, records=True) if pk else None
+    facts = case_facts(user, pk, records=True, clinical=True) if pk else None
     if facts is None:
         raise Refusal(NOT_FOUND)
     parts = part_rows(user, pk, records=True)
@@ -527,7 +528,8 @@ TOOLS = (
         "open_case",
         "Open a case",
         "Open one case by its number: its details, the patient number, sex and age range, its "
-        "parts by letter, procedure and fixative, its blocks, its slides with their stains and "
+        "parts by letter, procedure and fixative (or the specimen type of a clinical case), its "
+        "blocks, its slides with their stains and "
         "states, its assigned pathologist and its report versions. A cancelled case comes with "
         "its details and parts only: its blocks, slides and report versions are not read, as in "
         "the application. Patient information; opening a case is recorded as a read of it.",
@@ -539,6 +541,7 @@ TOOLS = (
                 "rows",
                 fields={
                     "letter": Field("Letter", CASE),
+                    "specimen_type": Field("Specimen type", CASE),
                     "procedure": Field("Procedure", CASE),
                     "fixative": Field("Fixative", CASE),
                 },

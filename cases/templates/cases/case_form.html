@@ -38,10 +38,10 @@
       <button type="submit" name="discard_case_type_fields" value="1" class="btn btn-outline-secondary" formnovalidate>Discard material entries and change case type</button>
     {% endnotice %}
   {% endif %}
-  {% if has_consultation_types %}<button type="submit" name="show_case_type_fields" value="1" class="btn btn-outline-secondary" formnovalidate>Show fields for case type</button>{% endif %}
+  {% if has_types_with_own_fields %}<button type="submit" name="show_case_type_fields" value="1" class="btn btn-outline-secondary" formnovalidate>Show fields for case type</button>{% endif %}
   {% if outside_receipt %}<button type="submit" name="show_referrers" value="1" class="btn btn-outline-secondary" formnovalidate>Show referring pathologists</button>{% endif %}
   {% if form.gynecology_types or show_gynecology %}
-    {% if form.gynecology_types and not has_consultation_types %}<noscript><button type="submit" name="show_case_type_fields" value="1" class="btn btn-outline-secondary" formnovalidate>Show fields for case type</button></noscript>{% endif %}
+    {% if form.gynecology_types and not has_types_with_own_fields %}<noscript><button type="submit" name="show_case_type_fields" value="1" class="btn btn-outline-secondary" formnovalidate>Show fields for case type</button></noscript>{% endif %}
     {% include "cases/_gynecology_intake_fields.html" with form=form other_history=other_history show_gynecology=show_gynecology can_add_history=can_add_history only %}
   {% endif %}
   {% if outside_receipt %}
@@ -53,9 +53,9 @@
       <legend>Part {{ part.designator }}</legend>
       <div class="row g-3">
         {% for field in part.specimen_fields %}<div class="col-md-6">{% field field=field %}</div>{% endfor %}
-        {% if form.gynecology_types or show_gynecology %}
+        {% if part.gynecologic_preparation %}{% if form.gynecology_types or show_gynecology %}
           <div class="col-md-6" data-gynecology-fields{% if not show_gynecology %} hidden{% endif %}>{% field field=part.gynecologic_preparation %}</div>
-        {% endif %}
+        {% endif %}{% endif %}
       </div>
     </fieldset>
   {% endfor %}
