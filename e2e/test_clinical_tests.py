@@ -96,8 +96,8 @@ def test_supervisor_adds_and_retires_a_reference_interval(page: Page, demo, view
     sign_in(page, "demo_supervisor", demo.password)
     page.goto(f"{TESTS}{test.pk}/")
     intervals = page.get_by_role("region", name=re.compile("^Reference intervals"))
-    adult = intervals.get_by_role("row").filter(has_text="Female, 18 years and over")
-    expect(adult.get_by_role("cell", name="115 to 155 g/L", exact=True)).to_be_visible()
+    adult = intervals.locator("tr", has_text="Female, 18 years and over")
+    expect(adult.get_by_text("115 to 155 g/L", exact=True)).to_be_visible()
 
     # The new limits overlap the women's interval, which the form names and keeps the typing.
     name = "Add interval for Hemoglobin"
@@ -112,7 +112,7 @@ def test_supervisor_adds_and_retires_a_reference_interval(page: Page, demo, view
     refusal = dialog.get_by_text("Female, 18 years and over: 115 to 155 g/L")
     expect(refusal.first).to_be_visible()
     expect(field(dialog, "Lower limit")).to_have_value("110")
-    dialog.get_by_role("button", name="Cancel").click()
+    dialog.get_by_role("link", name="Cancel").click()
     page.get_by_role("button", name="Discard changes").click()
     expect(dialog).to_be_hidden()
 
@@ -130,8 +130,8 @@ def test_supervisor_adds_and_retires_a_reference_interval(page: Page, demo, view
     field(dialog, "Lower limit").fill("110")
     field(dialog, "Source").fill("Synthetic study")
     dialog.get_by_role("button", name="Add reference interval").click()
-    expect(intervals.get_by_text("Female, 65 years and over")).to_be_visible()
-    expect(intervals.get_by_text("110 g/L or above")).to_be_visible()
+    expect(intervals.get_by_text("Female, 65 years and over", exact=True)).to_be_visible()
+    expect(intervals.get_by_text("110 g/L or above", exact=True)).to_be_visible()
     history = page.get_by_role("region", name=re.compile("^History"))
     expect(history.get_by_text("Reference interval for HGB retired")).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth") <= view.viewport["width"]
