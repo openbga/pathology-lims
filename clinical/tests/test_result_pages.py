@@ -91,7 +91,9 @@ def test_a_colleagues_result_is_not_replaced_unseen(client, recorder, supervisor
     assert "Start from the latest result" not in main(client.get(url_of(order)))
 
 
-@pytest.mark.parametrize("typed", ["7_2", "1e2", "7,2", "٧", "0x1", "."])
+@pytest.mark.parametrize(
+    "typed", ["7_2", "1e2", pytest.param("9" * 20_000 + "x", id="long"), "7,2", "٧", "0x1", "."]
+)
 def test_a_number_is_read_as_a_person_writes_it(client, recorder, order, typed):
     client.force_login(recorder)
     answer = client.post(url_of(order), posted(order, typed, "None", ""))
@@ -154,14 +156,14 @@ def test_rejecting_a_specimen_asks_to_review_its_results(
     url = reverse("requisitions:decide", args=[case.pk, issue.pk])
     page = main(client.get(url))
     # One open order has a result: the cancelled one asks for nothing.
-    assert "Tests with a result" in page and "I reviewed the results listed above" in page
+    assert "Tests with a result" in page and "I checked which tests above have a result" in page
     assert client.get(url).context["affected"][0].results == 1
     assert "Grossing" not in page and SECRET not in page
     old = deciding(accessioner, issue, "reject", reviewed_material=True)
     record(recorder, order, Decimal(14), "None", SECRET, expected=first.sequence, why=WHY)
     with pytest.raises(ValidationError, match="out of date"):
         decide(**old)
-    with pytest.raises(ValidationError, match="Review the recorded results"):
+    with pytest.raises(ValidationError, match="Check which tests have a result"):
         decided(accessioner, issue, "reject")
     decided(accessioner, issue, "reject", reviewed_material=True)
 

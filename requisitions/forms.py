@@ -269,7 +269,7 @@ class DecisionForm(StyledForm, ActionForm):
         if not material:
             self.fields["reviewed_material"].widget = forms.HiddenInput()
         elif results:
-            self.fields["reviewed_material"].label = "I reviewed the results listed above"
+            self.fields["reviewed_material"].label = "I checked which tests above have a result"
         if not terminal:
             self.fields["cancel"].widget = forms.HiddenInput()
 

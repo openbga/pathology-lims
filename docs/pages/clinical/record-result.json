@@ -57,7 +57,7 @@
       "items": [
         {
           "label": "Number fields",
-          "description": "Required, with the unit beside the field. Takes up to 12 digits before the point and at most the decimal places of the field. A number with more is refused, never rounded. Write it with digits and a decimal point only. A result such as “less than 5” cannot be entered."
+          "description": "Required, with the unit beside the field. Takes up to 12 digits before the point and at most the decimal places of the field. A number with more is refused, never rounded. Write it with digits, a decimal point and, below zero, a minus sign. A result such as “less than 5” cannot be entered."
         },
         {
           "label": "Choice fields",

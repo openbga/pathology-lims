@@ -1049,8 +1049,8 @@ rejected parts on the case without the private intake history.
 Rejection keeps the part letter and its existing grossing, blocks and slides in history. It
 ends specimen work and removes the part from diagnosis coverage. Review any existing material
 when prompted, resolve the other issues on the affected record and ask the assigned pathologist
-to revise or remove a diagnosis that covers the part before proceeding. On a clinical case, review
-the recorded [test results](#record-clinical-test-results) first: a rejected specimen's results stay on
+to revise or remove a diagnosis that covers the part before proceeding. On a clinical case, check
+which tests have a [result](#record-clinical-test-results) first: a rejected specimen's results stay on
 the case and can no longer be corrected. Rejection of all
 remaining parts requires staff to confirm cancellation of the case.
 

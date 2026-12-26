@@ -47,7 +47,7 @@
       {% endpanel_section %}
     {% endfor %}
     {% panel_section rule=True %}
-    {% if case.clinical_workflow %}<p>Review them under Clinical tests on <a href="{% url 'cases:detail' case.pk %}">the case</a>. Results of a rejected specimen stay on the case and can no longer be corrected.</p>{% else %}
+    {% if case.clinical_workflow %}<p>See which under Clinical tests on <a href="{% url 'cases:detail' case.pk %}">the case</a>. Results of a rejected specimen stay on the case and can no longer be corrected.</p>{% else %}
     <p>
       Review {% if not case.gynecology_workflow %}<a href="{% url 'histology:case' case.pk %}">Grossing and blocks</a> and {% endif %}<a href="{% url 'histology:slides' case.pk %}">Slides</a>.
       {% if diagnosed %}See coverage under <a href="{% url 'signout:case' case.pk %}">Pathologist</a>.{% endif %}

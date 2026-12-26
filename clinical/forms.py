@@ -58,7 +58,7 @@ class CancelForm(StyledForm, forms.Form):
 class PlainNumberField(forms.DecimalField):
     """A number as a person writes one. Decimal alone also reads 7_2 as 72 and 1e2 as 100."""
 
-    PLAIN = re.compile(r"[+-]?([0-9]+\.?[0-9]*|\.[0-9]+)")
+    PLAIN = re.compile(r"[+-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)")
 
     def to_python(self, value):
         if isinstance(value, str) and value.strip() and not self.PLAIN.fullmatch(value.strip()):

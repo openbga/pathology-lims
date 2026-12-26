@@ -177,7 +177,7 @@ def test_what_takes_no_result(
     issue = raised(accessioner, case, reason, specimen)
     record(recorder, order, Decimal(2), "None", "", expected=1, why=WHY)
     (waiting,) = place(accessioner, specimen, glucose)
-    decided(accessioner, issue, "reject")
+    decided(accessioner, issue, "reject", reviewed_material=True)
     refused("A rejected part takes no new work.", record, recorder, waiting, "Clear")
     assert not waiting_orders(recorder).exists()
 

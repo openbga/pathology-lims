@@ -450,9 +450,11 @@ def _check_rejection(issue, affected, terminal, reviewed_material, cancel):
         )
     affected = with_results(issue.case_id, affected)
     if any(part.has_material for part in affected.values()) and not reviewed_material:
-        found = "recorded results" if any(part.results for part in affected.values()) else None
-        found = found or "grossing, blocks and slides"
-        raise ValidationError({"reviewed_material": f"Review the {found} before rejection."})
+        if any(part.results for part in affected.values()):
+            message = "Check which tests have a result before rejection."
+        else:
+            message = "Review the grossing, blocks and slides before rejection."
+        raise ValidationError({"reviewed_material": message})
     remaining = Deficiency.objects.filter(case_id=issue.case_id, decision__isnull=True).exclude(
         pk=issue.pk
     )
