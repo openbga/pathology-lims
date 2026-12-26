@@ -10,7 +10,9 @@ from io import StringIO
 
 import pytest
 import yaml
+from django.apps import apps
 from django.conf import settings as project_settings
+from django.contrib.auth.management import create_permissions
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.db import DatabaseError, connection, transaction
@@ -456,6 +458,8 @@ def test_demo_reset_checks_sso_migration_and_reseeds_without_a_provider(disabled
         ).exists()
     finally:
         MigrationExecutor(connection).migrate(latest)
+        # The migrate command does this after it runs; the executor alone does not.
+        create_permissions(apps.get_app_config("accounts"), verbosity=0)
 
     admin = User.objects.get(username="demo_admin")
     SingleSignOnLink.objects.create(user=admin, issuer=ISSUER, subject="synthetic-demo-link")
