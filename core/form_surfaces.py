@@ -106,6 +106,8 @@ FORM_SURFACES = {
     "catalog:clinical-test-edit": "lg",
     "catalog:result-field-create": "lg",
     "catalog:result-field-edit": "lg",
+    "catalog:reference-interval-create": "lg",
+    "catalog:reference-interval-retire": "lg",
     "catalog:gynecology-choice-create": "lg",
     "catalog:gynecology-choice-edit": "lg",
     "catalog:gynecology-authority-grant": "lg",

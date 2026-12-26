@@ -47,6 +47,9 @@ FORMAT = "pl.clinical-test/1"
 TEST_CHANGED = services.CHANGED[ClinicalTest]
 FIELD_CHANGED = "This result field changed. Reload and review the current record."
 TEST_RETIRED = "This clinical test is retired. Restore it before changing its result fields."
+UNIT_HELD = (
+    "This field has active reference intervals in its unit. Retire them before changing the unit."
+)
 POSITION_STEP = 10
 
 
@@ -432,6 +435,9 @@ def update_field(*, actor, field_id, expected_revision, reason, **data):
     unit_id = field.unit_id
     if "unit" in data:
         unit_id = services._record_id(Unit, data["unit"]) if data["unit"] is not None else None
+    # An interval is added or retired under the test's lock too (catalog.reference_intervals).
+    if unit_id != field.unit_id and field.reference_intervals.filter(is_active=True).exists():
+        raise ValidationError({"unit": UNIT_HELD})
     field.unit = _hold_units(test, chosen=unit_id, current=field.unit_id).get(unit_id)
     if "name" in data:
         field.name = _given_name(data["name"])

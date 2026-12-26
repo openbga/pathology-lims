@@ -410,6 +410,7 @@ def test_upgrading_a_sealed_demo_keeps_its_work_without_new_examples(monkeypatch
             "catalog.unit",
             "catalog.clinicaltest",
             "catalog.resultfield",
+            "catalog.referenceinterval",
         )
         events = AuditEvent.objects.exclude(object_type__in=added)
         rows.append(list(events.order_by("pk").values()))

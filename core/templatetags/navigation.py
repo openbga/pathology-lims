@@ -585,6 +585,8 @@ STAFF_NAV = (
             "catalog:clinical-test-version",
             "catalog:result-field-create",
             "catalog:result-field-edit",
+            "catalog:reference-interval-create",
+            "catalog:reference-interval-retire",
         ),
     ),
     NavItem(

@@ -55,6 +55,7 @@ from .models import (
     MarkerPanelRevision,
     Priority,
     Procedure,
+    ReferenceInterval,
     SexValue,
     SpecimenType,
     Stain,
@@ -173,6 +174,9 @@ CYTOLOGY_FIXED = (
 )
 GYNECOLOGY_FIXED = (
     "Cases already use this type. Create a new case type to switch to or from gynecologic cytology."
+)
+SEX_IN_INTERVAL = (
+    "Active reference intervals of clinical tests are for this sex value. Retire them first."
 )
 SYMBOL_FIXED = "A symbol never changes once saved. Retire this unit and add another."
 CHANGED_MEANWHILE = "Another change was saved meanwhile. Review the record and save again."
@@ -652,7 +656,14 @@ def update_sex_value(*, actor, sex_value_id, expected_revision, reason, **data):
     reason = _reason(reason)
     actor = _held_keeper(actor)
     data = _typed(SexValue, data)
-    return _update(SexValue, actor, sex_value_id, expected_revision, data, reason)
+
+    def check(obj, before):
+        # An interval is added holding its sex value FOR SHARE, so none is added meanwhile.
+        if obj.means_unknown and not before["means_unknown"]:
+            if ReferenceInterval.objects.filter(sex=obj, is_active=True).exists():
+                raise ValidationError({"means_unknown": SEX_IN_INTERVAL})
+
+    return _update(SexValue, actor, sex_value_id, expected_revision, data, reason, check)
 
 
 # The stain and procedure catalog: every change of what a stain is writes a numbered revision

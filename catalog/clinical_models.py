@@ -1,4 +1,5 @@
-"""The clinical test catalog: sections, specimen types, units, and tests with their result fields.
+"""The clinical test catalog: sections, specimen types, units, and tests with their result fields
+and reference intervals.
 
 Sections, specimen types and units are reference lists like the others (catalog.models): a code
 that never changes, and retirement instead of deletion. A unit's symbol is fixed too, because a
@@ -9,6 +10,11 @@ Every saved change to what a test is (its own details or its active fields) free
 ClinicalTestVersion (catalog.clinical_tests), so work recorded against a version keeps reading
 what the test was then. The database refuses a change to a version, and a change to a test that
 does not come with its version (migration 0012).
+
+A reference interval belongs to a numeric result field and never changes: a wrong one is retired
+and another added, so a result can always name what it was compared with. It is no part of a test's
+version. No two active intervals of a field cover the same sex and age (migration 0013), so there
+is never a choice between them.
 """
 
 import unicodedata
@@ -19,6 +25,8 @@ from django.db import models
 from django.db.models import F, Q
 from django.db.models.functions import Lower
 from django.utils import timezone
+
+from patients.ages import Age
 
 from .models import (
     CODE_MAX,
@@ -31,6 +39,7 @@ from .models import (
 )
 
 DECIMALS_MAX = 6
+LIMIT_DIGITS = 18  # 12 before the decimal point and DECIMALS_MAX after it
 CHOICES_MAX = 50
 CHOICE_LENGTH_MAX = 80
 NOT_BLANK = r"\S"
@@ -49,6 +58,14 @@ def one_printed_line(value):
         raise ValidationError(
             "Remove line breaks, tabs and other characters that do not print.", code="unprinted"
         )
+
+
+def readable_line(value):
+    """Refuse text that shows nothing or does not fit one line. Joiners are kept (JOINERS)."""
+    plain = without_joiners(value)
+    one_printed_line(plain)
+    if not plain.strip():
+        raise ValidationError("Give text that can be seen.", code="blank")
 
 
 class ClinicalSection(models.Model):
@@ -279,3 +296,116 @@ class ClinicalTestVersion(models.Model):
 
     def __str__(self):
         return f"{self.data.get('test', {}).get('code', '')} version {self.sequence}"
+
+
+class AgeUnit(models.TextChoices):
+    """The units a clinical age is kept in (patients.ages.age_on): days in the first month, months
+    under two years, then years."""
+
+    DAYS = "days", "Days"
+    MONTHS = "months", "Months"
+    YEARS = "years", "Years"
+
+
+# The whole numbers each unit takes. An age past them is written in the next unit.
+AGE_LIMITS = {AgeUnit.DAYS: (0, 30), AgeUnit.MONTHS: (1, 23), AgeUnit.YEARS: (1, 150)}
+
+
+def _age_given(name):
+    """An age is a number its unit takes, or neither is given."""
+    whole = Q(**{f"{name}__isnull": True, f"{name}_unit": ""})
+    for unit, limits in AGE_LIMITS.items():
+        whole |= Q(**{f"{name}__isnull": False, f"{name}__range": limits, f"{name}_unit": unit})
+    return whole
+
+
+def _limit_field(label):
+    return models.DecimalField(
+        label, max_digits=LIMIT_DIGITS, decimal_places=DECIMALS_MAX, null=True, blank=True
+    )
+
+
+class ReferenceInterval(models.Model):
+    """The laboratory's limits for a numeric result field, for every patient or for one sex, an
+    age range or both. A result equal to a limit is within them. The range starts at `age_from`
+    and ends before `age_under`."""
+
+    result_field = models.ForeignKey(
+        ResultField, on_delete=models.PROTECT, related_name="reference_intervals"
+    )
+    # The field's unit when the interval was added. The field keeps it while an interval is active.
+    unit = models.ForeignKey(
+        Unit, on_delete=models.PROTECT, null=True, related_name="+", editable=False
+    )
+    sex = models.ForeignKey(
+        "catalog.SexValue", on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
+    age_from = models.PositiveSmallIntegerField("Age from", null=True, blank=True)
+    age_from_unit = models.CharField("Age from unit", max_length=6, choices=AgeUnit, blank=True)
+    age_under = models.PositiveSmallIntegerField("Age under", null=True, blank=True)
+    age_under_unit = models.CharField("Age under unit", max_length=6, choices=AgeUnit, blank=True)
+    low = _limit_field("Lower limit")
+    high = _limit_field("Upper limit")
+    source = models.CharField(
+        max_length=200,
+        validators=[readable_line],
+        help_text="Where the limits come from, for example the laboratory's own study or the "
+        "manufacturer's insert.",
+    )
+    is_active = models.BooleanField("Active", default=True, editable=False)
+
+    class Meta:
+        default_permissions = ()
+        ordering = ["result_field", "pk"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(low__isnull=False) | Q(high__isnull=False),
+                name="referenceinterval_has_limit",
+            ),
+            models.CheckConstraint(
+                condition=Q(low__isnull=True) | Q(high__isnull=True) | Q(low__lte=F("high")),
+                name="referenceinterval_limits_in_order",
+            ),
+            models.CheckConstraint(
+                condition=_age_given("age_from"), name="referenceinterval_age_from"
+            ),
+            models.CheckConstraint(
+                condition=_age_given("age_under"), name="referenceinterval_age_under"
+            ),
+            models.CheckConstraint(
+                condition=Q(source__regex=NOT_BLANK), name="referenceinterval_source_given"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.applies_to}: {self.limits}"
+
+    @property
+    def ages(self):
+        """The age range in words, or "" for every age."""
+        low = self.age_from is not None and str(Age(self.age_from, self.age_from_unit))
+        under = self.age_under is not None and str(Age(self.age_under, self.age_under_unit))
+        if low and under:
+            return f"{low} to under {under}"
+        return f"{low} and over" if low else f"under {under}" if under else ""
+
+    @property
+    def applies_to(self):
+        if self.sex_id is None:
+            ages = self.ages or "every patient"
+            return ages[0].upper() + ages[1:]
+        return f"{self.sex.name}, {self.ages}" if self.ages else self.sex.name
+
+    def shown(self, limit):
+        """A limit with the field's decimal places, or with more when it was given more."""
+        given = -limit.normalize().as_tuple().exponent
+        return f"{limit:.{max(given, self.result_field.decimals)}f}"
+
+    @property
+    def limits(self):
+        unit = f" {self.unit.symbol}" if self.unit_id else ""
+        if self.high is None:
+            return f"{self.shown(self.low)}{unit} or above"
+        if self.low is None:
+            return f"Up to {self.shown(self.high)}{unit}"
+        return f"{self.shown(self.low)} to {self.shown(self.high)}{unit}"

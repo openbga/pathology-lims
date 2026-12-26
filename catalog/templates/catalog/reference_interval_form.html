@@ -1,0 +1,21 @@
+{% extends "core/record_form.html" %}
+{% load ui %}
+{% comment %}
+New reference interval of a numeric result field, or retire one (catalog.clinical_views):
+core/record_form.html, with what the limits belong to. Context: as core/record_form.html, with test
+(ClinicalTest), field (ResultField, with unit) and, to retire one, interval (ReferenceInterval).
+{% endcomment %}
+{% block content %}
+<p class="vr-muted">For {{ field.name }} (<span class="vr-id">{{ field.code }}</span>) of {{ test.name }}, {% if field.unit %}in {{ field.unit.symbol }}{% else %}without a unit{% endif %}.</p>
+{% if interval %}
+<dl class="vr-facts">
+  {% fact label="Patients" value=interval.applies_to %}
+  {% fact label="Limits" value=interval.limits %}
+  {% fact label="Source" value=interval.source %}
+</dl>
+<p class="mt-3">A retired interval stays on the test's page and cannot be restored.</p>
+{% else %}
+<p>An interval never changes once saved. To correct one, retire it and add another.</p>
+{% endif %}
+{{ block.super }}
+{% endblock %}

@@ -408,12 +408,12 @@ starts with empty marker lists. [Upgrade for marker reference data](operations.m
 
 **Clinical tests** (under Setup, read by every staff role) holds what the laboratory's clinical
 sections perform. A Laboratory supervisor or an Administrator keeps it. The software ships no
-section, unit or test. [Orders and results](roadmap.md#clinical-specimens-orders-and-results) for
+section, unit, test or reference interval. [Orders and results](roadmap.md#clinical-specimens-orders-and-results) for
 these tests are planned.
 
 | Tab | What each record holds |
 | --- | --- |
-| Tests | Name, the section that performs the test, the specimen types it accepts and its result fields |
+| Tests | Name, the section that performs the test, the specimen types it accepts, its result fields and their reference intervals |
 | Sections | A part of the laboratory under its own name, such as Chemistry or Hematology |
 | Specimen types | What a test is performed on, such as serum or urine, and the container it arrives in |
 | Units | The unit's name and its symbol as shown with a result, such as `mmol/L` |
@@ -429,6 +429,15 @@ Set up a test in this order:
    - **Number**, with its decimal places (0 to 6) and, when it has one, its unit;
    - **Choice from a list**, with the choices in the order staff see them;
    - **Text**.
+4. Select **Add interval** beside a number to enter the laboratory's limits for it.
+
+A reference interval has a lower limit, an upper limit or both, in the field's unit, and the source
+the laboratory takes them from. It covers every patient, or one sex, an age range or both. Ages are
+whole numbers in the units a case keeps the patient's age in: days in the first month, months under
+two years, then years. The range starts at **Age from** and ends before **Age under**. Two active
+intervals of a field cannot cover the same sex and age. An interval never changes: **Retire** it with
+a reason and add another. A number keeps its unit while it has an active interval. Intervals are no
+part of a test's version, and **History** records each one added or retired.
 
 Codes, a unit's symbol and a field's result type never change once saved. To correct one, retire
 the record and add another. Every edit needs a reason. A form opened before someone else saved the
@@ -441,8 +450,8 @@ specimen type changes no version. The new name enters the next version the test 
 save the test with a reason and no other change to take it in.
 
 Retired sections, specimen types and units stay on the tests that use them and are no longer
-offered. Restore a retired test before changing its result fields. The demonstration has invented
-settings for six sections.
+offered. Restore a retired test before changing its result fields or reference
+intervals. The demonstration has invented settings for six sections, with invented intervals.
 
 ## Import and export setup records
 

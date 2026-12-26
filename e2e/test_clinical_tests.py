@@ -1,5 +1,6 @@
 """A laboratory supervisor adds a clinical test with a number and a choice as result fields, and
-reads the versions those changes kept; the new pages and forms on phones, in both themes."""
+reads the versions those changes kept, then replaces a reference interval; the new pages and forms
+on phones, in both themes."""
 
 import re
 
@@ -16,7 +17,7 @@ CLINICAL_TEST_DIALOGS = {
     f"catalog:{kind}-{action}"
     for kind in ("clinical-section", "specimen-type", "unit", "clinical-test", "result-field")
     for action in ("create", "edit")
-}
+} | {"catalog:reference-interval-create", "catalog:reference-interval-retire"}
 
 
 def open_form(page: Page, name: str, title: str | None = None):
@@ -88,6 +89,54 @@ def test_supervisor_sets_up_a_test_and_reads_its_versions(page: Page, demo, view
     assert page.evaluate("document.documentElement.scrollWidth") <= view.viewport["width"]
 
 
+def test_supervisor_adds_and_retires_a_reference_interval(page: Page, demo, view: View):
+    from catalog.models import ClinicalTest
+
+    test = ClinicalTest.objects.get(code="CBC")
+    sign_in(page, "demo_supervisor", demo.password)
+    page.goto(f"{TESTS}{test.pk}/")
+    intervals = page.get_by_role("region", name=re.compile("^Reference intervals"))
+    adult = intervals.locator("tr", has_text="Female, 18 years and over")
+    expect(adult.get_by_text("115 to 155 g/L", exact=True)).to_be_visible()
+
+    # The new limits overlap the women's interval, which the form names and keeps the typing.
+    name = "Add interval for Hemoglobin"
+    dialog = open_form(page, name, "New reference interval")
+    expect(dialog.get_by_text("in g/L")).to_be_visible()
+    pick(field(dialog, "Sex"), label="Female")
+    field(dialog, "Age from").fill("65")
+    pick(field(dialog, "Age from unit"), label="Years")
+    field(dialog, "Lower limit").fill("110")
+    field(dialog, "Source").fill("Synthetic study")
+    dialog.get_by_role("button", name="Add reference interval").click()
+    refusal = dialog.get_by_text("Female, 18 years and over: 115 to 155 g/L")
+    expect(refusal.first).to_be_visible()
+    expect(field(dialog, "Lower limit")).to_have_value("110")
+    dialog.get_by_role("link", name="Cancel").click()
+    page.get_by_role("button", name="Discard changes").click()
+    expect(dialog).to_be_hidden()
+
+    adult.get_by_role("link", name=re.compile("^Retire")).press("Enter")
+    dialog = page.get_by_role("dialog", name="Retire reference interval", exact=True)
+    expect(dialog.get_by_text("115 to 155 g/L")).to_be_visible()
+    field(dialog, "Reason for change").fill("New analyzer")
+    dialog.get_by_role("button", name="Retire reference interval").click()
+    expect(page.get_by_text("Reference interval retired.")).to_be_visible()
+
+    dialog = open_form(page, name, "New reference interval")
+    pick(field(dialog, "Sex"), label="Female")
+    field(dialog, "Age from").fill("65")
+    pick(field(dialog, "Age from unit"), label="Years")
+    field(dialog, "Lower limit").fill("110")
+    field(dialog, "Source").fill("Synthetic study")
+    dialog.get_by_role("button", name="Add reference interval").click()
+    expect(intervals.get_by_text("Female, 65 years and over", exact=True)).to_be_visible()
+    expect(intervals.get_by_text("110 g/L or above", exact=True)).to_be_visible()
+    history = page.get_by_role("region", name=re.compile("^History"))
+    expect(history.get_by_text("Reference interval for HGB retired")).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth") <= view.viewport["width"]
+
+
 PHONES = [{"width": 360, "height": 780}, {"width": 430, "height": 900}]
 
 
@@ -97,6 +146,7 @@ def test_clinical_test_pages_fit_a_phone(page: Page, demo, phone, scheme):
     from catalog.models import ClinicalTest
 
     test = ClinicalTest.objects.get(code="CBC")
+    number = test.fields.get(code="HGB")
     page.set_viewport_size(phone)
     page.emulate_media(color_scheme=scheme)
     problems = []
@@ -111,6 +161,8 @@ def test_clinical_test_pages_fit_a_phone(page: Page, demo, phone, scheme):
         f"{TESTS}{test.pk}/edit/",
         f"{TESTS}{test.pk}/fields/new/",
         f"{TESTS}{test.pk}/fields/{test.fields.first().pk}/edit/",
+        f"{TESTS}{test.pk}/fields/{number.pk}/intervals/new/",
+        f"{TESTS}{test.pk}/intervals/{number.reference_intervals.first().pk}/retire/",
         f"/reference-data/clinical-sections/{test.section_id}/",
         "/reference-data/units/new/",
     ):
@@ -124,6 +176,7 @@ def test_each_form_opens_by_its_address_and_cancel_leaves_it(page: Page, demo):
 
     test = ClinicalTest.objects.get(code="GLU")
     result = test.fields.get()
+    interval = result.reference_intervals.get()
     serum = test.specimen_types.get(code="SERUM")
     record = f"{TESTS}{test.pk}/"
     sign_in(page, "demo_supervisor", demo.password)
@@ -132,6 +185,18 @@ def test_each_form_opens_by_its_address_and_cancel_leaves_it(page: Page, demo):
         ("clinical-test-edit", f"{record}edit/", "Edit Glucose", record),
         ("result-field-create", f"{record}fields/new/", "New result field", record),
         ("result-field-edit", f"{record}fields/{result.pk}/edit/", "Edit Glucose", record),
+        (
+            "reference-interval-create",
+            f"{record}fields/{result.pk}/intervals/new/",
+            "New reference interval",
+            record,
+        ),
+        (
+            "reference-interval-retire",
+            f"{record}intervals/{interval.pk}/retire/",
+            "Retire reference interval",
+            record,
+        ),
     ]
     for route, noun, row in (
         ("clinical-section", "clinical section", test.section),

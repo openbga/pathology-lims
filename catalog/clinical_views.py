@@ -1,8 +1,9 @@
 """Staff pages of the clinical test catalog, the tabs of Clinical tests in Setup: the tests with
-their result fields and versions, and the sections, specimen types and units they name. Every staff
-role reads them; KEEPER_ROLES change them (catalog.services and catalog.clinical_tests check again,
-on the account as they hold it). The four lists share the views of the other reference lists
-(catalog.views.Kind); a test's result fields and versions have pages of their own."""
+their result fields, reference intervals and versions, and the sections, specimen types and units
+they name. Every staff role reads them; KEEPER_ROLES change them (catalog.services,
+catalog.clinical_tests and catalog.reference_intervals check again, on the account as they hold it).
+The four lists share the views of the other reference lists (catalog.views.Kind); a test's result
+fields, intervals and versions have pages of their own."""
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -18,9 +19,17 @@ from core.lab_profile_views import menu_reading
 from core.models import AuditEvent
 
 from . import clinical_forms as forms
-from . import clinical_tests, services
+from . import clinical_tests, reference_intervals, services
 from .forms import StatusFilter
-from .models import ClinicalSection, ClinicalTest, ResultField, ResultKind, SpecimenType, Unit
+from .models import (
+    ClinicalSection,
+    ClinicalTest,
+    ReferenceInterval,
+    ResultField,
+    ResultKind,
+    SpecimenType,
+    Unit,
+)
 from .permissions import require_catalog_keeper
 from .views import Kind, _contention, _errors, _posted_revision, _views
 
@@ -122,14 +131,17 @@ def _shown(value):
 
 
 def _test_history(test):
-    """The recorded changes to a test and to its result fields, oldest first. A section, specimen
-    type or unit shows as the audit event kept it: by its code, and a unit by its symbol too.
-    Neither ever changes."""
+    """The recorded changes to a test, its result fields and their reference intervals, oldest
+    first. A section, specimen type or unit shows as the audit event kept it: by its code, and a
+    unit by its symbol too. Neither ever changes."""
     fields = {str(pk): code for pk, code in test.fields.values_list("pk", "code")}
+    intervals = ReferenceInterval.objects.filter(result_field__test=test)
+    intervals = [str(pk) for pk in intervals.values_list("pk", flat=True)]
     events = (
         AuditEvent.objects.filter(
             Q(object_type=ClinicalTest._meta.label_lower, object_id=str(test.pk))
             | Q(object_type=ResultField._meta.label_lower, object_id__in=fields)
+            | Q(object_type=ReferenceInterval._meta.label_lower, object_id__in=intervals)
         )
         .select_related("actor")
         .order_by("occurred_at", "pk")
@@ -137,6 +149,19 @@ def _test_history(test):
     entries = []
     for event in events:
         before, after = event.before or {}, event.after or {}
+        if event.object_type == ReferenceInterval._meta.label_lower:
+            done = "added" if event.action.endswith(".created") else "retired"
+            entries.append(
+                {
+                    "title": f"Reference interval for {after['field']} {done}",
+                    "at": event.occurred_at,
+                    "actor": event.actor,
+                    "reason": event.reason,
+                    "changes": [],
+                    "detail": f"{after['patients']}: {after['limits']}. Source: {after['source']}",
+                }
+            )
+            continue
         is_field = event.object_type == ResultField._meta.label_lower
         noun = f"Result field {fields[event.object_id]}" if is_field else "Clinical test"
         added = event.action.endswith(".created")
@@ -180,6 +205,7 @@ def _test_related(test, keeper):
     return {
         "related_template": "catalog/_clinical_test_related.html",
         "fields": fields,
+        "intervals": reference_intervals.of_test(test),
         "versions": list(test.versions.select_related("created_by").order_by("-sequence")),
         "can_change_fields": keeper and test.is_active,
     }
@@ -348,3 +374,116 @@ def field_edit(request, pk, field_pk):
     elif form.is_bound and _posted_revision(form) not in (None, revision):
         form.add_error(None, clinical_tests.FIELD_CHANGED)
     return _field_page(request, test, form, title=title, submit_label="Save changes", field=field)
+
+
+def _interval_page(request, test, field, form, *, title, submit_label, interval=None):
+    test_url = reverse("catalog:clinical-test-detail", args=[test.pk])
+    return render(
+        request,
+        "catalog/reference_interval_form.html",
+        {
+            "page_title": title,
+            "submit_label": submit_label,
+            "form": form,
+            "test": test,
+            "field": field,
+            "interval": interval,
+            "crumbs": [
+                (SECTION, None),
+                (TESTS.title, reverse("catalog:clinical-test-list")),
+                (test.name, test_url),
+                (title, None),
+            ],
+            "cancel_url": test_url,
+        },
+    )
+
+
+def _back_to(request, test, message):
+    messages.error(request, message)
+    return redirect("catalog:clinical-test-detail", pk=test.pk)
+
+
+@login_required
+def interval_create(request, pk, field_pk):
+    require_catalog_keeper(request.user)
+    test = get_object_or_404(ClinicalTest, pk=pk)
+    field = get_object_or_404(
+        ResultField.objects.select_related("unit"),
+        pk=field_pk,
+        test=test,
+        kind=ResultKind.NUMERIC,
+    )
+    if request.method != "POST" and not (test.is_active and field.is_active):
+        return _back_to(
+            request,
+            test,
+            reference_intervals.FIELD_RETIRED
+            if test.is_active
+            else reference_intervals.TEST_RETIRED,
+        )
+    form = forms.ReferenceIntervalForm(
+        request.POST if request.method == "POST" else None,
+        initial={"expected_revision": field.revision},
+    )
+    if request.method == "POST" and form.is_valid():
+        try:
+            reference_intervals.add_interval(
+                actor=request.user, field_id=field.pk, **form.cleaned_data
+            )
+        except ValidationError as exc:
+            _errors(form, exc)
+        except DatabaseError as exc:
+            _contention(form, exc)
+        else:
+            messages.success(request, f"Reference interval added to {field.name}.")
+            return redirect("catalog:clinical-test-detail", pk=test.pk)
+    return _interval_page(
+        request,
+        test,
+        field,
+        form,
+        title="New reference interval",
+        submit_label="Add reference interval",
+    )
+
+
+@login_required
+def interval_retire(request, pk, interval_pk):
+    require_catalog_keeper(request.user)
+    test = get_object_or_404(ClinicalTest, pk=pk)
+    interval = get_object_or_404(
+        ReferenceInterval.objects.select_related("result_field", "unit", "sex"),
+        pk=interval_pk,
+        result_field__test=test,
+    )
+    if request.method != "POST" and not (test.is_active and interval.is_active):
+        return _back_to(
+            request,
+            test,
+            reference_intervals.ALREADY_RETIRED
+            if test.is_active
+            else reference_intervals.TEST_RETIRED,
+        )
+    form = forms.RetireIntervalForm(request.POST if request.method == "POST" else None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            reference_intervals.retire_interval(
+                actor=request.user, interval_id=interval.pk, **form.cleaned_data
+            )
+        except ValidationError as exc:
+            _errors(form, exc)
+        except DatabaseError as exc:
+            _contention(form, exc)
+        else:
+            messages.success(request, "Reference interval retired.")
+            return redirect("catalog:clinical-test-detail", pk=test.pk)
+    return _interval_page(
+        request,
+        test,
+        interval.result_field,
+        form,
+        title="Retire reference interval",
+        submit_label="Retire reference interval",
+        interval=interval,
+    )

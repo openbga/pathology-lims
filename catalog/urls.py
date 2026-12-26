@@ -64,6 +64,16 @@ urlpatterns += [
         clinical_views.field_edit,
         name="result-field-edit",
     ),
+    path(
+        "clinical-tests/<int:pk>/fields/<int:field_pk>/intervals/new/",
+        clinical_views.interval_create,
+        name="reference-interval-create",
+    ),
+    path(
+        "clinical-tests/<int:pk>/intervals/<int:interval_pk>/retire/",
+        clinical_views.interval_retire,
+        name="reference-interval-retire",
+    ),
 ]
 urlpatterns.append(
     path(

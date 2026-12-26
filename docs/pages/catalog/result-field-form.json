@@ -36,7 +36,7 @@
     "Only Laboratory supervisors and Administrators can open this form.",
     "The code and the result type never change once saved. To change the type, retire the field and add another.",
     "Each saved change to an active field adds a version to the test, and so does retiring or restoring one. Earlier versions keep the field as it was.",
-    "The form records decimal places only. It holds no reference interval.",
+    "Reference intervals are added on the test's page. A number keeps its unit while it has an active one: retire its intervals before changing the unit.",
     "If someone else saved the record after you opened the form, saving is refused and your typing stays. Reload and review the current record."
   ],
   "sections": [
@@ -64,7 +64,7 @@
         },
         {
           "label": "Unit",
-          "description": "For a number, optional. Active units are offered, and a retired one the field already uses."
+          "description": "For a number, optional. Active units are offered, and a retired one the field already uses. It cannot change while the field has an active reference interval."
         },
         {
           "label": "Decimal places",

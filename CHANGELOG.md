@@ -1160,6 +1160,21 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
 ### Medium impact
 
+- **Added:** Add reference intervals to clinical tests (2026-12-25, Clinical tests)
+
+  Supervisors and administrators can add the laboratory's limits to a number in a clinical test, for every
+  patient or by sex and age, with their source. An interval never changes: retire it with a reason and add
+  another. The software ships no intervals.
+
+  <details><summary>Technical notes</summary>
+
+  Migration `catalog.0013_reference_intervals` adds one table and its database rules. It changes no existing
+  record, and reversing it is refused while an interval or its history exists. While an interval is active,
+  its result field keeps its unit and its sex value cannot be marked as meaning unknown. No new dependency,
+  setting, role or capability.
+
+  </details>
+
 - **Fixed:** Easier pages for screen readers, keyboards and phones (2026-12-25)
 
   Date fields announce their calendar, links beside other text are underlined, and links that sat too

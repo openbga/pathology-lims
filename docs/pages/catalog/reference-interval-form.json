@@ -1,0 +1,103 @@
+{
+  "id": "catalog-reference-interval-form",
+  "routes": [
+    "catalog:reference-interval-create"
+  ],
+  "title": "New reference interval",
+  "purpose": "Add the laboratory's limits for a number in a clinical test.",
+  "summary": "Give the laboratory's lower and upper limits for one number, for every patient or for one sex and an age range.",
+  "tasks": [
+    {
+      "title": "Add limits for every patient",
+      "steps": [
+        "Leave [[Sex]] and both ages empty.",
+        "Enter a [[Lower limit]], an [[Upper limit]] or both, and the [[Source]].",
+        "Select [[Add reference interval]]."
+      ]
+    },
+    {
+      "title": "Add limits for one group of patients",
+      "steps": [
+        "Choose the [[Sex]], or leave Every sex.",
+        "Enter [[Age from]], [[Age under]] or both, each with its unit.",
+        "Enter the limits and the [[Source]], and select [[Add reference interval]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Only Laboratory supervisors and Administrators can open this form.",
+    "An interval never changes once saved. To correct one, retire it and add another.",
+    "Two active intervals of a field cannot cover the same sex and age. The refusal names the interval in the way.",
+    "[[Age under]] is not included: from 1 year to under 18 years ends the day before the 18th birthday.",
+    "If the result field changed after you opened the form, for example its unit, saving is refused and your typing stays."
+  ],
+  "sections": [
+    {
+      "title": "Patients",
+      "paragraphs": [
+        "Ages are whole numbers in the units a case keeps the patient's age in: days in the first month, months under two years, then years."
+      ],
+      "items": [
+        {
+          "label": "Sex",
+          "description": "Optional. Active sex values are offered, except the one that means unknown. Every sex covers all of them, and patients whose sex is unknown."
+        },
+        {
+          "label": "Age from and Age from unit",
+          "description": "Optional. The first age covered: 0 to 30 days, 1 to 23 months, or 1 to 150 years. Leave both empty to start at birth."
+        },
+        {
+          "label": "Age under and Age under unit",
+          "description": "Optional. The first age no longer covered, above the age it starts from, in the same ranges. Leave both empty for no end."
+        }
+      ]
+    },
+    {
+      "title": "Limits",
+      "items": [
+        {
+          "label": "Lower limit",
+          "description": "Up to 12 digits before the decimal point and 6 after it, in the unit shown at the top. Give a lower limit, an upper limit or both."
+        },
+        {
+          "label": "Upper limit",
+          "description": "In the same form, not below the lower limit."
+        },
+        {
+          "label": "Source",
+          "description": "Required, up to 200 characters on one line: where the limits come from."
+        }
+      ]
+    },
+    {
+      "title": "Actions",
+      "items": [
+        {
+          "label": "Add reference interval",
+          "description": "Saves the interval as active and returns to the test. The history records it, and the test gains no version."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the test. In a dialog, changes you typed ask for Keep editing or Discard changes."
+        }
+      ]
+    },
+    {
+      "title": "When the form is not available",
+      "paragraphs": [
+        "Intervals belong to numbers. A retired result field or test must be restored first: the form's address returns to the test and says so."
+      ]
+    }
+  ],
+  "sources": [
+    "catalog/urls.py",
+    "catalog/clinical_views.py",
+    "catalog/clinical_models.py",
+    "catalog/permissions.py",
+    "catalog/reference_intervals.py",
+    "catalog/clinical_forms.py",
+    "catalog/templates/catalog/reference_interval_form.html",
+    "core/form_surfaces.py",
+    "patients/ages.py"
+  ]
+}

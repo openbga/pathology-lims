@@ -19,9 +19,13 @@ today. Set only while the laboratory has no working calendar, and a target only 
 covers its case type and priority.
 
 Clinical tests: six sections, specimen types and units under ordinary names, and a few tests with
-numeric, choice and text result fields, one of them changed once and one retired. All demonstration
-values; the software ships none. Added only while the laboratory has none of these records.
+numeric, choice and text result fields, one of them changed once and one retired. Some numbers have
+reference intervals, by sex and age or for every patient, whose source says they are invented. All
+demonstration values; the software ships none. Added only while the laboratory has none of these
+records.
 """
+
+from decimal import Decimal
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
@@ -44,6 +48,7 @@ from .models import (
     Procedure,
     ReportTemplate,
     ResultKind,
+    SexValue,
     SpecimenType,
     Stain,
     StainKind,
@@ -51,6 +56,7 @@ from .models import (
     Unit,
     WorkingCalendar,
 )
+from .reference_intervals import add_interval, retire_interval
 from .report_templates import Condition, Item, Kind, Option, Section, create_template
 from .selectors import current_revision
 from .services import (
@@ -394,6 +400,38 @@ CLINICAL_TESTS = (
         (("ESR", "Sedimentation rate", "numeric", "MM-H", 0, ()),),
     ),
 )
+# (test, result field, sex, from age, under age, lower limit, upper limit). Invented, as the source
+# each is saved with says.
+INVENTED = "Invented for the demonstration. Not for patient care."
+INTERVALS = (
+    ("GLU", "GLU", None, None, None, "4.0", "6.0"),
+    ("CBC", "WBC", None, None, (1, "months"), "8.0", "20.0"),
+    ("CBC", "WBC", None, (1, "months"), (18, "years"), "5.0", "14.0"),
+    ("CBC", "WBC", None, (18, "years"), None, "4.0", "10.0"),
+    ("CBC", "HGB", None, None, (18, "years"), "100", "160"),
+    ("CBC", "HGB", "F", (18, "years"), None, "115", "155"),
+    ("CBC", "HGB", "M", (18, "years"), None, "130", "170"),
+    ("CBC", "PLT", None, None, None, "150", "400"),
+    ("PT", "PT", None, None, None, "10.0", "13.0"),
+    ("PT", "INR", None, None, None, None, "1.2"),
+)
+
+
+def _seed_interval(field, sex, age_from, age_under, low, high, by):
+    (start, start_unit), (end, end_unit) = age_from or (None, ""), age_under or (None, "")
+    return add_interval(
+        field_id=field.pk,
+        expected_revision=field.revision,
+        sex=sex,
+        age_from=start,
+        age_from_unit=start_unit,
+        age_under=end,
+        age_under_unit=end_unit,
+        low=low and Decimal(low),
+        high=high and Decimal(high),
+        source=INVENTED,
+        **by,
+    )
 
 
 def _seed_clinical(ctx, actor):
@@ -449,6 +487,19 @@ def _seed_clinical(ctx, actor):
                 reason="Demonstration seed: sent out instead",
                 is_active=False,
             )
+            earlier = _seed_interval(fields["PT", "PT"], None, None, None, "11.0", "14.0", by)
+            retire_interval(
+                actor=actor,
+                interval_id=earlier.pk,
+                reason="Demonstration seed: replaced after a new study",
+            )
+            sexes = {
+                row.code: row
+                for row in SexValue.objects.filter(is_active=True, means_unknown=False)
+            }
+            for test, field, sex, *limits in INTERVALS:
+                if sex is None or sex in sexes:
+                    _seed_interval(fields[test, field], sexes.get(sex), *limits, by)
     except ValidationError, PermissionDenied:
         _say(ctx, "Clinical tests: left out the demonstration tests the setup refused.")
 
