@@ -1,7 +1,10 @@
 """The forms that order clinical tests on a specimen, cancel an order and record a result, and the
 filter of the list of tests to perform."""
 
+import re
+
 from django import forms
+from django.core.exceptions import ValidationError
 
 from catalog.clinical_models import (
     DECIMALS_MAX,
@@ -52,13 +55,23 @@ class CancelForm(StyledForm, forms.Form):
     result = forms.IntegerField(min_value=0, widget=forms.HiddenInput)
 
 
+class PlainNumberField(forms.DecimalField):
+    """A number as a person writes one. Decimal alone also reads 7_2 as 72 and 1e2 as 100."""
+
+    PLAIN = re.compile(r"[+-]?([0-9]+\.?[0-9]*|\.[0-9]+)")
+
+    def to_python(self, value):
+        if isinstance(value, str) and value.strip() and not self.PLAIN.fullmatch(value.strip()):
+            raise ValidationError(self.error_messages["invalid"], code="invalid")
+        return super().to_python(value)
+
+
 def _line_field(line):
     """The form field of one result field of the test as ordered. clinical.results decides."""
     if line["kind"] == ResultKind.NUMERIC:
-        unit = f" ({line['unit']['symbol']})" if line["unit"] else ""
         wrong = places(line["decimals"])
-        return forms.DecimalField(
-            label=f"{line['name']}{unit}",
+        return PlainNumberField(
+            label=line["name"],
             max_digits=LIMIT_DIGITS - DECIMALS_MAX + line["decimals"],
             decimal_places=line["decimals"],
             error_messages={
@@ -67,7 +80,9 @@ def _line_field(line):
                 "max_decimal_places": wrong,
             },
             help_text=wrong.replace("Enter a", "A"),
-            widget=forms.TextInput(attrs={"inputmode": "decimal", "autocomplete": "off"}),
+            widget=forms.NumberInput(
+                attrs={"unit": line["unit"]["symbol"]} if line["unit"] else {}
+            ),
         )
     if line["kind"] == ResultKind.CHOICE:
         return forms.ChoiceField(

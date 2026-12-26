@@ -24,7 +24,7 @@ from cases.selectors import case_facts, part_rows
 from core import access
 from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import menu_reading
-from core.lists import list_response
+from core.lists import list_response, return_list_params
 from core.models import AccessKind
 from core.patient_information import handles_patient_information
 from external_systems.views import _save
@@ -210,8 +210,10 @@ def work(request):
 def result(request, pk, order_pk):
     """Record an order's result, or correct the one it has."""
     require_recorder(request.user)
-    from_list = request.GET.get("from") == "list"
-    back = reverse("clinical:work") if from_list else reverse("cases:detail", args=[pk])
+    if request.GET.get("from") == "list":
+        back = reverse("clinical:work", query=return_list_params(request, WorkFilter))
+    else:
+        back = reverse("cases:detail", args=[pk])
     orders = ClinicalOrder.objects.filter(pk=order_pk, part__case_id=pk).select_related(
         "part", "test_version", "ordered_by"
     )
@@ -253,7 +255,8 @@ def result(request, pk, order_pk):
             refusal = REJECTED_RESULT.format(label=part.label)
         elif latest is None and results.on_hold(found.part):
             refusal = results.HELD
-        if refusal:
+        # What was typed stays on the form while a hold, which can be resolved, refuses it.
+        if refusal and not (form is not None and refusal == results.HELD):
             messages.info(request, refusal)
             return redirect(back)
         if form is None:
@@ -269,16 +272,22 @@ def result(request, pk, order_pk):
                 lines=found.ordered["fields"], correcting=latest is not None, initial=initial
             )
         name = found.ordered["name"]
+        correcting = "reason" in form.fields
+        seen = str(form["expected"].value())
         return _render(
             request,
             reader,
             facts,
-            f"Correct result of {name}" if latest else f"Record result of {name}",
+            f"Correct result of {name}" if correcting else f"Record result of {name}",
             template="clinical/result_form.html",
             form=form,
             order=found,
             part=part,
             result=latest,
+            # A form typed over an earlier reading is refused each time: the order opens anew.
+            reopen_url=request.get_full_path()
+            if seen != str(latest.sequence if latest else 0)
+            else "",
             cancel_url=back,
-            submit_label="Save correction" if latest else "Record result",
+            submit_label="Save correction" if correcting else "Record result",
         )

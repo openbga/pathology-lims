@@ -143,6 +143,7 @@ def _action_context(reader, facts, action, target_id):
             parts = selectors.part_statuses(reader, facts.pk)
             remaining = {pk: row for pk, row in parts.items() if not row.rejected}
             affected = {pk: row for pk, row in remaining.items() if issue["part_id"] in (None, pk)}
+            affected = selectors.with_results(facts.pk, affected)
             terminal = issue["holding"] and bool(affected) and affected.keys() == remaining.keys()
             material = issue["holding"] and any(row.has_material for row in affected.values())
             context.update(
@@ -163,6 +164,7 @@ def _action_context(reader, facts, action, target_id):
             options.update(
                 issue=issue,
                 material=material,
+                results=any(row.results for row in affected.values()),
                 terminal=terminal,
                 receipt_corrections=selectors.receipt_history(reader, facts.pk)["corrections"]
                 if facts.consultation_workflow and issue["holding"]

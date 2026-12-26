@@ -1,27 +1,35 @@
 """The access review follows a test order to its case and to the case's patient at each change.
 Synthetic data only."""
 
+from decimal import Decimal
+
 import pytest
 from django.contrib.auth.models import Permission
 
 from access_review.tests.test_merges import entries, event_key
 from accounts.roles import REVIEW_ACCESS_CAPABILITY
-from clinical.tests.test_orders import cancel, place
+from clinical.tests.test_orders import WHY, cancel, place
+from clinical.tests.test_results import SECRET, record
 from emergency.tests.test_case_moves_and_cancellations import move
 from emergency.tests.test_case_moves_and_cancellations import other_patient as other_patient
 
 pytestmark = pytest.mark.django_db
 
 
-def test_an_order_and_its_cancellation_name_the_case_and_its_patient_then(
-    make_user, accessioner, supervisor, case, specimen, glucose, other_patient
-):
+def reviewer(make_user):
     reader = make_user("activity-reviewer", "billing")
     reader.user_permissions.add(
         Permission.objects.get(
             codename=REVIEW_ACCESS_CAPABILITY, content_type__app_label="accounts"
         )
     )
+    return reader
+
+
+def test_an_order_and_its_cancellation_name_the_case_and_its_patient_then(
+    make_user, accessioner, supervisor, case, specimen, glucose, other_patient
+):
+    reader = reviewer(make_user)
     first = case.patient_id
     (order,) = place(accessioner, specimen, glucose)
     move(supervisor, case.pk, other_patient)
@@ -33,3 +41,22 @@ def test_an_order_and_its_cancellation_name_the_case_and_its_patient_then(
     assert before.keys() & {placed, cancelled} == {placed}
     assert after.keys() & {placed, cancelled} == {cancelled}
     assert before[placed]["case_number"] == after[cancelled]["case_number"] == case.number
+
+
+def test_a_result_and_its_correction_name_the_case_and_its_patient_then(
+    make_user, accessioner, recorder, supervisor, case, specimen, count, other_patient
+):
+    reader = reviewer(make_user)
+    first = case.patient_id
+    (order,) = place(accessioner, specimen, count)
+    one = record(recorder, order, Decimal(1), "None", SECRET)
+    move(supervisor, case.pk, other_patient)
+    two = record(recorder, order, Decimal(2), "None", SECRET, expected=1, why=WHY)
+    recorded = event_key("clinical_result.recorded", one)
+    corrected = event_key("clinical_result.corrected", two)
+    before = entries(reader, patient=first, source="change")
+    after = entries(reader, patient=other_patient.pk, source="change")
+    assert before.keys() & {recorded, corrected} == {recorded}
+    assert after.keys() & {recorded, corrected} == {corrected}
+    assert before[recorded]["case_number"] == after[corrected]["case_number"] == case.number
+    assert SECRET not in str(before[recorded]) + str(after[corrected])

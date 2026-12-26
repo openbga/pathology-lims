@@ -27,7 +27,7 @@
   "good_to_know": [
     "The page does not compare a number with the test's reference intervals. Compare it yourself.",
     "A result is not reviewed by a second person here and is not on a report or in the portal.",
-    "If someone recorded a result after you opened the form, yours is not saved. Open the order again to compare them.",
+    "If someone recorded a result after you opened the form, yours is not saved. Select Start from the latest result to see theirs.",
     "Leave the patient's name and identifiers out of text results and reasons."
   ],
   "sections": [
@@ -57,7 +57,7 @@
       "items": [
         {
           "label": "Number fields",
-          "description": "Required, with the unit beside the name. Takes up to 12 digits before the point and at most the decimal places of the field. A number with more is refused, never rounded. A result such as “less than 5” cannot be entered."
+          "description": "Required, with the unit beside the field. Takes up to 12 digits before the point and at most the decimal places of the field. A number with more is refused, never rounded. Write it with digits and a decimal point only. A result such as “less than 5” cannot be entered."
         },
         {
           "label": "Choice fields",
@@ -73,7 +73,7 @@
         },
         {
           "label": "Record result",
-          "description": "Saves the result with your name and the time and returns to the page you came from."
+          "description": "Saves the result with your name and the time and returns to the page you came from, with the filters you had set on the list."
         },
         {
           "label": "Save correction",
@@ -88,7 +88,7 @@
     {
       "title": "When no result is taken",
       "paragraphs": [
-        "A cancelled order, a rejected specimen and a cancelled case take no result and no correction. An open requisition hold on the specimen or the whole case stops the first result until it is resolved. A result already recorded can still be corrected. The page says why and returns."
+        "A cancelled order and a rejected specimen take no result and no correction, and this page does not open for a cancelled case. An open requisition hold on the specimen or the whole case stops the first result until it is resolved. A result already recorded can still be corrected. The page says why and returns. If a hold is recorded while you type, your result is refused and stays on the form."
       ]
     },
     {

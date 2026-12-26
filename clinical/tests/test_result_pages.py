@@ -5,6 +5,7 @@ from decimal import Decimal
 
 import pytest
 from django.contrib.messages import get_messages
+from django.core.exceptions import ValidationError
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
@@ -17,8 +18,9 @@ from clinical.tests.test_orders import WHY, cancel, place
 from clinical.tests.test_pages import main
 from clinical.tests.test_results import SECRET, record
 from core.models import AccessRecord
+from requisitions.services import decide
 from requisitions.tests.conftest import reason as reason
-from requisitions.tests.helpers import decided, raised
+from requisitions.tests.helpers import decided, deciding, raised
 
 pytestmark = pytest.mark.django_db
 WORK = "/clinical/to-perform/"
@@ -48,8 +50,10 @@ def test_a_result_is_recorded_from_the_list_and_corrected_from_the_case(client, 
     listed = main(client.get(WORK))
     assert f"{order.part.case.number}-A" in listed and f"{url}?from=list" in listed
     form = main(client.get(f"{url}?from=list"))
-    for text in ("Hemoglobin (g/L)", "at most 1 decimal place", "Clots", "Comment", "CNT"):
+    for text in ("Hemoglobin", ">g/L</span>", "at most 1 decimal place", "Clots", "CNT"):
         assert text in form
+    # A phone's number keypad has no minus sign, and a result can be negative.
+    assert "Hemoglobin (" not in form and "inputmode" not in form
     assert "Reason for correction" not in form and f'href="{WORK}"' in form
 
     wrong = client.post(f"{url}?from=list", posted(order, "14.15", "", SECRET))
@@ -80,8 +84,124 @@ def test_a_colleagues_result_is_not_replaced_unseen(client, recorder, supervisor
     answer = client.post(url_of(order), posted(order, "2", "None", SECRET))
     assert answer.status_code == 200 and results.CHANGED in main(answer)
     assert SECRET in main(answer) and ClinicalResult.objects.count() == 1
-    # Sent again it is refused again: only the order opened anew shows the other result.
+    # It stays the form it was, and sent again it is refused again: the order opens anew.
+    assert "Record result of" in main(answer) and "Save correction" not in main(answer)
+    assert f'href="{url_of(order)}">Start from the latest result' in main(answer)
     assert results.CHANGED in main(client.post(url_of(order), answer.context["form"].data))
+    assert "Start from the latest result" not in main(client.get(url_of(order)))
+
+
+@pytest.mark.parametrize("typed", ["7_2", "1e2", "7,2", "٧", "0x1", "."])
+def test_a_number_is_read_as_a_person_writes_it(client, recorder, order, typed):
+    client.force_login(recorder)
+    answer = client.post(url_of(order), posted(order, typed, "None", ""))
+    assert list(answer.context["form"].errors) == [results.field_name(order.ordered["fields"][0])]
+    assert not ClinicalResult.objects.exists()
+
+
+@pytest.mark.parametrize(
+    ("typed", "shown"), [("-3.2", "-3.2"), (" +7. ", "7.0"), (".5", "0.5"), ("-0", "0.0")]
+)
+def test_plain_numbers_are_taken(client, recorder, order, typed, shown):
+    client.force_login(recorder)
+    client.post(url_of(order), posted(order, typed, "None", ""))
+    assert f'value="{shown}"' in main(client.get(url_of(order)))
+
+
+def test_a_hold_raised_while_typing_keeps_what_was_typed(
+    client, recorder, accessioner, case, specimen, order, reason
+):
+    client.force_login(recorder)
+    issue = raised(accessioner, case, reason, specimen)
+    answer = client.post(url_of(order), posted(order, "14.1", "None", SECRET))
+    assert answer.status_code == 200
+    assert results.HELD in main(answer) and SECRET in main(answer) and "14.1" in main(answer)
+    assert not ClinicalResult.objects.exists()
+    decided(accessioner, issue)
+    saved = client.post(url_of(order), answer.context["form"].data)
+    assert said(saved) == ["Result recorded."]
+
+
+def test_the_list_keeps_its_filters_after_a_result(client, recorder, order):
+    client.force_login(recorder)
+    section = order.test.section_id
+    listed = client.get(WORK, {"section": section, "sort": "test"})
+    link = f"{url_of(order)}?from=list&amp;list=section%3D{section}%26sort%3Dtest"
+    assert link in main(listed)
+    url = link.replace("&amp;", "&") + "%26next%3Dhttps%3A%2F%2Fexample.org"
+    assert f'href="{WORK}?section={section}&amp;sort=test"' in main(client.get(url))
+    saved = client.post(url, posted(order, "1", "None", ""))
+    assert saved.url == f"{WORK}?section={section}&sort=test"
+
+
+def test_rejecting_a_specimen_asks_to_review_its_results(
+    client, recorder, accessioner, case, specimen, order, glucose, reason
+):
+    (gone,) = place(accessioner, specimen, glucose)
+    results.record_result(
+        actor=recorder,
+        case_id=case.pk,
+        order_id=gone.pk,
+        expected=0,
+        values={gone.ordered["fields"][0]["id"]: "Clear"},
+    )
+    services.cancel_order(
+        actor=accessioner, case_id=case.pk, order_id=gone.pk, reason=WHY, result=1
+    )
+    first = record(recorder, order, Decimal(141), "None", SECRET)
+    issue = raised(accessioner, case, reason, specimen)
+    client.force_login(accessioner)
+    url = reverse("requisitions:decide", args=[case.pk, issue.pk])
+    page = main(client.get(url))
+    # One open order has a result: the cancelled one asks for nothing.
+    assert "Tests with a result" in page and "I reviewed the results listed above" in page
+    assert client.get(url).context["affected"][0].results == 1
+    assert "Grossing" not in page and SECRET not in page
+    old = deciding(accessioner, issue, "reject", reviewed_material=True)
+    record(recorder, order, Decimal(14), "None", SECRET, expected=first.sequence, why=WHY)
+    with pytest.raises(ValidationError, match="out of date"):
+        decide(**old)
+    with pytest.raises(ValidationError, match="Review the recorded results"):
+        decided(accessioner, issue, "reject")
+    decided(accessioner, issue, "reject", reviewed_material=True)
+
+
+def test_reasons_and_earlier_results_are_for_those_who_read_results(
+    client, recorder, accessioner, order
+):
+    record(recorder, order, Decimal(141), "None", "First comment")
+    record(recorder, order, Decimal(14), "None", SECRET, expected=1, why=WHY)
+    page = reverse("cases:detail", args=[order.part.case_id])
+    for person, reads in ((recorder, True), (accessioner, False)):
+        client.force_login(person)
+        shown = main(client.get(page))
+        assert "Result corrected" in shown
+        for text in (WHY, "Earlier result", "First comment", "141.0", SECRET):
+            assert (text in shown) == reads, text
+
+
+def test_the_panel_reads_the_same_number_of_queries_whatever_was_recorded(
+    client, recorder, accessioner, case, order, protein
+):
+    client.force_login(recorder)
+    page = reverse("cases:detail", args=[case.pk])
+    record(recorder, order, Decimal(1), "None", "")
+    client.get(page)
+    with CaptureQueriesContext(connection) as one:
+        client.get(page)
+    record(recorder, order, Decimal(2), "None", "", expected=1, why=WHY)
+    for letter in "AB":
+        (other,) = place(accessioner, case.parts.get(designator=letter), protein)
+        results.record_result(
+            actor=recorder,
+            case_id=case.pk,
+            order_id=other.pk,
+            expected=0,
+            values={other.ordered["fields"][0]["id"]: "Trace"},
+        )
+    with CaptureQueriesContext(connection) as four:
+        client.get(page)
+    assert len(four) == len(one)
 
 
 def test_who_reads_a_result_and_who_records_one(
