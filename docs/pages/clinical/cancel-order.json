@@ -24,6 +24,7 @@
   "good_to_know": [
     "A cancelled order cannot be restored. Order the test again if it is wanted after all.",
     "Every staff role that opens the case can read the reason. Do not name the patient in it.",
+    "A result already recorded stays on the case with the cancelled order.",
     "Cancel an order before correcting the specimen to a type the test is not performed on."
   ],
   "sections": [
@@ -45,6 +46,10 @@
         {
           "label": "Ordered",
           "description": "Who ordered the test, and when."
+        },
+        {
+          "label": "Result",
+          "description": "Shown when the test has a result: who recorded the latest one, and when."
         }
       ]
     },
@@ -57,7 +62,7 @@
         },
         {
           "label": "Cancel order",
-          "description": "Cancels the order with your name and the time and returns to the case. If someone cancelled it first, nothing changes and the case says so."
+          "description": "Cancels the order with your name and the time and returns to the case. If someone cancelled it first, nothing changes and the case says so. If a result was recorded after you opened the page, the order is not cancelled: open it again to decide."
         },
         {
           "label": "Cancel",

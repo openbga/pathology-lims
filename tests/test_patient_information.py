@@ -112,6 +112,7 @@ def test_the_capability_is_declared_and_no_role_implies_it(make_user):
         "supervise_cytology": "Can supervise cytology",
         "rescreen_gynecologic_cytology": "Can rescreen gynecologic cytology",
         "authorize_disposal": "Can authorize disposal",
+        "record_clinical_results": "Can record clinical results",
     }
     assert capability().name == "Can view patient information"
     for role in ("admin", "supervisor", "pathologist", "histotechnologist", "client_services"):

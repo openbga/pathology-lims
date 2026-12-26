@@ -1,0 +1,165 @@
+"""Recording the result of an ordered clinical test, and correcting it.
+
+Who: a staff account holding Can record clinical results (clinical.permissions), checked before
+anything is locked and again on the account as the change holds it. Lock order as in
+clinical.services: the acting account, the case FOR UPDATE, then the order.
+
+A result is recorded whole: every number and every choice of the test as it was ordered. Only a
+text can be left empty. A correction is the next result of the order, with a reason, and names the
+result it was typed over, so nobody replaces one they have not seen. A cancelled order, a closed
+case and a rejected specimen take neither. A requisition hold stops the first result, not the
+correction of one.
+
+Each result writes its audit event in the same transaction. The event names the order and the
+fields a correction changed, never what they say: the results themselves are kept.
+"""
+
+from decimal import Decimal
+
+from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.db.models import Q
+from django.utils import timezone
+
+from cases.services import lock_case_parts
+from catalog.clinical_models import DECIMALS_MAX, LIMIT_DIGITS, ResultKind
+from catalog.reference_intervals import plain_zero
+from catalog.services import _text, _whole
+from core.audit import record_event
+from external_systems.services import _held, _id, _reason
+from requisitions.status import holds, require_material
+
+from .models import TEXT_MAX, ClinicalOrder, ClinicalResult, ClinicalResultValue
+from .permissions import require_recorder
+from .services import ORDER_MISSING, _facts
+
+CANCELLED = "This order was cancelled, so it takes no result."
+HELD = "A requisition hold on this specimen or its case stops its results until it is resolved."
+CHANGED = (
+    "Someone recorded a result of this order after you opened it. Yours was not saved. Open the "
+    "order again to compare them."
+)
+NO_CHANGE = "Nothing changed. Change a value, or select Cancel."
+NOT_FIELDS = "Give a result for the fields of this test."
+NUMBER_MISSING = "Enter a number."
+CHOICE_MISSING = "Choose from the list."
+WHOLE_LIMIT = Decimal(10) ** (LIMIT_DIGITS - DECIMALS_MAX)
+
+
+def field_name(line):
+    """The name of a result field on the form, and in a refusal's errors."""
+    return f"field_{line['id']}"
+
+
+def on_hold(part):
+    """Whether an open requisition hold covers this specimen, by itself or with its whole case."""
+    return holds(part.case_id).filter(Q(part_id=part.pk) | Q(part=None)).exists()
+
+
+def places(count):
+    if not count:
+        return "Enter a whole number."
+    return f"Enter a number with at most {count} decimal place{'' if count == 1 else 's'}."
+
+
+def _clean(line, value):
+    """What one field of the result says, as (number, text)."""
+    if line["kind"] == ResultKind.NUMERIC:
+        if value is None:
+            raise ValidationError(NUMBER_MISSING)
+        if not isinstance(value, Decimal) or not value.is_finite():
+            raise ValidationError(places(line["decimals"]))
+        value = plain_zero(value)
+        if abs(value) >= WHOLE_LIMIT:
+            raise ValidationError("Enter a number with at most 12 digits before the point.")
+        if value != round(value, line["decimals"]):
+            raise ValidationError(places(line["decimals"]))
+        return value, ""
+    if line["kind"] == ResultKind.CHOICE:
+        if value not in line["choices"]:
+            raise ValidationError(CHOICE_MISSING)
+        return None, value
+    value = _text("text", "" if value is None else value).strip()
+    if len(value) > TEXT_MAX:
+        raise ValidationError(f"Keep the text to {TEXT_MAX:,} characters.")
+    return None, value
+
+
+def _values(lines, values):
+    """The checked (number, text) of every field, by field id, or every refusal at once."""
+    if not isinstance(values, dict) or not set(values) <= {line["id"] for line in lines}:
+        raise ValidationError(NOT_FIELDS)
+    cleaned, errors = {}, {}
+    for line in lines:
+        try:
+            cleaned[line["id"]] = _clean(line, values.get(line["id"]))
+        except ValidationError as error:
+            errors[field_name(line)] = error.messages
+    if errors:
+        raise ValidationError(errors)
+    if not any(number is not None or text for number, text in cleaned.values()):
+        raise ValidationError("Enter a result.")
+    return cleaned
+
+
+@transaction.atomic
+def record_result(*, actor, case_id, order_id, expected, values, reason=""):
+    """Record the result of an open order, or correct it. `values` gives each result field's id its
+    Decimal, choice or text. `expected` is the sequence of the result the person saw: 0 for none,
+    and then no reason is taken. Returns the result."""
+    current = _held(actor, require_recorder)
+    order_id = _id(order_id, ORDER_MISSING)
+    if not _whole(expected) or expected < 0:
+        raise ValidationError(CHANGED)
+    lock_case_parts(actor=current, case_id=case_id, part_ids=[], clinical=True)
+    order = (
+        ClinicalOrder.objects.select_for_update(of=("self",))
+        .select_related("part", "test_version")
+        .filter(pk=order_id, part__case_id=case_id)
+        .first()
+    )
+    if order is None:
+        raise ValidationError(ORDER_MISSING)
+    if order.cancelled_at is not None:
+        raise ValidationError(CANCELLED)
+    require_material(case_id, [order.part_id])
+    latest = order.results.order_by("-sequence").first()
+    if expected != (latest.sequence if latest else 0):
+        raise ValidationError(CHANGED)
+    if latest is None and on_hold(order.part):
+        raise ValidationError(HELD)
+    lines = order.ordered["fields"]
+    cleaned = _values(lines, values)
+    changed = []
+    if latest is not None:
+        before = {row.field_id: (row.number, row.text) for row in latest.values.all()}
+        changed = [line["code"] for line in lines if cleaned[line["id"]] != before[line["id"]]]
+        if not changed:
+            raise ValidationError(NO_CHANGE)
+        reason = _reason(reason)
+    elif reason:
+        raise ValidationError({"reason": "Only a correction takes a reason."})
+    result = ClinicalResult.objects.create(
+        order=order,
+        sequence=expected + 1,
+        recorded_at=max(timezone.now(), latest.recorded_at if latest else order.ordered_at),
+        recorded_by=current,
+        reason=reason,
+    )
+    ClinicalResultValue.objects.bulk_create(
+        ClinicalResultValue(result=result, field_id=field, number=number, text=text)
+        for field, (number, text) in cleaned.items()
+    )
+    facts = {**_facts(order, order.part), "order": order.pk, "result": result.sequence}
+    if latest is None:
+        record_event(actor=current, action="clinical_result.recorded", obj=result, after=facts)
+    else:
+        record_event(
+            actor=current,
+            action="clinical_result.corrected",
+            obj=result,
+            before={"result": latest.sequence},
+            after={**facts, "changed": changed},
+            reason=reason,
+        )
+    return result

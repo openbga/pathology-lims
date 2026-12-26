@@ -69,7 +69,7 @@ hold protected health information under the [safeguards](safeguards.md).
 | `outbound` | Export targets, the outbox of signed report versions for each target, their delivery as files (`outbox.py`), and resending |
 | `reportable` | The laboratory's lists of reportable tumors with their rules, and the queue of signed report versions that match them (`queue.py`), with how each case ended |
 | `dataimport` | Import and export of client organizations, clinicians, case types, procedures, fixatives and stains as CSV files. `kinds.py` names each file's columns and saves a row through the records' own services; `importing.py` runs the same work for the preview, which is rolled back, and for the import, which is kept only when its outcome is the one previewed. It has no tables |
-| `clinical` | Tests ordered on the specimens of clinical cases, each at the version of the test it was placed at, their cancellation, and the Clinical tests panel of the case's page |
+| `clinical` | Tests ordered on the specimens of clinical cases, each at the version of the test it was placed at, their cancellation, their results with every correction, the list of tests to perform and the Clinical tests panel of the case's page |
 
 Views and forms handle HTTP input, display and validation. Domain services use the Django ORM,
 database constraints and explicit transactions. An action that affects multiple records checks
@@ -562,6 +562,14 @@ registered with `register_case_action` is likewise hidden unless it is registere
 database allows one open order of a test on a specimen, only at a version that has result fields and
 accepts the specimen's type, and lets an order change only by its cancellation. A specimen's type
 cannot change to one that a test with an open order on it does not accept.
+
+`clinical.ClinicalResult` is one recording of an order's result, with a `ClinicalResultValue` for each
+result field of the ordered version: `numeric(18,6)` for a number, text for a choice or a text. A
+correction is the next `sequence`, with a reason, and the service refuses it unless it names the
+sequence the person saw. The database refuses to change or delete either table's rows, a result
+on a cancelled order, a gap in the sequence, and at commit a result without exactly the fields of its
+version or with a value that a field does not take. `clinical.permissions` decides who records results and who
+reads values. The audit event names the order and the codes of corrected fields, never a value.
 
 ### Consultation cases on outside material
 

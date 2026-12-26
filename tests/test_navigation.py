@@ -365,6 +365,7 @@ ROLE_MENUS = {
         "microtomy",
         "staining",
         "stain-runs",
+        "clinical-work",
         "worklist",
         "unassigned",
         "uncoded",
@@ -380,7 +381,15 @@ ROLE_MENUS = {
     "histotechnologist": COMMON_MENU | {"processing", "microtomy", "staining", "stain-runs"},
     "cytotechnologist": COMMON_MENU | {"screening", "my-workload"},
     "pathologist": COMMON_MENU
-    | {"grossing", "worklist", "unassigned", "uncoded", "text-snippets", "reportable-cases"},
+    | {
+        "grossing",
+        "clinical-work",
+        "worklist",
+        "unassigned",
+        "uncoded",
+        "text-snippets",
+        "reportable-cases",
+    },
     "client_services": CLIENT_SERVICES_MENU,
     "billing": COMMON_MENU | {"charge-lines", "charge-rules"},
     "admin": STAFF_KEYS
@@ -472,6 +481,23 @@ def test_review_grant_adds_only_access_review(client, staff, group_grant):
     grants.remove(permission)
     assert sidebar_links(client.get(reverse("dashboard"))) == menu_urls(ROLE_MENUS["billing"])
     assert client.get(reverse("access_review:workspace")).status_code == 403
+
+
+@pytest.mark.parametrize("group_grant", [False, True])
+def test_the_grant_to_record_results_adds_only_the_tests_to_perform(client, staff, group_grant):
+    user = staff("results-menu", "histotechnologist")
+    permission = Permission.objects.get(
+        content_type__app_label="accounts", codename="record_clinical_results"
+    )
+    grants = user.groups.get().permissions if group_grant else user.user_permissions
+    client.force_login(user)
+    grants.add(permission)
+    assert sidebar_links(client.get(reverse("dashboard"))) == menu_urls(
+        ROLE_MENUS["histotechnologist"] | {"clinical-work"}
+    )
+    assert client.get(reverse("clinical:work")).status_code == 200
+    grants.remove(permission)
+    assert client.get(reverse("clinical:work")).status_code == 403
 
 
 @pytest.mark.parametrize("group_grant", [False, True])

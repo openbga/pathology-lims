@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+The clinical tests to perform (clinical.views.work, core.lists.list_response): page_obj of
+ClinicalOrder as clinical.selectors.waiting_orders reads them, can_record.
+{% endcomment %}
+{% block page_intro %}<p class="vr-page-intro">Ordered tests that have no result yet. A requisition hold stops a test until it is resolved.</p>{% endblock %}
+{% block content %}
+  {% panel title="Clinical tests to perform" heading_id="clinical-work-heading" table=True hidden_title=True %}
+    {% grid_toolbar label="Filter clinical tests to perform" grid="clinical.work" invalid=filter_form.errors chips=active_filters sort=sort %}
+    {% list_results items=page_obj noun="tests" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter to see tests." no_results_title="No tests match these filters" empty_title="No tests to perform" empty_body="Tests ordered on the specimens of clinical cases appear here until their result is recorded." %}
+      <div class="vr-table-wrap">
+        <table class="table table-hover vr-table" data-vr-grid="clinical.work" data-vr-grid-version="1" aria-labelledby="clinical-work-heading">
+          <thead><tr>
+            {% sort_header label="Specimen" asc="specimen" desc="-specimen" col="specimen" locked=True %}
+            {% sort_header label="Test" asc="test" desc="-test" col="test" locked=True %}
+            {% sort_header label="Section" asc="section" desc="-section" col="section" %}
+            {% sort_header label="Priority" asc="priority" desc="-priority" col="priority" %}
+            {% sort_header label="Received" asc="received" desc="-received" col="received" %}
+            {% sort_header label="Ordered" asc="ordered" desc="-ordered" col="ordered" priority="low" %}
+            <th scope="col" data-vr-col="result" data-vr-col-label="Result">Result</th>
+          </tr></thead>
+          {% chosen_query_string as list_query %}<tbody>
+            {% for order in page_obj %}
+              <tr>
+                <th scope="row"><a class="vr-row-link vr-id" href="{% url 'cases:detail' order.case_pk %}">{{ order.label }}</a>{% if order.is_demonstration %} <span class="vr-muted small">Demonstration</span>{% endif %}<span class="vr-sub">{{ order.specimen_type }}</span></th>
+                <td class="text-break">{{ order.ordered.name }} <span class="vr-sub vr-id">{{ order.ordered.code }}</span></td>
+                <td class="text-break">{{ order.section_name }}</td>
+                <td>{{ order.priority_name }}</td>
+                <td><time datetime="{{ order.received_at|date:'c' }}">{{ order.received_at|date:"Y-m-d H:i" }}</time></td>
+                <td><time datetime="{{ order.ordered_at|date:'c' }}">{{ order.ordered_at|date:"Y-m-d H:i" }}</time></td>
+                <td>{% if order.held %}{% status label="On hold" tone="hold" plain=True %}{% elif can_record %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'clinical:result' order.case_pk order.pk %}?from=list{% if list_query %}&amp;list={{ list_query|urlencode:"" }}{% endif %}">Record result<span class="visually-hidden"> of {{ order.ordered.name }} on specimen {{ order.label }}</span></a>{% else %}{% status label="To record" tone="info" plain=True %}{% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endlist_results %}
+  {% endpanel %}
+{% endblock %}

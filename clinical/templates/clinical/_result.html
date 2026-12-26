@@ -1,0 +1,7 @@
+{% comment %}
+One recorded result in the Clinical tests panel: `result` (ClinicalResult with its lines, none when
+the reader may not read results).
+{% endcomment %}
+{% for line in result.lines %}<span class="vr-sub">{{ line.name }}: {% if line.value %}<strong>{{ line.value|linebreaksbr }}</strong>{% if line.unit %} {{ line.unit }}{% endif %}{% else %}Nothing written{% endif %}</span>{% endfor %}
+{% if result.reason and result.lines %}<span class="vr-sub">Correction: {{ result.reason|linebreaksbr }}</span>{% endif %}
+<span class="vr-sub">{{ result.recorded_by.get_full_name|default:result.recorded_by.get_username }} · <time datetime="{{ result.recorded_at|date:'c' }}">{{ result.recorded_at|date:"Y-m-d H:i T" }}</time></span>

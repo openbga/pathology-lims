@@ -1,5 +1,6 @@
-"""Order a clinical test on a specimen of the demonstration's clinical case and cancel an order:
-with the keyboard, at desktop and phone widths in both themes. Synthetic data only."""
+"""Order a clinical test on a specimen of the demonstration's clinical case, cancel an order, and
+record and correct a result: with the keyboard, at desktop and phone widths in both themes.
+Synthetic data only."""
 
 import re
 
@@ -17,18 +18,22 @@ from clinical.models import ClinicalOrder
 pytestmark = pytest.mark.django_db(transaction=True)
 
 CASE = "DEMO-REQ-CLIN-01"
-CLINICAL_ORDER_DIALOGS = {"clinical:order", "clinical:cancel"}
+CLINICAL_ORDER_DIALOGS = {"clinical:order", "clinical:cancel", "clinical:result"}
 
 
-def test_a_test_is_ordered_and_an_order_cancelled(page: Page, demo, view: View):
-    problems = []
-
+def looker(page, view, problems):
     def look(where):
         assert page.evaluate("document.documentElement.scrollWidth") <= view.viewport["width"]
         problems.extend(f"{where}: {problem}" for problem in violations(page))
         if view.phone:
             check(page, where, problems)
 
+    return look
+
+
+def test_a_test_is_ordered_and_an_order_cancelled(page: Page, demo, view: View):
+    problems = []
+    look = looker(page, view, problems)
     case = demo_cases([CASE])[CASE]
     sign_in(page, "demo_client_services", demo.password)
     page.goto(f"/cases/{case.pk}/")
@@ -71,6 +76,50 @@ def test_a_test_is_ordered_and_an_order_cancelled(page: Page, demo, view: View):
     assert not problems, "\n".join(problems)
 
 
+def test_a_result_is_recorded_from_the_list_and_corrected_on_the_case(page: Page, demo, view: View):
+    problems = []
+    look = looker(page, view, problems)
+    case = demo_cases([CASE])[CASE]
+    sign_in(page, "demo_histotechnologist", demo.password)
+    page.goto("/clinical/to-perform/")
+    waiting = page.get_by_role("row", name=re.compile("GLU"))
+    expect(waiting).to_contain_text(f"{case.number}-A")
+    look("list")
+    waiting.get_by_role("link", name=re.compile("^Record result")).press("Enter")
+    dialog = dialog_of(page, "Record result of Glucose")
+    record = dialog.get_by_role("button", name="Record result", exact=True)
+    record.press("Enter")
+    expect(dialog.get_by_text("Enter a number.").first).to_be_visible()
+    look("refused")
+    number = dialog.get_by_role("textbox").first
+    number.fill("5.4")
+    record.press("Enter")
+    expect(page.get_by_text("Result recorded.", exact=True)).to_be_visible()
+    expect(page).to_have_url(re.compile("/clinical/to-perform/$"))
+    expect(waiting).to_have_count(0)
+
+    page.goto(f"/cases/{case.pk}/")
+    panel = page.get_by_role("region", name=re.compile("^Clinical tests"))
+    glucose = panel.get_by_role("row", name=re.compile("GLU"))
+    expect(glucose).to_contain_text("Result recorded")
+    glucose.get_by_role("link", name=re.compile("^Correct result")).press("Enter")
+    dialog = dialog_of(page, "Correct result of Glucose")
+    expect(dialog.get_by_role("textbox").first).to_have_value("5.4")
+    dialog.get_by_role("textbox").first.fill("4.5")
+    field(dialog, "Reason for correction").fill("Two digits were swapped.")
+    look("correction")
+    dialog.get_by_role("button", name="Save correction", exact=True).press("Enter")
+    expect(page.get_by_text("Result corrected.", exact=True)).to_be_visible()
+    expect(glucose).to_contain_text("Two digits were swapped.")
+    expect(glucose.get_by_text("5.4", exact=True)).to_be_hidden()
+    glucose.locator("summary").press("Enter")
+    expect(glucose.get_by_text("5.4", exact=True)).to_be_visible()
+    for wrap in panel.locator(".vr-table-wrap").all():
+        assert wrap.evaluate("wrap => wrap.scrollWidth <= wrap.clientWidth")
+    look("case")
+    assert not problems, "\n".join(problems)
+
+
 def test_each_form_opens_by_its_address_and_cancel_leaves_it(page: Page, demo):
     case = demo_cases([CASE])[CASE]
     order = ClinicalOrder.objects.get(part__case=case, test__code="GLU")
@@ -88,6 +137,15 @@ def test_each_form_opens_by_its_address_and_cancel_leaves_it(page: Page, demo):
             "Cancel order",
         ),
     }
-    assert set(forms) == CLINICAL_ORDER_DIALOGS
     for path, title, primary in forms.values():
         check_direct_form_dialog(page, path, title=title, destination=record, primary=primary)
+    page.context.clear_cookies()
+    sign_in(page, "demo_histotechnologist", demo.password)
+    check_direct_form_dialog(
+        page,
+        f"/clinical/cases/{case.pk}/orders/{order.pk}/result/",
+        title=f"Record result of {order.ordered['name']}",
+        destination=record,
+        primary="Record result",
+    )
+    assert {*forms, "clinical:result"} == CLINICAL_ORDER_DIALOGS

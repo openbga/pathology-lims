@@ -239,7 +239,9 @@ class DecisionForm(StyledForm, ActionForm):
         help_text="The decision note also records why you are cancelling the case.",
     )
 
-    def __init__(self, *args, issue, material, terminal, receipt_corrections, **kwargs):
+    def __init__(
+        self, *args, issue, material, terminal, receipt_corrections, results=False, **kwargs
+    ):
         self.issue = issue
         super().__init__(*args, **kwargs)
         self.fields["outcome"].choices = [
@@ -266,6 +268,8 @@ class DecisionForm(StyledForm, ActionForm):
                 self.fields[name].widget = forms.HiddenInput()
         if not material:
             self.fields["reviewed_material"].widget = forms.HiddenInput()
+        elif results:
+            self.fields["reviewed_material"].label = "I checked which tests above have a result"
         if not terminal:
             self.fields["cancel"].widget = forms.HiddenInput()
 

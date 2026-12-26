@@ -3,14 +3,15 @@
 {% comment %}
 Order tests on one specimen of a clinical case, or cancel an order (clinical.views): crumbs, case
 (CaseFacts), part (PartRow), order (ClinicalOrder being cancelled, or none), form (OrderForm or
-CancelForm), offers (whether a test can be ordered), cancel_url, submit_label.
+CancelForm), result (the ClinicalResult the order has, when cancelling), offers (whether a test can be
+ordered), cancel_url, submit_label.
 {% endcomment %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block page_meta %}{% page_meta %}<li class="vr-id">{{ case.number }}</li><li>{{ case.status_label }}</li>{% if case.is_demonstration %}<li>Demonstration record</li>{% endif %}{% endpage_meta %}{% endblock %}
 {% block content %}
 {% if order %}
 {% form_page form=form cancel_url=cancel_url submit_label=submit_label destructive=True %}
-  <fieldset class="vr-form-section"><dl class="vr-facts">{% fact label="Test" value=order.ordered.name %}{% fact label="Specimen" value=part.label class="vr-id vr-id-wrap" %}{% fact label="Specimen type" value=part.specimen_type %}{% fact label="Ordered" %}{{ order.ordered_by.get_full_name|default:order.ordered_by.get_username }} · <time datetime="{{ order.ordered_at|date:'c' }}">{{ order.ordered_at|date:"Y-m-d H:i T" }}</time>{% endfact %}</dl>{% field field=form.reason %}</fieldset>
+  <fieldset class="vr-form-section"><dl class="vr-facts">{% fact label="Test" value=order.ordered.name %}{% fact label="Specimen" value=part.label class="vr-id vr-id-wrap" %}{% fact label="Specimen type" value=part.specimen_type %}{% fact label="Ordered" %}{{ order.ordered_by.get_full_name|default:order.ordered_by.get_username }} · <time datetime="{{ order.ordered_at|date:'c' }}">{{ order.ordered_at|date:"Y-m-d H:i T" }}</time>{% endfact %}{% if result %}{% fact label="Result" %}Recorded by {{ result.recorded_by.get_full_name|default:result.recorded_by.get_username }} · <time datetime="{{ result.recorded_at|date:'c' }}">{{ result.recorded_at|date:"Y-m-d H:i T" }}</time>. It stays with the cancelled order.{% endfact %}{% endif %}</dl>{% field field=form.reason %}{{ form.result }}</fieldset>
 {% endform_page %}
 {% elif not offers and not form.errors %}
 {% notice tone="neutral" label="No test to order" %}Every active test performed on {{ part.specimen_type }} is already ordered on this specimen, or the laboratory has none. Laboratory supervisors and Administrators add tests, their specimen types and their result fields in <a href="{% url 'catalog:clinical-test-list' %}">Clinical tests</a>.{% endnotice %}

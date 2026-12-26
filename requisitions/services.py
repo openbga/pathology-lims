@@ -48,7 +48,14 @@ from .models import (
     RejectedPart,
     Result,
 )
-from .selectors import STALE, available_contacts, check_evidence, part_statuses, receipt_history
+from .selectors import (
+    STALE,
+    available_contacts,
+    check_evidence,
+    part_statuses,
+    receipt_history,
+    with_results,
+)
 from .status import require_material
 
 NOT_OPEN = "Choose an unresolved deficiency on this case."
@@ -441,10 +448,13 @@ def _check_rejection(issue, affected, terminal, reviewed_material, cancel):
         raise ValidationError(
             "Ask the assigned pathologist to revise or remove the diagnosis covering this material."
         )
+    affected = with_results(issue.case_id, affected)
     if any(part.has_material for part in affected.values()) and not reviewed_material:
-        raise ValidationError(
-            {"reviewed_material": "Review the grossing, blocks and slides before rejection."}
-        )
+        if any(part.results for part in affected.values()):
+            message = "Check which tests have a result before rejection."
+        else:
+            message = "Review the grossing, blocks and slides before rejection."
+        raise ValidationError({"reviewed_material": message})
     remaining = Deficiency.objects.filter(case_id=issue.case_id, decision__isnull=True).exclude(
         pk=issue.pk
     )

@@ -6,7 +6,7 @@ just the part status. No selector here opens a portal account's cases.
 """
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from django.core import signing
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -20,6 +20,7 @@ from attachments.services import may_withdraw
 from cases.models import Case, Part
 from cases.permissions import require_accessioner
 from cases.selectors import case_records, open_cases, readable_cases
+from catalog.models import CaseKind
 from clients.models import ClientContact
 from consultations.models import ReceiptRevision
 from core.concurrency import one_reading
@@ -107,10 +108,11 @@ class PartStatus:
     blocks: int
     slides: int
     diagnosed: bool
+    results: int = 0
 
     @property
     def has_material(self):
-        return self.grossed or bool(self.blocks or self.slides)
+        return self.grossed or bool(self.blocks or self.slides or self.results)
 
 
 def part_statuses(user, case_id):
@@ -157,6 +159,25 @@ def part_statuses(user, case_id):
         )
         for row in parts
     }
+
+
+def with_results(case_id, statuses):
+    """These statuses with the number of open test orders that have a result, for the review that a
+    rejection asks for: a rejected specimen's results can no longer be corrected. Only a clinical
+    case has any."""
+    if not Case.objects.filter(pk=case_id, case_type__kind=CaseKind.CLINICAL).exists():
+        return statuses
+    from clinical.models import ClinicalOrder
+
+    counts = dict(
+        ClinicalOrder.objects.filter(
+            part_id__in=statuses, cancelled_at__isnull=True, results__sequence=1
+        )
+        .order_by()
+        .values_list("part_id")
+        .annotate(total=Count("pk"))
+    )
+    return {pk: replace(row, results=counts.get(pk, 0)) for pk, row in statuses.items()}
 
 
 @sensitive_variables()
@@ -331,9 +352,10 @@ def _state(user, case_id, action, target_id, *, file_pk=None, lock=False):
         if file_pk not in active:
             raise OralRequest.DoesNotExist
         return _digest([user.pk, case_id, action, target_id, file_pk, row, active])
-    row = case.values("revision", "oral_request__pk").first()
+    row = case.values("revision", "oral_request__pk", "case_type__kind").first()
     if row is None:
         raise Case.DoesNotExist
+    clinical = row.pop("case_type__kind") == CaseKind.CLINICAL
     parts = Part.objects.filter(case_id=case_id).aggregate(total=Sum("revision"))
     state = [user.pk, case_id, action, target_id, row, parts, issue_sequence(case_id)]
     if action in ("contact", "decide"):
@@ -365,6 +387,14 @@ def _state(user, case_id, action, target_id, *, file_pk=None, lock=False):
                 ),
             ]
         )
+        if clinical:
+            from clinical.models import ClinicalResult
+
+            # Each result and correction, and each order cancelled since the page listed them.
+            results = ClinicalResult.objects.filter(order__part__case_id=case_id)
+            state.append(
+                results.aggregate(total=Count("pk"), cancelled=Count("order__cancelled_at"))
+            )
     if action in ("contact", "solicit"):
         choices = available_contacts(user, case_id)
         state.append(list(choices.order_by("pk").values_list("pk", "revision")))
