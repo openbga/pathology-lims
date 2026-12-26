@@ -3,12 +3,13 @@
 The Clinical tests panel of a clinical case's page (registered in clinical.apps through
 cases.actions.register_case_panel): `panel` is clinical.selectors.case_panel's dict (case_id,
 can_change, specimens: each with its letter, type, whether it was rejected and its orders, oldest
-first).
+first). On a phone a cell is a row of label and value, so a cell of several lines holds them in one
+element.
 {% endcomment %}
 {% panel title="Clinical tests" flush=True %}
   {% for specimen in panel.specimens %}
   {% panel_section rule=forloop.counter0 %}
-    <h3 id="specimen-tests-{{ specimen.pk }}">Specimen {{ specimen.designator }} · {{ specimen.specimen_type }}</h3>
+    <h3 class="h6" id="specimen-tests-{{ specimen.pk }}">Specimen {{ specimen.designator }} · {{ specimen.specimen_type }}</h3>
     {% if specimen.rejected %}<p>{% status label="Rejected" tone="warning" plain=True %}</p>
     {% elif panel.can_change %}<p><a class="btn btn-sm btn-outline-secondary" href="{% url 'clinical:order' panel.case_id specimen.pk %}">Order tests<span class="visually-hidden"> on specimen {{ specimen.designator }}</span></a></p>{% endif %}
     {% if specimen.orders %}
@@ -19,9 +20,9 @@ first).
           {% for order in specimen.orders %}
           <tr>
             <th scope="row" class="vr-wrap">{{ order.ordered.name }} <span class="vr-sub vr-id">{{ order.ordered.code }}</span></th>
-            <td class="vr-wrap">{{ order.ordered.section.name }}</td>
-            <td class="vr-wrap">{% if order.cancelled_at %}{% status label="Cancelled" tone="neutral" plain=True %}<span class="vr-sub">{{ order.cancel_reason|linebreaksbr }}</span><span class="vr-sub">{{ order.cancelled_by.get_full_name|default:order.cancelled_by.get_username }} · <time datetime="{{ order.cancelled_at|date:'c' }}">{{ order.cancelled_at|date:"Y-m-d H:i T" }}</time></span>{% else %}{% status label="Ordered" tone="info" plain=True %}{% endif %}</td>
-            <td class="vr-wrap">{{ order.ordered_by.get_full_name|default:order.ordered_by.get_username }}<span class="vr-sub"><time datetime="{{ order.ordered_at|date:'c' }}">{{ order.ordered_at|date:"Y-m-d H:i T" }}</time></span></td>
+            <td>{{ order.ordered.section.name }}</td>
+            <td class="vr-wrap"><div>{% if order.cancelled_at %}{% status label="Cancelled" tone="neutral" plain=True %}<span class="vr-sub">{{ order.cancel_reason|linebreaksbr }}</span><span class="vr-sub">{{ order.cancelled_by.get_full_name|default:order.cancelled_by.get_username }} · <time datetime="{{ order.cancelled_at|date:'c' }}">{{ order.cancelled_at|date:"Y-m-d H:i T" }}</time></span>{% else %}{% status label="Ordered" tone="info" plain=True %}{% endif %}</div></td>
+            <td class="vr-wrap"><div>{{ order.ordered_by.get_full_name|default:order.ordered_by.get_username }}<span class="vr-sub"><time datetime="{{ order.ordered_at|date:'c' }}">{{ order.ordered_at|date:"Y-m-d H:i T" }}</time></span></div></td>
             {% if panel.can_change %}<td>{% if not order.cancelled_at %}<a class="btn btn-sm btn-outline-danger" href="{% url 'clinical:cancel' panel.case_id order.pk %}">Cancel<span class="visually-hidden"> order of {{ order.ordered.name }} on specimen {{ specimen.designator }}</span></a>{% endif %}</td>{% endif %}
           </tr>
           {% endfor %}

@@ -37,6 +37,11 @@ def test_a_test_is_ordered_and_an_order_cancelled(page: Page, demo, view: View):
     expect(serum.get_by_role("row")).to_have_count(2)
     urine = panel.get_by_role("table", name="Specimen C · Urine", exact=True)
     expect(urine.get_by_role("row", name=re.compile("URCX"))).to_contain_text("Cancelled")
+    # Every table fits its card, and a cancelled order's status stays on one line.
+    for wrap in panel.locator(".vr-table-wrap").all():
+        assert wrap.evaluate("wrap => wrap.scrollWidth <= wrap.clientWidth")
+    status = urine.get_by_role("row", name=re.compile("URCX")).locator(".vr-status")
+    assert status.bounding_box()["height"] < 40
     look("case")
 
     opener = panel.get_by_role("link", name="Order tests on specimen A", exact=True)
