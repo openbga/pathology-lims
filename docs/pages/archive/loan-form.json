@@ -32,7 +32,7 @@
       "items": [
         {
           "label": "Case number",
-          "description": "Required. The full case number, such as S26-000123; letters may be typed in lowercase. A case that is not found, a part or item label, or a cancelled case is refused."
+          "description": "Required. The full case number, such as S26-000123; letters may be typed in lowercase. A case that is not found, a part or item label, a cancelled case, or a clinical case, which has no blocks or slides, is refused."
         },
         {
           "label": "Requested by",

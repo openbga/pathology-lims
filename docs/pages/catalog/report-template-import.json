@@ -66,7 +66,7 @@
         },
         {
           "label": "Case types",
-          "description": "The active case types here whose codes the file names, with this installation's names, codes and revisions. Letters in codes are matched as capitals. A code with no active case type here, or named twice, refuses the file."
+          "description": "The active case types here whose codes the file names, with this installation's names, codes and revisions. Letters in codes are matched as capitals. A code with no active case type here, named twice, or of the Clinical pathology kind refuses the file."
         },
         {
           "label": "Procedures",
