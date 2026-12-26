@@ -9,6 +9,7 @@ from decimal import Decimal
 import pytest
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import DatabaseError, IntegrityError, connection, transaction
+from django.db.models.expressions import RawSQL
 from django.urls import reverse
 
 from catalog import clinical_tests, reference_intervals, services
@@ -320,7 +321,9 @@ def test_the_database_keeps_an_interval_as_it_was_added(keeper, hgb, sex_values)
         ({"low": None, "high": None}, "has_limit"),
         ({"low": 300}, "limits_in_order"),
         ({"source": " "}, "source_given"),
-        ({"low": Decimal("NaN"), "high": None}, "limits_are_numbers"),
+        # Django refuses NaN itself, so the value is written as SQL.
+        ({"low": RawSQL("'NaN'::numeric", ()), "high": None}, "limits_are_numbers"),
+        ({"high": RawSQL("'NaN'::numeric", ())}, "limits_are_numbers"),
         ({"age_from": 31, "age_from_unit": "days"}, "age_from"),
         ({"age_from": 3}, "age_from"),
         ({"age_under_unit": "years"}, "age_under"),
