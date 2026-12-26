@@ -23,12 +23,14 @@ from core.form_surfaces import FORM_SURFACES
 pytestmark = pytest.mark.django_db(transaction=True)
 
 # Which pages each account opens, by the start of the route's name, in this order: nobody signed in,
-# an administrator, two roles with pages of their own, then a client's portal account.
+# an administrator, two roles with pages of their own, someone who records clinical results, then a
+# client's portal account.
 ACCOUNTS = {
     None: ("account",),
     "admin": ("",),
     "supervisor": ("access_review:", "archive:"),
     "pathologist": ("cases", "coding:", "cytology:", "further_work:", "reports:", "signout:"),
+    "histotechnologist": ("clinical:",),
     "client": ("portal:",),
 }
 # How many records of one kind an account opens to find links to further pages.
