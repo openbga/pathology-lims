@@ -456,6 +456,9 @@ def test_open_case_names_the_specimen_types_of_a_clinical_case(
     assert "Zz" not in answer_text(result)
     [found] = call(worker, "find_cases", {"case_number": case.number})["structuredContent"]["items"]
     assert found["number"] == case.number
+    # No pathologist takes a clinical case, so it is not one that waits for one.
+    unassigned = call(worker, "find_cases", {"assigned": "to_nobody"})["structuredContent"]
+    assert unassigned["items"] == []
 
 
 def test_open_case_lists_report_versions_once_signed(renderer, worker, slide_case, signer):  # noqa: F405

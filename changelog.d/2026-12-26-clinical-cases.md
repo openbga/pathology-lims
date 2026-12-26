@@ -14,6 +14,6 @@ their results are not included yet, so a clinical case stays open until it is ca
 ## Technical notes
 
 Migration `catalog.0014_clinical_case_types` adds the kind, and `cases.0008_clinical_specimens` adds one
-table and its database rules. They change no existing record, and reversing them is refused while a clinical
-case exists. The part list of the assistant look-up `open_case` gains `specimen_type`, empty
+table and its database rules. They change no existing record. Reversing the first is refused while a case
+type of that kind exists, and reversing the second while a clinical case exists. The part list of the assistant look-up `open_case` gains `specimen_type`, empty
 outside clinical cases. No new dependency, setting, role or capability.

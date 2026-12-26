@@ -35,6 +35,7 @@ from cases import status
 from cases.days import laboratory_zone
 from cases.models import Case
 from cases.selectors import case_facts, case_records, part_rows
+from catalog.models import CaseKind
 from core.access import record_assistant_read
 from core.models import AccessKind
 from patients.ages import age_range
@@ -152,7 +153,8 @@ def _find(context, arguments):
     if arguments.get("assigned") == "to_me":
         query = query.filter(pathologist_id=context.user.pk)
     elif arguments.get("assigned") == "to_nobody":
-        query = query.filter(pathologist_id__isnull=True)
+        # A clinical case waits for no pathologist (signout.selectors.unassigned_cases).
+        query = query.filter(pathologist_id__isnull=True).exclude(case_type__kind=CaseKind.CLINICAL)
     if "received_from" in arguments:
         query = query.filter(received_at__gte=_day(arguments["received_from"]))
     if "received_to" in arguments:

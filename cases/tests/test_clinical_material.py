@@ -4,9 +4,11 @@ follow-up, retention, the assistant look-up, and the migration's own rules. Synt
 from importlib import import_module
 
 import pytest
+from django.core.exceptions import ValidationError
 from django.db import DatabaseError, connection, transaction
 
-from cases.models import Part
+from archive.loans import NO_TISSUE, request_loan
+from cases.models import Case, Part
 from cases.selectors import case_facts
 from cases.services import accession_case
 from cases.status import CANCELLED, status_of
@@ -18,6 +20,7 @@ from cases.tests.test_clinical_cases import (  # noqa: F401
     serum,
     urine,
 )
+from catalog import report_template_scope, report_templates
 from catalog.models import CaseType
 from catalog.services import create_reason
 from custody.models import CustodyEvent
@@ -27,10 +30,13 @@ from labels.selectors import label_options
 from labels.services import issue_labels
 from labels.tests.helpers import configure, selected
 from labels.tests.test_services import pdf_text
+from referrals.dispatch_selectors import options as dispatch_options
 from referrals.dispatch_views import case_panel
 from reports.tests.conftest import renderer  # noqa: F401
 from requisitions.tests.helpers import decided, raised
 from retention.dates import case_panel as retention_panel
+from stations.models import Kind, Station
+from stations.selectors import workspace
 
 MIGRATION = import_module("cases.migrations.0008_clinical_specimens")
 
@@ -91,6 +97,43 @@ def test_retention_lists_the_requisition_and_no_tissue(supervisor, case):  # noq
     facts = case_facts(supervisor, case.pk, clinical=True)
     assert [row.item_type for row in retention_panel(supervisor, facts).rows] == ["requisition"]
     assert case_panel(supervisor, facts) is None
+
+
+def test_no_retrieval_send_out_or_station_work_is_offered(
+    supervisor,
+    case,  # noqa: F811
+    specimen,
+):
+    with pytest.raises(ValidationError) as refused:
+        request_loan(
+            actor=supervisor,
+            case_number=case.number,
+            requester="Example Reference Laboratory",
+            purpose="Synthetic review",
+            needed_by=None,
+        )
+    assert refused.value.message_dict == {"case_number": [NO_TISSUE.format(number=case.number)]}
+    with pytest.raises(Case.DoesNotExist):
+        dispatch_options(supervisor, case.pk)
+    for station, kind, item in (
+        (Station.GROSSING, Kind.PART, specimen.pk),
+        (Station.ASSEMBLY, Kind.CASE, case.pk),
+    ):
+        with pytest.raises(Case.DoesNotExist):
+            workspace(supervisor, case_id=case.pk, station=station, kind=kind, item_id=item)
+
+
+def test_a_report_template_is_not_limited_to_a_clinical_case_type(
+    supervisor,
+    clinical,  # noqa: F811
+    surgical,
+):
+    fields = {"case_types": {surgical.pk: surgical.revision, clinical.pk: clinical.revision}}
+    with pytest.raises(ValidationError) as refused:
+        report_templates._scope(fields, lock=False)
+    assert refused.value.message_dict == {"case_types": [report_templates.NOT_CLINICAL]}
+    offered = report_template_scope.SOURCES["case_types"][1]()
+    assert surgical in offered and clinical not in offered
 
 
 def test_the_migration_is_not_unapplied_over_a_clinical_case(case):  # noqa: F811

@@ -13,6 +13,7 @@ from django.db.models import BooleanField, Count, F, Func, OuterRef, Prefetch, Q
 from accounts.models import User
 from cases.models import Case
 from cases.selectors import case_records, readable_cases
+from catalog.models import CaseKind
 from core import access
 from core.models import AccessKind
 from core.signoffs import name_of
@@ -70,6 +71,7 @@ def note(request, user, case_id):
 
 def _case(user, case_id, *, records=False):
     scope = case_records(user) if records else readable_cases(user)
+    scope = scope.exclude(case_type__kind=CaseKind.CLINICAL)  # it has no blocks or slides to send
     if not material.valid_id(case_id):
         raise Case.DoesNotExist
     latest = ReportVersion.objects.filter(report__case_id=OuterRef("pk")).order_by("-sequence")

@@ -399,7 +399,7 @@ def test_upgrading_a_sealed_demo_keeps_its_work_without_new_examples(monkeypatch
         )
         rows = [list(model.objects.order_by("pk").values()) for model in models]
         # The seed adds the demonstration's remote sites, section codes, export target, list of
-        # reportable tumors and clinical tests to a laboratory that has none.
+        # reportable tumors, clinical tests and their case type to a laboratory that has none.
         added = (
             "reports.remotesite",
             "reports.sectioncodes",
@@ -412,7 +412,9 @@ def test_upgrading_a_sealed_demo_keeps_its_work_without_new_examples(monkeypatch
             "catalog.resultfield",
             "catalog.referenceinterval",
         )
-        events = AuditEvent.objects.exclude(object_type__in=added)
+        events = AuditEvent.objects.exclude(object_type__in=added).exclude(
+            object_type="catalog.casetype", after__kind="clinical"
+        )
         rows.append(list(events.order_by("pk").values()))
         return (rows, workload_history() if workload else None)
 

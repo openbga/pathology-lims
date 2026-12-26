@@ -19,7 +19,7 @@ from core.audit import record_event, snapshot
 from jobs.locks import share_lock
 
 from . import services
-from .models import CaseType, Procedure, ReportTemplate, ReportTemplateRevision
+from .models import CaseKind, CaseType, Procedure, ReportTemplate, ReportTemplateRevision
 from .permissions import require_catalog_keeper
 from .revisions import checksum
 
@@ -29,6 +29,7 @@ MAX_SECTIONS = 30
 MAX_ITEMS = 200
 MAX_OPTIONS = 800
 MAX_REFERENCES = 200
+NOT_CLINICAL = "Choose other case types: a clinical case has no diagnosis for a template to report."
 NAME_MAX = 120
 PROTOCOL_MAX = 120
 EDITION_MAX = 80
@@ -280,10 +281,13 @@ def _scope(fields, *, lock):
         raise ValidationError(
             {"case_types": f"Choose at most {MAX_REFERENCES} case types and procedures in total."}
         )
-    return (
+    scope = (
         _references("case_types", CaseType, case_types, lock=lock),
         _references("procedures", Procedure, procedures, lock=lock),
     )
+    if CaseType.objects.filter(pk__in=case_types, kind=CaseKind.CLINICAL).exists():
+        raise ValidationError({"case_types": NOT_CLINICAL})
+    return scope
 
 
 def _base(template_id, expected_revision, *, lock):
