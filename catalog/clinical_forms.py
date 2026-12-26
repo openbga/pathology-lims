@@ -21,7 +21,7 @@ from .clinical_models import (
 from .clinical_tests import check_kind, clean_choices
 from .forms import CodeField, StatusFilter, _reason_field, _retire_help
 from .models import SexValue
-from .reference_intervals import check
+from .reference_intervals import check, plain_zero
 
 STATUS = ("Status", (("is_active", "col-12"),))
 CHANGE = ("Change record", (("reason", "col-12"),))
@@ -305,6 +305,12 @@ class ReferenceIntervalForm(GroupedForm, StyledForm, forms.ModelForm):
         for name in ("age_from_unit", "age_under_unit"):
             self.fields[name].choices = [("", "No age"), *self.fields[name].choices[1:]]
 
+    def clean_low(self):
+        return plain_zero(self.cleaned_data["low"])
+
+    def clean_high(self):
+        return plain_zero(self.cleaned_data["high"])
+
     def clean(self):
         data = super().clean()
         shown = {name: data.get(name) for name in self._meta.fields if name != "source"}
@@ -312,7 +318,8 @@ class ReferenceIntervalForm(GroupedForm, StyledForm, forms.ModelForm):
             check(ReferenceInterval(**shown))
         except ValidationError as error:
             for name, messages in error.message_dict.items():
-                if name not in self.errors:
+                # An unreadable limit is a limit given: nothing is missing beside it.
+                if name not in self.errors and not (name == "low" and "high" in self.errors):
                     self.add_error(name, messages)
         return data
 

@@ -26,6 +26,7 @@ ALTER TABLE catalog_referenceinterval
         catalog_age_step(age_under, age_under_unit)
             > coalesce(catalog_age_step(age_from, age_from_unit), 0)
     ),
+    ADD CONSTRAINT referenceinterval_limits_are_numbers CHECK (low <> 'NaN' AND high <> 'NaN'),
     ADD CONSTRAINT referenceinterval_no_overlap EXCLUDE USING gist (
         int8range(result_field_id, result_field_id, '[]') WITH &&,
         int8range(sex_id, sex_id, '[]') WITH &&,
@@ -88,6 +89,7 @@ DROP TRIGGER catalog_referenceinterval_is_kept ON catalog_referenceinterval;
 DROP TRIGGER catalog_referenceinterval_is_fixed ON catalog_referenceinterval;
 ALTER TABLE catalog_referenceinterval
     DROP CONSTRAINT referenceinterval_no_overlap,
+    DROP CONSTRAINT referenceinterval_limits_are_numbers,
     DROP CONSTRAINT referenceinterval_ages_in_order;
 DROP FUNCTION catalog_age_step(integer, text);
 """
@@ -177,7 +179,7 @@ class Migration(migrations.Migration):
                     models.CharField(
                         help_text="Where the limits come from, for example the laboratory's own study or the manufacturer's insert.",
                         max_length=200,
-                        validators=[catalog.clinical_models.one_printed_line],
+                        validators=[catalog.clinical_models.readable_line],
                     ),
                 ),
                 (

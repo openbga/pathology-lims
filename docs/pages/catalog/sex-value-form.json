@@ -65,7 +65,7 @@
         },
         {
           "label": "Means unknown",
-          "description": "Tick to make this the value used when a patient's sex is not known or not stated. Ticking it moves the mark from the value that had it, in the same save, and that value's page records the change. It cannot be unticked: refused with One sex value stays the one that means unknown. Mark another value instead."
+          "description": "Tick to make this the value used when a patient's sex is not known or not stated. Ticking it moves the mark from the value that had it, in the same save, and that value's page records the change. It cannot be unticked: refused with One sex value stays the one that means unknown. Mark another value instead. A value that active reference intervals of clinical tests are for cannot be marked."
         },
         {
           "label": "Active",

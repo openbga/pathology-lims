@@ -493,7 +493,10 @@ def _seed_clinical(ctx, actor):
                 interval_id=earlier.pk,
                 reason="Demonstration seed: replaced after a new study",
             )
-            sexes = {row.code: row for row in SexValue.objects.filter(is_active=True)}
+            sexes = {
+                row.code: row
+                for row in SexValue.objects.filter(is_active=True, means_unknown=False)
+            }
             for test, field, sex, *limits in INTERVALS:
                 if sex is None or sex in sexes:
                     _seed_interval(fields[test, field], sexes.get(sex), *limits, by)

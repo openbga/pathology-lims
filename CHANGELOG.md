@@ -1169,8 +1169,9 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
   <details><summary>Technical notes</summary>
 
   Migration `catalog.0013_reference_intervals` adds one table and its database rules. It changes no existing
-  record, and reversing it is refused while an interval or its history exists. A result field's unit cannot
-  change while the field has an active interval. No new dependency, setting, role or capability.
+  record, and reversing it is refused while an interval or its history exists. While an interval is active,
+  its result field keeps its unit and its sex value cannot be marked as meaning unknown. No new dependency,
+  setting, role or capability.
 
   </details>
 

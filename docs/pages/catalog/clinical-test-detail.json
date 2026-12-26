@@ -173,7 +173,7 @@
       "items": [
         {
           "label": "History",
-          "description": "Every recorded change to the test, its result fields and its reference intervals, oldest first: who, when, the reason, the values before and after, and the version it added. Sections and specimen types show by code, units by symbol and code."
+          "description": "Every recorded change to the test, its result fields and its reference intervals, oldest first: who, when, the reason, the values before and after, and the version it added. Sections and specimen types show by code, a field's unit by symbol and code, and an interval in words as it read then."
         }
       ]
     }

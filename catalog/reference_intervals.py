@@ -108,14 +108,14 @@ def of_test(test):
 
 
 def _state(interval):
-    """What the audit keeps. The codes of the test, field, sex and unit never change."""
+    """What the audit keeps, and the test's history shows: who the interval is for and its limits in
+    words as they read now, with codes that never change."""
     return {
         "test": interval.result_field.test.code,
         "field": interval.result_field.code,
         "sex": interval.sex and interval.sex.code,
-        "ages": interval.ages,
-        "low": interval.low if interval.low is None else interval.shown(interval.low),
-        "high": interval.high if interval.high is None else interval.shown(interval.high),
+        "patients": interval.applies_to,
+        "limits": interval.limits,
         "unit": interval.unit and f"{interval.unit.symbol} ({interval.unit.code})",
         "source": interval.source,
         "is_active": interval.is_active,
@@ -140,10 +140,16 @@ def _held_sex(value):
     return sex
 
 
+def plain_zero(value):
+    """A limit with any zero as 0: PostgreSQL cannot read one with a huge exponent, and a negative
+    zero would show its sign."""
+    return Decimal(0) if value is not None and value.is_zero() else value
+
+
 def _limit(name, value):
     if value is not None and not (isinstance(value, Decimal) and value.is_finite()):
         raise ValidationError({name: "Give the limit as a decimal number."})
-    return value
+    return plain_zero(value)
 
 
 def _age(name, value):

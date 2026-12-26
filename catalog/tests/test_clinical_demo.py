@@ -11,6 +11,7 @@ from catalog.models import (
     ClinicalTestVersion,
     ReferenceInterval,
     ResultField,
+    SexValue,
     Unit,
 )
 from core import seeding
@@ -64,3 +65,11 @@ def test_a_laboratory_with_its_own_lists_gets_none(monkeypatch, django_user_mode
     call_command("seed_demo", verbosity=0)
     assert Unit.objects.get().code == "OWN"
     assert not ClinicalTest.objects.exists()
+
+
+def test_a_sex_code_the_laboratory_uses_otherwise_leaves_out_its_intervals_only():
+    SexValue.objects.create(code="F", name="Not stated", means_unknown=True)
+    call_command("seed_demo", verbosity=0)
+    assert ClinicalTest.objects.count() == 7
+    active = ReferenceInterval.objects.filter(is_active=True)
+    assert active.count() == 9 and not active.filter(sex__code="F").exists()

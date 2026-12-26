@@ -60,6 +60,14 @@ def one_printed_line(value):
         )
 
 
+def readable_line(value):
+    """Refuse text that shows nothing or does not fit one line. Joiners are kept (JOINERS)."""
+    plain = without_joiners(value)
+    one_printed_line(plain)
+    if not plain.strip():
+        raise ValidationError("Give text that can be seen.", code="blank")
+
+
 class ClinicalSection(models.Model):
     """A part of the laboratory that performs clinical tests (chemistry, hematology), under the
     laboratory's own name."""
@@ -340,7 +348,7 @@ class ReferenceInterval(models.Model):
     high = _limit_field("Upper limit")
     source = models.CharField(
         max_length=200,
-        validators=[one_printed_line],
+        validators=[readable_line],
         help_text="Where the limits come from, for example the laboratory's own study or the "
         "manufacturer's insert.",
     )

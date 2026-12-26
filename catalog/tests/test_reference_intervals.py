@@ -79,9 +79,8 @@ def test_an_interval_is_added_and_retired_with_its_history(keeper, hgb, sex_valu
         "test": "CBC",
         "field": "HGB",
         "sex": "F",
-        "ages": "18 years and over",
-        "low": "100",
-        "high": "200",
+        "patients": "Female, 18 years and over",
+        "limits": "100 to 200 g/L",
         "unit": "g/L (G-L)",
         "source": "Synthetic study",
         "is_active": True,
@@ -118,6 +117,7 @@ def test_only_keepers_change_intervals(make_user, keeper, hgb):
         ("", {"high": Decimal("0.1234567")}, "high"),
         ("", {"source": "  "}, "source"),
         ("", {"source": "Two\nlines"}, "source"),
+        ("", {"source": "\u200c"}, "source"),
         ("31d-", {}, "age_from"),
         ("0m-", {}, "age_from"),
         ("-24m", {}, "age_under"),
@@ -149,6 +149,21 @@ def test_a_sex_is_an_active_value_that_does_not_mean_unknown(keeper, hgb, sex_va
     for value in (sex_values["male"], sex_values["unknown"], 999_999):
         with pytest.raises(ValidationError):
             add(keeper, hgb, sex=value)
+
+
+def test_a_sex_with_an_active_interval_does_not_come_to_mean_unknown(keeper, hgb, sex_values):
+    male = sex_values["male"]
+    interval = add(keeper, hgb, sex=male)
+    mark = {"actor": keeper, "sex_value_id": male.pk, "expected_revision": 1, "reason": "Moved"}
+    with pytest.raises(ValidationError) as refused:
+        services.update_sex_value(**mark, means_unknown=True)
+    assert "Retire them first" in refused.value.message_dict["means_unknown"][0]
+    retire_interval(actor=keeper, interval_id=interval.pk, reason="Old")
+    assert services.update_sex_value(**mark, means_unknown=True).means_unknown
+
+
+def test_a_source_keeps_the_joiners_some_languages_are_spelled_with(keeper, hgb):
+    assert add(keeper, hgb, source="می\u200cشود").source == "می\u200cشود"
 
 
 def test_only_an_active_number_of_an_active_test_takes_an_interval(keeper, hgb):
@@ -305,6 +320,7 @@ def test_the_database_keeps_an_interval_as_it_was_added(keeper, hgb, sex_values)
         ({"low": None, "high": None}, "has_limit"),
         ({"low": 300}, "limits_in_order"),
         ({"source": " "}, "source_given"),
+        ({"low": Decimal("NaN"), "high": None}, "limits_are_numbers"),
         ({"age_from": 31, "age_from_unit": "days"}, "age_from"),
         ({"age_from": 3}, "age_from"),
         ({"age_under_unit": "years"}, "age_under"),
@@ -454,6 +470,40 @@ def test_a_refused_interval_keeps_what_was_typed(client, keeper, hgb):
     page = client.post(new, {"expected_revision": 2, "low": "90", "source": "Study"})
     assert "Every patient: 100 to 200 g/dL" in page.content.decode()
     assert ReferenceInterval.objects.count() == 1
+
+
+def test_a_zero_is_saved_as_zero_however_it_is_typed(client, keeper, hgb):
+    client.force_login(keeper)
+    new = url("reference-interval-create", hgb.test_id, hgb.pk)
+    for low in ("0e9999999999", "-0", "0.0"):
+        data = {"expected_revision": 1, "low": low, "high": "5", "source": "Study"}
+        assert client.post(new, data).status_code == 302
+        interval = ReferenceInterval.objects.get(is_active=True)
+        assert interval.limits == "0 to 5 g/L"
+        event = AuditEvent.objects.get(
+            action="referenceinterval.created", object_id=str(interval.pk)
+        )
+        assert event.after["limits"] == "0 to 5 g/L"
+        retire_interval(actor=keeper, interval_id=interval.pk, reason="Again")
+
+
+def test_an_unreadable_limit_is_the_only_one_corrected(client, keeper, hgb):
+    client.force_login(keeper)
+    new = url("reference-interval-create", hgb.test_id, hgb.pk)
+    form = client.post(new, {"expected_revision": 1, "high": "abc", "source": "S"}).context["form"]
+    assert form.errors == {"high": ["Enter a number."]}
+
+
+def test_history_reads_as_it_was_recorded(client, keeper, hgb, sex_values):
+    interval = add(keeper, hgb, sex=sex_values["female"])
+    retire_interval(actor=keeper, interval_id=interval.pk, reason="Old")
+    by = {"actor": keeper, "expected_revision": 1, "reason": "Later"}
+    services.update_sex_value(sex_value_id=sex_values["female"].pk, name="Renamed", **by)
+    clinical_tests.update_field(field_id=hgb.pk, decimals=2, **by)
+    client.force_login(keeper)
+    page = client.get(url("clinical-test-detail", hgb.test_id))
+    details = [entry["detail"] for entry in page.context["history"]]
+    assert details.count("Female: 100 to 200 g/L. Source: Synthetic study") == 2
 
 
 def test_who_reaches_the_interval_forms(client, make_user, portal_user, keeper, hgb):

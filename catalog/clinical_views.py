@@ -135,7 +135,8 @@ def _test_history(test):
     first. A section, specimen type or unit shows as the audit event kept it: by its code, and a
     unit by its symbol too. Neither ever changes."""
     fields = {str(pk): code for pk, code in test.fields.values_list("pk", "code")}
-    intervals = {str(row.pk): row for row in reference_intervals.of_test(test)}
+    intervals = ReferenceInterval.objects.filter(result_field__test=test)
+    intervals = [str(pk) for pk in intervals.values_list("pk", flat=True)]
     events = (
         AuditEvent.objects.filter(
             Q(object_type=ClinicalTest._meta.label_lower, object_id=str(test.pk))
@@ -147,21 +148,20 @@ def _test_history(test):
     )
     entries = []
     for event in events:
+        before, after = event.before or {}, event.after or {}
         if event.object_type == ReferenceInterval._meta.label_lower:
-            interval = intervals[event.object_id]
             done = "added" if event.action.endswith(".created") else "retired"
             entries.append(
                 {
-                    "title": f"Reference interval for {interval.result_field.code} {done}",
+                    "title": f"Reference interval for {after['field']} {done}",
                     "at": event.occurred_at,
                     "actor": event.actor,
                     "reason": event.reason,
                     "changes": [],
-                    "detail": f"{interval}. Source: {interval.source}",
+                    "detail": f"{after['patients']}: {after['limits']}. Source: {after['source']}",
                 }
             )
             continue
-        before, after = event.before or {}, event.after or {}
         is_field = event.object_type == ResultField._meta.label_lower
         noun = f"Result field {fields[event.object_id]}" if is_field else "Clinical test"
         added = event.action.endswith(".created")
