@@ -64,7 +64,7 @@ def test_a_result_is_recorded_from_the_list_and_corrected_from_the_case(client, 
     assert "No tests to perform" in main(client.get(WORK))
 
     shown = main(client.get(page))
-    for text in ("Result recorded", "14.0", "g/L", SECRET, "have not been reviewed", url):
+    for text in ("Result recorded", "14.0", "g/L", SECRET, "Results are not on a report", url):
         assert text in shown
     form = client.get(url)
     assert form.context["form"].initial["expected"] == 1

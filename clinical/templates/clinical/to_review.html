@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+The clinical results to review (clinical.views.to_review, core.lists.list_response): page_obj of
+ClinicalResult as clinical.selectors.results_to_review reads them, may (review a result), reader_pk.
+{% endcomment %}
+{% block page_intro %}<p class="vr-page-intro">Recorded and corrected results that nobody has reviewed yet. Someone other than the person who recorded a result reviews it.</p>{% endblock %}
+{% block content %}
+  {% panel title="Clinical results to review" heading_id="clinical-review-heading" table=True hidden_title=True %}
+    {% grid_toolbar label="Filter clinical results to review" grid="clinical.review" invalid=filter_form.errors chips=active_filters sort=sort %}
+    {% list_results items=page_obj noun="results" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter to see results." no_results_title="No results match these filters" empty_title="No results to review" empty_body="Results of clinical tests appear here when they are recorded or corrected, until someone reviews them." %}
+      <div class="vr-table-wrap">
+        <table class="table table-hover vr-table" data-vr-grid="clinical.review" data-vr-grid-version="1" aria-labelledby="clinical-review-heading">
+          <thead><tr>
+            {% sort_header label="Specimen" asc="specimen" desc="-specimen" col="specimen" locked=True %}
+            {% sort_header label="Test" asc="test" desc="-test" col="test" locked=True %}
+            {% sort_header label="Section" asc="section" desc="-section" col="section" %}
+            {% sort_header label="Priority" asc="priority" desc="-priority" col="priority" %}
+            {% sort_header label="Received" asc="received" desc="-received" col="received" priority="low" %}
+            {% sort_header label="Recorded" asc="recorded" desc="-recorded" col="recorded" %}
+            <th scope="col" data-vr-col="review" data-vr-col-label="Review">Review</th>
+          </tr></thead>
+          {% chosen_query_string as list_query %}<tbody>
+            {% for result in page_obj %}
+              <tr>
+                <th scope="row"><a class="vr-row-link vr-id" href="{% url 'cases:detail' result.case_pk %}">{{ result.label }}</a>{% if result.is_demonstration %} <span class="vr-muted small">Demonstration</span>{% endif %}<span class="vr-sub">{{ result.specimen_type }}</span></th>
+                <td class="text-break">{{ result.order.ordered.name }} <span class="vr-sub vr-id">{{ result.order.ordered.code }}</span></td>
+                <td class="text-break">{{ result.section_name }}</td>
+                <td>{{ result.priority_name }}</td>
+                <td><time datetime="{{ result.received_at|date:'c' }}">{{ result.received_at|date:"Y-m-d H:i" }}</time></td>
+                <td><div><time datetime="{{ result.recorded_at|date:'c' }}">{{ result.recorded_at|date:"Y-m-d H:i" }}</time><span class="vr-sub">{{ result.recorded_by.get_full_name|default:result.recorded_by.get_username }}{% if result.sequence > 1 %} · Correction{% endif %}</span></div></td>
+                <td>{% if result.held %}{% status label="On hold" tone="hold" plain=True %}{% elif may and result.recorded_by_id != reader_pk %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'clinical:review' result.case_pk result.order_id %}?from=list{% if list_query %}&amp;list={{ list_query|urlencode:"" }}{% endif %}">Review result<span class="visually-hidden"> of {{ result.order.ordered.name }} on specimen {{ result.label }}</span></a>{% elif may %}{% status label="Recorded by you" tone="neutral" plain=True %}{% else %}{% status label="To review" tone="info" plain=True %}{% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endlist_results %}
+  {% endpanel %}
+{% endblock %}

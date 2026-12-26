@@ -10,7 +10,12 @@ A ClinicalResult is one recording of an order's whole result: a ClinicalResultVa
 result field of the version the test was ordered at. It never changes either. A correction is the
 order's next result, with a reason, and the earlier ones are kept (migration 0004).
 
-Everything is written by clinical.services and clinical.results, which audit it.
+A ClinicalResultReview says that someone other than the person who recorded a result reviewed
+it. It belongs to that one result, so a correction waits for a review of its own (migration
+0006).
+
+Everything is written by clinical.services, clinical.results and clinical.reviews, which audit
+it.
 """
 
 from django.conf import settings
@@ -122,3 +127,19 @@ class ClinicalResultValue(models.Model):
 
     def __str__(self):
         return f"Clinical result value {self.pk}"
+
+
+class ClinicalResultReview(models.Model):
+    """One person's review of a result another person recorded. Written once, never changed."""
+
+    result = models.OneToOneField(ClinicalResult, on_delete=models.PROTECT, related_name="review")
+    reviewed_at = models.DateTimeField(default=timezone.now)
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+
+    class Meta:
+        default_permissions = ()
+
+    def __str__(self):
+        return f"Review of clinical result {self.result_id}"

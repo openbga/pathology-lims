@@ -10,13 +10,14 @@ from access_review.tests.test_merges import entries, event_key
 from accounts.roles import REVIEW_ACCESS_CAPABILITY
 from clinical.tests.test_orders import WHY, cancel, place
 from clinical.tests.test_results import SECRET, record
+from clinical.tests.test_reviews import mark
 from emergency.tests.test_case_moves_and_cancellations import move
 from emergency.tests.test_case_moves_and_cancellations import other_patient as other_patient
 
 pytestmark = pytest.mark.django_db
 
 
-def reviewer(make_user):
+def access_reviewer(make_user):
     reader = make_user("activity-reviewer", "billing")
     reader.user_permissions.add(
         Permission.objects.get(
@@ -29,7 +30,7 @@ def reviewer(make_user):
 def test_an_order_and_its_cancellation_name_the_case_and_its_patient_then(
     make_user, accessioner, supervisor, case, specimen, glucose, other_patient
 ):
-    reader = reviewer(make_user)
+    reader = access_reviewer(make_user)
     first = case.patient_id
     (order,) = place(accessioner, specimen, glucose)
     move(supervisor, case.pk, other_patient)
@@ -44,19 +45,22 @@ def test_an_order_and_its_cancellation_name_the_case_and_its_patient_then(
 
 
 def test_a_result_and_its_correction_name_the_case_and_its_patient_then(
-    make_user, accessioner, recorder, supervisor, case, specimen, count, other_patient
+    make_user, accessioner, recorder, reviewer, supervisor, case, specimen, count, other_patient
 ):
-    reader = reviewer(make_user)
+    reader = access_reviewer(make_user)
     first = case.patient_id
     (order,) = place(accessioner, specimen, count)
     one = record(recorder, order, Decimal(1), "None", SECRET)
     move(supervisor, case.pk, other_patient)
     two = record(recorder, order, Decimal(2), "None", SECRET, expected=1, why=WHY)
+    mark(reviewer, order, 2)
     recorded = event_key("clinical_result.recorded", one)
     corrected = event_key("clinical_result.corrected", two)
+    reviewed = event_key("clinical_result.reviewed", two)
     before = entries(reader, patient=first, source="change")
     after = entries(reader, patient=other_patient.pk, source="change")
-    assert before.keys() & {recorded, corrected} == {recorded}
-    assert after.keys() & {recorded, corrected} == {corrected}
+    assert before.keys() & {recorded, corrected, reviewed} == {recorded}
+    assert after.keys() & {recorded, corrected, reviewed} == {corrected, reviewed}
     assert before[recorded]["case_number"] == after[corrected]["case_number"] == case.number
-    assert SECRET not in str(before[recorded]) + str(after[corrected])
+    assert after[reviewed]["case_number"] == case.number
+    assert SECRET not in str(before[recorded]) + str(after[corrected]) + str(after[reviewed])

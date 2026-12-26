@@ -366,6 +366,7 @@ ROLE_MENUS = {
         "staining",
         "stain-runs",
         "clinical-work",
+        "clinical-review",
         "worklist",
         "unassigned",
         "uncoded",
@@ -384,6 +385,7 @@ ROLE_MENUS = {
     | {
         "grossing",
         "clinical-work",
+        "clinical-review",
         "worklist",
         "unassigned",
         "uncoded",
@@ -483,21 +485,23 @@ def test_review_grant_adds_only_access_review(client, staff, group_grant):
     assert client.get(reverse("access_review:workspace")).status_code == 403
 
 
+@pytest.mark.parametrize("codename", ["record_clinical_results", "review_clinical_results"])
 @pytest.mark.parametrize("group_grant", [False, True])
-def test_the_grant_to_record_results_adds_only_the_tests_to_perform(client, staff, group_grant):
+def test_a_grant_on_clinical_results_adds_only_their_two_lists(
+    client, staff, group_grant, codename
+):
     user = staff("results-menu", "histotechnologist")
-    permission = Permission.objects.get(
-        content_type__app_label="accounts", codename="record_clinical_results"
-    )
+    permission = Permission.objects.get(content_type__app_label="accounts", codename=codename)
     grants = user.groups.get().permissions if group_grant else user.user_permissions
     client.force_login(user)
     grants.add(permission)
     assert sidebar_links(client.get(reverse("dashboard"))) == menu_urls(
-        ROLE_MENUS["histotechnologist"] | {"clinical-work"}
+        ROLE_MENUS["histotechnologist"] | {"clinical-work", "clinical-review"}
     )
-    assert client.get(reverse("clinical:work")).status_code == 200
+    lists = [reverse("clinical:work"), reverse("clinical:to-review")]
+    assert [client.get(url).status_code for url in lists] == [200, 200]
     grants.remove(permission)
-    assert client.get(reverse("clinical:work")).status_code == 403
+    assert [client.get(url).status_code for url in lists] == [403, 403]
 
 
 @pytest.mark.parametrize("group_grant", [False, True])

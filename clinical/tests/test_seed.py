@@ -7,9 +7,9 @@ from django.core.management import call_command
 
 from accounts.models import User
 from cases.models import Case
-from clinical.models import ClinicalOrder, ClinicalResult
+from clinical.models import ClinicalOrder, ClinicalResult, ClinicalResultReview
 from clinical.seed import CASE
-from clinical.selectors import offered_tests, waiting_orders
+from clinical.selectors import offered_tests, results_to_review, waiting_orders
 
 
 @pytest.mark.django_db
@@ -37,3 +37,8 @@ def test_the_demonstration_has_one_clinical_case_with_orders(monkeypatch, settin
     }
     waiting = waiting_orders(User.objects.get(username="demo_histotechnologist"))
     assert [order.ordered["code"] for order in waiting] == ["GLU"]
+    review = ClinicalResultReview.objects.get()
+    assert review.result.order.ordered["code"] == "UA"
+    assert review.reviewed_by.username == "demo_supervisor"
+    to_review = results_to_review(review.reviewed_by)
+    assert [(row.order.ordered["code"], row.sequence) for row in to_review] == [("CBC", 2)]

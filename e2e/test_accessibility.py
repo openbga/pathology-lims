@@ -28,7 +28,7 @@ pytestmark = pytest.mark.django_db(transaction=True)
 ACCOUNTS = {
     None: ("account",),
     "admin": ("",),
-    "supervisor": ("access_review:", "archive:"),
+    "supervisor": ("access_review:", "archive:", "clinical:"),
     "pathologist": ("cases", "coding:", "cytology:", "further_work:", "reports:", "signout:"),
     "histotechnologist": ("clinical:",),
     "client": ("portal:",),

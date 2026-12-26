@@ -1,0 +1,124 @@
+{
+  "id": "clinical-review-list",
+  "routes": [
+    "clinical:to-review"
+  ],
+  "title": "Clinical results to review",
+  "purpose": "Find the recorded clinical results that nobody has reviewed yet.",
+  "summary": "Recorded and corrected results of clinical tests that nobody has reviewed yet, most urgent priority first. Filter to one section to see its results.",
+  "tasks": [
+    {
+      "title": "Review a section's results",
+      "steps": [
+        "Choose the [[Section]] and select [[Apply]].",
+        "With Can review clinical results, select [[Review result]] beside a result someone else recorded. You return to this list after marking it reviewed."
+      ]
+    },
+    {
+      "title": "Find out why a result is on hold",
+      "steps": [
+        "Set [[Requisition hold]] to On hold and select [[Apply]].",
+        "Select the specimen to open its case and read its requisition follow-up."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Laboratory supervisors, pathologists, administrators and staff who can record or review clinical results read this list.",
+    "Only staff with Can review clinical results see Review result. No role includes that permission.",
+    "Nobody reviews a result they recorded. Yours say Recorded by you, and someone else reviews them.",
+    "A corrected result comes back to this list, also when the result before it was reviewed.",
+    "The list shows no patient details and does not show what a result says."
+  ],
+  "sections": [
+    {
+      "title": "Search and filters",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Matches part of the specimen's number, the test's name as ordered or its code, ignoring case."
+        },
+        {
+          "label": "Section",
+          "description": "The section that performs the test now. A test moved to another section in Clinical tests moves here too."
+        },
+        {
+          "label": "Requisition hold",
+          "description": "Any, Not on hold or On hold."
+        },
+        {
+          "label": "Apply",
+          "description": "Applies the search and filters and returns to page 1."
+        },
+        {
+          "label": "Clear all",
+          "description": "Appears while a search or filter is active and restores the whole list."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "items": [
+        {
+          "label": "Specimen",
+          "description": "The case number and the specimen's letter, with the specimen type below. Opens the case. Always shown."
+        },
+        {
+          "label": "Test",
+          "description": "The test's name when it was ordered and its code. Always shown."
+        },
+        {
+          "label": "Section",
+          "description": "The section that performs the test now."
+        },
+        {
+          "label": "Priority",
+          "description": "The case's priority. The default sort follows the laboratory's order of priorities, then the oldest receipt."
+        },
+        {
+          "label": "Received",
+          "description": "When the case was received."
+        },
+        {
+          "label": "Recorded",
+          "description": "When the result was recorded and by whom. Correction means it corrects an earlier result."
+        },
+        {
+          "label": "Review",
+          "description": "Review result opens the result. On hold means an open requisition hold covers the specimen or the whole case and stops the review. Recorded by you means you recorded it and cannot review it. Staff who cannot review results see To review. Not sortable."
+        }
+      ]
+    },
+    {
+      "title": "Table controls",
+      "paragraphs": [
+        "A result leaves the list when it is reviewed or corrected, its order or case is cancelled, or its specimen is rejected. A correction takes the place of the result it corrects. When no result waits, the list says so. An invalid filter shows no rows, never the full list."
+      ],
+      "items": [
+        {
+          "label": "Columns",
+          "description": "Show, hide or reorder columns. Specimen and Test stay visible. The layout is saved for your account."
+        },
+        {
+          "label": "Rows per page",
+          "description": "25 by default; choose 25, 50 or 100."
+        },
+        {
+          "label": "Pagination",
+          "description": "First, Previous, Next and Last keep the search, filters and sort."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "clinical/urls.py",
+    "clinical/views.py",
+    "clinical/forms.py",
+    "clinical/models.py",
+    "clinical/reviews.py",
+    "clinical/permissions.py",
+    "clinical/selectors.py",
+    "requisitions/status.py",
+    "clinical/templates/clinical/to_review.html",
+    "core/lists.py"
+  ]
+}

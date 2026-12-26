@@ -188,8 +188,9 @@ def test_announced_authority_is_derived_from_the_seed():
     assert seed_demo.seeded_authority("demo_supervisor")["roles"] == {"supervisor"}
     # The seed grants patient information to every staff account but billing's, emergency access
     # to billing's, sign-out and cytology supervision to the pathologist's, and access review and
-    # gynecologic rescreening and disposal authorization to the supervisor's, and recording
-    # clinical results to the histotechnologist's. Portal accounts get none of these.
+    # gynecologic rescreening, disposal authorization and reviewing clinical results to the
+    # supervisor's, and recording them to the histotechnologist's. Portal accounts get none of
+    # these.
     holders = {f"demo_{role}" for role in seed_demo.PATIENT_INFORMATION_ROLES}
     assert "demo_billing" not in holders and "demo_supervisor" in holders
     for name, _ in seed_demo.ANNOUNCED_ACCOUNTS:
@@ -200,7 +201,12 @@ def test_announced_authority_is_derived_from_the_seed():
             expected.update(("sign_out_cases", "supervise_cytology"))
         if name == "demo_supervisor":
             expected.update(
-                ("review_access_records", "rescreen_gynecologic_cytology", "authorize_disposal")
+                (
+                    "review_access_records",
+                    "rescreen_gynecologic_cytology",
+                    "authorize_disposal",
+                    "review_clinical_results",
+                )
             )
         if name == "demo_histotechnologist":
             expected.add("record_clinical_results")

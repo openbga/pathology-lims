@@ -64,7 +64,7 @@
         },
         {
           "label": "Material to review before rejection",
-          "description": "Review grossing, block and slide counts and diagnosis status for each affected letter. Open Grossing and blocks, Slides or Pathologist for the records. Confirm review before rejecting material with prior work. If parts will remain, have any unprintable gross description corrected on the affected parts first. The report keeps that text and rejection prevents later grossing corrections. For gynecologic cytology, the panel shows the slide count for each affected part, including its recorded slide history. Select Slides to review the records before rejecting the part. For a clinical case, the panel shows how many tests on each affected specimen have a result. A rejected specimen's results stay on the case and can no longer be corrected."
+          "description": "Review grossing, block and slide counts and diagnosis status for each affected letter. Open Grossing and blocks, Slides or Pathologist for the records. Confirm review before rejecting material with prior work. If parts will remain, have any unprintable gross description corrected on the affected parts first. The report keeps that text and rejection prevents later grossing corrections. For gynecologic cytology, the panel shows the slide count for each affected part, including its recorded slide history. Select Slides to review the records before rejecting the part. For a clinical case, the panel shows how many tests on each affected specimen have a result. A rejected specimen's results stay on the case and can no longer be corrected or reviewed."
         },
         {
           "label": "Other open deficiencies",

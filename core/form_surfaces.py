@@ -147,6 +147,7 @@ FORM_SURFACES = {
     "clinical:order": "lg",
     "clinical:cancel": "lg",
     "clinical:result": "lg",
+    "clinical:review": "lg",
     "outbound:target-create": "lg",
     "outbound:target-edit": "lg",
     "outbound:resend": "lg",

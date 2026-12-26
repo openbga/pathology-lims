@@ -455,7 +455,7 @@ Retired sections, specimen types and units stay on the tests that use them and a
 offered. Restore a retired test before changing its result fields or reference
 intervals. The demonstration has invented settings for six sections, with invented intervals, a
 clinical case type and one clinical case with tests ordered on its specimens. One of its results is
-corrected and one test waits.
+reviewed, one is corrected and waits for its review, and one test waits for its result.
 
 ## Import and export setup records
 
@@ -800,7 +800,8 @@ the specimens that have it.
 
 A clinical case takes no gross description, block, slide, pathologist, diagnosis or send-out, and
 is left out of the lists for that work. [Its results](#record-clinical-test-results) are recorded test
-by test. [Reviewing and reporting them](roadmap.md#review-and-report-of-clinical-results) is planned.
+by test and [reviewed](#review-clinical-test-results) by a second person. [Reporting
+them](roadmap.md#report-of-clinical-results) is planned.
 Until then a clinical case stays **Accessioned** until it is cancelled, and counts as an
 open case in the case list, on dashboards and against any turnaround target set for its case type.
 Portal orders are accessioned under the other kinds of case type.
@@ -847,13 +848,35 @@ result with its reason and keeps what was recorded before under **Earlier result
 stop a correction. If someone else records a result while your form is open, yours is refused.
 Cancelling an order keeps its result on the case.
 
-Laboratory supervisors, pathologists, administrators and the staff who record results can read the
-values. Other staff who open the case see that a result was recorded, by whom and when. Leave
-the patient's name and identifiers out of text results and reasons.
+Laboratory supervisors, pathologists, administrators and the staff who record or review results can
+read the values. Other staff who open the case see that a result was recorded and reviewed, by whom
+and when. Leave the patient's name and identifiers out of text results and reasons.
 
-The product does not compare a result with the test's reference intervals, and a result has no second
-review. Results are not on a report or in the client portal.
-[What is planned](roadmap.md#review-and-report-of-clinical-results) covers these.
+The product does not compare a result with the test's reference intervals. Results are not on a
+report or in the client portal. [What is planned](roadmap.md#report-of-clinical-results) covers these.
+
+### Review clinical test results
+
+Staff who hold **Can review clinical results** do this. No role includes it. A superuser grants it to
+a person or a group in the admin console. One person can hold this permission and **Can record
+clinical results**, and still cannot review a result they recorded.
+
+1. Open **Clinical results to review** and choose a **Section**. The list holds the latest result of
+   each ordered test while nobody has reviewed it, by the case's priority and then the oldest receipt.
+2. Select **Review result**. The page shows the result with who recorded it, the reason of a
+   correction and any earlier results. Compare it with the laboratory's records and reference intervals.
+3. Select **Mark reviewed**.
+
+Do not mark a result that is wrong. Someone who holds **Can record clinical results** [corrects
+it](#record-clinical-test-results), and the correction waits in the list for a review of its own, also
+when the result before it was reviewed. The earlier review stays with the earlier result. If a
+result is corrected while you review it, yours is refused and the page offers the latest one.
+
+A result marked **On hold** takes no review until the [requisition
+hold](#record-requisition-deficiencies-and-oral-requests) on its specimen or case is resolved. A
+rejected specimen, a cancelled order and a cancelled case take none. A review is never edited or
+removed. It says who reviewed the result and when, and does not release the result or put it on a
+report.
 
 ### Accession a case from a portal order
 
@@ -1051,7 +1074,7 @@ ends specimen work and removes the part from diagnosis coverage. Review any exis
 when prompted, resolve the other issues on the affected record and ask the assigned pathologist
 to revise or remove a diagnosis that covers the part before proceeding. On a clinical case, check
 which tests have a [result](#record-clinical-test-results) first: a rejected specimen's results stay on
-the case and can no longer be corrected. Rejection of all
+the case and can no longer be corrected or reviewed. Rejection of all
 remaining parts requires staff to confirm cancellation of the case.
 
 ### Follow up on an oral request

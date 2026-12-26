@@ -1,7 +1,8 @@
 {% comment %}
-One recorded result in the Clinical tests panel: `result` (ClinicalResult with its lines, none when
-the reader may not read results).
+One recorded result in the Clinical tests panel and on the review form: `result` (ClinicalResult with
+its lines, none when the reader may not read results, and its review if any).
 {% endcomment %}
 {% for line in result.lines %}<span class="vr-sub">{{ line.name }}: {% if line.value %}<strong>{{ line.value|linebreaksbr }}</strong>{% if line.unit %} {{ line.unit }}{% endif %}{% else %}Nothing written{% endif %}</span>{% endfor %}
 {% if result.reason and result.lines %}<span class="vr-sub">Correction: {{ result.reason|linebreaksbr }}</span>{% endif %}
 <span class="vr-sub">{{ result.recorded_by.get_full_name|default:result.recorded_by.get_username }} · <time datetime="{{ result.recorded_at|date:'c' }}">{{ result.recorded_at|date:"Y-m-d H:i T" }}</time></span>
+{% if result.review %}<span class="vr-sub">Reviewed by {{ result.review.reviewed_by.get_full_name|default:result.review.reviewed_by.get_username }} · <time datetime="{{ result.review.reviewed_at|date:'c' }}">{{ result.review.reviewed_at|date:"Y-m-d H:i T" }}</time></span>{% endif %}

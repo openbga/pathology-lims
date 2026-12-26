@@ -25,6 +25,7 @@ from accounts.roles import (
     RECORD_RESULTS_CAPABILITY,
     RESCREEN_CYTOLOGY_CAPABILITY,
     REVIEW_ACCESS_CAPABILITY,
+    REVIEW_RESULTS_CAPABILITY,
     ROLES,
     SUPERVISE_CYTOLOGY_CAPABILITY,
     roles_and_capabilities,
@@ -200,6 +201,7 @@ STAFF_NAV = (
             "clinical:order",
             "clinical:cancel",
             "clinical:result",
+            "clinical:review",
             "retention:hold-place",
             "retention:hold-release",
             "billing:details",
@@ -413,6 +415,7 @@ STAFF_NAV = (
         ),
     ),
     NavItem("clinical-work", "Clinical tests to perform", "clinical:work", "list-check"),
+    NavItem("clinical-review", "Clinical results to review", "clinical:to-review", "check2"),
     NavItem(
         "worklist",
         "Worklist",
@@ -799,6 +802,7 @@ STAFF_SECTIONS = (
             "workload-limits",
             "stain-runs",
             "clinical-work",
+            "clinical-review",
             "archive",
             "charge-lines",
             "worklist",
@@ -879,8 +883,9 @@ STAFF_MENU_ROLES = {
     "workload-policy": ("admin",),
     "rescreen-policy": ("admin",),
     "stain-runs": ("supervisor", "histotechnologist"),
-    # clinical.permissions.READER_ROLES, and whoever records the results.
+    # clinical.permissions.READER_ROLES, and whoever records or reviews the results.
     "clinical-work": ("supervisor", "pathologist"),
+    "clinical-review": ("supervisor", "pathologist"),
     "archive": ROLES,  # every staff role reads it; archive.permissions.FILE_ROLES file
     # signout.permissions.LIST_ROLES: those who assign cases and those who take them.
     "worklist": ("supervisor", "pathologists_assistant", "pathologist"),
@@ -952,8 +957,8 @@ def visible_staff_items(user, roles=None, request=None, capabilities=None):
             visible.update(("rescreening", "my-workload"))
         if SUPERVISE_CYTOLOGY_CAPABILITY in capabilities:
             visible.add("rescreening")
-        if RECORD_RESULTS_CAPABILITY in capabilities:
-            visible.add("clinical-work")
+        if {RECORD_RESULTS_CAPABILITY, REVIEW_RESULTS_CAPABILITY} & set(capabilities):
+            visible.update(("clinical-work", "clinical-review"))
     for key, codename in CAPABILITY_ITEMS.items():
         if codename not in capabilities:
             visible.discard(key)

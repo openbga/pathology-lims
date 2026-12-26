@@ -434,6 +434,7 @@ def test_upgrading_a_sealed_demo_keeps_its_work_without_new_examples(monkeypatch
             previous.setattr("core.management.commands.seed_demo.RESCREEN_CYTOLOGY_ROLES", ())
             previous.setattr("core.management.commands.seed_demo.AUTHORIZE_DISPOSAL_ROLES", ())
             previous.setattr("core.management.commands.seed_demo.RECORD_RESULTS_ROLES", ())
+            previous.setattr("core.management.commands.seed_demo.REVIEW_RESULTS_ROLES", ())
             previous.setattr("reports.seed._seed_remote_sites", lambda ctx, actor: None)
             previous.setattr("reports.seed._seed_section_codes", lambda ctx, actor: None)
             previous.setattr("catalog.seed._seed_clinical", lambda ctx, actor: None)

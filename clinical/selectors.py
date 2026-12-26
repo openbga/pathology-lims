@@ -14,8 +14,13 @@ from catalog.clinical_models import ClinicalTest, ResultField
 from requisitions.models import Deficiency, RejectedPart
 from requisitions.status import rejected_parts
 
-from .models import ClinicalOrder, ClinicalResult, ClinicalResultValue
-from .permissions import can_read_results, can_record
+from .models import (
+    ClinicalOrder,
+    ClinicalResult,
+    ClinicalResultReview,
+    ClinicalResultValue,
+)
+from .permissions import can_read_results, can_record, can_review
 
 
 def accepts(version, specimen_type_id):
@@ -55,34 +60,56 @@ def not_performed_on(part_id, specimen_type_id):
     ]
 
 
-def waiting_orders(user):
-    """The open orders without a result whose test can still be performed: not on a rejected
-    specimen or a closed case. `held` marks those a requisition hold stops (clinical.results)."""
-    specimen_type = ClinicalSpecimen.objects.filter(part_id=OuterRef("part_id"))
+def _listed(rows, user, to=""):
+    """These rows (orders, or results reached `to` their order) whose order is open, on a specimen
+    that is not rejected, in an open case, with what a list shows of it. `held` marks those an open
+    requisition hold stops."""
+    part = f"{to}part"
+    specimen_type = ClinicalSpecimen.objects.filter(part_id=OuterRef(f"{part}_id"))
     holds = Deficiency.objects.filter(
-        Q(part_id=OuterRef("part_id")) | Q(part=None),
-        case_id=OuterRef("part__case_id"),
+        Q(part_id=OuterRef(f"{part}_id")) | Q(part=None),
+        case_id=OuterRef(f"{part}__case_id"),
         holding=True,
         decision__isnull=True,
     )
     return (
-        ClinicalOrder.objects.filter(cancelled_at__isnull=True, part__case__in=open_cases(user))
-        .exclude(Exists(ClinicalResult.objects.filter(order=OuterRef("pk"))))
-        .exclude(Exists(RejectedPart.objects.filter(part_id=OuterRef("part_id"))))
+        rows.filter(**{f"{to}cancelled_at__isnull": True, f"{part}__case__in": open_cases(user)})
+        .exclude(Exists(RejectedPart.objects.filter(part_id=OuterRef(f"{part}_id"))))
         .annotate(
             label=Concat(
-                "part__case__number", Value("-"), "part__designator", output_field=CharField()
+                f"{part}__case__number",
+                Value("-"),
+                f"{part}__designator",
+                output_field=CharField(),
             ),
             specimen_type=specimen_type.values("specimen_type__name")[:1],
-            section_name=F("test__section__name"),
-            priority_name=F("part__case__priority__name"),
-            is_demonstration=F("part__case__is_demonstration"),
-            case_pk=F("part__case_id"),
-            received_at=F("part__case__received_at"),
+            section_name=F(f"{to}test__section__name"),
+            priority_name=F(f"{part}__case__priority__name"),
+            is_demonstration=F(f"{part}__case__is_demonstration"),
+            case_pk=F(f"{part}__case_id"),
+            received_at=F(f"{part}__case__received_at"),
             held=Exists(holds),
         )
-        .select_related("test_version")
+        .select_related(f"{to}test_version")
     )
+
+
+def waiting_orders(user):
+    """The open orders without a result whose test can still be performed: not on a rejected
+    specimen or a closed case. `held` marks those a requisition hold stops (clinical.results)."""
+    recorded = ClinicalResult.objects.filter(order=OuterRef("pk"))
+    return _listed(ClinicalOrder.objects.exclude(Exists(recorded)), user)
+
+
+def results_to_review(user):
+    """The latest result of each open order, while nobody has reviewed it: not on a rejected
+    specimen or in a closed case. `held` marks those a requisition hold stops (clinical.reviews)."""
+    later = ClinicalResult.objects.filter(
+        order=OuterRef("order_id"), sequence__gt=OuterRef("sequence")
+    )
+    reviewed = ClinicalResultReview.objects.filter(result=OuterRef("pk"))
+    latest = ClinicalResult.objects.exclude(Exists(later)).exclude(Exists(reviewed))
+    return _listed(latest, user, "order__").select_related("order__test_version", "recorded_by")
 
 
 def shown_number(number, line):
@@ -116,8 +143,8 @@ def result_lines(order, values):
 
 
 def _results(case_id, orders, read):
-    """The results of the case's orders by order id, oldest first, each with its `lines` when the
-    reader may `read` them."""
+    """The results of the case's orders by order id, oldest first, each with its review if any, and
+    its `lines` when the reader may `read` them."""
     values = {}
     if read:
         for row in ClinicalResultValue.objects.filter(result__order__part__case_id=case_id):
@@ -125,7 +152,7 @@ def _results(case_id, orders, read):
     found = {}
     for result in (
         ClinicalResult.objects.filter(order__part__case_id=case_id)
-        .select_related("recorded_by")
+        .select_related("recorded_by", "review__reviewed_by")
         .order_by("order_id", "sequence")
     ):
         result.lines = result_lines(orders[result.order_id], values[result.pk]) if read else []
@@ -150,6 +177,7 @@ def case_panel(user, facts):
     is_open = not is_closed(facts.status)
     can_change = can_accession(user) and is_open
     can_enter = can_record(user) and is_open
+    can_check = can_review(user) and is_open
     reads_results = can_read_results(user)
     rejected = set(rejected_parts(facts.pk))
     orders = {
@@ -163,13 +191,22 @@ def case_panel(user, facts):
     for order in orders.values():
         *order.earlier, order.result = results.get(order.pk) or [None]
         order.earlier.reverse()
+        order.reviewed = order.result is not None and hasattr(order.result, "review")
+        order.to_review = (
+            can_check
+            and order.cancelled_at is None
+            and order.part_id not in rejected
+            and order.result is not None
+            and not order.reviewed
+            and order.result.recorded_by_id != user.pk
+        )
         by_part.setdefault(order.part_id, []).append(order)
     return {
         "toc": ("clinical-tests-heading", "Clinical tests"),
         "case_id": facts.pk,
         "can_change": can_change,
         "can_record": can_enter,
-        "acts": can_change or can_enter,
+        "acts": can_change or can_enter or any(order.to_review for order in orders.values()),
         "reads_results": reads_results,
         "has_results": bool(results),
         "specimens": [

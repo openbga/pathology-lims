@@ -424,7 +424,12 @@ DEMO_AUTHORITY = {
     "demo_admin": ({"admin"}, {"view_patient_information"}),
     "demo_supervisor": (
         {"supervisor"},
-        {"review_access_records", "authorize_disposal", "view_patient_information"},
+        {
+            "review_access_records",
+            "review_clinical_results",
+            "authorize_disposal",
+            "view_patient_information",
+        },
     ),
     "demo_pathologist": ({"pathologist"}, {"sign_out_cases", "view_patient_information"}),
     "demo_pathologists_assistant": ({"pathologists_assistant"}, {"view_patient_information"}),

@@ -11,11 +11,13 @@ from django.db import transaction
 from cases.tests import issued
 from cases.tests.test_corrections_concurrency import fresh, in_thread, waits
 from catalog.clinical_tests import update_test
-from clinical import results, services
-from clinical.models import ClinicalOrder, ClinicalResult
-from clinical.tests.conftest import allow_results
+from clinical import results, reviews, services
+from clinical.models import ClinicalOrder, ClinicalResult, ClinicalResultReview
+from clinical.selectors import results_to_review
+from clinical.tests.conftest import allow_results, allow_review
 from clinical.tests.test_orders import WHY, cancel, place, retype
 from clinical.tests.test_results import record
+from clinical.tests.test_reviews import mark
 from requisitions.tests.conftest import reason as reason
 from requisitions.tests.helpers import decided, raised
 
@@ -136,3 +138,59 @@ def test_a_cancellation_waits_for_a_result(accessioner, recorder, specimen, coun
         assert services.RESULT_RECORDED in outcome(cancelled)
     order.refresh_from_db()
     assert order.cancelled_at is None
+
+
+@pytest.mark.parametrize(
+    ("first", "expected"),
+    [
+        ("correct", reviews.CHANGED),
+        ("review", reviews.REVIEWED),
+        ("cancel", reviews.CANCELLED),
+        ("hold", reviews.HELD),
+        ("reject", "A rejected part takes no new work"),
+        ("cancel case", "This case is closed"),
+    ],
+)
+def test_a_review_waits_and_decides_from_what_was_committed(
+    accessioner, supervisor, recorder, reviewer, case, specimen, count, reason, first, expected
+):
+    (order,) = place(accessioner, specimen, count)
+    record(recorder, order, Decimal(1), "None", "")
+    issue = raised(accessioner, case, reason, specimen) if first == "reject" else None
+    changes = {
+        "correct": lambda: record(recorder, order, Decimal(2), "None", "", expected=1, why=WHY),
+        "review": lambda: mark(reviewer, order, 1),
+        "cancel": lambda: services.cancel_order(
+            actor=accessioner, case_id=case.pk, order_id=order.pk, reason=WHY, result=1
+        ),
+        "hold": lambda: raised(accessioner, case, reason, specimen),
+        "reject": lambda: decided(accessioner, issue, "reject", reviewed_material=True),
+        "cancel case": lambda: issued.cancel_case(actor=supervisor, case_id=case.pk, reason=WHY),
+    }
+    other = allow_review(fresh(supervisor))
+    with ThreadPoolExecutor(max_workers=1) as worker:
+        with transaction.atomic():
+            changes[first]()
+            review = worker.submit(in_thread(mark, other, order, 1))
+            assert waits(review)
+        assert expected in outcome(review)
+    assert ClinicalResultReview.objects.count() == (1 if first == "review" else 0)
+
+
+def test_a_correction_waits_for_a_review_and_needs_its_own(
+    accessioner, recorder, reviewer, specimen, count
+):
+    (order,) = place(accessioner, specimen, count)
+    record(recorder, order, Decimal(1), "None", "")
+    with ThreadPoolExecutor(max_workers=1) as worker:
+        with transaction.atomic():
+            mark(reviewer, order, 1)
+            correction = worker.submit(
+                in_thread(
+                    record, fresh(recorder), order, Decimal(2), "None", "", expected=1, why=WHY
+                )
+            )
+            assert waits(correction)
+        assert outcome(correction) == "saved"
+    assert ClinicalResultReview.objects.get().result.sequence == 1
+    assert [row.sequence for row in results_to_review(reviewer)] == [2]

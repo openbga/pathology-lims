@@ -4,7 +4,7 @@ and tests of the catalog. Synthetic data only."""
 import pytest
 from django.contrib.auth.models import Permission
 
-from accounts.roles import RECORD_RESULTS_CAPABILITY
+from accounts.roles import RECORD_RESULTS_CAPABILITY, REVIEW_RESULTS_CAPABILITY
 from cases.models import Case
 from cases.services import accession_case
 from cases.tests.conftest import *  # noqa: F403 - accounts, clients, patients and reference rows
@@ -55,20 +55,29 @@ def specimen(case):
     return case.parts.get(designator="A")
 
 
-def allow_results(user):
+def allow_results(user, codename=RECORD_RESULTS_CAPABILITY):
     """Give this account Can record clinical results."""
     user.user_permissions.add(
-        Permission.objects.get(
-            codename=RECORD_RESULTS_CAPABILITY, content_type__app_label="accounts"
-        )
+        Permission.objects.get(codename=codename, content_type__app_label="accounts")
     )
     return user
+
+
+def allow_review(user):
+    """Give this account Can review clinical results."""
+    return allow_results(user, REVIEW_RESULTS_CAPABILITY)
 
 
 @pytest.fixture
 def recorder(make_user):
     """The laboratory named this person to record results: the role alone would not do."""
     return allow_results(make_user("recorder", "histotechnologist"))
+
+
+@pytest.fixture
+def reviewer(make_user):
+    """The laboratory named this person to review results. The role reads none without the grant."""
+    return allow_review(make_user("reviewer", "cytotechnologist"))
 
 
 @pytest.fixture

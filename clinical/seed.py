@@ -1,6 +1,6 @@
 """One demonstration clinical case, with its specimens, the tests ordered on them and two results,
-one of them corrected: one order was cancelled, one waits for its result, and one specimen still has
-a test to order. Added in the run that accessions the other
+one reviewed and one corrected that waits for its review: one order was cancelled, one waits for
+its result, and one specimen still has a test to order. Added in the run that accessions the other
 demonstration cases, and only where the demonstration has its clinical case type and tests
 (catalog.seed)."""
 
@@ -19,12 +19,14 @@ from cases.services import accession_case
 from catalog.clinical_models import ClinicalTest, SpecimenType
 from catalog.models import CaseKind, CaseType, Priority
 
-from . import results, services
+from . import results, reviews, services
 from .models import ClinicalOrder
 
 ACTOR = "demo_client_services"
 # Holds Can record clinical results in the demonstration (seed_demo.RECORD_RESULTS_ROLES).
 RECORDER = "demo_histotechnologist"
+# Holds Can review clinical results (seed_demo.REVIEW_RESULTS_ROLES).
+REVIEWER = "demo_supervisor"
 CASE = "DEMO-REQ-CLIN-01"
 # The patient and client organization of this example's case are used again.
 SAME_PATIENT = "DEMO-REQ-003"
@@ -42,6 +44,7 @@ RESULTS = {
     "UA": ({"COLOR": "Yellow", "UGLU": "Negative", "UPRO": "Trace"},),
 }
 CORRECTION = "Demonstration correction: a digit of the platelet count was left out."
+REVIEWED = "UA"
 
 
 def seed_setup(ctx):
@@ -52,11 +55,15 @@ def seed_records(ctx):
     actor = User.objects.filter(username=ACTOR, is_active=True).first()
     earlier = ctx.created.get("cases", {}).get(SAME_PATIENT)
     recorder = User.objects.filter(username=RECORDER, is_active=True).first()
-    if None in (actor, recorder, earlier) or not CaseType.objects.filter(**CASE_TYPE).exists():
+    reviewer = User.objects.filter(username=REVIEWER, is_active=True).first()
+    if (
+        None in (actor, recorder, reviewer, earlier)
+        or not CaseType.objects.filter(**CASE_TYPE).exists()
+    ):
         return
     try:
         with transaction.atomic():
-            _seed_case(actor, recorder, Case.objects.get(pk=earlier.pk))
+            _seed_case(actor, recorder, reviewer, Case.objects.get(pk=earlier.pk))
     except (
         CaseType.DoesNotExist,
         ClinicalTest.DoesNotExist,
@@ -69,7 +76,7 @@ def seed_records(ctx):
             ctx.stdout.write("Skipped the demonstration clinical case: the setup refused it.")
 
 
-def _seed_case(actor, recorder, earlier):
+def _seed_case(actor, recorder, reviewer, earlier):
     received = timezone.now() - timedelta(hours=2)
     case = accession_case(
         actor=actor,
@@ -115,4 +122,8 @@ def _seed_case(actor, recorder, earlier):
                 expected=number,
                 values={line["id"]: values[line["code"]] for line in order.ordered["fields"]},
                 reason=CORRECTION if number else "",
+            )
+        if code == REVIEWED:
+            reviews.review_result(
+                actor=reviewer, case_id=case.pk, order_id=order.pk, result=len(recordings)
             )

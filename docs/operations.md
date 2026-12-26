@@ -901,6 +901,18 @@ changes.
 Reversing `accounts.0011` removes the permission and every grant of it. Reversing `clinical.0004` is
 refused once a result is recorded: keep the schema and roll forward.
 
+## Upgrade for the review of clinical results
+
+Back up PostgreSQL and apply migrations before the updated application serves requests.
+`accounts.0012_review_clinical_results` declares the **Can review clinical results** permission without
+giving it to any account or group. Until a superuser grants it in the admin console, nobody can
+[review a result](workflows.md#review-clinical-test-results). `clinical.0005_clinical_result_reviews`
+adds the review table and `clinical.0006_review_rules` its database guards. No existing record changes:
+results recorded before the upgrade wait in Clinical results to review.
+
+Reversing `accounts.0012` removes the permission and every grant of it. Reversing `clinical.0006` is
+refused once a review is recorded: keep the schema and roll forward.
+
 ## Security settings
 
 Setup > Security settings shows administrators the values this deployment runs with, among them
