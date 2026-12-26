@@ -1,0 +1,124 @@
+{
+  "id": "clinical-work",
+  "routes": [
+    "clinical:work"
+  ],
+  "title": "Clinical tests to perform",
+  "purpose": "Find the ordered clinical tests that have no result yet.",
+  "summary": "Tests ordered on the specimens of open clinical cases that have no result yet, most urgent priority first. Filter to one section to see its work.",
+  "tasks": [
+    {
+      "title": "Work through a section's tests",
+      "steps": [
+        "Choose the [[Section]] and select [[Apply]].",
+        "Match the case number and letter under Specimen to the container.",
+        "With Can record clinical results, select [[Record result]] beside the test. You return to this list after saving."
+      ]
+    },
+    {
+      "title": "Find out why a test is on hold",
+      "steps": [
+        "Set [[Requisition hold]] to On hold and select [[Apply]].",
+        "Select the specimen to open its case and read its requisition follow-up."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Laboratory supervisors, pathologists, administrators and staff with Can record clinical results read this list.",
+    "Only staff with Can record clinical results see Record result. No role includes that permission.",
+    "A test leaves the list when its result is recorded, its order or case is cancelled, or its specimen is rejected. Correct a result from the case.",
+    "The list shows no patient details and no results."
+  ],
+  "sections": [
+    {
+      "title": "Search and filters",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Matches part of the specimen's number, the test's name as ordered or its code, ignoring case."
+        },
+        {
+          "label": "Section",
+          "description": "The section that performs the test now. A test moved to another section in Clinical tests moves here too."
+        },
+        {
+          "label": "Requisition hold",
+          "description": "Any, Not on hold or On hold."
+        },
+        {
+          "label": "Apply",
+          "description": "Applies the search and filters and returns to page 1."
+        },
+        {
+          "label": "Clear all",
+          "description": "Appears while a search or filter is active and restores the whole list."
+        }
+      ]
+    },
+    {
+      "title": "Columns",
+      "items": [
+        {
+          "label": "Specimen",
+          "description": "The case number and the specimen's letter, with the specimen type below. Opens the case. Always shown."
+        },
+        {
+          "label": "Test",
+          "description": "The test's name when it was ordered and its code. Always shown."
+        },
+        {
+          "label": "Section",
+          "description": "The section that performs the test now."
+        },
+        {
+          "label": "Priority",
+          "description": "The case's priority. The default sort follows the laboratory's order of priorities, then the oldest receipt."
+        },
+        {
+          "label": "Received",
+          "description": "When the case was received."
+        },
+        {
+          "label": "Ordered",
+          "description": "When the test was ordered."
+        },
+        {
+          "label": "Result",
+          "description": "Record result opens the form. On hold means an open requisition hold covers the specimen or the whole case and stops the result. Staff who cannot record results see To record. Not sortable."
+        }
+      ]
+    },
+    {
+      "title": "Table controls",
+      "paragraphs": [
+        "When no test waits, the list says so. An invalid filter shows no rows, never the full list."
+      ],
+      "items": [
+        {
+          "label": "Columns",
+          "description": "Show, hide or reorder columns. Specimen and Test stay visible. The layout is saved for your account."
+        },
+        {
+          "label": "Rows per page",
+          "description": "25 by default; choose 25, 50 or 100."
+        },
+        {
+          "label": "Pagination",
+          "description": "First, Previous, Next and Last keep the search, filters and sort."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "clinical/urls.py",
+    "clinical/views.py",
+    "clinical/forms.py",
+    "clinical/models.py",
+    "clinical/results.py",
+    "clinical/permissions.py",
+    "clinical/selectors.py",
+    "requisitions/status.py",
+    "clinical/templates/clinical/work.html",
+    "core/lists.py"
+  ]
+}

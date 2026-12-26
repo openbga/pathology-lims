@@ -1,0 +1,112 @@
+{
+  "id": "clinical-result",
+  "routes": [
+    "clinical:result"
+  ],
+  "title": "Record or correct a clinical result",
+  "purpose": "Record the result of an ordered clinical test, or correct it with a reason.",
+  "summary": "Enter a value for each result field of the test as it was ordered. A recorded result is never changed: a correction is added with your reason and the earlier result stays on the case.",
+  "tasks": [
+    {
+      "title": "Record a result",
+      "steps": [
+        "Check the [[Specimen]], its [[Specimen type]] and the [[Test]] against the container.",
+        "Enter each number, choose each listed result and add any text.",
+        "Select [[Record result]]."
+      ]
+    },
+    {
+      "title": "Correct a result",
+      "steps": [
+        "On the case, select Correct result beside the test. The form starts from the latest result.",
+        "Change what was wrong and type why in [[Reason for correction]].",
+        "Select [[Save correction]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The page does not compare a number with the test's reference intervals. Compare it yourself.",
+    "A result is not reviewed by a second person here and is not on a report or in the portal.",
+    "If someone recorded a result after you opened the form, yours is not saved. Open the order again to compare them.",
+    "Leave the patient's name and identifiers out of text results and reasons."
+  ],
+  "sections": [
+    {
+      "title": "The order",
+      "items": [
+        {
+          "label": "Specimen",
+          "description": "The case number and the specimen's letter."
+        },
+        {
+          "label": "Specimen type",
+          "description": "The specimen's type now."
+        },
+        {
+          "label": "Test",
+          "description": "The test's name and code when it was ordered."
+        },
+        {
+          "label": "Recorded",
+          "description": "On a correction, who recorded the latest result and when."
+        }
+      ]
+    },
+    {
+      "title": "Form",
+      "items": [
+        {
+          "label": "Number fields",
+          "description": "Required, with the unit beside the name. Takes up to 12 digits before the point and at most the decimal places of the field. A number with more is refused, never rounded. A result such as “less than 5” cannot be entered."
+        },
+        {
+          "label": "Choice fields",
+          "description": "Required. The choices are those of the test as it was ordered."
+        },
+        {
+          "label": "Text fields",
+          "description": "Optional, up to 1,000 characters. A test with only text fields needs at least one filled in."
+        },
+        {
+          "label": "Reason for correction",
+          "description": "Required on a correction, up to 1,000 characters. A correction must change at least one value."
+        },
+        {
+          "label": "Record result",
+          "description": "Saves the result with your name and the time and returns to the page you came from."
+        },
+        {
+          "label": "Save correction",
+          "description": "Adds the corrected result. The case shows it first and keeps the earlier one under Earlier result."
+        },
+        {
+          "label": "Cancel",
+          "description": "Leaves without saving."
+        }
+      ]
+    },
+    {
+      "title": "When no result is taken",
+      "paragraphs": [
+        "A cancelled order, a rejected specimen and a cancelled case take no result and no correction. An open requisition hold on the specimen or the whole case stops the first result until it is resolved. A result already recorded can still be corrected. The page says why and returns."
+      ]
+    },
+    {
+      "title": "Who",
+      "paragraphs": [
+        "Staff with Can record clinical results, which an administrator grants by name or to a group. No role includes it. Opening this page leaves an access record of the case. What you type is not kept if your session ends."
+      ]
+    }
+  ],
+  "sources": [
+    "clinical/urls.py",
+    "clinical/views.py",
+    "clinical/forms.py",
+    "clinical/models.py",
+    "clinical/results.py",
+    "clinical/permissions.py",
+    "clinical/selectors.py",
+    "requisitions/status.py",
+    "clinical/templates/clinical/result_form.html"
+  ]
+}

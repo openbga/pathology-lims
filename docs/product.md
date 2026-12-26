@@ -10,7 +10,8 @@ versions, with addenda and amendments, and the client reads it in a portal. Ever
 slide has its own identifier and label, and the system records where each is and who last
 handled it. Staff can also set up [clinical sections and their tests](workflows.md#clinical-tests) and
 [accession clinical cases](workflows.md#accession-a-clinical-case) with their specimens, and
-[order those tests](workflows.md#order-clinical-tests) on them. Results follow later.
+[order those tests](workflows.md#order-clinical-tests) on them. Staff the laboratory names [record
+the results](workflows.md#record-clinical-test-results). Review and reports of results follow later.
 
 Today the application is the frame the laboratory work is built into: accounts with roles and
 capabilities, client organizations with their sites, contacts and portal accounts, patients with
@@ -99,6 +100,7 @@ person can have a last day.
 | Can supervise cytology | `supervise_cytology` | Built | Review [screening workload and set personal limits](workflows.md#assess-and-review-personal-limits). Record [decisions on changed rescreens](workflows.md#find-and-record-rescreens-and-decisions) and review [annual cytology statistics](workflows.md#review-annual-cytology-statistics). With direct Pathologist membership and Can sign out cases, [confirm and sign](workflows.md#record-and-release-gynecologic-screening) another person's screening on an assigned case and amend gynecologic findings on accessible issued reports |
 | Can rescreen gynecologic cytology | `rescreen_gynecologic_cytology` | Built | Independently [review selected gynecologic cases](workflows.md#rescreen-negative-gynecologic-cases) within case scope and record personal workload. The grant covers the rescreening review. Primary screening, diagnosis drafting, patient identity and signing retain their own access checks |
 | Can authorize disposal | `authorize_disposal` | Built ([Dispose of blocks and slides](workflows.md#dispose-of-blocks-and-slides)) | Authorize the disposal of blocks and slides past their retain-until date, with the method, and cancel a disposal not yet carried out. Recording that it was carried out is histotechnologists' and supervisors' work |
+| Can record clinical results | `record_clinical_results` | Built ([Record clinical test results](workflows.md#record-clinical-test-results)) | Record the results of tests ordered on clinical cases, correct them with a reason and read them. No role includes it. Laboratory supervisors, pathologists and administrators read results without it |
 
 On the Grossing and Slides workflow, a pathologist without **Can sign out cases** can prepare
 diagnoses for an assigned case. On the non-gynecologic cytology workflow, diagnosis changes
@@ -231,6 +233,7 @@ Case --< Charge line
 | Clinical section, specimen type and unit (built) | Code and name, with the container of a specimen type and the symbol of a unit | Codes and symbols never change. Entries can be retired |
 | Clinical test (built) | Code, name, section, accepted specimen types and result fields: a number with its unit and decimal places, a choice from the laboratory's list, or text | Permanent numbered versions with checksums. A result field keeps its code and type. Tests and fields can be retired |
 | Clinical test order (built) | Specimen, test at the version it was ordered at, ordered by and when, cancelled by and when with the reason | One open order of a test on a specimen. Never edited or deleted; cancelled once with a reason |
+| Clinical test result (built) | Order, a number, choice or text for each result field of the ordered version, recorded by and when, the reason of a correction | Never edited or deleted. A correction is the order's next result. Each result has every field of the ordered version |
 | Reference interval (built) | Numeric result field, its unit, sex or every sex, age range or every age, lower limit, upper limit, source | Never changes; retired, not deleted. Two active intervals of a field never cover the same sex and age |
 | Stain run (built) | Stainer, frozen stain revision, expected slides, scan attempts, counted slides, control reference and applicable reactions, operators and times | One final result or reasoned abandonment. A new run keeps the earlier evidence in history |
 | Lot on a stain run (built) | Material, manufacturer, lot number, expiry date, who recorded it and when | A run lists each material and lot number once. A correction or removal is a new entry with a reason and keeps the earlier one. An entry after the run ended needs a reason. There is no stock or reagent register |
@@ -779,6 +782,7 @@ roadmap item.
 | 64 | Clinical sections with their specimen types, units, versioned tests and reference intervals | Built: [Clinical tests](workflows.md#clinical-tests) |
 | 65 | Clinical cases with their specimens | Built: [Accession a clinical case](workflows.md#accession-a-clinical-case) |
 | 66 | Clinical tests ordered on the specimens of clinical cases | Built: [Order clinical tests](workflows.md#order-clinical-tests) |
+| 67 | Results of clinical tests, recorded from a list by section and corrected with a reason | Built: [Record clinical test results](workflows.md#record-clinical-test-results) |
 
 Already in place for the first version: accounts with roles, capabilities and second factors,
 client organizations, sites, contacts and portal access, the patient-information safeguards of the

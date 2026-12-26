@@ -410,8 +410,8 @@ starts with empty marker lists. [Upgrade for marker reference data](operations.m
 sections perform. A Laboratory supervisor or an Administrator keeps it. The software ships no
 section, unit, test or reference interval. Its specimen types are also the ones offered when staff
 [accession a clinical case](#accession-a-clinical-case) and [order these
-tests](#order-clinical-tests) on its specimens. Recording [results](roadmap.md#clinical-test-results)
-is planned.
+tests](#order-clinical-tests) on its specimens and [record their
+results](#record-clinical-test-results).
 
 | Tab | What each record holds |
 | --- | --- |
@@ -454,7 +454,8 @@ save the test with a reason and no other change to take it in.
 Retired sections, specimen types and units stay on the tests that use them and are no longer
 offered. Restore a retired test before changing its result fields or reference
 intervals. The demonstration has invented settings for six sections, with invented intervals, a
-clinical case type and one clinical case with tests ordered on its specimens.
+clinical case type and one clinical case with tests ordered on its specimens. One of its results is
+corrected and one test waits.
 
 ## Import and export setup records
 
@@ -798,8 +799,9 @@ another patient and cancelling work as for any other case. A specimen type retir
 the specimens that have it.
 
 A clinical case takes no gross description, block, slide, pathologist, diagnosis or send-out, and
-is left out of the lists for that work. [Test results](roadmap.md#clinical-test-results) are
-planned. Until then a clinical case stays **Accessioned** until it is cancelled, and counts as an
+is left out of the lists for that work. [Its results](#record-clinical-test-results) are recorded test
+by test. [Reviewing and reporting them](roadmap.md#review-and-report-of-clinical-results) is planned.
+Until then a clinical case stays **Accessioned** until it is cancelled, and counts as an
 open case in the case list, on dashboards and against any turnaround target set for its case type.
 Portal orders are accessioned under the other kinds of case type.
 
@@ -821,6 +823,37 @@ orders of a cancelled case stay as they were.
 An order is never edited. To correct one, select **Cancel** beside it, give a reason and order the
 right test. The cancelled order stays on the case with its reason. A specimen's type cannot be
 corrected to one that a test ordered on it is not performed on until that order is cancelled.
+
+### Record clinical test results
+
+Staff who hold **Can record clinical results** do this. No role includes it. A superuser grants it to
+a person or a group in the admin console.
+
+1. Open **Clinical tests to perform** and choose a **Section**. The list holds the ordered tests that
+   have no result yet, by the case's priority and then the oldest receipt.
+2. Match the specimen to its container and select **Record result**.
+3. Enter every number and choose every listed result. Text is optional. The form asks for the result
+   fields the test had when it was ordered, and refuses a number with more decimal places than its
+   field takes.
+4. Select **Record result**.
+
+A test marked **On hold** takes no result until the [requisition
+hold](#record-requisition-deficiencies-and-oral-requests) on its specimen or case is resolved. A rejected specimen, a
+cancelled order and a cancelled case take none.
+
+A recorded result is never edited or deleted. To correct one, open the case, select **Correct
+result** under **Clinical tests**, change the values and give a reason. The case shows the corrected
+result with its reason and keeps what was recorded before under **Earlier result**. A hold does not
+stop a correction. If someone else records a result while your form is open, yours is refused.
+Cancelling an order keeps its result on the case.
+
+Laboratory supervisors, pathologists, administrators and the staff who record results can read the
+values. Other staff who open the case see that a result was recorded, by whom and when. Leave
+the patient's name and identifiers out of text results and reasons.
+
+The product does not compare a result with the test's reference intervals, and a result has no second
+review. Results are not on a report or in the client portal.
+[What is planned](roadmap.md#review-and-report-of-clinical-results) covers these.
 
 ### Accession a case from a portal order
 

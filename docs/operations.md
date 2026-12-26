@@ -889,6 +889,18 @@ is sent until an administrator adds a target. Update the web service and the sch
 an older web process signs reports without queuing them. Reversing the migrations is refused once a
 message is recorded: keep the schema and roll forward.
 
+## Upgrade for clinical test results
+
+Back up PostgreSQL and apply migrations before the updated application serves requests.
+`accounts.0011_record_clinical_results` declares the **Can record clinical results** permission without
+giving it to any account or group. Until a superuser grants it in the admin console, nobody can
+[record a result](workflows.md#record-clinical-test-results). `clinical.0003_clinical_results` adds the
+result tables and `clinical.0004_result_rules` the database guards that keep them. No existing record
+changes.
+
+Reversing `accounts.0011` removes the permission and every grant of it. Reversing `clinical.0004` is
+refused once a result is recorded: keep the schema and roll forward.
+
 ## Security settings
 
 Setup > Security settings shows administrators the values this deployment runs with, among them
