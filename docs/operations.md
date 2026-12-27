@@ -916,13 +916,13 @@ refused once a review is recorded: keep the schema and roll forward.
 ## Upgrade for clinical result limits and reasons
 
 Back up PostgreSQL and apply `clinical.0007_limits_and_reasons` and
-`clinical.0008_limit_and_reason_rules` before the updated application serves requests. They add two
+`clinical.0008_limit_and_reason_rules` before the updated application serves requests. They add three
 columns to the result values and replace the database guard on them. No existing result changes.
 
-Stop every web process of the earlier release before staff record results in the new one. The earlier
-release shows a result of less than 5 as 5, and a result that cannot be given as nothing written. For
-the same reason, do not go back to it once a limit or a reason is recorded. Reversing `clinical.0008`
-is refused then: keep the schema and roll forward.
+Stop every web process of the earlier release before staff record limits or reasons in the new one.
+The earlier release shows both as nothing written and asks for a number again when someone corrects
+such a result. For the same reason, do not go back to it once a limit or a reason is recorded.
+Reversing either migration is refused then: keep the schema and roll forward.
 
 ## Security settings
 

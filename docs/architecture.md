@@ -565,9 +565,9 @@ cannot change to one that a test with an open order on it does not accept.
 
 `clinical.ClinicalResult` is one recording of an order's result, with a `ClinicalResultValue` for each
 result field of the ordered version: `numeric(18,6)` for a number, text for a choice or a text. A
-number has a `comparator` (`<` or `>`) when it is a limit the result is below or above, so nothing
-that reads `number` may leave it out. `not_given` is why a field has no result, and such a row holds
-no value. A correction is the next `sequence`, with a reason, and the service refuses it unless it names the
+result below or above a limit has no `number`: it holds the limit as `bound` with a `comparator` (`<`
+or `>`), so whatever reads only `number` finds none and never takes the limit for the result.
+`not_given` is why a field has no result, and such a row holds no value. A correction is the next `sequence`, with a reason, and the service refuses it unless it names the
 sequence the person saw. The database refuses to change or delete either table's rows, a result
 on a cancelled order, a gap in the sequence, and at commit a result without exactly the fields of its
 version or with a value that a field does not take. `clinical.permissions` decides who records and reviews results and

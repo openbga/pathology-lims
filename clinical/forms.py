@@ -18,6 +18,8 @@ from core.forms import REASON_HELP, SearchFilter, StyledForm
 from .models import REASON_MAX, TEXT_MAX, Comparator
 from .results import CHOICE_MISSING, NUMBER_MISSING, Limit, field_name, places
 
+SIGN_WRONG = "Type < or >, then the number, such as <5. No other sign is taken."
+
 
 class TestChoices(forms.ModelMultipleChoiceField):
     __test__ = False  # no pytest class
@@ -71,11 +73,10 @@ class ResultNumberField(PlainNumberField):
 
     def clean(self, value):
         typed = value.strip() if isinstance(value, str) else ""
-        if typed[:1] not in Comparator.values:
+        if not typed or typed[0] not in "<>≤≥=":
             return super().clean(value)
-        # A sign without a number is refused also where the field may be left empty.
-        if not typed[1:].strip():
-            raise ValidationError(self.error_messages["required"], code="required")
+        if typed[0] not in Comparator.values or not self.PLAIN.fullmatch(typed[1:].strip()):
+            raise ValidationError(SIGN_WRONG, code="invalid")
         return Limit(typed[0], super().clean(typed[1:]))
 
 
@@ -128,7 +129,8 @@ class _Lines(forms.Form):
             coerce=int,
             choices=[(line["id"], line["name"]) for line in lines],
             error_messages={"invalid_choice": "Choose from the list."},
-            help_text="Optional. Choose each one that has no result and leave it empty above.",
+            help_text="Optional. Choose each one that has no result and leave it empty above, "
+            "also when it is marked required.",
         )
         self.fields["not_given_reason"] = forms.CharField(
             label="Why they cannot be given",

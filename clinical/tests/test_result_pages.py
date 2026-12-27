@@ -134,7 +134,10 @@ def test_a_limit_is_typed_with_its_sign_and_shown_in_words(
 def test_a_limit_is_a_sign_and_a_plain_number(client, recorder, order, typed):
     client.force_login(recorder)
     answer = client.post(url_of(order), posted(order, typed, "None", ""))
-    assert list(answer.context["form"].errors) == [results.field_name(order.ordered["fields"][0])]
+    errors = answer.context["form"].errors
+    assert list(errors) == [results.field_name(order.ordered["fields"][0])]
+    signed = typed[0] in "<>≤" and typed != "<1.25"
+    assert ("then the number, such as <5" in str(errors.as_data())) == signed
     assert not ClinicalResult.objects.exists()
 
 
@@ -167,7 +170,8 @@ def test_a_result_that_cannot_be_given_is_chosen_with_a_reason(
         shown = main(client.get(address))
         assert f"<strong>Cannot be given</strong>: {NO_RESULT}" in shown and "g/L" not in shown
     client.force_login(accessioner)  # reads that a result was recorded, not what it says
-    assert NO_RESULT not in main(client.get(page))
+    shown = main(client.get(page))
+    assert NO_RESULT not in shown and "can also say that none could be given" in shown
 
     # A correction starts from what was recorded, and can give the result after all.
     client.force_login(recorder)

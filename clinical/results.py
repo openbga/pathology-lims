@@ -89,12 +89,13 @@ class Said:
 
     number: Decimal | None = None
     comparator: str = ""
+    bound: Decimal | None = None
     text: str = ""
     not_given: str = ""
 
     @classmethod
     def of(cls, row):
-        return cls(row.number, row.comparator, row.text, row.not_given)
+        return cls(row.number, row.comparator, row.bound, row.text, row.not_given)
 
 
 def _clean(line, value):
@@ -114,7 +115,7 @@ def _clean(line, value):
             raise ValidationError("Enter a number with at most 12 digits before the point.")
         if value != round(value, line["decimals"]):
             raise ValidationError(places(line["decimals"]))
-        return Said(number=value, comparator=comparator)
+        return Said(comparator=comparator, bound=value) if comparator else Said(number=value)
     if line["kind"] == ResultKind.CHOICE:
         if value not in line["choices"]:
             raise ValidationError(CHOICE_MISSING)

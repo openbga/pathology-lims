@@ -856,7 +856,8 @@ Cancelling an order keeps its result on the case.
 
 Laboratory supervisors, pathologists, administrators and the staff who record or review results can
 read the values. Other staff who open the case see that a result was recorded and reviewed, by whom
-and when. Leave the patient's name and identifiers out of text results and reasons.
+and when. They do not see whether it says that no result could be given, so ask someone who reads the
+values before telling a client that a result is ready. Leave the patient's name and identifiers out of text results and reasons.
 
 The product does not compare a result with the test's reference intervals. Results are not on a
 report or in the client portal. [What is planned](roadmap.md#report-of-clinical-results) covers these.

@@ -115,16 +115,15 @@ def results_to_review(user):
 def typed(row, line):
     """A recorded value as the form takes it: a number has the decimal places its field reports,
     after < or > when it is a limit."""
-    if row.number is None:
-        return row.text
-    return f"{row.comparator}{row.number:.{line['decimals']}f}"
+    number = row.bound if row.comparator else row.number
+    return row.text if number is None else f"{row.comparator}{number:.{line['decimals']}f}"
 
 
 def _reads(row, line):
     """A recorded value as a page shows it. A limit is in words: < and > are easily misread."""
     if not row.comparator:
         return typed(row, line)
-    return f"{row.get_comparator_display()} {row.number:.{line['decimals']}f}"
+    return f"{row.get_comparator_display()} {row.bound:.{line['decimals']}f}"
 
 
 @dataclass(frozen=True)
@@ -143,11 +142,12 @@ def result_lines(order, values):
     lines = []
     for line in order.ordered["fields"]:
         row = values[line["id"]]
+        numeric = row.number is not None or row.bound is not None
         lines.append(
             ResultLine(
                 name=line["name"],
                 value=_reads(row, line),
-                unit=line["unit"]["symbol"] if row.number is not None and line["unit"] else "",
+                unit=line["unit"]["symbol"] if numeric and line["unit"] else "",
                 not_given=row.not_given,
             )
         )

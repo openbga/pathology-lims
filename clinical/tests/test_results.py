@@ -134,9 +134,10 @@ def test_a_result_can_be_below_or_above_a_limit(recorder, order, sign):
     first = record(recorder, order, Decimal(5), "None", "")
     # The number alone is another result than the limit.
     second = record(recorder, order, Limit(sign, Decimal(5)), "None", "", expected=1, why=WHY)
-    assert said(first)[0] == said(second)[0] == (Decimal(5), "")
+    # Whatever reads only the number finds none, rather than the limit as if it were the result.
+    assert (said(first)[0], said(second)[0]) == ((Decimal(5), ""), (None, ""))
     row = second.values.order_by("pk")[0]
-    assert (row.comparator, row.not_given) == (sign, "")
+    assert (row.comparator, row.bound, row.not_given) == (sign, Decimal(5), "")
     event = AuditEvent.objects.get(action="clinical_result.corrected")
     assert event.after["changed"] == ["HGB"]
     same = (Limit(sign, Decimal("5.0")), "None", "")
@@ -173,7 +174,8 @@ def test_a_whole_test_can_be_without_a_result(recorder, accessioner, specimen, g
     (text,) = place(accessioner, specimen, glucose)
     assert record(recorder, text, None, **without(text, "R"))
     every = without(order, "HGB", "CLOT", "NOTE")
-    assert record(recorder, order, None, None, None, **every).values.exclude(not_given="").count()
+    result = record(recorder, order, None, None, None, **every)
+    assert result.values.filter(not_given=NO_RESULT).count() == 3
 
 
 def test_a_missing_result_and_its_reason_go_together(recorder, order):
@@ -343,14 +345,20 @@ def test_the_database_takes_only_a_whole_result_of_the_test(
         (note, {"number": Decimal(1)}),
         (ResultField.objects.get(test=glucose), {"text": "Clear"}),
         (ResultField.objects.get(test=glucose), {"not_given": NO_RESULT}),
-        (hemoglobin, {"number": Decimal("1.55"), "comparator": "<"}),
+        (hemoglobin, {"bound": Decimal("1.55"), "comparator": "<"}),
         (hemoglobin, {"comparator": "<"}),
+        (clots, {"bound": Decimal(1), "comparator": "<"}),
+        (note, {"bound": Decimal(1), "comparator": "<"}),
     ):
         database_refuses("of its kind", lambda f=field, s=said: add({f: s}))
     for rule, field, said in (
-        ("comparator", hemoglobin, {"number": Decimal(1), "comparator": "="}),
+        ("comparator", hemoglobin, {"bound": Decimal(1), "comparator": "="}),
+        ("comparator", hemoglobin, {"bound": Decimal(1)}),
+        ("comparator", hemoglobin, {"number": Decimal(1), "comparator": "<"}),
+        ("comparator", hemoglobin, {"number": Decimal(1), "bound": Decimal(1), "comparator": "<"}),
         ("comparator", note, {"text": "Clear", "comparator": "<"}),
         ("not_given", hemoglobin, {"number": Decimal(1), "not_given": NO_RESULT}),
+        ("not_given", hemoglobin, {"bound": Decimal(1), "comparator": "<", "not_given": "Clot"}),
         ("not_given", clots, {"text": "None", "not_given": NO_RESULT}),
         ("not_given", note, {"not_given": " "}),
     ):
@@ -405,7 +413,27 @@ def test_limits_and_reasons_are_unapplied_only_while_none_is_recorded(recorder, 
     with connection.cursor() as cursor:
         cursor.execute(rules.CREATE)
     record(recorder, order, Limit("<", Decimal(1)), "None", "", expected=1, why=WHY)
-    with pytest.raises(DatabaseError, match="Refusing to unapply"), transaction.atomic():
-        immediate()
-        with connection.cursor() as cursor:
-            cursor.execute(rules.REVERSE)
+    immediate()
+    columns = import_module("clinical.migrations.0007_limits_and_reasons")
+    guard = columns.Migration.operations[-1].reverse_sql  # runs before the columns are dropped
+    for undo in (rules.REVERSE, guard):
+        with pytest.raises(DatabaseError, match="Refusing to unapply"), transaction.atomic():
+            with connection.cursor() as cursor:
+                cursor.execute(undo)
+
+
+def test_the_earlier_release_still_records_a_result(recorder, order):
+    """It names none of the later columns while it serves beside this one."""
+    result = ClinicalResult.objects.create(order=order, sequence=1, recorded_by=recorder)
+    with connection.cursor() as cursor:
+        for line, number, text in zip(
+            order.ordered["fields"], (Decimal("1.5"), None, None), ("", "None", ""), strict=True
+        ):
+            cursor.execute(
+                "INSERT INTO clinical_clinicalresultvalue (result_id, field_id, number, text)"
+                " VALUES (%s, %s, %s, %s)",
+                [result.pk, line["id"], number, text],
+            )
+    immediate()
+    assert said(result) == [(Decimal("1.5"), ""), (None, "None"), (None, "")]
+    assert not result.values.exclude(comparator="", not_given="", bound=None).exists()

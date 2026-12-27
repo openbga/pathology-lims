@@ -117,8 +117,9 @@ class Comparator(models.TextChoices):
 
 class ClinicalResultValue(models.Model):
     """What a result says for one field of the test: a number, or the choice or text as written. An
-    empty text says nothing was written. With a comparator the result is below or above the number.
-    `not_given` is why the field has no result, and then it holds nothing else."""
+    empty text says nothing was written. A result below or above a limit has no number: it holds the
+    comparator and the limit as `bound`, so whatever reads only `number` never takes a limit for a
+    value. `not_given` is why the field has no result, and then it holds nothing else."""
 
     result = models.ForeignKey(ClinicalResult, on_delete=models.PROTECT, related_name="values")
     field = models.ForeignKey("catalog.ResultField", on_delete=models.PROTECT, related_name="+")
@@ -126,6 +127,7 @@ class ClinicalResultValue(models.Model):
     comparator = models.CharField(
         max_length=1, choices=Comparator.choices, blank=True, default="", db_default=""
     )
+    bound = models.DecimalField(max_digits=LIMIT_DIGITS, decimal_places=DECIMALS_MAX, null=True)
     text = models.TextField(max_length=TEXT_MAX, blank=True)
     not_given = models.TextField(max_length=REASON_MAX, blank=True, default="", db_default="")
 
@@ -138,12 +140,18 @@ class ClinicalResultValue(models.Model):
                 condition=Q(number__isnull=True) | Q(text=""), name="clinical_value_one_kind"
             ),
             models.CheckConstraint(
-                condition=Q(comparator="")
-                | Q(comparator__in=Comparator.values, number__isnull=False),
+                condition=Q(comparator="", bound__isnull=True)
+                | Q(
+                    comparator__in=Comparator.values,
+                    bound__isnull=False,
+                    number__isnull=True,
+                    text="",
+                ),
                 name="clinical_value_comparator",
             ),
             models.CheckConstraint(
-                condition=Q(not_given="") | Q(not_given__regex=r"\S", number__isnull=True, text=""),
+                condition=Q(not_given="")
+                | Q(not_given__regex=r"\S", number__isnull=True, bound__isnull=True, text=""),
                 name="clinical_value_not_given",
             ),
         ]

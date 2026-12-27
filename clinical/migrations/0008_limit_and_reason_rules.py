@@ -1,9 +1,10 @@
 """The database rule of a result value, now that a field can have no result (clinical.models).
 
-It is migration 0004's rule with one more case: a field of any kind can hold the reason its result
-cannot be given in place of a value. The table's own constraints (migration 0007) keep a comparator
-beside a number only, and nothing beside a reason. Unapplying is refused while a result has a limit
-or a reason: the rows would read as plain numbers and empty texts without them.
+It is migration 0004's rule with two more cases: a number field can hold a limit in place of the
+number, with no more decimal places than the field reports, and a field of any kind can hold the
+reason its result cannot be given. The table's own constraints (migration 0007) keep a comparator
+with its limit, and nothing beside a limit or a reason. Unapplying is refused while either is
+recorded, here and in migration 0007, which drops the columns.
 """
 
 from importlib import import_module
@@ -29,10 +30,11 @@ BEGIN
     FROM jsonb_array_elements(clinical_result_fields(NEW.result_id)) entry
     WHERE (entry ->> 'id')::bigint = NEW.field_id;
     IF line IS NULL OR NOT coalesce(NEW.not_given <> '' OR CASE line ->> 'kind'
-        WHEN 'numeric' THEN NEW.number <> 'NaN'
-            AND NEW.number = round(NEW.number, (line ->> 'decimals')::integer)
-        WHEN 'choice' THEN NEW.number IS NULL AND line -> 'choices' ? NEW.text
-        WHEN 'text' THEN NEW.number IS NULL
+        WHEN 'numeric' THEN coalesce(NEW.bound, NEW.number) <> 'NaN'
+            AND coalesce(NEW.bound, NEW.number)
+                = round(coalesce(NEW.bound, NEW.number), (line ->> 'decimals')::integer)
+        WHEN 'choice' THEN coalesce(NEW.bound, NEW.number) IS NULL AND line -> 'choices' ? NEW.text
+        WHEN 'text' THEN coalesce(NEW.bound, NEW.number) IS NULL
     END, false) THEN
         RAISE EXCEPTION 'A result value is of a field of the test as ordered, and of its kind.'
             USING ERRCODE = 'check_violation';
@@ -41,22 +43,7 @@ BEGIN
 END;
 $$;
 """
-REVERSE = (
-    """
-DO $$
-BEGIN
-    LOCK TABLE clinical_clinicalresultvalue IN ACCESS EXCLUSIVE MODE;
-    IF EXISTS (
-        SELECT FROM clinical_clinicalresultvalue WHERE comparator <> '' OR not_given <> ''
-    ) THEN
-        RAISE EXCEPTION 'Refusing to unapply clinical.0008: limits or reasons are recorded.'
-            USING ERRCODE = 'restrict_violation';
-    END IF;
-END;
-$$;
-"""
-    + FUNCTION
-)
+REVERSE = import_module("clinical.migrations.0007_limits_and_reasons").GUARD + FUNCTION
 
 
 class Migration(migrations.Migration):

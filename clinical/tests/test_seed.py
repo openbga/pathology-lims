@@ -40,7 +40,7 @@ def test_the_demonstration_has_one_clinical_case_with_orders(monkeypatch, settin
     waiting = waiting_orders(User.objects.get(username="demo_histotechnologist"))
     assert [order.ordered["code"] for order in waiting] == ["GLU"]
     time, ratio = results.get(order__test__code="PT").values.order_by("pk")
-    assert (time.comparator, time.number, time.not_given) == (">", 120, "")
+    assert (time.comparator, time.bound, time.number, time.not_given) == (">", 120, None, "")
     assert ratio.number is None and "above the limit" in ratio.not_given
     reviews = ClinicalResultReview.objects.all()
     assert {review.result.order.ordered["code"] for review in reviews} == {"UA", "PT"}

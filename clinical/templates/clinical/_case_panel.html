@@ -9,7 +9,7 @@ was reviewed, and to_review: whether this reader may review it). On a phone a ce
 a row of label and value, so a cell of several lines holds them in one element.
 {% endcomment %}
 {% panel title="Clinical tests" flush=True %}
-  {% if panel.has_results %}{% panel_section %}<p class="vr-muted">Results are not on a report. Result reviewed means that someone other than the person who recorded it reviewed it.{% if not panel.reads_results %} Laboratory supervisors, pathologists and the staff who record or review results can read them.{% endif %}</p>{% endpanel_section %}{% endif %}
+  {% if panel.has_results %}{% panel_section %}<p class="vr-muted">Results are not on a report. Result reviewed means that someone other than the person who recorded it reviewed it.{% if not panel.reads_results %} Laboratory supervisors, pathologists and the staff who record or review results can read them. A recorded result can also say that none could be given.{% endif %}</p>{% endpanel_section %}{% endif %}
   {% for specimen in panel.specimens %}
   {% panel_section rule=forloop.counter0 %}
     <h3 class="h6" id="specimen-tests-{{ specimen.pk }}">Specimen {{ specimen.designator }} · {{ specimen.specimen_type }}</h3>
