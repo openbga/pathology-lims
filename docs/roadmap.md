@@ -1126,7 +1126,7 @@ patient's sex and age. Keep the interval with the result and print it in the rep
 - **Leaves out:** instrument interfaces, runs and quality control statistics, microbiology,
   critical values beyond the call log.
 - **Skip until:** the maintainers decide who sees an interval's age range ([open
-  decision](#open-decisions) 14).
+  decision](#open-decisions) 18).
 
 ## Exploring
 
@@ -1385,11 +1385,11 @@ Use the listed defaults until the maintainers decide.
 | 11 | Whether to pursue HL7 reports to clinician systems and registry messages | Later, each waiting for a partner willing to test it |
 | 12 | Which of the planned languages comes after English, and who reviews each | English only until chosen |
 | 13 | Which OpenBGA product keeps nonconformance, equipment, competency and proficiency records for a pathology laboratory | OpenBGA Lab Ops; this product keeps holds, controls and the cytology program records |
-| 14 | Who sees the age range of the reference interval that applies to a patient | Nobody: a result shows no interval until this is decided |
 | 14 | Whether an AI assistant may connect to the application | Decided 2026-12-09: yes, through a Model Context Protocol server that is off until the laboratory switches it on and acts as the signed-in person. The application still calls no model itself |
 | 15 | Where assistant access sits in the order | Three items in Later, after access review. The maintainers can move them |
 | 16 | Patient information through an assistant | None until the laboratory records, for one assistant, that an agreement covers it and switches case work on. Clinical text and patient identity are further settings, off at the start. The maintainers can drop part 3 |
 | 17 | Whether an assistant may change anything | No. Every change stays in the application |
+| 18 | Who sees the age range of the reference interval that applies to a patient | Nobody: a result shows no interval until this is decided |
 
 ## Sources
 
