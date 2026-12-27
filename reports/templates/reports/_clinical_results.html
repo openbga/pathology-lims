@@ -7,7 +7,7 @@ waits for a reviewed result: only the sign page can show one.
 {% panel title="Clinical results" heading_id="report-clinical-heading" class="report-clinical" flush=True %}
   {% for specimen in specimens %}
   {% panel_section rule=forloop.counter0 %}
-    <h3 class="vr-verbatim">{{ specimen.heading }}</h3>
+    <h3 class="h6 vr-verbatim">{{ specimen.heading }}</h3>
     {% for test in specimen.tests %}
     <h4 class="h6">{{ test.name }} ({{ test.code }})</h4>
     {% if test.fields %}<dl class="vr-facts">
