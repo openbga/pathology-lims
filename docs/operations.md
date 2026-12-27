@@ -921,8 +921,9 @@ columns to the result values and replace the database guard on them. No existing
 
 Stop every web process of the earlier release before staff record limits or reasons in the new one.
 The earlier release shows both as nothing written. When someone corrects such a result there, it asks
-for a number or a choice again and drops the reason of a text field without asking. For the same reason, do not go back to it once a limit or a reason is recorded.
-Reversing either migration is refused then: keep the schema and roll forward.
+for a number or a choice again and drops the reason of a text field without asking. For the same
+reason, do not go back to it once a limit or a reason is recorded. Reversing either migration is
+refused then: keep the schema and roll forward.
 
 ## Security settings
 
