@@ -454,8 +454,9 @@ save the test with a reason and no other change to take it in.
 Retired sections, specimen types and units stay on the tests that use them and are no longer
 offered. Restore a retired test before changing its result fields or reference
 intervals. The demonstration has invented settings for six sections, with invented intervals, a
-clinical case type and one clinical case with tests ordered on its specimens. One of its results is
-reviewed, one is corrected and waits for its review, and one test waits for its result.
+clinical case type and one clinical case with tests ordered on its specimens. Two of its results are
+reviewed, one of them above a limit with a value that cannot be given. One result is corrected and
+waits for its review, and one test waits for its result.
 
 ## Import and export setup records
 
@@ -835,8 +836,13 @@ a person or a group in the admin console.
 2. Match the specimen to its container and select **Record result**.
 3. Enter every number and choose every listed result. Text is optional. The form asks for the result
    fields the test had when it was ordered, and refuses a number with more decimal places than its
-   field takes.
-4. Select **Record result**.
+   field takes. For a result below or above a limit, type `<` or `>` before the number, such as `<5`.
+4. If a result cannot be given, for example because the specimen was clotted, leave it empty, choose
+   it in **Results that cannot be given** and type why. One reason covers every result chosen.
+5. Select **Record result**.
+
+The case and the review show a limit in words, such as **Less than 5**, and a result without a value
+as **Cannot be given** with its reason. Both are reviewed and corrected like any other result.
 
 A test marked **On hold** takes no result until the [requisition
 hold](#record-requisition-deficiencies-and-oral-requests) on its specimen or case is resolved. A rejected specimen, a
@@ -850,7 +856,8 @@ Cancelling an order keeps its result on the case.
 
 Laboratory supervisors, pathologists, administrators and the staff who record or review results can
 read the values. Other staff who open the case see that a result was recorded and reviewed, by whom
-and when. Leave the patient's name and identifiers out of text results and reasons.
+and when. They do not see whether it says that no result could be given, so ask someone who reads the
+values before telling a client that a result is ready. Leave the patient's name and identifiers out of text results and reasons.
 
 The product does not compare a result with the test's reference intervals. Results are not on a
 report or in the client portal. [What is planned](roadmap.md#report-of-clinical-results) covers these.

@@ -47,7 +47,7 @@
         },
         {
           "label": "Result",
-          "description": "Every result field of the test as it was ordered, with its unit. Nothing written means an optional text was left empty."
+          "description": "Every result field of the test as it was ordered, with its unit. Less than or More than comes before a limit the result is below or above. Cannot be given is followed by the reason. Nothing written means an optional text was left empty."
         },
         {
           "label": "Correction",
@@ -100,6 +100,7 @@
     "clinical/selectors.py",
     "requisitions/status.py",
     "clinical/templates/clinical/review_form.html",
-    "clinical/templates/clinical/_result.html"
+    "clinical/templates/clinical/_result.html",
+    "clinical/templates/clinical/_value.html"
   ]
 }

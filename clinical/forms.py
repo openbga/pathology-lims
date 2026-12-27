@@ -15,8 +15,10 @@ from catalog.clinical_models import (
 )
 from core.forms import REASON_HELP, SearchFilter, StyledForm
 
-from .models import REASON_MAX, TEXT_MAX
-from .results import CHOICE_MISSING, NUMBER_MISSING, field_name, places
+from .models import REASON_MAX, TEXT_MAX, Comparator
+from .results import CHOICE_MISSING, NUMBER_MISSING, Limit, field_name, places
+
+SIGN_WRONG = "Type < or >, then the number, such as <5. No other sign is taken."
 
 
 class TestChoices(forms.ModelMultipleChoiceField):
@@ -66,11 +68,23 @@ class PlainNumberField(forms.DecimalField):
         return super().to_python(value)
 
 
+class ResultNumberField(PlainNumberField):
+    """A number, or a Limit when it is typed after < or >."""
+
+    def clean(self, value):
+        typed = value.strip() if isinstance(value, str) else ""
+        if not typed or typed[0] not in "<>≤≥=":
+            return super().clean(value)
+        if typed[0] not in Comparator.values or not self.PLAIN.fullmatch(typed[1:].strip()):
+            raise ValidationError(SIGN_WRONG, code="invalid")
+        return Limit(typed[0], super().clean(typed[1:]))
+
+
 def _line_field(line):
     """The form field of one result field of the test as ordered. clinical.results decides."""
     if line["kind"] == ResultKind.NUMERIC:
         wrong = places(line["decimals"])
-        return PlainNumberField(
+        return ResultNumberField(
             label=line["name"],
             max_digits=LIMIT_DIGITS - DECIMALS_MAX + line["decimals"],
             decimal_places=line["decimals"],
@@ -79,7 +93,8 @@ def _line_field(line):
                 "invalid": wrong,
                 "max_decimal_places": wrong,
             },
-            help_text=wrong.replace("Enter a", "A"),
+            help_text=f"{wrong.replace('Enter a', 'A')} Type < or > before a limit the result is "
+            "below or above.",
             widget=forms.NumberInput(
                 attrs={"unit": line["unit"]["symbol"]} if line["unit"] else {}
             ),
@@ -108,6 +123,28 @@ class _Lines(forms.Form):
         self.names = {line["id"]: field_name(line) for line in lines}
         for line in lines:
             self.fields[self.names[line["id"]]] = _line_field(line)
+        self.fields["not_given"] = forms.TypedMultipleChoiceField(
+            label="Results that cannot be given",
+            required=False,
+            coerce=int,
+            choices=[(line["id"], line["name"]) for line in lines],
+            error_messages={"invalid_choice": "Choose from the list."},
+            help_text="Optional. Choose each one that has no result and leave it empty above, "
+            "also when it is marked required.",
+        )
+        self.fields["not_given_reason"] = forms.CharField(
+            label="Why they cannot be given",
+            required=False,
+            max_length=REASON_MAX,
+            help_text="Needed when you choose a result above. Leave out the patient's name and "
+            "identifiers.",
+            widget=forms.Textarea(attrs={"rows": 2, "autocomplete": "off"}),
+        )
+        # A result that cannot be given is left empty: clinical.results refuses a value for it.
+        chosen = {str(pk) for pk in self["not_given"].value() or ()}
+        for line in lines:
+            if str(line["id"]) in chosen:
+                self.fields[self.names[line["id"]]].required = False
         if correcting:
             self.fields["reason"] = forms.CharField(
                 label="Reason for correction",

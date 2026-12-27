@@ -5,7 +5,9 @@ anything is locked and again on the account as the change holds it. Lock order a
 clinical.services: the acting account, the case FOR UPDATE, then the order.
 
 A result is recorded whole: every number and every choice of the test as it was ordered. Only a
-text can be left empty. A correction is the next result of the order, with a reason, and names the
+text can be left empty. A result below or above a limit is a Limit in place of the number. A field
+whose result cannot be given is named in `not_given`, with one reason for all of them, and takes no
+value. A correction is the next result of the order, with a reason, and names the
 result it was typed over, so nobody replaces one they have not seen. A cancelled order, a closed
 case and a rejected specimen take neither. A requisition hold stops the first result, not the
 correction of one.
@@ -14,6 +16,7 @@ Each result writes its audit event in the same transaction. The event names the 
 fields a correction changed, never what they say: the results themselves are kept.
 """
 
+from dataclasses import dataclass
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
@@ -29,7 +32,14 @@ from core.audit import record_event
 from external_systems.services import _held, _id, _reason
 from requisitions.status import holds, require_material
 
-from .models import TEXT_MAX, ClinicalOrder, ClinicalResult, ClinicalResultValue
+from .models import (
+    REASON_MAX,
+    TEXT_MAX,
+    ClinicalOrder,
+    ClinicalResult,
+    ClinicalResultValue,
+    Comparator,
+)
 from .permissions import require_recorder
 from .services import ORDER_MISSING, _facts
 
@@ -43,6 +53,9 @@ NO_CHANGE = "Nothing changed. Change a value, or select Cancel."
 NOT_FIELDS = "Give a result for the fields of this test."
 NUMBER_MISSING = "Enter a number."
 CHOICE_MISSING = "Choose from the list."
+VALUE_NOT_GIVEN = "Leave this empty, or take it out of Results that cannot be given."
+REASON_MISSING = "Say why these results cannot be given."
+REASON_ALONE = "Choose the results that cannot be given, or leave this empty."
 WHOLE_LIMIT = Decimal(10) ** (LIMIT_DIGITS - DECIMALS_MAX)
 
 
@@ -62,9 +75,37 @@ def places(count):
     return f"Enter a number with at most {count} decimal place{'' if count == 1 else 's'}."
 
 
+@dataclass(frozen=True)
+class Limit:
+    """A result below or above a number: <5 or >200 as it is typed."""
+
+    comparator: str
+    number: Decimal
+
+
+@dataclass(frozen=True)
+class Said:
+    """What one field of a result says, as ClinicalResultValue keeps it."""
+
+    number: Decimal | None = None
+    comparator: str = ""
+    bound: Decimal | None = None
+    text: str = ""
+    not_given: str = ""
+
+    @classmethod
+    def of(cls, row):
+        return cls(row.number, row.comparator, row.bound, row.text, row.not_given)
+
+
 def _clean(line, value):
-    """What one field of the result says, as (number, text)."""
+    """What one field with a result says."""
     if line["kind"] == ResultKind.NUMERIC:
+        comparator = ""
+        if isinstance(value, Limit):
+            comparator, value = value.comparator, value.number
+            if comparator not in Comparator.values:
+                raise ValidationError(places(line["decimals"]))
         if value is None:
             raise ValidationError(NUMBER_MISSING)
         if not isinstance(value, Decimal) or not value.is_finite():
@@ -74,39 +115,73 @@ def _clean(line, value):
             raise ValidationError("Enter a number with at most 12 digits before the point.")
         if value != round(value, line["decimals"]):
             raise ValidationError(places(line["decimals"]))
-        return value, ""
+        return Said(comparator=comparator, bound=value) if comparator else Said(number=value)
     if line["kind"] == ResultKind.CHOICE:
         if value not in line["choices"]:
             raise ValidationError(CHOICE_MISSING)
-        return None, value
+        return Said(text=value)
     value = _text("text", "" if value is None else value).strip()
     if len(value) > TEXT_MAX:
         raise ValidationError(f"Keep the text to {TEXT_MAX:,} characters.")
-    return None, value
+    return Said(text=value)
 
 
-def _values(lines, values):
-    """The checked (number, text) of every field, by field id, or every refusal at once."""
-    if not isinstance(values, dict) or not set(values) <= {line["id"] for line in lines}:
+def _why_not(not_given, reason):
+    """The one reason of the fields without a result, empty when every field has one."""
+    reason = _text("not_given_reason", reason).strip()
+    if not_given and not reason:
+        raise ValidationError(REASON_MISSING)
+    if reason and not not_given:
+        raise ValidationError(REASON_ALONE)
+    if len(reason) > REASON_MAX:
+        raise ValidationError(f"Keep the reason to {REASON_MAX:,} characters.")
+    return reason
+
+
+def _values(lines, values, not_given, reason):
+    """What every field says, by field id, or every refusal at once."""
+    fields = {line["id"] for line in lines}
+    if not isinstance(values, dict) or not {*values, *not_given} <= fields:
         raise ValidationError(NOT_FIELDS)
     cleaned, errors = {}, {}
+    try:
+        reason = _why_not(not_given, reason)
+    except ValidationError as error:
+        errors["not_given_reason"] = error.messages
     for line in lines:
+        value = values.get(line["id"])
         try:
-            cleaned[line["id"]] = _clean(line, values.get(line["id"]))
+            if line["id"] not in not_given:
+                cleaned[line["id"]] = _clean(line, value)
+            elif value is None or value == "":
+                cleaned[line["id"]] = Said(not_given=reason)
+            else:
+                raise ValidationError(VALUE_NOT_GIVEN)
         except ValidationError as error:
             errors[field_name(line)] = error.messages
     if errors:
         raise ValidationError(errors)
-    if not any(number is not None or text for number, text in cleaned.values()):
+    if all(said == Said() for said in cleaned.values()):
         raise ValidationError("Enter a result.")
     return cleaned
 
 
 @transaction.atomic
-def record_result(*, actor, case_id, order_id, expected, values, reason=""):
+def record_result(
+    *,
+    actor,
+    case_id,
+    order_id,
+    expected,
+    values,
+    not_given=(),
+    not_given_reason="",
+    reason="",
+):
     """Record the result of an open order, or correct it. `values` gives each result field's id its
-    Decimal, choice or text. `expected` is the sequence of the result the person saw: 0 for none,
-    and then no reason is taken. Returns the result."""
+    Decimal, Limit, choice or text. `not_given` holds the ids of the fields whose result cannot be
+    given, and `not_given_reason` why. `expected` is the sequence of the result the person saw: 0
+    for none, and then no reason is taken. Returns the result."""
     current = _held(actor, require_recorder)
     order_id = _id(order_id, ORDER_MISSING)
     if not _whole(expected) or expected < 0:
@@ -129,10 +204,10 @@ def record_result(*, actor, case_id, order_id, expected, values, reason=""):
     if latest is None and on_hold(order.part):
         raise ValidationError(HELD)
     lines = order.ordered["fields"]
-    cleaned = _values(lines, values)
+    cleaned = _values(lines, values, not_given, not_given_reason)
     changed = []
     if latest is not None:
-        before = {row.field_id: (row.number, row.text) for row in latest.values.all()}
+        before = {row.field_id: Said.of(row) for row in latest.values.all()}
         changed = [line["code"] for line in lines if cleaned[line["id"]] != before[line["id"]]]
         if not changed:
             raise ValidationError(NO_CHANGE)
@@ -147,8 +222,8 @@ def record_result(*, actor, case_id, order_id, expected, values, reason=""):
         reason=reason,
     )
     ClinicalResultValue.objects.bulk_create(
-        ClinicalResultValue(result=result, field_id=field, number=number, text=text)
-        for field, (number, text) in cleaned.items()
+        ClinicalResultValue(result=result, field_id=field, **vars(said))
+        for field, said in cleaned.items()
     )
     facts = {**_facts(order, order.part), "order": order.pk, "result": result.sequence}
     if latest is None:

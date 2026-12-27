@@ -913,6 +913,18 @@ results recorded before the upgrade wait in Clinical results to review.
 Reversing `accounts.0012` removes the permission and every grant of it. Reversing `clinical.0006` is
 refused once a review is recorded: keep the schema and roll forward.
 
+## Upgrade for clinical result limits and reasons
+
+Back up PostgreSQL and apply `clinical.0007_limits_and_reasons` and
+`clinical.0008_limit_and_reason_rules` before the updated application serves requests. They add three
+columns to the result values and replace the database guard on them. No existing result changes.
+
+Stop every web process of the earlier release before staff record limits or reasons in the new one.
+The earlier release shows both as nothing written. When someone corrects such a result there, it asks
+for a number or a choice again and drops the reason of a text field without asking. For the same
+reason, do not go back to it once a limit or a reason is recorded. Reversing either migration is
+refused then: keep the schema and roll forward.
+
 ## Security settings
 
 Setup > Security settings shows administrators the values this deployment runs with, among them

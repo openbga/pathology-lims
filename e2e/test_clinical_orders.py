@@ -1,6 +1,6 @@
 """Order a clinical test on a specimen of the demonstration's clinical case, cancel an order, record
-and correct a result, and review one: with the keyboard, at desktop and phone widths in both themes.
-Synthetic data only."""
+and correct a result, record a limit and a result that cannot be given, and review one: with the
+keyboard, at desktop and phone widths in both themes. Synthetic data only."""
 
 import re
 
@@ -119,6 +119,46 @@ def test_a_result_is_recorded_from_the_list_and_corrected_on_the_case(page: Page
     expect(glucose.get_by_text("5.4", exact=True)).to_be_hidden()
     glucose.locator("summary").press("Enter")
     expect(glucose.get_by_text("5.4", exact=True)).to_be_visible()
+    for wrap in panel.locator(".vr-table-wrap").all():
+        assert wrap.evaluate("wrap => wrap.scrollWidth <= wrap.clientWidth")
+    look("case")
+    assert not problems, "\n".join(problems)
+
+
+def test_a_limit_and_a_result_that_cannot_be_given(page: Page, demo, view: View):
+    problems = []
+    look = looker(page, view, problems)
+    case = demo_cases([CASE])[CASE]
+    sign_in(page, "demo_histotechnologist", demo.password)
+    page.goto(f"/cases/{case.pk}/")
+    panel = page.get_by_role("region", name=re.compile("^Clinical tests"))
+    clotting = panel.get_by_role("row", name=re.compile("Prothrombin"))
+    expect(clotting).to_contain_text("More than 120.0 s")
+    expect(clotting).to_contain_text("Cannot be given")
+    glucose = panel.get_by_role("row", name=re.compile("GLU"))
+    glucose.get_by_role("link", name=re.compile("^Record result")).press("Enter")
+    dialog = dialog_of(page, "Record result of Glucose")
+    dialog.get_by_role("textbox").first.fill("<1.1")
+    look("limit")
+    dialog.get_by_role("button", name="Record result", exact=True).press("Enter")
+    expect(glucose).to_contain_text("Less than 1.1 mmol/L")
+
+    glucose.get_by_role("link", name=re.compile("^Correct result")).press("Enter")
+    dialog = dialog_of(page, "Correct result of Glucose")
+    expect(dialog.get_by_role("textbox").first).to_have_value("<1.1")
+    pick(field(dialog, "Results that cannot be given"), label=["Glucose"])
+    field(dialog, "Why they cannot be given").fill("The serum was hemolyzed.")
+    field(dialog, "Reason for correction").fill("The specimen was unsuitable.")
+    save = dialog.get_by_role("button", name="Save correction", exact=True)
+    save.press("Enter")
+    expect(
+        dialog.get_by_text(re.compile("^Leave this empty, or take it out")).first
+    ).to_be_visible()
+    look("refused")
+    dialog.get_by_role("textbox").first.fill("")
+    save.press("Enter")
+    expect(page.get_by_text("Result corrected.", exact=True)).to_be_visible()
+    expect(glucose).to_contain_text("The serum was hemolyzed.")
     for wrap in panel.locator(".vr-table-wrap").all():
         assert wrap.evaluate("wrap => wrap.scrollWidth <= wrap.clientWidth")
     look("case")
