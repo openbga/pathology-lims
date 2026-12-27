@@ -91,7 +91,9 @@ def _held_people(actor, person_id, *, authorize, field, stale):
 def _lock(current, case_id, *, choice=None, open_only=False):
     case_id = _id(case_id, "case_id")
     held = content.hold_copy_sources(case_id, choice)
-    case, _ = lock_case_parts(actor=current, case_id=case_id, open_only=open_only, part_ids=[])
+    case, _ = lock_case_parts(
+        actor=current, case_id=case_id, open_only=open_only, part_ids=[], clinical=True
+    )
     if case.status == CANCELLED_STAGE:
         raise ValidationError(CANCELLED, code="cancelled")
     if held != content.copy_sources(case_id):

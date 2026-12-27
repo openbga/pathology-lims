@@ -41,7 +41,8 @@ the body is the document without it, and `seen_claim`, a keyed digest of the bod
 the sign page carries and the sign-out compares (`seen`). On the cytology workflow, the body
 also includes the screened preparation roster and adequacy of each active part. The original
 signature records the review of that roster. Each later issue keeps that review and any
-explicitly signed corrections to adequacy.
+explicitly signed corrections to adequacy. A clinical case's body has no diagnoses: it includes the
+reviewed results of its tests (reports.clinical_release).
 
 Later versions name the exact target but take shared fields from the original or the latest
 amendment. An addendum attributes those fields to their source and signs its own addition.
@@ -68,12 +69,14 @@ from dataclasses import asdict, dataclass
 from datetime import UTC, date, datetime, time, timedelta
 
 from django.db import connection
+from django.db.models import F
 from django.db.models.expressions import RawSQL
 from django.utils.crypto import salted_hmac
 from django.views.decorators.debug import sensitive_variables
 
 from cases.days import laboratory_zone
 from cases.models import Case, Laterality, Part
+from catalog.models import CaseKind, SpecimenType
 from clients.models import Client, ClientSite, Clinician, IdentifierScheme
 from consultations import material, reporting
 from core.concurrency import one_reading
@@ -87,7 +90,7 @@ from requisitions.models import Decision, Outcome
 from signout import marker_projection
 from signout.models import Diagnosis, DiagnosisPart
 
-from . import call_selectors, copies, cytology
+from . import call_selectors, clinical_release, copies, cytology
 from . import gynecology as gynecologic
 from .call_models import CallMethod
 from .models import REFERRAL_SUMMARY, VersionKind, version_number
@@ -203,6 +206,7 @@ def hold_sources(case_id, *, conversations=()):
     share_lock(Patient, [found.patient_id])
     share_lock(PatientIdentifier, found.identifier_ids)
     copies.hold_directory(row[1:], (*found.copy_rows, *conversations))
+    share_lock(SpecimenType, clinical_release.specimen_types(case_id))
     share_lock(Lab, [1])
     return found
 
@@ -275,6 +279,9 @@ def directory_revisions(case_id, *, calls=None, markers=None, reader=None):
         "laboratory": laboratory_version(),
         **({"marker_revision": markers.revision} if markers.revision else {}),
         **({"call_log": calls.evidence} if calls is not None else {}),
+        **(
+            {"specimen_types": types} if (types := clinical_release.type_revisions(case_id)) else {}
+        ),
         "copies": copies.revisions(case_id),
         **cytology.material_history(case_id),
         **({"consultation": reporting.evidence(reader, case_id)} if affiliation_id else {}),
@@ -631,6 +638,7 @@ def build(
         .annotate(
             consultation_workflow=material.workflow(),
             has_intraoperative_history=operative.has_history(),
+            case_kind=F("case_type__kind"),
         )
         .only(
             "number",
@@ -692,6 +700,11 @@ def build(
         "clinician": clinician.display_name if clinician is not None else None,
         "parts": parts,
         "diagnoses": diagnoses,
+        **(
+            {"clinical": clinical_release.project(case.pk)}
+            if case.case_kind == CaseKind.CLINICAL
+            else {}
+        ),
         **({"gynecology": gynecology} if gynecology is not None else {}),
         **({"cytology": review} if review else {}),
         **({"consultation": reporting.project(case.pk)} if case.consultation_workflow else {}),

@@ -14,7 +14,8 @@ download is an access record ("Downloaded a file", the version as its target) wr
 answer (core.access). The address carries the version's number only. The view handles patient
 information: an error report of its request keeps nothing the request or the error carried.
 
-The sign page (`sign`, reached from the case's Pathologist page) and a version's page (`version`).
+The sign page (`sign`, reached from the case's Pathologist page, or from a clinical case's own page)
+and a version's page (`version`).
 
 A case signed out already has no sign page: its address, asked for or posted (an earlier tab),
 leads to the issued version's page, with a message naming it, so nothing live is shown under the
@@ -75,6 +76,7 @@ from attachments.downloads import file_response
 from cases.models import Case
 from cases.permissions import can_accession
 from cases.selectors import case_facts, readable_cases
+from clinical.permissions import require_result_reader
 from core import access, reveal_confirmation, reveal_confirmation_views
 from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import menu_reading
@@ -93,6 +95,7 @@ from . import seen as claims
 from .amendment_queues import has_saved_gynecology_correction, has_saved_send_out_correction
 from .amendments import can_amend
 from .call_selectors import can_log
+from .clinical_release import is_clinical
 from .forms import REMOTE_SITE_FIELD, SIGN_FIELDS, SignForm
 from .gynecology_release import NEEDS_SCREEN, NOT_AUTHORIZED
 from .models import ReportVersion
@@ -188,6 +191,14 @@ def _case_url(pk):
     return reverse("signout:case", kwargs={"pk": pk})
 
 
+def _case_crumbs(reader, pk, number):
+    """The list and the case page a report's pages lead back to. A clinical case has no Pathologist
+    page and is on no worklist."""
+    if is_clinical(pk):
+        return [("Cases", reverse("cases:list")), (number, reverse("cases:detail", args=[pk]))]
+    return [_section(reader), (number, _case_url(pk))]
+
+
 def _call_log_url(reader, case_id):
     if can_log(reader):
         return reverse("reports:call_log", args=[case_id])
@@ -196,12 +207,14 @@ def _call_log_url(reader, case_id):
 
 def _case_reading(request, pk):
     """The reader and the case's facts, read now; a case the reader may not open answers 404,
-    a role that does not read diagnosis drafts 403."""
+    a role that does not read diagnosis drafts, or a clinical case's results, 403."""
     reader = reading_account(request)
-    facts = case_facts(reader, pk)
+    facts = case_facts(reader, pk, clinical=True)
     if facts is None or facts.gynecology_workflow:
         raise Http404("No such case.")
-    if not can_read_drafts(effective_roles(reader)):
+    if facts.clinical_workflow:
+        require_result_reader(reader)
+    elif not can_read_drafts(effective_roles(reader)):
         raise PermissionDenied(NOT_A_DRAFT_READER)
     return reader, facts
 
@@ -235,9 +248,10 @@ def _sign_context(request, pk):
     except Case.DoesNotExist as exc:
         raise Http404("No such case.") from exc
     has_intraoperative_history = bool(facts.intraoperative_count)
+    crumbs = _case_crumbs(reader, pk, facts.number)
     return None, {
         "page_title": f"Sign out {facts.number}",
-        "crumbs": [_section(reader), (facts.number, _case_url(pk)), ("Sign out", None)],
+        "crumbs": [*crumbs, ("Sign out", None)],
         "case": facts,
         "ready": facts.status == READY_FOR_REVIEW,
         "preview": preview,
@@ -255,7 +269,7 @@ def _sign_context(request, pk):
         else None,
         "viewer": reading_may_see(roles["user_roles"], roles["user_capabilities"]),
         "signer": name_of(reader),
-        "cancel_url": _case_url(pk),
+        "cancel_url": crumbs[-1][1],
         **roles,
     }
 
@@ -290,6 +304,14 @@ CONSULTATION_CHANGES = CHANGES | {
         "and copy recipients. A change still counts if undone."
     ),
 }
+CLINICAL_CHANGES = CHANGES | {
+    "work": "A test was ordered or cancelled, or a result was recorded, corrected or reviewed.",
+    "sources": (
+        "A record the report names changed, even if it was changed back, or the copy recipients "
+        "or their directory records changed. Check the patient, identifier, client, site, "
+        "ordering clinician, specimen types, laboratory profile, copy recipients and call log."
+    ),
+}
 OUT_OF_DATE = "This page is out of date. Nothing was signed: read the report again, then sign."
 CHANGED_BACK = (
     "Nothing was signed: the case or your permissions changed while you were signing. Read the "
@@ -312,6 +334,8 @@ def _changes(posted, preview, *, cytology_workflow, has_intraoperative_history):
     messages = CYTOLOGY_CHANGES if cytology_workflow else CHANGES
     if preview.content and "consultation" in preview.content:
         messages = CONSULTATION_CHANGES
+    if preview.content and "clinical" in preview.content:
+        messages = CLINICAL_CHANGES
     if has_intraoperative_history:
         messages = {
             **messages,
@@ -589,7 +613,7 @@ def version(request, number):
         may_amend = False
         if not holder:
             may_amend = _may_amend_version(reader, facts, referral_link, holder=holder)
-        section = _section(reader)
+        crumbs = _case_crumbs(reader, facts.case_pk, facts.case_number)
     content = None
     confirm_url = None
     damaged = False
@@ -627,11 +651,8 @@ def version(request, number):
         "reports/version.html",
         {
             "page_title": facts.number,
-            "crumbs": [
-                section,
-                (facts.case_number, _case_url(facts.case_pk)),
-                (facts.number, None),
-            ],
+            "crumbs": [*crumbs, (facts.number, None)],
+            "case_url": crumbs[-1][1],
             "version": facts,
             "addition": addition,
             "separate_additions": separate_additions,

@@ -35,6 +35,7 @@ SECTIONS = {
     "addendum": "Addendum",
     "gynecologic_screening": "Gynecologic screening",
     "diagnosis": "Diagnosis",
+    "clinical_results": "Clinical results",
     "call_log": "Call log",
     "intraoperative": "Intraoperative consultations",
     "markers": "Marker results",
@@ -194,6 +195,34 @@ def _gynecology(section):
 
 
 @sensitive_variables()
+def _clinical(section):
+    return {
+        "specimens": [
+            {
+                "part": row["designator"],
+                **_pick(row, "specimen_type", "rejected"),
+                "tests": [
+                    {
+                        **_pick(test, "code", "name"),
+                        "results": [
+                            {
+                                "name": line["name"],
+                                "value": line["value"] or None,
+                                "unit": line["unit"] or None,
+                                "not_given": line["not_given"] or None,
+                            }
+                            for line in test["fields"]
+                        ],
+                    }
+                    for test in row["tests"]
+                ],
+            }
+            for row in section["specimens"]
+        ]
+    }
+
+
+@sensitive_variables()
 def _cytology(section):
     return {
         "original_review": _original_review(section),
@@ -286,6 +315,8 @@ def _sections(content):
         )
     if "gynecology" in content:
         found["gynecologic_screening"] = _gynecology(content["gynecology"])
+    elif "clinical" in content:
+        found["clinical_results"] = _clinical(content["clinical"])
     else:
         found["diagnosis"] = {
             "entries": [

@@ -573,6 +573,13 @@ on a cancelled order, a gap in the sequence, and at commit a result without exac
 version or with a value that a field does not take. `clinical.permissions` decides who records and reviews results and
 who reads values. The audit event names the order and the codes of corrected fields, never a value.
 
+`clinical.status` works out from these rows when a clinical case is Ready for review.
+`reports.clinical_release` builds the report's `clinical` section from the latest reviewed results,
+in place of diagnoses, and says what a sign-out still waits for. Migration `reports.0028` builds the
+same section in the database, refuses an original report with any other, and refuses a change of the
+case's orders, results, reviews or specimen types once its report is signed. Later versions copy the
+section unchanged.
+
 `clinical.ClinicalResultReview` belongs to one result, so a correction starts without one. The service
 (`clinical.reviews`) refuses a review unless it names the sequence the person saw, and while a
 requisition hold is open. The database allows one review of a result, only of the latest result of an

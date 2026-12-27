@@ -1,6 +1,6 @@
 {% comment %}
 A report's content on a page: any amendment, the report's facts, any addendum with its own signature, the
-diagnoses, intraoperative consultations, marker results, microscopic descriptions, cytology preparations,
+diagnoses or a clinical case's results, intraoperative consultations, marker results, microscopic descriptions, cytology preparations,
 gross descriptions, dispositions, the clinical history and any call log. Parameters (include ... with ... only):
   doc        reports.render.presentation of the content
   revealed   truthy when the content holds the patient's names, identifier value and age (a
@@ -90,7 +90,7 @@ gross descriptions, dispositions, the clinical history and any call log. Paramet
   </dl>
 {% endpanel %}
 {% endif %}
-{% if doc.gynecology %}{% include "reports/_gynecology.html" with gynecology=doc.gynecology only %}{% else %}{% panel title="Diagnosis" heading_id="report-diagnosis-heading" %}
+{% if doc.gynecology %}{% include "reports/_gynecology.html" with gynecology=doc.gynecology only %}{% elif doc.clinical %}{% include "reports/_clinical_results.html" with specimens=doc.clinical only %}{% else %}{% panel title="Diagnosis" heading_id="report-diagnosis-heading" %}
   {% for entry in doc.diagnoses %}
   {% panel_section rule=forloop.counter0 %}
     <h3 class="vr-verbatim">{{ entry.heading }}</h3>
@@ -110,7 +110,7 @@ gross descriptions, dispositions, the clinical history and any call log. Paramet
   {% endfor %}
 {% endpanel %}{% endif %}
 {% if doc.cytology %}{% include "reports/_cytology.html" with cytology=doc.cytology only %}{% endif %}
-{% if doc.gross_parts or not doc.cytology_workflow and not doc.consultation %}{% panel title="Gross description" heading_id="report-gross-heading" %}
+{% if doc.gross_parts or not doc.cytology_workflow and not doc.consultation and not doc.clinical %}{% panel title="Gross description" heading_id="report-gross-heading" %}
   {% for part in doc.gross_parts %}
   {% panel_section rule=forloop.counter0 %}<h3 class="vr-verbatim">{{ part.heading }}</h3><p class="mb-0">{% if part.gross %}{{ part.gross|linebreaksbr }}{% else %}Not recorded{% endif %}</p>{% endpanel_section %}
   {% endfor %}

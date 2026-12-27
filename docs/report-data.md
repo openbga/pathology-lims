@@ -76,6 +76,7 @@ position.
 | `addendum` | `number`, `supplements`, `historical`, `text`, `send_out` (`test`, `performing_laboratories`, `summary`), `further_work_results`, `markers`, `signature` |
 | `gynecologic_screening` | `interpretation`; `parts` (`part`, `preparation`, `slides`, `adequacy`); `screened_by`, `screened_at`; `release_route`: `direct` or `confirmation`; `original_release` (`version`, `signer`, `signed_at`) |
 | `diagnosis` | `entries`: the `parts` a diagnosis covers, `diagnosis`, `comment` |
+| `clinical_results` | `specimens`: the `part`, its `specimen_type`, whether it was `rejected`, and its `tests` (`code`, `name`, `results`), as described below. Takes the place of `diagnosis` on a clinical case |
 | `call_log` | `placement`: `before_signature` or `after_diagnoses`; `entries` (`occurred_at`, `method`: `phone` or `in_person`, `communicated_by`, `received_by`, `read_back`, `message`) |
 | `intraoperative` | `entries`: `number`, `part`, `kind`: `frozen`, `touch` or `gross`, `materials` (`identifier`, `status`), `received_at`, `preliminary_diagnosis`, `deferred`, `reported_by`, `reported_at`, `correlation`: `agreement`, `deferred`, `minor` or `major`, `reviewed_by`, `reviewed_at`, `correction` |
 | `markers` | `entries`, as described below |
@@ -96,6 +97,10 @@ position.
   signed, so a corrected result is still in `addendum`, naming here the version that corrected it:
   this one, or an earlier amendment whose correction this one keeps.
   Do not file it: use the entry with the same `output` in `marker_corrections`.
+- **Clinical result:** `name`, `value`, `unit` and `not_given`. `value` is the text the PDF prints: a
+  number with the decimal places its test sets, a limit in words such as `Less than 5`, a choice or a
+  text. `not_given` is the reason a result could not be given, and `value` is then `null`. Both are
+  `null` when an optional text was left empty. A rejected specimen has no tests.
 - **Interpretation and adequacy:** `wording` and `correction`.
 - **`correction`:** `null`, or the `version` that corrected the value, `corrected_by` and
   `corrected_at`.

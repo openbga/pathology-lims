@@ -642,3 +642,19 @@ def test_a_draft_change_the_service_let_through_is_refused_as_its_own_refusal(
         change()
     assert caught.value.messages == [REFUSED]
     assert Diagnosis.objects.get(pk=draft.pk).revision == draft.revision
+
+
+def test_only_a_clinical_case_reports_clinical_results(drafted, signer):
+    """A case of another kind waits for its diagnoses, and never gives this section."""
+    from reports.selectors import preview_content
+    from reports.tests.test_cytology_database import original_body
+
+    assert "clinical" not in preview_content(signer, drafted.pk).content
+    at = timezone.now()
+    document = {
+        **original_body(drafted, signer, at),
+        "clinical": {"format": "pl.clinical-results/1", "specimens": []},
+    }
+    with pytest.raises(IntegrityError, match="Only the report of a clinical case"):
+        with transaction.atomic():
+            insert_version(drafted, signer, document=document, at=at)

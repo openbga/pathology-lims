@@ -43,7 +43,7 @@ from .forms import REMOTE_SITE_FIELD, sign_field_error
 from .models import PRINTED_CALL_LOG, AmendmentCategory, AmendmentDraft, ReportVersion
 from .selectors import VersionFacts, version_additions, version_facts
 from .stage import SIGNED_OUT
-from .views import _call_log_url, _case_url, _section
+from .views import _call_log_url, _case_crumbs
 
 STALE = "The draft or its source changed. Nothing was saved. Check the current draft below."
 SITE_AGAIN = "When you review the amendment again, choose where you reviewed it again as well."
@@ -126,8 +126,7 @@ def _reading(request, number):
     context = {
         "page_title": "Amend report",
         "crumbs": [
-            _section(reader),
-            (target.case_number, _case_url(target.case_pk)),
+            *_case_crumbs(reader, target.case_pk, target.case_number),
             (number, cancel),
             ("Amend report", None),
         ],

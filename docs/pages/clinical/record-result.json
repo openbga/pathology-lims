@@ -33,7 +33,7 @@
   ],
   "good_to_know": [
     "The page does not compare a number with the test's reference intervals. Compare it yourself.",
-    "Someone else reviews each result, and a corrected result again. A result is not on a report or in the portal.",
+    "Someone else reviews each result, and a corrected result again. The client sees a result only once a pathologist signs the report.",
     "If someone recorded a result after you opened the form, yours is not saved. Select Start from the latest result to see theirs.",
     "Leave the patient's name and identifiers out of text results and reasons."
   ],

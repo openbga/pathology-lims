@@ -68,6 +68,8 @@ from accounts.roles import SIGN_OUT_CAPABILITY, effective_roles, has_capability
 from cases.models import Case, Part, case_label
 from cases.selectors import readable_cases
 from cases.status import with_status
+from catalog.models import CaseKind
+from clinical.permissions import can_read_results
 from consultations import material, reporting
 from core.concurrency import one_reading
 from core.models import Lab
@@ -84,7 +86,7 @@ from signout import marker_projection, second_review
 from signout.models import Assignment, DiagnosisPart, DiagnosisRevision
 from signout.permissions import GYNECOLOGY_UNAVAILABLE, can_read_drafts, own_roles
 
-from . import call_selectors, copies, data_copy, gynecology_release
+from . import call_selectors, clinical_release, copies, data_copy, gynecology_release
 from . import content as document
 from . import seen as claims
 from .models import ReportFile, ReportVersion, VersionKind, version_number
@@ -92,6 +94,7 @@ from .rules import laboratory_address, message_of, refusals
 
 NOT_A_READER = "Reading a report version's content needs Can view patient information."
 NO_DRAFTS = "Your role does not read a case's diagnosis drafts."
+NO_RESULTS = "Your role does not read a case's clinical results."
 
 
 class Damaged(Exception):
@@ -568,6 +571,7 @@ def _reading(user, case_id):
             "number",
             "status",
             "revision",
+            "case_type__kind",
             gynecology=gynecology.workflow(),
             consultation_workflow=material.workflow(),
             intraoperative_ready=operative.ready_for(user.pk),
@@ -619,6 +623,9 @@ def _blockers(user, case, assignment, uncovered, signed_number, destinations):
         password=confirmation.read(user).password,
         consultation=case["consultation_workflow"],
         reviewing=second_review.open_count(case["pk"]),
+        clinical=clinical_release.outstanding(case["pk"])
+        if case["case_type__kind"] == CaseKind.CLINICAL
+        else None,
     )
     messages = [message_of(problem) for problem in problems]
     if (
@@ -648,7 +655,8 @@ def signing_blockers(user, case_id):
 @sensitive_variables()
 def preview_content(user, case_id, *, reveal=False):
     """The Preview of a sign-out of case `case_id` (one `user` may open) by `user` now, read in one
-    reading. Staff who read diagnosis drafts only (signout.permissions.DRAFT_READERS). With
+    reading. Staff who read diagnosis drafts only (signout.permissions.DRAFT_READERS), or for a
+    clinical case those who read its results (clinical.permissions.can_read_results). With
     `reveal`, for a reader who may see patient information, the content holds the patient's
     names, identifier value and clinical age: the caller has decided the reveal (may_reveal) and
     notes it. Raises Case.DoesNotExist for a case the reader may not open, PermissionDenied for a
@@ -659,7 +667,10 @@ def preview_content(user, case_id, *, reveal=False):
         case, assignment, uncovered, signed_number = _reading(user, case_id)
         if case["gynecology"]:
             raise Case.DoesNotExist
-        if not can_read_drafts(effective_roles(user)):
+        if case["case_type__kind"] == CaseKind.CLINICAL:
+            if not can_read_results(user):
+                raise PermissionDenied(NO_RESULTS)
+        elif not can_read_drafts(effective_roles(user)):
             raise PermissionDenied(NO_DRAFTS)
         if reveal and not may_view(user):
             raise PermissionDenied(NOT_A_READER)
@@ -682,7 +693,7 @@ def preview_content(user, case_id, *, reveal=False):
                 history=draft_history(case["pk"]),
                 issues=issue_sequence(case["pk"]),
                 handoffs=handoffs(case["pk"]),
-                work=histology_work(case["pk"]),
+                work=histology_work(case["pk"]) + clinical_release.work(case["pk"]),
                 sources=document.sources_claim(
                     document.directory_revisions(
                         case["pk"], calls=calls, markers=markers, reader=user

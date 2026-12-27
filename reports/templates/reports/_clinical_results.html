@@ -1,0 +1,21 @@
+{% comment %}
+The results of a clinical case, shared by staff and printed reports. Pass
+specimens=reports.render.presentation(content).clinical only: each specimen's heading, whether it was
+rejected, and its tests with their fields (reports.clinical_release.project). A test without fields
+waits for a reviewed result: only the sign page can show one.
+{% endcomment %}{% load ui %}
+{% panel title="Clinical results" heading_id="report-clinical-heading" class="report-clinical" flush=True %}
+  {% for specimen in specimens %}
+  {% panel_section rule=forloop.counter0 %}
+    <h3 class="vr-verbatim">{{ specimen.heading }}</h3>
+    {% for test in specimen.tests %}
+    <h4 class="h6">{{ test.name }} ({{ test.code }})</h4>
+    {% if test.fields %}<dl class="vr-facts">
+      {% for line in test.fields %}{% fact label=line.name %}{% include "clinical/_value.html" %}{% endfact %}
+      {% endfor %}
+    </dl>{% else %}<p>Waiting for a reviewed result.</p>{% endif %}
+    {% empty %}<p>{% if specimen.rejected %}This specimen was rejected, so it has no result.{% else %}No result: every test ordered on this specimen was cancelled.{% endif %}</p>
+    {% endfor %}
+  {% endpanel_section %}
+  {% endfor %}
+{% endpanel %}

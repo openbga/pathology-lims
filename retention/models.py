@@ -59,9 +59,7 @@ class RetentionRule(models.Model):
         choices=StartEvent.choices,
         help_text="Collection: the collection date on the requisition. Receipt: the day the "
         "specimens reached the laboratory. Report signed: the day the report version was "
-        "signed; for material and the requisition, the day the case's first report was signed. "
-        "A clinical case has no signed report yet: count clinical specimens from collection or "
-        "receipt.",
+        "signed; for material and the requisition, the day the case's first report was signed.",
     )
     source = models.CharField(
         "Source",

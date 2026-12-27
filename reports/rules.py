@@ -12,6 +12,10 @@ by a diagnosis draft in force, every second review of the case is resolved or wi
 usable password, which signing asks for again. The laboratory's profile
 is recorded with its address: the report names the place where the work was done (roadmap), so a
 missing profile or a blank address refuses a sign-out as the other rules do.
+
+A clinical case has no pathologist assigned and no diagnosis: any pathologist who may sign out
+cases signs it, once every specimen in it has a test and every test a reviewed result
+(clinical.status, reports.clinical_release).
 """
 
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -34,6 +38,18 @@ ALREADY = "This case is signed out already: its report is {number}."
 NOT_READY = (
     "This case is {status}: only a case that is Ready for review (every slide checked, not sent "
     "back to histology) is signed out."
+)
+CLINICAL_NOT_READY = (
+    "This case is {status}: a clinical case is signed out once every test has a reviewed result."
+)
+UNTESTED = (
+    "Order a test on each specimen, or reject the specimen. No test was ordered on: "
+    "specimen {parts}."
+)
+UNREVIEWED = "Each test needs a reviewed result, or its order cancelled. Waiting: {tests}."
+NOTHING_TO_REPORT = (
+    "No test stands on a specimen of this case, so there is no result to report. Order a test, or "
+    "cancel the case."
 )
 HELD = "Resolve all requisition holds on this case and its parts before sign-out."
 NOT_COVERED = "Every part still in review needs a diagnosis. Without one: part {parts}."
@@ -74,6 +90,7 @@ def refusals(
     password=True,
     consultation=False,
     reviewing=0,
+    clinical=None,
 ):
     """Why account `signer_pk` may not sign out a case now, from one reading: a list of exceptions,
     the one a sign-out raises first (empty: it may). `roles` are the account's own role names (not
@@ -83,7 +100,9 @@ def refusals(
     `signed_number` the number of its signed version, or None; `laboratory` the laboratory's
     address lines (laboratory_address: None for no profile); `password` whether the account has a
     usable password, which a signature asks for again; `reviewing` how many of the case's second
-    reviews are open (signout.second_review.open_count)."""
+    reviews are open (signout.second_review.open_count); `clinical` what a clinical case still
+    waits for (reports.clinical_release.outstanding), or None for any other case. A clinical case
+    has no assignment and no diagnosis, so neither is asked of it."""
     found = []
     if not is_pathologist(roles):
         found.append(PermissionDenied(NOT_ALLOWED))
@@ -96,7 +115,9 @@ def refusals(
         return found
     if holding:
         found.append(ValidationError(HELD, code="held"))
-    if status != READY_FOR_REVIEW:
+    if clinical is not None:
+        found.extend(_clinical_refusals(status, clinical))
+    elif status != READY_FOR_REVIEW:
         why = NOT_READY.format(status=label_of(status))
         if consultation:
             why = (
@@ -109,12 +130,12 @@ def refusals(
                 "The case must be Ready for review."
             )
         found.append(ValidationError(why, code="not_ready"))
-    if assignment is None:
+    if clinical is None and assignment is None:
         found.append(ValidationError(NOT_ASSIGNED, code="not_assigned"))
-    elif assignment.pathologist_id != signer_pk:
+    elif clinical is None and assignment.pathologist_id != signer_pk:
         person = pathologist_label(assignment.pathologist)
         found.append(ValidationError(NOT_YOURS.format(person=person), code="not_yours"))
-    if uncovered:
+    if clinical is None and uncovered:
         found.append(ValidationError(NOT_COVERED.format(parts=", ".join(uncovered)), code="parts"))
     if reviewing:
         found.append(ValidationError(OPEN_REVIEWS.format(count=reviewing), code="reviews"))
@@ -123,6 +144,22 @@ def refusals(
     elif not laboratory:
         found.append(ValidationError(NO_ADDRESS, code="no_address"))
     return found
+
+
+def _clinical_refusals(status, clinical):
+    if clinical.untested:
+        parts = ", ".join(clinical.untested)
+        yield ValidationError(UNTESTED.format(parts=parts), code="untested")
+    if clinical.waiting:
+        tests = ", ".join(clinical.waiting)
+        yield ValidationError(UNREVIEWED.format(tests=tests), code="unreviewed")
+    if clinical.nothing and not clinical.untested:
+        yield ValidationError(NOTHING_TO_REPORT, code="nothing")
+    if status != READY_FOR_REVIEW and not (
+        clinical.untested or clinical.waiting or clinical.nothing
+    ):
+        why = CLINICAL_NOT_READY.format(status=label_of(status))
+        yield ValidationError(why, code="not_ready")
 
 
 def message_of(refusal):
