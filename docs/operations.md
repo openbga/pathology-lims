@@ -925,6 +925,16 @@ for a number or a choice again and drops the reason of a text field without aski
 reason, do not go back to it once a limit or a reason is recorded. Reversing either migration is
 refused then: keep the schema and roll forward.
 
+## Upgrade for the retention of clinical specimens
+
+Back up PostgreSQL and apply `retention.0003_clinical_specimens` before the updated application
+serves requests. It lets a retention rule cover clinical specimens and changes no existing rule.
+Until the laboratory adds such a rule, clinical cases show **No rule** beside each specimen and the
+Retention rules page names clinical specimens among the items without a rule. The earlier release
+can run on the new schema: it leaves clinical specimens off the case, shows a rule for them under
+its internal name and refuses to change or retire it. Reversing the migration is refused once such a
+rule exists, retired or not: keep the schema and roll forward.
+
 ## Security settings
 
 Setup > Security settings shows administrators the values this deployment runs with, among them

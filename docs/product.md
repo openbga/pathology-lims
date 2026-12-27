@@ -549,10 +549,10 @@ Staff record copy delivery and amendment contact separately.
 
 [Retention rules and retain-until dates](workflows.md#retention-rules-and-retain-until-dates) are
 built. Retention periods are the laboratory's settings by item type (reports, requisitions,
-histopathology slides, cytology slides, blocks, residual tissue), never shipped as defaults. Each
-item of a case shows its retain-until date, the latest date its active rules give, and residual
-tissue a rule covers is kept at least until the case closes. A retention hold on a case keeps every
-item whatever its date. Signed-out blocks and slides are [filed in archive
+histopathology slides, cytology slides, blocks, residual tissue, clinical specimens), never shipped
+as defaults. Each item of a case shows its retain-until date, the latest date its active rules give,
+and residual tissue a rule covers is kept at least until the case closes. A clinical specimen's date
+does not wait for its results. A retention hold on a case keeps every item whatever its date. Signed-out blocks and slides are [filed in archive
 boxes](workflows.md#file-blocks-and-slides-in-the-archive) and [lent and
 returned](workflows.md#lend-blocks-and-slides). Blocks and slides past their retain-until date
 are [listed as due for disposal](workflows.md#dispose-of-blocks-and-slides); a holder of Can

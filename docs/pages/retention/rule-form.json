@@ -42,7 +42,7 @@
       "items": [
         {
           "label": "Item type",
-          "description": "New form only, required: Reports, Requisitions, Histopathology slides, Cytology slides, Blocks or Residual tissue. Fixed once saved."
+          "description": "New form only, required: Reports, Requisitions, Histopathology slides, Cytology slides, Blocks, Residual tissue or Clinical specimens. Fixed once saved."
         },
         {
           "label": "Period",
@@ -54,7 +54,7 @@
         },
         {
           "label": "Counted from",
-          "description": "Collection: the collection date on the requisition. Receipt in the laboratory (the default): the day the specimens reached the laboratory. Report signed: the day the report version was signed; for material and the requisition, the day the case's first report was signed."
+          "description": "Collection: the collection date on the requisition. Receipt in the laboratory (the default): the day the specimens reached the laboratory. Report signed: the day the report version was signed; for material and the requisition, the day the case's first report was signed. A clinical case has no signed report yet: count clinical specimens from collection or receipt."
         },
         {
           "label": "Source",

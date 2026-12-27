@@ -20,6 +20,7 @@ DEMO_RULES = (
     ("block", 2, "years", "receipt"),
     ("block", 10, "years", "report"),
     ("residual_tissue", 14, "days", "report"),
+    ("clinical_specimen", 7, "days", "receipt"),
 )
 HELD = "DEMO-REQ-003"
 HOLD_REASON = "Demonstration hold: a records request is open for this synthetic case."

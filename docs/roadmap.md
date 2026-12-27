@@ -84,7 +84,7 @@ and requested local work before review.
 | [Code systems](workflows.md#code-systems) | Supervisors record each code system the laboratory loads under its own licence: its name, canonical address and licence note. They load its concepts from the laboratory's CSV file under a version. Each load keeps who made it, when, the file's name and SHA-256 and what it added, changed, retired or restored. A concept a later load leaves out is retired and kept. Every staff role can look up the concepts. The product ships no code system. |
 | [Coded part sites and diagnoses](workflows.md#code-part-sites-and-diagnoses) | Accessioning staff, supervisors and pathologists code a part's site, and the case's pathologist codes each diagnosis draft, with active concepts of the loaded code systems. The text stays the record. Each code keeps the code system, version, code and display text as chosen, and a diagnosis code names the draft revision. Removing a code takes a reason and keeps it. Codes stop changing at sign-out. Uncoded diagnoses lists the drafts of open cases with no code. |
 | [Turnaround targets and due dates](workflows.md#turnaround-targets-and-due-dates) | Supervisors set the laboratory's working days and holidays, and a target in working days for each case type and priority, counted from receipt or collection. Open cases show their due date on the case page and in the case list, worklist and unassigned list, with a Due filter for overdue cases and those due today. The Pathologist's and Laboratory supervisor's dashboards count them. No working week or target ships. |
-| [Retention rules and retain-until dates](workflows.md#retention-rules-and-retain-until-dates) | Supervisors set how long the laboratory keeps reports, requisitions, histopathology and cytology slides, blocks and residual tissue, counted from collection, receipt or the signed report, each with the laboratory's source. Each case lists every item's retain-until date, the latest date its active rules give, residual tissue a rule covers at least until sign-out. Supervisors place and release a retention hold on a case with a reason; held items are kept whatever the date. No period ships, and nothing is deleted. |
+| [Retention rules and retain-until dates](workflows.md#retention-rules-and-retain-until-dates) | Supervisors set how long the laboratory keeps reports, requisitions, histopathology and cytology slides, blocks, residual tissue and clinical specimens, counted from collection, receipt or the signed report, each with the laboratory's source. Each case lists every item's retain-until date, the latest date its active rules give, residual tissue a rule covers at least until sign-out. Supervisors place and release a retention hold on a case with a reason; held items are kept whatever the date. No period ships, and nothing is deleted. |
 | [Storage locations and filing](workflows.md#file-blocks-and-slides-in-the-archive) | Histotechnologists and supervisors add archive boxes with a permanent code and a room, cabinet and drawer, and scan signed-out blocks and slides into them. Moving a box moves its contents. Every staff role finds an item's box by scanning its label or a case number, and the case page lists each block and slide with its box. Filings are kept; an item leaves a box by being filed in another or removed with a reason. |
 | [Loans and retrievals](workflows.md#lend-blocks-and-slides) | Histotechnologists and supervisors record a request to retrieve a case's blocks or slides, then the loan: borrower, written authorization and return date. Signed-out items are scanned out and back in with their condition. An item on loan stays filed and cannot be filed again or lent twice. Loans and retrievals lists each loan's status, overdue ones included, and the Histotechnologist's dashboard counts open requests and overdue loans. |
 | [Bill-to and coverage details](workflows.md#record-bill-to-and-coverage-details) | Billing staff record who a case is billed to and the coverage details from its requisition, all optional, and change them with a reason. Member numbers, subscriber details and the authorization reference need Can view patient information. Every staff role sees whether a case has details, and Billing's dashboard counts open cases without a bill-to party. |
@@ -889,8 +889,8 @@ like any other. It takes no grossing, blocks, slides, diagnosis or sign-out.
   (built).
 - **Patient information:** as for surgical cases.
 - **Leaves out:** [test orders](#clinical-test-orders); [results](#clinical-test-results); [their
-  report](#report-of-clinical-results), so a clinical case stays open until it is cancelled; clinical specimens on portal orders; retention rules for clinical
-  specimens.
+  report](#report-of-clinical-results), so a clinical case stays open until it is cancelled; clinical specimens on portal orders; [retention
+  rules](#retention-of-clinical-specimens) (built).
 
 ### Clinical test orders
 
@@ -942,6 +942,18 @@ be given. The case and the review show both in words.
 - **Patient information:** as for clinical test results.
 - **Leaves out:** a list of the laboratory's own reasons; a limit set on the test itself; a separate
   reason for each result of one recording.
+
+### Retention of clinical specimens
+
+Supervisors [set retention rules](workflows.md#retention-rules-and-retain-until-dates) for clinical
+specimens, counted from collection or receipt. A clinical case lists each specimen's retain-until
+date, and a retention hold keeps them like any other item.
+
+- **Depends on:** [Retention rules](#retention-rules-and-retain-until-dates) and [Clinical
+  cases](#clinical-cases-and-their-specimens) (both built).
+- **Patient information:** none: identifiers and dates.
+- **Leaves out:** rules by specimen type; a date that waits for the results of the specimen's tests;
+  a list of specimens past their date; recording their disposal.
 
 ### Accessibility conformance review
 
@@ -1027,7 +1039,8 @@ arrive, and staff [accession the case from it](#accession-from-a-portal-order). 
 [record clinical cases with their specimens](#clinical-cases-and-their-specimens) and
 [order tests on them](#clinical-test-orders). Staff the laboratory names
 [record the results](#clinical-test-results), and a second person
-[reviews them](#review-of-clinical-results). The project has also [reviewed the pages for accessibility](#accessibility-conformance-review).
+[reviews them](#review-of-clinical-results). The laboratory's rules say [how long clinical specimens
+are kept](#retention-of-clinical-specimens). The project has also [reviewed the pages for accessibility](#accessibility-conformance-review).
 
 Further plans include exchange with other systems, [multiple languages](#multiple-languages) and
 [reports of clinical results](#report-of-clinical-results).
@@ -1079,8 +1092,7 @@ and name order.
 Show a [recorded result](#clinical-test-results) with the laboratory's reference interval for the
 patient's sex and age, and keep the interval with the result. Print [reviewed
 results](#review-of-clinical-results) in the case report, with [limits and
-reasons](#limits-and-missing-clinical-results) as recorded, and close the case. Add retention rules
-for clinical specimens.
+reasons](#limits-and-missing-clinical-results) as recorded, and close the case.
 
 - **Depends on:** [Review of clinical results](#review-of-clinical-results),
   [Reference intervals](#reference-intervals-by-sex-and-age) and

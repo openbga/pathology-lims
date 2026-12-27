@@ -5,7 +5,7 @@
   ],
   "title": "Retention rules",
   "purpose": "Read how long the laboratory keeps each kind of item, counted from which event and on what source, and the history of those rules.",
-  "summary": "The laboratory's retention periods for reports, requisitions, slides, blocks and residual tissue. Each case shows its items' retain-until dates from these rules. Supervisors and administrators keep them.",
+  "summary": "The laboratory's retention periods for reports, requisitions, slides, blocks, residual tissue and clinical specimens. Each case shows its items' retain-until dates from these rules. Supervisors and administrators keep them.",
   "tasks": [
     {
       "title": "Add a rule",
@@ -50,7 +50,7 @@
         },
         {
           "label": "Rules",
-          "description": "Active rules first, then retired ones, each group in item type order: Reports, Requisitions, Histopathology slides, Cytology slides, Blocks and Residual tissue. The count is the active rules. For supervisors and administrators the item type opens the rule's edit form."
+          "description": "Active rules first, then retired ones, each group in item type order: Reports, Requisitions, Histopathology slides, Cytology slides, Blocks, Residual tissue and Clinical specimens. The count is the active rules. For supervisors and administrators the item type opens the rule's edit form."
         },
         {
           "label": "Period",
@@ -75,7 +75,7 @@
       "items": [
         {
           "label": "Start",
-          "description": "Collection: the collection date on the requisition. Receipt in the laboratory: the day the specimens arrived, in the laboratory's time zone. Report signed: for a report version, the day that version was signed; for the requisition and material, the day the case's first report was signed, or on a case cancelled before any report was signed, the day it was cancelled."
+          "description": "Collection: the collection date on the requisition. Receipt in the laboratory: the day the specimens arrived, in the laboratory's time zone. Report signed: for a report version, the day that version was signed; for the requisition and material, the day the case's first report was signed, or on a case cancelled before any report was signed, the day it was cancelled. A clinical case has no signed report yet: count clinical specimens from collection or receipt."
         },
         {
           "label": "Period",
@@ -87,7 +87,11 @@
         },
         {
           "label": "Residual tissue",
-          "description": "Each part with containers is residual tissue. Where an active rule covers residual tissue, it is kept at least until the case closes: its first report is signed, or it is cancelled. Before that it shows After sign-out."
+          "description": "Each part with containers is residual tissue, except on a clinical case. Where an active rule covers residual tissue, it is kept at least until the case closes: its first report is signed, or it is cancelled. Before that it shows After sign-out."
+        },
+        {
+          "label": "Clinical specimens",
+          "description": "Each specimen of a clinical case. Its date follows its rules only and does not wait for the results of its tests: check them before discarding a specimen past its date."
         },
         {
           "label": "Slides",

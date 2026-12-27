@@ -3,6 +3,7 @@
 import pytest
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, connection, transaction
+from django.db.migrations.executor import MigrationExecutor
 
 from core.models import AuditEvent
 from retention import services
@@ -104,6 +105,41 @@ def test_the_database_keeps_rules_and_their_item_type(supervisor):
     with pytest.raises(IntegrityError, match="never deleted"), transaction.atomic():
         RetentionRule.objects.filter(pk=rule.pk).delete()
     assert RetentionRule.objects.get(pk=rule.pk).item_type == "block"
+
+
+def test_a_rule_can_cover_clinical_specimens_and_no_item_type_outside_the_list(supervisor):
+    rule = new_rule(supervisor, item_type="clinical_specimen", amount=7, unit="days")
+    assert str(rule) == "Clinical specimens: 7 days from receipt in the laboratory"
+    [created] = events("retentionrule.created")
+    assert created.after["item_type"] == "clinical_specimen"
+    with pytest.raises(IntegrityError, match="retentionrule_item_type"), transaction.atomic():
+        RetentionRule.objects.create(
+            item_type="specimen", amount=7, unit="days", starts_from="receipt", source="Policy"
+        )
+
+
+def test_the_item_type_is_unapplied_only_while_no_rule_covers_clinical_specimens(supervisor):
+    """The schema of the release before clinical specimens, inside this test's transaction."""
+    loader = MigrationExecutor(connection).loader
+    earlier = loader.project_state(("retention", "0002_database_rules"))
+    migration = loader.get_migration("retention", "0003_clinical_specimens")
+
+    def move(way):
+        with transaction.atomic(), connection.schema_editor(atomic=True) as editor:
+            getattr(migration, way)(earlier.clone(), editor)
+
+    new_rule(supervisor)
+    move("unapply")
+    with pytest.raises(IntegrityError, match="retentionrule_item_type"), transaction.atomic():
+        new_rule(supervisor, item_type="clinical_specimen")
+    move("apply")
+    rule = new_rule(supervisor, item_type="clinical_specimen")
+    services.update_rule(
+        actor=supervisor, rule_id=rule.pk, expected_revision=1, reason="Retired", is_active=False
+    )
+    with pytest.raises(IntegrityError, match="retentionrule_item_type"):
+        move("unapply")
+    assert RetentionRule.objects.filter(item_type="clinical_specimen").count() == 1
 
 
 def test_a_hold_is_placed_and_released_once_with_reasons(supervisor, case):

@@ -6,7 +6,7 @@
   ],
   "title": "Retention hold",
   "purpose": "Place a retention hold that keeps every item of a case whatever its retain-until date, or release it, each with a reason.",
-  "summary": "Keep every item of a case, its reports, requisition, residual tissue, blocks and slides, past their retain-until dates, or end that hold. Only supervisors and administrators can open this form.",
+  "summary": "Keep every item of a case, its reports, requisition, residual tissue or clinical specimens, blocks and slides, past their retain-until dates, or end that hold. Only supervisors and administrators can open this form.",
   "tasks": [
     {
       "title": "Place a hold",

@@ -95,7 +95,7 @@
         },
         {
           "label": "Retention",
-          "description": "One row per signed report version, the requisition, and each part (residual tissue), block and slide, with its Retain until date and the Rule that gives it (Retention rules): the latest date of the active rules for its item type. After the first signed report or After sign-out means a rule waits for that event; on a case cancelled before any report was signed, rules counted from the signed report count from the cancellation day. Residual tissue that a rule covers is kept at least until the case closes. No rule means no active rule covers the item type. Worked out on each visit from the rules as they stand, never stored. An open retention hold shows On retention hold with its reason, who placed it and when: every item is kept whatever its date until it is released. Released holds are listed with both reasons."
+          "description": "One row per signed report version, the requisition, and each part (residual tissue, or a clinical specimen on a clinical case), block and slide, with its Retain until date and the Rule that gives it (Retention rules): the latest date of the active rules for its item type. After the first signed report or After sign-out means a rule waits for that event; on a case cancelled before any report was signed, rules counted from the signed report count from the cancellation day. Residual tissue that a rule covers is kept at least until the case closes. A clinical specimen's date does not wait for the results of its tests, and the panel says so once one has a date. No rule means no active rule covers the item type. Worked out on each visit from the rules as they stand, never stored. An open retention hold shows On retention hold with its reason, who placed it and when: every item is kept whatever its date until it is released. Released holds are listed with both reasons."
         },
         {
           "label": "Bill-to and coverage",
@@ -202,7 +202,7 @@
         },
         {
           "label": "What is not offered",
-          "description": "Grossing, slides, assignment, diagnosis, cytology, send-outs and sign-out do not apply. Retention lists the requisition, not the specimens. Correct details, Correct part, Cancel case, Move to another patient, Material custody and requisition follow-up work as for any case."
+          "description": "Grossing, slides, assignment, diagnosis, cytology, send-outs and sign-out do not apply. Retention lists the requisition and each specimen. Correct details, Correct part, Cancel case, Move to another patient, Material custody and requisition follow-up work as for any case."
         }
       ]
     },
