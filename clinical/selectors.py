@@ -112,18 +112,30 @@ def results_to_review(user):
     return _listed(latest, user, "order__").select_related("order__test_version", "recorded_by")
 
 
-def shown_number(number, line):
-    """A number with the decimal places its field reports."""
-    return f"{number:.{line['decimals']}f}"
+def typed(row, line):
+    """A recorded value as the form takes it: a number has the decimal places its field reports,
+    after < or > when it is a limit."""
+    if row.number is None:
+        return row.text
+    return f"{row.comparator}{row.number:.{line['decimals']}f}"
+
+
+def _reads(row, line):
+    """A recorded value as a page shows it. A limit is in words: < and > are easily misread."""
+    if not row.comparator:
+        return typed(row, line)
+    return f"{row.get_comparator_display()} {row.number:.{line['decimals']}f}"
 
 
 @dataclass(frozen=True)
 class ResultLine:
-    """One field of a result as it reads: its name and unit are the ordered version's."""
+    """One field of a result as it reads: its name and unit are the ordered version's. `not_given`
+    is why it has no result."""
 
     name: str
     value: str
     unit: str
+    not_given: str
 
 
 def result_lines(order, values):
@@ -131,12 +143,12 @@ def result_lines(order, values):
     lines = []
     for line in order.ordered["fields"]:
         row = values[line["id"]]
-        numeric = row.number is not None
         lines.append(
             ResultLine(
                 name=line["name"],
-                value=shown_number(row.number, line) if numeric else row.text,
-                unit=line["unit"]["symbol"] if numeric and line["unit"] else "",
+                value=_reads(row, line),
+                unit=line["unit"]["symbol"] if row.number is not None and line["unit"] else "",
+                not_given=row.not_given,
             )
         )
     return lines

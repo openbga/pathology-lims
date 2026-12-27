@@ -44,7 +44,7 @@ from .selectors import (
     offered_tests,
     result_lines,
     results_to_review,
-    shown_number,
+    typed,
     waiting_orders,
 )
 
@@ -285,6 +285,8 @@ def result(request, pk, order_pk):
                 order_id=order_pk,
                 expected=data["expected"],
                 values=form.values(),
+                not_given=data["not_given"],
+                not_given_reason=data["not_given_reason"],
                 reason=data.get("reason", ""),
             ),
         ):
@@ -315,9 +317,10 @@ def result(request, pk, order_pk):
                 values = {row.field_id: row for row in latest.values.all()}
                 for line in found.ordered["fields"]:
                     row = values[line["id"]]
-                    initial[results.field_name(line)] = (
-                        row.text if row.number is None else shown_number(row.number, line)
-                    )
+                    initial[results.field_name(line)] = typed(row, line)
+                    if row.not_given:
+                        initial.setdefault("not_given", []).append(line["id"])
+                        initial["not_given_reason"] = row.not_given
             form = ResultForm(
                 lines=found.ordered["fields"], correcting=latest is not None, initial=initial
             )

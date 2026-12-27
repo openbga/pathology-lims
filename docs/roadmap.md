@@ -917,8 +917,7 @@ results read the values on the case.
 - **Patient information:** as for surgical cases; results are clinical data (rule 4) and stay out of
   audit payloads.
 - **Leaves out:** [review](#review-of-clinical-results); [intervals and
-  report](#report-of-clinical-results); results below or above a limit, such as “less than 5”; a
-  reason in place of a result that cannot be given; a dashboard figure.
+  report](#report-of-clinical-results); a dashboard figure.
 
 ### Review of clinical results
 
@@ -931,6 +930,18 @@ review.
 - **Patient information:** as for clinical test results.
 - **Leaves out:** [the report](#report-of-clinical-results); returning a result to its recorder with a
   reason; reviewing several results at once; a dashboard figure.
+
+### Limits and missing clinical results
+
+Staff who record results can [enter a result below or above a
+limit](workflows.md#record-clinical-test-results), such as less than 5, and say why a result cannot
+be given. The case and the review show both in words.
+
+- **Depends on:** [Clinical test results](#clinical-test-results) and [Review of clinical
+  results](#review-of-clinical-results) (both built).
+- **Patient information:** as for clinical test results.
+- **Leaves out:** a list of the laboratory's own reasons; a limit set on the test itself; a separate
+  reason for each result of one recording.
 
 ### Accessibility conformance review
 
@@ -1067,11 +1078,13 @@ and name order.
 
 Show a [recorded result](#clinical-test-results) with the laboratory's reference interval for the
 patient's sex and age, and keep the interval with the result. Print [reviewed
-results](#review-of-clinical-results) in the case report and close the case. Record why a result
-cannot be given and results below or above a limit. Add retention rules for clinical specimens.
+results](#review-of-clinical-results) in the case report, with [limits and
+reasons](#limits-and-missing-clinical-results) as recorded, and close the case. Add retention rules
+for clinical specimens.
 
-- **Depends on:** [Review of clinical results](#review-of-clinical-results) and
-  [Reference intervals](#reference-intervals-by-sex-and-age) (both built).
+- **Depends on:** [Review of clinical results](#review-of-clinical-results),
+  [Reference intervals](#reference-intervals-by-sex-and-age) and
+  [Limits and missing results](#limits-and-missing-clinical-results) (all built).
 - **Patient information:** as for surgical cases; results are clinical data (rule 4). An interval's
   age range can narrow the patient's age below the range every reader sees, so decide who sees it
   before building.

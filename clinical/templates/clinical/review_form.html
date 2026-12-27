@@ -16,7 +16,7 @@ lines), earlier (the results it corrected, newest first, with theirs), form (Rev
   </fieldset>
   <fieldset class="vr-form-section">
     <legend>Result</legend>
-    <dl class="vr-facts">{% for line in result.lines %}{% fact label=line.name %}{% if line.value %}<strong>{{ line.value|linebreaksbr }}</strong>{% if line.unit %} {{ line.unit }}{% endif %}{% else %}Nothing written{% endif %}{% endfact %}{% endfor %}{% if result.reason %}{% fact label="Correction" %}{{ result.reason|linebreaksbr }}{% endfact %}{% endif %}{% fact label="Recorded" %}{{ result.recorded_by.get_full_name|default:result.recorded_by.get_username }} · <time datetime="{{ result.recorded_at|date:'c' }}">{{ result.recorded_at|date:"Y-m-d H:i T" }}</time>{% endfact %}</dl>
+    <dl class="vr-facts">{% for line in result.lines %}{% fact label=line.name %}{% include "clinical/_value.html" %}{% endfact %}{% endfor %}{% if result.reason %}{% fact label="Correction" %}{{ result.reason|linebreaksbr }}{% endfact %}{% endif %}{% fact label="Recorded" %}{{ result.recorded_by.get_full_name|default:result.recorded_by.get_username }} · <time datetime="{{ result.recorded_at|date:'c' }}">{{ result.recorded_at|date:"Y-m-d H:i T" }}</time>{% endfact %}</dl>
     {% if earlier %}<details class="vr-disclosure"><summary>Earlier result{{ earlier|pluralize }}</summary>{% for row in earlier %}{% include "clinical/_result.html" with result=row %}{% endfor %}</details>{% endif %}
     {{ form.result }}
   </fieldset>

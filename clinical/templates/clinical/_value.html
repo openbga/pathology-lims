@@ -1,0 +1,1 @@
+{% comment %}What one field of a recorded result says: `line` (clinical.selectors.ResultLine).{% endcomment %}{% if line.not_given %}<strong>Cannot be given</strong>: {{ line.not_given|linebreaksbr }}{% elif line.value %}<strong>{{ line.value|linebreaksbr }}</strong>{% if line.unit %} {{ line.unit }}{% endif %}{% else %}Nothing written{% endif %}

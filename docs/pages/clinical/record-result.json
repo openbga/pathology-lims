@@ -11,8 +11,15 @@
       "title": "Record a result",
       "steps": [
         "Check the [[Specimen]], its [[Specimen type]] and the [[Test]] against the container.",
-        "Enter each number, choose each listed result and add any text.",
+        "Enter each number, choose each listed result and add any text. For a result below or above a limit, type < or > before the number, such as <5.",
         "Select [[Record result]]."
+      ]
+    },
+    {
+      "title": "Say that a result cannot be given",
+      "steps": [
+        "Leave that result empty and choose it in [[Results that cannot be given]].",
+        "Type why in [[Why they cannot be given]], then enter the other results and save."
       ]
     },
     {
@@ -61,7 +68,7 @@
       "items": [
         {
           "label": "Number fields",
-          "description": "Required, with the unit beside the field. Takes up to 12 digits before the point and at most the decimal places of the field. A number with more is refused, never rounded. Write it with digits, a decimal point and, below zero, a minus sign. A result such as “less than 5” cannot be entered."
+          "description": "Required, with the unit beside the field. Takes up to 12 digits before the point and at most the decimal places of the field. A number with more is refused, never rounded. Write it with digits, a decimal point and, below zero, a minus sign. Type < before a limit the result is below, or > before one it is above. The case and the review show it in words, such as Less than 5."
         },
         {
           "label": "Choice fields",
@@ -69,7 +76,15 @@
         },
         {
           "label": "Text fields",
-          "description": "Optional, up to 1,000 characters. A test with only text fields needs at least one filled in."
+          "description": "Optional, up to 1,000 characters. A test with only text fields needs at least one filled in or chosen as one that cannot be given."
+        },
+        {
+          "label": "Results that cannot be given",
+          "description": "Optional. Choose each result field that has no result, for example because the specimen was clotted. A field chosen here must be empty above."
+        },
+        {
+          "label": "Why they cannot be given",
+          "description": "Required when a result is chosen in the field before it, up to 1,000 characters. The one reason is kept with each chosen result."
         },
         {
           "label": "Reason for correction",

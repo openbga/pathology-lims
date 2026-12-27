@@ -8,7 +8,9 @@ order never changes: a wrong one is cancelled with a reason and kept, and anothe
 
 A ClinicalResult is one recording of an order's whole result: a ClinicalResultValue for every
 result field of the version the test was ordered at. It never changes either. A correction is the
-order's next result, with a reason, and the earlier ones are kept (migration 0004).
+order's next result, with a reason, and the earlier ones are kept (migration 0004). A number can
+be a limit the result is below or above, and a field with no result says why instead (migration
+0008).
 
 A ClinicalResultReview says that someone other than the person who recorded a result reviewed
 it. It belongs to that one result, so a correction waits for a review of its own (migration
@@ -106,14 +108,26 @@ class ClinicalResult(models.Model):
         return f"Clinical result {self.pk}"
 
 
+class Comparator(models.TextChoices):
+    """How a result stands to the number written with it, when it is not that number."""
+
+    BELOW = "<", "Less than"
+    ABOVE = ">", "More than"
+
+
 class ClinicalResultValue(models.Model):
     """What a result says for one field of the test: a number, or the choice or text as written. An
-    empty text says nothing was written."""
+    empty text says nothing was written. With a comparator the result is below or above the number.
+    `not_given` is why the field has no result, and then it holds nothing else."""
 
     result = models.ForeignKey(ClinicalResult, on_delete=models.PROTECT, related_name="values")
     field = models.ForeignKey("catalog.ResultField", on_delete=models.PROTECT, related_name="+")
     number = models.DecimalField(max_digits=LIMIT_DIGITS, decimal_places=DECIMALS_MAX, null=True)
+    comparator = models.CharField(
+        max_length=1, choices=Comparator.choices, blank=True, default="", db_default=""
+    )
     text = models.TextField(max_length=TEXT_MAX, blank=True)
+    not_given = models.TextField(max_length=REASON_MAX, blank=True, default="", db_default="")
 
     class Meta:
         default_permissions = ()
@@ -122,6 +136,15 @@ class ClinicalResultValue(models.Model):
             models.UniqueConstraint(fields=["result", "field"], name="clinical_value_once"),
             models.CheckConstraint(
                 condition=Q(number__isnull=True) | Q(text=""), name="clinical_value_one_kind"
+            ),
+            models.CheckConstraint(
+                condition=Q(comparator="")
+                | Q(comparator__in=Comparator.values, number__isnull=False),
+                name="clinical_value_comparator",
+            ),
+            models.CheckConstraint(
+                condition=Q(not_given="") | Q(not_given__regex=r"\S", number__isnull=True, text=""),
+                name="clinical_value_not_given",
             ),
         ]
 

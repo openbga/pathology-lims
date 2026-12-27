@@ -16,7 +16,7 @@ from clinical.selectors import waiting_orders
 from clinical.tests.conftest import allow_results
 from clinical.tests.test_orders import WHY, cancel, place
 from clinical.tests.test_pages import main
-from clinical.tests.test_results import SECRET, record
+from clinical.tests.test_results import NO_RESULT, SECRET, record, without
 from core.models import AccessRecord
 from requisitions.services import decide
 from requisitions.tests.conftest import reason as reason
@@ -108,6 +108,81 @@ def test_plain_numbers_are_taken(client, recorder, order, typed, shown):
     client.force_login(recorder)
     client.post(url_of(order), posted(order, typed, "None", ""))
     assert f'value="{shown}"' in main(client.get(url_of(order)))
+
+
+@pytest.mark.parametrize(
+    ("typed", "words", "kept"),
+    [("<5", "Less than 5.0", "&lt;5.0"), (" > 200.5 ", "More than 200.5", "&gt;200.5")],
+)
+def test_a_limit_is_typed_with_its_sign_and_shown_in_words(
+    client, recorder, reviewer, order, typed, words, kept
+):
+    client.force_login(recorder)
+    assert "Type &lt; or &gt; before a limit" in main(client.get(url_of(order)))
+    assert said(client.post(url_of(order), posted(order, typed, "None", ""))) == [
+        "Result recorded."
+    ]
+    assert f'value="{kept}"' in main(client.get(url_of(order)))
+    review = reverse("clinical:review", args=[order.part.case_id, order.pk])
+    page = reverse("cases:detail", args=[order.part.case_id])
+    for person, address in ((recorder, page), (reviewer, page), (reviewer, review)):
+        client.force_login(person)
+        assert f"<strong>{words}</strong> g/L" in main(client.get(address))
+
+
+@pytest.mark.parametrize("typed", ["<", "> ", "<<5", "<=5", "5<", "≤5", "<1.25", "<1e2"])
+def test_a_limit_is_a_sign_and_a_plain_number(client, recorder, order, typed):
+    client.force_login(recorder)
+    answer = client.post(url_of(order), posted(order, typed, "None", ""))
+    assert list(answer.context["form"].errors) == [results.field_name(order.ordered["fields"][0])]
+    assert not ClinicalResult.objects.exists()
+
+
+def test_a_result_that_cannot_be_given_is_chosen_with_a_reason(
+    client, recorder, reviewer, accessioner, order
+):
+    client.force_login(recorder)
+    url, page = url_of(order), reverse("cases:detail", args=[order.part.case_id])
+    number = results.field_name(order.ordered["fields"][0])
+    missing = without(order, "HGB")
+    # Neither half alone, and no value beside it. What was typed stays on the form.
+    alone = client.post(url, posted(order, "", "None", "", not_given=missing["not_given"]))
+    assert list(alone.context["form"].errors) == ["not_given_reason"]
+    assert "selected" in str(alone.context["form"]["not_given"])
+    alone = client.post(url, posted(order, "1", "None", "", not_given_reason=NO_RESULT))
+    assert list(alone.context["form"].errors) == ["not_given_reason"]
+    for typed in ("14", "<14", "<"):
+        both = client.post(url, posted(order, typed, "None", "", **missing))
+        assert list(both.context["form"].errors) == [number], typed
+    for other in ("x", 10**9):
+        wrong = client.post(url, posted(order, "1", "None", "", not_given=other))
+        assert "not_given" in wrong.context["form"].errors
+    assert not ClinicalResult.objects.exists()
+
+    saved = client.post(url, posted(order, "", "None", SECRET, **missing))
+    assert said(saved) == ["Result recorded."]
+    review = reverse("clinical:review", args=[order.part.case_id, order.pk])
+    for person, address in ((recorder, page), (reviewer, page), (reviewer, review)):
+        client.force_login(person)
+        shown = main(client.get(address))
+        assert f"<strong>Cannot be given</strong>: {NO_RESULT}" in shown and "g/L" not in shown
+    client.force_login(accessioner)  # reads that a result was recorded, not what it says
+    assert NO_RESULT not in main(client.get(page))
+
+    # A correction starts from what was recorded, and can give the result after all.
+    client.force_login(recorder)
+    form = client.get(url).context["form"]
+    assert (form["not_given"].value(), form["not_given_reason"].value()) == (
+        missing["not_given"],
+        NO_RESULT,
+    )
+    assert not form.fields[number].required
+    same = posted(order, "", "None", SECRET, expected=1, reason=WHY, **missing)
+    assert results.NO_CHANGE in main(client.post(url, same))
+    given = posted(order, "141", "None", SECRET, expected=1, reason=WHY)
+    assert said(client.post(url, given)) == ["Result corrected."]
+    shown = main(client.get(page))
+    assert "141.0" in shown and NO_RESULT in shown
 
 
 def test_a_hold_raised_while_typing_keeps_what_was_typed(

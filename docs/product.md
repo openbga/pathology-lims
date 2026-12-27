@@ -235,7 +235,7 @@ Case --< Charge line
 | Clinical section, specimen type and unit (built) | Code and name, with the container of a specimen type and the symbol of a unit | Codes and symbols never change. Entries can be retired |
 | Clinical test (built) | Code, name, section, accepted specimen types and result fields: a number with its unit and decimal places, a choice from the laboratory's list, or text | Permanent numbered versions with checksums. A result field keeps its code and type. Tests and fields can be retired |
 | Clinical test order (built) | Specimen, test at the version it was ordered at, ordered by and when, cancelled by and when with the reason | One open order of a test on a specimen. Never edited or deleted; cancelled once with a reason |
-| Clinical test result (built) | Order, a number, choice or text for each result field of the ordered version, recorded by and when, the reason of a correction | Never edited or deleted. A correction is the order's next result. Each result has every field of the ordered version |
+| Clinical test result (built) | Order, a number (or a limit the result is below or above), choice or text for each result field of the ordered version, or why the field has no result, recorded by and when, the reason of a correction | Never edited or deleted. A correction is the order's next result. Each result has every field of the ordered version |
 | Review of a clinical test result (built) | Result, reviewed by and when | One for each result, by someone other than the person who recorded it. Never edited or deleted. A correction needs its own |
 | Reference interval (built) | Numeric result field, its unit, sex or every sex, age range or every age, lower limit, upper limit, source | Never changes; retired, not deleted. Two active intervals of a field never cover the same sex and age |
 | Stain run (built) | Stainer, frozen stain revision, expected slides, scan attempts, counted slides, control reference and applicable reactions, operators and times | One final result or reasoned abandonment. A new run keeps the earlier evidence in history |
@@ -785,7 +785,7 @@ roadmap item.
 | 64 | Clinical sections with their specimen types, units, versioned tests and reference intervals | Built: [Clinical tests](workflows.md#clinical-tests) |
 | 65 | Clinical cases with their specimens | Built: [Accession a clinical case](workflows.md#accession-a-clinical-case) |
 | 66 | Clinical tests ordered on the specimens of clinical cases | Built: [Order clinical tests](workflows.md#order-clinical-tests) |
-| 67 | Results of clinical tests, recorded from a list by section and corrected with a reason | Built: [Record clinical test results](workflows.md#record-clinical-test-results) |
+| 67 | Results of clinical tests, recorded from a list by section and corrected with a reason, with limits such as less than 5 and why a result cannot be given | Built: [Record clinical test results](workflows.md#record-clinical-test-results) |
 | 68 | Review of each clinical test result by someone other than the person who recorded it | Built: [Review clinical test results](workflows.md#review-clinical-test-results) |
 
 Already in place for the first version: accounts with roles, capabilities and second factors,

@@ -17,6 +17,7 @@ from catalog.clinical_models import ResultField
 from catalog.clinical_tests import update_field
 from clinical import results, services
 from clinical.models import ClinicalResult, ClinicalResultValue
+from clinical.results import Limit
 from clinical.selectors import waiting_orders
 from clinical.tests.conftest import allow_results
 from clinical.tests.test_orders import WHY, cancel, database_refuses, place, refused
@@ -26,6 +27,7 @@ from requisitions.tests.helpers import decided, raised
 
 pytestmark = pytest.mark.django_db
 SECRET = "Invented comment about the cells"
+NO_RESULT = "Invented: the specimen was clotted."
 
 
 def answers(order, *values):
@@ -33,7 +35,7 @@ def answers(order, *values):
     return {line["id"]: value for line, value in zip(order.ordered["fields"], values, strict=True)}
 
 
-def record(actor, order, *values, expected=0, why=""):
+def record(actor, order, *values, expected=0, why="", **more):
     return results.record_result(
         actor=actor,
         case_id=order.part.case_id,
@@ -41,7 +43,14 @@ def record(actor, order, *values, expected=0, why=""):
         expected=expected,
         values=answers(order, *values),
         reason=why,
+        **more,
     )
+
+
+def without(order, *codes, why=NO_RESULT):
+    """What record_result takes for the fields that have no result."""
+    ids = [line["id"] for line in order.ordered["fields"] if line["code"] in codes]
+    return {"not_given": ids, "not_given_reason": why}
 
 
 def said(result):
@@ -118,6 +127,68 @@ def test_a_number_keeps_its_exact_value(recorder, order):
     assert said(record(recorder, order, exact, "None", ""))[0] == (exact, "")
     zero = record(recorder, order, Decimal("-0.0"), "None", "", expected=1, why=WHY)
     assert str(said(zero)[0][0]) == "0.000000"
+
+
+@pytest.mark.parametrize("sign", ["<", ">"])
+def test_a_result_can_be_below_or_above_a_limit(recorder, order, sign):
+    first = record(recorder, order, Decimal(5), "None", "")
+    # The number alone is another result than the limit.
+    second = record(recorder, order, Limit(sign, Decimal(5)), "None", "", expected=1, why=WHY)
+    assert said(first)[0] == said(second)[0] == (Decimal(5), "")
+    row = second.values.order_by("pk")[0]
+    assert (row.comparator, row.not_given) == (sign, "")
+    event = AuditEvent.objects.get(action="clinical_result.corrected")
+    assert event.after["changed"] == ["HGB"]
+    same = (Limit(sign, Decimal("5.0")), "None", "")
+    refused(results.NO_CHANGE, record, recorder, order, *same, expected=2, why=WHY)
+
+
+@pytest.mark.parametrize(
+    "limit", [Limit("<", Decimal("1.25")), Limit("=", Decimal(1)), Limit("", Decimal(1))]
+)
+def test_a_limit_is_a_number_the_field_takes(recorder, order, limit):
+    refused("at most 1 decimal place", record, recorder, order, limit, "None", "")
+    refused("Enter a number.", record, recorder, order, Limit("<", None), "None", "")
+
+
+def test_a_result_that_cannot_be_given_says_why(recorder, order):
+    result = record(recorder, order, None, "", SECRET, **without(order, "HGB", "CLOT"))
+    rows = result.values.order_by("pk")
+    assert [(row.number, row.text, row.not_given) for row in rows] == [
+        (None, "", NO_RESULT),
+        (None, "", NO_RESULT),
+        (None, SECRET, ""),
+    ]
+    assert not waiting_orders(recorder).exists()
+    # Given later, it is corrected like any other, and the reason stays with the earlier result.
+    record(recorder, order, Decimal(141), "None", SECRET, expected=1, why=WHY)
+    assert result.values.filter(not_given=NO_RESULT).count() == 2
+    event = AuditEvent.objects.get(action="clinical_result.corrected")
+    assert event.after["changed"] == ["HGB", "CLOT"]
+    for event in AuditEvent.objects.filter(action__startswith="clinical_result."):
+        assert NO_RESULT not in str((event.before, event.after))
+
+
+def test_a_whole_test_can_be_without_a_result(recorder, accessioner, specimen, glucose, order):
+    (text,) = place(accessioner, specimen, glucose)
+    assert record(recorder, text, None, **without(text, "R"))
+    every = without(order, "HGB", "CLOT", "NOTE")
+    assert record(recorder, order, None, None, None, **every).values.exclude(not_given="").count()
+
+
+def test_a_missing_result_and_its_reason_go_together(recorder, order):
+    whole = (Decimal(1), "None", "")
+    part = (None, "None", "")
+    for message, values, more in (
+        (results.REASON_MISSING, part, without(order, "HGB", why=" ")),
+        (results.REASON_ALONE, whole, without(order)),
+        ("Keep the reason to 1,000", part, without(order, "HGB", why="x" * 1001)),
+        (results.VALUE_NOT_GIVEN, whole, without(order, "HGB")),
+        (results.NOT_FIELDS, whole, {"not_given": [10**9], "not_given_reason": NO_RESULT}),
+        ("Choose from the list.", (None, "", ""), without(order, "HGB")),
+    ):
+        refused(message, record, recorder, order, *values, **more)
+    assert not ClinicalResult.objects.exists()
 
 
 def test_a_text_test_needs_some_text(recorder, accessioner, specimen, glucose):
@@ -271,8 +342,19 @@ def test_the_database_takes_only_a_whole_result_of_the_test(
         (clots, {}),
         (note, {"number": Decimal(1)}),
         (ResultField.objects.get(test=glucose), {"text": "Clear"}),
+        (ResultField.objects.get(test=glucose), {"not_given": NO_RESULT}),
+        (hemoglobin, {"number": Decimal("1.55"), "comparator": "<"}),
+        (hemoglobin, {"comparator": "<"}),
     ):
         database_refuses("of its kind", lambda f=field, s=said: add({f: s}))
+    for rule, field, said in (
+        ("comparator", hemoglobin, {"number": Decimal(1), "comparator": "="}),
+        ("comparator", note, {"text": "Clear", "comparator": "<"}),
+        ("not_given", hemoglobin, {"number": Decimal(1), "not_given": NO_RESULT}),
+        ("not_given", clots, {"text": "None", "not_given": NO_RESULT}),
+        ("not_given", note, {"not_given": " "}),
+    ):
+        database_refuses(f"clinical_value_{rule}", lambda f=field, s=said: add({f: s}))
     database_refuses("the next of its order", lambda: add(whole, sequence=2, reason=WHY))
     early = order.ordered_at - timedelta(seconds=1)
     database_refuses("the next of its order", lambda: add(whole, recorded_at=early))
@@ -298,6 +380,31 @@ def test_the_rules_are_reversed_only_while_no_result_exists(recorder, order):
         cursor.execute(rules.CREATE)
         cursor.execute("SET CONSTRAINTS ALL DEFERRED")
     record(recorder, order, Decimal(1), "None", "")
+    with pytest.raises(DatabaseError, match="Refusing to unapply"), transaction.atomic():
+        immediate()
+        with connection.cursor() as cursor:
+            cursor.execute(rules.REVERSE)
+
+
+def test_limits_and_reasons_are_unapplied_only_while_none_is_recorded(recorder, order):
+    rules = import_module("clinical.migrations.0008_limit_and_reason_rules")
+    record(recorder, order, Decimal(1), "None", "")
+    immediate()
+    with connection.cursor() as cursor:
+        cursor.execute(rules.REVERSE)
+        cursor.execute("SET CONSTRAINTS ALL DEFERRED")
+
+    def missing():
+        result = ClinicalResult.objects.create(
+            order=order, sequence=2, recorded_by=recorder, reason=WHY
+        )
+        field = ResultField.objects.get(test=order.test, code="HGB")
+        ClinicalResultValue.objects.create(result=result, field=field, not_given=NO_RESULT)
+
+    database_refuses("of its kind", missing)  # the earlier rule stands again
+    with connection.cursor() as cursor:
+        cursor.execute(rules.CREATE)
+    record(recorder, order, Limit("<", Decimal(1)), "None", "", expected=1, why=WHY)
     with pytest.raises(DatabaseError, match="Refusing to unapply"), transaction.atomic():
         immediate()
         with connection.cursor() as cursor:

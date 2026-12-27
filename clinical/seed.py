@@ -1,6 +1,7 @@
-"""One demonstration clinical case, with its specimens, the tests ordered on them and two results,
-one reviewed and one corrected that waits for its review: one order was cancelled, one waits for
-its result, and one specimen still has a test to order. Added in the run that accessions the other
+"""One demonstration clinical case, with its specimens, the tests ordered on them and three
+results: two reviewed, one of them above a limit with a value that cannot be given, and one
+corrected that waits for its review. One order was cancelled, one waits for its result, and one
+specimen still has a test to order. Added in the run that accessions the other
 demonstration cases, and only where the demonstration has its clinical case type and tests
 (catalog.seed)."""
 
@@ -31,7 +32,12 @@ CASE = "DEMO-REQ-CLIN-01"
 # The patient and client organization of this example's case are used again.
 SAME_PATIENT = "DEMO-REQ-003"
 # (specimen type, containers, tests ordered). Rubella IgG is left to order on the serum.
-SPECIMENS = (("SERUM", 1, ("GLU",)), ("WB-EDTA", 1, ("CBC",)), ("URINE", 1, ("UA", "URCX")))
+SPECIMENS = (
+    ("SERUM", 1, ("GLU",)),
+    ("WB-EDTA", 1, ("CBC",)),
+    ("URINE", 1, ("UA", "URCX")),
+    ("PL-CIT", 1, ("PT",)),
+)
 CASE_TYPE = {"code": "CLIN", "kind": CaseKind.CLINICAL}
 CANCELLED = "URCX"
 CANCEL_REASON = "Demonstration cancellation: the clinic asked for the urinalysis only."
@@ -42,9 +48,14 @@ RESULTS = {
         {"WBC": Decimal("7.2"), "HGB": Decimal(141), "PLT": Decimal(252), "SMEAR": ""},
     ),
     "UA": ({"COLOR": "Yellow", "UGLU": "Negative", "UPRO": "Trace"},),
+    "PT": ({"PT": results.Limit(">", Decimal(120))},),
+}
+# By test: the result fields that cannot be given, and why.
+NOT_GIVEN = {
+    "PT": (("INR",), "Demonstration reason: no ratio is worked out from a time above the limit.")
 }
 CORRECTION = "Demonstration correction: a digit of the platelet count was left out."
-REVIEWED = "UA"
+REVIEWED = ("UA", "PT")
 
 
 def seed_setup(ctx):
@@ -114,16 +125,21 @@ def _seed_case(actor, recorder, reviewer, earlier):
     services.cancel_order(actor=actor, case_id=case.pk, order_id=order.pk, reason=CANCEL_REASON)
     for code, recordings in RESULTS.items():
         order = ClinicalOrder.objects.get(part__case_id=case.pk, test__code=code)
+        missing, why = NOT_GIVEN.get(code, ((), ""))
         for number, values in enumerate(recordings):
             results.record_result(
                 actor=recorder,
                 case_id=case.pk,
                 order_id=order.pk,
                 expected=number,
-                values={line["id"]: values[line["code"]] for line in order.ordered["fields"]},
+                values={line["id"]: values.get(line["code"]) for line in order.ordered["fields"]},
+                not_given=[
+                    line["id"] for line in order.ordered["fields"] if line["code"] in missing
+                ],
+                not_given_reason=why,
                 reason=CORRECTION if number else "",
             )
-        if code == REVIEWED:
+        if code in REVIEWED:
             reviews.review_result(
                 actor=reviewer, case_id=case.pk, order_id=order.pk, result=len(recordings)
             )
