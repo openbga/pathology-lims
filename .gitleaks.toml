@@ -30,4 +30,7 @@ regexes = [
   '''^synthetic-client-secret-for-tests$''',
   # The invented demonstration administrator's password in accounts/tests/test_review_sso_deployment.py.
   '''^Synthetic-private-fixture-7713$''',
+  # The cancellation reason keyword argument after accessioner in
+  # reports/tests/test_clinical_release.py: the constant WHY, no secret.
+  '''^cancel_reason=WHY$''',
 ]
