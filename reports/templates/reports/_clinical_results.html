@@ -10,7 +10,7 @@ waits for a reviewed result: only the sign page can show one.
     <h3 class="h6 vr-verbatim">{{ specimen.heading }}</h3>
     {% for test in specimen.tests %}
     <h4 class="h6">{{ test.name }} ({{ test.code }})</h4>
-    {% if test.fields %}<dl class="vr-facts">
+    {% if test.fields %}<dl class="vr-facts{% if test.together %} report-together{% endif %}">
       {% for line in test.fields %}{% fact label=line.name %}{% include "clinical/_value.html" %}{% endfact %}
       {% endfor %}
     </dl>{% else %}<p>Waiting for a reviewed result.</p>{% endif %}

@@ -26,7 +26,7 @@ from clinical.tests.test_results import NO_RESULT, record, without
 from core.lab_profile import save_call_log_placement
 from core.models import AuditEvent, CallLogPlacement
 from histology.status import READY_FOR_REVIEW
-from reports import calls, clinical_release, data_copy, selectors
+from reports import calls, clinical_release, data_copy, render, selectors
 from reports.models import ReportVersion
 from reports.stage import SIGNED_OUT
 from reports.tests.addenda import addendum
@@ -442,6 +442,26 @@ def test_the_client_reads_the_report_and_no_result_before_it(
         answer = client.get(reverse(route, args=[number]))
         assert answer.status_code == 200, route
     assert b"141.5" in b"".join(answer.streaming_content if answer.streaming else [answer.content])
+
+
+@pytest.mark.parametrize("texts", [["Line of a long result."] * 70, ["\n".join("x" * 70)]])
+def test_a_test_longer_than_a_page_starts_under_its_heading(
+    renderer, signer, viewer_signer, case, ready, texts
+):
+    """Only a test that fits on a page is kept whole, or its heading would fill a page alone."""
+    content = selectors.preview_content(viewer_signer, case.pk, reveal=True).content
+    section = content["clinical"]["specimens"][0]["tests"][0]
+    assert render.presentation(content)["clinical"][0]["tests"][0]["together"]
+    section["fields"] = [
+        {"name": f"Field {number}", "value": text, "unit": "", "not_given": ""}
+        for number, text in enumerate(texts, start=1)
+    ]
+    assert not render.presentation(content)["clinical"][0]["tests"][0]["together"]
+    pdf = render.render_pdf(content)
+    page = subprocess.check_output(
+        [poppler_program("pdftotext"), "-layout", "-l", "1", "-", "-"], input=pdf
+    ).decode()
+    assert "Cell count (CNT)" in page and "Field 1:" in page
 
 
 # --- The pages ------------------------------------------------------------------------------------

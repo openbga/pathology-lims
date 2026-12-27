@@ -51,6 +51,17 @@ def _parts_heading(letters, by_letter, *, consultation=False, types=None):
     return f"{', '.join(letters)}. {'; '.join(sources)}"
 
 
+def _fits_a_page(test):
+    """Whether the results of a clinical test surely fit on one printed page, about 50 lines of 90
+    characters, so that they are kept together. A longer test breaks where the page ends: keeping
+    it whole would leave its heading alone on the page before."""
+    lines = 0
+    for line in test["fields"]:
+        text = f"{line['name']}: {line['value']}{line['not_given']} {line['unit']}"
+        lines += sum(1 + len(row) // 70 for row in text.splitlines())
+    return lines <= 30
+
+
 def _signature(signature):
     return {
         "meaning": signature["meaning"],
@@ -333,7 +344,11 @@ def presentation(content, *, cytology_workflow=False):
     }
     if clinical:
         shown["clinical"] = [
-            {"heading": part["heading"], "rejected": row["rejected"], "tests": row["tests"]}
+            {
+                "heading": part["heading"],
+                "rejected": row["rejected"],
+                "tests": [{**test, "together": _fits_a_page(test)} for test in row["tests"]],
+            }
             for part, row in zip(parts, clinical["specimens"], strict=True)
         ]
     if section := content.get("intraoperative"):
