@@ -36,6 +36,7 @@ from catalog.models import (
     Stain,
 )
 from clients.models import Client
+from clinical.tests.upgrades import before_clinical_results
 from consultations import material, reporting
 from consultations.models import Consultation, ReceiptLine, ReturnLine
 from core import demo, seeding
@@ -150,6 +151,7 @@ def historical_case_stages(*excluded, draft_case=None):
     for code in excluded:
         assert [stage.code for stage in current].count(code) == 1
     with (
+        before_clinical_results(),
         patch.object(case_status, "STAGES", [s for s in current if s.code not in excluded]),
         patch.multiple(
             coverage, workflow=no_route, in_histology=no_route, ready_for_review=no_route

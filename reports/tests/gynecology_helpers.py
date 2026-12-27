@@ -10,6 +10,7 @@ from django.db.models import Value
 
 from accounts.roles import SUPERVISE_CYTOLOGY_CAPABILITY
 from cases.models import Case
+from clinical.tests.upgrades import before_clinical_results
 from core.signoffs import name_of
 from cytology.models import GynecologyScreen
 from cytology.primary import primary_state
@@ -50,6 +51,7 @@ def before_intraoperative(case):
 
     # With no entries, the signer's preview has no consultation review outstanding.
     with (
+        before_clinical_results(),
         patch.object(Entry, "objects", Entry.objects.none()),
         patch.object(reporting, "ready_for", return_value=Value(True)),
     ):
@@ -69,6 +71,7 @@ def before_remote_sites():
         cursor.execute(f"ALTER TABLE {table} ADD COLUMN remote_site_id bigint")
     try:
         with (
+            before_clinical_results(),
             patch("outbound.outbox.record_messages"),
             patch("reportable.queue.record_version"),
         ):

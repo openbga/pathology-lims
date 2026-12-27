@@ -7,6 +7,7 @@ from django.contrib.postgres.fields import ArrayField
 from django.db import connection
 from django.db.models import JSONField, Value
 
+from clinical.tests.upgrades import before_clinical_results
 from histology import seed as histology_seed
 from stain_runs import eligibility, selectors, services
 from stain_runs.models import Lot
@@ -61,6 +62,7 @@ def before_lots():
     assert Lot._meta.db_table not in connection.introspection.table_names()
     no_lots = Value([], output_field=ArrayField(JSONField()))
     with (
+        before_clinical_results(),
         patch.object(eligibility, "of_run", return_value=no_lots),
         patch.object(selectors, "_lot_entries", return_value=()),
         patch.object(histology_seed, "_seed_lots"),

@@ -17,6 +17,7 @@ from cases.models import MAX_PARTS, designator_for
 from clients.tests.test_portal_cases import pdf
 from clients.tests.test_portal_cases import portal as portal
 from clients.tests.test_portal_cases import reader as reader
+from clinical.tests.upgrades import before_clinical_results
 from core.models import AuditEvent, SignOff
 from core.signoffs import intact, name_of
 from cytology.models import GynecologyScreen, GynecologyScreenSlide
@@ -617,8 +618,9 @@ def test_an_earlier_case_of_the_same_type_keeps_its_ordinary_amendment_through_u
         # after accession, while keeping the original report and amendment schema.
         migrate(("reports", "0019_gynecology_gates"), ("consultations", "0004_returns"))
         assert ("reports", "0020_gynecology_release") not in applied()
-        gross_all(assistant, legacy)
-        take_case(actor=signer, case_id=legacy.pk, seen=None)
+        with before_clinical_results():
+            gross_all(assistant, legacy)
+            take_case(actor=signer, case_id=legacy.pk, seen=None)
         with before_remote_sites():
             with before_intraoperative(legacy):
                 save_diagnosis(
