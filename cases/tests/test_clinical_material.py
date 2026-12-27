@@ -109,9 +109,10 @@ def test_retention_dates_each_specimen_from_its_own_rules(supervisor, case):  # 
         )
 
     def rows():
-        facts = case_facts(supervisor, case.pk, clinical=True)
+        facts = case_facts(supervisor, case.pk, records=True, clinical=True)
         return retention_panel(supervisor, facts).rows
 
+    assert case_panel(supervisor, case_facts(supervisor, case.pk, clinical=True)) is None
     # Residual tissue rules are not about clinical specimens.
     rule("residual_tissue", 14)
     requisition, *specimens = rows()
@@ -139,7 +140,6 @@ def test_retention_dates_each_specimen_from_its_own_rules(supervisor, case):  # 
     cancel_case(actor=supervisor, case_id=case.pk, reason="Duplicate accession")
     cancelled = timezone.localdate(Case.objects.get(pk=case.pk).cancelled_at)
     assert {row.kept.until for row in rows()[1:]} == {add_period(cancelled, 30, "days")}
-    assert case_panel(supervisor, case_facts(supervisor, case.pk, clinical=True)) is None
 
 
 def test_no_retrieval_send_out_or_station_work_is_offered(
