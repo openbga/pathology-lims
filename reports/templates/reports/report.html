@@ -114,10 +114,12 @@ table.facts { table-layout: fixed; }
 .report-consultation .vr-fact-wide { break-inside: avoid; }
 {% endif %}{% if clinical %}.report-clinical h4 { font-size: 9.5pt; font-weight: 600; margin: 2mm 0 0.5mm; break-after: avoid; }
 .report-clinical dl { margin: 0 0 1mm; }
-.report-clinical .report-together, .report-clinical .report-together > div { break-inside: avoid; }
-.report-clinical dt { display: inline; font-weight: 400; margin-right: 2mm; }
+.report-clinical .report-together, .report-clinical .vr-facts > div:not(.vr-fact-wide) { break-inside: avoid; }
+.report-clinical dt { display: inline; font-weight: 400; margin-right: 2mm; overflow-wrap: anywhere; }
 .report-clinical dt::after { content: ":"; }
 .report-clinical dd { display: inline; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.report-clinical .vr-fact-wide dt { display: block; break-after: avoid; }
+.report-clinical .vr-fact-wide dd { display: block; }
 {% endif %}{% if cytology or gynecology %}.report-cytology dl { margin: 0 0 1mm; }
 .report-cytology dt { display: inline; font-weight: 600; margin-right: 2mm; }
 .report-cytology dd { display: inline; margin: 0; }

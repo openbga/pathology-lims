@@ -51,15 +51,20 @@ def _parts_heading(letters, by_letter, *, consultation=False, types=None):
     return f"{', '.join(letters)}. {'; '.join(sources)}"
 
 
-def _fits_a_page(test):
-    """Whether the results of a clinical test surely fit on one printed page, about 50 lines of 90
-    characters, so that they are kept together. A longer test breaks where the page ends: keeping
-    it whole would leave its heading alone on the page before."""
-    lines = 0
+def _clinical_test(test):
+    """A test of a clinical report as it is shown. A field too long for one printed line of the
+    widest characters is `wide`: its value starts a line of its own, because text beside a label
+    does not wrap before its first space and would run off the paper. The test is kept `together`
+    when it surely fits on one page (about 50 lines); keeping a longer one whole would leave its
+    heading alone on the page before."""
+    fields, lines = [], 0
     for line in test["fields"]:
-        text = f"{line['name']}: {line['value']}{line['not_given']} {line['unit']}"
-        lines += sum(1 + len(row) // 70 for row in text.splitlines())
-    return lines <= 30
+        text = f"{line['name']}: {line['value']}{line['not_given']} {line['unit']}".expandtabs(8)
+        rows = sum(1 + len(row) // 40 for row in text.splitlines())
+        wide = rows > 1
+        fields.append({**line, "wide": wide})
+        lines += rows + wide
+    return {**test, "fields": fields, "together": lines <= 30}
 
 
 def _signature(signature):
@@ -347,7 +352,7 @@ def presentation(content, *, cytology_workflow=False):
             {
                 "heading": part["heading"],
                 "rejected": row["rejected"],
-                "tests": [{**test, "together": _fits_a_page(test)} for test in row["tests"]],
+                "tests": [_clinical_test(test) for test in row["tests"]],
             }
             for part, row in zip(parts, clinical["specimens"], strict=True)
         ]

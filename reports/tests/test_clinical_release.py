@@ -464,6 +464,31 @@ def test_a_test_longer_than_a_page_starts_under_its_heading(
     assert "Cell count (CNT)" in page and "Field 1:" in page
 
 
+def test_a_long_result_is_printed_whole(renderer, viewer_signer, case, ready):
+    """Text beside a label wraps only after its first space, so a value without one could run off
+    the paper: a long field starts a line of its own, and a short one stays beside its label."""
+    content = selectors.preview_content(viewer_signer, case.pk, reveal=True).content
+    section = content["clinical"]["specimens"][0]["tests"][0]
+    run = "".join(chr(ord("a") + number % 26) for number in range(300))
+    blank = {"value": "", "unit": "", "not_given": ""}
+    section["fields"] = [
+        {**blank, "name": "Whole", "value": run},
+        {**blank, "name": "Widest", "value": "W" * 60, "unit": "mmol/L"},
+        {**blank, "name": "N" * 80, "value": "7.25"},
+        {**blank, "name": "Reason", "not_given": run},
+        {**blank, "name": "Short", "value": "141.5", "unit": "mmol/L"},
+    ]
+    printed = subprocess.check_output(
+        [poppler_program("pdftotext"), "-layout", "-", "-"], input=render.render_pdf(content)
+    ).decode()
+    joined = "".join(printed.split())
+    assert f"Whole:{run}Widest:{'W' * 60}mmol/L{'N' * 80}:7.25" in joined
+    assert f"Cannotbegiven:{run}Short:141.5mmol/L" in joined
+    assert [" ".join(row.split()) for row in printed.splitlines() if "Short" in row] == [
+        "Short: 141.5 mmol/L"
+    ]
+
+
 # --- The pages ------------------------------------------------------------------------------------
 
 
