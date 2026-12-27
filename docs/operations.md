@@ -940,7 +940,9 @@ rule exists, retired or not: keep the schema and roll forward.
 Back up PostgreSQL and apply `reports.0028_clinical_release` and `retention.0004_clinical_reports`
 before the updated application serves requests. The first adds the database rules of a clinical case's
 report and changes no existing report, case or result. The second changes only a help text. A clinical
-case whose results are all reviewed shows **Ready for review** at once.
+case whose results are all reviewed shows **Ready for review** at once. If it is signed without
+another change, [Time in each stage](workflows.md#review-monthly-quality-indicators) counts its whole wait under
+Grossing: when it became ready was not recorded.
 
 Stop every web process of the earlier release before a clinical case is signed: that release cannot
 show or print the results of a signed one. Reversing `reports.0028` is refused once a clinical case has

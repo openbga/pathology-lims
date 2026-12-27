@@ -230,7 +230,7 @@ the first signing:
 | Stage | From | Until |
 | --- | --- | --- |
 | Accessioning | Receipt | The case is recorded |
-| Grossing | The case is recorded | Every part is grossed. On a cytology case this is the wait for the first preparation. Outside material that needs no grossing has no time here. |
+| Grossing | The case is recorded | Every part is grossed. On a cytology case this is the wait for the first preparation, and on a clinical case the wait for every result to be reviewed. Outside material that needs no grossing has no time here. |
 | Histology | The case is In histology, or at Further work before signing | It is ready for review. Cytology screening counts here. |
 | Review | The case is ready for review | It leaves review, or its first report is signed |
 
@@ -914,9 +914,9 @@ recorded or reviewed a result.
 If a test, a result or a record the report names changes while the page is open, nothing is signed and
 the page asks you to read the report again. Signing closes the case: it takes no order, result, review
 or cancellation afterwards. The client reads the report in the portal like any other. To add something,
-[sign an addendum](#sign-an-addendum). An [amendment](#amend-a-signed-report) can correct the patient,
-collection, client and site details and the clinical history, but not a signed result: state the
-corrected value in an addendum. [Correcting it in the report](roadmap.md#correction-of-a-signed-clinical-result)
+[sign an addendum](#sign-an-addendum). An [amendment](#amend-a-signed-report) can correct the patient's
+name and identifier, the collection date and time, a specimen's site and the clinical history, but not
+a signed result: state the corrected value in an addendum. [Correcting it in the report](roadmap.md#correction-of-a-signed-clinical-result)
 is planned.
 
 ### Accession a case from a portal order
@@ -3688,8 +3688,8 @@ a draft was open, choose a current category, save and review again.
    use the permissions for the fields they change.
 3. Enter replacements for the printed diagnosis or comment by part group, site by part, or
    collection date, collection time or clinical history. Use the appropriate **Clear** box to
-   remove optional wording. If **Source report** includes **Consultation on outside material**,
-   you can clear the optional printed site in **Part sites**. For example, leave **Site (A)**
+   remove optional wording. If **Source report** includes **Consultation on outside material**
+   or **Clinical results**, you can clear the optional printed site in **Part sites**. For example, leave **Site (A)**
    blank and select **Clear site (A)**. The part, its diagnosis, the case and earlier signed
    versions stay as recorded. Other workflows require replacement wording for a site correction.
    To correct a printed name or identifier, select **Edit patient

@@ -8,7 +8,7 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
 ### High impact
 
-- **Added:** Sign a report of clinical results (2026-12-27, Cases)
+- **Added:** Sign a report of clinical results (2026-12-27, Cases, [#127](https://github.com/openbga/pathology-lims/pull/127))
 
   A clinical case is Ready for review once every test has a reviewed result. A pathologist with Can sign out
   cases selects Sign out on the case page and signs a report of the results by specimen. This closes the

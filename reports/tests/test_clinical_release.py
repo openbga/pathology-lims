@@ -11,59 +11,29 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.roles import PATIENT_CAPABILITY
-from cases.models import Case, StageChange
+from cases.models import Case, ClinicalSpecimen, StageChange
 from cases.services import CLOSED
 from cases.status import status_of
 from catalog.clinical_models import ResultKind
 from catalog.clinical_tests import add_field
-from catalog.services import update_specimen_type
-from clinical import reviews
+from catalog.services import create_remote_site, update_specimen_type
+from clients.models import PortalAccess
 from clinical.models import ClinicalOrder, ClinicalResult, ClinicalResultReview
 from clinical.results import Limit
-from clinical.tests.conftest import (
-    allow_results,
-    allow_review,
-)
-from clinical.tests.conftest import (
-    case as case,
-)
-from clinical.tests.conftest import (
-    clinical as clinical,
-)
-from clinical.tests.conftest import (
-    clinical_args as clinical_args,
-)
-from clinical.tests.conftest import (
-    count as count,
-)
-from clinical.tests.conftest import (
-    make_test as make_test,
-)
-from clinical.tests.conftest import (
-    protein as protein,
-)
-from clinical.tests.conftest import (
-    recorder as recorder,
-)
-from clinical.tests.conftest import (
-    reviewer as reviewer,
-)
-from clinical.tests.conftest import (
-    serum as serum,
-)
-from clinical.tests.conftest import (
-    urine as urine,
-)
+from clinical.tests.conftest import allow_results, allow_review
 from clinical.tests.test_orders import cancel, place
 from clinical.tests.test_results import NO_RESULT, record, without
-from core.models import AuditEvent
+from core.lab_profile import save_call_log_placement
+from core.models import AuditEvent, CallLogPlacement
 from histology.status import READY_FOR_REVIEW
-from reports import clinical_release, data_copy, selectors
+from reports import calls, clinical_release, data_copy, selectors
 from reports.models import ReportVersion
 from reports.stage import SIGNED_OUT
 from reports.tests.addenda import addendum
 from reports.tests.addenda import synthetic_pdf as synthetic_pdf
 from reports.tests.amendments import amendment
+from reports.tests.clinical_cases import *  # noqa: F403 - a clinical case and its results
+from reports.tests.clinical_cases import WHY, cancel_with_result, review
 from reports.tests.conftest import (
     PASSWORD,
     grant_sign_out,
@@ -72,45 +42,20 @@ from reports.tests.conftest import (
     seen_by,
     sign,
 )
+from reports.tests.test_call_history import recipient as recipient
+from reports.tests.test_call_history import recording
 from reports.tests.test_cytology_database import changed, original_body
 from reports.tests.test_database import at_commit, insert_file, insert_version
+from reports.tests.test_remote_sites import sign_from
 from reports.tests.test_review_round1_storage import migrate, restore_release
 from requisitions.tests.conftest import reason as reason
 from requisitions.tests.helpers import decided, raised
 
 pytestmark = pytest.mark.django_db
-WHY = "Synthetic correction: a digit was left out."
-
-
-def review(actor, order, result=1):
-    return reviews.review_result(
-        actor=actor, case_id=order.part.case_id, order_id=order.pk, result=result
-    )
 
 
 def blockers(user, case):
     return " ".join(selectors.preview_content(user, case.pk).blockers)
-
-
-@pytest.fixture
-def parts(case):
-    return list(case.parts.order_by("sequence"))
-
-
-@pytest.fixture
-def ordered(accessioner, parts, count, protein, lab):
-    """A count on specimen A and protein on specimen B, neither with a result."""
-    return place(accessioner, parts[0], count) + place(accessioner, parts[1], protein)
-
-
-@pytest.fixture
-def ready(case, recorder, reviewer, ordered):
-    """Both results recorded and reviewed."""
-    record(recorder, ordered[0], Decimal("141.5"), "None", "")
-    record(recorder, ordered[1], "Trace")
-    for order in ordered:
-        review(reviewer, order)
-    return case
 
 
 SPECIMENS = [
@@ -207,14 +152,6 @@ def test_a_specimen_whose_orders_were_cancelled_does_not_hold_the_rest(
     cancel_with_result(accessioner, count_order)
     assert status_of(accessioner, case) == "accessioned"
     assert "there is no result to report" in blockers(signer, case)
-
-
-def cancel_with_result(actor, order):
-    from clinical.services import cancel_order
-
-    return cancel_order(
-        actor=actor, case_id=order.part.case_id, order_id=order.pk, reason=WHY, result=1
-    )
 
 
 def test_a_rejected_specimen_is_listed_without_results(
@@ -469,6 +406,44 @@ def test_the_printed_report_and_its_data_copy_give_the_results(
     assert first["tests"][0]["results"][3]["not_given"] == NO_RESULT
 
 
+def test_a_report_gives_the_call_log_and_the_remote_site(
+    supervisor, signer, viewer_signer, synthetic_pdf, make_user, case, ready, recipient
+):
+    save_call_log_placement(
+        actor=make_user("print-manager", "admin"),
+        placement=CallLogPlacement.AFTER_DIAGNOSES,
+        reason=WHY,
+    )
+    site = create_remote_site(actor=supervisor, code="RS-01", name="Home desk", location="Example")
+    call = calls.record_call(**recording(signer, case, recipient))
+    made = sign_from(signer, case, site)
+    body = selectors.version_content(viewer_signer, made.number)
+    assert body["clinical"]["specimens"] == SPECIMENS
+    assert [entry["message"] for entry in body["call_log"]["entries"]] == [call.message]
+    assert [entry["code"] for entry in body["remote_reviews"]] == ["RS-01"]
+
+
+def test_the_client_reads_the_report_and_no_result_before_it(
+    client, make_user, clinic, signer, renderer, case, ready
+):
+    reader = make_user("portal-reader", client=clinic)
+    PortalAccess.objects.create(user=reader, client=clinic, whole_organization=True)
+    client.force_login(reader)
+    page = reverse("portal:case", args=[case.pk])
+    before = client.get(page).content.decode()
+    assert case.number in before
+    for result in ("Hemoglobin", "141.5", "Trace"):
+        assert result not in before
+    number = f"{case.number}-R1"
+    assert number not in before
+    sign(signer, case)
+    assert number in client.get(page).content.decode()
+    for route in ("portal:download", "portal:download_data"):
+        answer = client.get(reverse(route, args=[number]))
+        assert answer.status_code == 200, route
+    assert b"141.5" in b"".join(answer.streaming_content if answer.streaming else [answer.content])
+
+
 # --- The pages ------------------------------------------------------------------------------------
 
 
@@ -605,32 +580,54 @@ def test_the_tests_and_results_are_kept_as_signed(
     urine,
     protein,
 ):
+    """Each rule of an open case that would refuse the write first is set aside, so the signed
+    case's own rule is the one that refuses."""
     from catalog.clinical_tests import latest_version
 
     sign(signer, case)
-    first = ClinicalResult.objects.get(order=ordered[1])
     now = timezone.now()
-    for write in (
-        lambda: ClinicalOrder.objects.create(
+    first = ClinicalResult.objects.get(order=ordered[1])
+
+    def placed():
+        ClinicalOrder.objects.create(
             part=parts[0],
             test=protein,
             test_version=latest_version(protein),
             ordered_by=accessioner,
-        ),
-        lambda: ClinicalOrder.objects.filter(pk=ordered[0].pk).update(
+        )
+
+    def cancelled():
+        ClinicalOrder.objects.filter(pk=ordered[0].pk).update(
             cancelled_at=now, cancelled_by=accessioner, cancel_reason=WHY
-        ),
-        lambda: ClinicalResult.objects.create(
+        )
+
+    def corrected():
+        ClinicalResult.objects.create(
             order=ordered[1], sequence=2, recorded_at=now, recorded_by=recorder, reason=WHY
-        ),
-        lambda: (
-            type(parts[0].clinical_specimen)
-            .objects.filter(pk=parts[0].pk)
-            .update(specimen_type=urine)
-        ),
+        )
+
+    def reviewed():
+        ClinicalResultReview.objects.create(result=first, reviewed_at=now, reviewed_by=reviewer)
+
+    def retyped():
+        ClinicalSpecimen.objects.filter(part=parts[1]).update(specimen_type=parts[0].type_id)
+
+    parts[0].type_id = parts[0].clinical_specimen.specimen_type_id
+    for write, table, rule in (
+        (placed, "clinical_clinicalorder", None),
+        (cancelled, "clinical_clinicalorder", None),
+        (corrected, "clinical_clinicalresult", None),
+        (reviewed, "clinical_clinicalresultreview", None),
+        (retyped, "cases_clinicalspecimen", "cases_clinical_specimen_rules"),
     ):
-        with pytest.raises(DatabaseError), transaction.atomic():
+        with pytest.raises(DatabaseError) as refused, transaction.atomic():
+            if rule:
+                with connection.cursor() as cursor:
+                    cursor.execute("SET CONSTRAINTS ALL IMMEDIATE")
+                    cursor.execute(f"ALTER TABLE {table} DISABLE TRIGGER {rule}")
             write()
+        name = refused.value.__cause__.diag.constraint_name
+        assert name == "reports_signed_out_keeps_results", write.__name__
     assert ClinicalResultReview.objects.filter(result=first).count() == 1
     assert ClinicalOrder.objects.filter(cancelled_at=None).count() == 2
 

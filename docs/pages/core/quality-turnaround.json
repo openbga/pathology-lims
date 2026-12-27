@@ -131,7 +131,7 @@
         },
         {
           "label": "Grossing",
-          "description": "From then until every part was grossed. On a cytology case, until its first preparation. A consultation on outside slides or blocks that needs no grossing has no time here."
+          "description": "From then until every part was grossed. On a cytology case, until its first preparation. On a clinical case, until every result was reviewed. A consultation on outside slides or blocks that needs no grossing has no time here."
         },
         {
           "label": "Histology",

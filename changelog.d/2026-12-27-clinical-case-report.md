@@ -5,6 +5,7 @@ impact: high
 title: Sign a report of clinical results
 area: Cases
 link: cases:list
+pr: 127
 ---
 A clinical case is Ready for review once every test has a reviewed result. A pathologist with Can sign out
 cases selects Sign out on the case page and signs a report of the results by specimen. This closes the

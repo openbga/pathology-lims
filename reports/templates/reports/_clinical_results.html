@@ -14,7 +14,7 @@ waits for a reviewed result: only the sign page can show one.
       {% for line in test.fields %}{% fact label=line.name %}{% include "clinical/_value.html" %}{% endfact %}
       {% endfor %}
     </dl>{% else %}<p>Waiting for a reviewed result.</p>{% endif %}
-    {% empty %}<p>{% if specimen.rejected %}This specimen was rejected, so it has no result.{% else %}No result: every test ordered on this specimen was cancelled.{% endif %}</p>
+    {% empty %}<p>{% if specimen.rejected %}This specimen was rejected, so no result is reported.{% else %}No result is reported: every test ordered on this specimen was cancelled.{% endif %}</p>
     {% endfor %}
   {% endpanel_section %}
   {% endfor %}
