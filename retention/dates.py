@@ -11,7 +11,9 @@ its first report is signed, or the case is cancelled. An item no active rule cov
 A retention hold on the case keeps every item whatever the date (retention.services).
 
 Slides of a gynecologic or non-gynecologic cytology case are cytology slides; every other slide is
-a histopathology slide. Each part with containers is residual tissue. The case has one requisition.
+a histopathology slide. Each part with containers is residual tissue, except on a clinical case,
+where it is a clinical specimen: no report is signed on such a case, so nothing keeps the specimen
+until sign-out, and its date says nothing about its results. The case has one requisition.
 Each signed report version is a report, counted from its own signing.
 """
 
@@ -38,6 +40,7 @@ ITEM_LABELS = {
     ItemType.CYTOLOGY_SLIDE: "Cytology slide",
     ItemType.BLOCK: "Block",
     ItemType.RESIDUAL_TISSUE: "Residual tissue",
+    ItemType.CLINICAL_SPECIMEN: "Clinical specimen",
 }
 UNTIL_CLOSED = "Kept at least until sign-out"
 WAITS_FOR = {
@@ -134,6 +137,13 @@ def slide_type(case_kind):
     return ItemType.CYTOLOGY_SLIDE if case_kind in CYTOLOGY else ItemType.HISTOLOGY_SLIDE
 
 
+def part_type(case_kind):
+    """The item type of a part of a case of this kind."""
+    if case_kind == CaseKind.CLINICAL:
+        return ItemType.CLINICAL_SPECIMEN
+    return ItemType.RESIDUAL_TISSUE
+
+
 def _versions(case_id):
     from reports.models import ReportVersion
 
@@ -180,8 +190,7 @@ def case_starts(collected_on, received_at, first_signed_at, cancelled_at):
 
 def case_rows(case, facts, rules):
     """The case's records and material with their retain-until dates: its report versions, its
-    requisition, then each part, block and slide in custody order (custody.material). A clinical
-    case's specimens are left out."""
+    requisition, then each part, block and slide in custody order (custody.material)."""
     versions = _versions(case.pk)
     starts, closed_on = case_starts(
         facts.collected_on,
@@ -207,13 +216,11 @@ def case_rows(case, facts, rules):
         )
     )
     types = {
-        Kind.PART: ItemType.RESIDUAL_TISSUE,
+        Kind.PART: part_type(facts.case_kind),
         Kind.BLOCK: ItemType.BLOCK,
         Kind.SLIDE: slide_type(facts.case_kind),
     }
-    # No rule covers a clinical specimen yet, and the residual tissue rules are not about it.
-    tissue = () if facts.case_kind == CaseKind.CLINICAL else material.items(case)
-    for record in tissue:
+    for record in material.items(case):
         item_type = types[record.item.kind]
         rows.append(
             Row(

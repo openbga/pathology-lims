@@ -6,12 +6,14 @@ from importlib import import_module
 import pytest
 from django.core.exceptions import ValidationError
 from django.db import DatabaseError, connection, transaction
+from django.utils import timezone
 
 from archive.loans import NO_TISSUE, request_loan
 from cases.models import Case, Part
 from cases.selectors import case_facts
 from cases.services import accession_case
 from cases.status import CANCELLED, status_of
+from cases.tests.issued import cancel_case
 from cases.tests.test_clinical_cases import (  # noqa: F401
     LABEL,
     case,
@@ -34,7 +36,9 @@ from referrals.dispatch_selectors import options as dispatch_options
 from referrals.dispatch_views import case_panel
 from reports.tests.conftest import renderer  # noqa: F401
 from requisitions.tests.helpers import decided, raised
+from retention.dates import add_period
 from retention.dates import case_panel as retention_panel
+from retention.services import create_rule
 from stations.models import Kind, Station
 from stations.selectors import workspace
 
@@ -93,10 +97,49 @@ def test_a_requisition_problem_is_raised_and_a_specimen_rejected(
     assert status_of(accessioner, case) == CANCELLED
 
 
-def test_retention_lists_the_requisition_and_no_tissue(supervisor, case):  # noqa: F811
-    facts = case_facts(supervisor, case.pk, clinical=True)
-    assert [row.item_type for row in retention_panel(supervisor, facts).rows] == ["requisition"]
-    assert case_panel(supervisor, facts) is None
+def test_retention_dates_each_specimen_from_its_own_rules(supervisor, case):  # noqa: F811
+    def rule(item_type, amount, starts_from="receipt"):
+        return create_rule(
+            actor=supervisor,
+            item_type=item_type,
+            amount=amount,
+            unit="days",
+            starts_from=starts_from,
+            source="Synthetic policy",
+        )
+
+    def rows():
+        facts = case_facts(supervisor, case.pk, clinical=True)
+        return retention_panel(supervisor, facts).rows
+
+    # Residual tissue rules are not about clinical specimens.
+    rule("residual_tissue", 14)
+    requisition, *specimens = rows()
+    assert requisition.item_type == "requisition"
+    assert [row.identifier for row in specimens] == [
+        part.label for part in case.parts.order_by("sequence")
+    ]
+    assert {(row.item_type, row.label) for row in specimens} == {
+        ("clinical_specimen", "Clinical specimen")
+    }
+    assert all(row.kept.until is None and not row.kept.waits for row in specimens)
+
+    # The date comes from the rule alone: the case is open and no result is recorded.
+    rule("clinical_specimen", 7)
+    received = timezone.localdate(case.received_at)
+    assert {row.kept.until for row in rows()[1:]} == {add_period(received, 7, "days")}
+    assert {row.kept.basis for row in rows()[1:]} == {"7 days from receipt in the laboratory"}
+
+    # No report is signed on a clinical case, so a rule counted from it waits, and a cancelled
+    # case counts from its cancellation.
+    rule("clinical_specimen", 30, starts_from="report")
+    assert {(row.kept.until, row.kept.waits) for row in rows()[1:]} == {
+        (None, "the first signed report")
+    }
+    cancel_case(actor=supervisor, case_id=case.pk, reason="Duplicate accession")
+    cancelled = timezone.localdate(Case.objects.get(pk=case.pk).cancelled_at)
+    assert {row.kept.until for row in rows()[1:]} == {add_period(cancelled, 30, "days")}
+    assert case_panel(supervisor, case_facts(supervisor, case.pk, clinical=True)) is None
 
 
 def test_no_retrieval_send_out_or_station_work_is_offered(

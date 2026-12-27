@@ -29,6 +29,7 @@ class ItemType(models.TextChoices):
     CYTOLOGY_SLIDE = "cytology_slide", "Cytology slides"
     BLOCK = "block", "Blocks"
     RESIDUAL_TISSUE = "residual_tissue", "Residual tissue"
+    CLINICAL_SPECIMEN = "clinical_specimen", "Clinical specimens"
 
 
 class StartEvent(models.TextChoices):
@@ -58,7 +59,9 @@ class RetentionRule(models.Model):
         choices=StartEvent.choices,
         help_text="Collection: the collection date on the requisition. Receipt: the day the "
         "specimens reached the laboratory. Report signed: the day the report version was "
-        "signed; for material and the requisition, the day the case's first report was signed.",
+        "signed; for material and the requisition, the day the case's first report was signed. "
+        "A clinical case has no signed report yet: count clinical specimens from collection or "
+        "receipt.",
     )
     source = models.CharField(
         "Source",

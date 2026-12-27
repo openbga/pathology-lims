@@ -106,6 +106,17 @@ def test_the_database_keeps_rules_and_their_item_type(supervisor):
     assert RetentionRule.objects.get(pk=rule.pk).item_type == "block"
 
 
+def test_a_rule_can_cover_clinical_specimens_and_no_item_type_outside_the_list(supervisor):
+    rule = new_rule(supervisor, item_type="clinical_specimen", amount=7, unit="days")
+    assert str(rule) == "Clinical specimens: 7 days from receipt in the laboratory"
+    [created] = events("retentionrule.created")
+    assert created.after["item_type"] == "clinical_specimen"
+    with pytest.raises(IntegrityError, match="retentionrule_item_type"), transaction.atomic():
+        RetentionRule.objects.create(
+            item_type="specimen", amount=7, unit="days", starts_from="receipt", source="Policy"
+        )
+
+
 def test_a_hold_is_placed_and_released_once_with_reasons(supervisor, case):
     hold = services.place_hold(actor=supervisor, case_id=case.pk, reason="  Litigation notice  ")
     assert hold.reason == "Litigation notice" and hold.is_open

@@ -540,21 +540,25 @@ kind of item. No period ships with the product: until the laboratory enters its 
 a retain-until date.
 
 1. A Laboratory supervisor or an Administrator selects **New rule**, chooses the item type
-   (Reports, Requisitions, Histopathology slides, Cytology slides, Blocks or Residual tissue),
+   (Reports, Requisitions, Histopathology slides, Cytology slides, Blocks, Residual tissue or
+   Clinical specimens),
    enters the period in days, months or years, and chooses what it is counted from:
    **Collection** (the collection date on the requisition), **Receipt in the laboratory**, or
    **Report signed** (for a report version, the day it was signed; for the requisition and
    material, the day the case's first report was signed). The rule names the source the
    laboratory relies on. Where a regulation counts from the date of examination without defining
-   it, the laboratory chooses receipt or the signed report as its policy says.
+   it, the laboratory chooses receipt or the signed report as its policy says. A clinical case has
+   no signed report yet, so count clinical specimens from collection or receipt.
 2. Several active rules can cover one item type, for example a federal and a longer state
    period: each item is kept until the latest date they give. A rule's item type never changes;
    a rule is retired with a reason rather than deleted.
 
 The case page's **Retention** panel lists each signed report version, the requisition, and each
 part (residual tissue), block and slide with its **Retain until** date and the rule that gives it.
-Slides of a cytology case are cytology slides; every other slide is a histopathology slide. The
-specimens of a clinical case are not listed, because no rule covers them yet. A rule
+Slides of a cytology case are cytology slides; every other slide is a histopathology slide. On a
+[clinical case](#accession-a-clinical-case) the panel lists the requisition and each specimen. A
+clinical specimen's date follows its rules only: it does not wait for the results of its tests, so
+check them before discarding a specimen past its date. A rule
 counting from a report not yet signed shows **After the first signed report**; on a case cancelled
 before any report was signed, such a rule counts from the day of cancellation. Residual tissue that
 a rule covers is kept at least until the case closes, at its first signed report or its
@@ -794,8 +798,9 @@ Laboratory supervisor or an Administrator first adds the [specimen types](#clini
    many containers came and, when the requisition gives one, the site it was taken from.
 3. Select **Accession case**. The case gets its number and each specimen a permanent letter.
 
-The case page lists the specimens with their types. From there, print container labels, record
-custody and correct a specimen with a reason. Requisition problems, holds, moving the case to
+The case page lists the specimens with their types, and its **Retention** panel how long [the
+laboratory's rules](#retention-rules-and-retain-until-dates) keep each one. From there, print
+container labels, record custody and correct a specimen with a reason. Requisition problems, holds, moving the case to
 another patient and cancelling work as for any other case. A specimen type retired later stays on
 the specimens that have it.
 

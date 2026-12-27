@@ -1,7 +1,8 @@
 """Retention rules and holds on the demonstration's synthetic laboratory: a laboratory supervisor
 changes a rule with a reason and reads it in the history, reads a case's retain-until dates,
-releases the case's hold and places another. Plus the phone sweep of the rule and hold pages and
-the case page, in both themes."""
+releases the case's hold and places another, and adds a rule for clinical specimens that moves the
+dates on a clinical case. Plus the phone sweep of the rule and hold pages and the case pages, in
+both themes."""
 
 import pytest
 from conftest import View
@@ -13,6 +14,7 @@ from test_documentation import help_id, open_help
 from test_phone_layout import check
 
 from cases.seed import demo_cases
+from clinical.seed import CASE as CLINICAL
 from retention.dates import add_period
 from retention.seed import HELD
 
@@ -63,6 +65,35 @@ def test_supervisor_changes_a_rule_and_releases_and_places_a_hold(page: Page, de
     expect(retention.get_by_text("Second synthetic records request", exact=False)).to_be_visible()
 
 
+def test_a_rule_for_clinical_specimens_dates_the_specimens_of_a_clinical_case(page: Page, demo):
+    case = demo_cases([CLINICAL])[CLINICAL]
+    received = timezone.localdate(case.received_at)
+    parts = [part.label for part in case.parts.order_by("sequence")]
+    sign_in(page, "demo_supervisor", demo.password)
+
+    def expect_dates(day, basis):
+        page.goto(reverse("cases:detail", args=[case.pk]))
+        retention = page.get_by_role("region", name="Retention")
+        specimens = retention.get_by_role("row").filter(has_text="Clinical specimen")
+        expect(specimens).to_have_count(len(parts))
+        for row, label in zip(specimens.all(), parts, strict=True):
+            expect(row).to_contain_text(label)
+            expect(row).to_contain_text(day.isoformat())
+            expect(row).to_contain_text(basis)
+
+    expect_dates(add_period(received, 7, "days"), "7 days from receipt in the laboratory")
+    page.goto(reverse("retention:rules"))
+    page.get_by_role("link", name="New rule").click()
+    field(page, "Item type").select_option(label="Clinical specimens")
+    field(page, "Period").fill("2")
+    page.get_by_role("radio", name="Months", exact=True).check()
+    page.get_by_role("radio", name="Collection", exact=True).check()
+    field(page, "Source").fill("Synthetic laboratory policy")
+    page.get_by_role("button", name="Create rule").click()
+    expect(page.get_by_text("Rule added for clinical specimens.")).to_be_visible()
+    expect_dates(add_period(case.collected_on, 2, "months"), "2 months from collection")
+
+
 def test_a_pathologist_reads_the_dates_but_cannot_hold(page: Page, demo):
     sign_in(page, "demo_pathologist", demo.password)
     case = demo_cases([HELD])[HELD]
@@ -96,6 +127,7 @@ def test_retention_pages_fit_a_phone(page: Page, demo, phone, scheme):
         reverse("retention:rule-create"),
         reverse("retention:rule-edit", args=[rule.pk]),
         reverse("cases:detail", args=[case.pk]),
+        reverse("cases:detail", args=[demo_cases([CLINICAL])[CLINICAL].pk]),
         reverse("retention:hold-release", args=[case.pk]),
     ):
         page.goto(url)
