@@ -3,7 +3,8 @@
 The case page's Retention panel (registered in retention.apps through
 cases.actions.register_case_panel): `panel` is a retention.dates.Panel (case_id; rows, each with
 identifier, label and kept: until, waits, basis; hold, the open hold or None; released, the
-released holds, newest first; has_rules; can_keep).
+released holds, newest first; has_rules; can_keep; dates_specimens, whether a clinical specimen
+has a date).
 {% endcomment %}
 {% panel title="Retention" heading_id="retention-heading" table=True %}
   {% fill actions %}{% if panel.can_keep %}{% if panel.hold %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'retention:hold-release' panel.case_id %}">Release retention hold</a>{% else %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'retention:hold-place' panel.case_id %}">Place retention hold</a>{% endif %}{% endif %}{% endfill %}
@@ -14,6 +15,9 @@ released holds, newest first; has_rules; can_keep).
   {% endif %}
   {% if not panel.has_rules %}
   {% panel_section %}<p class="vr-muted mb-0">No retention rule is active, so no item has a retain-until date yet. <a href="{% url 'retention:rules' %}">Retention rules</a></p>{% endpanel_section %}
+  {% endif %}
+  {% if panel.dates_specimens %}
+  {% panel_section %}<p class="vr-muted mb-0">A specimen's date does not wait for the results of its tests. Check them before discarding it.</p>{% endpanel_section %}
   {% endif %}
   <div class="vr-table-wrap">
     <table class="table vr-table" aria-labelledby="retention-heading">

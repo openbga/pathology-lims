@@ -127,6 +127,13 @@ class Panel:
     has_rules: bool
     can_keep: bool
 
+    @property
+    def dates_specimens(self):
+        """Whether a clinical specimen has a date, which does not wait for its results."""
+        return any(
+            row.item_type == ItemType.CLINICAL_SPECIMEN and row.kept.until for row in self.rows
+        )
+
 
 def _day(moment):
     return timezone.localdate(moment) if moment else None

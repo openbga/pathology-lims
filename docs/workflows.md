@@ -557,8 +557,8 @@ The case page's **Retention** panel lists each signed report version, the requis
 part (residual tissue), block and slide with its **Retain until** date and the rule that gives it.
 Slides of a cytology case are cytology slides; every other slide is a histopathology slide. On a
 [clinical case](#accession-a-clinical-case) the panel lists the requisition and each specimen. A
-clinical specimen's date follows its rules only: it does not wait for the results of its tests, so
-check them before discarding a specimen past its date. A rule
+clinical specimen's date follows its rules only: it does not wait for the results of its tests, as
+the panel says, so check them before discarding a specimen past its date. A rule
 counting from a report not yet signed shows **After the first signed report**; on a case cancelled
 before any report was signed, such a rule counts from the day of cancellation. Residual tissue that
 a rule covers is kept at least until the case closes, at its first signed report or its
@@ -1515,7 +1515,7 @@ its date has passed, unless the case is on a retention hold, the item is a withd
 rejected slide, it is on loan or out on a send-out, it was received from a referring laboratory
 (owed back until its return, and away after it), or it is in a disposal that is not cancelled.
 Nothing is stored: retiring or lengthening a rule takes items off the list at once. Residual tissue,
-requisitions and reports are not disposed of here.
+clinical specimens, requisitions and reports are not disposed of here.
 
 1. A holder of **Can authorize disposal** selects **Authorize disposal**, enters the **Method** (for
    example incineration by the clinical waste contractor) and keeps or clears each case offered.

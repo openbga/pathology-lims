@@ -931,9 +931,9 @@ Back up PostgreSQL and apply `retention.0003_clinical_specimens` before the upda
 serves requests. It lets a retention rule cover clinical specimens and changes no existing rule.
 Until the laboratory adds such a rule, clinical cases show **No rule** beside each specimen and the
 Retention rules page names clinical specimens among the items without a rule. The earlier release
-can run on the new schema: it leaves clinical specimens off the case and shows a rule for them under
-its internal name. Reversing the migration is refused once such a rule exists, retired or not: keep
-the schema and roll forward.
+can run on the new schema: it leaves clinical specimens off the case, shows a rule for them under
+its internal name and refuses to change or retire it. Reversing the migration is refused once such a
+rule exists, retired or not: keep the schema and roll forward.
 
 ## Security settings
 

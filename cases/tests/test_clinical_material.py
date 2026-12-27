@@ -6,6 +6,7 @@ from importlib import import_module
 import pytest
 from django.core.exceptions import ValidationError
 from django.db import DatabaseError, connection, transaction
+from django.urls import reverse
 from django.utils import timezone
 
 from archive.loans import NO_TISSUE, request_loan
@@ -97,7 +98,7 @@ def test_a_requisition_problem_is_raised_and_a_specimen_rejected(
     assert status_of(accessioner, case) == CANCELLED
 
 
-def test_retention_dates_each_specimen_from_its_own_rules(supervisor, case):  # noqa: F811
+def test_retention_dates_each_specimen_from_its_own_rules(client, supervisor, case):  # noqa: F811
     def rule(item_type, amount, starts_from="receipt"):
         return create_rule(
             actor=supervisor,
@@ -131,12 +132,19 @@ def test_retention_dates_each_specimen_from_its_own_rules(supervisor, case):  # 
     assert {row.kept.until for row in rows()[1:]} == {add_period(received, 7, "days")}
     assert {row.kept.basis for row in rows()[1:]} == {"7 days from receipt in the laboratory"}
 
+    client.force_login(supervisor)
+    note = b"Check them before discarding it."
+    assert note in client.get(reverse("cases:detail", args=[case.pk])).content
+    hold = client.get(reverse("retention:hold-place", args=[case.pk]))
+    assert b"residual tissue or clinical specimens" in hold.content
+
     # No report is signed on a clinical case, so a rule counted from it waits, and a cancelled
     # case counts from its cancellation.
     rule("clinical_specimen", 30, starts_from="report")
     assert {(row.kept.until, row.kept.waits) for row in rows()[1:]} == {
         (None, "the first signed report")
     }
+    assert note not in client.get(reverse("cases:detail", args=[case.pk])).content
     cancel_case(actor=supervisor, case_id=case.pk, reason="Duplicate accession")
     cancelled = timezone.localdate(Case.objects.get(pk=case.pk).cancelled_at)
     assert {row.kept.until for row in rows()[1:]} == {add_period(cancelled, 30, "days")}
