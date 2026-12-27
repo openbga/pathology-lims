@@ -1,8 +1,10 @@
 """Order a clinical test on a specimen of the demonstration's clinical case, cancel an order, record
-and correct a result, record a limit and a result that cannot be given, and review one: with the
-keyboard, at desktop and phone widths in both themes. Synthetic data only."""
+and correct a result, record a limit and a result that cannot be given, review one, and sign the
+report of the reviewed results: with the keyboard, at desktop and phone widths in both themes.
+Synthetic data only."""
 
 import re
+from decimal import Decimal
 
 import pytest
 from accessibility import violations
@@ -12,7 +14,9 @@ from playwright.sync_api import Page, expect
 from test_external_systems import dialog_of
 from test_phone_layout import check
 
+from accounts.models import User
 from cases.seed import demo_cases
+from clinical import results, reviews
 from clinical.models import ClinicalOrder
 
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -196,6 +200,62 @@ def test_a_corrected_result_is_reviewed_from_the_list(page: Page, demo, view: Vi
     for wrap in panel.locator(".vr-table-wrap").all():
         assert wrap.evaluate("wrap => wrap.scrollWidth <= wrap.clientWidth")
     look("case")
+    assert not problems, "\n".join(problems)
+
+
+def finish(case):
+    """Record and review what the demonstration left waiting: glucose, and the corrected count."""
+    recorder = User.objects.get(username="demo_histotechnologist")
+    reviewer = User.objects.get(username="demo_supervisor")
+    glucose = ClinicalOrder.objects.get(part__case=case, test__code="GLU")
+    (line,) = glucose.ordered["fields"]
+    results.record_result(
+        actor=recorder,
+        case_id=case.pk,
+        order_id=glucose.pk,
+        expected=0,
+        values={line["id"]: Decimal("5.4")},
+    )
+    count = ClinicalOrder.objects.get(part__case=case, test__code="CBC")
+    for order, latest in ((glucose, 1), (count, 2)):
+        reviews.review_result(actor=reviewer, case_id=case.pk, order_id=order.pk, result=latest)
+
+
+def test_the_report_of_a_clinical_case_is_signed(page: Page, demo, view: View):
+    problems = []
+    look = looker(page, view, problems)
+    case = demo_cases([CASE])[CASE]
+    number = f"{case.number}-R1"
+    sign_in(page, "demo_pathologist", demo.password)
+    page.goto(f"/cases/{case.pk}/")
+    header = page.locator(".vr-page-actions")
+    header.get_by_role("link", name="Sign out", exact=True).press("Enter")
+    expect(page.get_by_role("heading", level=1, name=f"Sign out {case.number}")).to_be_visible()
+    waiting = page.get_by_text(re.compile("^Each test needs a reviewed result"))
+    expect(waiting).to_contain_text("(specimen A)")
+    expect(waiting).to_contain_text("(specimen B)")
+    expect(page.get_by_text("Waiting for a reviewed result.")).to_have_count(2)
+    look("waiting")
+
+    finish(case)
+    page.reload()
+    given = page.get_by_role("region", name="Clinical results", exact=True)
+    expect(given.get_by_role("heading", level=3)).to_have_count(4)
+    expect(given).to_contain_text("More than 120.0")
+    expect(given).to_contain_text("Cannot be given")
+    look("sign")
+    field(page, "Your password").fill(demo.password)
+    page.locator("form.vr-form").get_by_role("button", name="Sign out", exact=True).press("Enter")
+    expect(page.get_by_role("heading", level=1, name=number)).to_be_visible()
+    expect(page.get_by_role("region", name="Clinical results", exact=True)).to_contain_text("5.4")
+    look("version")
+
+    page.get_by_role("link", name=case.number, exact=True).first.press("Enter")
+    expect(page).to_have_url(re.compile(f"/cases/{case.pk}/$"))
+    versions = page.get_by_role("region", name="Report versions")
+    expect(versions.get_by_role("link", name=number, exact=True)).to_be_visible()
+    expect(header.get_by_role("link", name="Sign out", exact=True)).to_have_count(0)
+    look("signed case")
     assert not problems, "\n".join(problems)
 
 

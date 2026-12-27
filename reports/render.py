@@ -34,19 +34,37 @@ from .models import VersionKind
 TEMPLATE = "reports/report.html"
 
 
-def _parts_heading(letters, by_letter, *, consultation=False):
-    """The parts' letters and sources: A, B. Skin, left forearm (Left); Skin, right shoulder."""
+def _parts_heading(letters, by_letter, *, consultation=False, types=None):
+    """The parts' letters and sources: A, B. Skin, left forearm (Left); Skin, right shoulder. On a
+    clinical case `types` names each specimen's type: Specimen A · Serum."""
     sources = []
     for letter in letters:
         part = by_letter[letter]
         side = f" ({part['laterality']})" if part["laterality"] else ""
         source = f"{part['site']}{side}"
-        if consultation:
-            source = f"Part {letter}" + (f" · {source.strip()}" if source.strip() else "")
+        if consultation or types:
+            label = f"Specimen {letter} · {types[letter]}" if types else f"Part {letter}"
+            source = label + (f" · {source.strip()}" if source.strip() else "")
         sources.append(source)
-    if consultation:
+    if consultation or types:
         return "; ".join(sources)
     return f"{', '.join(letters)}. {'; '.join(sources)}"
+
+
+def _clinical_test(test):
+    """A test of a clinical report as it is shown. A field too long for one printed line of the
+    widest characters is `wide`: its value starts a line of its own, because text beside a label
+    does not wrap before its first space and would run off the paper. The test is kept `together`
+    when it surely fits on one page (about 50 lines); keeping a longer one whole would leave its
+    heading alone on the page before."""
+    fields, lines = [], 0
+    for line in test["fields"]:
+        text = f"{line['name']}: {line['value']}{line['not_given']} {line['unit']}".expandtabs(8)
+        rows = sum(1 + len(row) // 40 for row in text.splitlines())
+        wide = rows > 1
+        fields.append({**line, "wide": wide})
+        lines += rows + wide
+    return {**test, "fields": fields, "together": lines <= 30}
 
 
 def _signature(signature):
@@ -276,6 +294,8 @@ def presentation(content, *, cytology_workflow=False):
         collected = f"{collected} {laboratory_display(case['collected_time'])}"
     client = content["client"]
     consultation = content.get("consultation")
+    clinical = content.get("clinical")
+    types = clinical and {row["designator"]: row["specimen_type"] for row in clinical["specimens"]}
     diagnoses = [
         {**entry, "heading": _parts_heading(entry["parts"], by_letter, consultation=consultation)}
         for entry in content["diagnoses"]
@@ -283,7 +303,9 @@ def presentation(content, *, cytology_workflow=False):
     parts = [
         {
             **part,
-            "heading": _parts_heading([part["designator"]], by_letter, consultation=consultation),
+            "heading": _parts_heading(
+                [part["designator"]], by_letter, consultation=consultation, types=types
+            ),
         }
         for part in content["parts"]
     ]
@@ -318,12 +340,22 @@ def presentation(content, *, cytology_workflow=False):
         "gross_parts": [
             part
             for part in parts
-            if part["gross"] or not (cytology_workflow or consultation or part.get("rejected"))
+            if part["gross"]
+            or not (cytology_workflow or consultation or clinical or part.get("rejected"))
         ],
         "affected_parts": [part for part in parts if part.get("dispositions")],
         "call_log": display_call_log(content.get("call_log")),
         **(_signature(signature) if signature else {"signer": "", "signed_at": ""}),
     }
+    if clinical:
+        shown["clinical"] = [
+            {
+                "heading": part["heading"],
+                "rejected": row["rejected"],
+                "tests": [_clinical_test(test) for test in row["tests"]],
+            }
+            for part, row in zip(parts, clinical["specimens"], strict=True)
+        ]
     if section := content.get("intraoperative"):
         shown["intraoperative"] = display_intraoperative(section)
     for key, display in (("cytology", _cytology), ("gynecology", _gynecology)):
@@ -483,6 +515,20 @@ def _cytology_fields(section):
 
 
 @sensitive_variables()
+def _clinical_fields(section):
+    for row in section["specimens"]:
+        letter = row["designator"]
+        yield f"specimen {letter}'s type", row["specimen_type"]
+        for test in row["tests"]:
+            yield f"a test on specimen {letter}", _joined(test["name"], test["code"])
+            for line in test["fields"]:
+                result = f"a result of {test['code']} on specimen {letter}"
+                yield f"the name or unit of {result}", _joined(line["name"], line["unit"])
+                yield result, line["value"]
+                yield f"why {result} cannot be given", line["not_given"]
+
+
+@sensitive_variables()
 def _referral_fields(referral, summary):
     yield "the send-out test", referral["test"]
     for place in referral["locations"]:
@@ -604,6 +650,8 @@ def printed_fields(content):
             )
     if "gynecology" in content:
         fields += _gynecology_fields(content["gynecology"])
+    elif "clinical" in content:
+        fields += _clinical_fields(content["clinical"])
     else:
         for entry in content["diagnoses"]:
             parts = _parts_label(entry["parts"])

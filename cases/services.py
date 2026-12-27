@@ -59,7 +59,7 @@ case's stage itself, the sign-out that closes it (reports.services), asks for th
 A clinical case takes no tissue work. Its parts are specimens for clinical tests, so
 `lock_case_parts` refuses it (CLINICAL_CASE, code "clinical") to every change that does not say it
 serves clinical cases too (`clinical=True`: corrections, custody, container labels, requisition
-problems and calls).
+problems, calls and reports).
 
 Patient information. A case names its patient by id; it copies the patient's sex value and the age
 on the collection day. Every ordinary read shows the calendar-year age range. Events for

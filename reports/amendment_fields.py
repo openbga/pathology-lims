@@ -187,8 +187,9 @@ def _entries(source):
             "diagnosis",
         )
         yield Field(f"comment:{key}", f"Comment ({label})", COMMENT_MAX, False), row, "comment"
-    # Earlier consultations can share the case type without this signed section.
-    site_required = "consultation" not in source
+    # Earlier consultations can share the case type without this signed section. A clinical
+    # specimen can be recorded without a site.
+    site_required = not source.keys() & {"consultation", "clinical"}
     for row in source["parts"]:
         letter = row["designator"]
         yield Field(f"site:{letter}", f"Site ({letter})", 200, site_required), row, "site"

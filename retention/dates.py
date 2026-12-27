@@ -12,8 +12,8 @@ A retention hold on the case keeps every item whatever the date (retention.servi
 
 Slides of a gynecologic or non-gynecologic cytology case are cytology slides; every other slide is
 a histopathology slide. Each part with containers is residual tissue, except on a clinical case,
-where it is a clinical specimen: no report is signed on such a case, so nothing keeps the specimen
-until sign-out, and its date says nothing about its results. The case has one requisition.
+where it is a clinical specimen: its date follows its rules only, so nothing keeps it until sign-out
+and its date says nothing about its results. The case has one requisition.
 Each signed report version is a report, counted from its own signing.
 """
 

@@ -279,7 +279,6 @@ TISSUE_PAGES = (
     "cytology:case",
     "cytology:gynecology",
     "external_systems:images",
-    "reports:copies",
 )
 
 
@@ -306,6 +305,8 @@ def test_the_case_page_shows_specimens_and_offers_no_tissue_page(client, make_us
         ("cases:correct", [case.pk]),
         ("cases:move", [case.pk]),
         ("reports:call_log", [case.pk]),
+        ("reports:copies", [case.pk]),
+        ("reports:sign", [case.pk]),
     ):
         path = reverse(route, args=args)
         assert path in main, route

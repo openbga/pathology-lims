@@ -230,7 +230,7 @@ the first signing:
 | Stage | From | Until |
 | --- | --- | --- |
 | Accessioning | Receipt | The case is recorded |
-| Grossing | The case is recorded | Every part is grossed. On a cytology case this is the wait for the first preparation. Outside material that needs no grossing has no time here. |
+| Grossing | The case is recorded | Every part is grossed. On a cytology case this is the wait for the first preparation, and on a clinical case the wait for every result to be reviewed. Outside material that needs no grossing has no time here. |
 | Histology | The case is In histology, or at Further work before signing | It is ready for review. Cytology screening counts here. |
 | Review | The case is ready for review | It leaves review, or its first report is signed |
 
@@ -547,8 +547,7 @@ a retain-until date.
    **Report signed** (for a report version, the day it was signed; for the requisition and
    material, the day the case's first report was signed). The rule names the source the
    laboratory relies on. Where a regulation counts from the date of examination without defining
-   it, the laboratory chooses receipt or the signed report as its policy says. A clinical case has
-   no signed report yet, so count clinical specimens from collection or receipt.
+   it, the laboratory chooses receipt or the signed report as its policy says.
 2. Several active rules can cover one item type, for example a federal and a longer state
    period: each item is kept until the latest date they give. A rule's item type never changes;
    a rule is retired with a reason rather than deleted.
@@ -556,8 +555,8 @@ a retain-until date.
 The case page's **Retention** panel lists each signed report version, the requisition, and each
 part (residual tissue), block and slide with its **Retain until** date and the rule that gives it.
 Slides of a cytology case are cytology slides; every other slide is a histopathology slide. On a
-[clinical case](#accession-a-clinical-case) the panel lists the requisition and each specimen. A
-clinical specimen's date follows its rules only: it does not wait for the results of its tests, as
+[clinical case](#accession-a-clinical-case) the panel lists the report versions, the requisition and
+each specimen. A clinical specimen's date follows its rules only: it does not wait for the results of its tests, as
 the panel says, so check them before discarding a specimen past its date. A rule
 counting from a report not yet signed shows **After the first signed report**; on a case cancelled
 before any report was signed, such a rule counts from the day of cancellation. Residual tissue that
@@ -806,10 +805,10 @@ the specimens that have it.
 
 A clinical case takes no gross description, block, slide, pathologist, diagnosis or send-out, and
 is left out of the lists for that work. [Its results](#record-clinical-test-results) are recorded test
-by test and [reviewed](#review-clinical-test-results) by a second person. [Reporting
-them](roadmap.md#report-of-clinical-results) is planned.
-Until then a clinical case stays **Accessioned** until it is cancelled, and counts as an
-open case in the case list, on dashboards and against any turnaround target set for its case type.
+by test and [reviewed](#review-clinical-test-results) by a second person. It stays **Accessioned**
+until every result is reviewed, then shows **Ready for review** until a pathologist [signs its
+report](#sign-out-a-clinical-case) and closes it. Until then it counts as an open case in the case
+list, on dashboards and against any turnaround target set for its case type.
 Portal orders are accessioned under the other kinds of case type.
 
 ### Order clinical tests
@@ -864,8 +863,9 @@ read the values. Other staff who open the case see that a result was recorded an
 and when. They do not see whether it says that no result could be given, so ask someone who reads the
 values before telling a client that a result is ready. Leave the patient's name and identifiers out of text results and reasons.
 
-The product does not compare a result with the test's reference intervals. Results are not on a
-report or in the client portal. [What is planned](roadmap.md#report-of-clinical-results) covers these.
+The product does not compare a result with the test's reference intervals, on the case or in the
+report. [That is planned](roadmap.md#results-with-their-reference-intervals). A result reaches the
+client only in the [signed report](#sign-out-a-clinical-case).
 
 ### Review clinical test results
 
@@ -887,8 +887,37 @@ result is corrected while you review it, yours is refused and the page offers th
 A result marked **On hold** takes no review until the [requisition
 hold](#record-requisition-deficiencies-and-oral-requests) on its specimen or case is resolved. A
 rejected specimen, a cancelled order and a cancelled case take none. A review is never edited or
-removed. It says who reviewed the result and when, and does not release the result or put it on a
-report.
+removed. It says who reviewed the result and when, and does not release the result. The case's
+[signed report](#sign-out-a-clinical-case) does.
+
+### Sign out a clinical case
+
+A pathologist who holds **Can sign out cases** signs the report of a clinical case. No assignment is
+needed: any such pathologist can sign it.
+
+The case is **Ready for review** once each specimen has had a test ordered on it and the latest result
+of every test is reviewed. Rejected specimens and cancelled orders are left out, but at least one test
+must remain. A new order or a corrected result takes the case back to **Accessioned** until it is
+reviewed.
+
+1. In **Cases**, filter by the clinical case type and the stage **Ready for review**, and open the case.
+2. Select **Sign out**. **Cannot sign yet** names each specimen without a test, each test that waits for
+   a reviewed result, an open requisition hold and a missing permission.
+3. Read **Clinical results** and check the **Copy recipients**.
+4. Enter **Your password**, and the authenticator code if the page asks for it, and select **Sign out**.
+
+The report gives the latest reviewed result of each test by specimen, with its unit, limits in words and
+the reason a result could not be given. A rejected specimen is listed without results, with its condition
+and disposition. The report has no diagnosis or reference intervals and names only the signer, not who
+recorded or reviewed a result.
+
+If a test, a result or a record the report names changes while the page is open, nothing is signed and
+the page asks you to read the report again. Signing closes the case: it takes no order, result, review
+or cancellation afterwards. The client reads the report in the portal like any other. To add something,
+[sign an addendum](#sign-an-addendum). An [amendment](#amend-a-signed-report) can correct the patient's
+name and identifier, the collection date and time, a specimen's site and the clinical history, but not
+a signed result: state the corrected value in an addendum. [Correcting it in the report](roadmap.md#correction-of-a-signed-clinical-result)
+is planned.
 
 ### Accession a case from a portal order
 
@@ -3412,7 +3441,8 @@ are kept as written.
 
 ## Sign out a case and issue the report
 
-The case's pathologist signs a case out from its **Pathologist** page. **Sign out** is the main
+The case's pathologist signs a case out from its **Pathologist** page. A clinical case has none: [sign
+it out from its own page](#sign-out-a-clinical-case). **Sign out** is the main
 action only when the case may be signed out now; otherwise the page shows **Not ready to sign out**
 with each reason: the case is not [Ready for review](#record-stained-slides-and-mark-the-case-ready),
 a remaining part has no diagnosis, there is an open requisition hold, a
@@ -3658,8 +3688,8 @@ a draft was open, choose a current category, save and review again.
    use the permissions for the fields they change.
 3. Enter replacements for the printed diagnosis or comment by part group, site by part, or
    collection date, collection time or clinical history. Use the appropriate **Clear** box to
-   remove optional wording. If **Source report** includes **Consultation on outside material**,
-   you can clear the optional printed site in **Part sites**. For example, leave **Site (A)**
+   remove optional wording. If **Source report** includes **Consultation on outside material**
+   or **Clinical results**, you can clear the optional printed site in **Part sites**. For example, leave **Site (A)**
    blank and select **Clear site (A)**. The part, its diagnosis, the case and earlier signed
    versions stay as recorded. Other workflows require replacement wording for a site correction.
    To correct a printed name or identifier, select **Edit patient

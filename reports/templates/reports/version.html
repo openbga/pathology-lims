@@ -25,7 +25,7 @@
     {% fill actions %}{% if may_order %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'further_work:order' version.case_pk %}?target={{ version.pk }}">Order further work</a>{% endif %}{% endfill %}
     <dl class="vr-facts">
       {% fact label="Version" value=version.number class="vr-nowrap" %}{% fact label="Kind" value=version.kind_label %}
-      {% fact label="Case" %}<a class="btn btn-sm btn-link" href="{% url 'signout:case' version.case_pk %}">{{ version.case_label }}</a>{% endfact %}
+      {% fact label="Case" %}<a class="btn btn-sm btn-link" href="{{ case_url }}">{{ version.case_label }}</a>{% endfact %}
       {% fact label="Meaning" value=version.meaning %}{% fact label="Signed by" value=version.signer %}
       {% fact label="Signed" class="vr-nowrap" %}<time datetime="{{ version.recorded_signed_at }}">{{ version.signed_display }}</time>{% endfact %}
       {% if version.is_latest %}{% fact label="Version order" value="Latest" %}{% else %}{% fact label="Latest report version" value=version.latest_number %}{% endif %}

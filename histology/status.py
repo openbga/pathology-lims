@@ -10,7 +10,8 @@ coverage within each remaining group and each received block.
 Cases marked for non-gynecologic cytology at accession reach In histology with their first
 active preparation. Their readiness requirements come from cytology.coverage. Gynecologic
 cytology reaches In histology with an active direct slide and has no review stage yet.
-A clinical case takes no tissue work and stays at Accessioned.
+A clinical case takes no tissue work: it stays at Accessioned until its results are reviewed
+(clinical.status), then is Ready for review.
 On every route rejected parts stay in history and holds are separate from stage. A send-back
 can be resolved as soon as material is complete, but an open one prevents Ready for review.
 
@@ -22,6 +23,7 @@ queues and to histology.checking, which decides under the case lock from the sam
 from django.db.models import Exists, OuterRef, Q
 
 from catalog.models import CaseKind
+from clinical import status as clinical
 from consultations import material
 from cytology import coverage, gynecology
 
@@ -169,7 +171,7 @@ def ready_for_review():
     ordinary = (_grossed_slides_complete() | material.material_complete()) & ~Q(
         Exists(open_send_backs())
     )
-    return ordinary | coverage.ready_for_review()
+    return ordinary | coverage.ready_for_review() | clinical.ready_for_review()
 
 
 def register():

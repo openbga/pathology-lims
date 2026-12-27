@@ -17,7 +17,8 @@ Time in each stage. `spent` gives a query the elapsed time a case spent, up to i
 
 - accessioning: from receipt until the case was recorded;
 - grossing: until every part is grossed (Accessioned and At grossing). On a cytology case this is
-  the wait for its first preparation; outside material that needs no grossing has none;
+  the wait for its first preparation, and on a clinical case the wait for its reviewed results;
+  outside material that needs no grossing has none;
 - histology: In histology, again after a return from review, and Further work ordered before
   signing. Cytology screening falls here, since the case is not ready for review until it is done;
 - review: Ready for review.

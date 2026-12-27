@@ -24,6 +24,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
+from cases import stages
 from cases.services import lock_case_parts
 from catalog.clinical_models import DECIMALS_MAX, LIMIT_DIGITS, ResultKind
 from catalog.reference_intervals import plain_zero
@@ -167,6 +168,7 @@ def _values(lines, values, not_given, reason):
 
 
 @transaction.atomic
+@stages.follow
 def record_result(
     *,
     actor,

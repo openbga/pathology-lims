@@ -48,7 +48,7 @@ def _reading(request):
 
 
 def _case_page(reader, pk):
-    case = case_facts(reader, pk)
+    case = case_facts(reader, pk, clinical=True)
     if case is None:
         raise Http404
     return {

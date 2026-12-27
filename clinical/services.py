@@ -15,6 +15,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 
+from cases import stages
 from cases.models import ClinicalSpecimen
 from cases.permissions import require_accessioner
 from cases.services import lock_case_parts
@@ -76,6 +77,7 @@ def _refusal(test, version, specimen_type, open_tests):
 
 
 @transaction.atomic
+@stages.follow
 def order_tests(*, actor, case_id, part_id, test_ids):
     """Order each test on specimen `part_id` of the case, at its current version: all of them, or
     none when one is refused. Returns the orders."""
@@ -123,6 +125,7 @@ def order_tests(*, actor, case_id, part_id, test_ids):
 
 
 @transaction.atomic
+@stages.follow
 def cancel_order(*, actor, case_id, order_id, reason, result=0):
     """Cancel an open order with a reason. It stays on the case's page. `result` is the sequence
     of the order's result that the person saw, 0 for none."""

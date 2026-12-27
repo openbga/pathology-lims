@@ -43,7 +43,7 @@ from .render import display_markers
 from .selectors import version_facts, version_orders
 from .services import ADDENDUM_CHANGED, can_add_addendum, preview_addendum, sign_addendum
 from .stage import SIGNED_OUT
-from .views import _call_log_url, _case_url, _section
+from .views import _call_log_url, _case_crumbs
 
 ENTRY_FIELDS = {
     "csrfmiddlewaretoken",
@@ -177,8 +177,7 @@ def _reading(request, number):
     context = {
         "page_title": "Add addendum",
         "crumbs": [
-            _section(reader),
-            (target.case_number, _case_url(target.case_pk)),
+            *_case_crumbs(reader, target.case_pk, target.case_number),
             (target.number, cancel),
             ("Add addendum", None),
         ],

@@ -52,7 +52,9 @@ def _locked_review(current, number, recipient_id, supersedes_id, void):
         share_lock(ClientSite, [site_id])
         if not void:
             share_lock(ClientContact, [delivery._id(recipient_id, "recipient_id")])
-        case, _ = lock_case_parts(actor=current, case_id=case_id, part_ids=[], open_only=False)
+        case, _ = lock_case_parts(
+            actor=current, case_id=case_id, part_ids=[], open_only=False, clinical=True
+        )
         require_accessioner(current)
         if case.status != SIGNED_OUT:
             raise ValidationError(STALE, code="changed")

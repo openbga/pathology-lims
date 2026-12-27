@@ -34,11 +34,26 @@ class ReportsConfig(AppConfig):
         register_stage(SIGNED_OUT, SIGNED_OUT_LABEL, signed_out(), closed=True)
 
         register_case_action(
-            "reports:copies", "Copy recipients", visible_to=lambda user, facts: can_accession(user)
+            "reports:copies",
+            "Copy recipients",
+            visible_to=lambda user, facts: can_accession(user),
+            clinical=True,
         )
+        # A clinical case has no Pathologist page, where the others offer Sign out.
+        register_case_action("reports:sign", "Sign out", visible_to=_signs_clinical, clinical=True)
         # The case's report versions on its page (number, signer, time: never a checksum or the
         # content), for every staff role that opens the case, once it has one.
         register_case_panel("reports/_case_versions.html", _case_versions)
+
+
+def _signs_clinical(user, facts):
+    """The page says what is still missing, a permission too."""
+    from cases.status import is_closed
+    from signout.permissions import is_pathologist, own_roles
+
+    return (
+        facts.clinical_workflow and not is_closed(facts.status) and is_pathologist(own_roles(user))
+    )
 
 
 def _case_versions(user, facts):

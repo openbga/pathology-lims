@@ -20,6 +20,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 
+from cases import stages
 from cases.services import lock_case_parts
 from core.audit import record_event
 from external_systems.services import _held, _id
@@ -58,6 +59,7 @@ def refusal(user, order, latest):
 
 
 @transaction.atomic
+@stages.follow
 def review_result(*, actor, case_id, order_id, result):
     """Record that `actor` reviewed the latest result of an open order. `result` is the sequence of
     the result the person saw. Returns the review."""

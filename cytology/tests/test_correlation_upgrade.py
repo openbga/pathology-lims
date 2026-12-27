@@ -4,6 +4,7 @@ import pytest
 from django.db import DatabaseError, connection
 from django.db.migrations.executor import MigrationExecutor
 
+from clinical.tests.upgrades import before_clinical_results
 from core.models import AuditEvent
 from cytology.models import CorrelationReview
 from histology.tests.conftest import he as he
@@ -137,8 +138,9 @@ def test_pre_workflow_original_is_never_classified_by_the_case_type_alone(
         # Restore the material and custody rules for today's case reader only
         # after accession, while keeping the earlier report schema.
         migrate(("reports", "0019_gynecology_gates"), ("consultations", "0004_returns"))
-        gross_all(supervisor, earlier)
-        take_case(actor=signer, case_id=earlier.pk, seen=None)
+        with before_clinical_results():
+            gross_all(supervisor, earlier)
+            take_case(actor=signer, case_id=earlier.pk, seen=None)
         with before_intraoperative(earlier), before_remote_sites():
             save_diagnosis(
                 actor=signer, case_id=earlier.pk, parts=part_ids(earlier), text="Example."

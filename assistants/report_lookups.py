@@ -71,6 +71,7 @@ MARKERS = "Marker results"
 INTRAOPERATIVE = "Intraoperative consultations"
 CYTOLOGY = "Cytology preparations"
 GYNECOLOGY = "Gynecologic screening"
+CLINICAL = "Clinical results"
 CALL_LOG = "Call log"
 DISPOSITION = "Specimen condition and disposition"
 logger = logging.getLogger(__name__)
@@ -93,6 +94,7 @@ def _not_sent(content, shown):
         (INTRAOPERATIVE, shown.get("intraoperative")),
         (CYTOLOGY, "cytology" in content),
         (GYNECOLOGY, "gynecology" in content),
+        (CLINICAL, "clinical" in content),
         (CALL_LOG, shown.get("call_log")),
         (DISPOSITION, shown.get("affected_parts")),
     )

@@ -75,7 +75,7 @@
       "items": [
         {
           "label": "Start",
-          "description": "Collection: the collection date on the requisition. Receipt in the laboratory: the day the specimens arrived, in the laboratory's time zone. Report signed: for a report version, the day that version was signed; for the requisition and material, the day the case's first report was signed, or on a case cancelled before any report was signed, the day it was cancelled. A clinical case has no signed report yet: count clinical specimens from collection or receipt."
+          "description": "Collection: the collection date on the requisition. Receipt in the laboratory: the day the specimens arrived, in the laboratory's time zone. Report signed: for a report version, the day that version was signed; for the requisition and material, the day the case's first report was signed, or on a case cancelled before any report was signed, the day it was cancelled."
         },
         {
           "label": "Period",

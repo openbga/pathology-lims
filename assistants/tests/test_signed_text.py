@@ -338,6 +338,7 @@ def test_sections_it_does_not_send_are_named_by_the_page_headings():
         "markers": [{"name": "Example marker"}],
         "cytology": {},
         "gynecology": {},
+        "clinical": {},
         "amendment": {"preserved": {"referral": {}}},
     }
     shown = {
@@ -353,6 +354,7 @@ def test_sections_it_does_not_send_are_named_by_the_page_headings():
         "Intraoperative consultations",
         "Cytology preparations",
         "Gynecologic screening",
+        "Clinical results",
         "Call log",
         "Specimen condition and disposition",
     ]

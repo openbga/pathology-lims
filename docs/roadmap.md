@@ -80,7 +80,8 @@ and requested local work before review.
 | [Clinical tests](workflows.md#clinical-tests) | Supervisors and administrators set up clinical sections, specimen types with their containers, units, and tests with number, choice or text result fields. Numbers can have reference intervals by sex and age. Staff can read them. Each saved change to a test keeps a numbered version. |
 | [Clinical cases and their specimens](workflows.md#accession-a-clinical-case) | Accessioning staff open a case of a clinical case type for chemistry, hematology and similar work. Each specimen names its type from the laboratory's list and keeps a permanent letter. Custody, container labels, requisition follow-up, corrections and cancellation work as for other cases. Tissue work is refused. |
 | [Clinical test orders](workflows.md#order-clinical-tests) | Accessioning staff order tests from the catalog on the specimens of a clinical case. Each order keeps the version of the test it was placed at, and is cancelled with a reason. |
-| [Clinical test results](workflows.md#record-clinical-test-results) | Staff the laboratory names work from a list of ordered tests by section and record a number, choice or text for each result field of the ordered version. A correction takes a reason and keeps the earlier result. Someone other than the person who recorded a result [reviews it](workflows.md#review-clinical-test-results). Reports are [planned](#report-of-clinical-results). |
+| [Clinical test results](workflows.md#record-clinical-test-results) | Staff the laboratory names work from a list of ordered tests by section and record a number, choice or text for each result field of the ordered version. A correction takes a reason and keeps the earlier result. Someone other than the person who recorded a result [reviews it](workflows.md#review-clinical-test-results). |
+| [Reports of clinical results](workflows.md#sign-out-a-clinical-case) | A clinical case is Ready for review once every test has a reviewed result. A pathologist who may sign out cases signs a report of the results by specimen, which closes the case and reaches the client like any other report. Later versions keep the results as signed. |
 | [Code systems](workflows.md#code-systems) | Supervisors record each code system the laboratory loads under its own licence: its name, canonical address and licence note. They load its concepts from the laboratory's CSV file under a version. Each load keeps who made it, when, the file's name and SHA-256 and what it added, changed, retired or restored. A concept a later load leaves out is retired and kept. Every staff role can look up the concepts. The product ships no code system. |
 | [Coded part sites and diagnoses](workflows.md#code-part-sites-and-diagnoses) | Accessioning staff, supervisors and pathologists code a part's site, and the case's pathologist codes each diagnosis draft, with active concepts of the loaded code systems. The text stays the record. Each code keeps the code system, version, code and display text as chosen, and a diagnosis code names the draft revision. Removing a code takes a reason and keeps it. Codes stop changing at sign-out. Uncoded diagnoses lists the drafts of open cases with no code. |
 | [Turnaround targets and due dates](workflows.md#turnaround-targets-and-due-dates) | Supervisors set the laboratory's working days and holidays, and a target in working days for each case type and priority, counted from receipt or collection. Open cases show their due date on the case page and in the case list, worklist and unassigned list, with a Due filter for overdue cases and those due today. The Pathologist's and Laboratory supervisor's dashboards count them. No working week or target ships. |
@@ -875,7 +876,7 @@ a reason and another added.
 - **Ported from:** OpenBGA Veterinary LIMS `catalog/intervals.py` and `catalog/interval_models.py`,
   without species, breeds, dates in use and an order of precedence.
 - **Patient information:** none.
-- **Leaves out:** [comparing a result with its interval](#report-of-clinical-results);
+- **Leaves out:** [comparing a result with its interval](#results-with-their-reference-intervals);
   critical limits; shipped intervals; ages in hours; intervals by specimen type.
 
 ### Clinical cases and their specimens
@@ -883,13 +884,13 @@ a reason and another added.
 Accessioning staff [open a case of a clinical case type](workflows.md#accession-a-clinical-case) and
 record each specimen with its type from the laboratory's list, site when given, container label and
 number of containers. The case keeps its number, history, custody, labels, requisition follow-up and corrections
-like any other. It takes no grossing, blocks, slides, diagnosis or sign-out.
+like any other. It takes no grossing, blocks, slides or diagnosis.
 
 - **Depends on:** [Clinical sections and tests](#clinical-sections-and-tests-with-result-components)
   (built).
 - **Patient information:** as for surgical cases.
 - **Leaves out:** [test orders](#clinical-test-orders); [results](#clinical-test-results); [their
-  report](#report-of-clinical-results), so a clinical case stays open until it is cancelled; clinical specimens on portal orders; [retention
+  report](#report-of-clinical-results) (all built); clinical specimens on portal orders; [retention
   rules](#retention-of-clinical-specimens) (built).
 
 ### Clinical test orders
@@ -916,8 +917,8 @@ results read the values on the case.
 - **Ported from:** OpenBGA Environmental LIMS `analytical/` (results with revisions kept).
 - **Patient information:** as for surgical cases; results are clinical data (rule 4) and stay out of
   audit payloads.
-- **Leaves out:** [review](#review-of-clinical-results); [intervals and
-  report](#report-of-clinical-results); a dashboard figure.
+- **Leaves out:** [review](#review-of-clinical-results); [intervals](#results-with-their-reference-intervals);
+  [the report](#report-of-clinical-results) (built); a dashboard figure.
 
 ### Review of clinical results
 
@@ -928,7 +929,7 @@ review.
 
 - **Depends on:** [Clinical test results](#clinical-test-results) (built).
 - **Patient information:** as for clinical test results.
-- **Leaves out:** [the report](#report-of-clinical-results); returning a result to its recorder with a
+- **Leaves out:** [the report](#report-of-clinical-results) (built); returning a result to its recorder with a
   reason; reviewing several results at once; a dashboard figure.
 
 ### Limits and missing clinical results
@@ -954,6 +955,20 @@ date, and a retention hold keeps them like any other item.
 - **Patient information:** none: identifiers and dates.
 - **Leaves out:** rules by specimen type; a date that waits for the results of the specimen's tests;
   a list of specimens past their date; recording their disposal.
+
+### Report of clinical results
+
+A pathologist who may sign out cases [signs the report of a clinical
+case](workflows.md#sign-out-a-clinical-case) once every test has a reviewed result. The report gives the
+latest reviewed results by specimen, with limits and reasons as recorded, and closes the case. Addenda
+and amendments keep the results as signed.
+
+- **Depends on:** [Review of clinical results](#review-of-clinical-results) and
+  [Limits and missing results](#limits-and-missing-clinical-results) (both built).
+- **Patient information:** as for surgical cases; results are clinical data (rule 4).
+- **Leaves out:** [reference intervals](#results-with-their-reference-intervals); [correcting a signed
+  result](#correction-of-a-signed-clinical-result); reporting some tests while others wait; a list of
+  clinical cases ready to sign.
 
 ### Accessibility conformance review
 
@@ -1040,10 +1055,12 @@ arrive, and staff [accession the case from it](#accession-from-a-portal-order). 
 [order tests on them](#clinical-test-orders). Staff the laboratory names
 [record the results](#clinical-test-results), and a second person
 [reviews them](#review-of-clinical-results). The laboratory's rules say [how long clinical specimens
-are kept](#retention-of-clinical-specimens). The project has also [reviewed the pages for accessibility](#accessibility-conformance-review).
+are kept](#retention-of-clinical-specimens), and a pathologist [signs the
+report](#report-of-clinical-results). The project has also [reviewed the pages for accessibility](#accessibility-conformance-review).
 
-Further plans include exchange with other systems, [multiple languages](#multiple-languages) and
-[reports of clinical results](#report-of-clinical-results).
+Further plans include exchange with other systems, [multiple languages](#multiple-languages),
+[correcting a signed clinical result](#correction-of-a-signed-clinical-result) and [showing results with
+their reference intervals](#results-with-their-reference-intervals).
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
 
@@ -1087,21 +1104,29 @@ and name order.
 - **Skip until:** the maintainers choose the order of the languages and a reviewer for each ([open
   decision](#open-decisions) 12).
 
-### Report of clinical results
+### Correction of a signed clinical result
+
+Correct a wrong result of a [signed clinical case](#report-of-clinical-results) in an amendment, with a
+reason and a second person's review of the new value. Print the corrected result with what it replaces.
+Until then an addendum states the corrected value.
+
+- **Depends on:** [Report of clinical results](#report-of-clinical-results) (built).
+- **Patient information:** as for clinical test results.
+- **Leaves out:** adding a test to a signed case.
+
+### Results with their reference intervals
 
 Show a [recorded result](#clinical-test-results) with the laboratory's reference interval for the
-patient's sex and age, and keep the interval with the result. Print [reviewed
-results](#review-of-clinical-results) in the case report, with [limits and
-reasons](#limits-and-missing-clinical-results) as recorded, and close the case.
+patient's sex and age. Keep the interval with the result and print it in the report.
 
-- **Depends on:** [Review of clinical results](#review-of-clinical-results),
-  [Reference intervals](#reference-intervals-by-sex-and-age) and
-  [Limits and missing results](#limits-and-missing-clinical-results) (all built).
+- **Depends on:** [Reference intervals](#reference-intervals-by-sex-and-age) and
+  [Report of clinical results](#report-of-clinical-results) (both built).
 - **Patient information:** as for surgical cases; results are clinical data (rule 4). An interval's
-  age range can narrow the patient's age below the range every reader sees, so decide who sees it
-  before building.
+  age range can narrow the patient's age below the range every reader sees.
 - **Leaves out:** instrument interfaces, runs and quality control statistics, microbiology,
   critical values beyond the call log.
+- **Skip until:** the maintainers decide who sees an interval's age range ([open
+  decision](#open-decisions) 18).
 
 ## Exploring
 
@@ -1364,6 +1389,7 @@ Use the listed defaults until the maintainers decide.
 | 15 | Where assistant access sits in the order | Three items in Later, after access review. The maintainers can move them |
 | 16 | Patient information through an assistant | None until the laboratory records, for one assistant, that an agreement covers it and switches case work on. Clinical text and patient identity are further settings, off at the start. The maintainers can drop part 3 |
 | 17 | Whether an assistant may change anything | No. Every change stays in the application |
+| 18 | Who sees the age range of the reference interval that applies to a patient | Nobody: a result shows no interval until this is decided |
 
 ## Sources
 

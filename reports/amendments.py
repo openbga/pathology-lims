@@ -278,7 +278,7 @@ def _locked(
         if values:
             marker_fields.hold_choices(values)
         share_lock(AmendmentCategory, [category_id])
-        case, _ = lock_case_parts(actor=current, case_id=case_id, open_only=False)
+        case, _ = lock_case_parts(actor=current, case_id=case_id, open_only=False, clinical=True)
         send_out = (
             referrals.Review()
             if opening

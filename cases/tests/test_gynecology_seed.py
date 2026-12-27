@@ -37,6 +37,7 @@ from catalog.models import (
     ReportTemplate,
     ReportTemplateRevision,
 )
+from clinical.tests.upgrades import before_clinical_results
 from core import demo
 from core.models import Announcement, AuditEvent, Lab, SignOff
 from cytology.correlation import record_review
@@ -604,7 +605,7 @@ def test_upgrading_a_sealed_intake_demo_does_not_add_grants_or_change_routes(mon
             ]
         )
         assert Entry._meta.db_table not in connection.introspection.table_names()
-        with monkeypatch.context() as previous:
+        with before_clinical_results(), monkeypatch.context() as previous:
             previous.setattr("reports.seed._seed_remote_sites", lambda ctx, actor: None)
             previous.setattr("reports.seed._seed_section_codes", lambda ctx, actor: None)
             previous.setattr("catalog.seed._seed_report_template", lambda *args: None)

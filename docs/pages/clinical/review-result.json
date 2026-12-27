@@ -27,7 +27,7 @@
     "A review cannot be taken back. A result found wrong later is corrected, and the correction is reviewed again.",
     "If the result was corrected after you opened the page, nothing is marked. Select Start from the latest result to review that one.",
     "The page does not compare a number with the test's reference intervals. Compare it yourself.",
-    "Marking a result reviewed does not put it on a report or in the portal."
+    "Marking a result reviewed does not release it. The client sees it once a pathologist signs the report."
   ],
   "sections": [
     {
