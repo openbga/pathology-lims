@@ -1081,10 +1081,10 @@ intervals](#results-with-their-reference-intervals).
 
 Show pathologists the signed clinical cases whose report still gives a result that has since been
 corrected and reviewed. Today the case page says **Not in the signed report** and the reviewer is told
-once to ask a pathologist, but no list shows the case. Add a list beside **Awaiting addendum** in the
-Worklist, with one row for each case: its latest original or amended report, which is the one compared
-and the one to amend, how many tests wait and since when. A figure under At risk on the Pathologist
-dashboard counts the same cases.
+once to ask a pathologist, but no list shows that it waits for an amendment. Add a list beside
+**Awaiting addendum** in the Worklist, with one row for each case: its latest original or amended
+report, which is the one compared and the one to amend, how many tests wait and since when. A figure
+under At risk on the Pathologist dashboard counts the same cases.
 
 - **Basis:** 42 CFR §493.1291(k)(2) (United States): when an error in a reported result is found, the
   laboratory promptly issues a corrected report. It binds the laboratory, not the software.
@@ -1097,8 +1097,8 @@ dashboard counts the same cases.
   correction still needs a review does not count, even if an earlier one was reviewed. The row stays
   while an amendment is a draft, or is signed without one of those results. It leaves when no test
   waits, for example once each result is in a signed amendment or was corrected back to the value in the
-  report and reviewed. An addendum neither adds nor removes a row. The age starts at the earliest review among the
-  latest results that wait. The figure and the list always count the same cases.
+  report and reviewed. An addendum neither adds nor removes a row. The age starts at the earliest
+  review among the latest results that wait. The figure and the list always count the same cases.
 - **Leaves out:** corrections still waiting for a review, which are in [Clinical results to
   review](workflows.md#review-clinical-test-results); closing a row without an amendment; email notices;
   a figure for supervisors.
