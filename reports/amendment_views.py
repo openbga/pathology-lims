@@ -204,6 +204,13 @@ def _show(request, page, *, form=None, editor=None, preview=None, problem="", un
             ]
             if preview
             else [],
+            "uncorrected_results": [
+                correction.label
+                for correction in editor.corrections
+                if correction.key not in clinical_fields.chosen(preview.values)
+            ]
+            if preview
+            else [],
             "showing_identity": showing_identity,
             "unavailable_results": unavailable_results,
             "unavailable_findings": unavailable_findings,

@@ -19,7 +19,7 @@ from clinical.selectors import case_panel, results_to_review, waiting_orders
 from clinical.tests.test_orders import place
 from clinical.tests.test_results import record
 from core.models import AuditEvent
-from reports import amendments, clinical_fields, data_copy, selectors
+from reports import amendments, clinical_fields, data_copy, render, selectors
 from reports.models import AmendmentRevision, ReportVersion
 from reports.stage import SIGNED_OUT
 from reports.tests import test_amendment_staff as page
@@ -46,6 +46,7 @@ from reports.tests.test_review_round1_storage import migrate, restore_release
 pytestmark = pytest.mark.django_db
 
 PROTEIN = "clinical:B:PROT"
+AMEND = "The signed report still gives the earlier result."
 # The page help names the status too, so look for it as the page shows it.
 UNREPORTED = "Not in the signed report</span>"
 COUNT = "clinical:A:CNT"
@@ -96,8 +97,7 @@ def test_a_corrected_result_is_reviewed_and_amended_with_what_it_replaces(
         "code": "PROT",
         "name": "Protein",
         "fields": [line("Negative")],
-        "replaced": [line("Trace")],
-        "corrected_in": second.number,
+        "corrections": [{"replaced": [line("Trace")], "corrected_in": second.number}],
     }
     assert body["clinical"]["specimens"][0] == SPECIMENS[0]
     # The first report is still what was signed, and the case is still signed out.
@@ -110,7 +110,7 @@ def test_a_corrected_result_is_reviewed_and_amended_with_what_it_replaces(
     assert clinical_fields.unreported(case.pk) == set()
 
 
-def test_a_later_correction_keeps_the_version_of_each_one(
+def test_a_later_correction_keeps_every_earlier_one(
     signer, viewer_signer, case, signed, correct, ordered, recorder, reviewer
 ):
     second = amendment(
@@ -121,17 +121,21 @@ def test_a_later_correction_keeps_the_version_of_each_one(
     count = ClinicalResult.objects.get(order=ordered[0], sequence=2)
     third = amendment(signer, case, second, reason=WHY, values=[(COUNT, str(count.pk))])
     body = selectors.version_content(viewer_signer, third.number)
-    assert protein_of(body)["corrected_in"] == second.number
+    kept = {"replaced": [line("Trace")], "corrected_in": second.number}
+    assert protein_of(body)["corrections"] == [kept]
     cells = body["clinical"]["specimens"][0]["tests"][0]
-    assert cells["corrected_in"] == third.number
     assert [row["value"] for row in cells["fields"]] == ["114.5", "None", ""]
-    assert cells["replaced"] == SPECIMENS[0]["tests"][0]["fields"]
-    # The same test again: the lines it replaces are those of the report being corrected.
+    assert cells["corrections"] == [
+        {"replaced": SPECIMENS[0]["tests"][0]["fields"], "corrected_in": third.number}
+    ]
+    # The same test again: what the first correction replaced stays in the report.
     again = amendment(signer, case, third, reason=WHY, values=[(PROTEIN, str(correct("1+").pk))])
     body = selectors.version_content(viewer_signer, again.number)
     assert protein_of(body)["fields"] == [line("1+")]
-    assert protein_of(body)["replaced"] == [line("Negative")]
-    assert protein_of(body)["corrected_in"] == again.number
+    assert protein_of(body)["corrections"] == [
+        kept,
+        {"replaced": [line("Negative")], "corrected_in": again.number},
+    ]
 
 
 def test_versions_after_a_correction_carry_it(signer, viewer_signer, case, signed, correct):
@@ -225,18 +229,17 @@ def test_the_database_builds_the_corrected_test_itself(
 ):
     head = saved(signer, case, signed, reason=WHY, values=[(PROTEIN, str(correct("Negative").pk))])
     valid = raw_document(head, signer, head.saved_at)
-    without = {
-        key: value
-        for key, value in protein_of(valid).items()
-        if key not in clinical_fields.CORRECTION
-    }
+    without = {key: value for key, value in protein_of(valid).items() if key != "corrections"}
+    made = (*TEST, "corrections", 0)
     for path, value in (
         (TEST, without),
         ((*TEST, "fields", 0, "value"), "Trace"),
-        ((*TEST, "replaced", 0, "value"), "Negative"),
-        ((*TEST, "replaced"), []),
-        ((*TEST, "corrected_in"), signed.number),
-        ((*TEST, "corrected_in"), ""),
+        ((*made, "replaced", 0, "value"), "Negative"),
+        ((*made, "replaced"), []),
+        ((*made, "corrected_in"), signed.number),
+        ((*made, "corrected_in"), ""),
+        ((*TEST, "corrections"), []),
+        ((*TEST, "corrections"), protein_of(valid)["corrections"] * 2),
         ((*TEST, "name"), "Another test"),
         (("clinical", "specimens", 0, "tests", 0, "fields", 0, "value"), "14.15"),
         (("amendment", "changes"), ["Site (B)"]),
@@ -312,7 +315,7 @@ def test_the_printed_report_and_its_data_copy_give_both_results(
         .split()
     )
     assert "Hemoglobin: 114.5 g/L" in text
-    assert f"Corrected in {made.number}. It replaces: Hemoglobin: 141.5 g/L" in text
+    assert f"Corrected in {made.number}. Earlier values: Hemoglobin, replaced: 141.5 g/L" in text
     # A line that did not change is not repeated.
     assert text.count("Clots:") == 1
     _facts, copy = selectors.version_data(viewer_signer, made.number)
@@ -322,13 +325,32 @@ def test_the_printed_report_and_its_data_copy_give_both_results(
         if row["section"] == "clinical_results"
     ]
     test = section["specimens"][0]["tests"][0]
-    assert test["corrected_in"] == made.number
     assert [row["value"] for row in test["results"]] == ["114.5", "None", None]
-    assert [(row["name"], row["value"]) for row in test["replaced_results"]] == [
+    (correction,) = test["corrections"]
+    assert correction["version"] == made.number
+    assert [(row["name"], row["value"]) for row in correction["replaced_results"]] == [
         ("Hemoglobin", "141.5")
     ]
-    other = section["specimens"][1]["tests"][0]
-    assert not other.get("corrected_in") and not other.get("replaced_results")
+    assert section["specimens"][1]["tests"][0]["corrections"] == []
+
+
+def test_every_replaced_value_says_so_on_any_page(renderer, viewer_signer, case, ready):
+    """A long correction runs over a page: a value on the next one must not pass for current."""
+    content = selectors.preview_content(viewer_signer, case.pk, reveal=True).content
+    test = content["clinical"]["specimens"][0]["tests"][0]
+    names = [f"Field {number:02}" for number in range(40)]
+    test["fields"] = [line(f"now-{name[-2:]}", name) for name in names]
+    test["corrections"] = [
+        {"corrected_in": "X-R2", "replaced": [line(f"first-{name[-2:]}", name) for name in names]},
+        {"replaced": [line(f"then-{name[-2:]}", name) for name in names]},
+    ]
+    printed = subprocess.check_output(
+        [poppler_program("pdftotext"), "-layout", "-", "-"], input=render.render_pdf(content)
+    ).decode()
+    old = [row for row in printed.splitlines() if "first-" in row or "then-" in row]
+    assert len(old) == 80 and all(", replaced:" in row for row in old)
+    assert printed.index("Corrected in this version") < printed.index("Corrected in X-R2")
+    assert not any(", replaced" in row for row in printed.splitlines() if "now-" in row)
 
 
 # --- The pages ------------------------------------------------------------------------------------
@@ -355,7 +377,7 @@ def test_the_lists_and_the_case_page_follow_a_correction(
     form = reverse("clinical:review", args=[case.pk, ordered[1].pk])
     assert "The report of this case is signed" in client.get(form).content.decode()
     answer = client.post(form, {"result": 2}, follow=True)
-    assert "Ask a pathologist to amend it" in answer.content.decode()
+    assert AMEND in answer.content.decode()
     assert not results_to_review(reviewer).exists()
     assert UNREPORTED in client.get(url).content.decode()
     amendment(signer, case, signed, reason=WHY, values=[(PROTEIN, str(waiting.pk))])
@@ -409,6 +431,48 @@ def test_the_amendment_page_offers_the_reviewed_correction(
     assert done.status_code == 302 and ReportVersion.objects.count() == 2
 
 
+def test_an_amendment_that_leaves_a_correction_out_says_so(client, signer, case, signed, correct):
+    made = correct("Negative")
+    client.force_login(signer)
+    url = page.address(signed)
+    client.post(url, page.opening(reason=WHY))
+    values = {"site:B": "Another site", "reason": WHY}
+    assert client.post(url, page.entries(signed, **values, **{PROTEIN: ""})).url == url
+    left = page.review(client, signed, **values, **{PROTEIN: ""})
+    assert left.context["uncorrected_results"] == ["Result of Protein (specimen B)"]
+    assert "Each was corrected on the case" in left.content.decode()
+    values[PROTEIN] = str(made.pk)
+    assert client.post(url, page.entries(signed, revision=2, **values)).url == url
+    left = page.review(client, signed, revision=3, **values)
+    assert "Each was corrected on the case" not in left.content.decode()
+
+
+def test_a_result_corrected_again_while_the_editor_is_open(client, signer, case, signed, correct):
+    """The field is gone when the page is sent. An untouched one stops nothing; a choice does."""
+    made = correct("Negative")
+    client.force_login(signer)
+    url = page.address(signed)
+    client.post(url, page.opening(reason=WHY))
+    correct("1+", reviewed=False)
+    values = {"site:B": "Another site", "reason": WHY}
+    refused = client.post(url, page.entries(signed, **values, **{PROTEIN: str(made.pk)}))
+    assert clinical_fields.RESULT_CHANGED in refused.content.decode()
+    assert refused.context["form"]["site:B"].value() == "Another site"
+    assert client.post(url, page.entries(signed, **values, **{PROTEIN: ""})).url == url
+
+
+def test_a_correction_back_to_the_signed_value_asks_for_no_amendment(
+    client, reviewer, case, signed, correct, ordered
+):
+    client.force_login(reviewer)
+    form = reverse("clinical:review", args=[case.pk, ordered[1].pk])
+    for number, value, asked in ((2, "Negative", True), (3, "Trace", False)):
+        correct(value, reviewed=False)
+        answer = client.post(form, {"result": number}, follow=True).content.decode()
+        assert "Result marked reviewed." in answer
+        assert (AMEND in answer) == asked, value
+
+
 def test_the_version_page_and_the_portal_copy_show_what_was_replaced(
     client, signer, viewer_signer, case, signed, correct
 ):
@@ -417,9 +481,9 @@ def test_the_version_page_and_the_portal_copy_show_what_was_replaced(
     )
     client.force_login(viewer_signer)
     text = client.get(reverse("reports:version", args=[made.number])).content.decode()
-    assert f"Corrected in {made.number}. It replaces:" in text
+    assert f"Corrected in {made.number}. Earlier values:" in text and "Result, replaced" in text
     first = client.get(reverse("reports:version", args=[signed.number])).content.decode()
-    assert "It replaces:" not in first
+    assert "Earlier values:" not in first
 
 
 def test_the_case_panel_reads_as_many_queries_for_any_number_of_corrections(

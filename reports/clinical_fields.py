@@ -4,8 +4,9 @@ The people who record results correct one on the case, with a reason, and a seco
 (clinical.results, clinical.reviews): that goes on after the report is signed. The report keeps the
 result as signed until a pathologist amends it. An amendment offers each test whose latest result is
 reviewed and says something other than the report being corrected. Its author chooses the result,
-never types one: the saved value is the result's id. The amended report gives the new lines with
-those they replace and names the version that corrected them.
+never types one: the saved value is the result's id. The amended report gives the new lines, and
+adds to the test's `corrections` those they replace, with the version that corrected them. Earlier
+corrections of the test stay in that list.
 
 A result corrected again leaves the choice unavailable until that correction is reviewed, and it has
 to be chosen anew. Every such change takes the case row first, as saving and signing an amendment
@@ -31,7 +32,6 @@ RESULT_CHANGED = (
     "Choose the corrected result shown, or select Leave unchanged. A result corrected again needs "
     "a review first."
 )
-CORRECTION = {"corrected_in", "replaced"}
 
 
 def chosen(values):
@@ -126,27 +126,30 @@ def apply(corrected, remaining, proposed, changes):
         correction = offered.get(key)
         if correction is None or value not in dict(correction.choices):
             raise ValidationError({key: RESULT_CHANGED})
-        for stamp in CORRECTION:
-            test.pop(stamp, None)
-        test.update(fields=correction.fields, replaced=correction.signed)
+        test["corrections"] = [*test.get("corrections", []), {"replaced": correction.signed}]
+        test["fields"] = correction.fields
         proposed[key] = value
         changes.append(label)
 
 
 @sensitive_variables()
 def attribute(section, number):
-    """Name the version being signed on each test it corrects. Earlier corrections keep theirs."""
+    """Name the version being signed on each correction it makes. Earlier ones keep theirs."""
+
+    def named(test):
+        if "corrections" not in test:
+            return test
+        return {
+            **test,
+            "corrections": [{"corrected_in": number, **row} for row in test["corrections"]],
+        }
+
     return {
         **section,
         "specimens": [
             {
                 **specimen,
-                "tests": [
-                    {**test, "corrected_in": number}
-                    if "replaced" in test and "corrected_in" not in test
-                    else test
-                    for test in specimen["tests"]
-                ],
+                "tests": [named(test) for test in specimen["tests"]],
             }
             for specimen in section["specimens"]
         ],

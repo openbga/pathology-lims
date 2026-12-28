@@ -10,7 +10,7 @@ from signout.forms import NarrativeField
 
 from .amendment_fields import BAD_SELECTION, FINDING_CHANGED, IDENTITY_KEYS
 from .amendments import CATEGORY_CHANGED
-from .clinical_fields import RESULT_CHANGED
+from .clinical_fields import PREFIX, RESULT_CHANGED
 from .forms import ADDENDUM_HELP, REFERRAL_HELP, SignForm, errors_of
 from .intraoperative_fields import STALE_CALL
 from .marker_fields import ATTRIBUTES, CHOICE_CHANGED
@@ -301,8 +301,13 @@ class AmendmentForm(StyledForm, forms.Form):
     @sensitive_variables()
     def clean(self):
         data = super().clean()
-        if self.data.keys() - self.fields.keys() - {"csrfmiddlewaretoken", "step"}:
+        unknown = self.data.keys() - self.fields.keys() - {"csrfmiddlewaretoken", "step"}
+        # A result corrected again while the page was open is no longer offered.
+        gone = {key for key in unknown if key.startswith(PREFIX)}
+        if unknown - gone:
             self.add_error(None, BAD_SELECTION)
+        elif any(self.data.get(key) for key in gone):
+            self.add_error(None, RESULT_CHANGED)
         if self.editor is None:
             return data
         if data.get("leave_conflicts") and self.data.get("step") != "save":

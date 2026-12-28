@@ -584,7 +584,8 @@ A signed case still takes the correction of a result and that correction's revie
 through an amendment. `reports.clinical_fields` offers each test whose latest result is reviewed and says
 something other than the report being corrected. The draft saves the result's id under
 `clinical:<letter>:<test code>`, never a value. The amended section gives the test's new lines in `fields`,
-the lines they replace in `replaced` and the version's number in `corrected_in`, which later versions copy.
+and adds to `corrections` the lines they replace, as `replaced`, with the version's number, as
+`corrected_in`. Later versions copy the list, and a later correction of the test adds to it.
 Migration `reports.0029` rebuilds the test from the same rows, and refuses a choice of any other result, one
 saved before the review and any other wording. Every correction, review and amendment takes the case row
 first, so one that waits decides from what was committed.

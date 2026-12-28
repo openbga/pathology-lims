@@ -80,7 +80,7 @@
         },
         {
           "label": "Recorded",
-          "description": "When the result was recorded and by whom. Correction means it corrects an earlier result. Report signed means the case's signed report still gives the earlier result."
+          "description": "When the result was recorded and by whom. Correction means it corrects an earlier result. Report signed means the case has a signed report, which only an amendment changes."
         },
         {
           "label": "Review",

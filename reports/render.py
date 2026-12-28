@@ -68,18 +68,34 @@ def _clinical_test(test):
     widest characters is `wide`: its value starts a line of its own, because text beside a label
     does not wrap before its first space and would run off the paper. The test is kept `together`
     when it surely fits on one page (about 50 lines); keeping a longer one whole would leave its
-    heading alone on the page before. A corrected test also shows the lines the correction
-    `replaced`: those that read otherwise now."""
+    heading alone on the page before. A corrected test also shows what each correction replaced,
+    latest first. Every such line says so itself: it may be printed on a page of its own."""
     fields, lines = _clinical_lines(test["fields"])
-    shown = {**test, "fields": fields, "together": lines <= 30}
-    if "replaced" in test:
-        shown["replaced"], _printed = _clinical_lines(replaced_lines(test))
-    return shown
+    corrections = []
+    for number, replaced in reversed(replacements(test)):
+        old, printed = _clinical_lines(
+            [{**line, "name": f"{line['name']}, replaced"} for line in replaced]
+        )
+        corrections.append({"corrected_in": number, "replaced": old, "together": printed <= 30})
+    return {**test, "fields": fields, "together": lines <= 30, "corrections": corrections}
 
 
-def replaced_lines(test):
-    pairs = zip(test["replaced"], test["fields"], strict=True)
-    return [earlier for earlier, now in pairs if earlier != now]
+def replacements(test):
+    """(the version that made it, the lines that read otherwise after it) for each correction of
+    this test, oldest first. The version is empty in an amendment not signed yet."""
+    corrections = test.get("corrections", [])
+    after = [*(correction["replaced"] for correction in corrections[1:]), test["fields"]]
+    return [
+        (
+            correction.get("corrected_in", ""),
+            [
+                earlier
+                for earlier, now in zip(correction["replaced"], later, strict=True)
+                if earlier != now
+            ],
+        )
+        for correction, later in zip(corrections, after, strict=False)
+    ]
 
 
 def _signature(signature):
@@ -536,9 +552,11 @@ def _clinical_fields(section):
         yield f"specimen {letter}'s type", row["specimen_type"]
         for test in row["tests"]:
             yield f"a test on specimen {letter}", _joined(test["name"], test["code"])
-            if "corrected_in" in test:
-                yield "the correcting report number", test["corrected_in"]
-            for line in (*test["fields"], *(replaced_lines(test) if "replaced" in test else ())):
+            lines = [*test["fields"]]
+            for number, replaced in replacements(test):
+                yield "the correcting report number", number
+                lines += replaced
+            for line in lines:
                 result = f"a result of {test['code']} on specimen {letter}"
                 yield f"the name or unit of {result}", _joined(line["name"], line["unit"])
                 yield result, line["value"]

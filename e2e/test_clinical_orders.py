@@ -286,7 +286,7 @@ def test_a_signed_result_is_corrected_in_an_amendment(page: Page, demo, view: Vi
     field(dialog, "Reason for correction").fill("Two digits were swapped.")
     look("correct a signed result")
     dialog.get_by_role("button", name="Save correction", exact=True).press("Enter")
-    expect(page.get_by_text(re.compile("^The signed report still gives"))).to_be_visible()
+    expect(page.get_by_text(re.compile("^The signed report does not change"))).to_be_visible()
     expect(glucose).to_contain_text("Not in the signed report")
     for wrap in panel.locator(".vr-table-wrap").all():
         assert wrap.evaluate("wrap => wrap.scrollWidth <= wrap.clientWidth")
@@ -302,7 +302,7 @@ def test_a_signed_result_is_corrected_in_an_amendment(page: Page, demo, view: Vi
     dialog = dialog_of(page, "Review result of Glucose")
     look("review")
     dialog.get_by_role("button", name="Mark reviewed", exact=True).press("Enter")
-    expect(page.get_by_text(re.compile("^This case has a signed report"))).to_be_visible()
+    expect(page.get_by_text(re.compile("^The signed report still gives"))).to_be_visible()
 
     page.context.clear_cookies()
     sign_in(page, "demo_pathologist", demo.password)
@@ -328,7 +328,7 @@ def test_a_signed_result_is_corrected_in_an_amendment(page: Page, demo, view: Vi
     page.get_by_role("button", name="Sign amendment", exact=True).press("Enter")
     expect(page.get_by_role("heading", level=1, name=second)).to_be_visible()
     given = page.get_by_role("region", name="Clinical results", exact=True)
-    expect(given).to_contain_text(f"Corrected in {second}. It replaces:")
+    expect(given).to_contain_text(f"Corrected in {second}. Earlier values:")
     look("amended version")
     page.goto(f"/cases/{case.pk}/")
     expect(panel).to_contain_text("Result reviewed")

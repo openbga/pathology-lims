@@ -28,6 +28,7 @@ from core.lists import list_response, return_list_params
 from core.models import AccessKind
 from core.patient_information import handles_patient_information
 from external_systems.views import _save
+from reports import clinical_fields
 from reports.models import Report
 from requisitions.status import rejected_parts
 
@@ -53,11 +54,11 @@ REJECTED = "Specimen {label} was rejected, so no test can be ordered on it."
 REJECTED_RESULT = "Specimen {label} was rejected, so no result can be recorded on it."
 REJECTED_REVIEW = "Specimen {label} was rejected, so its results take no review."
 CORRECTED_SIGNED = (
-    "The signed report still gives the earlier result. After someone else reviews the correction, "
-    "ask a pathologist to amend the report."
+    "The signed report does not change by itself. After someone else reviews the correction, ask a "
+    "pathologist to amend the report."
 )
 REVIEWED_SIGNED = (
-    "This case has a signed report. Ask a pathologist to amend it if it gives another result."
+    "The signed report still gives the earlier result. Ask a pathologist to amend the report."
 )
 WORK_TITLE = "Clinical tests to perform"
 REVIEW_TITLE = "Clinical results to review"
@@ -381,7 +382,7 @@ def review(request, pk, order_pk):
         )
     ):
         messages.success(request, "Result marked reviewed.")
-        if _signed(pk):
+        if order_pk in clinical_fields.unreported(pk):
             messages.info(request, REVIEWED_SIGNED)
         return redirect(back)
     with one_reading():

@@ -219,7 +219,8 @@ def project(case_id):
 @sensitive_variables()
 def check_document(document, case_id):
     """Only a clinical case's report has this section, for the same specimens as its parts. A
-    corrected test names the version that corrected it, with the lines it replaced."""
+    corrected test lists its corrections, oldest first: the version that made each one, with the
+    lines it replaced."""
     if is_clinical(case_id) != ("clinical" in document):
         raise ValueError
     if "clinical" not in document:
@@ -231,9 +232,12 @@ def check_document(document, case_id):
         raise ValueError
     number = re.escape(document["case"]["number"])
     for test in (test for row in section["specimens"] for test in row["tests"]):
-        corrected = test.keys() - {"code", "name", "fields"}
-        if corrected and (
-            corrected != {"corrected_in", "replaced"}
-            or not re.fullmatch(rf"{number}-R[1-9][0-9]*", test["corrected_in"])
-        ):
+        if test.keys() - {"code", "name", "fields", "corrections"}:
             raise ValueError
+        for correction in test.get("corrections", []):
+            if (
+                correction.keys() != {"corrected_in", "replaced"}
+                or not re.fullmatch(rf"{number}-R[1-9][0-9]*", correction["corrected_in"])
+                or len(correction["replaced"]) != len(test["fields"])
+            ):
+                raise ValueError

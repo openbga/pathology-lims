@@ -2,8 +2,8 @@
 
 A result that corrects another, and its review, are recorded after the report is signed too. An
 amendment names the reviewed result it prints: the latest of its order, saying something other than
-the report it corrects. The database builds the test's new lines from that result and keeps the
-lines they replace beside them. Everything else about a signed case's tests stays as signed (0028).
+the report it corrects. The database builds the test's new lines from that result and adds the
+lines they replace to the test's corrections. Everything else about a signed case's tests stays as signed (0028).
 
 Unapplying is refused once a result was corrected after its report was signed.
 """
@@ -28,12 +28,16 @@ LANGUAGE sql IMMUTABLE AS $$
     CROSS JOIN LATERAL jsonb_array_elements(s.body -> 'tests') WITH ORDINALITY t(body, ord);
 $$;
 
--- The test at `item` as the chosen result corrects it, with the lines it replaces. Null unless that
+-- The test at `item` as the chosen result corrects it, with the lines it replaces added to its
+-- corrections. Null unless that
 -- result is the latest of the test's order, is reviewed and says something else.
 CREATE FUNCTION reports_clinical_correction(source jsonb, item text[], chosen text)
 RETURNS jsonb LANGUAGE sql STABLE AS $$
-    SELECT (signed.test - ARRAY['corrected_in', 'replaced'])
-        || jsonb_build_object('fields', said.fields, 'replaced', signed.test -> 'fields')
+    SELECT signed.test || jsonb_build_object(
+        'fields', said.fields,
+        'corrections', coalesce(signed.test -> 'corrections', '[]'::jsonb)
+            || jsonb_build_array(jsonb_build_object('replaced', signed.test -> 'fields'))
+    )
     FROM (SELECT source #> item AS test, source #>> (item[1:3] || 'designator'::text) AS letter) signed
     JOIN clinical_clinicalresult r ON r.id = chosen::bigint AND r.id::text = chosen
     JOIN clinical_clinicalorder o ON o.id = r.order_id AND o.cancelled_at IS NULL
@@ -127,7 +131,7 @@ CHANGES = [
         ELSIF item.section = 0 THEN
 """,
     ),
-    # Each corrected test names the version that corrected it.
+    # Each correction this version makes, the last of its test, names the version.
     (
         "reports_reportversion_supplements",
         ADEQUACY,
@@ -137,7 +141,7 @@ CHANGES = [
         BEGIN
             FOR item IN SELECT path FROM reports_clinical_tests(corrected)
                         WHERE head.amendment_values ? selector LOOP
-                corrected := jsonb_set(corrected, item.path || 'corrected_in'::text,
+                corrected := jsonb_set(corrected, item.path || '{corrections,-1,corrected_in}',
                                        to_jsonb(NEW.number));
             END LOOP;
         END;

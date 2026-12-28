@@ -19,8 +19,8 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
   Migration `reports.0029_clinical_corrections` changes the database rules of signed clinical cases and no
   existing record. Stop every web process of the earlier release before an amendment corrects a signed result:
   that release prints it without what it replaces. Reversing the migration is refused once a result was
-  corrected after its report was signed. In report data files a clinical test gains `corrected_in` and
-  `replaced_results`. No new permission, dependency or setting.
+  corrected after its report was signed. In report data files a clinical test gains
+  `corrections`. No new permission, dependency or setting.
 
   </details>
 
