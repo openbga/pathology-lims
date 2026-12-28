@@ -214,16 +214,24 @@ def assert_pdf_correction_time(pdf, printed, instant):
     label = f"Corrected at {instant}"
     layout = " ".join(poppler(pdf, "-layout").decode().split())
     assert f"{label} (UTC+00:00)" in layout
-    # Poppler's raw extraction can omit the space before the UTC offset.
-    assert f"{label} (UTC+00:00)" in printed or f"{label}(UTC+00:00)" in printed
+    # Poppler's raw extraction can omit the space on either side of the time: before the UTC
+    # offset, and after a date that ends in 7, where kerning narrows it.
+    day, time = instant.split(" ")
+    assert re.search(rf"Corrected at {day} ?{re.escape(time)} ?\(UTC\+00:00\)", printed)
 
 
-@pytest.mark.parametrize("micros", [0, 1, 10, 100, 1_000, 10_000, 100_000, 996_957, 999_999])
-def test_pdf_prints_the_corrector_source_and_exact_utc_instant(renderer, micros):
+@pytest.mark.parametrize(
+    "instant",
+    [
+        f"2026-12-13 02:29:48.{micros:06d}"
+        for micros in (0, 1, 10, 100, 1_000, 10_000, 100_000, 996_957, 999_999)
+    ]
+    + ["2026-12-07 02:29:48.000001", "2026-12-17 23:04:40.981143", "2026-12-27 10:04:40.042943"],
+)
+def test_pdf_prints_the_corrector_source_and_exact_utc_instant(renderer, instant):
     report = amended_document()
-    recorded_at = f"2026-12-13T02:29:48.{micros:06d}+00:00"
+    recorded_at = f"{instant.replace(' ', 'T')}+00:00"
     report["amendment"]["referral"]["recorded_at"] = recorded_at
-    instant = f"2026-12-13 02:29:48.{micros:06d}"
 
     html = render.render_html(report)
     assert f'data-vr-exact-instant="{recorded_at}"' in html

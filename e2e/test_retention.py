@@ -8,7 +8,7 @@ import pytest
 from conftest import View
 from django.urls import reverse
 from django.utils import timezone
-from helpers import field, sign_in
+from helpers import check_direct_form_dialog, field, sign_in
 from playwright.sync_api import Page, expect
 from test_documentation import help_id, open_help
 from test_phone_layout import check
@@ -19,6 +19,13 @@ from retention.dates import add_period
 from retention.seed import HELD
 
 pytestmark = pytest.mark.django_db(transaction=True)
+
+RETENTION_DIALOGS = {
+    "retention:rule-create",
+    "retention:rule-edit",
+    "retention:hold-place",
+    "retention:hold-release",
+}
 
 
 def test_supervisor_changes_a_rule_and_releases_and_places_a_hold(page: Page, demo, view: View):
@@ -106,6 +113,27 @@ def test_a_pathologist_reads_the_dates_but_cannot_hold(page: Page, demo):
     expect(page.get_by_role("link", name="New rule")).to_have_count(0)
     open_help(page)
     assert help_id(page) == "retention-rules"
+
+
+def test_every_retention_form_opens_as_a_dialog_and_cancel_leaves_it(page: Page, demo):
+    from retention.models import RetentionRule
+
+    rule = RetentionRule.objects.get(item_type="requisition", is_active=True)
+    held, free = (demo_cases([ref])[ref] for ref in (HELD, CLINICAL))
+    sign_in(page, "demo_supervisor", demo.password)
+    rules = reverse("retention:rules")
+    hold, release = "Place retention hold", "Release retention hold"
+    forms = (
+        ("rule-create", [], "New retention rule", "Create rule", rules),
+        ("rule-edit", [rule.pk], "Edit the rule for requisitions", "Save changes", rules),
+        ("hold-place", [free.pk], hold, hold, reverse("cases:detail", args=[free.pk])),
+        ("hold-release", [held.pk], release, release, reverse("cases:detail", args=[held.pk])),
+    )
+    assert {f"retention:{name}" for name, *_ in forms} == RETENTION_DIALOGS
+    for name, args, title, primary, destination in forms:
+        path = reverse(f"retention:{name}", args=args)
+        check_direct_form_dialog(page, path, title=title, destination=destination, primary=primary)
+    assert page.console_errors == []
 
 
 PHONES = [{"width": 360, "height": 780}, {"width": 430, "height": 900}]

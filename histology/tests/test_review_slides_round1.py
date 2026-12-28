@@ -361,12 +361,18 @@ def test_the_seed_says_why_it_left_the_demonstration_slides_out(monkeypatch):
 
     from django.core.management import call_command
 
+    import cytology.seed
+    import further_work.seed
     from cases.seed import DEMO_OUTSIDE_MIXED
+    from catalog import selectors
     from catalog.models import Stain as Stains
     from tests.test_demo_seed import SHARED
 
     monkeypatch.setenv("DEMO_PASSWORD", SHARED)
-    monkeypatch.setattr("catalog.selectors.default_stain", lambda: None)
+    # These two seeds hold the function under their own name. Both are imported before the patch,
+    # so that the test does not depend on the tests before it or change the ones after it.
+    for module in (selectors, cytology.seed, further_work.seed):
+        monkeypatch.setattr(module, "default_stain", lambda: None)
     out = StringIO()
     call_command("seed_demo", stdout=out)
     assert "Skipped the demonstration slides: no default stain." in out.getvalue()
