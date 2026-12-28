@@ -997,6 +997,26 @@ and since when. A figure on their dashboard counts the same cases.
   review](workflows.md#review-clinical-test-results); closing a row without an amendment; email notices;
   a figure for supervisors.
 
+### Clinical cases ready to sign
+
+Pathologists [find the clinical cases that wait for a signature](workflows.md#find-clinical-cases-to-sign),
+with their priority, receipt, due date and any requisition hold. A figure on their dashboard counts the
+same cases.
+
+- **Basis:** 42 CFR §493.1291(a) (United States): the laboratory has an adequate system to ensure that
+  results are sent accurately, reliably and in a timely manner from entry to their final report
+  destination. It binds the laboratory, not the software.
+- **Depends on:** [Report of clinical results](#report-of-clinical-results) (built).
+- **Patient information:** case numbers, case types, priorities, dates and holds. The list and the
+  figure show no result and nothing about the patient. Only accounts that hold the Pathologist role and
+  **Can sign out cases** see them.
+- **Leaves out:** assigning clinical cases; cases that still wait for a result or a review, which are in
+  [Clinical tests to perform](workflows.md#record-clinical-test-results) and [Clinical results to
+  review](workflows.md#review-clinical-test-results); cases where all that is missing is a test on a
+  specimen, or with no test left, which only **Cases** shows, as Accessioned; overdue and due today
+  counts on the figure; signing several cases at once; email notices; a figure for supervisors, whose
+  stage counts already include these cases.
+
 ### Accessibility conformance review
 
 [Accessibility](accessibility.md) says what was checked with an automated tool and with the keyboard,
@@ -1086,49 +1106,13 @@ are kept](#retention-of-clinical-specimens), and a pathologist [signs the
 report](#report-of-clinical-results) and [amends it when a result was
 wrong](#correction-of-a-signed-clinical-result). The project has also [reviewed the pages for accessibility](#accessibility-conformance-review).
 
-Pathologists [find the corrected results that wait for an
-amendment](#corrected-results-waiting-for-an-amendment).
+Pathologists [find the clinical cases ready to sign](#clinical-cases-ready-to-sign) and [the
+corrected results that wait for an amendment](#corrected-results-waiting-for-an-amendment).
 
-The first plan below lists [clinical cases ready to sign](#clinical-cases-ready-to-sign). Further
-plans include exchange with other systems, [multiple languages](#multiple-languages)
+Further plans include exchange with other systems, [multiple languages](#multiple-languages)
 and [showing results with their reference intervals](#results-with-their-reference-intervals).
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
-
-### Clinical cases ready to sign
-
-Show pathologists the clinical cases that are [Ready for review](workflows.md#sign-out-a-clinical-case)
-and wait for a signature. Nobody is assigned to a clinical case, so **Assigned cases**, **Unassigned
-cases** and the pathologist's dashboard leave it out. Today a pathologist finds one by filtering
-**Cases** by case type and status. Add a list to the Worklist, as its sixth tab (the most a tab set
-takes), with one row for each case: its number, case type, priority, receipt, due date when a
-turnaround target gives one, and whether a requisition hold stops the signature. A figure under Work on
-the Pathologist dashboard counts the same cases.
-
-- **Basis:** 42 CFR §493.1291(a) (United States): the laboratory has an adequate system to ensure that
-  results are sent accurately, reliably and in a timely manner from entry to their final report
-  destination. It binds the laboratory, not the software.
-- **Depends on:** [Report of clinical results](#report-of-clinical-results) (built).
-- **Patient information:** case numbers, case types, priorities, dates and holds. The list and the
-  figure show no result and nothing about the patient. Only accounts that hold the Pathologist role and
-  **Can sign out cases** see them.
-- **Acceptance:** a clinical case is listed exactly while its status is Ready for review, for every
-  such account. The review of the last result that waits adds it, once every specimen that is not
-  rejected has had a test ordered. So does any other change that completes it, such as cancelling the
-  one order that still waits while another test stands. A new order or a corrected result removes it
-  until the result is reviewed or the order is cancelled. A cancellation or rejection that leaves no
-  test to report removes it too, and so does signing or cancelling the case. A case with an open
-  requisition hold stays, marked On hold. Cases of other kinds never appear, and no clinical case joins
-  Assigned cases or Unassigned cases. The list starts with the highest priority, then the oldest
-  receipt, and each row opens the case. The figure's age starts at the oldest receipt. The figure and
-  the list always count the same cases. A newly seeded demonstration has a second clinical case, in
-  this list.
-- **Leaves out:** assigning clinical cases; cases that still wait for a result or a review, which are in
-  [Clinical tests to perform](workflows.md#record-clinical-test-results) and [Clinical results to
-  review](workflows.md#review-clinical-test-results); cases with a specimen that has no test ordered, or
-  with no test left, which only **Cases** shows, as Accessioned; overdue and due today counts on the
-  figure; signing several cases at once; email notices; a figure for supervisors, whose stage counts
-  already include these cases.
 
 ### HL7 v2 reports to a clinician system
 
@@ -1319,6 +1303,7 @@ The dashboards include these figures for [requisition follow-up](workflows.md#re
 [case delays](workflows.md#review-monthly-quality-indicators), [report delivery](workflows.md#find-report-versions-awaiting-delivery),
 [stain controls](workflows.md#record-stain-runs-and-controls),
 [amended reports](#amended-reports),
+[clinical cases ready to sign](#clinical-cases-ready-to-sign),
 [corrected results](#corrected-results-waiting-for-an-amendment), [significant findings](#significant-findings-and-the-call-log),
 [further work](#further-work-ordered-from-the-microscope),
 [cytology screening and workload](#cytotechnologists-dashboard),
@@ -1338,6 +1323,7 @@ The dashboards include these figures for [requisition follow-up](workflows.md#re
 | Report versions not delivered | Accessioning and client services, Work | Each signed version with a print or fax destination still waiting counts once. Age starts at signing. | Versions not yet delivered by hand |
 | Slides to stain again after a control | Histotechnologist: At risk | Eligible slides whose latest counted run, excluding abandoned runs, ended with a missing or unacceptable result. Each slide counts once. The wait starts at that run's end. | Stain runs, Control not acceptable. The priority count opens the same list filtered ahead of the laboratory default. |
 | My amendments not signed | Pathologist, Work | Each draft the pathologist opened on a version that still has no replacement, while they have signing authority and case access. Drafts with saved identification corrections also require Can view patient information. Drafts with saved gynecologic findings corrections also require Can supervise cytology. Age starts at opening. | Worklist, Amendments |
+| Clinical cases ready to sign | Pathologist, Work | Each clinical case at Ready for review, on hold or not, while the reader holds Can sign out cases. Age starts at case receipt. | Worklist, Clinical cases |
 | Amended reports without a client notice | Accessioning and client services, At risk | Each amended version with no current record of who at the ordering client was told, including replaced versions. Age starts at signing. | Amended reports, Client not told |
 | Corrected results waiting for an amendment | Pathologist, At risk | Each signed clinical case the pathologist can amend whose latest original or amended report gives a result since corrected and reviewed. Age starts at the earliest review among the latest results that wait. | Worklist, Corrected results |
 | My significant findings without a call | Pathologist, At risk | Each assigned case with at least one active finding without a current linked communication. Age starts at the earliest such flag. | Outstanding findings, Mine |

@@ -1250,6 +1250,18 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+- **Added:** Find the clinical cases that are ready to sign (2026-12-28, Worklist, [#133](https://github.com/openbga/pathology-lims/pull/133))
+
+  Pathologists who can sign out cases see every clinical case whose results are all reviewed, with its priority,
+  due date and any requisition hold, in a Worklist tab and under Work on their dashboard.
+
+  <details><summary>Technical notes</summary>
+
+  No migration, permission, dependency or setting. A newly seeded demonstration has a second clinical case, ready
+  to sign. An existing one gains it at its next reset.
+
+  </details>
+
 - **Added:** Accession clinical cases with their specimens (2026-12-26, Cases)
 
   Accessioning staff can open a case of a clinical case type and record each specimen with its type, such as

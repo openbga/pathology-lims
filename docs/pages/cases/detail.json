@@ -165,7 +165,7 @@
     {
       "title": "Clinical cases",
       "paragraphs": [
-        "A case whose type is of the Clinical pathology kind has specimens such as serum or urine in place of tissue. Its results are recorded test by test and reviewed by a second person. It stays Accessioned until every test has a reviewed result, then is Ready for review until a pathologist signs its report."
+        "A case whose type is of the Clinical pathology kind has specimens such as serum or urine in place of tissue. Its results are recorded test by test and reviewed by a second person. It stays Accessioned until every test has a reviewed result, then is Ready for review until a pathologist signs its report. While Ready for review, it is in Clinical cases on the Worklist of pathologists who hold Can sign out cases."
       ],
       "items": [
         {

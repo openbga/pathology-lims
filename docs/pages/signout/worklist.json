@@ -44,7 +44,7 @@
     }
   ],
   "good_to_know": [
-    "Assigned cases includes Ready for review, Further work and earlier stages. It excludes signed and cancelled cases.",
+    "Assigned cases includes Ready for review, Further work and earlier stages. It excludes signed and cancelled cases, and clinical cases, which nobody is assigned to.",
     "The list shows the patient's number, not the name. Holders of Can view patient information reveal a name one row at a time with [[Reveal]]; each reveal is recorded.",
     "A case stays on its pathologist's list even if that account is deactivated or loses the Pathologist role. It is also on the unassigned list until someone reassigns it.",
     "Supervisors and pathologists' assistants who do not hold the Pathologist role start with no list and must choose a pathologist.",
@@ -57,6 +57,10 @@
         {
           "label": "Assigned cases",
           "description": "Opens the ordinary worklist for unsigned cases."
+        },
+        {
+          "label": "Clinical cases",
+          "description": "Opens the clinical cases that are Ready for review and wait for a signature. This tab requires Can sign out cases."
         },
         {
           "label": "Further work",
@@ -233,6 +237,7 @@
     "signout/templates/signout/_head_cells.html",
     "accounts/roles.py",
     "reports/amendment_queues.py",
+    "reports/clinical_queue.py",
     "reports/amendments.py",
     "core/templatetags/navigation.py",
     "further_work/queue_views.py",

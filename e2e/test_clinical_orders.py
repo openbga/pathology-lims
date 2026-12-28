@@ -1,4 +1,4 @@
-"""Order a clinical test on a specimen of the demonstration's clinical case, cancel an order, record
+"""Order a clinical test on a specimen of a demonstration clinical case, cancel an order, record
 and correct a result, record a limit and a result that cannot be given, review one, sign the report
 of the reviewed results, and correct a signed result in an amendment: with the keyboard, at desktop
 and phone widths in both themes. Synthetic data only."""
@@ -23,6 +23,7 @@ from reports.models import AmendmentCategory
 pytestmark = pytest.mark.django_db(transaction=True)
 
 CASE = "DEMO-REQ-CLIN-01"
+READY = "DEMO-REQ-CLIN-02"
 CLINICAL_ORDER_DIALOGS = {
     "clinical:order",
     "clinical:cancel",
@@ -257,6 +258,37 @@ def test_the_report_of_a_clinical_case_is_signed(page: Page, demo, view: View):
     expect(versions.get_by_role("link", name=number, exact=True)).to_be_visible()
     expect(header.get_by_role("link", name="Sign out", exact=True)).to_have_count(0)
     look("signed case")
+    assert not problems, "\n".join(problems)
+
+
+def test_a_case_ready_to_sign_is_found_signed_and_leaves_the_list(page: Page, demo, view: View):
+    problems = []
+    look = looker(page, view, problems)
+    case = demo_cases([READY])[READY]
+    sign_in(page, "demo_pathologist", demo.password)
+    figure = page.locator('[data-figure="clinical_cases_ready_to_sign"]')
+    expect(figure).to_contain_text("Clinical cases ready to sign")
+    figure.press("Enter")
+    expect(page).to_have_url(re.compile("/reports/clinical-to-sign/$"))
+    tabs = page.get_by_role("navigation", name="Worklist", exact=True)
+    expect(tabs.get_by_role("link")).to_have_count(6)
+    expect(tabs.get_by_role("link", name="Clinical cases", exact=True)).to_have_attribute(
+        "aria-current", "page"
+    )
+    listed = page.get_by_role("table", name="Clinical cases ready to sign", exact=True)
+    expect(listed.locator("tbody tr")).to_have_count(1)
+    look("ready to sign")
+    if view.phone:
+        check_list_layout(page, "ready to sign", view.viewport, problems)
+    listed.get_by_role("link", name=case.number, exact=True).press("Enter")
+    expect(page).to_have_url(re.compile(f"/cases/{case.pk}/$"))
+    page.locator(".vr-page-actions").get_by_role("link", name="Sign out", exact=True).press("Enter")
+    field(page, "Your password").fill(demo.password)
+    page.locator("form.vr-form").get_by_role("button", name="Sign out", exact=True).press("Enter")
+    expect(page.get_by_role("heading", level=1, name=f"{case.number}-R1")).to_be_visible()
+    page.goto("/reports/clinical-to-sign/")
+    expect(page.get_by_text("No clinical cases ready to sign")).to_be_visible()
+    look("nothing to sign")
     assert not problems, "\n".join(problems)
 
 

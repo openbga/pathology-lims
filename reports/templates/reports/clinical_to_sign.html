@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load navigation ui %}
+{% block page_intro %}<p class="vr-page-intro">Clinical cases whose results are all reviewed. Any pathologist who can sign out cases signs the report.</p>{% endblock %}
+{% block content %}
+{% section_tabs "worklist" %}
+{% panel title="Clinical cases ready to sign" table=True hidden_title=True %}
+  {% grid_toolbar label="Filter clinical cases ready to sign" grid="reports.clinical_to_sign" %}
+  {% list_results items=page_obj noun="cases" filtered=active_filters invalid=filter_form.errors clear_url=request.path empty_title="No clinical cases ready to sign" empty_body="A clinical case appears here when every specimen has had a test ordered and every test has a reviewed result." %}
+    <div class="vr-table-wrap"><table class="table table-hover vr-table" data-vr-grid="reports.clinical_to_sign" data-vr-grid-version="1" aria-label="Clinical cases ready to sign">
+      <thead><tr>
+        {% sort_header label="Case number" asc="number" desc="-number" col="number" locked=True %}
+        {% sort_header label="Case type" asc="type" desc="-type" col="type" %}
+        {% sort_header label="Priority" asc="priority" desc="-priority" col="priority" %}
+        {% sort_header label="Received" asc="received" desc="-received" col="received" %}
+        <th scope="col" data-vr-col="due">Due</th>
+        <th scope="col" data-vr-col="hold">Requisition hold</th>
+      </tr></thead>
+      <tbody>{% for row in page_obj %}<tr>
+        <th scope="row" class="vr-id"><a class="vr-row-link" href="{% url 'cases:detail' row.pk %}">{{ row.number }}</a>{% if row.demonstration %} (demonstration){% endif %}</th>
+        <td>{{ row.type_name }}</td>
+        <td>{{ row.priority_name }}</td>
+        <td class="vr-nowrap"><time datetime="{{ row.received|date:'c' }}">{{ row.received|date:"Y-m-d H:i" }}</time></td>
+        {% include "cases/_due_cell.html" with due=row.due only %}
+        <td>{% if row.held %}{% status label="On hold" tone="hold" plain=True %}{% else %}None{% endif %}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

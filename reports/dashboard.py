@@ -19,9 +19,11 @@ from .call_queue import PRIORITY as FINDINGS_PRIORITY
 from .call_queue import QUEUE_FILTERS as FINDINGS_FILTERS
 from .call_queue import ROUTE as FINDINGS_ROUTE
 from .call_queue import Scope, outstanding_cases
+from .clinical_queue import CASE_FILTERS, ready_to_sign
 from .contact_selectors import amended_versions
 from .delivery_queue import PRIORITY, QUEUE_FILTERS
 from .delivery_selectors import pending_versions
+from .services import can_add_addendum
 
 
 def _waiting(reading):
@@ -68,6 +70,27 @@ MY_AMENDMENTS = Figure(
     oldest_word="opened",
     ahead=DRAFT_PRIORITY,
     demonstration="target__report__case__is_demonstration",
+)
+
+
+CLINICAL_TO_SIGN = Figure(
+    key="clinical_cases_ready_to_sign",
+    label="Clinical cases ready to sign",
+    roles=("pathologist",),
+    section=WORK,
+    area="review",
+    icon="file-earmark-text",
+    unit="case",
+    definition="Clinical cases with the status Ready for review. Nobody is assigned to them, so "
+    "every pathologist with Can sign out cases sees the same count. A case on requisition hold "
+    "counts too. The oldest is by when the case was received.",
+    shown=lambda reading: can_add_addendum(reading.reader),
+    rows=lambda reading: filtered_rows(ready_to_sign(reading.reader), {}, **CASE_FILTERS),
+    url="reports:clinical_to_sign",
+    oldest=lambda: F("received_at"),
+    oldest_word="received",
+    ahead="priority",
+    demonstration="is_demonstration",
 )
 
 
@@ -170,6 +193,7 @@ ALL_OUTSTANDING_FINDINGS = Figure(
 
 def register_figures():
     register(UNDELIVERED)
+    register(CLINICAL_TO_SIGN)
     register(MY_AMENDMENTS)
     register(CLIENT_NOTICE)
     register(CORRECTED_RESULTS)

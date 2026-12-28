@@ -100,7 +100,7 @@ the dashboard was calculated. Dashboards show counts and times without patient d
 
 | Role | Work | At risk |
 | --- | --- | --- |
-| Pathologist | My cases ready for review; My cases in histology; My cases waiting for further work; Unassigned cases ready for review; Cases to gross; My amendments not signed, with Can sign out cases | [Corrected results waiting for an amendment](#find-corrected-results-that-wait-for-an-amendment), with Can sign out cases; My significant findings without a call. Specimens in fixative too long, as for the Pathologists' assistant |
+| Pathologist | My cases ready for review; My cases in histology; My cases waiting for further work; Unassigned cases ready for review; Cases to gross; [Clinical cases ready to sign](#find-clinical-cases-to-sign) and My amendments not signed, with Can sign out cases | [Corrected results waiting for an amendment](#find-corrected-results-that-wait-for-an-amendment), with Can sign out cases; My significant findings without a call. Specimens in fixative too long, as for the Pathologists' assistant |
 | Pathologists' assistant | Unassigned cases ready for review; Cases to gross | Specimens in fixative too long, once an administrator sets the longest time in fixative before grossing on the laboratory profile; parts without a recorded time placed in fixative are not counted |
 | Histotechnologist | Blocks to cut; Cases with slides to stain; Cases with slides to check; Further work to cut and stain | Cases with slides to cut again; Cases sent back to histology; Slides to stain again after a control |
 | Laboratory supervisor | Work in progress by stage, including delayed cases when a limit is set. Unassigned cases ready for review; [Reportable cases to report](#queue-reportable-tumors-for-a-registry) | Cases sent back to histology, requisition holds and Significant findings without a call |
@@ -454,9 +454,10 @@ save the test with a reason and no other change to take it in.
 Retired sections, specimen types and units stay on the tests that use them and are no longer
 offered. Restore a retired test before changing its result fields or reference
 intervals. The demonstration has invented settings for six sections, with invented intervals, a
-clinical case type and one clinical case with tests ordered on its specimens. Two of its results are
-reviewed, one of them above a limit with a value that cannot be given. One result is corrected and
-waits for its review, and one test waits for its result.
+clinical case type and two clinical cases with tests ordered on their specimens. In the first, two
+results are reviewed, one of them above a limit with a value that cannot be given. One result is
+corrected and waits for its review, and one test waits for its result. Every result of the second is
+reviewed, so it is ready to sign.
 
 ## Import and export setup records
 
@@ -901,7 +902,7 @@ of every test is reviewed. Rejected specimens and cancelled orders are left out,
 must remain. A new order or a corrected result takes the case back to **Accessioned** until it is
 reviewed.
 
-1. In **Cases**, filter by the clinical case type and the stage **Ready for review**, and open the case.
+1. Open the case from **Worklist** > **Clinical cases**.
 2. Select **Sign out**. **Cannot sign yet** names each specimen without a test, each test that waits for
    a reviewed result, an open requisition hold and a missing permission.
 3. Read **Clinical results** and check the **Copy recipients**.
@@ -918,6 +919,21 @@ afterwards, and only the correction of a result with its review. The client read
 [sign an addendum](#sign-an-addendum). An [amendment](#amend-a-signed-report) can correct the patient's
 name and identifier, the collection date and time, a specimen's site, the clinical history and a [signed
 result](#correct-a-signed-clinical-result).
+
+#### Find clinical cases to sign
+
+Pathologists who hold **Can sign out cases** open **Worklist** > **Clinical cases**, or **Clinical cases
+ready to sign** under **Work** on their dashboard. Both count the clinical cases that are **Ready for
+review**. They share the list, and no email is sent, so agree who signs a case.
+
+The highest priority comes first, then the oldest receipt. **Due** shows a date when the case type and
+priority have a [turnaround target](#turnaround-targets-and-due-dates). **On hold** marks a case whose
+requisition hold has to be resolved before anyone signs.
+
+A new order or a corrected result takes a case off the list until the result is reviewed or the order is
+cancelled. So does cancelling an order or rejecting a specimen if no test remains. A case that still waits
+for a result or a review is in **Clinical tests to perform** or **Clinical results to review**. If all that
+is missing is a test on a specimen, or no test is left, find the case in **Cases**, as **Accessioned**.
 
 ### Correct a signed clinical result
 

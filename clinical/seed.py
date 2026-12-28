@@ -1,10 +1,12 @@
-"""One demonstration clinical case, with its specimens, the tests ordered on them and three
-results: two reviewed, one of them above a limit with a value that cannot be given, and one
-corrected that waits for its review. One order was cancelled, one waits for its result, and one
-specimen still has a test to order. Added in the run that accessions the other
-demonstration cases, and only where the demonstration has its clinical case type and tests
-(catalog.seed)."""
+"""Two demonstration clinical cases, with their specimens and the tests ordered on them.
 
+The first has three results: two reviewed, one of them above a limit with a value that cannot be
+given, and one corrected that waits for its review. One order was cancelled, one waits for its
+result, and one specimen still has a test to order. Every result of the second is reviewed, so it is
+ready to sign. Added in the run that accessions the other demonstration cases, and only where the
+demonstration has its clinical case type and tests (catalog.seed)."""
+
+from dataclasses import dataclass, field
 from datetime import timedelta
 from decimal import Decimal
 
@@ -29,33 +31,71 @@ RECORDER = "demo_histotechnologist"
 # Holds Can review clinical results (seed_demo.REVIEW_RESULTS_ROLES).
 REVIEWER = "demo_supervisor"
 CASE = "DEMO-REQ-CLIN-01"
-# The patient and client organization of this example's case are used again.
-SAME_PATIENT = "DEMO-REQ-003"
-# (specimen type, containers, tests ordered). Rubella IgG is left to order on the serum.
-SPECIMENS = (
-    ("SERUM", 1, ("GLU",)),
-    ("WB-EDTA", 1, ("CBC",)),
-    ("URINE", 1, ("UA", "URCX")),
-    ("PL-CIT", 1, ("PT",)),
-)
+READY = "DEMO-REQ-CLIN-02"
 CASE_TYPE = {"code": "CLIN", "kind": CaseKind.CLINICAL}
-CANCELLED = "URCX"
 CANCEL_REASON = "Demonstration cancellation: the clinic asked for the urinalysis only."
-# Invented results by test and result field, each in the order it was recorded. Glucose waits.
-RESULTS = {
-    "CBC": (
-        {"WBC": Decimal("7.2"), "HGB": Decimal(141), "PLT": Decimal(25), "SMEAR": ""},
-        {"WBC": Decimal("7.2"), "HGB": Decimal(141), "PLT": Decimal(252), "SMEAR": ""},
-    ),
-    "UA": ({"COLOR": "Yellow", "UGLU": "Negative", "UPRO": "Trace"},),
-    "PT": ({"PT": results.Limit(">", Decimal(120))},),
-}
-# By test: the result fields that cannot be given, and why.
-NOT_GIVEN = {
-    "PT": (("INR",), "Demonstration reason: no ratio is worked out from a time above the limit.")
-}
 CORRECTION = "Demonstration correction: a digit of the platelet count was left out."
-REVIEWED = ("UA", "PT")
+
+
+@dataclass(frozen=True)
+class Example:
+    """One invented clinical case, its results by test and result field, each in the order it was
+    recorded. A test without results waits for one."""
+
+    same_patient: str  # the example whose patient and client organization are used again
+    history: str
+    hours_ago: int
+    specimens: tuple  # (specimen type, containers, tests ordered)
+    results: dict
+    reviewed: tuple  # the tests whose latest result is reviewed
+    cancelled: str = ""
+    # By test: the result fields that cannot be given, and why.
+    not_given: dict = field(default_factory=dict)
+
+
+EXAMPLES = {
+    # Rubella IgG is left to order on the serum, and glucose waits for its result.
+    CASE: Example(
+        same_patient="DEMO-REQ-003",
+        history="Demonstration requisition. Annual check.",
+        hours_ago=2,
+        specimens=(
+            ("SERUM", 1, ("GLU",)),
+            ("WB-EDTA", 1, ("CBC",)),
+            ("URINE", 1, ("UA", "URCX")),
+            ("PL-CIT", 1, ("PT",)),
+        ),
+        cancelled="URCX",
+        results={
+            "CBC": (
+                {"WBC": Decimal("7.2"), "HGB": Decimal(141), "PLT": Decimal(25), "SMEAR": ""},
+                {"WBC": Decimal("7.2"), "HGB": Decimal(141), "PLT": Decimal(252), "SMEAR": ""},
+            ),
+            "UA": ({"COLOR": "Yellow", "UGLU": "Negative", "UPRO": "Trace"},),
+            "PT": ({"PT": results.Limit(">", Decimal(120))},),
+        },
+        not_given={
+            "PT": (
+                ("INR",),
+                "Demonstration reason: no ratio is worked out from a time above the limit.",
+            )
+        },
+        reviewed=("UA", "PT"),
+    ),
+    READY: Example(
+        same_patient="DEMO-REQ-005",
+        history="Demonstration requisition. Check before a planned procedure.",
+        hours_ago=5,
+        specimens=(("SERUM", 1, ("GLU",)), ("WB-EDTA", 1, ("CBC",))),
+        results={
+            "GLU": ({"GLU": Decimal("5.1")},),
+            "CBC": (
+                {"WBC": Decimal("6.4"), "HGB": Decimal(138), "PLT": Decimal(231), "SMEAR": ""},
+            ),
+        },
+        reviewed=("GLU", "CBC"),
+    ),
+}
 
 
 def seed_setup(ctx):
@@ -64,31 +104,35 @@ def seed_setup(ctx):
 
 def seed_records(ctx):
     actor = User.objects.filter(username=ACTOR, is_active=True).first()
-    earlier = ctx.created.get("cases", {}).get(SAME_PATIENT)
+    cases = ctx.created.get("cases", {})
     recorder = User.objects.filter(username=RECORDER, is_active=True).first()
     reviewer = User.objects.filter(username=REVIEWER, is_active=True).first()
-    if (
-        None in (actor, recorder, reviewer, earlier)
-        or not CaseType.objects.filter(**CASE_TYPE).exists()
-    ):
+    if None in (actor, recorder, reviewer) or not CaseType.objects.filter(**CASE_TYPE).exists():
         return
-    try:
-        with transaction.atomic():
-            _seed_case(actor, recorder, reviewer, Case.objects.get(pk=earlier.pk))
-    except (
-        CaseType.DoesNotExist,
-        ClinicalTest.DoesNotExist,
-        Priority.DoesNotExist,
-        SpecimenType.DoesNotExist,
-        PermissionDenied,
-        ValidationError,
-    ):
-        if ctx.stdout is not None:
-            ctx.stdout.write("Skipped the demonstration clinical case: the setup refused it.")
+    for key, example in EXAMPLES.items():
+        earlier = cases.get(example.same_patient)
+        if earlier is None:
+            continue
+        try:
+            with transaction.atomic():
+                patient_case = Case.objects.get(pk=earlier.pk)
+                _seed_case(actor, recorder, reviewer, patient_case, key, example)
+        except (
+            CaseType.DoesNotExist,
+            ClinicalTest.DoesNotExist,
+            Priority.DoesNotExist,
+            SpecimenType.DoesNotExist,
+            PermissionDenied,
+            ValidationError,
+        ):
+            if ctx.stdout is not None:
+                ctx.stdout.write(
+                    f"Skipped the demonstration clinical case {key}: the setup refused it."
+                )
 
 
-def _seed_case(actor, recorder, reviewer, earlier):
-    received = timezone.now() - timedelta(hours=2)
+def _seed_case(actor, recorder, reviewer, earlier, key, example):
+    received = timezone.now() - timedelta(hours=example.hours_ago)
     case = accession_case(
         actor=actor,
         patient=earlier.patient_id,
@@ -97,9 +141,9 @@ def _seed_case(actor, recorder, reviewer, earlier):
         ordering_clinician=earlier.ordering_clinician_id,
         case_type=CaseType.objects.get(**CASE_TYPE, is_active=True),
         priority=Priority.objects.get(code="ROUTINE", is_active=True),
-        submitter_reference=CASE,
-        submission_id=demo_submission(CASE),
-        clinical_history="Demonstration requisition. Annual check.",
+        submitter_reference=key,
+        submission_id=demo_submission(key),
+        clinical_history=example.history,
         collected_on=laboratory_date(received),
         received_at=received,
         received_via="courier",
@@ -110,22 +154,23 @@ def _seed_case(actor, recorder, reviewer, earlier):
                 "containers": containers,
                 "container_label": f"Demo tube {number}",
             }
-            for number, (code, containers, _tests) in enumerate(SPECIMENS, start=1)
+            for number, (code, containers, _tests) in enumerate(example.specimens, start=1)
         ],
     )
     parts = Case.objects.get(pk=case.pk).parts.order_by("sequence")
-    for part, (_type, _containers, codes) in zip(parts, SPECIMENS, strict=True):
+    for part, (_type, _containers, codes) in zip(parts, example.specimens, strict=True):
         services.order_tests(
             actor=actor,
             case_id=case.pk,
             part_id=part.pk,
             test_ids=[ClinicalTest.objects.get(code=code).pk for code in codes],
         )
-    order = ClinicalOrder.objects.get(part__case_id=case.pk, test__code=CANCELLED)
-    services.cancel_order(actor=actor, case_id=case.pk, order_id=order.pk, reason=CANCEL_REASON)
-    for code, recordings in RESULTS.items():
+    if example.cancelled:
+        order = ClinicalOrder.objects.get(part__case_id=case.pk, test__code=example.cancelled)
+        services.cancel_order(actor=actor, case_id=case.pk, order_id=order.pk, reason=CANCEL_REASON)
+    for code, recordings in example.results.items():
         order = ClinicalOrder.objects.get(part__case_id=case.pk, test__code=code)
-        missing, why = NOT_GIVEN.get(code, ((), ""))
+        missing, why = example.not_given.get(code, ((), ""))
         for number, values in enumerate(recordings):
             results.record_result(
                 actor=recorder,
@@ -139,7 +184,7 @@ def _seed_case(actor, recorder, reviewer, earlier):
                 not_given_reason=why,
                 reason=CORRECTION if number else "",
             )
-        if code in REVIEWED:
+        if code in example.reviewed:
             reviews.review_result(
                 actor=reviewer, case_id=case.pk, order_id=order.pk, result=len(recordings)
             )

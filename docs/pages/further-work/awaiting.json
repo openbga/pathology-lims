@@ -35,6 +35,10 @@
           "description": "Opens the ordinary worklist for unsigned cases."
         },
         {
+          "label": "Clinical cases",
+          "description": "Opens the clinical cases that are Ready for review and wait for a signature. This tab requires Can sign out cases."
+        },
+        {
           "label": "Further work",
           "description": "Opens the pathologist's own cases with open orders."
         },

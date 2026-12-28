@@ -182,6 +182,7 @@ DEMO_LISTS = [
     "/reports/outstanding-findings/",
     "/reports/amended/",
     "/reports/amendments/",
+    "/reports/clinical-to-sign/",
     "/clients/",
     "/custody/locations/",
     "/archive/",
@@ -412,7 +413,11 @@ def test_list_rows_come_first_behind_one_filter_and_sort_button(page: Page, demo
         )
         private = url.startswith("/portal/")
         account = "demo_client" if private else "demo_admin"
-        if url in ("/reports/amendments/", "/cytology/rescreening/?queue=changed"):
+        if url in (
+            "/reports/amendments/",
+            "/reports/clinical-to-sign/",
+            "/cytology/rescreening/?queue=changed",
+        ):
             account = "demo_pathologist"
         if url == "/cytology/rescreening/?queue=waiting":
             account = "demo_supervisor"

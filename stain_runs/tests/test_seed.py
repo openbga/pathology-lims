@@ -72,6 +72,7 @@ def test_fresh_demo_records_passing_controls_and_one_outstanding_repeat():
     assert {key for key, status in statuses.items() if status == "ready_for_review"} == {
         "DEMO-REQ-003",
         READY,
+        "DEMO-REQ-CLIN-02",  # a clinical case (clinical.seed)
     }
     assert (
         statuses[REPEAT] == statuses["DEMO-REQ-013"] == statuses["DEMO-REQ-014"] == "in_histology"

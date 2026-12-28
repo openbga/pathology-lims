@@ -320,7 +320,7 @@ def test_a_second_seed_run_reports_no_refusal_of_grossing_it_already_made(monkey
     call_command("seed_demo", stdout=first)
     assert Grossing.objects.count() == expected_grossing and "Skipped" not in first.getvalue()
     cases = Case.objects.filter(is_demonstration=True)
-    assert cases.count() == 25
+    assert cases.count() == 26
     assert set(cases.values_list("client__account_number", flat=True)) == {
         "EXDERM",
         "EXGI",
@@ -357,10 +357,12 @@ def test_a_second_seed_run_reports_no_refusal_of_grossing_it_already_made(monkey
         "cancelled",
     }
     # DEMO-REQ-003, and DEMO-REQ-016, which the seed stains and checks and leaves unassigned (the
-    # dashboards' Unassigned cases ready for review).
+    # dashboards' Unassigned cases ready for review). DEMO-REQ-CLIN-02 is a clinical case with every
+    # result reviewed (clinical.seed).
     assert {case.submitter_reference for case in annotated.filter(status="ready_for_review")} == {
         "DEMO-REQ-003",
         "DEMO-REQ-016",
+        "DEMO-REQ-CLIN-02",
     }
     assert {case.submitter_reference for case in annotated.filter(status="further_work")} == {
         "DEMO-REQ-017"
