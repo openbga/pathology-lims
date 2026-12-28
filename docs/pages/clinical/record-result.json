@@ -34,6 +34,7 @@
   "good_to_know": [
     "The page does not compare a number with the test's reference intervals. Compare it yourself.",
     "Someone else reviews each result, and a corrected result again. The client sees a result only once a pathologist signs the report.",
+    "After the report is signed, only a correction is taken. The report keeps the earlier result until a pathologist amends it.",
     "If someone recorded a result after you opened the form, yours is not saved. Select Start from the latest result to see theirs.",
     "Leave the patient's name and identifiers out of text results and reasons."
   ],
@@ -107,7 +108,7 @@
     {
       "title": "When no result is taken",
       "paragraphs": [
-        "A cancelled order and a rejected specimen take no result and no correction, and this page does not open for a cancelled case. An open requisition hold on the specimen or the whole case stops the first result until it is resolved. A result already recorded can still be corrected. The page says why and returns. If a hold is recorded while you type, your result is refused and stays on the form."
+        "A cancelled order and a rejected specimen take no result and no correction, and this page does not open for a cancelled case. Once the report is signed, a result can only be corrected, and a notice says that the report keeps the earlier one. An open requisition hold on the specimen or the whole case stops the first result until it is resolved. A result already recorded can still be corrected. The page says why and returns. If a hold is recorded while you type, your result is refused and stays on the form."
       ]
     },
     {

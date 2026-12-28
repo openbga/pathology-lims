@@ -174,7 +174,7 @@
         },
         {
           "label": "Clinical tests",
-          "description": "The tests ordered on each specimen: the test and its section as they were when ordered, the status (Ordered, Result recorded, Result corrected, Result reviewed or Cancelled), who ordered it and when. A cancelled order shows its reason, who cancelled it and when, and keeps any result. A rejected specimen keeps its orders and takes no new one. Every staff role that opens the case reads this panel, on a cancelled case too."
+          "description": "The tests ordered on each specimen: the test and its section as they were when ordered, the status (Ordered, Result recorded, Result corrected, Result reviewed or Cancelled), who ordered it and when. A cancelled order shows its reason, who cancelled it and when, and keeps any result. Not in the signed report means a result was corrected after signing: someone else reviews it, then a pathologist amends the report. A rejected specimen keeps its orders and takes no new one. Every staff role that opens the case reads this panel, on a cancelled case too."
         },
         {
           "label": "Order tests",
@@ -186,11 +186,11 @@
         },
         {
           "label": "Record result and Correct result",
-          "description": "Open the form for that order. Shown to staff with Can record clinical results while the order and the case are open, unless the specimen is rejected. An open requisition hold stops the first result."
+          "description": "Open the form for that order. Shown to staff with Can record clinical results while the order and the case are open, and Correct result on a signed case too, unless the specimen is rejected. An open requisition hold stops the first result."
         },
         {
           "label": "Review result",
-          "description": "Opens the latest result to mark it reviewed. Shown to staff with Can review clinical results while the order and the case are open, for a result that nobody has reviewed and someone else recorded, unless the specimen is rejected. An open requisition hold stops the review."
+          "description": "Opens the latest result to mark it reviewed. Shown to staff with Can review clinical results while the order and the case are open, and for a correction on a signed case, for a result that nobody has reviewed and someone else recorded, unless the specimen is rejected. An open requisition hold stops the review."
         },
         {
           "label": "Cancel (in Clinical tests)",
@@ -202,7 +202,7 @@
         },
         {
           "label": "Sign out",
-          "description": "Opens the report of the results to sign it, or to see what it still waits for. Shown to Pathologists until the case is closed. Signing needs Can sign out cases, but no assignment. A signed case takes no order, result, review or cancellation."
+          "description": "Opens the report of the results to sign it, or to see what it still waits for. Shown to Pathologists until the case is closed. Signing needs Can sign out cases, but no assignment. A signed case takes no order or cancellation, and only the correction of a result with its review."
         },
         {
           "label": "What is not offered",

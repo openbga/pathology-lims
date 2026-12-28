@@ -10,6 +10,7 @@ from signout.forms import NarrativeField
 
 from .amendment_fields import BAD_SELECTION, FINDING_CHANGED, IDENTITY_KEYS
 from .amendments import CATEGORY_CHANGED
+from .clinical_fields import RESULT_CHANGED
 from .forms import ADDENDUM_HELP, REFERRAL_HELP, SignForm, errors_of
 from .intraoperative_fields import STALE_CALL
 from .marker_fields import ATTRIBUTES, CHOICE_CHANGED
@@ -49,6 +50,7 @@ def identity_entries(post):
 def _choice(field):
     return (
         field.finding
+        or field.result
         or field.marker_attribute == "choice"
         or (field.intraoperative and not field.key.endswith(":preliminary"))
     )
@@ -68,6 +70,9 @@ def _replacement_choice(field, unavailable):
     required = "Choose a current result or select Leave unchanged."
     invalid = FINDING_CHANGED if field.finding else CHOICE_CHANGED
     help_text = "" if field.choices else "No active results are available to select."
+    if field.result:
+        required = invalid = RESULT_CHANGED
+        help_text = "" if field.choices else "No reviewed correction is available to select."
     if field.intraoperative:
         required = "Choose an available replacement or select Leave unchanged."
         if field.key.endswith(":call"):
@@ -131,6 +136,8 @@ def _entry(field, *, unavailable=False):
 def _section(field):
     if field.finding:
         return "Gynecologic findings"
+    if field.result:
+        return "Clinical results"
     if field.key == SUMMARY:
         return "Send-out summary"
     if field.marker_attribute:

@@ -1,7 +1,7 @@
 """Order a clinical test on a specimen of the demonstration's clinical case, cancel an order, record
-and correct a result, record a limit and a result that cannot be given, review one, and sign the
-report of the reviewed results: with the keyboard, at desktop and phone widths in both themes.
-Synthetic data only."""
+and correct a result, record a limit and a result that cannot be given, review one, sign the report
+of the reviewed results, and correct a signed result in an amendment: with the keyboard, at desktop
+and phone widths in both themes. Synthetic data only."""
 
 import re
 from decimal import Decimal
@@ -18,6 +18,7 @@ from accounts.models import User
 from cases.seed import demo_cases
 from clinical import results, reviews
 from clinical.models import ClinicalOrder
+from reports.models import AmendmentCategory
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -256,6 +257,82 @@ def test_the_report_of_a_clinical_case_is_signed(page: Page, demo, view: View):
     expect(versions.get_by_role("link", name=number, exact=True)).to_be_visible()
     expect(header.get_by_role("link", name="Sign out", exact=True)).to_have_count(0)
     look("signed case")
+    assert not problems, "\n".join(problems)
+
+
+def test_a_signed_result_is_corrected_in_an_amendment(page: Page, demo, view: View):
+    problems = []
+    look = looker(page, view, problems)
+    case = demo_cases([CASE])[CASE]
+    first, second = f"{case.number}-R1", f"{case.number}-R2"
+    finish(case)
+    AmendmentCategory.objects.get_or_create(code="EXAMPLE", defaults={"name": "Example result"})
+    sign_in(page, "demo_pathologist", demo.password)
+    page.goto(f"/reports/cases/{case.pk}/sign/")
+    field(page, "Your password").fill(demo.password)
+    page.locator("form.vr-form").get_by_role("button", name="Sign out", exact=True).press("Enter")
+    expect(page.get_by_role("heading", level=1, name=first)).to_be_visible()
+
+    page.context.clear_cookies()
+    sign_in(page, "demo_histotechnologist", demo.password)
+    page.goto(f"/cases/{case.pk}/")
+    panel = page.get_by_role("region", name=re.compile("^Clinical tests"))
+    glucose = panel.get_by_role("row", name=re.compile("GLU"))
+    expect(glucose.get_by_text("Not in the signed report")).to_have_count(0)
+    glucose.get_by_role("link", name=re.compile("^Correct result")).press("Enter")
+    dialog = dialog_of(page, "Correct result of Glucose")
+    expect(dialog.get_by_text(re.compile("^It keeps the earlier result"))).to_be_visible()
+    dialog.get_by_role("textbox").first.fill("4.5")
+    field(dialog, "Reason for correction").fill("Two digits were swapped.")
+    look("correct a signed result")
+    dialog.get_by_role("button", name="Save correction", exact=True).press("Enter")
+    expect(page.get_by_text(re.compile("^The signed report still gives"))).to_be_visible()
+    expect(glucose).to_contain_text("Not in the signed report")
+    for wrap in panel.locator(".vr-table-wrap").all():
+        assert wrap.evaluate("wrap => wrap.scrollWidth <= wrap.clientWidth")
+    look("corrected case")
+
+    page.context.clear_cookies()
+    sign_in(page, "demo_supervisor", demo.password)
+    page.goto("/clinical/to-review/")
+    waiting = page.get_by_role("row", name=re.compile("GLU"))
+    expect(waiting).to_contain_text("Report signed")
+    look("list")
+    waiting.get_by_role("link", name=re.compile("^Review result")).press("Enter")
+    dialog = dialog_of(page, "Review result of Glucose")
+    look("review")
+    dialog.get_by_role("button", name="Mark reviewed", exact=True).press("Enter")
+    expect(page.get_by_text(re.compile("^This case has a signed report"))).to_be_visible()
+
+    page.context.clear_cookies()
+    sign_in(page, "demo_pathologist", demo.password)
+    page.goto(f"/reports/{first}/")
+    page.get_by_role("link", name="Amend report", exact=True).press("Enter")
+    pick(field(page, "Category"), label="Example result (EXAMPLE)")
+    field(page, "Reason").fill("The glucose result was recorded wrongly.")
+    page.get_by_role("button", name="Open amendment", exact=True).press("Enter")
+    shown = page.get_by_role("group", name="Corrected clinical results", exact=True)
+    expect(shown).to_contain_text("Glucose: 5.4")
+    expect(shown).to_contain_text("Glucose: 4.5")
+    expect(shown).to_contain_text("Two digits were swapped.")
+    look("amendment draft")
+    pick(
+        field(page, "Result of Glucose (specimen A)"), label=["Use the corrected result (result 2)"]
+    )
+    page.get_by_role("button", name="Save changes", exact=True).press("Enter")
+    expect(page.get_by_text("Draft revision 2", exact=True)).to_be_visible()
+    page.get_by_role("button", name="Review amendment", exact=True).press("Enter")
+    expect(page.get_by_role("heading", name="Corrected results", exact=True)).to_be_visible()
+    look("amendment review")
+    field(page, "Your password").fill(demo.password)
+    page.get_by_role("button", name="Sign amendment", exact=True).press("Enter")
+    expect(page.get_by_role("heading", level=1, name=second)).to_be_visible()
+    given = page.get_by_role("region", name="Clinical results", exact=True)
+    expect(given).to_contain_text(f"Corrected in {second}. It replaces:")
+    look("amended version")
+    page.goto(f"/cases/{case.pk}/")
+    expect(panel).to_contain_text("Result reviewed")
+    expect(panel.get_by_text("Not in the signed report")).to_have_count(0)
     assert not problems, "\n".join(problems)
 
 

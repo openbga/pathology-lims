@@ -2,7 +2,8 @@
 The results of a clinical case, shared by staff and printed reports. Pass
 specimens=reports.render.presentation(content).clinical only: each specimen's heading, whether it was
 rejected, and its tests with their fields (reports.clinical_release.project). A test without fields
-waits for a reviewed result: only the sign page can show one.
+waits for a reviewed result: only the sign page can show one. A corrected test names the version that
+corrected it (corrected_in, empty in an amendment not yet signed) and the lines it replaced.
 {% endcomment %}{% load ui %}
 {% panel title="Clinical results" heading_id="report-clinical-heading" class="report-clinical" flush=True %}
   {% for specimen in specimens %}
@@ -13,7 +14,12 @@ waits for a reviewed result: only the sign page can show one.
     {% if test.fields %}<dl class="vr-facts{% if test.together %} report-together{% endif %}">
       {% for line in test.fields %}{% fact label=line.name wide=line.wide %}{% include "clinical/_value.html" %}{% endfact %}
       {% endfor %}
-    </dl>{% else %}<p>Waiting for a reviewed result.</p>{% endif %}
+    </dl>
+    {% if test.replaced %}<p class="report-corrected">{% if test.corrected_in %}Corrected in {{ test.corrected_in }}. {% endif %}It replaces:</p>
+    <dl class="vr-facts">
+      {% for line in test.replaced %}{% fact label=line.name wide=line.wide %}{% include "clinical/_value.html" %}{% endfact %}
+      {% endfor %}
+    </dl>{% endif %}{% else %}<p>Waiting for a reviewed result.</p>{% endif %}
     {% empty %}<p>{% if specimen.rejected %}This specimen was rejected, so no result is reported.{% else %}No result is reported: every test ordered on this specimen was cancelled.{% endif %}</p>
     {% endfor %}
   {% endpanel_section %}

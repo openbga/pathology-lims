@@ -76,7 +76,7 @@ position.
 | `addendum` | `number`, `supplements`, `historical`, `text`, `send_out` (`test`, `performing_laboratories`, `summary`), `further_work_results`, `markers`, `signature` |
 | `gynecologic_screening` | `interpretation`; `parts` (`part`, `preparation`, `slides`, `adequacy`); `screened_by`, `screened_at`; `release_route`: `direct` or `confirmation`; `original_release` (`version`, `signer`, `signed_at`) |
 | `diagnosis` | `entries`: the `parts` a diagnosis covers, `diagnosis`, `comment` |
-| `clinical_results` | `specimens`: the `part`, its `specimen_type`, whether it was `rejected`, and its `tests` (`code`, `name`, `results`), as described below. Takes the place of `diagnosis` on a clinical case |
+| `clinical_results` | `specimens`: the `part`, its `specimen_type`, whether it was `rejected`, and its `tests` (`code`, `name`, `results`, `corrected_in`, `replaced_results`), as described below. Takes the place of `diagnosis` on a clinical case |
 | `call_log` | `placement`: `before_signature` or `after_diagnoses`; `entries` (`occurred_at`, `method`: `phone` or `in_person`, `communicated_by`, `received_by`, `read_back`, `message`) |
 | `intraoperative` | `entries`: `number`, `part`, `kind`: `frozen`, `touch` or `gross`, `materials` (`identifier`, `status`), `received_at`, `preliminary_diagnosis`, `deferred`, `reported_by`, `reported_at`, `correlation`: `agreement`, `deferred`, `minor` or `major`, `reviewed_by`, `reviewed_at`, `correction` |
 | `markers` | `entries`, as described below |
@@ -101,6 +101,9 @@ position.
   number with the decimal places its test sets, a limit in words such as `Less than 5`, a choice or a
   text. `not_given` is the reason a result could not be given, and `value` is then `null`. Both are
   `null` when an optional text was left empty. A rejected specimen has no tests.
+- **`corrected_in`** on a clinical test is the number of the amendment that corrected its result, or
+  `null`. `replaced_results` then lists the results it changed as they were before, and is `null`
+  otherwise. Do not file them as results: `results` is always complete and current.
 - **Interpretation and adequacy:** `wording` and `correction`.
 - **`correction`:** `null`, or the `version` that corrected the value, `corrected_by` and
   `corrected_at`.

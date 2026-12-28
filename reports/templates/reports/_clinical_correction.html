@@ -1,0 +1,16 @@
+{% comment %}
+A result of a signed clinical case that was corrected on the case, on the amendment page: `correction`
+(reports.clinical_fields.Correction) with its label, the lines of the report being corrected (signed), and the
+reviewed result with its lines (fields), or no result while it waits for a review; and the
+`heading` element (h3 or h4) that fits where it stands.
+{% endcomment %}{% load ui %}
+<{{ heading }} class="h6">{{ correction.label }}</{{ heading }}>
+<dl class="vr-facts">
+  {% fact label="In the report" wide=True %}{% for line in correction.signed %}<span class="d-block">{{ line.name }}: {% include "clinical/_value.html" %}</span>{% endfor %}{% endfact %}
+  {% fact label="Corrected result" wide=True %}{% if correction.result %}{% for line in correction.fields %}<span class="d-block">{{ line.name }}: {% include "clinical/_value.html" %}</span>{% endfor %}{% else %}{% status label="Waiting for review" tone="progress" plain=True %}{% endif %}{% endfact %}
+  {% if correction.result %}
+  {% fact label="Reason for correction" wide=True %}{{ correction.result.reason|linebreaksbr }}{% endfact %}
+  {% fact label="Recorded" %}{{ correction.result.recorded_by.get_full_name|default:correction.result.recorded_by.get_username }} · <time datetime="{{ correction.result.recorded_at|date:'c' }}">{{ correction.result.recorded_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+  {% fact label="Reviewed" %}{{ correction.result.review.reviewed_by.get_full_name|default:correction.result.review.reviewed_by.get_username }} · <time datetime="{{ correction.result.review.reviewed_at|date:'c' }}">{{ correction.result.review.reviewed_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+  {% endif %}
+</dl>

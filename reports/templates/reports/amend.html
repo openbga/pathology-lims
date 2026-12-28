@@ -40,6 +40,7 @@
 {% if editor.source_changed %}{% notice tone="warning" label="Source report changed" blocking=True %}Your changes were saved against <a href="{% url 'reports:version' editor.saved_source_number %}">{{ editor.saved_source_number }}</a>. Check the corrected details in <a href="{% url 'reports:version' source.number %}">{{ source.number }}</a> and apply your changes again before review.{% endnotice %}{% endif %}
 {% if editor.category_changed %}{% notice tone="warning" label="Category changed" blocking=True %}The saved category, {{ editor.category_name }} ({{ editor.category_code }}), changed or is no longer active. Choose an active category and save again.{% endnotice %}{% endif %}
 {% if unavailable_findings %}{% notice tone="warning" label="Gynecologic choices changed" blocking=True %}Check the saved changes to {{ unavailable_findings|join:", " }}. Choose a current result or select Leave unchanged for each one, then save again.{% endnotice %}{% endif %}
+{% if unavailable_results %}{% notice tone="warning" label="Clinical results changed" blocking=True %}Check {{ unavailable_results|join:", " }}. The result chosen in the draft was corrected again, or the source report changed. Choose the corrected result shown or select Leave unchanged for each one, then save again.{% endnotice %}{% endif %}
 {% if unavailable_consultations %}{% notice tone="warning" label="Consultation choices changed" blocking=True %}Check the saved changes to {{ unavailable_consultations|join:", " }}. Choose an available replacement or select Leave unchanged for each one, then save again.{% endnotice %}{% endif %}
 {% if editor.referral_changed or editor.referral_required and not editor.referral_selected %}
   {% notice tone="warning" label="Send-out review required" blocking=True %}
@@ -95,6 +96,11 @@
         <dl class="vr-facts">{% for label, value in changes %}
           {% fact label=label value=value empty="Cleared" wide=True class="vr-verbatim" %}
         {% endfor %}</dl>
+      {% endif %}
+      {% if corrected_results %}
+        <h3>Corrected results</h3>
+        {% for correction in corrected_results %}{% include "reports/_clinical_correction.html" with correction=correction heading="h4" only %}{% endfor %}
+        <p>The amended report gives each corrected result with the values it replaces and the number of this version.</p>
       {% endif %}
       {% if date_changed %}{% notice tone="warning" label="Age at collection" %}The collection date changes. The age at collection stays as signed. Check that it still applies before signing.{% endnotice %}{% endif %}
       {% if adequacy_changed %}<p>Each corrected adequacy will show this report version, your name and the signing time. The original preparation review stays as signed.</p>{% endif %}
@@ -154,6 +160,13 @@
           {% if call_log_url %}<p><a class="btn btn-outline-secondary" href="{{ call_log_url }}">Call log</a></p>{% endif %}
           {% field field=form.correct_call_log %}
         </fieldset>
+        {% if editor.corrections %}
+          <fieldset class="vr-form-section">
+            <legend>Corrected clinical results</legend>
+            <p>These results were corrected on the case after {{ source.number }} was signed. To print one that is reviewed, select it under Clinical results.</p>
+            {% for correction in editor.corrections %}{% include "reports/_clinical_correction.html" with correction=correction heading="h3" only %}{% endfor %}
+          </fieldset>
+        {% endif %}
         {% for section, rows in form.sections.items %}
           <fieldset class="vr-form-section">
             <legend>{{ section }}</legend>

@@ -46,6 +46,7 @@ from jobs.locks import share_lock
 
 from . import (
     amendment_fields,
+    clinical_fields,
     copies,
     intraoperative_fields,
     marker_fields,
@@ -127,6 +128,7 @@ class Editor(_Saved):
     referral_selected: bool
     referral_changed: bool
     gynecologic: bool
+    corrections: tuple[clinical_fields.Correction, ...]
 
     @property
     def unavailable_findings(self):
@@ -358,7 +360,8 @@ def _append(
 ):
     head = state.head
     saved_at = services._database_clock()
-    if state.choice_time and saved_at < state.choice_time:
+    choice_time = state.choice_time or clinical_fields.reviewed_at(values)
+    if choice_time and saved_at < choice_time:
         raise ValidationError(
             "The clock precedes the selected result. Try again later.", code="clock"
         )
@@ -477,6 +480,7 @@ def amendment_editor(actor, case_id, target_id, *, identity=False):
         choice = state.send_out.choice
         selected = bool(choice and choice.matches(head))
         gynecologic = "gynecology" in state.versions.source_content
+        corrections = clinical_fields.corrections(state.versions.source_content)
         return Editor(
             **_saved(state),
             saved_source_number=head.source.number,
@@ -487,6 +491,7 @@ def amendment_editor(actor, case_id, target_id, *, identity=False):
             referral_selected=selected,
             referral_changed=bool(head.referral_source_id and not selected),
             gynecologic=gynecologic,
+            corrections=corrections,
             fields=amendment_fields.fields(
                 state.versions.source_content,
                 identity=identity or head.has_identity,
@@ -496,6 +501,7 @@ def amendment_editor(actor, case_id, target_id, *, identity=False):
                 calls=state.conversations(),
                 supervise=gynecologic
                 and has_capability(state.current, SUPERVISE_CYTOLOGY_CAPABILITY),
+                corrections=corrections,
             ),
         )
 

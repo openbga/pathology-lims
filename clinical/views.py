@@ -28,6 +28,7 @@ from core.lists import list_response, return_list_params
 from core.models import AccessKind
 from core.patient_information import handles_patient_information
 from external_systems.views import _save
+from reports.models import Report
 from requisitions.status import rejected_parts
 
 from . import results, reviews, services
@@ -51,6 +52,13 @@ from .selectors import (
 REJECTED = "Specimen {label} was rejected, so no test can be ordered on it."
 REJECTED_RESULT = "Specimen {label} was rejected, so no result can be recorded on it."
 REJECTED_REVIEW = "Specimen {label} was rejected, so its results take no review."
+CORRECTED_SIGNED = (
+    "The signed report still gives the earlier result. After someone else reviews the correction, "
+    "ask a pathologist to amend the report."
+)
+REVIEWED_SIGNED = (
+    "This case has a signed report. Ask a pathologist to amend it if it gives another result."
+)
 WORK_TITLE = "Clinical tests to perform"
 REVIEW_TITLE = "Clinical results to review"
 ORDERED_NAME = "test_version__data__test__name"
@@ -192,6 +200,10 @@ def cancel(request, pk, order_pk):
         )
 
 
+def _signed(case_id):
+    return Report.objects.filter(case_id=case_id).exists()
+
+
 def _latest(order):
     results = order.results.select_related("recorded_by", "review__reviewed_by")
     return results.order_by("-sequence").first()
@@ -292,6 +304,8 @@ def result(request, pk, order_pk):
         ):
             corrected = form.cleaned_data["expected"]
             messages.success(request, "Result corrected." if corrected else "Result recorded.")
+            if _signed(pk):
+                messages.info(request, CORRECTED_SIGNED)
             return redirect(back)
     with one_reading():
         reader, facts = _facts(request, pk, require_recorder)
@@ -337,6 +351,7 @@ def result(request, pk, order_pk):
             order=found,
             part=part,
             result=latest,
+            signed=_signed(pk),
             # A form typed over an earlier reading is refused each time: the order opens anew.
             reopen_url=request.get_full_path()
             if seen != str(latest.sequence if latest else 0)
@@ -366,6 +381,8 @@ def review(request, pk, order_pk):
         )
     ):
         messages.success(request, "Result marked reviewed.")
+        if _signed(pk):
+            messages.info(request, REVIEWED_SIGNED)
         return redirect(back)
     with one_reading():
         reader, facts = _facts(request, pk, require_reviewer)
@@ -404,6 +421,7 @@ def review(request, pk, order_pk):
             part=part,
             result=latest,
             earlier=recorded[1:],
+            signed=_signed(pk),
             # A form opened on an earlier result is refused each time: the order opens anew.
             reopen_url=request.get_full_path()
             if str(form["result"].value()) != str(latest.sequence)

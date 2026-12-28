@@ -51,20 +51,35 @@ def _parts_heading(letters, by_letter, *, consultation=False, types=None):
     return f"{', '.join(letters)}. {'; '.join(sources)}"
 
 
+def _clinical_lines(lines):
+    """These lines of a result as they are shown, and about how many printed lines they take."""
+    fields, printed = [], 0
+    for line in lines:
+        text = f"{line['name']}: {line['value']}{line['not_given']} {line['unit']}".expandtabs(8)
+        rows = sum(1 + len(row) // 40 for row in text.splitlines())
+        wide = rows > 1
+        fields.append({**line, "wide": wide})
+        printed += rows + wide
+    return fields, printed
+
+
 def _clinical_test(test):
     """A test of a clinical report as it is shown. A field too long for one printed line of the
     widest characters is `wide`: its value starts a line of its own, because text beside a label
     does not wrap before its first space and would run off the paper. The test is kept `together`
     when it surely fits on one page (about 50 lines); keeping a longer one whole would leave its
-    heading alone on the page before."""
-    fields, lines = [], 0
-    for line in test["fields"]:
-        text = f"{line['name']}: {line['value']}{line['not_given']} {line['unit']}".expandtabs(8)
-        rows = sum(1 + len(row) // 40 for row in text.splitlines())
-        wide = rows > 1
-        fields.append({**line, "wide": wide})
-        lines += rows + wide
-    return {**test, "fields": fields, "together": lines <= 30}
+    heading alone on the page before. A corrected test also shows the lines the correction
+    `replaced`: those that read otherwise now."""
+    fields, lines = _clinical_lines(test["fields"])
+    shown = {**test, "fields": fields, "together": lines <= 30}
+    if "replaced" in test:
+        shown["replaced"], _printed = _clinical_lines(replaced_lines(test))
+    return shown
+
+
+def replaced_lines(test):
+    pairs = zip(test["replaced"], test["fields"], strict=True)
+    return [earlier for earlier, now in pairs if earlier != now]
 
 
 def _signature(signature):
@@ -521,7 +536,9 @@ def _clinical_fields(section):
         yield f"specimen {letter}'s type", row["specimen_type"]
         for test in row["tests"]:
             yield f"a test on specimen {letter}", _joined(test["name"], test["code"])
-            for line in test["fields"]:
+            if "corrected_in" in test:
+                yield "the correcting report number", test["corrected_in"]
+            for line in (*test["fields"], *(replaced_lines(test) if "replaced" in test else ())):
                 result = f"a result of {test['code']} on specimen {letter}"
                 yield f"the name or unit of {result}", _joined(line["name"], line["unit"])
                 yield result, line["value"]

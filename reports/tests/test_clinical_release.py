@@ -196,9 +196,8 @@ def test_any_pathologist_who_may_sign_out_signs_the_reviewed_results(
     assert "recorder" not in str(body) and "reviewer" not in str(body)
 
 
-def test_the_case_takes_no_more_tests_or_results(
+def test_the_case_takes_no_more_tests_or_first_results(
     accessioner,
-    recorder,
     reviewer,
     signer,
     synthetic_pdf,
@@ -212,8 +211,6 @@ def test_the_case_takes_no_more_tests_or_results(
     for change in (
         lambda: place(accessioner, parts[0], protein),
         lambda: cancel_with_result(accessioner, ordered[0]),
-        lambda: record(recorder, ordered[1], "Negative", expected=1, why=WHY),
-        lambda: review(reviewer, ordered[1]),
         lambda: sign(signer, case, seen=""),
     ):
         with pytest.raises(ValidationError) as caught:
@@ -221,6 +218,8 @@ def test_the_case_takes_no_more_tests_or_results(
         assert caught.value.messages[0].startswith(
             (CLOSED.split("{")[0], "This case is signed out already")
         )
+    with pytest.raises(ValidationError, match="reviewed"):
+        review(reviewer, ordered[1])
 
 
 def test_who_may_sign_and_who_may_read_the_page(make_user, signer, supervisor, case, ready):
@@ -646,9 +645,9 @@ def test_the_tests_and_results_are_kept_as_signed(
             cancelled_at=now, cancelled_by=accessioner, cancel_reason=WHY
         )
 
-    def corrected():
+    def recorded():
         ClinicalResult.objects.create(
-            order=ordered[1], sequence=2, recorded_at=now, recorded_by=recorder, reason=WHY
+            order=ordered[1], sequence=1, recorded_at=now, recorded_by=recorder
         )
 
     def reviewed():
@@ -661,7 +660,7 @@ def test_the_tests_and_results_are_kept_as_signed(
     for write, table, rule in (
         (placed, "clinical_clinicalorder", None),
         (cancelled, "clinical_clinicalorder", None),
-        (corrected, "clinical_clinicalresult", None),
+        (recorded, "clinical_clinicalresult", "clinical_result_is_kept"),
         (reviewed, "clinical_clinicalresultreview", None),
         (retyped, "cases_clinicalspecimen", "cases_clinical_specimen_rules"),
     ):
