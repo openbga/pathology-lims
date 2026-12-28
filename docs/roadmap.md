@@ -978,8 +978,8 @@ amendment. The amended report prints it with the values it replaces and the vers
 
 - **Depends on:** [Report of clinical results](#report-of-clinical-results) (built).
 - **Patient information:** as for clinical test results.
-- **Leaves out:** adding a test to a signed case; a list of signed cases with a correction that waits for
-  an amendment.
+- **Leaves out:** adding a test to a signed case; [a list of signed cases with a correction that waits
+  for an amendment](#corrected-results-waiting-for-an-amendment).
 
 ### Accessibility conformance review
 
@@ -1070,10 +1070,35 @@ are kept](#retention-of-clinical-specimens), and a pathologist [signs the
 report](#report-of-clinical-results) and [amends it when a result was
 wrong](#correction-of-a-signed-clinical-result). The project has also [reviewed the pages for accessibility](#accessibility-conformance-review).
 
-Further plans include exchange with other systems, [multiple languages](#multiple-languages)
-and [showing results with their reference intervals](#results-with-their-reference-intervals).
+The first plan below lists [corrected results waiting for an
+amendment](#corrected-results-waiting-for-an-amendment). Further plans include exchange with other
+systems, [multiple languages](#multiple-languages) and [showing results with their reference
+intervals](#results-with-their-reference-intervals).
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
+
+### Corrected results waiting for an amendment
+
+Show pathologists the signed clinical cases whose report still gives a result that has since been
+corrected and reviewed. Today only the case page says **Not in the signed report**, so someone has to
+tell a pathologist. Add a list beside **Awaiting addendum** in the Worklist, with one row for each case:
+the report version to amend, how many tests wait and when the first of them was reviewed. A figure under
+At risk on the Pathologist dashboard counts the same cases, with its age from that review.
+
+- **Basis:** 42 CFR §493.1291(k)(2) (United States): when an error in a reported result is found, the
+  laboratory promptly issues a corrected report. It binds the laboratory, not the software.
+- **Depends on:** [Correction of a signed clinical result](#correction-of-a-signed-clinical-result) and
+  [Amended reports](#amended-reports) (both built).
+- **Patient information:** report numbers, counts and times. The list and the figure show no result and
+  no reason for a correction. Only pathologists who can amend the report see them.
+- **Acceptance:** a result on a signed case is corrected. The case is not listed while the correction
+  waits for its review. Once reviewed, it is listed for every pathologist who can amend it, assigned or
+  not. It stays while an amendment is a draft, or is signed without that result, and leaves when an
+  amendment that gives the result is signed. A reviewed correction back to the value in the report lists
+  nothing. The figure and the list always count the same cases.
+- **Leaves out:** corrections still waiting for a review, which are in [Clinical results to
+  review](workflows.md#review-clinical-test-results); closing a row without an amendment; email notices;
+  a figure for supervisors.
 
 ### HL7 v2 reports to a clinician system
 
@@ -1409,7 +1434,7 @@ contracts that apply to it.
 | [42 CFR §493.1273](https://www.ecfr.gov/current/title-42/part-493/section-493.1273), histopathology | 2026-12-08 | eCFR text as of 2026-12-01, as amended 2023-12-28. Controls, remnants, signatures, nomenclature |
 | [42 CFR §493.1274](https://www.ecfr.gov/current/title-42/part-493/section-493.1274), cytology | 2026-12-08 | eCFR text as of 2026-12-01. Rescreening, correlation, five-year review, statistics, workload limits |
 | [42 CFR §493.1283](https://www.ecfr.gov/current/title-42/part-493/section-493.1283), test records | 2026-12-08 | eCFR text as of 2026-12-01 |
-| [42 CFR §493.1291](https://www.ecfr.gov/current/title-42/part-493/section-493.1291), test report | 2026-12-08 | eCFR text as of 2026-12-01. Report content, release, alerts, referral, corrected reports, patient access |
+| [42 CFR §493.1291](https://www.ecfr.gov/current/title-42/part-493/section-493.1291), test report | 2026-12-08 | eCFR text as of 2026-12-01. Report content, release, alerts, referral, corrected reports, patient access. Paragraph (k) was read again on 2026-12-28 (eCFR text as of 2026-12-22) before the list of corrected results was planned: notify and issue corrected reports promptly, and keep both reports. |
 | [45 CFR §164.312](https://www.ecfr.gov/current/title-45/part-164/section-164.312), technical safeguards (HIPAA Security Rule) | 2026-12-08 | eCFR text as of 2026-12-01, last amended 2013-01-25 |
 | For assistant access: the [Model Context Protocol specification](https://modelcontextprotocol.io/specification/2026-07-28), revision 2026-07-28, with its [changes](https://modelcontextprotocol.io/specification/2026-07-28/changelog), [transport](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http), [authorization](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization) and [tools](https://modelcontextprotocol.io/specification/2026-07-28/server/tools) pages and its [security guidance](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices); [RFC 9728](https://www.rfc-editor.org/rfc/rfc9728.html), [RFC 8414](https://www.rfc-editor.org/rfc/rfc8414.html), [RFC 8707](https://www.rfc-editor.org/rfc/rfc8707.html), [RFC 9207](https://www.rfc-editor.org/rfc/rfc9207.html) and the Internet-Drafts [draft-ietf-oauth-v2-1](https://datatracker.ietf.org/doc/draft-ietf-oauth-v2-1/) and [draft-ietf-oauth-client-id-metadata-document](https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/) | 2026-12-09 | A specification that changes: the revision before it, 2025-11-25, opened with a handshake and kept sessions. The RFCs were read as the specification cites them, not in full. The transport page was read again on 2026-12-17 before part 1 was built: one POST endpoint, a single JSON answer allowed, no sessions, `MCP-Protocol-Version`, `Mcp-Method` and `Mcp-Name` headers matched against the body (400, -32020), `Origin` checked (403). The tools page was read again on 2026-12-17 before the set-up look-ups: names of letters, digits, `_`, `-` and `.`; `structuredContent` must conform to a declared `outputSchema`, with the same JSON in a text block for older clients; an unknown tool is a protocol error (-32602) and invalid arguments a tool error (`isError`). Read it again before case work |
 | For assistant access: 45 CFR [§160.103](https://www.law.cornell.edu/cfr/text/45/160.103), [§164.502](https://www.law.cornell.edu/cfr/text/45/164.502), [§164.514](https://www.law.cornell.edu/cfr/text/45/164.514) and [§164.312](https://www.law.cornell.edu/cfr/text/45/164.312) | 2026-12-09 | Cornell LII copy. It links amendments to §160.103, §164.502 and §164.514 published on 2026-11-19 (91 FR 74962 to 74964), whose text was not read. No guidance from the Office for Civil Rights on AI assistants was found |
