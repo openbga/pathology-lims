@@ -1097,32 +1097,38 @@ and [showing results with their reference intervals](#results-with-their-referen
 
 ### Clinical cases ready to sign
 
-Show pathologists the clinical cases whose results are all reviewed and whose report nobody has signed.
-Nobody is assigned to a clinical case, so **Assigned cases**, **Unassigned cases** and the pathologist's
-dashboard leave it out. Today a pathologist finds one by filtering **Cases** by case type and stage. Add
-a list to the Worklist with one row for each case: its number, case type, priority, receipt and due
-date, and whether a requisition hold stops the signature. A figure under Work on the Pathologist
-dashboard counts the same cases.
+Show pathologists the clinical cases that are [Ready for review](workflows.md#sign-out-a-clinical-case)
+and wait for a signature. Nobody is assigned to a clinical case, so **Assigned cases**, **Unassigned
+cases** and the pathologist's dashboard leave it out. Today a pathologist finds one by filtering
+**Cases** by case type and status. Add a list to the Worklist, as its sixth and last tab, with one row
+for each case: its number, case type, priority, receipt, due date when a turnaround target gives one,
+and whether a requisition hold stops the signature. A figure under Work on the Pathologist dashboard
+counts the same cases.
 
-- **Basis:** 42 CFR §493.1291(a) (United States): the laboratory has a system that sends results from
-  entry to their final report destination reliably and in a timely manner. It binds the laboratory, not
-  the software.
+- **Basis:** 42 CFR §493.1291(a) (United States): the laboratory has an adequate system to ensure that
+  results are sent accurately, reliably and in a timely manner from entry to their final report
+  destination. It binds the laboratory, not the software.
 - **Depends on:** [Report of clinical results](#report-of-clinical-results) (built).
 - **Patient information:** case numbers, case types, priorities, dates and holds. The list and the
-  figure show no result and nothing about the patient. Only pathologists who can sign out cases see them.
-- **Acceptance:** a case is listed while its stage is [Ready for
-  review](workflows.md#sign-out-a-clinical-case), for every pathologist who can sign it. The review of
-  the last result that waits adds it. So does any other change that completes it, such as cancelling the
-  only order without a result. A new order or a corrected result removes it until that result is
-  reviewed. Signing or cancelling the case removes it. A case with an open requisition hold stays,
-  marked On hold. Cases of other kinds never appear, and no clinical case joins Assigned cases or
-  Unassigned cases. The list starts with the highest priority, then the oldest receipt, and each row
-  opens the case. The figure's age starts at the oldest receipt. The figure and the list always count
-  the same cases. The demonstration has a case in the list.
+  figure show no result and nothing about the patient. Only accounts that hold the Pathologist role and
+  **Can sign out cases** see them.
+- **Acceptance:** a clinical case is listed exactly while its status is Ready for review, for every
+  such account. The review of the last result that waits adds it, once every specimen that is not
+  rejected has had a test ordered. So does any other change that completes it, such as cancelling the
+  one order that still waits while another test stands. A new order or a corrected result removes it
+  until the result is reviewed or the order is cancelled. A cancellation or rejection that leaves no
+  test to report removes it too, and so does signing or cancelling the case. A case with an open
+  requisition hold stays, marked On hold. Cases of other kinds never appear, and no clinical case joins
+  Assigned cases or Unassigned cases. The list starts with the highest priority, then the oldest
+  receipt, and each row opens the case. The figure's age starts at the oldest receipt. The figure and
+  the list always count the same cases. A newly seeded demonstration has a second clinical case, in
+  this list.
 - **Leaves out:** assigning clinical cases; cases that still wait for a result or a review, which are in
   [Clinical tests to perform](workflows.md#record-clinical-test-results) and [Clinical results to
-  review](workflows.md#review-clinical-test-results); signing several cases at once; email notices; a
-  figure for supervisors, whose stage counts already include these cases.
+  review](workflows.md#review-clinical-test-results); cases with a specimen that has no test ordered, or
+  with no test left, which no list shows; overdue and due today counts on the figure; signing several
+  cases at once; email notices; a figure for supervisors, whose stage counts already include these
+  cases.
 
 ### HL7 v2 reports to a clinician system
 
@@ -1460,7 +1466,7 @@ contracts that apply to it.
 | [42 CFR §493.1273](https://www.ecfr.gov/current/title-42/part-493/section-493.1273), histopathology | 2026-12-08 | eCFR text as of 2026-12-01, as amended 2023-12-28. Controls, remnants, signatures, nomenclature |
 | [42 CFR §493.1274](https://www.ecfr.gov/current/title-42/part-493/section-493.1274), cytology | 2026-12-08 | eCFR text as of 2026-12-01. Rescreening, correlation, five-year review, statistics, workload limits |
 | [42 CFR §493.1283](https://www.ecfr.gov/current/title-42/part-493/section-493.1283), test records | 2026-12-08 | eCFR text as of 2026-12-01 |
-| [42 CFR §493.1291](https://www.ecfr.gov/current/title-42/part-493/section-493.1291), test report | 2026-12-08 | eCFR text as of 2026-12-01. Report content, release, alerts, referral, corrected reports, patient access. Paragraph (k) was read again on 2026-12-28 (eCFR text as of 2026-12-22) before the list of corrected results was planned: notify and issue corrected reports promptly, and keep both reports. Paragraph (a) was read again on 2026-12-28 (same text) before the list of clinical cases ready to sign was planned: results reach the final report destination reliably and in a timely manner. |
+| [42 CFR §493.1291](https://www.ecfr.gov/current/title-42/part-493/section-493.1291), test report | 2026-12-08 | eCFR text as of 2026-12-01. Report content, release, alerts, referral, corrected reports, patient access. Paragraph (k) was read again on 2026-12-28 (eCFR text as of 2026-12-22) before the list of corrected results was planned: notify and issue corrected reports promptly, and keep both reports. Paragraph (a) was read again on 2026-12-28 (same text) before the list of clinical cases ready to sign was planned: an adequate system ensures that results are sent accurately, reliably and in a timely manner to the final report destination. |
 | [45 CFR §164.312](https://www.ecfr.gov/current/title-45/part-164/section-164.312), technical safeguards (HIPAA Security Rule) | 2026-12-08 | eCFR text as of 2026-12-01, last amended 2013-01-25 |
 | For assistant access: the [Model Context Protocol specification](https://modelcontextprotocol.io/specification/2026-07-28), revision 2026-07-28, with its [changes](https://modelcontextprotocol.io/specification/2026-07-28/changelog), [transport](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http), [authorization](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization) and [tools](https://modelcontextprotocol.io/specification/2026-07-28/server/tools) pages and its [security guidance](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices); [RFC 9728](https://www.rfc-editor.org/rfc/rfc9728.html), [RFC 8414](https://www.rfc-editor.org/rfc/rfc8414.html), [RFC 8707](https://www.rfc-editor.org/rfc/rfc8707.html), [RFC 9207](https://www.rfc-editor.org/rfc/rfc9207.html) and the Internet-Drafts [draft-ietf-oauth-v2-1](https://datatracker.ietf.org/doc/draft-ietf-oauth-v2-1/) and [draft-ietf-oauth-client-id-metadata-document](https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/) | 2026-12-09 | A specification that changes: the revision before it, 2025-11-25, opened with a handshake and kept sessions. The RFCs were read as the specification cites them, not in full. The transport page was read again on 2026-12-17 before part 1 was built: one POST endpoint, a single JSON answer allowed, no sessions, `MCP-Protocol-Version`, `Mcp-Method` and `Mcp-Name` headers matched against the body (400, -32020), `Origin` checked (403). The tools page was read again on 2026-12-17 before the set-up look-ups: names of letters, digits, `_`, `-` and `.`; `structuredContent` must conform to a declared `outputSchema`, with the same JSON in a text block for older clients; an unknown tool is a protocol error (-32602) and invalid arguments a tool error (`isError`). Read it again before case work |
 | For assistant access: 45 CFR [§160.103](https://www.law.cornell.edu/cfr/text/45/160.103), [§164.502](https://www.law.cornell.edu/cfr/text/45/164.502), [§164.514](https://www.law.cornell.edu/cfr/text/45/164.514) and [§164.312](https://www.law.cornell.edu/cfr/text/45/164.312) | 2026-12-09 | Cornell LII copy. It links amendments to §160.103, §164.502 and §164.514 published on 2026-11-19 (91 FR 74962 to 74964), whose text was not read. No guidance from the Office for Civil Rights on AI assistants was found |
