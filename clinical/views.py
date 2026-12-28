@@ -55,7 +55,7 @@ REJECTED_RESULT = "Specimen {label} was rejected, so no result can be recorded o
 REJECTED_REVIEW = "Specimen {label} was rejected, so its results take no review."
 CORRECTED_SIGNED = (
     "The signed report does not change by itself. After someone else reviews the correction, ask a "
-    "pathologist to amend the report."
+    "pathologist to amend the report if it gives another result."
 )
 REVIEWED_SIGNED = (
     "The signed report still gives the earlier result. Ask a pathologist to amend the report."

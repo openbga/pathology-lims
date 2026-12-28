@@ -663,6 +663,9 @@ def _proposal(state, *, verified=None):
         "copies": document.sources_claim({"copies": copies.revisions(state.case.pk)}, destinations),
         **({"referral": referral.token} if referral else {}),
     }
+    if corrections := clinical_fields.corrections(versions.source_content):
+        # The review names the ones it leaves out, so one made or reviewed since needs another look.
+        evidence["results"] = [[row.key, row.result and row.result.pk] for row in corrections]
     seen = salted_hmac("reports.amendment.seen", document.canonical(evidence), algorithm="sha256")
     preview = Preview(
         **saved,

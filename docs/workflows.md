@@ -940,7 +940,8 @@ draft stops until the new correction is reviewed and chosen.
 
 The amended report gives the corrected result, **Corrected in** with the number of that version, and the
 values that changed as they were, each marked **replaced**. A test corrected more than once keeps every
-correction, latest first. If an amendment leaves out a corrected result, its review says so. The amendment's reason is printed and the reason of the correction is
+correction, latest first. If an amendment leaves out a corrected result, its review says so, and a result
+corrected or reviewed after that has to be looked at before signing. The amendment's reason is printed and the reason of the correction is
 not. **Not in the signed report** leaves the case page once the amendment is signed. No list shows a
 correction that waits for an amendment, so tell the pathologist. Then
 [record who was told](#record-who-was-told-about-an-amendment).

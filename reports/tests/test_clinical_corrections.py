@@ -202,6 +202,26 @@ def test_a_result_corrected_again_stops_the_reviewed_draft(signer, case, signed,
     assert ReportVersion.objects.count() == 1
 
 
+def test_a_correction_the_review_did_not_show_needs_another_look(
+    signer, reviewer, case, signed, correct, ordered
+):
+    """The amendment changes only a site: it is not signed over a result nobody saw."""
+    saved(signer, case, signed)
+    with signed_in(signer):
+        seen = preview(signer, case, signed).seen
+    correct("Negative", reviewed=False)
+    with pytest.raises(ValidationError):
+        amendment(signer, case, signed, seen=seen)
+    with signed_in(signer):
+        seen = preview(signer, case, signed).seen
+    review(reviewer, ordered[1], result=2)
+    with pytest.raises(ValidationError):
+        amendment(signer, case, signed, seen=seen)
+    with signed_in(signer):
+        seen = preview(signer, case, signed).seen
+    assert amendment(signer, case, signed, seen=seen).sequence == 2
+
+
 def test_the_people_who_may_correct_and_review_stay_the_same(
     accessioner, recorder, reviewer, signer, signed, ordered, parts, protein
 ):
@@ -440,11 +460,11 @@ def test_an_amendment_that_leaves_a_correction_out_says_so(client, signer, case,
     assert client.post(url, page.entries(signed, **values, **{PROTEIN: ""})).url == url
     left = page.review(client, signed, **values, **{PROTEIN: ""})
     assert left.context["uncorrected_results"] == ["Result of Protein (specimen B)"]
-    assert "Each was corrected on the case" in left.content.decode()
+    assert "Each has a later result on the case" in left.content.decode()
     values[PROTEIN] = str(made.pk)
     assert client.post(url, page.entries(signed, revision=2, **values)).url == url
     left = page.review(client, signed, revision=3, **values)
-    assert "Each was corrected on the case" not in left.content.decode()
+    assert "Each has a later result on the case" not in left.content.decode()
 
 
 def test_a_result_corrected_again_while_the_editor_is_open(client, signer, case, signed, correct):

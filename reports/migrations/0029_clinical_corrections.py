@@ -3,7 +3,8 @@
 A result that corrects another, and its review, are recorded after the report is signed too. An
 amendment names the reviewed result it prints: the latest of its order, saying something other than
 the report it corrects. The database builds the test's new lines from that result and adds the
-lines they replace to the test's corrections. Everything else about a signed case's tests stays as signed (0028).
+lines they replace to the test's corrections. Everything else about a signed case's tests stays as
+signed (0028).
 
 Unapplying is refused once a result was corrected after its report was signed.
 """
@@ -38,7 +39,9 @@ RETURNS jsonb LANGUAGE sql STABLE AS $$
         'corrections', coalesce(signed.test -> 'corrections', '[]'::jsonb)
             || jsonb_build_array(jsonb_build_object('replaced', signed.test -> 'fields'))
     )
-    FROM (SELECT source #> item AS test, source #>> (item[1:3] || 'designator'::text) AS letter) signed
+    FROM (
+        SELECT source #> item AS test, source #>> (item[1:3] || 'designator'::text) AS letter
+    ) signed
     JOIN clinical_clinicalresult r ON r.id = chosen::bigint AND r.id::text = chosen
     JOIN clinical_clinicalorder o ON o.id = r.order_id AND o.cancelled_at IS NULL
     JOIN catalog_clinicaltestversion v
