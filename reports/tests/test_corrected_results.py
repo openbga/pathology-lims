@@ -169,6 +169,25 @@ def test_the_same_test_on_two_specimens_is_compared_with_its_own(
     waits(signer)
 
 
+def test_two_tests_on_one_specimen_are_each_compared_with_their_own(
+    waits, accessioner, signer, recorder, reviewer, case, parts, count, protein, lab, synthetic_pdf
+):
+    counted, tested = place(accessioner, parts[0], count, protein)
+    (other,) = place(accessioner, parts[1], protein)
+    if counted.test_id != count.pk:
+        counted, tested = tested, counted
+    record(recorder, counted, Decimal("141.5"), "None", "")
+    record(recorder, tested, "Trace")
+    record(recorder, other, "Trace")
+    for order in (counted, tested, other):
+        review(reviewer, order)
+    version = sign(signer, case)
+    correct_and_review(recorder, reviewer, tested, "Negative")
+    waits(signer, (version.number, 1), since=reviewed_at(tested, 2))
+    correct_and_review(recorder, reviewer, tested, "Trace", expected=2)
+    waits(signer)
+
+
 NOTHING = (None, "", "")
 
 
