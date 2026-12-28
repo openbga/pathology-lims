@@ -1100,10 +1100,10 @@ and [showing results with their reference intervals](#results-with-their-referen
 Show pathologists the clinical cases that are [Ready for review](workflows.md#sign-out-a-clinical-case)
 and wait for a signature. Nobody is assigned to a clinical case, so **Assigned cases**, **Unassigned
 cases** and the pathologist's dashboard leave it out. Today a pathologist finds one by filtering
-**Cases** by case type and status. Add a list to the Worklist, as its sixth and last tab, with one row
-for each case: its number, case type, priority, receipt, due date when a turnaround target gives one,
-and whether a requisition hold stops the signature. A figure under Work on the Pathologist dashboard
-counts the same cases.
+**Cases** by case type and status. Add a list to the Worklist, as its sixth tab (the most a tab set
+takes), with one row for each case: its number, case type, priority, receipt, due date when a
+turnaround target gives one, and whether a requisition hold stops the signature. A figure under Work on
+the Pathologist dashboard counts the same cases.
 
 - **Basis:** 42 CFR §493.1291(a) (United States): the laboratory has an adequate system to ensure that
   results are sent accurately, reliably and in a timely manner from entry to their final report
@@ -1126,9 +1126,9 @@ counts the same cases.
 - **Leaves out:** assigning clinical cases; cases that still wait for a result or a review, which are in
   [Clinical tests to perform](workflows.md#record-clinical-test-results) and [Clinical results to
   review](workflows.md#review-clinical-test-results); cases with a specimen that has no test ordered, or
-  with no test left, which no list shows; overdue and due today counts on the figure; signing several
-  cases at once; email notices; a figure for supervisors, whose stage counts already include these
-  cases.
+  with no test left, which only **Cases** shows, as Accessioned; overdue and due today counts on the
+  figure; signing several cases at once; email notices; a figure for supervisors, whose stage counts
+  already include these cases.
 
 ### HL7 v2 reports to a clinician system
 
