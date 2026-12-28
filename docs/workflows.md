@@ -932,8 +932,8 @@ requisition hold has to be resolved before anyone signs.
 
 A new order or a corrected result takes a case off the list until the result is reviewed or the order is
 cancelled. So does cancelling an order or rejecting a specimen if no test remains. A case that still waits
-for a result or a review is in **Clinical tests to perform** or **Clinical results to review**. One with a
-specimen that has no test ordered, or with no test left, is only in **Cases**, as **Accessioned**.
+for a result or a review is in **Clinical tests to perform** or **Clinical results to review**. If all that
+is missing is a test on a specimen, or no test is left, find the case in **Cases**, as **Accessioned**.
 
 ### Correct a signed clinical result
 

@@ -8,7 +8,7 @@ from django.core.management import call_command
 from accounts.models import User
 from cases.models import Case
 from clinical.models import ClinicalOrder, ClinicalResult, ClinicalResultReview
-from clinical.seed import CASE, READY
+from clinical.seed import CASE, READY, seed_records
 from clinical.selectors import offered_tests, results_to_review, waiting_orders
 from reports.clinical_queue import ready_to_sign
 
@@ -53,3 +53,18 @@ def test_the_demonstration_has_a_clinical_case_in_progress_and_one_ready_to_sign
     assert {review.reviewed_by.username for review in reviews} == {"demo_supervisor"}
     to_review = results_to_review(reviews[0].reviewed_by)
     assert [(row.order.ordered["code"], row.sequence) for row in to_review] == [("CBC", 2)]
+
+
+@pytest.mark.django_db
+def test_one_clinical_case_is_added_when_the_source_of_the_other_was_skipped(monkeypatch, settings):
+    monkeypatch.setenv("DEMO_PASSWORD", "invented-demo-password-417!")
+    settings.DEBUG = True
+
+    def without_a_source(ctx):
+        ctx.created["cases"].pop("DEMO-REQ-005")
+        seed_records(ctx)
+
+    monkeypatch.setattr("clinical.seed.seed_records", without_a_source)
+    call_command("seed_demo", stdout=StringIO())
+    cases = Case.objects.filter(case_type__code="CLIN", is_demonstration=True)
+    assert [case.submitter_reference for case in cases] == [CASE]

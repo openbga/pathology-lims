@@ -105,29 +105,30 @@ def seed_setup(ctx):
 def seed_records(ctx):
     actor = User.objects.filter(username=ACTOR, is_active=True).first()
     cases = ctx.created.get("cases", {})
-    earlier = {key: cases.get(example.same_patient) for key, example in EXAMPLES.items()}
     recorder = User.objects.filter(username=RECORDER, is_active=True).first()
     reviewer = User.objects.filter(username=REVIEWER, is_active=True).first()
-    if (
-        None in (actor, recorder, reviewer, *earlier.values())
-        or not CaseType.objects.filter(**CASE_TYPE).exists()
-    ):
+    if None in (actor, recorder, reviewer) or not CaseType.objects.filter(**CASE_TYPE).exists():
         return
-    try:
-        with transaction.atomic():
-            for key, example in EXAMPLES.items():
-                patient_case = Case.objects.get(pk=earlier[key].pk)
+    for key, example in EXAMPLES.items():
+        earlier = cases.get(example.same_patient)
+        if earlier is None:
+            continue
+        try:
+            with transaction.atomic():
+                patient_case = Case.objects.get(pk=earlier.pk)
                 _seed_case(actor, recorder, reviewer, patient_case, key, example)
-    except (
-        CaseType.DoesNotExist,
-        ClinicalTest.DoesNotExist,
-        Priority.DoesNotExist,
-        SpecimenType.DoesNotExist,
-        PermissionDenied,
-        ValidationError,
-    ):
-        if ctx.stdout is not None:
-            ctx.stdout.write("Skipped the demonstration clinical cases: the setup refused them.")
+        except (
+            CaseType.DoesNotExist,
+            ClinicalTest.DoesNotExist,
+            Priority.DoesNotExist,
+            SpecimenType.DoesNotExist,
+            PermissionDenied,
+            ValidationError,
+        ):
+            if ctx.stdout is not None:
+                ctx.stdout.write(
+                    f"Skipped the demonstration clinical case {key}: the setup refused it."
+                )
 
 
 def _seed_case(actor, recorder, reviewer, earlier, key, example):

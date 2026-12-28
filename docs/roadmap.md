@@ -1012,10 +1012,10 @@ same cases.
   **Can sign out cases** see them.
 - **Leaves out:** assigning clinical cases; cases that still wait for a result or a review, which are in
   [Clinical tests to perform](workflows.md#record-clinical-test-results) and [Clinical results to
-  review](workflows.md#review-clinical-test-results); cases with a specimen that has no test ordered, or
-  with no test left, which only **Cases** shows, as Accessioned; overdue and due today counts on the
-  figure; signing several cases at once; email notices; a figure for supervisors, whose stage counts
-  already include these cases.
+  review](workflows.md#review-clinical-test-results); cases where all that is missing is a test on a
+  specimen, or with no test left, which only **Cases** shows, as Accessioned; overdue and due today
+  counts on the figure; signing several cases at once; email notices; a figure for supervisors, whose
+  stage counts already include these cases.
 
 ### Accessibility conformance review
 
