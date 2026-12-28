@@ -467,6 +467,26 @@ def test_an_amendment_that_leaves_a_correction_out_says_so(client, signer, case,
     assert "Each has a later result on the case" not in left.content.decode()
 
 
+def test_a_correction_made_as_the_review_is_drawn_is_named(
+    client, signer, case, signed, correct, monkeypatch
+):
+    """The page reads the draft and then the review: it names what the review read."""
+    client.force_login(signer)
+    url = page.address(signed)
+    client.post(url, page.opening(reason=WHY))
+    values = {"site:B": "Another site", "reason": WHY}
+    client.post(url, page.entries(signed, **values))
+    reading = amendments.preview_amendment
+
+    def late(*args, **kwargs):
+        correct("Negative")
+        return reading(*args, **kwargs)
+
+    monkeypatch.setattr(amendments, "preview_amendment", late)
+    shown = page.review(client, signed, **values)
+    assert shown.context["uncorrected_results"] == ["Result of Protein (specimen B)"]
+
+
 def test_a_result_corrected_again_while_the_editor_is_open(client, signer, case, signed, correct):
     """The field is gone when the page is sent. An untouched one stops nothing; a choice does."""
     made = correct("Negative")

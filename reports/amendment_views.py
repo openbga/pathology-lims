@@ -199,14 +199,14 @@ def _show(request, page, *, form=None, editor=None, preview=None, problem="", un
             ),
             "corrected_results": [
                 correction
-                for correction in editor.corrections
+                for correction in preview.corrections
                 if correction.key in clinical_fields.chosen(preview.values)
             ]
             if preview
             else [],
             "uncorrected_results": [
                 correction.label
-                for correction in editor.corrections
+                for correction in preview.corrections
                 if correction.key not in clinical_fields.chosen(preview.values)
             ]
             if preview

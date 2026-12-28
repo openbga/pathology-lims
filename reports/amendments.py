@@ -148,6 +148,8 @@ class Preview(_Saved):
     call_log: dict | None
     seen: str
     referral: referrals.Choice | None
+    # Read with the evidence, so the page names every one that `seen` covers.
+    corrections: tuple[clinical_fields.Correction, ...]
 
 
 def can_amend(user):
@@ -663,7 +665,8 @@ def _proposal(state, *, verified=None):
         "copies": document.sources_claim({"copies": copies.revisions(state.case.pk)}, destinations),
         **({"referral": referral.token} if referral else {}),
     }
-    if corrections := clinical_fields.corrections(versions.source_content):
+    corrections = clinical_fields.corrections(versions.source_content)
+    if corrections:
         # The review names the ones it leaves out, so one made or reviewed since needs another look.
         evidence["results"] = [[row.key, row.result and row.result.pk] for row in corrections]
     seen = salted_hmac("reports.amendment.seen", document.canonical(evidence), algorithm="sha256")
@@ -679,6 +682,7 @@ def _proposal(state, *, verified=None):
         target_has_call_log=bool(versions.target_content.get("call_log")),
         call_log=document.display_call_log(calls.section),
         referral=referral,
+        corrections=corrections,
         seen=seen.hexdigest(),
     )
     return preview, body, calls.recorded_at
