@@ -103,9 +103,9 @@ CORRECTED_RESULTS = Figure(
     icon="pencil-square",
     unit="case",
     definition="Each signed clinical case counts once while its latest original or amended report "
-    "gives a result that has since been corrected and reviewed. The case counts until the "
-    "corrected results are in a signed amendment. A correction still waiting for its review does "
-    "not count. The oldest is by the earliest of those reviews.",
+    "gives a result that has since been corrected and reviewed. The case stops counting "
+    "when no such result is left, for example once each is in a signed amendment. A correction "
+    "still waiting for its review does not count. The oldest is by the earliest of those reviews.",
     shown=lambda reading: can_amend(reading.reader),
     rows=lambda reading: filtered_rows(corrected_results(reading.reader), {}, **QUEUE_FILTERS),
     url="reports:corrected_results",

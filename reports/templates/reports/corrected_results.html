@@ -5,7 +5,7 @@
 {% section_tabs "worklist" %}
 {% panel title="Corrected results" table=True hidden_title=True %}
   {% grid_toolbar label="Filter corrected results" grid="reports.corrected_results" %}
-  {% list_results items=page_obj noun="cases" filtered=active_filters invalid=filter_form.errors clear_url=request.path empty_title="No corrected results waiting for an amendment" empty_body="A signed clinical case appears here when a corrected result is reviewed, and leaves when a signed amendment gives that result." %}
+  {% list_results items=page_obj noun="cases" filtered=active_filters invalid=filter_form.errors clear_url=request.path empty_title="No corrected results waiting for an amendment" empty_body="A signed clinical case appears here when a corrected result is reviewed and differs from the report. It leaves when no such result is left, for example once a signed amendment gives it." %}
     <div class="vr-table-wrap"><table class="table table-hover vr-table" data-vr-grid="reports.corrected_results" data-vr-grid-version="1" aria-label="Corrected results">
       <thead><tr>
         {% sort_header label="Report to amend" asc="number" desc="-number" col="number" locked=True %}

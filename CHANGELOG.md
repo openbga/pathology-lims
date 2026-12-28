@@ -1239,7 +1239,7 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
 ### Medium impact
 
-- **Added:** Find corrected results waiting for an amendment (2026-12-28, Worklist)
+- **Added:** Find corrected results waiting for an amendment (2026-12-28, Worklist, [#130](https://github.com/openbga/pathology-lims/pull/130))
 
   Pathologists who can sign out cases see which signed clinical reports still give a result that has since been
   corrected and reviewed, in a Worklist tab and under At risk on their dashboard.

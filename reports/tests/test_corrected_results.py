@@ -28,7 +28,7 @@ from reports.tests.amendments import amendment, saved
 from reports.tests.clinical_cases import *  # noqa: F403 - a clinical case and its results
 from reports.tests.clinical_cases import WHY, review
 from reports.tests.conftest import PASSWORD, grant_sign_out, sign
-from reports.tests.test_amendment_queues import figure
+from reports.tests.test_amendment_queues import assert_no_documents, figure
 from reports.tests.test_clinical_corrections import COUNT, PROTEIN
 from reports.tests.test_clinical_corrections import correct as correct
 from reports.tests.test_clinical_corrections import signed as signed
@@ -61,7 +61,7 @@ def reviewed_at(order, sequence):
     ).reviewed_at
 
 
-def correct_count(recorder, reviewer, order, *values, expected=1, **more):
+def correct_and_review(recorder, reviewer, order, *values, expected=1, **more):
     made = record(recorder, order, *values, expected=expected, why=WHY, **more)
     review(reviewer, order, result=expected + 1)
     return made
@@ -115,7 +115,7 @@ def test_each_corrected_test_counts_until_the_last_is_amended(
     waits, signer, recorder, reviewer, case, signed, correct, ordered
 ):
     protein = correct("Negative")
-    count = correct_count(recorder, reviewer, ordered[0], Decimal("114.5"), "None", "")
+    count = correct_and_review(recorder, reviewer, ordered[0], Decimal("114.5"), "None", "")
     waits(signer, (signed.number, 2), since=reviewed_at(ordered[1], 2))
     second = amendment(signer, case, signed, reason=WHY, values=[(PROTEIN, str(protein.pk))])
     waits(signer, (second.number, 1), since=reviewed_at(ordered[0], 2))
@@ -129,11 +129,11 @@ def test_each_corrected_test_counts_until_the_last_is_amended(
 def test_a_result_corrected_before_the_report_was_signed_does_not_wait(
     waits, signer, recorder, reviewer, case, ready, ordered, synthetic_pdf
 ):
-    correct_count(recorder, reviewer, ordered[1], "Negative")
+    correct_and_review(recorder, reviewer, ordered[1], "Negative")
     waits(signer)
     version = sign(signer, case)
     waits(signer)
-    correct_count(recorder, reviewer, ordered[1], "Trace", expected=2)
+    correct_and_review(recorder, reviewer, ordered[1], "Trace", expected=2)
     waits(signer, (version.number, 1))
 
 
@@ -141,7 +141,7 @@ def test_a_test_cancelled_and_ordered_again_is_compared_by_its_standing_order(
     waits, accessioner, signer, recorder, reviewer, case, ready, ordered, parts, protein,
     synthetic_pdf,
 ):  # fmt: skip
-    correct_count(recorder, reviewer, ordered[1], "Negative")
+    correct_and_review(recorder, reviewer, ordered[1], "Negative")
     services.cancel_order(
         actor=accessioner, case_id=case.pk, order_id=ordered[1].pk, reason=WHY, result=2
     )
@@ -150,8 +150,23 @@ def test_a_test_cancelled_and_ordered_again_is_compared_by_its_standing_order(
     review(reviewer, again)
     version = sign(signer, case)
     waits(signer)
-    correct_count(recorder, reviewer, again, "1+")
+    correct_and_review(recorder, reviewer, again, "1+")
     waits(signer, (version.number, 1), since=reviewed_at(again, 2))
+
+
+def test_the_same_test_on_two_specimens_is_compared_with_its_own(
+    waits, accessioner, signer, recorder, reviewer, case, parts, protein, lab, synthetic_pdf
+):
+    first, second = (place(accessioner, part, protein)[0] for part in parts)
+    for order, value in ((first, "Trace"), (second, "Negative")):
+        record(recorder, order, value)
+        review(reviewer, order)
+    version = sign(signer, case)
+    # What the report gives for specimen A is still a wrong result for specimen B.
+    correct_and_review(recorder, reviewer, second, "Trace")
+    waits(signer, (version.number, 1), since=reviewed_at(second, 2))
+    correct_and_review(recorder, reviewer, second, "Negative", expected=2)
+    waits(signer)
 
 
 NOTHING = (None, "", "")
@@ -173,10 +188,10 @@ NOTHING = (None, "", "")
 def test_the_list_compares_a_result_as_the_case_page_does(
     signer, recorder, reviewer, case, signed, ordered, values, missing, differs
 ):
-    correct_count(recorder, reviewer, ordered[0], Decimal(9), "Present", "Another value")
+    correct_and_review(recorder, reviewer, ordered[0], Decimal(9), "Present", "Another value")
     assert corrected_results(signer).exists()
     more = without(ordered[0], *missing) if missing else {}
-    correct_count(recorder, reviewer, ordered[0], *values, expected=2, **more)
+    correct_and_review(recorder, reviewer, ordered[0], *values, expected=2, **more)
     assert (clinical_fields.unreported(case.pk) == {ordered[0].pk}) == differs
     assert corrected_results(signer).exists() == differs
 
@@ -226,17 +241,17 @@ def test_the_row_opens_the_amendment_and_shows_no_result_or_reason(
     made = correct("Zz-invented value")
     client.force_login(signer)
     with CaptureQueriesContext(connection) as queries:
+        assert figure(client, CORRECTED_RESULTS)["count"] == 1
         response = client.get(url("corrected_results"))
+    # The database compares the signed document with the values and answers with neither.
+    assert_no_documents(queries)
+    assert not any("clinical_clinicalresultvalue" in query["sql"] for query in queries)
+    for row in response.context["page_obj"]:
+        assert set(row) == {"number", "waiting", "since", "priority_name", "demonstration"}
     assert_private(response)
     text = html(response)
     for hidden in ("Zz-invented value", "Trace", WHY, "Protein"):
         assert hidden not in text
-    # The database compares the signed document with the values and answers with neither.
-    for row in response.context["page_obj"]:
-        assert set(row) == {"number", "waiting", "since", "priority_name", "demonstration"}
-    for query in queries:
-        assert "clinical_clinicalresultvalue" not in query["sql"]
-        assert not re.match(r'SELECT (?:(?!\(| FROM ).)*"content"', query["sql"])
     amend = url("amend", signed.number)
     assert re.search(rf'<a class="vr-row-link" href="{re.escape(amend)}">{signed.number}</a>', text)
     client.post(amend, {"category": "", "reason": ""})
@@ -274,7 +289,7 @@ def test_the_dashboard_and_the_list_use_fixed_queries_for_one_or_forty_cases(
         record(recorder, order, "Trace")
         review(reviewer, order)
         version = ReportVersion.objects.get(pk=sign(signer, case).pk)
-        correct_count(recorder, reviewer, order, "Negative")
+        correct_and_review(recorder, reviewer, order, "Negative")
         return version, order
 
     first, order = issue(priority=urgent, demonstration=True)

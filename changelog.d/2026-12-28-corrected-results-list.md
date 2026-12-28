@@ -5,6 +5,7 @@ impact: medium
 title: Find corrected results waiting for an amendment
 area: Worklist
 link: reports:corrected_results
+pr: 130
 ---
 Pathologists who can sign out cases see which signed clinical reports still give a result that has since been
 corrected and reviewed, in a Worklist tab and under At risk on their dashboard.

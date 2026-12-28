@@ -77,7 +77,7 @@
         },
         {
           "label": "No corrected results waiting for an amendment",
-          "description": "Every signed clinical report you can open gives the latest reviewed results. Corrections that nobody has reviewed yet are in Clinical results to review."
+          "description": "No signed clinical report you can open has a corrected result ready to amend. Corrections that nobody has reviewed yet are in Clinical results to review."
         }
       ]
     },

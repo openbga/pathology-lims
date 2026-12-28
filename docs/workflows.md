@@ -960,8 +960,9 @@ list, and no email is sent, so agree who amends a report.
 count: it is in **Clinical results to review**.
 
 The case stays while an amendment is a draft, and after an amendment that leaves one of the results
-out. It leaves when no test waits: each result is in a signed amendment, or was corrected back to the
-value in the report and reviewed. An addendum changes nothing here.
+out. It leaves when no test waits, for example once each result is in a signed amendment or was corrected
+back to the value in the report and reviewed. A test corrected again waits only after that correction
+is reviewed. An addendum changes nothing here.
 
 ### Accession a case from a portal order
 
