@@ -855,7 +855,8 @@ cancelled order and a cancelled case take none.
 A recorded result is never edited or deleted. To correct one, open the case, select **Correct
 result** under **Clinical tests**, change the values and give a reason. The case shows the corrected
 result with its reason and keeps what was recorded before under **Earlier result**. A hold does not
-stop a correction. If someone else records a result while your form is open, yours is refused.
+stop a correction, and neither does a signed report: see [Correct a signed clinical
+result](#correct-a-signed-clinical-result). If someone else records a result while your form is open, yours is refused.
 Cancelling an order keeps its result on the case.
 
 Laboratory supervisors, pathologists, administrators and the staff who record or review results can
@@ -912,12 +913,38 @@ and disposition. The report has no diagnosis or reference intervals and names on
 recorded or reviewed a result.
 
 If a test, a result or a record the report names changes while the page is open, nothing is signed and
-the page asks you to read the report again. Signing closes the case: it takes no order, result, review
-or cancellation afterwards. The client reads the report in the portal like any other. To add something,
+the page asks you to read the report again. Signing closes the case: it takes no order or cancellation
+afterwards, and only the correction of a result with its review. The client reads the report in the portal like any other. To add something,
 [sign an addendum](#sign-an-addendum). An [amendment](#amend-a-signed-report) can correct the patient's
-name and identifier, the collection date and time, a specimen's site and the clinical history, but not
-a signed result: state the corrected value in an addendum. [Correcting it in the report](roadmap.md#correction-of-a-signed-clinical-result)
-is planned.
+name and identifier, the collection date and time, a specimen's site, the clinical history and a [signed
+result](#correct-a-signed-clinical-result).
+
+### Correct a signed clinical result
+
+A result found wrong after the report was signed takes three steps, by at least two people. The signed
+report and its PDF stay as issued.
+
+1. Someone who holds **Can record clinical results** opens the case, selects **Correct result** under
+   **Clinical tests**, changes the values and gives a reason. The test then says **Not in the signed
+   report**.
+2. Someone else who holds **Can review clinical results** opens **Clinical results to review**, where the
+   result says **Report signed**, and selects **Mark reviewed**.
+3. A pathologist who holds **Can sign out cases** opens the report under **Report versions** and selects
+   [**Amend report**](#open-save-and-sign-the-amendment). **Corrected clinical results** compares the
+   report with each correction and gives its reason, who recorded and who reviewed it. Under **Clinical
+   results**, select the corrected result, save, review and sign.
+
+The pathologist chooses a reviewed result and never types one. A correction still waiting for its review
+is listed and cannot be chosen. If the result is corrected again before the amendment is signed, the
+draft stops until the new correction is reviewed and chosen.
+
+The amended report gives the corrected result, **Corrected in** with the number of that version, and the
+values that changed as they were, each marked **replaced**. A test corrected more than once keeps every
+correction, latest first. If an amendment leaves out a corrected result, its review says so, and a result
+corrected or reviewed after that has to be looked at before signing. The amendment's reason is printed and the reason of the correction is
+not. **Not in the signed report** leaves the case page once the amendment is signed. No list shows a
+correction that waits for an amendment, so tell the pathologist. Then
+[record who was told](#record-who-was-told-about-an-amendment).
 
 ### Accession a case from a portal order
 
@@ -3703,7 +3730,8 @@ a draft was open, choose a current category, save and review again.
    change alone is insufficient. The **Cytology adequacy** section is available on
    [non-gynecologic cytology reports with recorded preparation review](#review-and-issue-the-cytology-report).
    For [gynecologic screening reports](#review-and-sign-the-gynecologic-report), choose
-   replacement wording under **Gynecologic findings**.
+   replacement wording under **Gynecologic findings**. For a clinical case, choose a
+   [corrected result](#correct-a-signed-clinical-result) under **Clinical results**.
 4. Select **Review amendment**. Check the version it replaces, the shared source, the new number,
    category, reason, changed fields, signer and recipients. Every amendment uses the
    current [call log setting and conversations](#choose-whether-the-call-log-prints).

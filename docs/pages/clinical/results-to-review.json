@@ -26,7 +26,7 @@
     "Laboratory supervisors, pathologists, administrators and staff who can record or review clinical results read this list.",
     "Only staff with Can review clinical results see Review result. No role includes that permission.",
     "Nobody reviews a result they recorded. Yours say Recorded by you, and someone else reviews them.",
-    "A corrected result comes back to this list, also when the result before it was reviewed.",
+    "A corrected result comes back to this list, also when the result before it was reviewed or the report is signed.",
     "The list shows no patient details and does not show what a result says."
   ],
   "sections": [
@@ -80,7 +80,7 @@
         },
         {
           "label": "Recorded",
-          "description": "When the result was recorded and by whom. Correction means it corrects an earlier result."
+          "description": "When the result was recorded and by whom. Correction means it corrects an earlier result. Report signed means the case has a signed report, which only an amendment changes."
         },
         {
           "label": "Review",

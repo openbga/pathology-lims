@@ -29,7 +29,7 @@ from core.lab_profile_views import menu_reading
 from core.models import AccessKind
 from core.patient_information import handles_patient_information, may_view
 
-from . import amendments, referrals
+from . import amendments, clinical_fields, referrals
 from .amendment_fields import BAD_SELECTION, findings
 from .amendment_forms import (
     CORRECT_PRINTED_CALL_LOG,
@@ -152,11 +152,14 @@ def _show(request, page, *, form=None, editor=None, preview=None, problem="", un
     page.note(request, revealed=showing_identity)
     unavailable_findings = []
     unavailable_consultations = []
+    unavailable_results = []
     if editor:
         for field in editor.fields:
             if field.unavailable(editor.values):
                 if field.intraoperative:
                     unavailable_consultations.append(field.label)
+                elif field.result:
+                    unavailable_results.append(field.label)
                 else:
                     unavailable_findings.append(field.label)
     changes = []
@@ -165,7 +168,9 @@ def _show(request, page, *, form=None, editor=None, preview=None, problem="", un
         changes = [
             (field.label, replacement_label(field, preview.values[field.key]))
             for field in editor.fields
-            if field.key in preview.values and field.key != referrals.SUMMARY
+            if field.key in preview.values
+            and field.key != referrals.SUMMARY
+            and not field.result  # shown with the lines each one replaces
         ]
         if preview.correct_call_log:
             summary = "Replacement shown below" if preview.call_log else "Removed from this issue"
@@ -192,12 +197,27 @@ def _show(request, page, *, form=None, editor=None, preview=None, problem="", un
             and any(
                 field.intraoperative and field.key in preview.values for field in editor.fields
             ),
+            "corrected_results": [
+                correction
+                for correction in preview.corrections
+                if correction.key in clinical_fields.chosen(preview.values)
+            ]
+            if preview
+            else [],
+            "uncorrected_results": [
+                correction.label
+                for correction in preview.corrections
+                if correction.key not in clinical_fields.chosen(preview.values)
+            ]
+            if preview
+            else [],
             "showing_identity": showing_identity,
+            "unavailable_results": unavailable_results,
             "unavailable_findings": unavailable_findings,
             "unavailable_consultations": unavailable_consultations,
             "can_review": editor
             and editor.changes
-            and not (unavailable_findings or unavailable_consultations)
+            and not (unavailable_findings or unavailable_consultations or unavailable_results)
             and not (editor.category_changed or editor.source_changed or editor.referral_changed)
             and (not editor.referral_required or editor.referral_selected),
             "problem": problem,

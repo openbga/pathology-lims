@@ -8,9 +8,13 @@ A result is recorded whole: every number and every choice of the test as it was 
 text can be left empty. A result below or above a limit is a Limit in place of the number. A field
 whose result cannot be given is named in `not_given`, with one reason for all of them, and takes no
 value. A correction is the next result of the order, with a reason, and names the
-result it was typed over, so nobody replaces one they have not seen. A cancelled order, a closed
-case and a rejected specimen take neither. A requisition hold stops the first result, not the
-correction of one.
+result it was typed over, so nobody replaces one they have not seen. A cancelled order, a
+cancelled case and a rejected specimen take neither. A requisition hold stops the first result, not
+the correction of one.
+
+Signing the report closes the case, but a result can still be found wrong: a signed case takes the
+correction of a result, and no first result. The report keeps the result as signed until a
+pathologist amends it (reports.clinical_fields).
 
 Each result writes its audit event in the same transaction. The event names the order and the
 fields a correction changed, never what they say: the results themselves are kept.
@@ -25,12 +29,14 @@ from django.db.models import Q
 from django.utils import timezone
 
 from cases import stages
-from cases.services import lock_case_parts
+from cases.models import Case
+from cases.services import lock_case_parts, refuse_closed
 from catalog.clinical_models import DECIMALS_MAX, LIMIT_DIGITS, ResultKind
 from catalog.reference_intervals import plain_zero
 from catalog.services import _text, _whole
 from core.audit import record_event
 from external_systems.services import _held, _id, _reason
+from reports.stage import SIGNED_OUT
 from requisitions.status import holds, require_material
 
 from .models import (
@@ -68,6 +74,25 @@ def field_name(line):
 def on_hold(part):
     """Whether an open requisition hold covers this specimen, by itself or with its whole case."""
     return holds(part.case_id).filter(Q(part_id=part.pk) | Q(part=None)).exists()
+
+
+def hold_case(actor, case_id, order_id):
+    """Lock the case, then this order of it, for a result or its review. Returns the order and its
+    latest result. A closed case is refused, unless its report is signed and the order has a
+    result: then the change is a correction, or the review of one."""
+    case, _parts = lock_case_parts(
+        actor=actor, case_id=case_id, part_ids=[], open_only=False, clinical=True
+    )
+    order = (
+        ClinicalOrder.objects.select_for_update(of=("self",))
+        .select_related("part", "test_version")
+        .filter(pk=order_id, part__case_id=case.pk)
+        .first()
+    )
+    latest = order.results.order_by("-sequence").first() if order else None
+    if case.status != SIGNED_OUT or latest is None:
+        refuse_closed(Case.objects.filter(pk=case.pk))
+    return order, latest
 
 
 def places(count):
@@ -188,19 +213,12 @@ def record_result(
     order_id = _id(order_id, ORDER_MISSING)
     if not _whole(expected) or expected < 0:
         raise ValidationError(CHANGED)
-    lock_case_parts(actor=current, case_id=case_id, part_ids=[], clinical=True)
-    order = (
-        ClinicalOrder.objects.select_for_update(of=("self",))
-        .select_related("part", "test_version")
-        .filter(pk=order_id, part__case_id=case_id)
-        .first()
-    )
+    order, latest = hold_case(current, case_id, order_id)
     if order is None:
         raise ValidationError(ORDER_MISSING)
     if order.cancelled_at is not None:
         raise ValidationError(CANCELLED)
     require_material(case_id, [order.part_id])
-    latest = order.results.order_by("-sequence").first()
     if expected != (latest.sequence if latest else 0):
         raise ValidationError(CHANGED)
     if latest is None and on_hold(order.part):

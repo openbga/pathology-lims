@@ -578,7 +578,17 @@ who reads values. The audit event names the order and the codes of corrected fie
 in place of diagnoses, and says what a sign-out still waits for. Migration `reports.0028` builds the
 same section in the database, refuses an original report with any other, and refuses a change of the
 case's orders, results, reviews or specimen types once its report is signed. Later versions copy the
-section unchanged.
+section.
+
+A signed case still takes the correction of a result and that correction's review. The report changes only
+through an amendment. `reports.clinical_fields` offers each test whose latest result is reviewed and says
+something other than the report being corrected. The draft saves the result's id under
+`clinical:<letter>:<test code>`, never a value. The amended section gives the test's new lines in `fields`,
+and adds to `corrections` the lines they replace, as `replaced`, with the version's number, as
+`corrected_in`. Later versions copy the list, and a later correction of the test adds to it.
+Migration `reports.0029` rebuilds the test from the same rows, and refuses a choice of any other result, one
+saved before the review and any other wording. Every correction, review and amendment takes the case row
+first, so one that waits decides from what was committed.
 
 `clinical.ClinicalResultReview` belongs to one result, so a correction starts without one. The service
 (`clinical.reviews`) refuses a review unless it names the sequence the person saw, and while a

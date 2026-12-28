@@ -82,6 +82,7 @@ and requested local work before review.
 | [Clinical test orders](workflows.md#order-clinical-tests) | Accessioning staff order tests from the catalog on the specimens of a clinical case. Each order keeps the version of the test it was placed at, and is cancelled with a reason. |
 | [Clinical test results](workflows.md#record-clinical-test-results) | Staff the laboratory names work from a list of ordered tests by section and record a number, choice or text for each result field of the ordered version. A correction takes a reason and keeps the earlier result. Someone other than the person who recorded a result [reviews it](workflows.md#review-clinical-test-results). |
 | [Reports of clinical results](workflows.md#sign-out-a-clinical-case) | A clinical case is Ready for review once every test has a reviewed result. A pathologist who may sign out cases signs a report of the results by specimen, which closes the case and reaches the client like any other report. Later versions keep the results as signed. |
+| [Corrections of signed clinical results](workflows.md#correct-a-signed-clinical-result) | A wrong result of a signed clinical case is corrected with a reason and reviewed by a second person. A pathologist chooses the reviewed result in an amendment, and the amended report prints it with the values it replaces. |
 | [Code systems](workflows.md#code-systems) | Supervisors record each code system the laboratory loads under its own licence: its name, canonical address and licence note. They load its concepts from the laboratory's CSV file under a version. Each load keeps who made it, when, the file's name and SHA-256 and what it added, changed, retired or restored. A concept a later load leaves out is retired and kept. Every staff role can look up the concepts. The product ships no code system. |
 | [Coded part sites and diagnoses](workflows.md#code-part-sites-and-diagnoses) | Accessioning staff, supervisors and pathologists code a part's site, and the case's pathologist codes each diagnosis draft, with active concepts of the loaded code systems. The text stays the record. Each code keeps the code system, version, code and display text as chosen, and a diagnosis code names the draft revision. Removing a code takes a reason and keeps it. Codes stop changing at sign-out. Uncoded diagnoses lists the drafts of open cases with no code. |
 | [Turnaround targets and due dates](workflows.md#turnaround-targets-and-due-dates) | Supervisors set the laboratory's working days and holidays, and a target in working days for each case type and priority, counted from receipt or collection. Open cases show their due date on the case page and in the case list, worklist and unassigned list, with a Due filter for overdue cases and those due today. The Pathologist's and Laboratory supervisor's dashboards count them. No working week or target ships. |
@@ -960,15 +961,25 @@ date, and a retention hold keeps them like any other item.
 
 A pathologist who may sign out cases [signs the report of a clinical
 case](workflows.md#sign-out-a-clinical-case) once every test has a reviewed result. The report gives the
-latest reviewed results by specimen, with limits and reasons as recorded, and closes the case. Addenda
-and amendments keep the results as signed.
+latest reviewed results by specimen, with limits and reasons as recorded, and closes the case. Later
+versions keep the results as signed until one is [corrected](#correction-of-a-signed-clinical-result).
 
 - **Depends on:** [Review of clinical results](#review-of-clinical-results) and
   [Limits and missing results](#limits-and-missing-clinical-results) (both built).
 - **Patient information:** as for surgical cases; results are clinical data (rule 4).
-- **Leaves out:** [reference intervals](#results-with-their-reference-intervals); [correcting a signed
-  result](#correction-of-a-signed-clinical-result); reporting some tests while others wait; a list of
-  clinical cases ready to sign.
+- **Leaves out:** [reference intervals](#results-with-their-reference-intervals); reporting some tests
+  while others wait; a list of clinical cases ready to sign.
+
+### Correction of a signed clinical result
+
+Staff who record results [correct one on a signed case](workflows.md#correct-a-signed-clinical-result) with a
+reason, and a second person reviews the new value. A pathologist then chooses the reviewed result in an
+amendment. The amended report prints it with the values it replaces and the version that corrected it.
+
+- **Depends on:** [Report of clinical results](#report-of-clinical-results) (built).
+- **Patient information:** as for clinical test results.
+- **Leaves out:** adding a test to a signed case; a list of signed cases with a correction that waits for
+  an amendment.
 
 ### Accessibility conformance review
 
@@ -1056,11 +1067,11 @@ arrive, and staff [accession the case from it](#accession-from-a-portal-order). 
 [record the results](#clinical-test-results), and a second person
 [reviews them](#review-of-clinical-results). The laboratory's rules say [how long clinical specimens
 are kept](#retention-of-clinical-specimens), and a pathologist [signs the
-report](#report-of-clinical-results). The project has also [reviewed the pages for accessibility](#accessibility-conformance-review).
+report](#report-of-clinical-results) and [amends it when a result was
+wrong](#correction-of-a-signed-clinical-result). The project has also [reviewed the pages for accessibility](#accessibility-conformance-review).
 
-Further plans include exchange with other systems, [multiple languages](#multiple-languages),
-[correcting a signed clinical result](#correction-of-a-signed-clinical-result) and [showing results with
-their reference intervals](#results-with-their-reference-intervals).
+Further plans include exchange with other systems, [multiple languages](#multiple-languages)
+and [showing results with their reference intervals](#results-with-their-reference-intervals).
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
 
@@ -1103,16 +1114,6 @@ and name order.
   diagnoses.
 - **Skip until:** the maintainers choose the order of the languages and a reviewer for each ([open
   decision](#open-decisions) 12).
-
-### Correction of a signed clinical result
-
-Correct a wrong result of a [signed clinical case](#report-of-clinical-results) in an amendment, with a
-reason and a second person's review of the new value. Print the corrected result with what it replaces.
-Until then an addendum states the corrected value.
-
-- **Depends on:** [Report of clinical results](#report-of-clinical-results) (built).
-- **Patient information:** as for clinical test results.
-- **Leaves out:** adding a test to a signed case.
 
 ### Results with their reference intervals
 

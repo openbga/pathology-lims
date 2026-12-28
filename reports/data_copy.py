@@ -22,7 +22,7 @@ from django.views.decorators.debug import sensitive_variables
 
 from .content import laboratory_display
 from .models import SectionCodes, VersionKind
-from .render import presentation
+from .render import presentation, replacements
 
 FORMAT = "pl.report-data/1"
 CONTENT_TYPE = "application/json"
@@ -195,6 +195,19 @@ def _gynecology(section):
 
 
 @sensitive_variables()
+def _results(lines):
+    return [
+        {
+            "name": line["name"],
+            "value": line["value"] or None,
+            "unit": line["unit"] or None,
+            "not_given": line["not_given"] or None,
+        }
+        for line in lines
+    ]
+
+
+@sensitive_variables()
 def _clinical(section):
     return {
         "specimens": [
@@ -204,14 +217,10 @@ def _clinical(section):
                 "tests": [
                     {
                         **_pick(test, "code", "name"),
-                        "results": [
-                            {
-                                "name": line["name"],
-                                "value": line["value"] or None,
-                                "unit": line["unit"] or None,
-                                "not_given": line["not_given"] or None,
-                            }
-                            for line in test["fields"]
+                        "results": _results(test["fields"]),
+                        "corrections": [
+                            {"version": number or None, "replaced_results": _results(replaced)}
+                            for number, replaced in replacements(test)
                         ],
                     }
                     for test in row["tests"]

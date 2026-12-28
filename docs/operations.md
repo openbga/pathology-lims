@@ -948,6 +948,17 @@ Stop every web process of the earlier release before a clinical case is signed: 
 show or print the results of a signed one. Reversing `reports.0028` is refused once a clinical case has
 a signed report: keep the schema and roll forward.
 
+## Upgrade for corrections of signed clinical results
+
+Back up PostgreSQL and apply `reports.0029_clinical_corrections` before the updated application serves
+requests. It lets a signed clinical case take the correction of a result and its review, and lets an
+amendment print it. It changes no existing report, case, draft or result.
+
+Stop every web process of the earlier release before an amendment corrects a signed result: that release
+shows and prints the corrected result without saying that it was corrected or what it replaces. Reversing
+the migration is refused once a result was corrected after its report was signed: keep the schema and roll
+forward.
+
 ## Security settings
 
 Setup > Security settings shows administrators the values this deployment runs with, among them

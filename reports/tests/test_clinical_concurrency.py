@@ -89,14 +89,13 @@ def test_a_waiting_signature_decides_from_what_was_committed(
     assert nothing_signed()
 
 
-@pytest.mark.parametrize("change", ["order", "cancel", "correct"])
+@pytest.mark.parametrize("change", ["order", "cancel"])
 def test_a_signature_under_way_closes_a_waiting_change(
-    accessioner, recorder, signer, ready, ordered, parts, protein, monkeypatch, change
+    accessioner, signer, ready, ordered, parts, protein, monkeypatch, change
 ):
     waiting = {
         "order": partial(place, accessioner, parts[0], protein),
         "cancel": partial(cancel_with_result, accessioner, ordered[1]),
-        "correct": partial(record, recorder, ordered[1], "Negative", expected=1, why=WHY),
     }[change]
     signing = partial(sign, signer, ready, seen=seen_by(signer, ready))
     issued = _release_first(monkeypatch, signing, waiting)

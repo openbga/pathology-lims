@@ -20,7 +20,14 @@ from catalog.models import GynecologyKind
 from clients.models import identifier_key
 from signout.models import COMMENT_MAX, DIAGNOSIS_MAX
 
-from . import cytology, gynecology, intraoperative_fields, marker_fields, referrals
+from . import (
+    clinical_fields,
+    cytology,
+    gynecology,
+    intraoperative_fields,
+    marker_fields,
+    referrals,
+)
 from .content import shared_fields
 from .models import ADDENDUM_TEXT_MAX, PRINTED_CALL_LOG, REFERRAL_SUMMARY
 from .rules import checked_text
@@ -51,8 +58,16 @@ class Field:
     def intraoperative(self):
         return self.key.startswith("intraoperative:")
 
+    @property
+    def result(self):
+        return self.key.startswith(clinical_fields.PREFIX)
+
     def unavailable(self, values):
-        choice = self.finding or (self.intraoperative and not self.key.endswith(":preliminary"))
+        choice = (
+            self.finding
+            or self.result
+            or (self.intraoperative and not self.key.endswith(":preliminary"))
+        )
         return choice and self.key in values and values[self.key] not in dict(self.choices)
 
 
@@ -210,10 +225,34 @@ def _entries(source):
 
 
 @sensitive_variables()
+def _results(source, saved, corrections):
+    """A choice for each test with a reviewed correction, or with one the draft chose before."""
+    if "clinical" not in source:
+        return ()
+    if corrections is None:
+        corrections = clinical_fields.corrections(source)
+    offered = {row.key: row for row in corrections}
+    return tuple(
+        Field(key, label, 19, True, choices=offered[key].choices if key in offered else ())
+        for key, label, _, _ in clinical_fields._tests(source["clinical"])
+        if key in saved or (key in offered and offered[key].choices)
+    )
+
+
+@sensitive_variables()
 def fields(
-    source, *, identity, target=None, saved=None, referral=False, supervise=False, calls=None
+    source,
+    *,
+    identity,
+    target=None,
+    saved=None,
+    referral=False,
+    supervise=False,
+    calls=None,
+    corrections=None,
 ):
     regular = tuple(field for field, _, _ in _entries(source) if identity or not field.identity)
+    regular = _results(source, saved or {}, corrections) + regular
     if supervise and "gynecology" in source:
         regular = _choices(source["gynecology"]) + regular
     if "intraoperative" in source:
@@ -323,6 +362,7 @@ def _apply(
     changes = []
     entries = {field.key: (field, owner, leaf) for field, owner, leaf in _entries(corrected)}
     remaining = values.copy()
+    clinical_fields.apply(corrected, remaining, proposed, changes)
     _replace_findings(corrected, remaining, proposed, changes)
     for key, (field, owner, leaf) in entries.items():
         if key not in values:

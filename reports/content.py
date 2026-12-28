@@ -804,7 +804,7 @@ def signed(
                 review = cytology.review(body["version"]["number"], signature)
                 body = {**body, key: body[key] | {"review": review}}
     if kind == VersionKind.AMENDMENT:
-        from . import intraoperative_fields
+        from . import clinical_fields, intraoperative_fields
 
         # Each new correction gets its own signer. Unchanged corrections keep theirs.
         attribution = {
@@ -834,6 +834,10 @@ def signed(
         if "gynecology" in body:
             body["gynecology"] = gynecologic.attribute(
                 body["gynecology"], body["amendment"]["changes"], attribution
+            )
+        if "clinical" in body:
+            body["clinical"] = clinical_fields.attribute(
+                body["clinical"], body["version"]["number"]
             )
         if "intraoperative" in body:
             # Keep the exact laboratory clock and offset printed on this signature.

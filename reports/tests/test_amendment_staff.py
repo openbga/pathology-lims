@@ -18,7 +18,7 @@ from core.pdf import RenderError
 from emergency.tests.conftest import grant_emergency as grant_emergency
 from emergency.tests.conftest import lab_settings as lab_settings
 from emergency.tests.conftest import make_use as make_use
-from reports import amendments, delivery, services
+from reports import amendments, clinical_release, delivery, services
 from reports.amendment_fields import BAD_SELECTION, NO_CHANGES
 from reports.amendment_forms import AmendmentForm
 from reports.models import AmendmentCategory, AmendmentDraft, AmendmentRevision, ReportVersion
@@ -815,3 +815,10 @@ def test_a_repeated_replacement_keeps_the_addendums_original_number_private_text
     assert addition_panel["target"] == first.number
     assert addition_panel["text"] == "Original synthetic finding."
     assert addition_panel["results"] == "Further detail."
+
+
+def test_the_amendment_of_a_tissue_case_reads_no_clinical_result(
+    first, signer, drafted, monkeypatch
+):
+    monkeypatch.setattr(clinical_release, "latest_results", lambda case_id: pytest.fail("read"))
+    assert amendment(signer, drafted, first).sequence == 2

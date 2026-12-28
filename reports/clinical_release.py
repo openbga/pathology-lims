@@ -6,15 +6,18 @@ cases signs it, once it is Ready for review (clinical.status). The report gives 
 result of every order that stands, as the results read on the case's page (clinical.selectors), in
 place of diagnoses and gross descriptions. It lists every specimen: one that was rejected, or whose
 orders were all cancelled, has no test here. It gives no reference intervals, and names neither who
-recorded nor who reviewed a result: those stay on the case.
+recorded nor who reviewed a result: those stay on the case. An amendment can correct a signed result
+(reports.clinical_fields).
 
 `work` grows with every order, cancellation, result and review, so the sign page's claim
 (reports.seen) sees one made and undone. Every such change takes the case row first, as the
 sign-out does. The sign-out also holds the specimen types whose names it prints. Migration 0028
 builds the same section from the same rows and refuses any other, and refuses a change of the
-case's orders, results or reviews once the report is signed.
+case's orders, results or reviews once the report is signed, except a corrected result and its
+review (0029).
 """
 
+import re
 from dataclasses import dataclass
 
 from django.db.models import Count, Max
@@ -146,18 +149,14 @@ def outstanding(case_id):
 
 
 @sensitive_variables()
-def project(case_id):
-    """The report's section. A test still waiting for a reviewed result has no fields: the sign
-    page says so, and no such case is signed."""
-    reviewed = _reviewed(case_id)
+def _fields(reviewed, orders):
+    """{order id: the lines the report prints} for each of these orders whose latest result is
+    `reviewed`."""
     values = {}
     for row in ClinicalResultValue.objects.filter(result__in=reviewed.values()):
         values.setdefault(row.result_id, {})[row.field_id] = row
-
-    def fields(order):
-        if order.pk not in reviewed:
-            return []
-        return [
+    return {
+        order.pk: [
             {
                 "name": line.name,
                 "value": line.value,
@@ -166,7 +165,36 @@ def project(case_id):
             }
             for line in result_lines(order, values[reviewed[order.pk]])
         ]
+        for order in orders
+        if order.pk in reviewed
+    }
 
+
+@sensitive_variables()
+def latest_results(case_id):
+    """{(letter, test code): (order id, lines)} for each order that stands. The lines are None while
+    nobody has reviewed the order's latest result."""
+    standing = [
+        (letter, order)
+        for letter, _type, rejected, orders in _specimens(case_id)
+        if not rejected
+        for order in _standing(orders)
+    ]
+    fields = _fields(_reviewed(case_id), [order for _letter, order in standing])
+    return {
+        (letter, order.ordered["code"]): (order.pk, fields.get(order.pk))
+        for letter, order in standing
+    }
+
+
+@sensitive_variables()
+def project(case_id):
+    """The report's section. A test still waiting for a reviewed result has no fields: the sign
+    page says so, and no such case is signed."""
+    specimens = _specimens(case_id)
+    fields = _fields(
+        _reviewed(case_id), [order for *_facts, orders in specimens for order in orders]
+    )
     return {
         "format": FORMAT,
         "specimens": [
@@ -178,19 +206,21 @@ def project(case_id):
                     {
                         "code": order.ordered["code"],
                         "name": order.ordered["name"],
-                        "fields": fields(order),
+                        "fields": fields.get(order.pk, []),
                     }
                     for order in ([] if rejected else _standing(orders))
                 ],
             }
-            for letter, specimen_type, rejected, orders in _specimens(case_id)
+            for letter, specimen_type, rejected, orders in specimens
         ],
     }
 
 
 @sensitive_variables()
 def check_document(document, case_id):
-    """Only a clinical case's report has this section, for the same specimens as its parts."""
+    """Only a clinical case's report has this section, for the same specimens as its parts. A
+    corrected test lists its corrections, oldest first: the version that made each one, with the
+    lines it replaced."""
     if is_clinical(case_id) != ("clinical" in document):
         raise ValueError
     if "clinical" not in document:
@@ -200,3 +230,14 @@ def check_document(document, case_id):
         part["designator"] for part in document["parts"]
     ]:
         raise ValueError
+    number = re.escape(document["case"]["number"])
+    for test in (test for row in section["specimens"] for test in row["tests"]):
+        if test.keys() - {"code", "name", "fields", "corrections"}:
+            raise ValueError
+        for correction in test.get("corrections", []):
+            if (
+                correction.keys() != {"corrected_in", "replaced"}
+                or not re.fullmatch(rf"{number}-R[1-9][0-9]*", correction["corrected_in"])
+                or len(correction["replaced"]) != len(test["fields"])
+            ):
+                raise ValueError

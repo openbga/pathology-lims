@@ -8,7 +8,8 @@ then the order.
 A review is of one result and names the one the person saw, so nobody reviews a correction they
 have not seen. The correction of a reviewed result waits for a review of its own; the earlier
 review stays with the result it was of. Whatever takes no result takes no review either: a
-cancelled order, a closed case and a rejected specimen. An open requisition hold stops it too.
+cancelled order, a cancelled case and a rejected specimen. An open requisition hold stops it too.
+On a signed case the only result to review is a correction.
 
 There is no way to refuse a result here: one that is wrong is corrected (clinical.results).
 
@@ -21,14 +22,13 @@ from django.db import transaction
 from django.utils import timezone
 
 from cases import stages
-from cases.services import lock_case_parts
 from core.audit import record_event
 from external_systems.services import _held, _id
 from requisitions.status import require_material
 
-from .models import ClinicalOrder, ClinicalResultReview
+from .models import ClinicalResultReview
 from .permissions import require_reviewer
-from .results import on_hold
+from .results import hold_case, on_hold
 from .services import ORDER_MISSING, _facts
 
 CANCELLED = "This order was cancelled, so its result takes no review."
@@ -65,19 +65,12 @@ def review_result(*, actor, case_id, order_id, result):
     the result the person saw. Returns the review."""
     current = _held(actor, require_reviewer)
     order_id = _id(order_id, ORDER_MISSING)
-    lock_case_parts(actor=current, case_id=case_id, part_ids=[], clinical=True)
-    order = (
-        ClinicalOrder.objects.select_for_update(of=("self",))
-        .select_related("part", "test_version")
-        .filter(pk=order_id, part__case_id=case_id)
-        .first()
-    )
+    order, latest = hold_case(current, case_id, order_id)
     if order is None:
         raise ValidationError(ORDER_MISSING)
     if order.cancelled_at is not None:
         raise ValidationError(CANCELLED)
     require_material(case_id, [order.part_id])
-    latest = order.results.order_by("-sequence").first()
     if latest is not None and result != latest.sequence:
         raise ValidationError(CHANGED)
     reason = refusal(current, order, latest)
