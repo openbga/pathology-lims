@@ -790,6 +790,7 @@ roadmap item.
 | 68 | Review of each clinical test result by someone other than the person who recorded it | Built: [Review clinical test results](workflows.md#review-clinical-test-results) |
 | 69 | Reviewed results of a clinical case in a signed report that closes the case | Built: [Sign out a clinical case](workflows.md#sign-out-a-clinical-case) |
 | 70 | A wrong result of a signed clinical case, corrected and reviewed by a second person, in an amendment that prints what it replaces | Built: [Correct a signed clinical result](workflows.md#correct-a-signed-clinical-result) |
+| 71 | Signed clinical cases whose report gives a result since corrected and reviewed, listed for pathologists until an amendment gives it | Built: [Find corrected results that wait for an amendment](workflows.md#find-corrected-results-that-wait-for-an-amendment) |
 
 Already in place for the first version: accounts with roles, capabilities and second factors,
 client organizations, sites, contacts and portal access, the patient-information safeguards of the

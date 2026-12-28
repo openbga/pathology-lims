@@ -25,6 +25,9 @@ ENTRY = rf"{CONTACT}/(?P<entry_id>[0-9]+)"
 urlpatterns = [
     path("amended/", amendment_queues.amended_reports, name="amended_reports"),
     path("amendments/", amendment_queues.amendment_worklist, name="amendment_worklist"),
+    path(
+        "corrected-results/", amendment_queues.corrected_result_worklist, name="corrected_results"
+    ),
     re_path(rf"^{CONTACT}/$", contact_views.amendment_contacts, name="amendment_contacts"),
     re_path(
         rf"^{CONTACT}/record/$",

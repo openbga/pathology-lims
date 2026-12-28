@@ -1,7 +1,10 @@
-"""Independent worklists for unsigned corrections and human notice.
+"""Independent worklists for corrected results, unsigned corrections and human notice.
 
 The draft row belongs to its opener. The contact row belongs to an issued
 amendment and stays available after replacement. Neither opens a document.
+The row of a corrected clinical result belongs to every pathologist who can
+amend its report, whoever drafts the amendment. The database compares the
+report with the results, and the list shows neither.
 """
 
 from django import forms
@@ -21,10 +24,10 @@ from core.lab_profile_views import menu_reading
 from core.lists import list_response
 from signout.permissions import can_take
 
-from . import referrals
+from . import clinical_fields, referrals
 from .amendments import can_amend
 from .contact_selectors import amended_versions
-from .delivery_queue import PRIORITY, DeliveryFilter
+from .delivery_queue import PRIORITY, QUEUE_FILTERS, DeliveryFilter
 from .models import AmendmentDraft, AmendmentRevision, ReportVersion
 from .services import can_add_addendum
 
@@ -76,6 +79,16 @@ def my_amendments(reader):
     return drafts.exclude(target_id__in=referrals.requiring_review(targets))
 
 
+def corrected_results(reader):
+    """The latest original or amended report of each signed clinical case the reader can amend that
+    still gives a result since corrected and reviewed, one row for each case."""
+    if not can_amend(reader):
+        raise PermissionDenied
+    return clinical_fields.awaiting_amendment(
+        ReportVersion.objects.filter(report__case_id__in=readable_cases(reader))
+    )
+
+
 class ContactFilter(DeliveryFilter):
     contact = forms.ChoiceField(
         label="Client notice",
@@ -100,6 +113,43 @@ DRAFT_FILTERS = {
     "refine": _drafts,
 }
 ISSUE_FILTERS = {"form_class": ContactFilter, "search_fields": ("number",), "refine": _issues}
+
+
+@transaction.non_atomic_requests
+@login_required
+@require_GET
+def corrected_result_worklist(request):
+    with one_reading(), timezone.override(laboratory_zone()):
+        reader = reading_account(request)
+        rows = corrected_results(reader).values(
+            "number",
+            "waiting",
+            "since",
+            priority_name=F("report__case__priority__name"),
+            demonstration=F("report__case__is_demonstration"),
+        )
+        return list_response(
+            request,
+            queryset=rows,
+            columns={
+                "number": "number",
+                "since": "since",
+                "priority": "report__case__priority__position",
+            },
+            default_sort="since",
+            template="reports/corrected_results.html",
+            title="Worklist",
+            placeholder="Report version number",
+            inline=("ahead",),
+            extra={
+                **menu_reading(request, reader),
+                "can_order_further_work": can_take(reader),
+                "can_follow_further_work": can_add_addendum(reader),
+                "can_amend": True,  # corrected_results already required this role and capability
+            },
+            present=list,
+            **QUEUE_FILTERS,
+        )
 
 
 @transaction.non_atomic_requests

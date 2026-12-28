@@ -267,6 +267,10 @@
           "description": "Laboratory supervisors. Each case with at least one open hold counts once, including holds on individual parts. The oldest is by the time the earliest outstanding hold was raised. Opens Requisition holds."
         },
         {
+          "label": "Corrected results waiting for an amendment",
+          "description": "Pathologists with Can sign out cases. Counts each signed clinical case once while its latest original or amended report gives a result that has since been corrected and reviewed. A correction still waiting for its review does not count. The oldest is by the earliest of those reviews. Ahead uses the case priority. Opens Corrected results on your Worklist."
+        },
+        {
           "label": "My significant findings without a call",
           "description": "Pathologists. Counts cases currently assigned to you with at least one significant finding awaiting a recorded communication, including signed-out cases. Reassignment transfers the work immediately. The oldest is by the earliest flag still waiting. Opens Outstanding findings, Mine."
         },
@@ -404,6 +408,7 @@
     "reports/dashboard.py",
     "reports/amendment_queues.py",
     "reports/amendments.py",
+    "reports/clinical_fields.py",
     "reports/contact_selectors.py",
     "reports/delivery_queue.py",
     "reports/delivery_selectors.py",

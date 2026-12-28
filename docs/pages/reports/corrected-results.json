@@ -1,0 +1,134 @@
+{
+  "id": "reports-corrected-results",
+  "routes": [
+    "reports:corrected_results"
+  ],
+  "title": "Worklist",
+  "purpose": "Find signed clinical cases whose report still gives a result that has since been corrected and reviewed, and amend the report.",
+  "summary": "Signed clinical cases whose report still gives a result that has since been corrected and reviewed. Pathologists with Can sign out cases share this list and amend the reports.",
+  "tasks": [
+    {
+      "title": "Amend a report",
+      "steps": [
+        "Select the number under [[Report to amend]]. The oldest wait is first.",
+        "On [[Amend report]], open the amendment. [[Corrected clinical results]] compares the report with each correction.",
+        "Under [[Clinical results]], choose each corrected result, then save, review and sign."
+      ]
+    },
+    {
+      "title": "Find a particular case",
+      "steps": [
+        "On a phone, open [[Filter and sort]].",
+        "Enter part of the case or version number in [[Search]]. To limit the list to higher priorities, use [[Priority order]].",
+        "Select [[Apply]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every pathologist who can amend the report sees the same row. Opening an amendment does not remove it, so check with colleagues before you start.",
+    "A case leaves the list when no test waits. An amendment signed without one of the corrected results leaves the case here.",
+    "A correction still waiting for its review does not count, even if an earlier correction of the same test was reviewed.",
+    "The list shows no result. Open the amendment or the case to read the values."
+  ],
+  "sections": [
+    {
+      "title": "Worklist tabs",
+      "items": [
+        {
+          "label": "Assigned cases",
+          "description": "Opens the ordinary worklist for unsigned cases."
+        },
+        {
+          "label": "Further work",
+          "description": "Opens your own cases with open orders."
+        },
+        {
+          "label": "Awaiting addendum",
+          "description": "Opens the shared list of completed work on signed cases."
+        },
+        {
+          "label": "Corrected results",
+          "description": "This list. The tab requires the Pathologist role and Can sign out cases."
+        },
+        {
+          "label": "Amendments",
+          "description": "Opens the amendments you started and have not signed."
+        }
+      ]
+    },
+    {
+      "title": "Corrected results",
+      "items": [
+        {
+          "label": "Report to amend",
+          "description": "The case's latest original or amended report, which is the one compared with the results. The link opens Amend report for it, or your draft if you have one. Each case has one row. An addendum repeats the results of the report before it, so it neither adds nor removes a row. Demonstration cases have a mark beside the number."
+        },
+        {
+          "label": "Tests waiting",
+          "description": "How many tests of the case have a latest result that is reviewed and differs from the report. A test corrected back to the value in the report does not count once that correction is reviewed."
+        },
+        {
+          "label": "Waiting since",
+          "description": "When the first of those results was reviewed, in laboratory time. If a test is corrected again, its wait starts at the review of the new result. Corrected results waiting for an amendment on the Pathologist dashboard uses the same time."
+        },
+        {
+          "label": "Priority",
+          "description": "The priority of the case, in the order set by the laboratory."
+        },
+        {
+          "label": "No corrected results waiting for an amendment",
+          "description": "Every signed clinical report you can open gives the latest reviewed results. Corrections that nobody has reviewed yet are in Clinical results to review."
+        }
+      ]
+    },
+    {
+      "title": "Find and arrange cases",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Enter up to 200 characters from the report version number. It begins with the case number."
+        },
+        {
+          "label": "Priority order",
+          "description": "Any priority order includes all priorities. Ahead of the default priority shows only cases that come before the laboratory's default."
+        },
+        {
+          "label": "Filter and sort",
+          "description": "On a phone, open this panel to search, filter and sort. Larger screens show these controls above the list."
+        },
+        {
+          "label": "Apply",
+          "description": "Use the search and priority together. Remove individual filters or select Clear all. With no matches, use Clear filters. Correct or clear an invalid filter to see results."
+        },
+        {
+          "label": "Sort by",
+          "description": "The initial order is Waiting since, oldest first. Select a sortable heading to sort, then again to reverse the order."
+        },
+        {
+          "label": "Rows per page",
+          "description": "Choose 25, 50 or 100 and select Show. Use the page links to move through results. The list remembers your page size and sort."
+        },
+        {
+          "label": "Columns",
+          "description": "Choose which columns to display and in what order. Report to amend stays visible. Reset columns restores the original arrangement."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "accounts/roles.py",
+    "reports/urls.py",
+    "reports/amendment_queues.py",
+    "reports/clinical_fields.py",
+    "reports/amendments.py",
+    "reports/dashboard.py",
+    "reports/templates/reports/corrected_results.html",
+    "reports/tests/test_corrected_results.py",
+    "core/templatetags/navigation.py",
+    "core/lists.py",
+    "core/grids.py",
+    "templates/includes/grid_toolbar.html",
+    "templates/includes/list_results.html",
+    "templates/includes/pagination.html"
+  ]
+}

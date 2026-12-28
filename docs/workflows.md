@@ -100,7 +100,7 @@ the dashboard was calculated. Dashboards show counts and times without patient d
 
 | Role | Work | At risk |
 | --- | --- | --- |
-| Pathologist | My cases ready for review; My cases in histology; My cases waiting for further work; Unassigned cases ready for review; Cases to gross; My amendments not signed, with Can sign out cases | My significant findings without a call. Specimens in fixative too long, as for the Pathologists' assistant |
+| Pathologist | My cases ready for review; My cases in histology; My cases waiting for further work; Unassigned cases ready for review; Cases to gross; My amendments not signed, with Can sign out cases | [Corrected results waiting for an amendment](#find-corrected-results-that-wait-for-an-amendment), with Can sign out cases; My significant findings without a call. Specimens in fixative too long, as for the Pathologists' assistant |
 | Pathologists' assistant | Unassigned cases ready for review; Cases to gross | Specimens in fixative too long, once an administrator sets the longest time in fixative before grossing on the laboratory profile; parts without a recorded time placed in fixative are not counted |
 | Histotechnologist | Blocks to cut; Cases with slides to stain; Cases with slides to check; Further work to cut and stain | Cases with slides to cut again; Cases sent back to histology; Slides to stain again after a control |
 | Laboratory supervisor | Work in progress by stage, including delayed cases when a limit is set. Unassigned cases ready for review; [Reportable cases to report](#queue-reportable-tumors-for-a-registry) | Cases sent back to histology, requisition holds and Significant findings without a call |
@@ -942,9 +942,26 @@ The amended report gives the corrected result, **Corrected in** with the number 
 values that changed as they were, each marked **replaced**. A test corrected more than once keeps every
 correction, latest first. If an amendment leaves out a corrected result, its review says so, and a result
 corrected or reviewed after that has to be looked at before signing. The amendment's reason is printed and the reason of the correction is
-not. **Not in the signed report** leaves the case page once the amendment is signed. No list shows a
-correction that waits for an amendment, so tell the pathologist. Then
+not. **Not in the signed report** leaves the case page once the amendment is signed. Then
 [record who was told](#record-who-was-told-about-an-amendment).
+
+#### Find corrected results that wait for an amendment
+
+Pathologists who hold **Can sign out cases** open **Worklist** > **Corrected results**, or **Corrected
+results waiting for an amendment** under **At risk** on their dashboard. Both count each signed clinical
+case once while its report gives a result that has since been corrected and reviewed. They share the
+list, and no email is sent, so agree who amends a report.
+
+1. Select the number under **Report to amend**: the case's latest original or amended report.
+2. Follow step 3 above.
+
+**Tests waiting** counts the tests whose latest result is reviewed and differs from that report.
+**Waiting since** is the earliest of those reviews. A correction nobody has reviewed yet does not
+count: it is in **Clinical results to review**.
+
+The case stays while an amendment is a draft, and after an amendment that leaves one of the results
+out. It leaves when no test waits: each result is in a signed amendment, or was corrected back to the
+value in the report and reviewed. An addendum changes nothing here.
 
 ### Accession a case from a portal order
 

@@ -174,7 +174,7 @@
         },
         {
           "label": "Clinical tests",
-          "description": "The tests ordered on each specimen: the test and its section as they were when ordered, the status (Ordered, Result recorded, Result corrected, Result reviewed or Cancelled), who ordered it and when. A cancelled order shows its reason, who cancelled it and when, and keeps any result. Not in the signed report means a result was corrected after signing: someone else reviews it, then a pathologist amends the report. A rejected specimen keeps its orders and takes no new one. Every staff role that opens the case reads this panel, on a cancelled case too."
+          "description": "The tests ordered on each specimen: the test and its section as they were when ordered, the status (Ordered, Result recorded, Result corrected, Result reviewed or Cancelled), who ordered it and when. A cancelled order shows its reason, who cancelled it and when, and keeps any result. Not in the signed report means a result was corrected after signing: someone else reviews it, then a pathologist amends the report. A reviewed one is in Corrected results on the pathologists' Worklist. A rejected specimen keeps its orders and takes no new one. Every staff role that opens the case reads this panel, on a cancelled case too."
         },
         {
           "label": "Order tests",

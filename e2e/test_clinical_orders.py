@@ -12,7 +12,7 @@ from conftest import View
 from helpers import check_direct_form_dialog, field, pick, sign_in
 from playwright.sync_api import Page, expect
 from test_external_systems import dialog_of
-from test_phone_layout import check
+from test_phone_layout import check, check_list_layout
 
 from accounts.models import User
 from cases.seed import demo_cases
@@ -306,8 +306,20 @@ def test_a_signed_result_is_corrected_in_an_amendment(page: Page, demo, view: Vi
 
     page.context.clear_cookies()
     sign_in(page, "demo_pathologist", demo.password)
-    page.goto(f"/reports/{first}/")
-    page.get_by_role("link", name="Amend report", exact=True).press("Enter")
+    figure = page.locator('[data-figure="corrected_results_without_amendment"]')
+    expect(figure).to_contain_text("Corrected results waiting for an amendment")
+    figure.press("Enter")
+    expect(page).to_have_url(re.compile("/reports/corrected-results/$"))
+    tabs = page.get_by_role("navigation", name="Worklist", exact=True)
+    expect(tabs.get_by_role("link", name="Corrected results", exact=True)).to_have_attribute(
+        "aria-current", "page"
+    )
+    listed = page.get_by_role("table", name="Corrected results", exact=True)
+    expect(listed.locator("tbody tr")).to_have_count(1)
+    look("corrected results")
+    if view.phone:
+        check_list_layout(page, "corrected results", view.viewport, problems)
+    listed.get_by_role("link", name=first, exact=True).press("Enter")
     pick(field(page, "Category"), label="Example result (EXAMPLE)")
     field(page, "Reason").fill("The glucose result was recorded wrongly.")
     page.get_by_role("button", name="Open amendment", exact=True).press("Enter")
@@ -333,6 +345,9 @@ def test_a_signed_result_is_corrected_in_an_amendment(page: Page, demo, view: Vi
     page.goto(f"/cases/{case.pk}/")
     expect(panel).to_contain_text("Result reviewed")
     expect(panel.get_by_text("Not in the signed report")).to_have_count(0)
+    page.goto("/reports/corrected-results/")
+    expect(page.get_by_text("No corrected results waiting for an amendment")).to_be_visible()
+    look("no corrected results")
     assert not problems, "\n".join(problems)
 
 

@@ -218,6 +218,8 @@ def test_only_effective_contact_clears_the_exact_version_including_replaced_issu
 
 def assert_no_documents(captured):
     for query in captured:
+        if "reports_clinical_fields(" in query["sql"].lower():
+            continue  # the database compares these: test_corrected_results says what it returns
         assert not any(
             column in query["sql"]
             for column in (

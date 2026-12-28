@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load navigation ui %}
+{% block page_intro %}<p class="vr-page-intro">Signed clinical cases whose report still gives a result that has since been corrected and reviewed. Choose a report to amend it.</p>{% endblock %}
+{% block content %}
+{% section_tabs "worklist" %}
+{% panel title="Corrected results" table=True hidden_title=True %}
+  {% grid_toolbar label="Filter corrected results" grid="reports.corrected_results" %}
+  {% list_results items=page_obj noun="cases" filtered=active_filters invalid=filter_form.errors clear_url=request.path empty_title="No corrected results waiting for an amendment" empty_body="A signed clinical case appears here when a corrected result is reviewed, and leaves when a signed amendment gives that result." %}
+    <div class="vr-table-wrap"><table class="table table-hover vr-table" data-vr-grid="reports.corrected_results" data-vr-grid-version="1" aria-label="Corrected results">
+      <thead><tr>
+        {% sort_header label="Report to amend" asc="number" desc="-number" col="number" locked=True %}
+        <th scope="col" data-vr-col="tests">Tests waiting</th>
+        {% sort_header label="Waiting since" asc="since" desc="-since" col="since" %}
+        {% sort_header label="Priority" asc="priority" desc="-priority" col="priority" %}
+      </tr></thead>
+      <tbody>{% for row in page_obj %}<tr>
+        <th scope="row" class="vr-id"><a class="vr-row-link" href="{% url 'reports:amend' row.number %}">{{ row.number }}</a>{% if row.demonstration %} (demonstration){% endif %}</th>
+        <td>{{ row.waiting }}</td>
+        <td class="vr-nowrap"><time datetime="{{ row.since|date:'c' }}">{{ row.since|date:"Y-m-d H:i" }}</time></td>
+        <td>{{ row.priority_name }}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}
