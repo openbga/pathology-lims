@@ -1250,7 +1250,7 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
-- **Added:** Find the clinical cases that are ready to sign (2026-12-28, Worklist)
+- **Added:** Find the clinical cases that are ready to sign (2026-12-28, Worklist, [#133](https://github.com/openbga/pathology-lims/pull/133))
 
   Pathologists who can sign out cases see every clinical case whose results are all reviewed, with its priority,
   due date and any requisition hold, in a Worklist tab and under Work on their dashboard.

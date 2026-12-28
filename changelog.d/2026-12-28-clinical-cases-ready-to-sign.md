@@ -5,6 +5,7 @@ impact: medium
 title: Find the clinical cases that are ready to sign
 area: Worklist
 link: reports:clinical_to_sign
+pr: 133
 ---
 Pathologists who can sign out cases see every clinical case whose results are all reviewed, with its priority,
 due date and any requisition hold, in a Worklist tab and under Work on their dashboard.
