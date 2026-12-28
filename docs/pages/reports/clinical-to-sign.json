@@ -1,0 +1,165 @@
+{
+  "id": "reports-clinical-to-sign",
+  "routes": [
+    "reports:clinical_to_sign"
+  ],
+  "title": "Worklist",
+  "purpose": "Find the clinical cases whose results are all reviewed, and sign their reports.",
+  "summary": "Clinical cases that are Ready for review and wait for a signature, highest priority first. Nobody is assigned to them: pathologists with Can sign out cases share this list.",
+  "tasks": [
+    {
+      "title": "Sign a case",
+      "steps": [
+        "Select the [[Case number]]. The first case has the highest priority and, within it, the oldest receipt.",
+        "On the case, select [[Sign out]] and read the report.",
+        "Enter your password, and the authenticator code if the page asks for it, and select [[Sign out]]."
+      ]
+    },
+    {
+      "title": "See why a case cannot be signed yet",
+      "steps": [
+        "Look for On hold under [[Requisition hold]].",
+        "Open the case and read its requisition follow-up. The hold has to be resolved before anyone signs."
+      ]
+    },
+    {
+      "title": "Find a particular case",
+      "steps": [
+        "On a phone, open [[Filter and sort]].",
+        "Enter part of the case number in [[Search]]. To limit the list to higher priorities, use [[Priority order]].",
+        "Select [[Apply]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Every pathologist who can sign out cases sees the same rows. Opening a case does not remove it, so check with colleagues before you start.",
+    "A new test order or a corrected result takes a case off the list until the result is reviewed or the order is cancelled.",
+    "A case with a specimen that has no test ordered, or with no test left, is not here. Find it in Cases, at the stage Accessioned.",
+    "The list shows no result and no patient details. Open the case to read them."
+  ],
+  "sections": [
+    {
+      "title": "Worklist tabs",
+      "items": [
+        {
+          "label": "Assigned cases",
+          "description": "Opens the ordinary worklist for unsigned cases. Clinical cases are never in it, nor in Unassigned cases."
+        },
+        {
+          "label": "Clinical cases",
+          "description": "This list. The tab requires the Pathologist role and Can sign out cases."
+        },
+        {
+          "label": "Further work",
+          "description": "Opens your own cases with open orders."
+        },
+        {
+          "label": "Awaiting addendum",
+          "description": "Opens the shared list of completed work on signed cases."
+        },
+        {
+          "label": "Corrected results",
+          "description": "Opens the signed clinical cases whose report gives a result that has since been corrected and reviewed."
+        },
+        {
+          "label": "Amendments",
+          "description": "Opens the amendments you started and have not signed."
+        }
+      ]
+    },
+    {
+      "title": "When a case is listed",
+      "paragraphs": [
+        "A clinical case is listed exactly while its status is Ready for review: every specimen that is not rejected has had a test ordered, at least one test remains, and the latest result of every remaining test is reviewed. Rejected specimens and cancelled orders are left out.",
+        "Signing or cancelling the case removes it. Tests that wait for a result are in Clinical tests to perform, and results that wait for a review are in Clinical results to review."
+      ]
+    },
+    {
+      "title": "Columns",
+      "items": [
+        {
+          "label": "Case number",
+          "description": "Opens the case, where Sign out is offered. Demonstration cases have a mark beside the number. Always shown."
+        },
+        {
+          "label": "Case type",
+          "description": "The laboratory's clinical case type."
+        },
+        {
+          "label": "Priority",
+          "description": "The priority of the case, in the order set by the laboratory."
+        },
+        {
+          "label": "Received",
+          "description": "When the laboratory received the case, in laboratory time. Clinical cases ready to sign on the Pathologist dashboard shows how long the oldest has waited since then. No time a case became ready is shown."
+        },
+        {
+          "label": "Due",
+          "description": "The case's due date with Overdue and the days since it, Due today, or Due in and the days left. A dash means its case type and priority have no active turnaround target, or the laboratory has not set its working days. Not sortable."
+        },
+        {
+          "label": "Requisition hold",
+          "description": "On hold means an open hold on the case or one of its specimens stops the signature. The case stays listed. None means no hold is open. Not sortable."
+        },
+        {
+          "label": "No clinical cases ready to sign",
+          "description": "No clinical case has every result reviewed and waits for a signature."
+        }
+      ]
+    },
+    {
+      "title": "Find and arrange cases",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Enter up to 200 characters from the case number. It does not search names, identifiers or results."
+        },
+        {
+          "label": "Priority order",
+          "description": "Any priority order includes all priorities. Ahead of the default priority shows only cases that come before the laboratory's default."
+        },
+        {
+          "label": "Filter and sort",
+          "description": "On a phone, open this panel to search, filter and sort. Larger screens show these controls above the list."
+        },
+        {
+          "label": "Apply",
+          "description": "Use the search and priority together. Remove individual filters or select Clear all. With no matches, use Clear filters. Correct or clear an invalid filter to see cases."
+        },
+        {
+          "label": "Sort by",
+          "description": "The initial order is Priority, then the oldest receipt. Select a sortable heading to sort, then again to reverse the order."
+        },
+        {
+          "label": "Rows per page",
+          "description": "Choose 25, 50 or 100 and select Show. Use the page links to move through cases. The list remembers your page size and sort."
+        },
+        {
+          "label": "Columns",
+          "description": "Choose which columns to display and in what order. Case number stays visible. Reset columns restores the original arrangement."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "accounts/roles.py",
+    "reports/urls.py",
+    "reports/clinical_queue.py",
+    "reports/services.py",
+    "reports/rules.py",
+    "reports/dashboard.py",
+    "reports/templates/reports/clinical_to_sign.html",
+    "reports/tests/test_clinical_queue.py",
+    "clinical/status.py",
+    "histology/status.py",
+    "requisitions/status.py",
+    "cases/turnaround.py",
+    "cases/templates/cases/_due_cell.html",
+    "core/templatetags/navigation.py",
+    "core/lists.py",
+    "core/grids.py",
+    "templates/includes/grid_toolbar.html",
+    "templates/includes/list_results.html",
+    "templates/includes/pagination.html"
+  ]
+}

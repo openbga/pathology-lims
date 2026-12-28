@@ -1,4 +1,4 @@
-"""The demonstration clinical case and its results. Synthetic data only."""
+"""The demonstration clinical cases and their results. Synthetic data only."""
 
 from io import StringIO
 
@@ -8,18 +8,24 @@ from django.core.management import call_command
 from accounts.models import User
 from cases.models import Case
 from clinical.models import ClinicalOrder, ClinicalResult, ClinicalResultReview
-from clinical.seed import CASE
+from clinical.seed import CASE, READY
 from clinical.selectors import offered_tests, results_to_review, waiting_orders
+from reports.clinical_queue import ready_to_sign
 
 
 @pytest.mark.django_db
-def test_the_demonstration_has_one_clinical_case_with_orders(monkeypatch, settings):
+def test_the_demonstration_has_a_clinical_case_in_progress_and_one_ready_to_sign(
+    monkeypatch, settings
+):
     monkeypatch.setenv("DEMO_PASSWORD", "invented-demo-password-417!")
     settings.DEBUG = True
     for _run in range(2):
         call_command("seed_demo", stdout=StringIO())
-    case = Case.objects.get(case_type__code="CLIN")
-    assert case.is_demonstration and case.submitter_reference == CASE
+    cases = Case.objects.filter(case_type__code="CLIN", is_demonstration=True)
+    assert {case.submitter_reference for case in cases} == {CASE, READY} and len(cases) == 2
+    ready = ready_to_sign(User.objects.get(username="demo_pathologist"))
+    assert [case.submitter_reference for case in ready] == [READY]
+    case = cases.get(submitter_reference=CASE)
     orders = ClinicalOrder.objects.filter(part__case=case)
     assert {(o.part.designator, o.ordered["code"], o.cancelled_at is None) for o in orders} == {
         ("A", "GLU", True),
@@ -42,7 +48,7 @@ def test_the_demonstration_has_one_clinical_case_with_orders(monkeypatch, settin
     time, ratio = results.get(order__test__code="PT").values.order_by("pk")
     assert (time.comparator, time.bound, time.number, time.not_given) == (">", 120, None, "")
     assert ratio.number is None and "above the limit" in ratio.not_given
-    reviews = ClinicalResultReview.objects.all()
+    reviews = ClinicalResultReview.objects.filter(result__order__in=orders)
     assert {review.result.order.ordered["code"] for review in reviews} == {"UA", "PT"}
     assert {review.reviewed_by.username for review in reviews} == {"demo_supervisor"}
     to_review = results_to_review(reviews[0].reviewed_by)

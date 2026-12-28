@@ -21,6 +21,7 @@ PAGES = {
         "Work": [
             "My cases ready for review",
             "My cases in histology",
+            "Clinical cases ready to sign",
             "My amendments not signed",
             "Unassigned cases ready for review",
             "My cases waiting for further work",

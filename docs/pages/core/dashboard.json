@@ -117,6 +117,10 @@
           "description": "Pathologists. One case with open orders per current unsigned assignment or per eligible pathologist who ordered work on a signed case. The oldest is by order time. Opens Further work on the Worklist. Ahead uses the current case priority."
         },
         {
+          "label": "Clinical cases ready to sign",
+          "description": "Pathologists with Can sign out cases. Counts clinical cases with the status Ready for review, those on requisition hold included. Nobody is assigned to a clinical case, so every such pathologist sees the same count. The oldest is by when the case was received. Ahead uses the case priority. Opens Clinical cases on your Worklist."
+        },
+        {
           "label": "My amendments not signed",
           "description": "Pathologists with Can sign out cases. Counts your drafts on signed versions that have no replacement, regardless of the original assignment. A draft counts only while you hold Can view patient information if it changes patient identification, chooses an original for a send-out correction or its report requires send-out review. If your latest saved draft corrects a gynecologic finding, it counts only while you hold Can supervise cytology. When that capability returns, the draft counts again if you can still resume it on an unreplaced version. The oldest is by when you opened the draft. Ahead uses the case priority. Opens Amendments on your Worklist."
         },
@@ -407,6 +411,7 @@
     "core/lab_profile_views.py",
     "reports/dashboard.py",
     "reports/amendment_queues.py",
+    "reports/clinical_queue.py",
     "reports/amendments.py",
     "reports/clinical_fields.py",
     "reports/contact_selectors.py",

@@ -6,6 +6,7 @@ from . import (
     amendment_views,
     call_queue,
     call_views,
+    clinical_queue,
     contact_views,
     delivery_queue,
     delivery_views,
@@ -25,6 +26,7 @@ ENTRY = rf"{CONTACT}/(?P<entry_id>[0-9]+)"
 urlpatterns = [
     path("amended/", amendment_queues.amended_reports, name="amended_reports"),
     path("amendments/", amendment_queues.amendment_worklist, name="amendment_worklist"),
+    path("clinical-to-sign/", clinical_queue.clinical_to_sign, name="clinical_to_sign"),
     path(
         "corrected-results/", amendment_queues.corrected_result_worklist, name="corrected_results"
     ),

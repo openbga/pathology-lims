@@ -442,6 +442,7 @@ STAFF_NAV = (
             "reports:add_addendum",
             "reports:amend",
             "reports:amendment_worklist",
+            "reports:clinical_to_sign",
             "reports:corrected_results",
         ),
     ),
@@ -1020,6 +1021,8 @@ SECTION_TABS = {
         "Worklist",
         (
             Tab("Assigned cases", "signout:worklist"),
+            # Whoever can amend a report can sign a clinical case (reports.clinical_queue).
+            Tab("Clinical cases", "reports:clinical_to_sign", "can_amend"),
             Tab("Further work", "further_work:waiting", "can_order_further_work"),
             Tab("Awaiting addendum", "further_work:awaiting", "can_follow_further_work"),
             Tab("Corrected results", "reports:corrected_results", "can_amend"),

@@ -39,6 +39,10 @@
           "description": "Opens the ordinary worklist for unsigned cases."
         },
         {
+          "label": "Clinical cases",
+          "description": "Opens the clinical cases that are Ready for review and wait for a signature."
+        },
+        {
           "label": "Further work",
           "description": "Opens your own cases with open orders."
         },
