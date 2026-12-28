@@ -11,7 +11,7 @@ import re
 import pytest
 from conftest import View
 from django.urls import reverse
-from helpers import field, sign_in
+from helpers import check_direct_form_dialog, field, sign_in
 from playwright.sync_api import Page, expect
 from test_documentation import help_id, open_help
 from test_phone_layout import check
@@ -28,6 +28,18 @@ from reports.tests.conftest import sign
 from stations.models import Kind
 
 pytestmark = pytest.mark.django_db(transaction=True)
+
+ARCHIVE_DIALOGS = {
+    "archive:box-create",
+    "archive:box-move",
+    "archive:remove",
+    "archive:loan-create",
+    "archive:loan-authorize",
+    "archive:loan-cancel",
+    "archive:disposal-authorize",
+    "archive:disposal-record",
+    "archive:disposal-cancel",
+}
 
 
 def signed_demo(password):
@@ -237,6 +249,55 @@ def test_supervisor_authorizes_and_histotechnologist_records_a_disposal(
     archive = page.get_by_role("region", name="Archive")
     row = archive.get_by_role("row", name=re.compile(rf"^{re.escape(blocks[0])} "))
     expect(row).to_contain_text("Disposed of")
+
+
+def test_every_archive_form_opens_as_a_dialog_and_cancel_leaves_it(page: Page, demo):
+    case, labels = due_demo(demo.password)
+    supervisor = User.objects.get(username="demo_supervisor")
+    box = Box.objects.get(code="DEMO-SLD-001")
+    filing = file_item(actor=supervisor, box_id=box.pk, identifier=labels[-1]).filing
+    loan = Loan.objects.get(case=case)
+    sign_in(page, "demo_supervisor", demo.password)
+    on_box = reverse("archive:box", args=[box.pk])
+    on_loan = reverse("archive:loan", args=[loan.pk])
+
+    def check_forms(*forms):
+        for name, args, title, primary, destination in forms:
+            check_direct_form_dialog(
+                page,
+                reverse(f"archive:{name}", args=args),
+                title=title,
+                destination=destination,
+                primary=primary,
+            )
+        return {f"archive:{name}" for name, *_ in forms}
+
+    checked = check_forms(
+        ("box-create", [], "New box", "Create box", reverse("archive:boxes")),
+        ("box-move", [box.pk], "Move box", "Move box", on_box),
+        ("remove", [box.pk, filing.pk], "Remove from box", "Remove from box", on_box),
+        ("loan-create", [], "New request", "Record request", reverse("archive:loans")),
+        ("loan-authorize", [loan.pk], "Record loan", "Record loan", on_loan),
+        ("loan-cancel", [loan.pk], "Cancel request", "Cancel request", on_loan),
+        (
+            "disposal-authorize",
+            [],
+            "Authorize disposal",
+            "Authorize disposal",
+            reverse("archive:disposals"),
+        ),
+    )
+    # Authorizing takes every item that is due, so the form above comes first.
+    disposal = authorize_disposal(
+        actor=supervisor, case_ids=[case.pk], method="Incineration (demonstration)"
+    )
+    on_disposal = reverse("archive:disposal", args=[disposal.pk])
+    checked |= check_forms(
+        ("disposal-record", [disposal.pk], "Record disposal", "Record disposal", on_disposal),
+        ("disposal-cancel", [disposal.pk], "Cancel disposal", "Cancel disposal", on_disposal),
+    )
+    assert checked == ARCHIVE_DIALOGS
+    assert page.console_errors == []
 
 
 PHONES = [{"width": 360, "height": 780}, {"width": 430, "height": 900}]

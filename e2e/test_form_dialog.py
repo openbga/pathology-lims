@@ -9,6 +9,7 @@ from django.urls import reverse
 from helpers import field, sign_in
 from PIL import Image
 from playwright.sync_api import Locator, Page, expect
+from test_archive import ARCHIVE_DIALOGS
 from test_clinical_orders import CLINICAL_ORDER_DIALOGS
 from test_clinical_tests import CLINICAL_TEST_DIALOGS
 from test_consultation_returns import CONSULTATION_RETURN_DIALOGS
@@ -27,6 +28,7 @@ from test_outbound import OUTBOUND_DIALOGS
 from test_primary_screening import PRIMARY_SCREENING_DIALOGS
 from test_reportable import REPORTABLE_DIALOGS
 from test_rescreen_pages import RESCREEN_DIALOGS
+from test_retention import RETENTION_DIALOGS
 from test_workload_pages import WORKLOAD_DIALOGS
 
 from core.form_surfaces import FORM_SURFACES
@@ -641,6 +643,8 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         | REPORTABLE_DIALOGS
         | CLINICAL_TEST_DIALOGS
         | CLINICAL_ORDER_DIALOGS
+        | ARCHIVE_DIALOGS
+        | RETENTION_DIALOGS
     )
     assert set(paths) | {"emergency:start"} | specialized == set(FORM_SURFACES), (
         "A form route was added or removed: update this test."

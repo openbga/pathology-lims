@@ -141,7 +141,9 @@ def test_pathologist_issues_and_corrects_the_exact_send_out(page, demo, view, se
     assert versions.get(number=added).referral_source_id == source.pk
     assert versions.get(number=withdrawn).amendment_revision.referral_withdrawal_id
     page.goto(reverse("cases:detail", args=[case.pk]))
-    row = main.get_by_role("row").filter(
+    # The Retention panel lists each version as well.
+    versions_panel = main.get_by_role("region", name="Report versions")
+    row = versions_panel.get_by_role("row").filter(
         has=page.get_by_role("rowheader", name=withdrawn, exact=True)
     )
     expect(row).to_contain_text("Withdrawal explanation")
