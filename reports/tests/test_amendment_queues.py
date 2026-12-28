@@ -1,5 +1,7 @@
 """Whose work is waiting, which signed amendment it belongs to and what clears it."""
 
+import re
+
 import pytest
 from django.core.cache import cache
 from django.db import connection
@@ -216,10 +218,16 @@ def test_only_effective_contact_clears_the_exact_version_including_replaced_issu
     assert not invalid.context["page_obj"]
 
 
+# The one use of a signed document in these queries: as what the database compares a corrected
+# clinical result with (reports.clinical_fields.awaiting_amendment).
+COMPARED = re.compile(r'jsonb_path_query_first\(\("\w+"\."content"\)::jsonb', re.IGNORECASE)
+
+
 def assert_no_documents(captured):
     for query in captured:
+        sql = COMPARED.sub("", query["sql"])
         assert not any(
-            column in query["sql"]
+            column in sql
             for column in (
                 '"content"',
                 '"content_sha256"',

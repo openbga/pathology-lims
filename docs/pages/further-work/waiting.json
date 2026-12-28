@@ -49,6 +49,10 @@
           "description": "Opens the shared list of completed work on signed cases. This tab requires Can sign out cases."
         },
         {
+          "label": "Corrected results",
+          "description": "Opens the signed clinical cases whose report gives a result that has since been corrected and reviewed. This tab requires Can sign out cases."
+        },
+        {
           "label": "Amendments",
           "description": "Opens your unsigned amendments when you have authority to amend cases."
         }

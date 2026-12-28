@@ -981,6 +981,22 @@ amendment. The amended report prints it with the values it replaces and the vers
 - **Leaves out:** adding a test to a signed case; [a list of signed cases with a correction that waits
   for an amendment](#corrected-results-waiting-for-an-amendment).
 
+### Corrected results waiting for an amendment
+
+Pathologists [find the signed clinical cases](workflows.md#find-corrected-results-that-wait-for-an-amendment)
+whose report still gives a result that has since been corrected and reviewed, with how many tests wait
+and since when. A figure on their dashboard counts the same cases.
+
+- **Basis:** 42 CFR §493.1291(k)(2) (United States): when an error in a reported result is found, the
+  laboratory promptly issues a corrected report. It binds the laboratory, not the software.
+- **Depends on:** [Correction of a signed clinical result](#correction-of-a-signed-clinical-result) and
+  [Amended reports](#amended-reports) (both built).
+- **Patient information:** report numbers, priorities, counts and times. The list and the figure show no
+  result and no reason for a correction. Only pathologists who can amend the report see them.
+- **Leaves out:** corrections still waiting for a review, which are in [Clinical results to
+  review](workflows.md#review-clinical-test-results); closing a row without an amendment; email notices;
+  a figure for supervisors.
+
 ### Accessibility conformance review
 
 [Accessibility](accessibility.md) says what was checked with an automated tool and with the keyboard,
@@ -1070,38 +1086,13 @@ are kept](#retention-of-clinical-specimens), and a pathologist [signs the
 report](#report-of-clinical-results) and [amends it when a result was
 wrong](#correction-of-a-signed-clinical-result). The project has also [reviewed the pages for accessibility](#accessibility-conformance-review).
 
-The first plan below lists [corrected results waiting for an
-amendment](#corrected-results-waiting-for-an-amendment). Further plans include exchange with other
-systems, [multiple languages](#multiple-languages) and [showing results with their reference
-intervals](#results-with-their-reference-intervals).
+Pathologists [find the corrected results that wait for an
+amendment](#corrected-results-waiting-for-an-amendment).
+
+Further plans include exchange with other systems, [multiple languages](#multiple-languages)
+and [showing results with their reference intervals](#results-with-their-reference-intervals).
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
-
-### Corrected results waiting for an amendment
-
-Show pathologists the signed clinical cases whose report still gives a result that has since been
-corrected and reviewed. Today the case page says **Not in the signed report** and the reviewer is told
-once to ask a pathologist, but no list shows that it waits for an amendment. Add a list beside
-**Awaiting addendum** in the Worklist, with one row for each case: its latest original or amended
-report, which is the one compared and the one to amend, how many tests wait and since when. A figure
-under At risk on the Pathologist dashboard counts the same cases.
-
-- **Basis:** 42 CFR §493.1291(k)(2) (United States): when an error in a reported result is found, the
-  laboratory promptly issues a corrected report. It binds the laboratory, not the software.
-- **Depends on:** [Correction of a signed clinical result](#correction-of-a-signed-clinical-result) and
-  [Amended reports](#amended-reports) (both built).
-- **Patient information:** report numbers, priorities, counts and times. The list and the figure show no
-  result and no reason for a correction. Only pathologists who can amend the report see them.
-- **Acceptance:** a test waits when its latest result is reviewed and differs from the report. A case is
-  listed while at least one test waits, for every pathologist who can amend it. A test whose latest
-  correction still needs a review does not count, even if an earlier one was reviewed. The row stays
-  while an amendment is a draft, or is signed without one of those results. It leaves when no test
-  waits, for example once each result is in a signed amendment or was corrected back to the value in the
-  report and reviewed. An addendum neither adds nor removes a row. The age starts at the earliest
-  review among the latest results that wait. The figure and the list always count the same cases.
-- **Leaves out:** corrections still waiting for a review, which are in [Clinical results to
-  review](workflows.md#review-clinical-test-results); closing a row without an amendment; email notices;
-  a figure for supervisors.
 
 ### HL7 v2 reports to a clinician system
 
@@ -1291,7 +1282,8 @@ and names the work that adds it. As workflows go live, add their figures to the 
 The dashboards include these figures for [requisition follow-up](workflows.md#record-requisition-deficiencies-and-oral-requests),
 [case delays](workflows.md#review-monthly-quality-indicators), [report delivery](workflows.md#find-report-versions-awaiting-delivery),
 [stain controls](workflows.md#record-stain-runs-and-controls),
-[amended reports](#amended-reports), [significant findings](#significant-findings-and-the-call-log),
+[amended reports](#amended-reports),
+[corrected results](#corrected-results-waiting-for-an-amendment), [significant findings](#significant-findings-and-the-call-log),
 [further work](#further-work-ordered-from-the-microscope),
 [cytology screening and workload](#cytotechnologists-dashboard),
 [loans](#loans-and-retrievals),
@@ -1311,6 +1303,7 @@ The dashboards include these figures for [requisition follow-up](workflows.md#re
 | Slides to stain again after a control | Histotechnologist: At risk | Eligible slides whose latest counted run, excluding abandoned runs, ended with a missing or unacceptable result. Each slide counts once. The wait starts at that run's end. | Stain runs, Control not acceptable. The priority count opens the same list filtered ahead of the laboratory default. |
 | My amendments not signed | Pathologist, Work | Each draft the pathologist opened on a version that still has no replacement, while they have signing authority and case access. Drafts with saved identification corrections also require Can view patient information. Drafts with saved gynecologic findings corrections also require Can supervise cytology. Age starts at opening. | Worklist, Amendments |
 | Amended reports without a client notice | Accessioning and client services, At risk | Each amended version with no current record of who at the ordering client was told, including replaced versions. Age starts at signing. | Amended reports, Client not told |
+| Corrected results waiting for an amendment | Pathologist, At risk | Each signed clinical case the pathologist can amend whose latest original or amended report gives a result since corrected and reviewed. Age starts at the earliest review among the latest results that wait. | Worklist, Corrected results |
 | My significant findings without a call | Pathologist, At risk | Each assigned case with at least one active finding without a current linked communication. Age starts at the earliest such flag. | Outstanding findings, Mine |
 | Significant findings without a call | Laboratory supervisor, At risk | Each laboratory case with at least one active finding without a current linked communication. Age starts at the earliest such flag. | Outstanding findings, All |
 | My cases waiting for further work | Pathologist, Work | Each case assigned to the reader with an open order before sign-out, or each signed case with an open order placed by the reader while they hold Can sign out cases. Age starts at the earliest qualifying order. | Worklist, Further work |

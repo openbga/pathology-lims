@@ -4,7 +4,7 @@
 
 Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
-## December 2026 (2026-12-08 to 2026-12-27)
+## December 2026 (2026-12-08 to 2026-12-28)
 
 ### High impact
 
@@ -1238,6 +1238,17 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
   </details>
 
 ### Medium impact
+
+- **Added:** Find corrected results waiting for an amendment (2026-12-28, Worklist, [#130](https://github.com/openbga/pathology-lims/pull/130))
+
+  Pathologists who can sign out cases see which signed clinical reports still give a result that has since been
+  corrected and reviewed, in a Worklist tab and under At risk on their dashboard.
+
+  <details><summary>Technical notes</summary>
+
+  No migration, permission, dependency or setting. The list also shows results corrected before this upgrade.
+
+  </details>
 
 - **Added:** Accession clinical cases with their specimens (2026-12-26, Cases)
 

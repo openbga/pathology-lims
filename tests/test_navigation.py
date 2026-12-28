@@ -605,6 +605,7 @@ def test_pages_without_arguments_mark_their_declared_item(
             account = patient_supervisor
         elif name in {
             "reports:amendment_worklist",
+            "reports:corrected_results",
             "further_work:waiting",
             "further_work:awaiting",
         }:
@@ -720,12 +721,14 @@ def test_follow_up_tabs_respect_direct_pathologist_membership_and_signing_capabi
     assert reverse("further_work:waiting") in body
     assert reverse("further_work:awaiting") not in body
     assert reverse("reports:amendment_worklist") not in body
+    assert reverse("reports:corrected_results") not in body
 
     client.force_login(signing_pathologist)
     body = client.get(worklist).content.decode()
     assert reverse("further_work:waiting") in body
     assert reverse("further_work:awaiting") in body
     assert reverse("reports:amendment_worklist") in body
+    assert reverse("reports:corrected_results") in body
 
     client.force_login(staff("navigation-admin", "admin"))
     body = client.get(worklist).content.decode()

@@ -30,7 +30,11 @@ PAGES = {
             WORKLOAD_DUE,
             "Cases to gross",
         ],
-        "At risk": ["Specimens in fixative too long", "My significant findings without a call"],
+        "At risk": [
+            "Corrected results waiting for an amendment",
+            "Specimens in fixative too long",
+            "My significant findings without a call",
+        ],
     },
     "pathologists_assistant": {
         "Work": ["Unassigned cases ready for review", "Cases to gross"],

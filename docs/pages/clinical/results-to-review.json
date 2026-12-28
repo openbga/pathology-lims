@@ -80,7 +80,7 @@
         },
         {
           "label": "Recorded",
-          "description": "When the result was recorded and by whom. Correction means it corrects an earlier result. Report signed means the case has a signed report, which only an amendment changes."
+          "description": "When the result was recorded and by whom. Correction means it corrects an earlier result. Report signed means the case has a signed report, which only an amendment changes. If the correction still differs from the report once reviewed, the case waits in Corrected results on the pathologists' Worklist."
         },
         {
           "label": "Review",

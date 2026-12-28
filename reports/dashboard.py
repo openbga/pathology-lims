@@ -11,6 +11,7 @@ from .amendment_queues import (
     DRAFT_FILTERS,
     DRAFT_PRIORITY,
     ISSUE_FILTERS,
+    corrected_results,
     my_amendments,
 )
 from .amendments import can_amend
@@ -93,6 +94,29 @@ CLIENT_NOTICE = Figure(
 )
 
 
+CORRECTED_RESULTS = Figure(
+    key="corrected_results_without_amendment",
+    label="Corrected results waiting for an amendment",
+    roles=("pathologist",),
+    section=AT_RISK,
+    area="review",
+    icon="pencil-square",
+    unit="case",
+    definition="Each signed clinical case counts once while its latest original or amended report "
+    "gives a result that has since been corrected and reviewed. The case stops counting "
+    "when no such result is left, for example once each is in a signed amendment. A correction "
+    "still waiting for its review does not count. The oldest is by the earliest of those reviews.",
+    shown=lambda reading: can_amend(reading.reader),
+    rows=lambda reading: filtered_rows(corrected_results(reading.reader), {}, **QUEUE_FILTERS),
+    url="reports:corrected_results",
+    oldest=lambda: F("since"),
+    oldest_word="reviewed",
+    ahead=PRIORITY,
+    demonstration="report__case__is_demonstration",
+    tone="warning",
+)
+
+
 def _findings(reading, scope):
     return filtered_rows(outstanding_cases(reading.reader, scope), {}, **FINDINGS_FILTERS)
 
@@ -148,5 +172,6 @@ def register_figures():
     register(UNDELIVERED)
     register(MY_AMENDMENTS)
     register(CLIENT_NOTICE)
+    register(CORRECTED_RESULTS)
     register(MY_OUTSTANDING_FINDINGS)
     register(ALL_OUTSTANDING_FINDINGS)
