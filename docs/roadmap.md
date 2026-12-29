@@ -1171,13 +1171,14 @@ intervals](#results-with-their-reference-intervals).
 
 ### Later work on lent or disposed-of material
 
-Refuse a send-out, an order for further work and a consultation return when the block or slide they need
-is on loan, or was disposed of. Refuse a loan and a disposal when an outstanding order still needs the
-item. Today only filing, loans and disposal check for them. On a signed-out case, staff can record a
-block that was disposed of, or is with a borrower, as sent to another laboratory. A pathologist can order
-a recut from it, and the bench can record the new output. A received block that is on loan can be
-recorded as returned to the laboratory that sent it. Staff can also lend or dispose of the block an
-outstanding order is waiting to cut. The records then contradict each other about where the item is.
+Refuse a send-out or an order for further work when the block or slide it needs is on loan or was disposed
+of, and a consultation return when the item is on loan. Refuse a loan and a disposal while an order still
+needs the item. Today only the archive's own steps check for loans and disposals. On a signed-out case,
+staff can record a block that was disposed of, or is with a borrower, as sent to another laboratory. A
+pathologist can order a recut from it, and the bench can record the new output. A received block that is
+on loan can be recorded as returned to the laboratory that sent it. Staff can also lend or dispose of the
+block an outstanding order is waiting to cut. The records then contradict each other about where the item
+is.
 
 - **Basis:** 42 CFR §493.1232 (United States): written policies and procedures ensure positive
   identification and optimum integrity of a patient's specimen from its collection or receipt through
@@ -1194,31 +1195,36 @@ outstanding order is waiting to cut. The records then contradict each other abou
   that reason, and refuses it when submitted.
 - **Acceptance, further work:** a single order and a marker panel do not offer a lent or disposed-of block
   or slide as **Source**, nor a slide whose block is lent or disposed of, because the new output is cut
-  from that block. Both refuse it when submitted.
+  from that block. Both refuse it when submitted. On a signed-out case the block of a named slide counts
+  for send-outs too: no order and no new output while that block is out, and no send-out of it while an
+  outstanding order needs it.
 - **Acceptance, consultation returns:** a received block or slide on loan shows **On loan** and cannot be
   returned to the referring laboratory until its loan return is recorded.
 - **Acceptance, loans and disposal:** an item that an outstanding order needs is not sent on a loan and is
   not due for disposal: the block or slide the order names, and the block a named slide was cut from. The
   refusal of a loan names the order. An item stays free to order from while its disposal is only
   authorized. Recording that disposal is then refused, as it is today for an item lent meanwhile. A
-  completed or cancelled order holds nothing.
+  completed order that waits for its addendum still keeps the item from disposal, but not from a loan. A
+  cancelled or reported order holds nothing.
 - **Acceptance, coming back:** once a loan return is recorded, the item is available again whatever its
   condition. A disposal, once recorded, is final.
-- **Acceptance, stale pages and concurrent changes:** a form opened before the item was lent or disposed
-  of is refused when submitted. When two people save conflicting changes to one item at the same time, one
-  is saved and the other refused. The database refuses these conflicts too.
+- **Acceptance, stale pages and concurrent changes:** a form for a send-out, an order, a new output,
+  reopening a completed order or a consultation return is refused when the item it needs was lent or
+  disposed of after the form was opened. Authorizing a disposal leaves out an item that is no longer due,
+  as today. When two people save conflicting changes to one item at the same time, one is saved and the
+  other refused. The database refuses these conflicts too.
 - **Acceptance, records made before:** the upgrade changes no record and does not stop at one that already
-  conflicts. Such a send-out or loan can still be returned. An outstanding order takes no new output from
-  material that is lent or disposed of, and says why. It can be cancelled as today, and an output already
-  recorded can still be stained and checked. A completed order can still be reported in an addendum. It
-  cannot be reopened while its material is on loan, or at all once that was disposed of.
+  conflicts. Such a send-out can still be returned, corrected, cancelled or voided, such a consultation
+  return corrected or voided, and such a loan returned, as today. An outstanding order takes no new output
+  from material that is lent or disposed of, and says why. It can be cancelled as today, and an output
+  already recorded can still be stained and checked. A completed order can still be reported in an
+  addendum. It cannot be reopened while its material is on loan, or at all once that was disposed of.
 - **Acceptance, journey:** the demonstration signs out no case, so a browser journey signs one, lends its
   block, finds it unavailable for a send-out and an order, records its return and then orders a recut.
 - **Leaves out:** custody moves and work at the stations, which a signed-out or cancelled case already
   refuses; a record of material fetched for the laboratory's own work, which needs no loan; retiring an
-  item that came back damaged or with its tissue used up; stopping a disposal because a completed order
-  waits for its addendum; lost material; a dashboard figure; a list of records that already conflict; new
-  roles or permissions.
+  item that came back damaged or with its tissue used up; lost material; a dashboard figure; a list of
+  records that already conflict; new roles or permissions.
 
 ### HL7 v2 reports to a clinician system
 
