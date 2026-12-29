@@ -5,6 +5,7 @@ impact: high
 title: Lent and disposed-of material stays out of later work
 area: Loans and retrievals
 link: archive:loans
+pr: 139
 ---
 A block or slide that is on loan or was disposed of can no longer be sent to another laboratory, returned to the
 laboratory that sent it or used for further work. The pages say On loan or Disposed of. Record the loan's return and

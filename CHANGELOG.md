@@ -8,7 +8,7 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
 ### High impact
 
-- **Changed:** Lent and disposed-of material stays out of later work (2026-12-29, Loans and retrievals)
+- **Changed:** Lent and disposed-of material stays out of later work (2026-12-29, Loans and retrievals, [#139](https://github.com/openbga/pathology-lims/pull/139))
 
   A block or slide that is on loan or was disposed of can no longer be sent to another laboratory, returned to the
   laboratory that sent it or used for further work. The pages say On loan or Disposed of. Record the loan's return and
