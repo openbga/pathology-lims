@@ -8,7 +8,9 @@ import pytest
 from django.urls import reverse
 from django.utils import timezone
 
+from further_work import selectors as work
 from further_work import services as orders
+from further_work.tests.test_panels import panel as panel
 from referrals.tests.test_dispatch import outside as outside
 from reports.tests.addenda import synthetic_pdf as synthetic_pdf
 
@@ -57,6 +59,20 @@ def test_the_order_and_send_out_pages_leave_out_a_lent_block(
     assert f"block:{signed.block.pk}" in page and "out on a send-out or on loan" in page
     page = read(client, histotechnologist, "referrals:dispatch-create", case)
     assert signed.block_id not in reasons(page)
+
+
+def test_the_panel_page_says_there_is_no_source_when_all_are_lent(
+    client, signed, signer, panel, histotechnologist
+):
+    (offered,) = work.options(signer, signed.case.pk).panels
+    place = signed.case.pk, offered.pk
+    loan = lend(histotechnologist, signed.case, signed.block_id)
+    page = read(client, signer, "further_work:order-panel", *place)
+    assert "This case has no available block or slide to order from." in page
+    assert "This panel revision is no longer available" not in page
+    bring_back(histotechnologist, loan, signed.block_id)
+    page = read(client, signer, "further_work:order-panel", *place)
+    assert f"block:{signed.block.pk}" in page
 
 
 def test_the_send_out_page_says_a_block_was_disposed_of(

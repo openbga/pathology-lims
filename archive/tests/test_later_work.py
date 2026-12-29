@@ -3,10 +3,12 @@ send-out, an order for further work, its outputs and a consultation return on on
 disposal on the other."""
 
 import datetime
+from importlib import import_module
 
 import pytest
 from django.core.exceptions import ValidationError
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, connection, transaction
+from django.db.models import Exists
 from django.utils import timezone
 
 from archive import disposals, loans, services
@@ -419,6 +421,9 @@ def test_a_send_out_of_a_lent_block_can_still_be_ended(
 # --- The database refuses the same conflicts ---
 
 
+NOTHING = Exists(LoanItem.objects.none())
+
+
 def database_refuses(change, rule):
     """The services' own checks are switched off, so the change reaches the trigger `rule`."""
     with pytest.raises(IntegrityError) as error, transaction.atomic():
@@ -438,11 +443,8 @@ def test_the_database_refuses_later_work_on_lent_material(
         lambda: dispatch.send(**sending(bench, signed.case, outside, signed.block)),
         "archive_work_dispatch",
     )
-    from django.db.models import Exists
-
-    nothing = Exists(LoanItem.objects.none())
     for name in ("is_gone", "is_on_loan"):
-        monkeypatch.setattr(work, name, lambda *args: nothing)
+        monkeypatch.setattr(work, name, lambda *args: NOTHING)
     for slide in (False, True):
         database_refuses(
             lambda slide=slide: orders.place(**order(signer, signed, slide=slide)),
@@ -453,15 +455,76 @@ def test_the_database_refuses_later_work_on_lent_material(
     )
 
 
+def test_the_database_refuses_an_order_from_a_slide_whose_block_is_out(
+    signed, signer, histotechnologist, outside, monkeypatch
+):
+    bench = histotechnologist
+    finished = orders.place(**order(signer, signed, slide=True))
+    act(bench, finished, "produce")
+    dispatch.send(**sending(bench, signed.case, outside, signed.block))
+    monkeypatch.setattr(work.guards, "is_out", lambda *args: NOTHING)
+    database_refuses(
+        lambda: orders.place(**order(signer, signed, slide=True)), "archive_work_order"
+    )
+    database_refuses(
+        lambda: act(signer, finished, "invalidate", reason="Again."), "archive_work_step"
+    )
+
+
+def test_the_database_refuses_later_work_on_disposed_material(
+    signed, signer, due_rules, authorizer, histotechnologist, outside, monkeypatch
+):
+    bench = histotechnologist
+    dispose(authorizer, bench, signed.case)
+    monkeypatch.setattr(work, "is_gone", lambda *args: NOTHING)
+    monkeypatch.setattr(sendouts, "gone", lambda *args: {})
+    for slide in (False, True):
+        database_refuses(
+            lambda slide=slide: orders.place(**order(signer, signed, slide=slide)),
+            "archive_work_order",
+        )
+    for item in (signed.block, signed.slide):
+        database_refuses(
+            lambda item=item: dispatch.send(**sending(bench, signed.case, outside, item)),
+            "archive_work_dispatch",
+        )
+
+
+def test_the_migration_is_reversed_and_applied_over_records_that_conflict(
+    signed, signer, histotechnologist, outside, inside, monkeypatch
+):
+    bench = histotechnologist
+    rules = import_module("archive.migrations.0007_material_rules")
+
+    def run(sql):
+        with connection.cursor() as cursor:
+            cursor.execute("SET CONSTRAINTS ALL IMMEDIATE")
+            cursor.execute(sql)
+            cursor.execute("SET CONSTRAINTS ALL DEFERRED")
+
+    request = orders.place(**order(signer, signed, slide=True))
+    monkeypatch.setattr(loans, "needed", lambda *args: {})
+    monkeypatch.setattr(sendouts, "gone", lambda *args: {})
+    monkeypatch.setattr(sendouts, "_busy", lambda *args: set())
+    run(rules.DROP)
+    loan = lend(bench, signed.case, signed.block_id)
+    sent = dispatch.send(**sending(bench, signed.case, outside, signed.block))
+    run(rules.CREATE)
+    monkeypatch.undo()
+    assert LoanItem.objects.get().returned_at is None and Dispatch.objects.get() == sent
+    returns.scan(**scanning(bench, sent, inside))
+    act(signer, request, "cancel", reason="The block is on loan.")
+    bring_back(bench, loan, signed.block_id)
+    assert offered(signer, signed) == {"block", "slide"}
+
+
 def test_the_database_refuses_a_new_output_from_lent_material(
     signed, signer, histotechnologist, monkeypatch
 ):
-    from django.db.models import Exists
-
     request = orders.place(**order(signer, signed))
     monkeypatch.setattr(loans, "needed", lambda *args: {})
     before_the_rules(lambda: lend(histotechnologist, signed.case, signed.block_id))
-    monkeypatch.setattr(work, "is_on_loan", lambda *args: Exists(LoanItem.objects.none()))
+    monkeypatch.setattr(work, "is_on_loan", lambda *args: NOTHING)
     database_refuses(lambda: act(histotechnologist, request, "produce"), "archive_work_step")
 
 

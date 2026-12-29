@@ -3,6 +3,7 @@
 from django.db.models import Count, Exists, F, OuterRef, Q, Subquery, Value
 from django.db.models.functions import Coalesce
 
+from histology.models import Slide
 from stations.models import Kind
 
 from .models import Event, EventKind, Order, order_number
@@ -53,11 +54,12 @@ def needed(orders, blocks, slides):
     cut from, because the new output is cut from that block. The earliest order is named."""
     if not blocks and not slides:
         return {}
+    # The slides are read first: one condition on a slide's block and an order's own columns would
+    # read every order the laboratory has placed.
+    slides = {*slides, *Slide.objects.filter(block_id__in=blocks).values_list("pk", flat=True)}
     found = {}
     for block, slide, parent, number, sequence in (
-        orders.filter(
-            Q(block_id__in=blocks) | Q(slide_id__in=slides) | Q(slide__block_id__in=blocks)
-        )
+        orders.filter(Q(block_id__in=blocks) | Q(slide_id__in=slides))
         .order_by("case_id", "sequence")
         .values_list("block_id", "slide_id", "slide__block_id", "case__number", "sequence")
     ):

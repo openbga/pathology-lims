@@ -47,12 +47,16 @@ RETURNS boolean AS $$
     SELECT EXISTS (
         SELECT FROM further_work_order o
         JOIN cases_case c ON c.id = o.case_id AND c.cancelled_at IS NULL
-        LEFT JOIN histology_slide s ON s.id = o.slide_id
         LEFT JOIN LATERAL (
             SELECT id, kind FROM further_work_event WHERE order_id = o.id
             ORDER BY sequence DESC LIMIT 1
         ) e ON true
-        WHERE (o.block_id = ANY(blocks) OR o.slide_id = ANY(slides) OR s.block_id = ANY(blocks))
+        WHERE o.id IN (
+            SELECT id FROM further_work_order WHERE block_id = ANY(blocks)
+            UNION ALL SELECT id FROM further_work_order WHERE slide_id = ANY(slides)
+            UNION ALL SELECT n.id FROM histology_slide s
+                JOIN further_work_order n ON n.slide_id = s.id WHERE s.block_id = ANY(blocks)
+        )
           AND NOT EXISTS (SELECT FROM requisitions_rejectedpart WHERE part_id = o.part_id)
           AND (coalesce(e.kind, '') NOT IN ('cancelled', 'completed') OR (
               unreported AND e.kind = 'completed' AND o.target_id IS NOT NULL AND NOT EXISTS (
@@ -99,10 +103,11 @@ BEGIN
     IF parent IS NOT NULL THEN
         refused := EXISTS (SELECT FROM referrals_outstanding WHERE kind = 'block' AND item_id = parent);
     ELSIF TG_TABLE_NAME = 'referrals_dispatchline' THEN
-        refused := archive_needed(blocks, slides, false) AND EXISTS (
-            SELECT FROM referrals_dispatch d JOIN reports_report r ON r.case_id = d.case_id
-            JOIN reports_reportversion v ON v.report_id = r.id WHERE d.id = NEW.dispatch_id
-        );
+        PERFORM FROM referrals_dispatch d JOIN reports_report r ON r.case_id = d.case_id
+            JOIN reports_reportversion v ON v.report_id = r.id WHERE d.id = NEW.dispatch_id;
+        IF FOUND THEN
+            refused := archive_needed(blocks, slides, false);
+        END IF;
     END IF;
     IF refused OR archive_lent(blocks, slides) OR archive_disposed(blocks, slides) THEN
         RAISE EXCEPTION 'This block or slide is lent, disposed of, out or needed for other work.'

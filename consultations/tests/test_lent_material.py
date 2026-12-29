@@ -47,6 +47,7 @@ def test_a_lent_block_is_returned_only_after_its_loan_return(
     case, block, identifier = received_block
     open_form = submit(supervisor, case, outside, block.receipt_line)
     loan = lend(histotechnologist, case, identifier)
+    # Its slide is a separate item, and goes back on its own.
     assert shown(supervisor, case) == {"block": ON_LOAN, "slide": ""}
     with pytest.raises(ValidationError):
         returns.record(**open_form)
@@ -55,7 +56,6 @@ def test_a_lent_block_is_returned_only_after_its_loan_return(
     client.force_login(supervisor)
     page = client.get(reverse("consultation_returns:inventory", args=[case.pk]))
     assert ON_LOAN in page.content.decode() and BORROWER not in page.content.decode()
-    # Its slide is a separate item, and goes back on its own.
     bring_back(histotechnologist, loan, identifier)
     assert shown(supervisor, case) == {"block": "", "slide": ""}
     returns.record(**submit(supervisor, case, outside, block.receipt_line))
@@ -72,11 +72,22 @@ def test_the_database_refuses_the_return_of_a_lent_block(
         returns.record(**submit(supervisor, case, outside, block.receipt_line))
     assert error.value.__cause__.diag.constraint_name == "archive_work_return"
 
-    # One recorded before this rule can still be voided, and its loan returned.
+    # One recorded before this rule can still be corrected and voided, and its loan returned.
     batch = before_the_rules(
         lambda: returns.record(**submit(supervisor, case, outside, block.receipt_line))
     )
     monkeypatch.undo()
+    entry = return_selectors.options(supervisor, case.pk).batches[0]
+    returns.correct(
+        actor=supervisor,
+        case_id=case.pk,
+        batch_id=batch.pk,
+        token=entry.correct_token,
+        returned_on=entry.current.returned_on,
+        carrier="Another courier",
+        reason="Synthetic correction.",
+    )
+    commit_checks()
     void(supervisor, case, batch)
     commit_checks()
     assert shown(supervisor, case)["block"] == ON_LOAN

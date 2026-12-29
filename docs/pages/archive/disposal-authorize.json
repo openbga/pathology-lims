@@ -50,7 +50,7 @@
         },
         {
           "label": "Checked when saved",
-          "description": "The server works out what is due again. Nothing is due now names a case whose material was held, lent or authorized meanwhile. An item recorded at a location outside the laboratory refuses its case: record its return, or clear the case."
+          "description": "The server works out what is due again. Nothing is due now names a case whose material was held, lent, ordered from or authorized meanwhile. An item recorded at a location outside the laboratory refuses its case: record its return, or clear the case."
         },
         {
           "label": "Action unavailable",

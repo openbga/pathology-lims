@@ -77,5 +77,5 @@ def test_an_order_and_the_disposal_of_its_block(
     )
     place = partial(orders.place, **order(signer, signed))
     in_order(*((dispose, place) if dispose_first else (place, dispose)))
-    assert Disposal.objects.get().recorded_at is not None or not dispose_first
+    assert (Disposal.objects.get().recorded_at is not None) is dispose_first
     assert Order.objects.exists() is not dispose_first

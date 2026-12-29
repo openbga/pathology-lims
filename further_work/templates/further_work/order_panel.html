@@ -15,10 +15,10 @@
       {% else %}<a href="{{ order_url }}">Order further work</a>.{% endif %}
     {% endnotice %}
   </div>
-{% elif not panel %}
-  {% notice tone="warning" label="Panel unavailable" blocking=True %}This panel revision is no longer available to order. <a href="{{ order_url }}">Order further work</a>.{% endnotice %}
 {% elif not has_sources %}
   {% notice tone="warning" label="No available source" blocking=True %}This case has no available block or slide to order from. One that is out on a send-out or on loan is available again once its return is recorded. <a href="{{ order_url }}">Order further work</a>.{% endnotice %}
+{% elif not panel %}
+  {% notice tone="warning" label="Panel unavailable" blocking=True %}This panel revision is no longer available to order. <a href="{{ order_url }}">Order further work</a>.{% endnotice %}
 {% elif signed and not has_targets %}
   {% notice tone="warning" label="No available report version" blocking=True %}A signed-case order needs a current report version. <a href="{{ order_url }}">Order further work</a>.{% endnotice %}
 {% else %}
