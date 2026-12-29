@@ -8,7 +8,7 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
 ### High impact
 
-- **Added:** Return a clinical result to be checked again (2026-12-29, Clinical results to review)
+- **Added:** Return a clinical result to be checked again (2026-12-29, Clinical results to review, [#137](https://github.com/openbga/pathology-lims/pull/137))
 
   Reviewers can return a clinical result with a reason instead of marking it reviewed. Staff who record results
   then correct it or confirm it unchanged from Clinical tests to perform, and it waits for a review again.

@@ -5,6 +5,7 @@ impact: high
 title: Return a clinical result to be checked again
 area: Clinical results to review
 link: clinical:to-review
+pr: 137
 ---
 Reviewers can return a clinical result with a reason instead of marking it reviewed. Staff who record results
 then correct it or confirm it unchanged from Clinical tests to perform, and it waits for a review again.

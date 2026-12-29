@@ -114,7 +114,7 @@ def waiting_orders(user):
     )
     returned = ClinicalResultReturn.objects.filter(confirmed_at__isnull=True).exclude(Exists(later))
     first = ClinicalOrder.objects.filter(~Exists(recorded), part__case__in=open_cases(user))
-    # Both sets are read once and stay small, however many orders have been completed.
+    # Each set is read once, not once for every order ever completed.
     waiting = ClinicalOrder.objects.filter(
         Q(pk__in=first.values("pk")) | Q(pk__in=returned.values("result__order"))
     )
