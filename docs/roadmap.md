@@ -1196,8 +1196,8 @@ is.
 - **Acceptance, further work:** a single order and a marker panel do not offer a lent or disposed-of block
   or slide as **Source**, nor a slide whose block is lent or disposed of, because the new output is cut
   from that block. Both refuse it when submitted. On a signed-out case the block of a named slide counts
-  for send-outs too: no order and no new output while that block is out, and no send-out of it while an
-  outstanding order needs it.
+  for send-outs too: no order, no new output and no reopening of a completed order while that block is
+  out, and no send-out of it while an outstanding order needs it.
 - **Acceptance, consultation returns:** a received block or slide on loan shows **On loan** and cannot be
   returned to the referring laboratory until its loan return is recorded.
 - **Acceptance, loans and disposal:** an item that an outstanding order needs is not sent on a loan and is
@@ -1205,7 +1205,7 @@ is.
   refusal of a loan names the order. An item stays free to order from while its disposal is only
   authorized. Recording that disposal is then refused, as it is today for an item lent meanwhile. A
   completed order that waits for its addendum still keeps the item from disposal, but not from a loan. A
-  cancelled or reported order holds nothing.
+  cancelled or reported order, or one completed before sign-out, holds nothing.
 - **Acceptance, coming back:** once a loan return is recorded, the item is available again whatever its
   condition. A disposal, once recorded, is final.
 - **Acceptance, stale pages and concurrent changes:** a form for a send-out, an order, a new output,
