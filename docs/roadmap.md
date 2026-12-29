@@ -1148,14 +1148,16 @@ intervals](#results-with-their-reference-intervals).
 ### Returned clinical results
 
 Let the person who reviews a clinical result return it with a reason, so that someone who records results
-checks it and corrects or confirms it. Today a reviewer who doubts a result can only leave it in
-[Clinical results to review](workflows.md#review-clinical-test-results) and tell a colleague outside the
-application. Nothing there shows the doubt, so another reviewer can mark the result reviewed. A result
-that was checked again and stands cannot be recorded as such, because a correction has to change a value.
+checks it and corrects or confirms it. Today a reviewer who doubts a result and does not record results
+can only leave it in [Clinical results to review](workflows.md#review-clinical-test-results) and tell a
+colleague outside the application. Nothing there shows the doubt, so another reviewer can mark the result
+reviewed. A result that was checked again and stands cannot be recorded as such, because a correction has
+to change a value.
 
-- **Basis:** 42 CFR §493.1282(a) and (b) (United States): the laboratory follows its corrective action
-  policies as necessary to ensure accurate and reliable results and reports, and documents all corrective
-  actions taken. It binds the laboratory, not the software.
+- **Basis:** 42 CFR §493.1282(a) and (b) (United States): corrective action policies are available and
+  followed as necessary to keep the laboratory testing in a manner that ensures accurate and reliable
+  results and reports, and the laboratory documents all corrective actions taken. The rule does not name a
+  reviewer's return. It binds the laboratory, not the software.
 - **Depends on:** [Clinical test results](#clinical-test-results) and [Review of clinical
   results](#review-of-clinical-results) (both built).
 - **Patient information:** the reasons are narrative (rule 4) and may give a value. They are audited as
@@ -1163,28 +1165,38 @@ that was checked again and stands cannot be recorded as such, because a correcti
   who open the case see that a result was returned and answered, by whom and when.
 - **Acceptance, returning:** an account with **Can review clinical results** can return the latest result
   of an order instead of marking it reviewed, with a reason, while nobody has reviewed it. Nobody returns
-  a result they recorded.
+  a result they recorded or confirmed.
 - **Acceptance, while it waits:** nobody can mark the result reviewed or return it again. It leaves
   **Clinical results to review** and shows in **Clinical tests to perform** as **Returned**, with a filter
-  for returned results, until it is answered. The case stays **Accessioned**, and **Sign out** still names
-  the test as waiting for a reviewed result.
+  for returned results, until it is answered. A return made by mistake is answered like any other. An
+  unsigned case stays **Accessioned**, and its **Sign out** page still names the test as waiting for a
+  reviewed result.
 - **Acceptance, answering:** any account with **Can record clinical results** can correct the result as
   today. Any of them except the person who returned it can instead confirm it unchanged, with a reason.
-  Either way the latest result goes back to **Clinical results to review**. Nobody reviews a result they
-  recorded or confirmed. The person who returned it can review the answer. A confirmed result can be
-  returned again.
+  The form that answers a return shows its reason. Either way the latest result goes back to **Clinical
+  results to review**. Nobody reviews a result they recorded or confirmed. The person who returned it can
+  review the answer, unless they corrected it. A confirmed result can be returned again.
 - **Acceptance, limits:** a cancelled order, a rejected specimen and a cancelled case take no return and no
   confirmation, and their results leave both lists. A requisition hold stops the review, as today, but not
-  a return or its answer. On a signed case a correction that waits for its review can be returned and
-  answered the same way, and the report does not change. A return, a confirmation or a review is refused
-  when the result was corrected, returned, confirmed or reviewed after the page was opened.
+  a return or its answer, and both lists offer them on a result marked **On hold**. On a signed case a
+  correction that waits for its review can be returned and answered the same way, from the same lists, and
+  the report does not change.
+- **Acceptance, stale pages:** a return, a confirmation, a correction or a review is refused when the result
+  was corrected, returned, confirmed or reviewed after its page was opened. So nobody answers a return they
+  have not seen.
 - **Acceptance, history:** a return and a confirmation never change and are never deleted, and each writes
-  its audit event. The database applies the same rules. The case and the review page show each return with
-  its reason and its answer to staff who read results. A flag that a result needs a call stays as it is. A
-  newly seeded demonstration has one returned result that waits for an answer.
+  its audit event on the result, where access review finds the case. The database keeps them so. It also
+  refuses a review while a return waits, a review by someone who confirmed the result, a return by someone
+  who recorded or confirmed it, and a confirmation by the person who returned it. The case and the review
+  page show each return with its reason and its answer to staff who read results. A flag that a result
+  needs a call stays as it is.
+- **Acceptance, demonstration:** a newly seeded demonstration has one returned result that waits for an
+  answer.
 - **Leaves out:** returning a result that was already reviewed, which staff who record results correct as
-  today; returning a result to a named person; a list of the laboratory's own reasons; deadlines and
-  email notices; a dashboard figure; a count of returns, by person or as a quality indicator.
+  today; withdrawing a return; returning a result to a named person; a list of the laboratory's own
+  reasons; deadlines and email notices; a dashboard figure; a count of returns, by person or as a quality
+  indicator; records of nonconformance and corrective action, which OpenBGA Lab Ops keeps ([open
+  decision](#open-decisions) 13).
 
 ### HL7 v2 reports to a clinician system
 
@@ -1525,7 +1537,7 @@ contracts that apply to it.
 | [42 CFR §493.1252](https://www.ecfr.gov/current/title-42/part-493/section-493.1252) and [§493.1256](https://www.ecfr.gov/current/title-42/part-493/section-493.1256), reagents and controls | 2026-12-12 | eCFR text as of 2026-12-10. Reagent identification and expiry, checks by batch, lot and shipment, and documentation of controls. Paragraphs 493.1252(c) to (e) were read again on 2026-12-23 (govinfo, CFR as of 2025-10-01) before lots on stain runs were built. |
 | [42 CFR §493.1273](https://www.ecfr.gov/current/title-42/part-493/section-493.1273), histopathology | 2026-12-08 | eCFR text as of 2026-12-01, as amended 2023-12-28. Controls, remnants, signatures, nomenclature |
 | [42 CFR §493.1274](https://www.ecfr.gov/current/title-42/part-493/section-493.1274), cytology | 2026-12-08 | eCFR text as of 2026-12-01. Rescreening, correlation, five-year review, statistics, workload limits |
-| [42 CFR §493.1282](https://www.ecfr.gov/current/title-42/part-493/section-493.1282), corrective actions | 2026-12-29 | eCFR text as of 2026-12-23. Follow corrective action policies as necessary to ensure accurate and reliable results and reports, and document all corrective actions taken. Read before returned clinical results were planned. |
+| [42 CFR §493.1282](https://www.ecfr.gov/current/title-42/part-493/section-493.1282), corrective actions | 2026-12-29 | eCFR text as of 2026-12-23. Corrective action policies are available and followed as necessary to keep the laboratory testing in a manner that ensures accurate and reliable results and reports, and all corrective actions taken are documented. The examples listed are about test systems, controls and storage. Read before returned clinical results were planned. |
 | [42 CFR §493.1283](https://www.ecfr.gov/current/title-42/part-493/section-493.1283), test records | 2026-12-08 | eCFR text as of 2026-12-01 |
 | [42 CFR §493.1291](https://www.ecfr.gov/current/title-42/part-493/section-493.1291), test report | 2026-12-08 | eCFR text as of 2026-12-01. Report content, release, alerts, referral, corrected reports, patient access. Paragraph (k) was read again on 2026-12-28 (eCFR text as of 2026-12-22) before the list of corrected results was planned: notify and issue corrected reports promptly, and keep both reports. Paragraph (a) was read again on 2026-12-28 (same text) before the list of clinical cases ready to sign was planned: an adequate system ensures that results are sent accurately, reliably and in a timely manner to the final report destination. Paragraph (g) was read again on 2026-12-28 (same text) before calls about clinical results were planned: immediately alert the requester and, if applicable, whoever is responsible for using the result when it indicates an imminently life-threatening condition, or panic or alert values. |
 | [45 CFR §164.312](https://www.ecfr.gov/current/title-45/part-164/section-164.312), technical safeguards (HIPAA Security Rule) | 2026-12-08 | eCFR text as of 2026-12-01, last amended 2013-01-25 |
