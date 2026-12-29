@@ -465,7 +465,7 @@ def _decide(request, pk, order_pk, *, require, listed, form_class, save, refuse,
         else:
             refusal = refuse(reader, found, latest)
         # Someone who acted on a page that is out of date reads why there, with what they typed.
-        if refusal and (form is None or refusal not in MEANWHILE):
+        if refusal and (form is None or latest is None or refusal not in MEANWHILE):
             messages.info(request, refusal)
             return redirect(back)
         for row in recorded:

@@ -112,15 +112,15 @@ def waiting_orders(user):
     later = ClinicalResult.objects.filter(
         order=OuterRef("result__order_id"), sequence__gt=OuterRef("result__sequence")
     )
-    returned = ClinicalResultReturn.objects.filter(
-        result__order=OuterRef("pk"), confirmed_at__isnull=True
-    ).exclude(Exists(later))
-    first = ~Exists(recorded) & Q(part__case__in=open_cases(user))
+    returned = ClinicalResultReturn.objects.filter(confirmed_at__isnull=True).exclude(Exists(later))
+    first = ClinicalOrder.objects.filter(~Exists(recorded), part__case__in=open_cases(user))
+    # Both sets are read once and stay small, however many orders have been completed.
+    waiting = ClinicalOrder.objects.filter(
+        Q(pk__in=first.values("pk")) | Q(pk__in=returned.values("result__order"))
+    )
+    of_order = returned.filter(result__order=OuterRef("pk"))
     return _listed(
-        ClinicalOrder.objects.annotate(returned_at=returned.values("returned_at")[:1]).filter(
-            first | Q(returned_at__isnull=False)
-        ),
-        _standing_cases(user),
+        waiting.annotate(returned_at=of_order.values("returned_at")[:1]), _standing_cases(user)
     )
 
 

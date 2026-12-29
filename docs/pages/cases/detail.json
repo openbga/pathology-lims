@@ -190,7 +190,7 @@
         },
         {
           "label": "Review result and Return result",
-          "description": "Review result opens the latest result to mark it reviewed or return it to be checked again. Shown to staff with Can review clinical results while the order and the case are open, and for a correction on a signed case, for a result that nobody has reviewed and someone else recorded and confirmed, unless it waits for the answer of a return or the specimen is rejected. An open requisition hold stops the review, so Return result is shown in its place."
+          "description": "Review result opens the latest result to mark it reviewed or return it to be checked again. Shown to staff with Can review clinical results while the order and the case are open, and for a correction on a signed case, for a result that nobody has reviewed and that the reader neither recorded nor confirmed, unless it waits for the answer of a return or the specimen is rejected. An open requisition hold stops the review, so Return result is shown in its place."
         },
         {
           "label": "Flag result",

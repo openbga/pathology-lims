@@ -244,7 +244,9 @@ def test_a_result_is_returned_confirmed_and_returned_again_then_corrected(
     expect(count).to_contain_text("Returned")
     look("returned results")
     if view.phone:
-        check_list_layout(page, "returned results", view.viewport, problems)
+        page.goto("/clinical/to-perform/")  # the check starts from a list without filters
+        check_list_layout(page, "tests and returned results", view.viewport, problems)
+        page.goto("/clinical/to-perform/?returned=yes")
     count.get_by_role("link", name=re.compile("^Answer return")).press("Enter")
     dialog = dialog_of(page, "Correct result of Complete blood count")
     expect(dialog.get_by_text("The platelet count does not match the smear.")).to_be_visible()

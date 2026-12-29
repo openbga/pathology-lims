@@ -459,8 +459,8 @@ intervals. The demonstration has invented settings for six sections, with invent
 clinical case type and two clinical cases with tests ordered on their specimens. In the first, two
 results are reviewed, one of them above a limit with a value that cannot be given. In a sealed
 demonstration that result is flagged for a call that nobody has recorded. One result is corrected and
-waits for its review, and one test waits for its result. Every result of the second is reviewed, so it
-is ready to sign.
+waits for its review, one was returned and waits for an answer, and one test waits for its result.
+Every result of the second is reviewed, so it is ready to sign.
 
 ## Import and export setup records
 
@@ -1049,7 +1049,7 @@ list, and no email is sent, so agree who amends a report.
 
 **Tests waiting** counts the tests whose latest result is reviewed and differs from that report.
 **Waiting since** is the earliest of those reviews. A correction nobody has reviewed yet does not
-count: it is in **Clinical results to review**.
+count: it is in **Clinical results to review** or, once returned, in **Clinical tests to perform**.
 
 The case stays while an amendment is a draft, and after an amendment that leaves one of the results
 out. It leaves when no test waits, for example once each result is in a signed amendment or was corrected

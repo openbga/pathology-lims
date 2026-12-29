@@ -71,7 +71,7 @@
       "title": "When a case is listed",
       "paragraphs": [
         "A clinical case is listed exactly while its status is Ready for review: every specimen that is not rejected has had a test ordered, at least one test remains, and the latest result of every remaining test is reviewed. Rejected specimens and cancelled orders are left out.",
-        "Signing or cancelling the case removes it. Tests that wait for a result are in Clinical tests to perform, and results that wait for a review are in Clinical results to review."
+        "Signing or cancelling the case removes it. Tests that wait for a result, and returned results that wait for an answer, are in Clinical tests to perform, and results that wait for a review are in Clinical results to review."
       ]
     },
     {

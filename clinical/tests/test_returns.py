@@ -499,6 +499,18 @@ def test_a_stale_page_is_refused_keeps_the_reason_and_links_to_the_latest_state(
     assert ClinicalResultReturn.objects.count() == 1 and ClinicalResult.objects.count() == 1
 
 
+@pytest.mark.parametrize("route", ["review", "return", "confirm"])
+def test_a_form_sent_for_an_order_without_a_result_goes_back_and_says_why(
+    client, reviewer, recorder, accessioner, specimen, glucose, route
+):
+    other = place(accessioner, specimen, glucose)[0]
+    client.force_login(recorder if route == "confirm" else reviewer)
+    answer = client.post(url_of(route, other), {"result": 1, "steps": 0, "reason": WHY})
+    assert answer.status_code == 302
+    assert said(answer)[-1] in (reviews.NO_RESULT, results.NOT_RETURNED)
+    assert not ClinicalResultReturn.objects.exists()
+
+
 def test_the_list_of_tests_to_perform_filters_returned_results_with_few_queries(
     client, recorder, reviewer, accessioner, case, specimen, order, result, glucose, protein, reason
 ):
