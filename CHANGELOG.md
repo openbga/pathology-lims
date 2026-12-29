@@ -1262,7 +1262,7 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
-- **Added:** Flag a clinical result that needs a call (2026-12-28, Call log)
+- **Added:** Flag a clinical result that needs a call (2026-12-28, Call log, [#135](https://github.com/openbga/pathology-lims/pull/135))
 
   Staff who record or review clinical results, and pathologists who can sign out cases, flag a result that needs
   a call to the client and record the call, before or after the report is signed. Outstanding findings lists the

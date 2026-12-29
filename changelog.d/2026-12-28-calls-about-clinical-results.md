@@ -5,6 +5,7 @@ impact: medium
 title: Flag a clinical result that needs a call
 area: Call log
 link: reports:outstanding_findings
+pr: 135
 ---
 Staff who record or review clinical results, and pathologists who can sign out cases, flag a result that needs
 a call to the client and record the call, before or after the report is signed. Outstanding findings lists the
