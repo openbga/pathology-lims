@@ -35,6 +35,11 @@ def seed_environment(settings, monkeypatch):
     monkeypatch.setenv("SETUP_ADMIN_PASSWORD", "other-example-seed-password")
 
 
+def entries():
+    """The call log entries of these examples: not the flag on a clinical result (clinical.seed)."""
+    return CallEntry.objects.filter(clinical_result=None)
+
+
 def assert_examples():
     cases = demo_cases((ANSWERED, OUTSTANDING, "DEMO-REQ-003"))
     outstanding, answered = cases[OUTSTANDING], cases[ANSWERED]
@@ -43,7 +48,8 @@ def assert_examples():
         outstanding.pk
     ]
     all_cases = outstanding_cases(User.objects.get(username="demo_supervisor"), Scope.ALL)
-    assert list(all_cases.values_list("pk", flat=True)) == [outstanding.pk]
+    (clinical_flag,) = CallEntry.objects.exclude(clinical_result=None)
+    assert set(all_cases.values_list("pk", flat=True)) == {outstanding.pk, clinical_flag.case_id}
     (flag, call) = answered.call_entries.order_by("sequence")
     assert flag.kind == CallKind.RAISED and call.kind == CallKind.RECORDED and call.finding == flag
     assert flag.recorded_at == call.occurred_at <= call.recorded_at
@@ -55,7 +61,7 @@ def assert_examples():
     assert pending_flag.recorded_by_id == signed_in.pk
     assistant = User.objects.get(username="demo_pathologists_assistant")
     assert flag.assignment.assigned_by_id == pending_flag.assignment.assigned_by_id == assistant.pk
-    assert CallEntry.objects.count() == 3
+    assert entries().count() == 3
     assert not cases["DEMO-REQ-003"].call_entries.exists()
     assert not ReportVersion.objects.exists()
     assert not Diagnosis.objects.filter(case__in=[outstanding, answered]).exists()
@@ -67,6 +73,7 @@ def assert_examples():
         ("case.finding_raised", flag.pk),
         ("case.call_recorded", call.pk),
         ("case.finding_raised", pending_flag.pk),
+        ("case.finding_raised", clinical_flag.pk),
     }
     return call
 
@@ -79,7 +86,7 @@ def test_upgraded_sealed_demo_gets_examples_once_and_reset_restores_them(
         previous.setattr(seed, "seed_call_logs", lambda _context: None)
         call_command("seed_demo", verbosity=0)
     assert demo.is_sealed(Lab.objects.get())
-    assert not CallEntry.objects.exists()
+    assert not entries().exists()
     cases = list(Case.objects.order_by("pk").values())
     assignments = list(Assignment.objects.order_by("pk").values())
     diagnoses = list(Diagnosis.objects.order_by("pk").values())
@@ -139,10 +146,10 @@ def test_reseed_leaves_a_visitor_draft_or_first_assignment_alone(monkeypatch, se
         parts=[drafted.parts.order_by("sequence").first().pk],
         text="Synthetic visitor draft.",
     )
-    assert not CallEntry.objects.exists()
+    assert not entries().exists()
 
     call_command("seed_demo", verbosity=0)
-    assert not CallEntry.objects.exists()
+    assert not entries().exists()
     assert cases[OUTSTANDING].assignments.get() == manual
     assert draft.revisions.count() == 1
     assert drafted.diagnoses.get().text == "Synthetic visitor draft."
@@ -185,4 +192,4 @@ def test_reseed_rolls_the_call_and_audit_back_when_a_visitor_draft_wins_the_case
     assert not AuditEvent.objects.filter(
         object_type="cases.case", object_id=str(case.pk), action__in=calls.ACTIONS.values()
     ).exists()
-    assert CallEntry.objects.count() == 2
+    assert entries().count() == 2

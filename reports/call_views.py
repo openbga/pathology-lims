@@ -16,19 +16,27 @@ from cases.days import laboratory_zone
 from cases.models import Case
 from core import access
 from core.concurrency import one_reading, reading_account
+from core.ids import whole_number
 from core.lab_profile_views import menu_reading
 from core.models import AccessKind
 from core.patient_information import handles_patient_information
 from signout.permissions import can_take
 
 from . import calls
-from .call_forms import ChangeReasonForm, CommunicationForm, FindingForm, call_time
+from .call_forms import (
+    ChangeReasonForm,
+    CommunicationForm,
+    FindingForm,
+    ResultFlagForm,
+    call_time,
+)
 from .call_models import CallEntry, CallKind
 from .call_selectors import STALE, call_history, call_review, check_seen
 
 TITLE = "Call log"
 ACTIONS = {
     "raise": ("Flag significant finding", "Significant finding flagged."),
+    "flag": ("Flag clinical result", "Clinical result flagged."),
     "retract": ("Retract finding", "Significant finding retracted."),
     "record": ("Record communication", "Communication recorded."),
     "correct": ("Correct communication", "Communication corrected."),
@@ -115,10 +123,14 @@ def call_log(request, pk):
 def _form(request, reader, review, action):
     data = request.POST if request.method == "POST" else None
     initial = {"seen": review.seen}
+    if action == "flag":
+        initial["result_id"] = whole_number(request.GET.get("result", ""))
     if action in COMMUNICATION_FORMS:
         form = CommunicationForm(data, reader=reader, review=review, initial=initial)
     elif action == "raise":
         form = FindingForm(data, initial=initial)
+    elif action == "flag":
+        form = ResultFlagForm(data, results=review.results, initial=initial)
     else:
         form = ChangeReasonForm(data, initial=initial)
     stale = False
@@ -142,7 +154,9 @@ def _review_page(request, review, action, form, stale):
         action=action,
         form=form,
         prior=_present_entry(review.prior) if review.prior else None,
-        has_recipients=review.has_recipients,
+        # Nothing to choose from leaves the form without its submission.
+        blocked=(action in COMMUNICATION_FORMS and not review.has_recipients)
+        or (action == "flag" and not review.results),
         communication=action in COMMUNICATION_FORMS,
         stale=stale,
     )
@@ -152,6 +166,8 @@ def _save(reader, case_id, entry_id, action, data):
     values = {"actor": reader, "case_id": case_id, "seen": data["seen"]}
     if action == "raise":
         return calls.raise_finding(**values, description=data["description"])
+    if action == "flag":
+        return calls.flag_result(**values, result_id=data["result_id"])
     if action == "retract":
         return calls.retract_finding(**values, finding_id=entry_id, reason=data["reason"])
     if action == "void":

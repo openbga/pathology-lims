@@ -57,7 +57,7 @@
       "items": [
         {
           "label": "About",
-          "description": "Required. Choose Ordinary communication or an active finding on the current route. A finding with a communication can still be selected for another recipient."
+          "description": "Required. Choose Ordinary communication or an active finding on the current route, including a flagged clinical result. A finding with a communication can still be selected for another recipient."
         },
         {
           "label": "Told by",

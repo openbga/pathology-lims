@@ -10,6 +10,8 @@ from cases.models import Case
 from clinical.models import ClinicalOrder, ClinicalResult, ClinicalResultReview
 from clinical.seed import CASE, READY, seed_records
 from clinical.selectors import offered_tests, results_to_review, waiting_orders
+from reports.call_models import CallEntry
+from reports.call_queue import Scope, outstanding_cases
 from reports.clinical_queue import ready_to_sign
 
 
@@ -51,6 +53,12 @@ def test_the_demonstration_has_a_clinical_case_in_progress_and_one_ready_to_sign
     reviews = ClinicalResultReview.objects.filter(result__order__in=orders)
     assert {review.result.order.ordered["code"] for review in reviews} == {"UA", "PT"}
     assert {review.reviewed_by.username for review in reviews} == {"demo_supervisor"}
+    (flag,) = CallEntry.objects.exclude(clinical_result=None)
+    assert (flag.case_id, flag.description) == (case.pk, "Prothrombin time (PT), specimen D")
+    recorder = User.objects.get(username="demo_histotechnologist")
+    assert flag.recorded_by == recorder and flag.clinical_result.order.ordered["code"] == "PT"
+    waiting = outstanding_cases(recorder, Scope.CLINICAL)
+    assert list(waiting.values_list("pk", flat=True)) == [case.pk]
     to_review = results_to_review(reviews[0].reviewed_by)
     assert [(row.order.ordered["code"], row.sequence) for row in to_review] == [("CBC", 2)]
 

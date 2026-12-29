@@ -24,7 +24,7 @@ from reports.tests.addenda import addendum
 from reports.tests.addenda import synthetic_pdf as synthetic_pdf
 from reports.tests.amendments import amendment
 from reports.tests.conftest import part_ids, sign
-from reports.tests.gynecology_helpers import before_remote_sites
+from reports.tests.gynecology_helpers import before_remote_sites, before_result_flags
 from reports.tests.test_addendum_database import raw_addendum, raw_document
 from reports.tests.test_cytology_database import changed, original_body
 from reports.tests.test_database import at_commit, insert_file, insert_version
@@ -279,8 +279,9 @@ def test_populated_upgrade_and_reversal_protect_retained_records(drafted, signer
             with pytest.raises(DatabaseError, match="Refusing to remove intraoperative"):
                 migrate(PRIOR)
             assert CURRENT in applied()
-            correlation(signer, result(signer, row))
-            sign(signer, case)
+            with before_result_flags():
+                correlation(signer, result(signer, row))
+                sign(signer, case)
             with pytest.raises(DatabaseError, match="Refusing to remove intraoperative"):
                 migrate(PRIOR)
             assert CURRENT in applied()

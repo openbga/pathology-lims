@@ -2,9 +2,10 @@
 {% load ui %}
 {% comment %}
 The clinical tests to perform (clinical.views.work, core.lists.list_response): page_obj of
-ClinicalOrder as clinical.selectors.waiting_orders reads them, may (record a result).
+ClinicalOrder as clinical.selectors.waiting_orders reads them, may (record a result), may_flag (flag a result that needs a call).
 {% endcomment %}
 {% block page_intro %}<p class="vr-page-intro">Ordered tests that have no result yet. A requisition hold stops a test until it is resolved.</p>{% endblock %}
+{% block page_actions %}{% if may_flag %}<a class="btn btn-outline-secondary" href="{% url 'reports:outstanding_findings' %}?scope=clinical">Outstanding findings</a>{% endif %}{% endblock %}
 {% block content %}
   {% panel title="Clinical tests to perform" heading_id="clinical-work-heading" table=True hidden_title=True %}
     {% grid_toolbar label="Filter clinical tests to perform" grid="clinical.work" invalid=filter_form.errors chips=active_filters sort=sort %}

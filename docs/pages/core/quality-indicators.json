@@ -42,7 +42,7 @@
     {
       "title": "Check calls about significant findings",
       "steps": [
-        "In [[Significant findings communicated]], find the month the pathologist flagged the finding.",
+        "In [[Significant findings communicated]], find the month the finding was flagged.",
         "Select [[No call recorded]] to see flags still awaiting a call at the cutoff. A call may have been recorded since then.",
         "Select [[Call recorded]] to check which flags contributed to [[Median hours to first recording]]."
       ]
@@ -221,7 +221,7 @@
     {
       "title": "Significant findings communicated",
       "paragraphs": [
-        "Use the calendar month when the pathologist raised the flag in the laboratory's time zone. The cutoff is the start of the next month or the calculation time for this month. Only entries recorded before that instant count. The case delay limit has no effect here."
+        "Use the calendar month when the finding was flagged, in the laboratory's time zone. The cutoff is the start of the next month or the calculation time for this month. Only entries recorded before that instant count. The case delay limit has no effect here."
       ],
       "items": [
         {

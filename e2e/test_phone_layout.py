@@ -180,6 +180,7 @@ DEMO_LISTS = [
     "/cases/delayed/in_histology/?days=20&received_before={before}",
     "/reports/undelivered/",
     "/reports/outstanding-findings/",
+    "/reports/outstanding-findings/?scope=clinical",
     "/reports/amended/",
     "/reports/amendments/",
     "/reports/clinical-to-sign/",
@@ -419,6 +420,8 @@ def test_list_rows_come_first_behind_one_filter_and_sort_button(page: Page, demo
             "/cytology/rescreening/?queue=changed",
         ):
             account = "demo_pathologist"
+        if url == "/reports/outstanding-findings/?scope=clinical":
+            account = "demo_histotechnologist"  # the only cases this account can choose
         if url == "/cytology/rescreening/?queue=waiting":
             account = "demo_supervisor"
         if account != signed_in:

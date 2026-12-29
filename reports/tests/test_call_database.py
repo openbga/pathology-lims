@@ -343,7 +343,7 @@ def test_upgrade_preserves_prior_amendment_contacts_and_refuses_to_drop_call_his
     with restore_release():
         with pytest.raises(DatabaseError, match=r"Refusing to unapply reports\.0012"):
             migrate(previous)
-        assert CallEntry.objects.get() == flag
+        assert CallEntry.objects.values_list("pk", flat=True).get() == flag.pk
     assert latest == applied()
 
 

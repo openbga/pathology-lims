@@ -170,6 +170,27 @@ MY_OUTSTANDING_FINDINGS = Figure(
     tone="warning",
 )
 
+CLINICAL_OUTSTANDING_FINDINGS = Figure(
+    key="clinical_findings_without_call",
+    label="Clinical findings without a call",
+    roles=("pathologist",),
+    section=AT_RISK,
+    area="review",
+    icon="telephone",
+    unit="case",
+    definition="Clinical cases, before or after sign-out. Nobody is assigned to them, so every "
+    "pathologist with Can sign out cases sees the same count. " + _FINDINGS_DEFINITION,
+    shown=lambda reading: can_add_addendum(reading.reader),
+    rows=lambda reading: _findings(reading, Scope.CLINICAL),
+    url=FINDINGS_ROUTE,
+    params={"scope": Scope.CLINICAL},
+    oldest=lambda: F("oldest_flagged_at"),
+    oldest_word="flagged",
+    ahead=FINDINGS_PRIORITY,
+    demonstration="is_demonstration",
+    tone="warning",
+)
+
 ALL_OUTSTANDING_FINDINGS = Figure(
     key="significant_findings_without_call",
     label="Significant findings without a call",
@@ -198,4 +219,5 @@ def register_figures():
     register(CLIENT_NOTICE)
     register(CORRECTED_RESULTS)
     register(MY_OUTSTANDING_FINDINGS)
+    register(CLINICAL_OUTSTANDING_FINDINGS)
     register(ALL_OUTSTANDING_FINDINGS)

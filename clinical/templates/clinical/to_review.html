@@ -2,9 +2,10 @@
 {% load ui %}
 {% comment %}
 The clinical results to review (clinical.views.to_review, core.lists.list_response): page_obj of
-ClinicalResult as clinical.selectors.results_to_review reads them, may (review a result), reader_pk.
+ClinicalResult as clinical.selectors.results_to_review reads them, may (review a result), may_flag (flag a result that needs a call), reader_pk.
 {% endcomment %}
 {% block page_intro %}<p class="vr-page-intro">Recorded and corrected results that nobody has reviewed yet. Someone other than the person who recorded a result reviews it.</p>{% endblock %}
+{% block page_actions %}{% if may_flag %}<a class="btn btn-outline-secondary" href="{% url 'reports:outstanding_findings' %}?scope=clinical">Outstanding findings</a>{% endif %}{% endblock %}
 {% block content %}
   {% panel title="Clinical results to review" heading_id="clinical-review-heading" table=True hidden_title=True %}
     {% grid_toolbar label="Filter clinical results to review" grid="clinical.review" invalid=filter_form.errors chips=active_filters sort=sort %}

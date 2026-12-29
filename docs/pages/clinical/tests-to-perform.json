@@ -21,6 +21,13 @@
         "Set [[Requisition hold]] to On hold and select [[Apply]].",
         "Select the specimen to open its case and read its requisition follow-up."
       ]
+    },
+    {
+      "title": "See which results still need a call",
+      "steps": [
+        "Select [[Outstanding findings]] to open the clinical cases with a flagged result or finding and no recorded call.",
+        "To flag a result, open its case and select [[Flag result]] beside the test."
+      ]
     }
   ],
   "good_to_know": [
@@ -89,6 +96,15 @@
       ]
     },
     {
+      "title": "Actions",
+      "items": [
+        {
+          "label": "Outstanding findings",
+          "description": "Opens Outstanding findings, Clinical: the clinical cases with a flag that no call answers. Shown to staff who can record or review clinical results and to Pathologists with Can sign out cases."
+        }
+      ]
+    },
+    {
       "title": "Table controls",
       "paragraphs": [
         "When no test waits, the list says so. An invalid filter shows no rows, never the full list."
@@ -117,6 +133,8 @@
     "clinical/results.py",
     "clinical/permissions.py",
     "clinical/selectors.py",
+    "reports/call_queue.py",
+    "reports/call_selectors.py",
     "requisitions/status.py",
     "clinical/templates/clinical/work.html",
     "core/lists.py"

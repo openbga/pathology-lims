@@ -27,6 +27,23 @@ class FindingForm(ReviewedForm):
     )
 
 
+class ResultFlagForm(ReviewedForm):
+    result_id = forms.TypedChoiceField(
+        label="Result",
+        coerce=int,
+        help_text="Choose the latest result of a test. It needs no review first. The flag names "
+        "the test and the specimen, never the value.",
+        error_messages={"invalid_choice": "Choose a result from the list."},
+    )
+
+    def __init__(self, *args, results, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["result_id"].choices = [
+            ("", "Choose a result"),
+            *((row["pk"], _result_label(row)) for row in results),
+        ]
+
+
 class ChangeReasonForm(ReviewedForm):
     reason = forms.CharField(
         label="Reason",
@@ -59,6 +76,11 @@ def call_time(instant):
         "exact": local.isoformat(timespec="microseconds"),
         "label": local.strftime(TIME_FORMAT),
     }
+
+
+def _result_label(row):
+    local = timezone.localtime(row["recorded_at"], laboratory_zone())
+    return f"{row['description']} · recorded {local:%Y-%m-%d %H:%M %Z}"
 
 
 def _finding_label(entry):

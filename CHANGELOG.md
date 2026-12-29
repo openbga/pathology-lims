@@ -1262,6 +1262,20 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+- **Added:** Flag a clinical result that needs a call (2026-12-28, Call log, [#135](https://github.com/openbga/pathology-lims/pull/135))
+
+  Staff who record or review clinical results, and pathologists who can sign out cases, flag a result that needs
+  a call to the client and record the call, before or after the report is signed. Outstanding findings lists the
+  clinical cases that still need one.
+
+  <details><summary>Technical notes</summary>
+
+  Apply migration `reports.0030_clinical_result_flags`. It changes no existing record and cannot be reversed once
+  a result is flagged. No new permission, dependency or setting. Accounts that hold Can record clinical results or
+  Can review clinical results can now open the call logs of clinical cases and record communications there.
+
+  </details>
+
 - **Added:** Accession clinical cases with their specimens (2026-12-26, Cases)
 
   Accessioning staff can open a case of a clinical case type and record each specimen with its type, such as

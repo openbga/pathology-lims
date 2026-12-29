@@ -959,6 +959,18 @@ shows and prints the corrected result without saying that it was corrected or wh
 the migration is refused once a result was corrected after its report was signed: keep the schema and roll
 forward.
 
+## Upgrade for calls about clinical results
+
+Back up PostgreSQL and apply `reports.0030_clinical_result_flags` before the updated application serves
+requests. It lets a flag in the call log name a clinical result. It changes no existing entry, result or
+report, and grants no permission: accounts that already hold **Can record clinical results** or **Can
+review clinical results** can open the call logs of clinical cases after the upgrade, and record,
+correct and void communications there.
+
+Stop every web process of the earlier release before a result is flagged: that release shows the flag as
+words, and does not say that a later result exists. Reversing the migration is refused once a result is
+flagged: keep the schema and roll forward.
+
 ## Security settings
 
 Setup > Security settings shows administrators the values this deployment runs with, among them

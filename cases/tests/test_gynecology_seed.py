@@ -73,7 +73,7 @@ from reports.models import AmendmentCategory, GynecologyRelease, Report, ReportF
 from reports.selectors import preview_gynecology
 from reports.tests.addenda import synthetic_pdf as synthetic_pdf
 from reports.tests.conftest import sign
-from reports.tests.gynecology_helpers import issue
+from reports.tests.gynecology_helpers import before_result_flags, issue
 from reports.tests.test_review_round1_storage import archive, migrate, restore_release
 from signout.diagnosis import save_diagnosis
 from signout.models import Assignment
@@ -605,7 +605,11 @@ def test_upgrading_a_sealed_intake_demo_does_not_add_grants_or_change_routes(mon
             ]
         )
         assert Entry._meta.db_table not in connection.introspection.table_names()
-        with before_clinical_results(), monkeypatch.context() as previous:
+        with (
+            before_clinical_results(),
+            before_result_flags(),
+            monkeypatch.context() as previous,
+        ):
             previous.setattr("reports.seed._seed_remote_sites", lambda ctx, actor: None)
             previous.setattr("reports.seed._seed_section_codes", lambda ctx, actor: None)
             previous.setattr("catalog.seed._seed_report_template", lambda *args: None)

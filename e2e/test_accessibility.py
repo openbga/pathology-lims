@@ -113,7 +113,6 @@ OTHER_STATES = {
     "reports:delivery_record",
     "reports:delivery_void",
     "reports:gynecology-sign",
-    "reports:sign",
     "reports:version",
     "requisitions:authorization-withdraw",
     "requisitions:authorize",

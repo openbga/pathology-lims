@@ -20,6 +20,8 @@
   {% endif %}
   {% if action == "raise" %}
     <p>Flag one finding at a time. Follow your laboratory’s policy for deciding which findings to flag. A flag sends no message and places no hold on sign-out.</p>
+  {% elif action == "flag" %}
+    <p>Flag a result that needs a call to the client. Follow your laboratory’s policy for deciding which results to flag. A flag sends no message and does not stop the review or the sign-out. Record the call after it.</p>
   {% elif action == "retract" %}
     {% notice tone="warning" label="Retract this finding" %}The finding and its communications stay in History. You can no longer link a new communication to this finding.{% endnotice %}
   {% elif action == "void" %}
@@ -28,7 +30,9 @@
     <p>Record a completed phone or in-person exchange with one recipient. Follow your laboratory’s policy to verify the recipient. Use Amendment contacts for amendments and Delivery for report copies.</p>
     {% notice tone="info" label="Future reports" %}If the laboratory enables printing the call log, authorized report recipients may see participant names and what was communicated on future versions. Leave out patient names and identifiers, clinician names and contact details from free text.{% endnotice %}
   {% endif %}
-  {% if communication and not has_recipients %}
+  {% if action == "flag" and blocked %}
+    {% notice tone="neutral" label="No result to flag" %}Every test on this case waits for a result, has its latest result flagged already, was cancelled or is on a rejected specimen.{% endnotice %}
+  {% elif communication and blocked %}
     {% notice tone="warning" label="No eligible recipients" blocking=True %}Check the ordering site and ask the staff who maintain the organization’s clinician and contact directory to review its entries.{% endnotice %}
   {% endif %}
   {% if stale %}
@@ -36,7 +40,7 @@
   {% endif %}
   {% if stale %}
     {% form_page form=form times=form.occurred_at cancel_url=cancel_url submit_label=page_title no_submit=True %}{% endform_page %}
-  {% elif communication and not has_recipients %}
+  {% elif blocked %}
     {% form_actions no_submit=True cancel_url=cancel_url %}{% endform_actions %}
   {% else %}
     {% form_page form=form times=form.occurred_at cancel_url=cancel_url submit_label=page_title destructive=destructive %}{% endform_page %}

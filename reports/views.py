@@ -200,7 +200,7 @@ def _case_crumbs(reader, pk, number):
 
 
 def _call_log_url(reader, case_id):
-    if can_log(reader):
+    if can_log(reader, clinical=is_clinical(case_id)):
         return reverse("reports:call_log", args=[case_id])
     return None
 

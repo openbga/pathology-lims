@@ -8,7 +8,7 @@
     {
       "title": "Review the oldest outstanding case",
       "steps": [
-        "On your Dashboard, open [[My significant findings without a call]] or [[Significant findings without a call]].",
+        "On your Dashboard, open [[My significant findings without a call]], [[Clinical findings without a call]] or [[Significant findings without a call]].",
         "Sort by [[Oldest flag]] with the oldest first, then select the [[Case number]] to open its call log."
       ]
     },
@@ -18,6 +18,13 @@
         "On a phone, open [[Filter and sort]].",
         "Enter all or part of the case number in [[Search]], or choose a [[Priority order]].",
         "Select [[Apply]]."
+      ]
+    },
+    {
+      "title": "Find the clinical cases that need a call",
+      "steps": [
+        "Under [[Cases]], choose [[Clinical]]. From a clinical list, select [[Outstanding findings]].",
+        "Select the [[Case number]] to open its call log, then [[Record communication]] once the call was made."
       ]
     }
   ],
@@ -42,7 +49,8 @@
       "items": [
         {"label": "Mine", "description": "Pathologists see cases currently assigned to them, including signed-out cases. Reassigning a case changes whose list it appears on."},
         {"label": "All", "description": "Laboratory supervisors and administrators see all cases with outstanding findings, including signed-out cases and cases without an active assignee."},
-        {"label": "Cases", "description": "Choose Mine or All if you hold both roles."},
+        {"label": "Clinical", "description": "Staff who can record or review clinical results, and Pathologists with Can sign out cases, see every clinical case with an outstanding flag, on a result or in words, including signed-out cases. The list shows no result."},
+        {"label": "Cases", "description": "Choose All, Mine or Clinical when more than one is open to you."},
         {"label": "Outstanding", "description": "A significant finding stays outstanding until a recorded phone or in-person conversation is linked to it or the flag is retracted. Ordinary communications leave the flag outstanding. If its last linked conversation is voided, it becomes outstanding again."}
       ]
     },
@@ -52,7 +60,7 @@
         {"label": "Search", "description": "Enter up to 200 characters of a case number."},
         {"label": "Priority order", "description": "Any priority order includes every priority. Ahead of the default priority includes cases listed before the laboratory's default."},
         {"label": "Filter and sort", "description": "On a phone, open this panel to search, filter or sort. The controls appear above the list on larger screens."},
-        {"label": "Apply", "description": "Apply the selected filters together. Remove an active filter or select Clear all to reset search and priority while keeping Mine or All. If no cases match or a filter is invalid, revise or clear the filters."},
+        {"label": "Apply", "description": "Apply the selected filters together. Remove an active filter or select Clear all to reset search and priority while keeping the chosen cases. If no cases match or a filter is invalid, revise or clear the filters."},
         {"label": "Sort by", "description": "The initial sort is Oldest flag, earliest first. Select a heading to change the sort, and select it again to reverse the order."},
         {"label": "Rows per page", "description": "Choose 25, 50 or 100 and select Show. The count covers all matching cases. The page remembers your sort and page size."},
         {"label": "Columns", "description": "Choose which columns to show and their order. Case number stays visible. Reset columns restores the original layout."}

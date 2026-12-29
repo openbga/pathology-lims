@@ -24,6 +24,7 @@
   ],
   "good_to_know": [
     "Follow your laboratory’s policy for which findings to flag.",
+    "To flag the result of a clinical test, use [[Flag clinical result]] in the call log. Any staff who can record or review clinical results can do that before the report is signed.",
     "Flag distinct findings separately. A communication answers the specific finding selected.",
     "Flagging sends no notice and places no hold on sign-out."
   ],

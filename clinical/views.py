@@ -29,6 +29,7 @@ from core.models import AccessKind
 from core.patient_information import handles_patient_information
 from external_systems.views import _save
 from reports import clinical_fields
+from reports.call_selectors import can_flag_result
 from reports.models import Report
 from requisitions.status import rejected_parts
 
@@ -234,7 +235,12 @@ def _list(request, rows, columns, template, title, may, to=""):
             title=title,
             inline=("section", "hold"),
             placeholder="Specimen or test",
-            extra={"may": may(reader), "reader_pk": reader.pk, **menu_reading(request, reader)},
+            extra={
+                "may": may(reader),
+                "may_flag": can_flag_result(reader),
+                "reader_pk": reader.pk,
+                **menu_reading(request, reader),
+            },
         )
 
 
