@@ -35,6 +35,9 @@ ACCOUNTS = {
 }
 # How many records of one kind an account opens to find links to further pages.
 RECORDS = 2
+# Forms opened for that many records too, where others are opened once: only the form of a returned
+# result leads to its confirmation.
+SEVERAL_STATES = {"clinical:result"}
 # Pages that need a state the demonstration does not hold, checked by the journeys that build it.
 OTHER_STATES = {
     "access_review:finding",
@@ -175,7 +178,8 @@ def sweep(page: Page, pages: dict, left: set, found: list, routes: tuple) -> Non
     while waiting and any(map(opens, left)):
         address = min(waiting, key=lambda candidate: visits[waiting[candidate]])
         route = waiting.pop(address)
-        if visits[route] == RECORDS or visits[route] and route in FORM_SURFACES:
+        once = route in FORM_SURFACES.keys() - SEVERAL_STATES
+        if visits[route] == (1 if once else RECORDS):
             continue
         visits[route] += 1
         if route in left:
