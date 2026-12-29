@@ -545,8 +545,9 @@ Histotechnologist's [dashboard](#dashboards) counts open retrieval requests and 
   out of audit details (rule 3), with the purpose and the written authorization. Cancellation
   reasons and return notes are kept as written; staff leave patient names and identifiers out.
 - **Leaves out:** patient requests for material, recorded as a loan with the purpose; a loan of
-  several cases (one request per case); lost material; holding loaned material back from bench work
-  other than filing; custody locations for loaned items.
+  several cases (one request per case); lost material; [holding loaned material back from send-outs,
+  further work and consultation returns](#later-work-on-lent-or-disposed-of-material); custody
+  locations for loaned items.
 
 ### Disposal with authorization
 
@@ -568,8 +569,8 @@ neither filed nor lent again. Its records stay.
 - **Leaves out:** disposal of electronic records; residual tissue and paper requisitions; withdrawn
   blocks and rejected slides; holding material authorized for disposal back from bench work, filing
   or loans until the disposal is recorded (the record then refuses an item lent meanwhile);
-  refusing send-outs, custody moves and bench work on material already disposed of (only filing
-  and loans refuse it).
+  [refusing send-outs and further work on material already disposed
+  of](#later-work-on-lent-or-disposed-of-material) (only filing and loans refuse it).
 
 ### Bill-to and coverage details on a case
 
@@ -1161,10 +1162,63 @@ corrected results that wait for an amendment](#corrected-results-waiting-for-an-
 clinical result that needs a call](#calls-about-clinical-results) and record the call. A reviewer can
 [return a clinical result to be checked again](#returned-clinical-results).
 
-The plans below include exchange with other systems, [multiple languages](#multiple-languages) and
-[showing results with their reference intervals](#results-with-their-reference-intervals).
+The first plan below stops [later work on material that is lent or disposed
+of](#later-work-on-lent-or-disposed-of-material). Further plans include exchange with other systems,
+[multiple languages](#multiple-languages) and [showing results with their reference
+intervals](#results-with-their-reference-intervals).
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
+
+### Later work on lent or disposed-of material
+
+Refuse a send-out, an order for further work and a consultation return when the block or slide they need
+is on loan, or was disposed of. Refuse a loan and a disposal when an outstanding order still needs the
+item. Today only filing, loans and disposal check for them. On a signed-out case, staff can record a
+block that was disposed of, or is with a borrower, as sent to another laboratory. A pathologist can order
+a recut from it, and the bench can record the new output. A received block that is on loan can be
+recorded as returned to the laboratory that sent it. Staff can also lend or dispose of the block an
+outstanding order is waiting to cut. The records then contradict each other about where the item is.
+
+- **Basis:** 42 CFR §493.1232 (United States): written policies and procedures ensure positive
+  identification and optimum integrity of a patient's specimen from its collection or receipt through
+  completion of testing and reporting of results. The rule names neither loans nor disposal. It binds the
+  laboratory, not the software.
+- **Depends on:** [Loans and retrievals](#loans-and-retrievals), [Disposal with
+  authorization](#disposal-with-authorization), [Send-out tests to another
+  laboratory](#send-out-tests-to-another-laboratory), [Further work ordered from the
+  microscope](#further-work-ordered-from-the-microscope) and [Consultation cases on outside
+  material](#consultation-cases-on-outside-material) (all built).
+- **Patient information:** none new. The pages say **On loan** or **Disposed of** beside an identifier,
+  never the borrower, the requester or the purpose.
+- **Acceptance, send-outs:** a new send-out shows a lent or disposed-of block or slide as unavailable, with
+  that reason, and refuses it when submitted.
+- **Acceptance, further work:** a single order and a marker panel do not offer a lent or disposed-of block
+  or slide as **Source**, nor a slide whose block is lent or disposed of, because the new output is cut
+  from that block. Both refuse it when submitted.
+- **Acceptance, consultation returns:** a received block or slide on loan shows **On loan** and cannot be
+  returned to the referring laboratory until its loan return is recorded.
+- **Acceptance, loans and disposal:** an item that an outstanding order needs is not sent on a loan and is
+  not due for disposal: the block or slide the order names, and the block a named slide was cut from. The
+  refusal of a loan names the order. An item stays free to order from while its disposal is only
+  authorized. Recording that disposal is then refused, as it is today for an item lent meanwhile. A
+  completed or cancelled order holds nothing.
+- **Acceptance, coming back:** once a loan return is recorded, the item is available again whatever its
+  condition. A disposal, once recorded, is final.
+- **Acceptance, stale pages and concurrent changes:** a form opened before the item was lent or disposed
+  of is refused when submitted. When two people save conflicting changes to one item at the same time, one
+  is saved and the other refused. The database refuses these conflicts too.
+- **Acceptance, records made before:** the upgrade changes no record and does not stop at one that already
+  conflicts. Such a send-out or loan can still be returned. An outstanding order takes no new output from
+  material that is lent or disposed of, and says why. It can be cancelled as today, and an output already
+  recorded can still be stained and checked. A completed order can still be reported in an addendum. It
+  cannot be reopened while its material is on loan, or at all once that was disposed of.
+- **Acceptance, journey:** the demonstration signs out no case, so a browser journey signs one, lends its
+  block, finds it unavailable for a send-out and an order, records its return and then orders a recut.
+- **Leaves out:** custody moves and work at the stations, which a signed-out or cancelled case already
+  refuses; a record of material fetched for the laboratory's own work, which needs no loan; retiring an
+  item that came back damaged or with its tissue used up; stopping a disposal because a completed order
+  waits for its addendum; lost material; a dashboard figure; a list of records that already conflict; new
+  roles or permissions.
 
 ### HL7 v2 reports to a clinician system
 
@@ -1499,7 +1553,7 @@ contracts that apply to it.
 | --- | --- | --- |
 | [42 CFR §493.2](https://www.ecfr.gov/current/title-42/part-493/section-493.2), authorized person | 2026-12-12 | eCFR text as of 2026-12-10. State law determines who may order, receive results or do both. |
 | [42 CFR §493.1105](https://www.ecfr.gov/current/title-42/part-493/section-493.1105), retention requirements | 2026-12-12 | eCFR text as of 2026-12-10. Paragraph (a)(6) includes preliminary reports. Minimum periods include 10 years for pathology reports and histopathology slides, 5 for cytology slides and 2 for blocks. Keep tissue remnants until diagnosis. Read again on 2026-12-19 (govinfo, CFR as of 2025-10-01) before retention rules were built: reports count from the date of reporting, slides and blocks from the date of examination. |
-| [42 CFR §493.1232](https://www.ecfr.gov/current/title-42/part-493/section-493.1232), specimen identification and integrity | 2026-12-08 | eCFR text as of 2026-12-01 |
+| [42 CFR §493.1232](https://www.ecfr.gov/current/title-42/part-493/section-493.1232), specimen identification and integrity | 2026-12-08 | eCFR text as of 2026-12-01. Read again on 2026-12-29 (eCFR text as of 2026-12-23) before later work on lent or disposed-of material was planned: positive identification and optimum integrity from collection or receipt through completion of testing and reporting. |
 | [42 CFR §493.1241](https://www.ecfr.gov/current/title-42/part-493/section-493.1241), test request | 2026-12-12 | eCFR text as of 2026-12-10. Written or electronic requests, requisition fields including Pap smear history, and accurate entry. For oral requests, seek written or electronic authorization within 30 days and keep it or document the attempts. |
 | [42 CFR §493.1242](https://www.ecfr.gov/current/title-42/part-493/section-493.1242), specimen submission, handling and referral | 2026-12-12 | eCFR text as of 2026-12-10. Paragraph (b) covers receipt date and time. Paragraph (c) covers referral to certified laboratories or those meeting equivalent requirements as determined by CMS. |
 | [42 CFR §493.1252](https://www.ecfr.gov/current/title-42/part-493/section-493.1252) and [§493.1256](https://www.ecfr.gov/current/title-42/part-493/section-493.1256), reagents and controls | 2026-12-12 | eCFR text as of 2026-12-10. Reagent identification and expiry, checks by batch, lot and shipment, and documentation of controls. Paragraphs 493.1252(c) to (e) were read again on 2026-12-23 (govinfo, CFR as of 2025-10-01) before lots on stain runs were built. |
