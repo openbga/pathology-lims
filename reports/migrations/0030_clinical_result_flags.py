@@ -48,8 +48,8 @@ RETURNS boolean LANGUAGE sql STABLE AS $$
     ));
 $$;
 
--- Fires after reports_call_valid, which holds the case at READ COMMITTED. Every change to an
--- order, a result or a specimen's rejection holds it too.
+-- Fires after reports_call_valid, which holds the case at READ COMMITTED. The services hold it
+-- too when they correct a result, cancel an order or reject a specimen.
 CREATE FUNCTION reports_call_valid_result() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     IF NOT EXISTS (

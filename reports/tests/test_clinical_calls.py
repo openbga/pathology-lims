@@ -4,13 +4,13 @@ what the database refuses whatever writes it. Synthetic data only."""
 from decimal import Decimal
 
 import pytest
-from django.contrib.auth.models import Permission
+from django.contrib.auth.models import Group, Permission
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import DatabaseError, IntegrityError, transaction
 from django.urls import reverse
 from django.utils import timezone
 
-from accounts.models import CapabilityEnd
+from accounts.models import CapabilityEnd, User
 from accounts.roles import RECORD_RESULTS_CAPABILITY
 from cases.models import Case
 from cases.tests.test_correction_services import cancel as cancel_case
@@ -356,7 +356,7 @@ def test_a_result_is_flagged_from_the_case_and_its_call_recorded(
 
 
 def test_the_log_names_a_later_result_and_a_stale_form_saves_nothing(
-    client, case, result, ordered, recorder
+    client, case, result, ordered, recorder, accessioner, histotechnologist, recipient
 ):
     client.force_login(recorder)
     form = url("finding_flag_result", case.pk)
@@ -367,6 +367,17 @@ def test_the_log_names_a_later_result_and_a_stale_form_saves_nothing(
     assert stale.status_code == 200 and "Nothing was saved" in html(stale)
     assert CallEntry.objects.count() == 1
     assert "The flagged result was corrected" in html(client.get(url("call_log", case.pk)))
+    # The case says so too, for staff who read no results and so see no earlier ones.
+    detail, waiting = reverse("cases:detail", args=[case.pk]), "Earlier result flagged, no call"
+    for user in (recorder, accessioner):
+        client.force_login(user)
+        assert waiting in html(client.get(detail))
+    client.force_login(accessioner)
+    assert VALUE not in whole_page(client.get(detail))
+    calls.record_call(**recording(accessioner, case, recipient, flag=CallEntry.objects.get()))
+    assert waiting not in html(client.get(detail))
+    client.force_login(histotechnologist)
+    assert waiting not in html(client.get(detail))
 
 
 def test_the_panel_offers_the_flag_until_the_order_or_case_is_closed(
@@ -416,7 +427,7 @@ def at_the_end(entry, **changes):
 
 def test_the_database_applies_the_rules_whatever_writes(
     case, result, ordered, recorder, reviewer, signer, accessioner, supervisor, pathologist,
-    assistant, recipient, another_case,
+    assistant, recipient, another_case, clinic, make_user,
 ):  # fmt: skip
     others = [by(user) for user in (accessioner, supervisor, pathologist, assistant)]
     trace = record(recorder, ordered[1], "Trace")
@@ -449,7 +460,20 @@ def test_the_database_applies_the_rules_whatever_writes(
         {"clinical_result_id": trace.pk},  # the text names another test
         {"description": f"{made.description}: {VALUE}"},
     )
+    # A grant to a group counts. A portal account, an inactive one, one without a role and a
+    # superuser without the grant do not.
     capability = Permission.objects.get(codename=RECORD_RESULTS_CAPABILITY)
+    bench = make_user("group-grant", "histotechnologist")
+    group = Group.objects.create(name="Example clinical bench")
+    group.permissions.add(capability)
+    bench.groups.add(group)
+    assert read.can_flag_result(User.objects.get(pk=bench.pk))
+    valid(again | by(bench))
+    portal = allow_results(make_user("portal", "histotechnologist", client=clinic))
+    inactive = allow_results(make_user("gone", "histotechnologist", is_active=False))
+    no_role = allow_results(make_user("no-role"))
+    superuser = make_user("site-owner", "histotechnologist", is_superuser=True)
+    refused(again, STAFF, *(by(user) for user in (portal, inactive, no_role, superuser)))
     end = CapabilityEnd.objects.create(
         user=recorder, permission=capability, ends_at=case.received_at
     )

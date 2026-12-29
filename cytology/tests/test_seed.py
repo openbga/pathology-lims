@@ -69,6 +69,7 @@ from intraoperative.models import Entry
 from jobs.models import Notice
 from labels.models import LabelIssue, LabelLayout
 from reports.models import Report
+from reports.tests.gynecology_helpers import before_result_flags
 from signout.models import Assignment
 
 pytestmark = pytest.mark.django_db
@@ -428,7 +429,7 @@ def test_upgrading_a_sealed_demo_keeps_its_work_without_new_examples(monkeypatch
             ]
         )
         assert Entry._meta.db_table not in connection.introspection.table_names()
-        with monkeypatch.context() as previous:
+        with before_result_flags(), monkeypatch.context() as previous:
             # Run every seed phase with the then-current screening services and constraints.
             previous.setattr(Entry, "objects", Entry.objects.none())
             previous.setattr("core.management.commands.seed_demo.RESCREEN_CYTOLOGY_ROLES", ())

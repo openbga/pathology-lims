@@ -32,7 +32,7 @@ from .call_selectors import (
     call_review,
     check_seen,
     logged,
-    require_logger,
+    require_some_log,
 )
 from .content import iso_instant
 from .rules import checked_text
@@ -50,7 +50,7 @@ WRONG_RECIPIENT = "Choose one active clinician or contact serving this organizat
 
 def _people(actor, speaker_id=None):
     return delivery._held_people(
-        actor, speaker_id, authorize=require_logger, field="speaker_id", stale=STALE
+        actor, speaker_id, authorize=require_some_log, field="speaker_id", stale=STALE
     )
 
 

@@ -59,14 +59,20 @@ def can_log(user, *, clinical=False):
 
 
 def require_logger(user):
-    """Staff with the log of any case. `logged` decides about one."""
+    """Staff with the log of every case."""
+    if not can_log(user):
+        raise PermissionDenied
+
+
+def require_some_log(user):
+    """Staff with the log of any case at all. `logged` decides about one."""
     if not can_log(user, clinical=True):
         raise PermissionDenied
 
 
 def logged(user, cases):
     """Those of these cases whose log this account has."""
-    require_logger(user)
+    require_some_log(user)
     return cases if can_log(user) else cases.filter(case_type__kind=CaseKind.CLINICAL)
 
 

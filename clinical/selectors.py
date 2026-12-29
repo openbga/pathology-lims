@@ -238,6 +238,8 @@ def case_panel(user, facts):
         for result in results.get(order.pk, ()):
             # None without a flag, else whether a call about it is recorded.
             result.flag_answered = flags.get(result.pk)
+        # A correction leaves the flag on the earlier result, which may be folded or not shown.
+        order.earlier_to_call = any(result.flag_answered is False for result in order.earlier)
         order.to_flag = (
             can_flag
             and (is_open or signed)

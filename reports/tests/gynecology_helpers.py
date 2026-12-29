@@ -10,6 +10,7 @@ from django.db.models import Value
 
 from accounts.roles import SUPERVISE_CYTOLOGY_CAPABILITY
 from cases.models import Case
+from clinical.models import ClinicalResult
 from clinical.tests.upgrades import before_clinical_results
 from core.signoffs import name_of
 from cytology.models import GynecologyScreen
@@ -74,9 +75,22 @@ def _empty_column(model, column):
             cursor.execute(f"ALTER TABLE {table} DROP COLUMN {column}")
 
 
+@contextmanager
 def before_result_flags():
-    """Current code names the clinical result a call log flag is on (reports.0030)."""
-    return _empty_column(CallEntry, "clinical_result_id")
+    """Current code names the clinical result a call log flag is on (reports.0030) and joins its
+    table, which a schema from before clinical results lacks too."""
+    table = ClinicalResult._meta.db_table
+    missing = table not in connection.introspection.table_names()
+    with connection.cursor() as cursor:
+        if missing:
+            cursor.execute(f"CREATE TABLE {table} (id bigint, order_id bigint, sequence integer)")
+    try:
+        with _empty_column(CallEntry, "clinical_result_id"):
+            yield
+    finally:
+        if missing:
+            with connection.cursor() as cursor:
+                cursor.execute(f"DROP TABLE {table}")
 
 
 @contextmanager

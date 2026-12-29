@@ -964,7 +964,8 @@ forward.
 Back up PostgreSQL and apply `reports.0030_clinical_result_flags` before the updated application serves
 requests. It lets a flag in the call log name a clinical result. It changes no existing entry, result or
 report, and grants no permission: accounts that already hold **Can record clinical results** or **Can
-review clinical results** can open the call logs of clinical cases after the upgrade.
+review clinical results** can open the call logs of clinical cases after the upgrade, and record,
+correct and void communications there.
 
 Stop every web process of the earlier release before a result is flagged: that release shows the flag as
 words, and does not say that a later result exists. Reversing the migration is refused once a result is

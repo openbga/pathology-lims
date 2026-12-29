@@ -205,7 +205,7 @@
         },
         {
           "label": "Flagged",
-          "description": "When the pathologist raised the flag. The newest flags appear first by default. Held and signed cases can appear here. Moving a case to another patient keeps its earlier flags with the case."
+          "description": "When the finding was flagged. The newest flags appear first by default. Held and signed cases can appear here. Moving a case to another patient keeps its earlier flags with the case."
         },
         {
           "label": "First call recorded",

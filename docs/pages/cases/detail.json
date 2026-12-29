@@ -198,7 +198,7 @@
         },
         {
           "label": "Flagged, no call recorded and Flagged, call recorded",
-          "description": "Shown on a flagged result to staff who can open the Call log, until the flag is retracted. After a correction, the flag stays on the earlier result, under Earlier result. After a change of patient or ordering site the flag can only be retracted, in the Call log."
+          "description": "Shown on a flagged result to staff who can open the Call log, until the flag is retracted. After a correction the flag stays on the earlier result: Earlier result flagged, no call recorded shows until a call is recorded about it. After a change of patient or ordering site the flag can only be retracted, in the Call log."
         },
         {
           "label": "Cancel (in Clinical tests)",

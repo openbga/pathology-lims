@@ -9,11 +9,11 @@ from core.ids import whole_number
 from core.lookups import Lookup, register, role_holders
 from core.models import AccessKind
 
-from .call_selectors import available_affiliations, available_contacts, logged, require_logger
+from .call_selectors import available_affiliations, available_contacts, logged, require_some_log
 
 
 def _case_key(request):
-    require_logger(request.user)
+    require_some_log(request.user)
     values = request.POST.getlist("case")
     case_id = whole_number(values[0]) if len(values) == 1 else None
     if not case_id or case_id > 2**63 - 1:

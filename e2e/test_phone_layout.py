@@ -417,6 +417,7 @@ def test_list_rows_come_first_behind_one_filter_and_sort_button(page: Page, demo
         if url in (
             "/reports/amendments/",
             "/reports/clinical-to-sign/",
+            "/reports/outstanding-findings/?scope=clinical",
             "/cytology/rescreening/?queue=changed",
         ):
             account = "demo_pathologist"
