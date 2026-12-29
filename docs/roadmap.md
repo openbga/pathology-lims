@@ -1146,14 +1146,14 @@ supervisors but not for pathologists.
   clinical case ([open decision](#open-decisions) 19). The application writes the flag's text from the
   specimen and the test. The result needs no review first, and an open requisition hold does not stop
   the flag. A cancelled case, a cancelled order and a rejected specimen take no new flag. One result has
-  at most one current flag. Only these accounts can flag a result or retract that flag, with a reason.
+  at most one current flag. Only these accounts can flag a result, or retract that flag with a reason.
   Flags in words keep today's rules. The same accounts can record, correct and void communications on
   clinical cases, as can the staff who do so today. A communication linked to the flag answers it, and
   voiding the last one makes it outstanding again. The flag comes first, as today: a call made before it
   cannot answer it. A flag stays outstanding until it is answered or retracted, also when its order is
-  cancelled, its specimen is rejected or its result is corrected, and the log then says that a later
-  result exists. After a change of patient or ordering site it can only be retracted, as today, and the
-  result can then be flagged again. **Outstanding findings** gives the accounts that can flag a result a
+  cancelled, its specimen is rejected or its result is corrected. After a correction the log says that a
+  later result exists. A cancelled case leaves the list, as today. After a change of patient or ordering
+  site a flag can only be retracted, as today, and the result can then be flagged again. **Outstanding findings** gives the accounts that can flag a result a
   **Clinical** choice with every clinical case that has an unanswered flag, in words or on a result, the
   oldest flag first. **Clinical tests to perform** and **Clinical results to review** link to it. The
   figure **Clinical findings without a call**, under At risk on the Pathologist dashboard, counts the
