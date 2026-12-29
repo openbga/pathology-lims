@@ -166,9 +166,10 @@ def test_the_highest_priority_then_the_oldest_receipt_is_first(
 ):
     now = timezone.now()
     urgent = Priority.objects.create(code="URGENT", name="Urgent", position=routine.position - 1)
-    newer = finished(received_at=now - timedelta(hours=1))
-    older = finished(received_at=now - timedelta(hours=9))
-    first = finished(received_at=now - timedelta(hours=2), priority=urgent)
+    collected = laboratory_date(now) - timedelta(days=2)
+    newer = finished(received_at=now - timedelta(hours=1), collected_on=collected)
+    older = finished(received_at=now - timedelta(hours=9), collected_on=collected)
+    first = finished(received_at=now - timedelta(hours=2), collected_on=collected, priority=urgent)
     rows = ready_list(first, older, newer)
     base = url("clinical_to_sign")
     assert rows[0]["priority_name"] == "Urgent"
