@@ -1178,12 +1178,13 @@ to change a value.
   review the answer, unless they corrected it. A confirmed result can be returned again.
 - **Acceptance, limits:** a cancelled order, a rejected specimen and a cancelled case take no return and no
   confirmation, and their results leave both lists. A requisition hold stops the review, as today, but not
-  a return or its answer, and both lists offer them on a result marked **On hold**. On a signed case a
-  correction that waits for its review can be returned and answered the same way, from the same lists, and
-  the report does not change.
-- **Acceptance, stale pages:** a return, a confirmation, a correction or a review is refused when the result
-  was corrected, returned, confirmed or reviewed after its page was opened. So nobody answers a return they
-  have not seen.
+  a return or its answer: for a result marked **On hold**, the review list still offers the return and the
+  list of tests to perform its answer. On a signed case a correction that waits for its review can be
+  returned and answered the same way, from the same lists, and the report does not change.
+- **Acceptance, stale pages:** a return, a confirmation or a review is refused when the result was
+  corrected, returned, confirmed or reviewed after its page was opened. A correction is refused when the
+  result was corrected, as today, or returned or confirmed meanwhile. So nobody answers a return they have
+  not seen. The refused page links to the latest state.
 - **Acceptance, history:** a return and a confirmation never change and are never deleted, and each writes
   its audit event on the result, where access review finds the case. The database keeps them so. It also
   refuses a review while a return waits, a review by someone who confirmed the result, a return by someone
@@ -1196,7 +1197,7 @@ to change a value.
   today; withdrawing a return; returning a result to a named person; a list of the laboratory's own
   reasons; deadlines and email notices; a dashboard figure; a count of returns, by person or as a quality
   indicator; records of nonconformance and corrective action, which OpenBGA Lab Ops keeps ([open
-  decision](#open-decisions) 13).
+  decision](#open-decisions) 13 and [Not planned](#not-planned)).
 
 ### HL7 v2 reports to a clinician system
 
