@@ -1135,24 +1135,32 @@ supervisors but not for pathologists.
   log](#significant-findings-and-the-call-log) (all built).
 - **Patient information:** the flag names the specimen and the test, never the value. The list shows case
   numbers, priorities and times, and the figure is a count. What was communicated is narrative (rule 4)
-  and may give the value. Everyone who can open the call log reads it, as today, including accessioning
-  and client services staff, who do not read results on the case. Staff who record or review results
-  gain the log of clinical cases only.
+  and may give the value. It is audited as written, unlike the result itself. Everyone who can open the
+  call log reads it, as today, including accessioning and client services staff, who do not read results
+  on the case. Staff who record or review results gain the log of clinical cases only. Where the
+  laboratory prints the call log, these communications print on the clinical report like any other, so a
+  value told before its review, or corrected since, can appear there. The signer sees the section before
+  signing, as today.
 - **Acceptance:** accounts with **Can record clinical results** or **Can review clinical results**, and
-  pathologists with **Can sign out cases**, can flag the latest result of a test on an open or signed
-  clinical case ([open decision](#open-decisions) 19). No other account can flag a result, though any
-  pathologist can still flag a finding in words on a signed case. The result needs no review first, and
-  an open requisition hold does not stop the flag. A cancelled case, a cancelled order and a rejected
-  specimen take no new flag. One result has at most one current flag. The same accounts can retract it
-  with a reason, and can record, correct and void communications on clinical cases, as can the staff who
-  do so today. A communication linked to the flag answers it, and voiding the last one makes it
-  outstanding again. If the result is corrected, the flag stays with the result it was made on and the
-  log says that a later result exists. **Outstanding findings** gives the accounts that can flag a result
-  a **Clinical** choice with every clinical case that has an unanswered flag, oldest first, and both
-  clinical work lists link to it. A figure under At risk on the Pathologist dashboard counts the same
-  cases, for pathologists with Can sign out cases. Supervisors keep seeing them under **All**. The
-  database applies the same rules to who flags and who records. Rules for other kinds of case do not
-  change. A newly seeded demonstration has one flagged clinical result without a call.
+  pathologists with **Can sign out cases**, can flag the latest result of an order on an open or signed
+  clinical case ([open decision](#open-decisions) 19). The application writes the flag's text from the
+  specimen and the test. The result needs no review first, and an open requisition hold does not stop
+  the flag. A cancelled case, a cancelled order and a rejected specimen take no new flag. One result has
+  at most one current flag. Only these accounts can flag a result or retract that flag, with a reason.
+  Flags in words keep today's rules. The same accounts can record, correct and void communications on
+  clinical cases, as can the staff who do so today. A communication linked to the flag answers it, and
+  voiding the last one makes it outstanding again. The flag comes first, as today: a call made before it
+  cannot answer it. A flag stays outstanding until it is answered or retracted, also when its order is
+  cancelled, its specimen is rejected or its result is corrected, and the log then says that a later
+  result exists. After a change of patient or ordering site it can only be retracted, as today, and the
+  result can then be flagged again. **Outstanding findings** gives the accounts that can flag a result a
+  **Clinical** choice with every clinical case that has an unanswered flag, in words or on a result, the
+  oldest flag first. **Clinical tests to perform** and **Clinical results to review** link to it. The
+  figure **Clinical findings without a call**, under At risk on the Pathologist dashboard, counts the
+  same cases for pathologists with Can sign out cases, its age from the oldest unanswered flag.
+  Supervisors keep seeing them under **All**. The database applies the same rules to who flags and who
+  records. Rules for other kinds of case do not change. A newly seeded demonstration has one flagged
+  clinical result without a call.
 - **Leaves out:** critical limits and any comparison of a result with one, so a person decides what to
   flag; alerts, messages and deadlines for calls; a hold on review or sign-out; a new flag made by a
   correction; a figure for other roles; changes to the [monthly
@@ -1497,7 +1505,7 @@ contracts that apply to it.
 | [42 CFR §493.1273](https://www.ecfr.gov/current/title-42/part-493/section-493.1273), histopathology | 2026-12-08 | eCFR text as of 2026-12-01, as amended 2023-12-28. Controls, remnants, signatures, nomenclature |
 | [42 CFR §493.1274](https://www.ecfr.gov/current/title-42/part-493/section-493.1274), cytology | 2026-12-08 | eCFR text as of 2026-12-01. Rescreening, correlation, five-year review, statistics, workload limits |
 | [42 CFR §493.1283](https://www.ecfr.gov/current/title-42/part-493/section-493.1283), test records | 2026-12-08 | eCFR text as of 2026-12-01 |
-| [42 CFR §493.1291](https://www.ecfr.gov/current/title-42/part-493/section-493.1291), test report | 2026-12-08 | eCFR text as of 2026-12-01. Report content, release, alerts, referral, corrected reports, patient access. Paragraph (k) was read again on 2026-12-28 (eCFR text as of 2026-12-22) before the list of corrected results was planned: notify and issue corrected reports promptly, and keep both reports. Paragraph (a) was read again on 2026-12-28 (same text) before the list of clinical cases ready to sign was planned: an adequate system ensures that results are sent accurately, reliably and in a timely manner to the final report destination. Paragraph (g) was read again on 2026-12-28 (same text) before calls about clinical results were planned: alert the requester immediately to a result that indicates an imminently life-threatening condition, or panic or alert values. |
+| [42 CFR §493.1291](https://www.ecfr.gov/current/title-42/part-493/section-493.1291), test report | 2026-12-08 | eCFR text as of 2026-12-01. Report content, release, alerts, referral, corrected reports, patient access. Paragraph (k) was read again on 2026-12-28 (eCFR text as of 2026-12-22) before the list of corrected results was planned: notify and issue corrected reports promptly, and keep both reports. Paragraph (a) was read again on 2026-12-28 (same text) before the list of clinical cases ready to sign was planned: an adequate system ensures that results are sent accurately, reliably and in a timely manner to the final report destination. Paragraph (g) was read again on 2026-12-28 (same text) before calls about clinical results were planned: immediately alert the requester and, if applicable, whoever is responsible for using the result when it indicates an imminently life-threatening condition, or panic or alert values. |
 | [45 CFR §164.312](https://www.ecfr.gov/current/title-45/part-164/section-164.312), technical safeguards (HIPAA Security Rule) | 2026-12-08 | eCFR text as of 2026-12-01, last amended 2013-01-25 |
 | For assistant access: the [Model Context Protocol specification](https://modelcontextprotocol.io/specification/2026-07-28), revision 2026-07-28, with its [changes](https://modelcontextprotocol.io/specification/2026-07-28/changelog), [transport](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http), [authorization](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization) and [tools](https://modelcontextprotocol.io/specification/2026-07-28/server/tools) pages and its [security guidance](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices); [RFC 9728](https://www.rfc-editor.org/rfc/rfc9728.html), [RFC 8414](https://www.rfc-editor.org/rfc/rfc8414.html), [RFC 8707](https://www.rfc-editor.org/rfc/rfc8707.html), [RFC 9207](https://www.rfc-editor.org/rfc/rfc9207.html) and the Internet-Drafts [draft-ietf-oauth-v2-1](https://datatracker.ietf.org/doc/draft-ietf-oauth-v2-1/) and [draft-ietf-oauth-client-id-metadata-document](https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/) | 2026-12-09 | A specification that changes: the revision before it, 2025-11-25, opened with a handshake and kept sessions. The RFCs were read as the specification cites them, not in full. The transport page was read again on 2026-12-17 before part 1 was built: one POST endpoint, a single JSON answer allowed, no sessions, `MCP-Protocol-Version`, `Mcp-Method` and `Mcp-Name` headers matched against the body (400, -32020), `Origin` checked (403). The tools page was read again on 2026-12-17 before the set-up look-ups: names of letters, digits, `_`, `-` and `.`; `structuredContent` must conform to a declared `outputSchema`, with the same JSON in a text block for older clients; an unknown tool is a protocol error (-32602) and invalid arguments a tool error (`isError`). Read it again before case work |
 | For assistant access: 45 CFR [§160.103](https://www.law.cornell.edu/cfr/text/45/160.103), [§164.502](https://www.law.cornell.edu/cfr/text/45/164.502), [§164.514](https://www.law.cornell.edu/cfr/text/45/164.514) and [§164.312](https://www.law.cornell.edu/cfr/text/45/164.312) | 2026-12-09 | Cornell LII copy. It links amendments to §160.103, §164.502 and §164.514 published on 2026-11-19 (91 FR 74962 to 74964), whose text was not read. No guidance from the Office for Civil Rights on AI assistants was found |
