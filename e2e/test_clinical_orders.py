@@ -1,8 +1,8 @@
 """Order a clinical test on a specimen of a demonstration clinical case, cancel an order, record
-and correct a result, record a limit and a result that cannot be given, review one, sign the report
-of the reviewed results, and correct a signed result in an amendment: with the keyboard, at desktop
-and phone widths in both themes. A result is also flagged for a call and the call recorded.
-Synthetic data only."""
+and correct a result, record a limit and a result that cannot be given, review one, return one and
+answer it, sign the report of the reviewed results, and correct a signed result in an amendment:
+with the keyboard, at desktop and phone widths in both themes. A result is also flagged for a call
+and the call recorded. Synthetic data only."""
 
 import re
 from decimal import Decimal
@@ -33,6 +33,8 @@ CLINICAL_ORDER_DIALOGS = {
     "clinical:cancel",
     "clinical:result",
     "clinical:review",
+    "clinical:return",
+    "clinical:confirm",
     "reports:finding_flag_result",
 }
 
@@ -210,8 +212,86 @@ def test_a_corrected_result_is_reviewed_from_the_list(page: Page, demo, view: Vi
     assert not problems, "\n".join(problems)
 
 
+def test_a_result_is_returned_confirmed_and_returned_again_then_corrected(
+    page: Page, demo, view: View
+):
+    problems = []
+    look = looker(page, view, problems)
+    case = demo_cases([CASE])[CASE]
+    sign_in(page, "demo_supervisor", demo.password)
+    page.goto("/clinical/to-review/")
+    count = page.get_by_role("row", name=re.compile("CBC"))
+    count.get_by_role("link", name=re.compile("^Review result")).press("Enter")
+    dialog = dialog_of(page, "Review result of Complete blood count")
+    look("review")
+    dialog.get_by_role("link", name="Return result", exact=True).press("Enter")
+    dialog = dialog_of(page, "Return result of Complete blood count")
+    send = dialog.get_by_role("button", name="Return result", exact=True)
+    send.press("Enter")
+    expect(field(dialog, "Reason for returning")).to_have_attribute("aria-invalid", "true")
+    look("return refused")
+    field(dialog, "Reason for returning").fill("The platelet count does not match the smear.")
+    send.press("Enter")
+    expect(page.get_by_text(re.compile("^Result returned. It waits in"))).to_be_visible()
+    expect(page).to_have_url(re.compile("/clinical/to-review/$"))
+    expect(page.get_by_text("No results to review")).to_be_visible()
+
+    page.context.clear_cookies()
+    sign_in(page, "demo_histotechnologist", demo.password)
+    page.goto("/clinical/to-perform/?returned=yes")
+    # The demonstration's own returned result waits beside this one.
+    expect(page.get_by_role("row", name=re.compile("RUB-G"))).to_contain_text("Returned")
+    expect(count).to_contain_text("Returned")
+    look("returned results")
+    if view.phone:
+        check_list_layout(page, "returned results", view.viewport, problems)
+    count.get_by_role("link", name=re.compile("^Answer return")).press("Enter")
+    dialog = dialog_of(page, "Correct result of Complete blood count")
+    expect(dialog.get_by_text("The platelet count does not match the smear.")).to_be_visible()
+    look("answer")
+    dialog.get_by_role("link", name="Confirm result", exact=True).press("Enter")
+    dialog = dialog_of(page, "Confirm result of Complete blood count")
+    expect(dialog.get_by_text("252", exact=True)).to_be_visible()
+    field(dialog, "Reason for confirming").fill("Counted again on a second smear.")
+    look("confirm")
+    dialog.get_by_role("button", name="Confirm result", exact=True).press("Enter")
+    expect(page.get_by_text(re.compile("^Result confirmed."))).to_be_visible()
+    expect(page).to_have_url(re.compile(r"/clinical/to-perform/\?returned=yes$"))
+    expect(count).to_have_count(0)
+
+    page.goto(f"/cases/{case.pk}/")
+    panel = page.get_by_role("region", name=re.compile("^Clinical tests"))
+    rubella = panel.get_by_role("row", name=re.compile("RUB-G"))
+    expect(rubella).to_contain_text("Result returned")
+    expect(panel.get_by_role("row", name=re.compile("CBC"))).to_contain_text("Confirmed unchanged")
+    look("case with a returned result")
+    rubella.get_by_role("link", name=re.compile("^Answer return")).press("Enter")
+    dialog = dialog_of(page, "Correct result of Rubella IgG")
+    pick(field(dialog, "Rubella IgG"), label="Nonreactive")
+    field(dialog, "Reason for correction").fill("The strip of another tube was read.")
+    dialog.get_by_role("button", name="Save correction", exact=True).press("Enter")
+    expect(page.get_by_text("Result corrected.", exact=True)).to_be_visible()
+    expect(rubella).to_contain_text("Result corrected")
+    for wrap in panel.locator(".vr-table-wrap").all():
+        assert wrap.evaluate("wrap => wrap.scrollWidth <= wrap.clientWidth")
+    look("case after")
+
+    page.context.clear_cookies()
+    sign_in(page, "demo_supervisor", demo.password)
+    page.goto("/clinical/to-review/")
+    expect(page.get_by_role("link", name=re.compile("^Review result"))).to_have_count(2)
+    count.get_by_role("link", name=re.compile("^Review result")).press("Enter")
+    dialog = dialog_of(page, "Review result of Complete blood count")
+    expect(dialog.get_by_text("Counted again on a second smear.")).to_be_visible()
+    look("review of the answer")
+    dialog.get_by_role("button", name="Mark reviewed", exact=True).press("Enter")
+    expect(page.get_by_text("Result marked reviewed.", exact=True)).to_be_visible()
+    assert not problems, "\n".join(problems)
+
+
 def finish(case):
-    """Record and review what the demonstration left waiting: glucose, and the corrected count."""
+    """Record and review what the demonstration left waiting: glucose, the corrected count and the
+    returned rubella result, which stands."""
     recorder = User.objects.get(username="demo_histotechnologist")
     reviewer = User.objects.get(username="demo_supervisor")
     glucose = ClinicalOrder.objects.get(part__case=case, test__code="GLU")
@@ -224,8 +304,19 @@ def finish(case):
         values={line["id"]: Decimal("5.4")},
     )
     count = ClinicalOrder.objects.get(part__case=case, test__code="CBC")
-    for order, latest in ((glucose, 1), (count, 2)):
-        reviews.review_result(actor=reviewer, case_id=case.pk, order_id=order.pk, result=latest)
+    rubella = ClinicalOrder.objects.get(part__case=case, test__code="RUB-G")
+    results.confirm_result(
+        actor=recorder,
+        case_id=case.pk,
+        order_id=rubella.pk,
+        result=1,
+        steps=1,
+        reason="Read again: the result stands.",
+    )
+    for order, latest, steps in ((glucose, 1, 0), (count, 2, 0), (rubella, 1, 2)):
+        reviews.review_result(
+            actor=reviewer, case_id=case.pk, order_id=order.pk, result=latest, steps=steps
+        )
 
 
 def test_the_report_of_a_clinical_case_is_signed(page: Page, demo, view: View):
@@ -241,13 +332,14 @@ def test_the_report_of_a_clinical_case_is_signed(page: Page, demo, view: View):
     waiting = page.get_by_text(re.compile("^Each test needs a reviewed result"))
     expect(waiting).to_contain_text("(specimen A)")
     expect(waiting).to_contain_text("(specimen B)")
-    expect(page.get_by_text("Waiting for a reviewed result.")).to_have_count(2)
+    expect(waiting).to_contain_text("(specimen E)")
+    expect(page.get_by_text("Waiting for a reviewed result.")).to_have_count(3)
     look("waiting")
 
     finish(case)
     page.reload()
     given = page.get_by_role("region", name="Clinical results", exact=True)
-    expect(given.get_by_role("heading", level=3)).to_have_count(4)
+    expect(given.get_by_role("heading", level=3)).to_have_count(5)
     expect(given).to_contain_text("More than 120.0")
     expect(given).to_contain_text("Cannot be given")
     look("sign")
@@ -466,6 +558,7 @@ def test_each_form_opens_by_its_address_and_cancel_leaves_it(page: Page, demo):
     case = demo_cases([CASE])[CASE]
     order = ClinicalOrder.objects.get(part__case=case, test__code="GLU")
     counted = ClinicalOrder.objects.get(part__case=case, test__code="CBC")
+    returned = ClinicalOrder.objects.get(part__case=case, test__code="RUB-G")
     record = f"/cases/{case.pk}/"
     sign_in(page, "demo_client_services", demo.password)
     forms = {
@@ -493,6 +586,13 @@ def test_each_form_opens_by_its_address_and_cancel_leaves_it(page: Page, demo):
     )
     check_direct_form_dialog(
         page,
+        f"/clinical/cases/{case.pk}/orders/{returned.pk}/confirm/",
+        title=f"Confirm result of {returned.ordered['name']}",
+        destination=record,
+        primary="Confirm result",
+    )
+    check_direct_form_dialog(
+        page,
         f"/reports/cases/{case.pk}/call-log/findings/flag-result/",
         title="Flag clinical result",
         destination=f"/reports/cases/{case.pk}/call-log/",
@@ -507,5 +607,16 @@ def test_each_form_opens_by_its_address_and_cancel_leaves_it(page: Page, demo):
         destination=record,
         primary="Mark reviewed",
     )
-    checked = {*forms, "clinical:result", "clinical:review", "reports:finding_flag_result"}
+    check_direct_form_dialog(
+        page,
+        f"/clinical/cases/{case.pk}/orders/{counted.pk}/return/",
+        title=f"Return result of {counted.ordered['name']}",
+        destination=record,
+        primary="Return result",
+    )
+    checked = {
+        *forms,
+        *(f"clinical:{name}" for name in ("result", "review", "return", "confirm")),
+        "reports:finding_flag_result",
+    }
     assert checked == CLINICAL_ORDER_DIALOGS

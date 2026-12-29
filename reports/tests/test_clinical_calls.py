@@ -20,6 +20,7 @@ from clinical import selectors as clinical_selectors
 from clinical.tests.conftest import allow_results
 from clinical.tests.test_orders import place
 from clinical.tests.test_results import record
+from clinical.tests.test_returns import confirm, send_back
 from reports import call_selectors as read
 from reports import calls
 from reports.call_models import CallEntry
@@ -193,6 +194,15 @@ def test_only_the_latest_result_of_a_standing_order_is_flagged_and_once(
         read.call_review(recorder, case.pk, "flag")
     history, rows = read.call_history(recorder, case.pk)
     assert not history["can_flag_result"] and not any(row["outstanding"] for row in rows)
+
+
+def test_a_return_and_its_answer_leave_the_flag_as_it_is(case, result, ordered, recorder, reviewer):
+    made = flag(recorder, case, result)
+    send_back(reviewer, ordered[0])
+    assert outstanding(recorder, case) == {made.pk}
+    confirm(recorder, ordered[0])
+    assert outstanding(recorder, case) == {made.pk}
+    assert CallEntry.objects.get().clinical_result == result
 
 
 def test_a_result_corrected_after_the_form_opened_is_not_flagged(case, result, ordered, recorder):

@@ -933,7 +933,7 @@ review.
 - **Depends on:** [Clinical test results](#clinical-test-results) (built).
 - **Patient information:** as for clinical test results.
 - **Leaves out:** [the report](#report-of-clinical-results) (built); [returning a result to be checked
-  again](#returned-clinical-results); reviewing several results at once; a dashboard figure.
+  again](#returned-clinical-results) (built); reviewing several results at once; a dashboard figure.
 
 ### Limits and missing clinical results
 
@@ -1045,6 +1045,28 @@ Pathologist dashboard counts them.
   correction; a figure for other roles; changes to the [monthly
   indicator](#quality-indicators-for-supervisors), which counts these flags like any other.
 
+### Returned clinical results
+
+The person who reviews a clinical result can [return it with a
+reason](workflows.md#return-a-clinical-result) instead of marking it reviewed. Until someone who records
+results corrects it or confirms it unchanged, nobody can review it, and **Clinical tests to perform** lists
+it as returned. The answer waits for a review again.
+
+- **Basis:** 42 CFR §493.1282(a) and (b) (United States): corrective action policies are available and
+  followed as necessary to keep the laboratory testing in a manner that ensures accurate and reliable
+  results and reports, and the laboratory documents all corrective actions taken. The rule does not name a
+  reviewer's return. It binds the laboratory, not the software.
+- **Depends on:** [Clinical test results](#clinical-test-results) and [Review of clinical
+  results](#review-of-clinical-results) (both built).
+- **Patient information:** the reasons are narrative (rule 4) and may give a value. They are audited as
+  written, as the reason of a correction is. Only staff who read clinical results see them. Other staff
+  who open the case see that a result was returned and answered, by whom and when.
+- **Leaves out:** returning a result that was already reviewed, which staff who record results correct;
+  withdrawing a return; returning a result to a named person; a list of the laboratory's own reasons;
+  deadlines and email notices; a dashboard figure; a count of returns, by person or as a quality
+  indicator; records of nonconformance and corrective action, which OpenBGA Lab Ops keeps ([open
+  decision](#open-decisions) 13 and [Not planned](#not-planned)).
+
 ### Accessibility conformance review
 
 [Accessibility](accessibility.md) says what was checked with an automated tool and with the keyboard,
@@ -1136,68 +1158,13 @@ wrong](#correction-of-a-signed-clinical-result). The project has also [reviewed 
 
 Pathologists [find the clinical cases ready to sign](#clinical-cases-ready-to-sign) and [the
 corrected results that wait for an amendment](#corrected-results-waiting-for-an-amendment). Staff [flag a
-clinical result that needs a call](#calls-about-clinical-results) and record the call.
+clinical result that needs a call](#calls-about-clinical-results) and record the call. A reviewer can
+[return a clinical result to be checked again](#returned-clinical-results).
 
-The first plan below lets a reviewer [return a clinical result to be checked
-again](#returned-clinical-results). Further plans include exchange with other systems, [multiple
-languages](#multiple-languages) and [showing results with their reference
-intervals](#results-with-their-reference-intervals).
+The plans below include exchange with other systems, [multiple languages](#multiple-languages) and
+[showing results with their reference intervals](#results-with-their-reference-intervals).
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
-
-### Returned clinical results
-
-Let the person who reviews a clinical result return it with a reason, so that someone who records results
-checks it and corrects or confirms it. Today a reviewer who doubts a result and does not record results
-can only leave it in [Clinical results to review](workflows.md#review-clinical-test-results) and tell a
-colleague outside the application. Nothing there shows the doubt, so another reviewer can mark the result
-reviewed. A result that was checked again and stands cannot be recorded as such, because a correction has
-to change a value.
-
-- **Basis:** 42 CFR §493.1282(a) and (b) (United States): corrective action policies are available and
-  followed as necessary to keep the laboratory testing in a manner that ensures accurate and reliable
-  results and reports, and the laboratory documents all corrective actions taken. The rule does not name a
-  reviewer's return. It binds the laboratory, not the software.
-- **Depends on:** [Clinical test results](#clinical-test-results) and [Review of clinical
-  results](#review-of-clinical-results) (both built).
-- **Patient information:** the reasons are narrative (rule 4) and may give a value. They are audited as
-  written, as the reason of a correction is. Only staff who read clinical results see them. Other staff
-  who open the case see that a result was returned and answered, by whom and when.
-- **Acceptance, returning:** an account with **Can review clinical results** can return the latest result
-  of an order instead of marking it reviewed, with a reason, while nobody has reviewed it. Nobody returns
-  a result they recorded or confirmed.
-- **Acceptance, while it waits:** nobody can mark the result reviewed or return it again. It leaves
-  **Clinical results to review** and shows in **Clinical tests to perform** as **Returned**, with a filter
-  for returned results, until it is answered. A return made by mistake is answered like any other. An
-  unsigned case stays **Accessioned**, and its **Sign out** page still names the test as waiting for a
-  reviewed result.
-- **Acceptance, answering:** any account with **Can record clinical results** can correct the result as
-  today. Any of them except the person who returned it can instead confirm it unchanged, with a reason.
-  The form that answers a return shows its reason. Either way the latest result goes back to **Clinical
-  results to review**. Nobody reviews a result they recorded or confirmed. The person who returned it can
-  review the answer, unless they corrected it. A confirmed result can be returned again.
-- **Acceptance, limits:** a cancelled order, a rejected specimen and a cancelled case take no return and no
-  confirmation, and their results leave both lists. A requisition hold stops the review, as today, but not
-  a return or its answer: for a result marked **On hold**, the review list still offers the return and the
-  list of tests to perform its answer. On a signed case a correction that waits for its review can be
-  returned and answered the same way, from the same lists, and the report does not change.
-- **Acceptance, stale pages:** a return, a confirmation or a review is refused when the result was
-  corrected, returned, confirmed or reviewed after its page was opened. A correction is refused when the
-  result was corrected, as today, or returned or confirmed meanwhile. So nobody answers a return they have
-  not seen. The refused page links to the latest state.
-- **Acceptance, history:** a return and a confirmation never change and are never deleted, and each writes
-  its audit event on the result, where access review finds the case. The database keeps them so. It also
-  refuses a review while a return waits, a review by someone who confirmed the result, a return by someone
-  who recorded or confirmed it, and a confirmation by the person who returned it. The case and the review
-  page show each return with its reason and its answer to staff who read results. A flag that a result
-  needs a call stays as it is.
-- **Acceptance, demonstration:** a newly seeded demonstration has one returned result that waits for an
-  answer.
-- **Leaves out:** returning a result that was already reviewed, which staff who record results correct as
-  today; withdrawing a return; returning a result to a named person; a list of the laboratory's own
-  reasons; deadlines and email notices; a dashboard figure; a count of returns, by person or as a quality
-  indicator; records of nonconformance and corrective action, which OpenBGA Lab Ops keeps ([open
-  decision](#open-decisions) 13 and [Not planned](#not-planned)).
 
 ### HL7 v2 reports to a clinician system
 

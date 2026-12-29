@@ -29,13 +29,21 @@
         "Change what was wrong and type why in [[Reason for correction]].",
         "Select [[Save correction]]."
       ]
+    },
+    {
+      "title": "Answer a returned result",
+      "steps": [
+        "Read the reason under [[This result was returned]] and check the result again.",
+        "If it was wrong, change the values, type a [[Reason for correction]] and select [[Save correction]].",
+        "If it stands, select [[Confirm result]] and say how it was checked."
+      ]
     }
   ],
   "good_to_know": [
     "The page does not compare a number with the test's reference intervals. Compare it yourself.",
     "Someone else reviews each result and each correction. The client reads it only in the signed report. If it needs a call first, save it and select [[Flag result]] on the case.",
     "After the report is signed, only a correction is taken. The report keeps the earlier result until a pathologist amends it.",
-    "If someone recorded a result after you opened the form, yours is not saved. Select Start from the latest result to see theirs.",
+    "If someone recorded, returned or confirmed the result after you opened the form, yours is not saved. Select [[Start from the latest result]] to see what changed.",
     "Leave the patient's name and identifiers out of text results and reasons."
   ],
   "sections": [
@@ -61,6 +69,10 @@
         {
           "label": "Reviewed",
           "description": "On a correction of a reviewed result, who reviewed it and when. The corrected result needs a review of its own."
+        },
+        {
+          "label": "This result was returned",
+          "description": "Shown while a returned result waits for an answer: the reviewer's reason, who returned it and when."
         }
       ]
     },
@@ -97,7 +109,11 @@
         },
         {
           "label": "Save correction",
-          "description": "Adds the corrected result. The case shows it first and keeps the earlier one under Earlier result."
+          "description": "Adds the corrected result, which waits for a review. The case shows it first and keeps the earlier one under Earlier result. On a returned result this answers the return."
+        },
+        {
+          "label": "Confirm result",
+          "description": "Shown while a returned result waits for an answer. Opens the form that confirms it unchanged. Not shown to the person who returned it, who can only correct it."
         },
         {
           "label": "Cancel",

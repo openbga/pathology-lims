@@ -16,6 +16,10 @@ A ClinicalResultReview says that someone other than the person who recorded a re
 it. It belongs to that one result, so a correction waits for a review of its own (migration
 0006).
 
+A ClinicalResultReturn says that someone who reviews results asked for one to be checked again, and
+why. It is answered once: by the order's next result, or on the row itself by someone who checked
+the result and confirmed it unchanged (migration 0010).
+
 Everything is written by clinical.services, clinical.results and clinical.reviews, which audit
 it.
 """
@@ -107,6 +111,27 @@ class ClinicalResult(models.Model):
     def __str__(self):
         return f"Clinical result {self.pk}"
 
+    @property
+    def waiting_return(self):
+        """The return nobody confirmed. A later result of the order answers it too: ask this of
+        the latest one."""
+        return next((row for row in self.returns.all() if row.confirmed_at is None), None)
+
+    @property
+    def steps(self):
+        """How many times this result was returned or confirmed. A form carries the number, so
+        nobody acts on a return or an answer they have not seen."""
+        return sum(1 if row.confirmed_at is None else 2 for row in self.returns.all())
+
+    @property
+    def changed_at(self):
+        """When it was recorded, or last returned or confirmed: whatever follows is no earlier."""
+        times = [(row.confirmed_at or row.returned_at) for row in self.returns.all()]
+        return max([self.recorded_at, *times])
+
+    def confirmed_by(self, user):
+        return any(row.confirmed_by_id == user.pk for row in self.returns.all())
+
 
 class Comparator(models.TextChoices):
     """How a result stands to the number written with it, when it is not that number."""
@@ -174,3 +199,49 @@ class ClinicalResultReview(models.Model):
 
     def __str__(self):
         return f"Review of clinical result {self.result_id}"
+
+
+class ClinicalResultReturn(models.Model):
+    """A result that someone who reviews results sent back to be checked, and who confirmed it
+    unchanged, if anyone did. Neither part changes once written."""
+
+    result = models.ForeignKey(ClinicalResult, on_delete=models.PROTECT, related_name="returns")
+    returned_at = models.DateTimeField(default=timezone.now)
+    returned_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    reason = models.TextField(max_length=REASON_MAX)
+    confirmed_at = models.DateTimeField(null=True)
+    confirmed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, related_name="+"
+    )
+    confirm_reason = models.TextField(max_length=REASON_MAX, blank=True)
+
+    class Meta:
+        default_permissions = ()
+        ordering = ["result", "pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["result"],
+                condition=Q(confirmed_at__isnull=True),
+                name="clinical_return_one_waiting",
+            ),
+            models.CheckConstraint(condition=Q(reason__regex=r"\S"), name="clinical_return_reason"),
+            models.CheckConstraint(
+                condition=Q(confirmed_at__isnull=True, confirmed_by__isnull=True, confirm_reason="")
+                | Q(
+                    confirmed_at__isnull=False,
+                    confirmed_at__gte=F("returned_at"),
+                    confirmed_by__isnull=False,
+                    confirm_reason__regex=r"\S",
+                ),
+                name="clinical_return_confirmed_whole",
+            ),
+            models.CheckConstraint(
+                condition=Q(confirmed_by__isnull=True) | ~Q(confirmed_by=F("returned_by")),
+                name="clinical_return_confirmed_by_another",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Return of clinical result {self.result_id}"

@@ -10,4 +10,6 @@ urlpatterns = [
     path("cases/<int:pk>/orders/<int:order_pk>/cancel/", views.cancel, name="cancel"),
     path("cases/<int:pk>/orders/<int:order_pk>/result/", views.result, name="result"),
     path("cases/<int:pk>/orders/<int:order_pk>/review/", views.review, name="review"),
+    path("cases/<int:pk>/orders/<int:order_pk>/return/", views.send_back, name="return"),
+    path("cases/<int:pk>/orders/<int:order_pk>/confirm/", views.confirm, name="confirm"),
 ]

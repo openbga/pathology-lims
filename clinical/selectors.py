@@ -3,7 +3,7 @@ their results."""
 
 from dataclasses import dataclass, field
 
-from django.db.models import CharField, Exists, F, OuterRef, Q, Value
+from django.db.models import CharField, Exists, F, OuterRef, Prefetch, Q, Value
 from django.db.models.functions import Concat
 
 from cases.models import ClinicalSpecimen
@@ -14,11 +14,12 @@ from catalog.clinical_models import ClinicalTest, ResultField
 from reports.models import Report
 from reports.stage import SIGNED_OUT
 from requisitions.models import Deficiency, RejectedPart
-from requisitions.status import rejected_parts
+from requisitions.status import holds, rejected_parts
 
 from .models import (
     ClinicalOrder,
     ClinicalResult,
+    ClinicalResultReturn,
     ClinicalResultReview,
     ClinicalResultValue,
 )
@@ -68,7 +69,7 @@ def _listed(rows, cases, to=""):
     an open requisition hold stops."""
     part = f"{to}part"
     specimen_type = ClinicalSpecimen.objects.filter(part_id=OuterRef(f"{part}_id"))
-    holds = Deficiency.objects.filter(
+    open_holds = Deficiency.objects.filter(
         Q(part_id=OuterRef(f"{part}_id")) | Q(part=None),
         case_id=OuterRef(f"{part}__case_id"),
         holding=True,
@@ -90,34 +91,57 @@ def _listed(rows, cases, to=""):
             is_demonstration=F(f"{part}__case__is_demonstration"),
             case_pk=F(f"{part}__case_id"),
             received_at=F(f"{part}__case__received_at"),
-            held=Exists(holds),
+            held=Exists(open_holds),
+            signed=Exists(Report.objects.filter(case_id=OuterRef(f"{part}__case_id"))),
         )
         .select_related(f"{to}test_version")
     )
 
 
+def _standing_cases(user):
+    return case_records(user).filter(cancelled_at__isnull=True)
+
+
 def waiting_orders(user):
-    """The open orders without a result whose test can still be performed: not on a rejected
-    specimen or a closed case. `held` marks those a requisition hold stops (clinical.results)."""
+    """The open orders that wait for someone who records results, not on a rejected specimen: those
+    without a result in an open case, and those whose latest result was returned and is neither
+    corrected nor confirmed yet. `returned_at` is when it was, None for the first. In a signed case
+    it is a correction that was returned, marked `signed`. `held` marks those a requisition hold
+    covers: it stops the first result, not an answer (clinical.results)."""
     recorded = ClinicalResult.objects.filter(order=OuterRef("pk"))
-    return _listed(ClinicalOrder.objects.exclude(Exists(recorded)), open_cases(user))
+    later = ClinicalResult.objects.filter(
+        order=OuterRef("result__order_id"), sequence__gt=OuterRef("result__sequence")
+    )
+    returned = ClinicalResultReturn.objects.filter(
+        result__order=OuterRef("pk"), confirmed_at__isnull=True
+    ).exclude(Exists(later))
+    first = ~Exists(recorded) & Q(part__case__in=open_cases(user))
+    return _listed(
+        ClinicalOrder.objects.annotate(returned_at=returned.values("returned_at")[:1]).filter(
+            first | Q(returned_at__isnull=False)
+        ),
+        _standing_cases(user),
+    )
 
 
 def results_to_review(user):
-    """The latest result of each open order, while nobody has reviewed it: not on a rejected
-    specimen or in a cancelled case. In a signed case it is a correction, marked `signed`. `held`
-    marks those a requisition hold stops (clinical.reviews)."""
+    """The latest result of each open order, while nobody has reviewed it and no return of it waits
+    for an answer: not on a rejected specimen or in a cancelled case. In a signed case it is a
+    correction, marked `signed`. `held` marks those whose review a requisition hold stops, and
+    `confirmed_by_reader` those this person confirmed (clinical.reviews)."""
     later = ClinicalResult.objects.filter(
         order=OuterRef("order_id"), sequence__gt=OuterRef("sequence")
     )
     reviewed = ClinicalResultReview.objects.filter(result=OuterRef("pk"))
-    latest = ClinicalResult.objects.exclude(Exists(later)).exclude(Exists(reviewed))
-    cases = case_records(user).filter(cancelled_at__isnull=True)
-    signed = Report.objects.filter(case_id=OuterRef("order__part__case_id"))
-    return (
-        _listed(latest, cases, "order__")
-        .annotate(signed=Exists(signed))
-        .select_related("order__test_version", "recorded_by")
+    returns = ClinicalResultReturn.objects.filter(result=OuterRef("pk"))
+    latest = (
+        ClinicalResult.objects.exclude(Exists(later))
+        .exclude(Exists(reviewed))
+        .exclude(Exists(returns.filter(confirmed_at__isnull=True)))
+        .annotate(confirmed_by_reader=Exists(returns.filter(confirmed_by=user)))
+    )
+    return _listed(latest, _standing_cases(user), "order__").select_related(
+        "order__test_version", "recorded_by"
     )
 
 
@@ -163,21 +187,37 @@ def result_lines(order, values):
     return lines
 
 
+def with_history(results):
+    """These results with who recorded and reviewed each and every return of it."""
+    returns = ClinicalResultReturn.objects.select_related("returned_by", "confirmed_by")
+    return results.select_related("recorded_by", "review__reviewed_by").prefetch_related(
+        Prefetch("returns", returns)
+    )
+
+
+def answer_returns(results):
+    """Give each return of an order's `results`, oldest first, the `correction` that answered it, or
+    None: the result after its own, unless someone confirmed that one unchanged."""
+    for result, after in zip(results, [*results, None][1:], strict=True):
+        for row in result.returns.all():
+            row.correction = after if row.confirmed_at is None else None
+
+
 def _results(case_id, orders, read):
-    """The results of the case's orders by order id, oldest first, each with its review if any, and
-    its `lines` when the reader may `read` them."""
+    """The results of the case's orders by order id, oldest first, each with its review and its
+    returns if any, and its `lines` when the reader may `read` them."""
     values = {}
     if read:
         for row in ClinicalResultValue.objects.filter(result__order__part__case_id=case_id):
             values.setdefault(row.result_id, {})[row.field_id] = row
     found = {}
-    for result in (
-        ClinicalResult.objects.filter(order__part__case_id=case_id)
-        .select_related("recorded_by", "review__reviewed_by")
-        .order_by("order_id", "sequence")
+    for result in with_history(
+        ClinicalResult.objects.filter(order__part__case_id=case_id).order_by("order_id", "sequence")
     ):
         result.lines = result_lines(orders[result.order_id], values[result.pk]) if read else []
         found.setdefault(result.order_id, []).append(result)
+    for results in found.values():
+        answer_returns(results)
     return found
 
 
@@ -229,11 +269,17 @@ def case_panel(user, facts):
     results = _results(facts.pk, orders, reads_results)
     unreported = _unreported(facts.pk) if signed else set()
     flags, can_flag = _flags(user, facts.pk)
+    held = set(holds(facts.pk).values_list("part_id", flat=True)) if can_check else set()
     by_part = {}
     for order in orders.values():
         *order.earlier, order.result = results.get(order.pk) or [None]
         order.earlier.reverse()
         order.reviewed = order.result is not None and hasattr(order.result, "review")
+        order.returned = (
+            order.result is not None
+            and not order.reviewed
+            and order.result.waiting_return is not None
+        )
         order.unreported = order.pk in unreported
         for result in results.get(order.pk, ()):
             # None without a flag, else whether a call about it is recorded.
@@ -260,8 +306,12 @@ def case_panel(user, facts):
             and order.part_id not in rejected
             and order.result is not None
             and not order.reviewed
+            and not order.returned
             and order.result.recorded_by_id != user.pk
+            and not order.result.confirmed_by(user)
         )
+        # A hold stops the review, not a return. The hold of a whole case names no part.
+        order.held = bool(held & {None, order.part_id})
         by_part.setdefault(order.part_id, []).append(order)
     return {
         "toc": ("clinical-tests-heading", "Clinical tests"),

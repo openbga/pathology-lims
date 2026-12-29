@@ -1,0 +1,117 @@
+{
+  "id": "clinical-return",
+  "routes": [
+    "clinical:return"
+  ],
+  "title": "Return a clinical result",
+  "purpose": "Send a clinical result back to be checked again, with a reason.",
+  "summary": "Return the latest result of an ordered test instead of marking it reviewed. Someone who records results then corrects it or confirms it unchanged.",
+  "tasks": [
+    {
+      "title": "Return a result",
+      "steps": [
+        "Check the [[Specimen]], the [[Test]] and each value.",
+        "Say what to check in [[Reason for returning]].",
+        "Select [[Return result]]."
+      ]
+    },
+    {
+      "title": "Review the answer",
+      "steps": [
+        "Open Clinical results to review. The result is there again once it is corrected or confirmed.",
+        "Select [[Review result]] and read how the return was answered."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Until it is answered, nobody can mark the result reviewed. It waits in Clinical tests to perform as Returned, and no email is sent.",
+    "A return cannot be taken back. If you made it by mistake, ask someone who records results to confirm the result.",
+    "Staff who read clinical results see your reason. Leave out the patient's name and identifiers.",
+    "You can review the answer yourself, unless you corrected the result.",
+    "A requisition hold does not stop a return. Returning a result changes no signed report and no flag that it needs a call."
+  ],
+  "sections": [
+    {
+      "title": "The result",
+      "items": [
+        {
+          "label": "Specimen",
+          "description": "The case number and the specimen's letter."
+        },
+        {
+          "label": "Specimen type",
+          "description": "The specimen's type now."
+        },
+        {
+          "label": "Test",
+          "description": "The test's name and code when it was ordered."
+        },
+        {
+          "label": "Result",
+          "description": "Every result field of the test as it was ordered, with its unit. Less than or More than comes before a limit. Cannot be given is followed by the reason. Nothing written means an optional text was left empty."
+        },
+        {
+          "label": "Correction",
+          "description": "On a corrected result, the reason of the correction."
+        },
+        {
+          "label": "Recorded",
+          "description": "Who recorded this result and when."
+        },
+        {
+          "label": "Returned by, Confirmed unchanged by and Answered with a correction by",
+          "description": "Every return of the result with its reason, who returned it and when, and how it was answered."
+        },
+        {
+          "label": "Earlier result",
+          "description": "On a corrected result, what was recorded before, newest first, with who recorded, returned and reviewed it."
+        }
+      ]
+    },
+    {
+      "title": "Form",
+      "items": [
+        {
+          "label": "Reason for returning",
+          "description": "Required, up to 1,000 characters. Say what to check. It is kept on the case and in the record's history as written."
+        },
+        {
+          "label": "Return result",
+          "description": "Records the return with your name and the time and goes back to the page you came from, with the filters you had set on the list. The case then shows Result returned."
+        },
+        {
+          "label": "Cancel",
+          "description": "Leaves without returning the result."
+        }
+      ]
+    },
+    {
+      "title": "When no return is taken",
+      "paragraphs": [
+        "A result you recorded or confirmed, one already reviewed, one returned and not answered yet, an order without a result, a cancelled order and a rejected specimen take no return, and this page does not open for a cancelled case. The page says why and goes back. If the result was corrected, returned, confirmed or reviewed after you opened the page, nothing is saved: your reason stays on the page, with a link to the latest state. A reviewed result found wrong is corrected from the case.",
+        "On a case whose report is signed, only a correction that waits for its review can be returned. A notice says that the report keeps the earlier result."
+      ]
+    },
+    {
+      "title": "Who",
+      "paragraphs": [
+        "Staff with Can review clinical results, which an administrator grants by name or to a group. No role includes it. Opening this page leaves an access record of the case. What you type is not kept if your session ends."
+      ]
+    }
+  ],
+  "sources": [
+    "clinical/urls.py",
+    "clinical/views.py",
+    "clinical/forms.py",
+    "clinical/models.py",
+    "clinical/reviews.py",
+    "clinical/results.py",
+    "clinical/permissions.py",
+    "clinical/selectors.py",
+    "requisitions/status.py",
+    "clinical/templates/clinical/review_form.html",
+    "clinical/templates/clinical/_result.html",
+    "clinical/templates/clinical/_returns.html",
+    "clinical/templates/clinical/_value.html"
+  ]
+}

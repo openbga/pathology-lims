@@ -4,7 +4,7 @@
 The clinical results to review (clinical.views.to_review, core.lists.list_response): page_obj of
 ClinicalResult as clinical.selectors.results_to_review reads them, may (review a result), may_flag (flag a result that needs a call), reader_pk.
 {% endcomment %}
-{% block page_intro %}<p class="vr-page-intro">Recorded and corrected results that nobody has reviewed yet. Someone other than the person who recorded a result reviews it.</p>{% endblock %}
+{% block page_intro %}<p class="vr-page-intro">Recorded and corrected results that nobody has reviewed yet. Someone other than the person who recorded a result reviews it, or returns it to be checked again.</p>{% endblock %}
 {% block page_actions %}{% if may_flag %}<a class="btn btn-outline-secondary" href="{% url 'reports:outstanding_findings' %}?scope=clinical">Outstanding findings</a>{% endif %}{% endblock %}
 {% block content %}
   {% panel title="Clinical results to review" heading_id="clinical-review-heading" table=True hidden_title=True %}
@@ -30,7 +30,7 @@ ClinicalResult as clinical.selectors.results_to_review reads them, may (review a
                 <td>{{ result.priority_name }}</td>
                 <td><time datetime="{{ result.received_at|date:'c' }}">{{ result.received_at|date:"Y-m-d H:i" }}</time></td>
                 <td><div><time datetime="{{ result.recorded_at|date:'c' }}">{{ result.recorded_at|date:"Y-m-d H:i" }}</time><span class="vr-sub">{{ result.recorded_by.get_full_name|default:result.recorded_by.get_username }}{% if result.sequence > 1 %} · Correction{% endif %}{% if result.signed %} · Report signed{% endif %}</span></div></td>
-                <td>{% if result.held %}{% status label="On hold" tone="hold" plain=True %}{% elif may and result.recorded_by_id != reader_pk %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'clinical:review' result.case_pk result.order_id %}?from=list{% if list_query %}&amp;list={{ list_query|urlencode:"" }}{% endif %}">Review result<span class="visually-hidden"> of {{ result.order.ordered.name }} on specimen {{ result.label }}</span></a>{% elif may %}{% status label="Recorded by you" tone="neutral" plain=True %}{% else %}{% status label="To review" tone="info" plain=True %}{% endif %}</td>
+                <td><div>{% if result.held %}{% status label="On hold" tone="hold" plain=True %} {% endif %}{% if may and result.recorded_by_id == reader_pk %}{% status label="Recorded by you" tone="neutral" plain=True %}{% elif may and result.confirmed_by_reader %}{% status label="Confirmed by you" tone="neutral" plain=True %}{% elif may %}<a class="btn btn-sm btn-outline-secondary" href="{% if result.held %}{% url 'clinical:return' result.case_pk result.order_id %}{% else %}{% url 'clinical:review' result.case_pk result.order_id %}{% endif %}?from=list{% if list_query %}&amp;list={{ list_query|urlencode:"" }}{% endif %}">{% if result.held %}Return{% else %}Review{% endif %} result<span class="visually-hidden"> of {{ result.order.ordered.name }} on specimen {{ result.label }}</span></a>{% elif not result.held %}{% status label="To review" tone="info" plain=True %}{% endif %}</div></td>
               </tr>
             {% endfor %}
           </tbody>

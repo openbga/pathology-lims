@@ -18,6 +18,7 @@ from clinical.models import ClinicalOrder, ClinicalResult, ClinicalResultReview
 from clinical.selectors import case_panel, results_to_review, waiting_orders
 from clinical.tests.test_orders import place
 from clinical.tests.test_results import record
+from clinical.tests.test_returns import confirm, send_back
 from core.models import AuditEvent
 from reports import amendments, clinical_fields, data_copy, render, selectors
 from reports.models import AmendmentRevision, ReportVersion
@@ -402,6 +403,36 @@ def test_the_lists_and_the_case_page_follow_a_correction(
     assert UNREPORTED in client.get(url).content.decode()
     amendment(signer, case, signed, reason=WHY, values=[(PROTEIN, str(waiting.pk))])
     assert UNREPORTED not in client.get(url).content.decode()
+
+
+def test_a_correction_of_a_signed_result_is_returned_and_answered(
+    client, recorder, reviewer, signer, viewer_signer, case, signed, correct, ordered
+):
+    order = ordered[1]
+    original = selectors.version_content(viewer_signer, signed.number)
+    # What was signed is reviewed: it is corrected, not returned.
+    with pytest.raises(ValidationError, match="reviewed already"), transaction.atomic():
+        send_back(reviewer, order)
+    correct("Negative", reviewed=False)
+    client.force_login(reviewer)
+    form = reverse("clinical:return", args=[case.pk, order.pk])
+    assert "The report of this case is signed" in client.get(form).content.decode()
+    send_back(reviewer, order, 2)
+    assert not results_to_review(reviewer).exists()
+    (waiting,) = waiting_orders(recorder)
+    assert waiting.pk == order.pk and waiting.signed and waiting.returned_at
+    client.force_login(recorder)
+    listed = client.get(reverse("clinical:work")).content.decode()
+    assert case.number in listed and "Report signed" in listed and "Answer return" in listed
+    confirm(recorder, order, 2)
+    assert not waiting_orders(recorder).exists()
+    send_back(reviewer, order, 2, steps=2)
+    record(recorder, order, "1+", expected=2, why=WHY, steps=3)
+    assert clinical_fields.unreported(case.pk) == {order.pk}
+    review(reviewer, order, result=3)
+    assert clinical_fields.unreported(case.pk) == {order.pk}
+    assert status_of(signer, case) == SIGNED_OUT
+    assert selectors.version_content(viewer_signer, signed.number) == original
 
 
 def test_an_open_case_says_nothing_about_a_signed_report(client, recorder, case, ready, ordered):

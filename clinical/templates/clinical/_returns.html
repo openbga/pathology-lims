@@ -1,0 +1,9 @@
+{% load ui %}
+{% comment %}
+Every return of one recorded result, oldest first, and how each was answered: `result`
+(ClinicalResult as clinical.selectors.with_history reads it, after answer_returns), reads (whether
+the reader may read what results say, so the reasons too).
+{% endcomment %}
+{% for row in result.returns.all %}<span class="vr-sub">Returned by {{ row.returned_by.get_full_name|default:row.returned_by.get_username }} · <time datetime="{{ row.returned_at|date:'c' }}">{{ row.returned_at|date:"Y-m-d H:i T" }}</time>{% if reads %}: {{ row.reason|linebreaksbr }}{% endif %}</span>
+{% if row.confirmed_at %}<span class="vr-sub">Confirmed unchanged by {{ row.confirmed_by.get_full_name|default:row.confirmed_by.get_username }} · <time datetime="{{ row.confirmed_at|date:'c' }}">{{ row.confirmed_at|date:"Y-m-d H:i T" }}</time>{% if reads %}: {{ row.confirm_reason|linebreaksbr }}{% endif %}</span>
+{% elif row.correction %}<span class="vr-sub">Answered with a correction by {{ row.correction.recorded_by.get_full_name|default:row.correction.recorded_by.get_username }} · <time datetime="{{ row.correction.recorded_at|date:'c' }}">{{ row.correction.recorded_at|date:"Y-m-d H:i T" }}</time></span>{% endif %}{% endfor %}

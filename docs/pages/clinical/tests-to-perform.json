@@ -4,8 +4,8 @@
     "clinical:work"
   ],
   "title": "Clinical tests to perform",
-  "purpose": "Find the ordered clinical tests that have no result yet.",
-  "summary": "Tests ordered on the specimens of open clinical cases that have no result yet, most urgent priority first. Filter to one section to see its work.",
+  "purpose": "Find the ordered clinical tests that have no result yet and the results that were returned to be checked again.",
+  "summary": "Clinical tests that have no result yet, and results that a reviewer returned, most urgent priority first. Filter to one section to see its work.",
   "tasks": [
     {
       "title": "Work through a section's tests",
@@ -13,6 +13,13 @@
         "Choose the [[Section]] and select [[Apply]].",
         "Match the case number and letter under Specimen to the container.",
         "With Can record clinical results, select [[Record result]] beside the test. You return to this list after saving."
+      ]
+    },
+    {
+      "title": "Answer a returned result",
+      "steps": [
+        "Set [[Result]] to Returned and select [[Apply]].",
+        "Select [[Answer return]] to read the reason. Correct the result there, or confirm it if it stands."
       ]
     },
     {
@@ -32,9 +39,10 @@
   ],
   "good_to_know": [
     "Laboratory supervisors, pathologists, administrators and staff who can record or review clinical results read this list.",
-    "Only staff with Can record clinical results see Record result. No role includes that permission.",
-    "A test leaves the list when its result is recorded, its order or case is cancelled, or its specimen is rejected. Correct a result from the case.",
-    "The list shows no patient details and no results."
+    "Only staff with Can record clinical results see Record result and Answer return. No role includes that permission.",
+    "A test leaves the list when its result is recorded or its return is answered, its order or case is cancelled, or its specimen is rejected.",
+    "The list shows no patient details and no results.",
+    "A returned result can also belong to a case whose report is signed. The report does not change."
   ],
   "sections": [
     {
@@ -51,6 +59,10 @@
         {
           "label": "Requisition hold",
           "description": "Any, Not on hold or On hold."
+        },
+        {
+          "label": "Result",
+          "description": "Any, No result yet or Returned."
         },
         {
           "label": "Apply",
@@ -91,7 +103,7 @@
         },
         {
           "label": "Result",
-          "description": "Record result opens the form. On hold means an open requisition hold covers the specimen or the whole case and stops the result. Staff who cannot record results see To record. Not sortable."
+          "description": "Record result opens the form. Returned, with the date and time, means a reviewer returned the result and nobody has answered yet: Answer return opens the form with the reason. Report signed means the case has a signed report. On hold means an open requisition hold covers the specimen or the whole case. It stops the first result, not an answer. Staff who cannot record results see To record. Not sortable."
         }
       ]
     },

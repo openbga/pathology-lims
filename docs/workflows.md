@@ -840,7 +840,8 @@ Staff who hold **Can record clinical results** do this. No role includes it. A s
 a person or a group in the admin console.
 
 1. Open **Clinical tests to perform** and choose a **Section**. The list holds the ordered tests that
-   have no result yet, by the case's priority and then the oldest receipt.
+   have no result yet and the [returned results](#return-a-clinical-result) that wait for an answer, by
+   the case's priority and then the oldest receipt.
 2. Match the specimen to its container and select **Record result**.
 3. Enter every number and choose every listed result. Text is optional. The form asks for the result
    fields the test had when it was ordered, and refuses a number with more decimal places than its
@@ -860,12 +861,13 @@ A recorded result is never edited or deleted. To correct one, open the case, sel
 result** under **Clinical tests**, change the values and give a reason. The case shows the corrected
 result with its reason and keeps what was recorded before under **Earlier result**. A hold does not
 stop a correction, and neither does a signed report: see [Correct a signed clinical
-result](#correct-a-signed-clinical-result). If someone else records a result while your form is open, yours is refused.
+result](#correct-a-signed-clinical-result). If someone else records, returns or confirms the result while
+your form is open, yours is refused and the page links to the latest one.
 Cancelling an order keeps its result on the case.
 
 Laboratory supervisors, pathologists, administrators and the staff who record or review results can
-read the values. Other staff who open the case see that a result was recorded and reviewed, by whom
-and when. They do not see whether it says that no result could be given, so ask someone who reads the
+read the values. Other staff who open the case see that a result was recorded, returned, answered and
+reviewed, by whom and when. They do not see whether it says that no result could be given, so ask someone who reads the
 values before telling a client that a result is ready. Leave the patient's name and identifiers out of text results and reasons.
 
 The product does not compare a result with the test's reference intervals, on the case or in the
@@ -877,7 +879,7 @@ client](#call-about-a-clinical-result).
 
 Staff who hold **Can review clinical results** do this. No role includes it. A superuser grants it to
 a person or a group in the admin console. One person can hold this permission and **Can record
-clinical results**, and still cannot review a result they recorded.
+clinical results**, and still cannot review a result they recorded or confirmed.
 
 1. Open **Clinical results to review** and choose a **Section**. The list holds the latest result of
    each ordered test while nobody has reviewed it, by the case's priority and then the oldest receipt.
@@ -885,16 +887,53 @@ clinical results**, and still cannot review a result they recorded.
    correction and any earlier results. Compare it with the laboratory's records and reference intervals.
 3. Select **Mark reviewed**.
 
-Do not mark a result that is wrong. Someone who holds **Can record clinical results** [corrects
-it](#record-clinical-test-results), and the correction waits in the list for a review of its own, also
-when the result before it was reviewed. The earlier review stays with the earlier result. If a
-result is corrected while you review it, yours is refused and the page offers the latest one.
+Do not mark a result that is wrong or that you doubt: [return it](#return-a-clinical-result). A
+correction waits in the list for a review of its own, also when the result before it was reviewed. The
+earlier review stays with the earlier result. If a result is corrected, returned, confirmed or reviewed
+while you review it, yours is refused and the page links to the latest state.
 
 A result marked **On hold** takes no review until the [requisition
-hold](#record-requisition-deficiencies-and-oral-requests) on its specimen or case is resolved. A
+hold](#record-requisition-deficiencies-and-oral-requests) on its specimen or case is resolved. It can
+still be returned. A
 rejected specimen, a cancelled order and a cancelled case take none. A review is never edited or
 removed. It says who reviewed the result and when, and does not release the result. The case's
 [signed report](#sign-out-a-clinical-case) does.
+
+### Return a clinical result
+
+Return a result that should be checked again before anyone relies on it. Staff who hold **Can review
+clinical results** do this while nobody has reviewed the result, but not for one they recorded or
+confirmed.
+
+1. In **Clinical results to review**, select **Review result**, then **Return result**. For a result **On
+   hold**, the list offers **Return result** at once.
+2. Say what to check in **Reason for returning** and select **Return result**.
+
+The result leaves **Clinical results to review**, and nobody can mark it reviewed. It shows in
+**Clinical tests to perform** as **Returned** until someone answers. No email is sent. Set **Result** to
+**Returned** there to see only these. The case page says **Result returned**, and an unsigned case stays
+**Accessioned**.
+
+Staff who hold **Can record clinical results** answer:
+
+1. In **Clinical tests to perform**, select **Answer return**. The form shows the reason.
+2. If the result was wrong, change the values, give the reason and select **Save correction**.
+3. If the result stands, select **Confirm result**, say how it was checked and select **Confirm result**
+   again. The person who returned it can correct it but not confirm it.
+
+Either way the latest result goes back to **Clinical results to review**. Nobody reviews a result they
+recorded or confirmed, so someone else has to. The person who returned it can review the answer, unless
+they corrected it. A confirmed result can be returned again.
+
+A return cannot be taken back: answer it like any other. The return, its reason and its answer stay on
+the case. Staff who read results see the reasons, and other staff see who returned and who answered, and
+when. Reasons are recorded as written, so leave the patient's name and identifiers out. A result that was
+already reviewed is not returned: someone who records results [corrects it](#record-clinical-test-results).
+
+A requisition hold stops neither a return nor its answer. A cancelled order, a rejected specimen and a
+cancelled case take neither, and their results leave both lists. After the report is signed, a
+[correction](#correct-a-signed-clinical-result) that waits for its review can be returned and answered in
+the same way. The report does not change. A flag that a result needs a call stays as it is.
 
 ### Call about a clinical result
 
@@ -980,7 +1019,8 @@ report and its PDF stay as issued.
    **Clinical tests**, changes the values and gives a reason. The test then says **Not in the signed
    report**.
 2. Someone else who holds **Can review clinical results** opens **Clinical results to review**, where the
-   result says **Report signed**, and selects **Mark reviewed**.
+   result says **Report signed**, and selects **Mark reviewed**, or [returns
+   it](#return-a-clinical-result) to be checked again.
 3. A pathologist who holds **Can sign out cases** opens the report under **Report versions** and selects
    [**Amend report**](#open-save-and-sign-the-amendment). **Corrected clinical results** compares the
    report with each correction and gives its reason, who recorded and who reviewed it. Under **Clinical
@@ -4206,6 +4246,8 @@ for **Demo processor A**. Back on the open run, check the missing cassette or op
   `demo_histotechnologist`, open **Clinical results to review** and select **Outstanding
   findings**. Select the case number of `DEMO-REQ-CLIN-01` to see the flagged prothrombin time.
   Its result is on the case, under **Clinical tests**.
+- As `demo_histotechnologist`, open **Clinical tests to perform**. `demo_supervisor` returned the rubella
+  result of `DEMO-REQ-CLIN-01`. Select **Answer return** to correct it or confirm it.
 - To try answering the outstanding flag, return to `DEMO-REQ-014` and select
   **Record communication**. Choose the outstanding finding and an eligible directory
   recipient. For a simulated phone exchange at the exact flag time, select

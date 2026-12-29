@@ -12,11 +12,17 @@ from cases.tests import issued
 from cases.tests.test_corrections_concurrency import fresh, in_thread, waits
 from catalog.clinical_tests import update_test
 from clinical import results, reviews, services
-from clinical.models import ClinicalOrder, ClinicalResult, ClinicalResultReview
+from clinical.models import (
+    ClinicalOrder,
+    ClinicalResult,
+    ClinicalResultReturn,
+    ClinicalResultReview,
+)
 from clinical.selectors import results_to_review
 from clinical.tests.conftest import allow_results, allow_review
 from clinical.tests.test_orders import WHY, cancel, place, retype
 from clinical.tests.test_results import record
+from clinical.tests.test_returns import confirm, correct, send_back
 from clinical.tests.test_reviews import mark
 from requisitions.tests.conftest import reason as reason
 from requisitions.tests.helpers import decided, raised
@@ -194,3 +200,68 @@ def test_a_correction_waits_for_a_review_and_needs_its_own(
         assert outcome(correction) == "saved"
     assert ClinicalResultReview.objects.get().result.sequence == 1
     assert [row.sequence for row in results_to_review(reviewer)] == [2]
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "expected"),
+    [
+        ("return", "review", results.MOVED),
+        ("return", "return again", results.MOVED),
+        ("return", "correct", results.MOVED),
+        ("review", "return again", reviews.REVIEWED),
+        ("correct", "return again", reviews.CORRECTED),
+        ("cancel case", "return again", "This case is closed"),
+    ],
+)
+def test_a_return_and_what_races_it_decide_from_what_was_committed(
+    accessioner, supervisor, recorder, reviewer, case, specimen, count, first, second, expected
+):
+    (order,) = place(accessioner, specimen, count)
+    record(recorder, order, Decimal(1), "None", "")
+    changes = {
+        "return": lambda: send_back(reviewer, order),
+        "review": lambda: mark(reviewer, order, 1),
+        "correct": lambda: correct(recorder, order),
+        "cancel case": lambda: issued.cancel_case(actor=supervisor, case_id=case.pk, reason=WHY),
+    }
+    other = allow_results(allow_review(fresh(supervisor)))
+    late = {"review": mark, "return again": send_back, "correct": correct}[second]
+    with ThreadPoolExecutor(max_workers=1) as worker:
+        with transaction.atomic():
+            changes[first]()
+            waiting = worker.submit(in_thread(late, other, order))
+            assert waits(waiting)
+        assert expected in outcome(waiting)
+    assert ClinicalResultReturn.objects.count() == (first == "return")
+    assert ClinicalResultReview.objects.count() == (first == "review")
+    assert ClinicalResult.objects.count() == (2 if first == "correct" else 1)
+
+
+@pytest.mark.parametrize("first", ["confirm", "correct"])
+@pytest.mark.parametrize("second", ["confirm", "correct"])
+def test_a_return_is_answered_once(
+    accessioner, supervisor, recorder, reviewer, specimen, count, first, second
+):
+    (order,) = place(accessioner, specimen, count)
+    record(recorder, order, Decimal(1), "None", "")
+    send_back(reviewer, order)
+
+    def answer(kind, actor):
+        return confirm(actor, order) if kind == "confirm" else correct(actor, order, steps=1)
+
+    other = allow_results(fresh(supervisor))
+    with ThreadPoolExecutor(max_workers=1) as worker:
+        with transaction.atomic():
+            answer(first, recorder)
+            late = worker.submit(in_thread(answer, second, other))
+            assert waits(late)
+        expected = {
+            ("confirm", "confirm"): results.MOVED,
+            ("confirm", "correct"): results.MOVED,
+            ("correct", "confirm"): results.CORRECTED,
+            ("correct", "correct"): results.CHANGED,
+        }[first, second]
+        assert expected in outcome(late)
+    returned = ClinicalResultReturn.objects.get()
+    assert (returned.confirmed_by == recorder) == (first == "confirm")
+    assert ClinicalResult.objects.count() == (1 if first == "confirm" else 2)

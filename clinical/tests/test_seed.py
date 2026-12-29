@@ -7,7 +7,12 @@ from django.core.management import call_command
 
 from accounts.models import User
 from cases.models import Case
-from clinical.models import ClinicalOrder, ClinicalResult, ClinicalResultReview
+from clinical.models import (
+    ClinicalOrder,
+    ClinicalResult,
+    ClinicalResultReturn,
+    ClinicalResultReview,
+)
 from clinical.seed import CASE, READY, seed_records
 from clinical.selectors import offered_tests, results_to_review, waiting_orders
 from reports.call_models import CallEntry
@@ -35,6 +40,7 @@ def test_the_demonstration_has_a_clinical_case_in_progress_and_one_ready_to_sign
         ("C", "UA", True),
         ("C", "URCX", False),
         ("D", "PT", True),
+        ("E", "RUB-G", True),
     }
     serum = case.parts.get(designator="A")
     assert [test.code for test in offered_tests(serum.pk)] == ["RUB-G"]
@@ -44,9 +50,15 @@ def test_the_demonstration_has_a_clinical_case_in_progress_and_one_ready_to_sign
         ("CBC", 2, "demo_histotechnologist"),
         ("UA", 1, "demo_histotechnologist"),
         ("PT", 1, "demo_histotechnologist"),
+        ("RUB-G", 1, "demo_histotechnologist"),
     }
     waiting = waiting_orders(User.objects.get(username="demo_histotechnologist"))
-    assert [order.ordered["code"] for order in waiting] == ["GLU"]
+    assert {order.ordered["code"]: order.returned_at is not None for order in waiting} == {
+        "GLU": False,
+        "RUB-G": True,
+    }
+    returned = ClinicalResultReturn.objects.get(result__order__in=orders)
+    assert returned.returned_by.username == "demo_supervisor" and returned.confirmed_at is None
     time, ratio = results.get(order__test__code="PT").values.order_by("pk")
     assert (time.comparator, time.bound, time.number, time.not_given) == (">", 120, None, "")
     assert ratio.number is None and "above the limit" in ratio.not_given

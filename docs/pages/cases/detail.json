@@ -174,7 +174,7 @@
         },
         {
           "label": "Clinical tests",
-          "description": "The tests ordered on each specimen: the test and its section as they were when ordered, the status (Ordered, Result recorded, Result corrected, Result reviewed or Cancelled), who ordered it and when. A cancelled order shows its reason, who cancelled it and when, and keeps any result. Not in the signed report means a result was corrected after signing: someone else reviews it, then a pathologist amends the report. A reviewed one is in Corrected results on the pathologists' Worklist. A rejected specimen keeps its orders and takes no new one. Every staff role that opens the case reads this panel, on a cancelled case too."
+          "description": "The tests ordered on each specimen: the test and its section as they were when ordered, the status (Ordered, Result recorded, Result corrected, Result returned, Result reviewed or Cancelled), who ordered it and when. A cancelled order shows its reason, who cancelled it and when, and keeps any result. Not in the signed report means a result was corrected after signing: someone else reviews it, then a pathologist amends the report. A reviewed one is in Corrected results on the pathologists' Worklist. A rejected specimen keeps its orders and takes no new one. Every staff role that opens the case reads this panel, on a cancelled case too."
         },
         {
           "label": "Order tests",
@@ -182,15 +182,15 @@
         },
         {
           "label": "Results (in Clinical tests)",
-          "description": "Who recorded the latest result and who reviewed it, and when, for every staff role. Laboratory supervisors, Pathologists, Administrators and staff who can record or review clinical results also read its values, why a result cannot be given, the reason for a correction and, under Earlier result, what was recorded before with its review. Result recorded and Result corrected mean that nobody has reviewed the latest result yet. For any status, the result can also say that none could be given: ask someone who reads the values. A reviewed result that replaced another says Corrects an earlier result."
+          "description": "Who recorded, returned, confirmed, corrected and reviewed the result, and when, for every staff role. Laboratory supervisors, Pathologists, Administrators and staff who can record or review clinical results also read its values, why a result cannot be given, the reason for a correction, a return and a confirmation and, under Earlier result, what was recorded before with its review. Result recorded and Result corrected mean that nobody has reviewed the latest result yet. Result returned means that a reviewer asked for it to be checked again and nobody has answered yet. For any status, the result can also say that none could be given: ask someone who reads the values. A reviewed result that replaced another says Corrects an earlier result."
         },
         {
-          "label": "Record result and Correct result",
-          "description": "Open the form for that order. Shown to staff with Can record clinical results while the order and the case are open, and Correct result on a signed case too, unless the specimen is rejected. An open requisition hold stops the first result."
+          "label": "Record result, Correct result and Answer return",
+          "description": "Open the form for that order. Shown to staff with Can record clinical results while the order and the case are open, and Correct result on a signed case too, unless the specimen is rejected. Answer return takes the place of Correct result while a returned result waits: correct it there, or confirm it. An open requisition hold stops the first result."
         },
         {
-          "label": "Review result",
-          "description": "Opens the latest result to mark it reviewed. Shown to staff with Can review clinical results while the order and the case are open, and for a correction on a signed case, for a result that nobody has reviewed and someone else recorded, unless the specimen is rejected. An open requisition hold stops the review."
+          "label": "Review result and Return result",
+          "description": "Review result opens the latest result to mark it reviewed or return it to be checked again. Shown to staff with Can review clinical results while the order and the case are open, and for a correction on a signed case, for a result that nobody has reviewed and someone else recorded and confirmed, unless it waits for the answer of a return or the specimen is rejected. An open requisition hold stops the review, so Return result is shown in its place."
         },
         {
           "label": "Flag result",

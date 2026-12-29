@@ -203,6 +203,8 @@ STAFF_NAV = (
             "clinical:cancel",
             "clinical:result",
             "clinical:review",
+            "clinical:return",
+            "clinical:confirm",
             "retention:hold-place",
             "retention:hold-release",
             "billing:details",
