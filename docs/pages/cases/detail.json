@@ -193,6 +193,14 @@
           "description": "Opens the latest result to mark it reviewed. Shown to staff with Can review clinical results while the order and the case are open, and for a correction on a signed case, for a result that nobody has reviewed and someone else recorded, unless the specimen is rejected. An open requisition hold stops the review."
         },
         {
+          "label": "Flag result",
+          "description": "Opens the call log's form with that result chosen, to flag one that needs a call to the client, reviewed or not. Shown on an open or signed case to staff who can record or review clinical results and to Pathologists with Can sign out cases, unless the latest result is flagged already or the specimen is rejected. A requisition hold does not stop it."
+        },
+        {
+          "label": "Flagged, no call recorded and Flagged, call recorded",
+          "description": "Shown on a flagged result to staff who can open the Call log, until the flag is retracted. After a correction, the flag stays on the earlier result, under Earlier result. After a change of patient or ordering site the flag can only be retracted, in the Call log."
+        },
+        {
           "label": "Cancel (in Clinical tests)",
           "description": "Opens the form that cancels that order with a reason. Shown to the same roles while the order and the case are open."
         },
@@ -225,7 +233,7 @@
         },
         {
           "label": "Call log",
-          "description": "Under More, for Pathologists, Accessioning and client services staff, Laboratory supervisors and Administrators. Opens significant findings and communications for this case, including on signed and cancelled cases."
+          "description": "Under More, for Pathologists, Accessioning and client services staff, Laboratory supervisors and Administrators, and on a clinical case also for staff who can record or review clinical results. Opens significant findings and communications for this case, including on signed and cancelled cases."
         },
         {
           "label": "Copy recipients",

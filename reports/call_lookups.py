@@ -9,7 +9,7 @@ from core.ids import whole_number
 from core.lookups import Lookup, register, role_holders
 from core.models import AccessKind
 
-from .call_selectors import available_affiliations, available_contacts, require_logger
+from .call_selectors import available_affiliations, available_contacts, logged, require_logger
 
 
 def _case_key(request):
@@ -20,7 +20,9 @@ def _case_key(request):
         raise Http404
     try:
         patient_id = (
-            readable_cases(request.user).values_list("patient_id", flat=True).get(pk=case_id)
+            logged(request.user, readable_cases(request.user))
+            .values_list("patient_id", flat=True)
+            .get(pk=case_id)
         )
     except Case.DoesNotExist as exc:
         raise Http404 from exc

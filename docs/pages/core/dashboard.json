@@ -279,6 +279,10 @@
           "description": "Pathologists. Counts cases currently assigned to you with at least one significant finding awaiting a recorded communication, including signed-out cases. Reassignment transfers the work immediately. The oldest is by the earliest flag still waiting. Opens Outstanding findings, Mine."
         },
         {
+          "label": "Clinical findings without a call",
+          "description": "Pathologists with Can sign out cases. Counts each clinical case once when at least one flag, on a result or in words, awaits a recorded communication, including signed-out cases. Nobody is assigned to a clinical case, so these pathologists see the same count. The oldest is by the earliest flag still waiting. Ahead uses the case priority. Opens Outstanding findings, Clinical."
+        },
+        {
           "label": "Significant findings without a call",
           "description": "Laboratory supervisors. Counts each case once when at least one significant finding awaits a recorded communication, including signed-out cases and cases without an active assignee. The oldest is by the earliest flag still waiting. Opens Outstanding findings, All."
         },

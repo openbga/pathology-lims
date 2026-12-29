@@ -590,6 +590,14 @@ Migration `reports.0029` rebuilds the test from the same rows, and refuses a cho
 saved before the review and any other wording. Every correction, review and amendment takes the case row
 first, so one that waits decides from what was committed.
 
+`reports.CallEntry.clinical_result` makes a flag in the [call log](#case-communication-history) a flag on one
+result. `reports.call_selectors.can_flag_result` decides who flags one, retracts it and lists the unanswered
+ones, and `logged` gives the staff who record or review results the logs of clinical cases only. The service
+writes the flag's text from the ordered test and the specimen. Migration `reports.0030` applies the same
+rules to every new entry: who adds it, that the result is the latest of an open order on a specimen that is
+not rejected, the exact text, and one current flag for each result. A flag never holds a value, and its
+audit event names the result by id. A correction leaves the flag where it is.
+
 `clinical.ClinicalResultReview` belongs to one result, so a correction starts without one. The service
 (`clinical.reviews`) refuses a review unless it names the sequence the person saw, and while a
 requisition hold is open. The database allows one review of a result, only of the latest result of an

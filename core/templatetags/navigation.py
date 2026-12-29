@@ -158,6 +158,7 @@ STAFF_NAV = (
             "reports:outstanding_findings",
             "reports:call_log",
             "reports:finding_raise",
+            "reports:finding_flag_result",
             "reports:finding_retract",
             "reports:call_record",
             "reports:call_correct",

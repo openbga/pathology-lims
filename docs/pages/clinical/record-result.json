@@ -33,7 +33,7 @@
   ],
   "good_to_know": [
     "The page does not compare a number with the test's reference intervals. Compare it yourself.",
-    "Someone else reviews each result, and a corrected result again. The client sees a result only once a pathologist signs the report.",
+    "Someone else reviews each result and each correction. The client reads it only in the signed report. If it needs a call first, save it and select [[Flag result]] on the case.",
     "After the report is signed, only a correction is taken. The report keeps the earlier result until a pathologist amends it.",
     "If someone recorded a result after you opened the form, yours is not saved. Select Start from the latest result to see theirs.",
     "Leave the patient's name and identifiers out of text results and reasons."

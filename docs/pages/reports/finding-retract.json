@@ -22,7 +22,8 @@
     }
   ],
   "good_to_know": [
-    "The assigned pathologist can retract a flag while the case is open. A pathologist with access to a signed case can also retract.",
+    "The assigned pathologist can retract a flag while the case is open. A pathologist with access to a signed case can also retract. A flag on a clinical result follows the next rule.",
+    "Staff who can record or review clinical results, and pathologists who can sign out cases, retract a flag on a clinical result. The result can then be flagged again.",
     "You can retract a flag from an earlier patient or ordering site.",
     "Retraction takes the flag out of work. Linked communications stay in the log, and the retracted flag is unavailable for new links."
   ],
@@ -53,7 +54,11 @@
       "items": [
         {
           "label": "Current entry",
-          "description": "The flag's entry number, pathologist, exact recording time, description and earlier scope if applicable."
+          "description": "The flag's entry number, who flagged it, exact recording time, description and earlier scope if applicable."
+        },
+        {
+          "label": "Flag on",
+          "description": "Clinical result, for a flag on one. A later result exists means that result was corrected after it was flagged."
         },
         {
           "label": "Reason",

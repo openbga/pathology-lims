@@ -83,6 +83,7 @@ and requested local work before review.
 | [Clinical test results](workflows.md#record-clinical-test-results) | Staff the laboratory names work from a list of ordered tests by section and record a number, choice or text for each result field of the ordered version. A correction takes a reason and keeps the earlier result. Someone other than the person who recorded a result [reviews it](workflows.md#review-clinical-test-results). |
 | [Reports of clinical results](workflows.md#sign-out-a-clinical-case) | A clinical case is Ready for review once every test has a reviewed result. A pathologist who may sign out cases signs a report of the results by specimen, which closes the case and reaches the client like any other report. Later versions keep the results as signed. |
 | [Corrections of signed clinical results](workflows.md#correct-a-signed-clinical-result) | A wrong result of a signed clinical case is corrected with a reason and reviewed by a second person. A pathologist chooses the reviewed result in an amendment, and the amended report prints it with the values it replaces. |
+| [Calls about clinical results](workflows.md#call-about-a-clinical-result) | Staff the laboratory names flag a clinical result that needs a call to the client, before or after its review and the signature, and record the call. Clinical cases without a recorded call are listed, the oldest flag first, and counted on the Pathologist dashboard. A person decides which results to flag. |
 | [Code systems](workflows.md#code-systems) | Supervisors record each code system the laboratory loads under its own licence: its name, canonical address and licence note. They load its concepts from the laboratory's CSV file under a version. Each load keeps who made it, when, the file's name and SHA-256 and what it added, changed, retired or restored. A concept a later load leaves out is retired and kept. Every staff role can look up the concepts. The product ships no code system. |
 | [Coded part sites and diagnoses](workflows.md#code-part-sites-and-diagnoses) | Accessioning staff, supervisors and pathologists code a part's site, and the case's pathologist codes each diagnosis draft, with active concepts of the loaded code systems. The text stays the record. Each code keeps the code system, version, code and display text as chosen, and a diagnosis code names the draft revision. Removing a code takes a reason and keeps it. Codes stop changing at sign-out. Uncoded diagnoses lists the drafts of open cases with no code. |
 | [Turnaround targets and due dates](workflows.md#turnaround-targets-and-due-dates) | Supervisors set the laboratory's working days and holidays, and a target in working days for each case type and priority, counted from receipt or collection. Open cases show their due date on the case page and in the case list, worklist and unassigned list, with a Due filter for overdue cases and those due today. The Pathologist's and Laboratory supervisor's dashboards count them. No working week or target ships. |
@@ -169,8 +170,8 @@ is the default. The signer reviews the section before issuing a report, addendum
 - **Patient information:** the call record's recipient is a clinician or contact (rule 3).
   What was communicated is narrative (rule 4).
 - **Leaves out:** which findings are significant, which is the laboratory's policy, along with
-  paging alerts, text alerts and deadlines for calls; [flagging a clinical result before its report
-  is signed](#calls-about-clinical-results).
+  paging alerts, text alerts and deadlines for calls.
+- **Related:** [Calls about clinical results](#calls-about-clinical-results).
 
 ### Previous cases of the patient
 
@@ -1018,6 +1019,32 @@ same cases.
   counts on the figure; signing several cases at once; email notices; a figure for supervisors, whose
   stage counts already include these cases.
 
+### Calls about clinical results
+
+Staff who record or review clinical results, and pathologists who may sign out cases, [flag a result that
+needs a call](workflows.md#call-about-a-clinical-result) before or after its review and the signature, and
+record the call. **Outstanding findings** lists the clinical cases that still need one, and a figure on the
+Pathologist dashboard counts them.
+
+- **Basis:** 42 CFR §493.1291(g) (United States): the laboratory immediately alerts whoever requested the
+  test, and whoever is responsible for using the result if applicable, when a result indicates an
+  imminently life-threatening condition, or panic or alert values. It binds the laboratory, not the
+  software.
+- **Depends on:** [Clinical test results](#clinical-test-results), [Review of clinical
+  results](#review-of-clinical-results) and [Significant findings and the call
+  log](#significant-findings-and-the-call-log) (all built).
+- **Patient information:** the flag names the specimen and the test, never the value. The list shows case
+  numbers, priorities and times, and the figure is a count. What was communicated is narrative (rule 4)
+  and may give the value. It is audited as written, unlike the result itself. Everyone who can open the
+  call log reads it, including accessioning and client services staff, who do not read results on the
+  case. Where the laboratory prints the call log, these communications print on the clinical report like
+  any other, so a value told before its review, or corrected since, can appear there. The signer sees the
+  section before signing.
+- **Leaves out:** critical limits and any comparison of a result with one, so a person decides what to
+  flag; alerts, messages and deadlines for calls; a hold on review or sign-out; a new flag made by a
+  correction; a figure for other roles; changes to the [monthly
+  indicator](#quality-indicators-for-supervisors), which counts these flags like any other.
+
 ### Accessibility conformance review
 
 [Accessibility](accessibility.md) says what was checked with an automated tool and with the keyboard,
@@ -1108,63 +1135,13 @@ report](#report-of-clinical-results) and [amends it when a result was
 wrong](#correction-of-a-signed-clinical-result). The project has also [reviewed the pages for accessibility](#accessibility-conformance-review).
 
 Pathologists [find the clinical cases ready to sign](#clinical-cases-ready-to-sign) and [the
-corrected results that wait for an amendment](#corrected-results-waiting-for-an-amendment).
+corrected results that wait for an amendment](#corrected-results-waiting-for-an-amendment). Staff [flag a
+clinical result that needs a call](#calls-about-clinical-results) and record the call.
 
-The first plan below lets staff [flag a clinical result that needs a
-call](#calls-about-clinical-results). Further plans include exchange with other systems, [multiple
-languages](#multiple-languages) and [showing results with their reference
-intervals](#results-with-their-reference-intervals).
+The plans below include exchange with other systems, [multiple languages](#multiple-languages) and
+[showing results with their reference intervals](#results-with-their-reference-intervals).
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
-
-### Calls about clinical results
-
-Let staff flag a recorded clinical result that needs a call to the client, before anyone reviews it or
-signs the report, and record the call. Today the [call
-log](workflows.md#record-significant-findings-and-communications) takes a flag on an open case only
-from its assigned pathologist, and a clinical case has none. The staff who record and review results
-cannot open the log unless they also hold a role that can. A flag made after signing is listed for
-supervisors but not for pathologists.
-
-- **Basis:** 42 CFR §493.1291(g) (United States): the laboratory immediately alerts whoever requested the
-  test, and whoever is responsible for using the result if applicable, when a result indicates an
-  imminently life-threatening condition, or panic or alert values. It binds the laboratory, not the
-  software.
-- **Depends on:** [Clinical test results](#clinical-test-results), [Review of clinical
-  results](#review-of-clinical-results) and [Significant findings and the call
-  log](#significant-findings-and-the-call-log) (all built).
-- **Patient information:** the flag names the specimen and the test, never the value. The list shows case
-  numbers, priorities and times, and the figure is a count. What was communicated is narrative (rule 4)
-  and may give the value. It is audited as written, unlike the result itself. Everyone who can open the
-  call log reads it, as today, including accessioning and client services staff, who do not read results
-  on the case. Staff who record or review results gain the log of clinical cases only. Where the
-  laboratory prints the call log, these communications print on the clinical report like any other, so a
-  value told before its review, or corrected since, can appear there. The signer sees the section before
-  signing, as today.
-- **Acceptance:** accounts with **Can record clinical results** or **Can review clinical results**, and
-  pathologists with **Can sign out cases**, can flag the latest result of an order on an open or signed
-  clinical case ([open decision](#open-decisions) 19). The application writes the flag's text from the
-  specimen and the test. The result needs no review first, and an open requisition hold does not stop
-  the flag. A cancelled case, a cancelled order and a rejected specimen take no new flag. One result has
-  at most one current flag. Only these accounts can flag a result, or retract that flag with a reason.
-  Flags in words keep today's rules. The same accounts can record, correct and void communications on
-  clinical cases, as can the staff who do so today. A communication linked to the flag answers it, and
-  voiding the last one makes it outstanding again. The flag comes first, as today: a call made before it
-  cannot answer it. A flag stays outstanding until it is answered or retracted, also when its order is
-  cancelled, its specimen is rejected or its result is corrected. After a correction the log says that a
-  later result exists. A cancelled case leaves the list, as today. After a change of patient or ordering
-  site a flag can only be retracted, as today, and the result can then be flagged again. **Outstanding findings** gives the accounts that can flag a result a
-  **Clinical** choice with every clinical case that has an unanswered flag, in words or on a result, the
-  oldest flag first. **Clinical tests to perform** and **Clinical results to review** link to it. The
-  figure **Clinical findings without a call**, under At risk on the Pathologist dashboard, counts the
-  same cases for pathologists with Can sign out cases, its age from the oldest unanswered flag.
-  Supervisors keep seeing them under **All**. The database applies the same rules to who flags and who
-  records. Rules for other kinds of case do not change. A newly seeded demonstration has one flagged
-  clinical result without a call.
-- **Leaves out:** critical limits and any comparison of a result with one, so a person decides what to
-  flag; alerts, messages and deadlines for calls; a hold on review or sign-out; a new flag made by a
-  correction; a figure for other roles; changes to the [monthly
-  indicator](#quality-indicators-for-supervisors), which counts these flags like any other.
 
 ### HL7 v2 reports to a clinician system
 
@@ -1379,6 +1356,7 @@ The dashboards include these figures for [requisition follow-up](workflows.md#re
 | Amended reports without a client notice | Accessioning and client services, At risk | Each amended version with no current record of who at the ordering client was told, including replaced versions. Age starts at signing. | Amended reports, Client not told |
 | Corrected results waiting for an amendment | Pathologist, At risk | Each signed clinical case the pathologist can amend whose latest original or amended report gives a result since corrected and reviewed. Age starts at the earliest review among the latest results that wait. | Worklist, Corrected results |
 | My significant findings without a call | Pathologist, At risk | Each assigned case with at least one active finding without a current linked communication. Age starts at the earliest such flag. | Outstanding findings, Mine |
+| Clinical findings without a call | Pathologist, At risk | Each clinical case with at least one active finding, on a result or in words, without a current linked communication, while the reader holds Can sign out cases. Age starts at the earliest such flag. | Outstanding findings, Clinical |
 | Significant findings without a call | Laboratory supervisor, At risk | Each laboratory case with at least one active finding without a current linked communication. Age starts at the earliest such flag. | Outstanding findings, All |
 | My cases waiting for further work | Pathologist, Work | Each case assigned to the reader with an open order before sign-out, or each signed case with an open order placed by the reader while they hold Can sign out cases. Age starts at the earliest qualifying order. | Worklist, Further work |
 | Further work to cut and stain | Histotechnologist, Work | Each outstanding order before or after sign-out, grouped into Levels and recuts, Special stains, Immunohistochemistry and In situ hybridization. Age starts at the earliest order in the group. | Further work to cut and stain, filtered by request group |

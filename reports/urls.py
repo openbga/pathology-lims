@@ -58,6 +58,12 @@ urlpatterns = [
         name="finding_raise",
     ),
     path(
+        "cases/<int:pk>/call-log/findings/flag-result/",
+        call_views.call_action,
+        {"action": "flag"},
+        name="finding_flag_result",
+    ),
+    path(
         "cases/<int:pk>/call-log/findings/<int:entry_id>/retract/",
         call_views.call_action,
         {"action": "retract"},

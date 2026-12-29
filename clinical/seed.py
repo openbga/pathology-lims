@@ -1,7 +1,8 @@
 """Two demonstration clinical cases, with their specimens and the tests ordered on them.
 
 The first has three results: two reviewed, one of them above a limit with a value that cannot be
-given, and one corrected that waits for its review. One order was cancelled, one waits for its
+given, and one corrected that waits for its review. The one above a limit is flagged for a call that
+nobody has recorded. One order was cancelled, one waits for its
 result, and one specimen still has a test to order. Every result of the second is reviewed, so it is
 ready to sign. Added in the run that accessions the other demonstration cases, and only where the
 demonstration has its clinical case type and tests (catalog.seed)."""
@@ -21,6 +22,10 @@ from cases.seed import demo_submission
 from cases.services import accession_case
 from catalog.clinical_models import ClinicalTest, SpecimenType
 from catalog.models import CaseKind, CaseType, Priority
+from core import demo
+from core.models import Lab
+from reports import calls
+from reports.call_selectors import call_review
 
 from . import results, reviews, services
 from .models import ClinicalOrder
@@ -51,6 +56,7 @@ class Example:
     cancelled: str = ""
     # By test: the result fields that cannot be given, and why.
     not_given: dict = field(default_factory=dict)
+    flagged: tuple = ()  # the tests whose latest result is flagged, without a call
 
 
 EXAMPLES = {
@@ -81,6 +87,7 @@ EXAMPLES = {
             )
         },
         reviewed=("UA", "PT"),
+        flagged=("PT",),
     ),
     READY: Example(
         same_patient="DEMO-REQ-005",
@@ -187,4 +194,12 @@ def _seed_case(actor, recorder, reviewer, earlier, key, example):
         if code in example.reviewed:
             reviews.review_result(
                 actor=reviewer, case_id=case.pk, order_id=order.pk, result=len(recordings)
+            )
+        # Like the other call log examples (reports.call_seed), only in a sealed demonstration.
+        if code in example.flagged and demo.is_sealed(Lab.objects.get(pk=1)):
+            calls.flag_result(
+                actor=recorder,
+                case_id=case.pk,
+                result_id=order.results.latest("sequence").pk,
+                seen=call_review(recorder, case.pk, "flag").seen,
             )

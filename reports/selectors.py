@@ -677,7 +677,10 @@ def preview_content(user, case_id, *, reveal=False):
         destinations = copies.for_signing(case_id)
         problems = _blockers(user, case, assignment, uncovered, signed_number, destinations)
         try:
-            calls = document.call_log_for(case["pk"], readable=call_selectors.can_log(user))
+            readable = call_selectors.can_log(
+                user, clinical=case["case_type__kind"] == CaseKind.CLINICAL
+            )
+            calls = document.call_log_for(case["pk"], readable=readable)
             markers = marker_projection.project(case["pk"])
             body = document.build(case["pk"], calls=calls, markers=markers)
         except Lab.DoesNotExist:

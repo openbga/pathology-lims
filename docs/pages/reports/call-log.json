@@ -5,7 +5,7 @@
   ],
   "title": "Call log",
   "purpose": "Review significant findings and phone or in-person communications for this case.",
-  "summary": "Check which significant findings still need a recorded communication and review the case's communication history. Pathologists, accessioning and client services staff, supervisors and administrators can open the log.",
+  "summary": "Check which significant findings still need a recorded communication and review the case's communication history. It shows who called whom and when.",
   "tasks": [
     {
       "title": "Check outstanding findings",
@@ -23,7 +23,8 @@
     {
       "title": "Flag a finding",
       "steps": [
-        "Select [[Flag significant finding]] and give a short distinguishing description."
+        "Select [[Flag significant finding]] and give a short distinguishing description.",
+        "On a clinical case, select [[Flag clinical result]] to flag the latest result of a test."
       ]
     },
     {
@@ -95,8 +96,16 @@
           "description": "The assigned pathologist can flag an open case. On a signed case any pathologist who can open it can flag it. Each flag creates its own finding."
         },
         {
+          "label": "Flag clinical result",
+          "description": "Shown on an open or signed clinical case to staff who can record or review clinical results and to Pathologists with Can sign out cases. The flag names the test and the specimen, never the value."
+        },
+        {
+          "label": "Clinical result and A later result exists",
+          "description": "Clinical result starts the description of a flag on a result. A later result exists means the flagged result was corrected after it was flagged. The flag stays until a call is recorded or it is retracted, and the new result can be flagged too."
+        },
+        {
           "label": "Retract finding",
-          "description": "Available for an active flag, including one on an earlier patient or site. Uses the same pathologist rules as flagging. A reason is required. Earlier entries remain in History."
+          "description": "Available for an active flag, including one on an earlier patient or site. Whoever may add a flag of that kind may retract it. A reason is required. Earlier entries remain in History."
         }
       ]
     },
@@ -154,7 +163,7 @@
       "items": [
         {
           "label": "Staff access",
-          "description": "Pathologists and staff who can accession can open the log. Each read is recorded against the case's patient at the time of that read."
+          "description": "Pathologists, Accessioning and client services staff, Laboratory supervisors and Administrators can open the log. Staff who can record or review clinical results can open the log of clinical cases, and record, correct and void communications there. Each read is recorded against the case's patient at the time of that read."
         },
         {
           "label": "Case and review pages",

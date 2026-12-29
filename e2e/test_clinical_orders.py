@@ -1,7 +1,8 @@
 """Order a clinical test on a specimen of a demonstration clinical case, cancel an order, record
 and correct a result, record a limit and a result that cannot be given, review one, sign the report
 of the reviewed results, and correct a signed result in an amendment: with the keyboard, at desktop
-and phone widths in both themes. Synthetic data only."""
+and phone widths in both themes. A result is also flagged for a call and the call recorded.
+Synthetic data only."""
 
 import re
 from decimal import Decimal
@@ -9,7 +10,7 @@ from decimal import Decimal
 import pytest
 from accessibility import violations
 from conftest import View
-from helpers import check_direct_form_dialog, field, pick, sign_in
+from helpers import check_direct_form_dialog, field, native_select, pick, sign_in
 from playwright.sync_api import Page, expect
 from test_external_systems import dialog_of
 from test_phone_layout import check, check_list_layout
@@ -18,6 +19,9 @@ from accounts.models import User
 from cases.seed import demo_cases
 from clinical import results, reviews
 from clinical.models import ClinicalOrder
+from reports.call_lookups import clinician_label, speaker_label
+from reports.call_models import CallEntry
+from reports.call_selectors import available_affiliations
 from reports.models import AmendmentCategory
 
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -29,6 +33,7 @@ CLINICAL_ORDER_DIALOGS = {
     "clinical:cancel",
     "clinical:result",
     "clinical:review",
+    "reports:finding_flag_result",
 }
 
 
@@ -383,6 +388,80 @@ def test_a_signed_result_is_corrected_in_an_amendment(page: Page, demo, view: Vi
     assert not problems, "\n".join(problems)
 
 
+def test_a_result_is_flagged_and_the_call_recorded(page: Page, demo, view: View):
+    problems = []
+    look = looker(page, view, problems)
+    case = demo_cases([CASE])[CASE]
+    sign_in(page, "demo_histotechnologist", demo.password)
+    page.goto(f"/cases/{case.pk}/")
+    panel = page.get_by_role("region", name=re.compile("^Clinical tests"))
+    clotting = panel.get_by_role("row", name=re.compile("Prothrombin"))
+    expect(clotting).to_contain_text("Flagged, no call recorded")
+    expect(clotting.get_by_role("link", name=re.compile("^Flag result"))).to_have_count(0)
+    count = panel.get_by_role("row", name=re.compile("CBC"))
+    count.get_by_role("link", name=re.compile("^Flag result")).press("Enter")
+    dialog = dialog_of(page, "Flag clinical result")
+    chosen = native_select(field(dialog, "Result"))
+    expect(chosen.locator("option:checked")).to_contain_text("(CBC), specimen B")
+    look("flag")
+    dialog.get_by_role("button", name="Flag clinical result", exact=True).press("Enter")
+    expect(page.get_by_text("Clinical result flagged.", exact=True)).to_be_visible()
+    expect(page).to_have_url(re.compile(f"/reports/cases/{case.pk}/call-log/$"))
+    findings = page.get_by_role("region", name=re.compile("^Significant findings"))
+    expect(findings.get_by_text("Outstanding", exact=True)).to_have_count(2)
+    expect(findings).to_contain_text("(CBC), specimen B")
+    look("call log")
+
+    page.get_by_role("link", name="Record communication", exact=True).press("Enter")
+    dialog = dialog_of(page, "Record communication")
+    flag = CallEntry.objects.get(case=case, description__contains="(CBC)")
+    about = native_select(field(dialog, "About")).locator(f'option[value="{flag.pk}"]')
+    pick(field(dialog, "About"), label=about.text_content())
+    caller = User.objects.get(username="demo_histotechnologist")
+    pick(field(dialog, "Told by"), label=speaker_label(caller))
+    clinician = available_affiliations(caller, case.pk).first()
+    pick(field(dialog, "Clinician told"), label=clinician_label(clinician))
+    pick(field(dialog, "Method"), label="Phone")
+    field(dialog, "Use the finding’s exact flag time").check()
+    field(dialog, "What was communicated").fill("Discussed the synthetic result.")
+    pick(field(dialog, "Read back"), label="Yes")
+    dialog.get_by_role("button", name="Record communication", exact=True).press("Enter")
+    expect(page.get_by_text("Communication recorded.", exact=True)).to_be_visible()
+    expect(findings.get_by_text("Outstanding", exact=True)).to_have_count(1)
+    page.goto(f"/cases/{case.pk}/")
+    expect(count).to_contain_text("Flagged, call recorded")
+    for wrap in panel.locator(".vr-table-wrap").all():
+        assert wrap.evaluate("wrap => wrap.scrollWidth <= wrap.clientWidth")
+    look("case")
+
+    # The one still waiting is found from the results to review, and by the pathologist's figure.
+    page.goto("/clinical/to-review/")
+    look("results to review")
+    page.get_by_role("link", name="Outstanding findings", exact=True).press("Enter")
+    expect(page).to_have_url(re.compile(r"/reports/outstanding-findings/\?scope=clinical$"))
+    rows = page.locator("main .vr-row-link")
+    expect(rows).to_have_text([case.number])
+    look("outstanding")
+    page.context.clear_cookies()
+    sign_in(page, "demo_pathologist", demo.password)
+    figure = page.locator('[data-figure="clinical_findings_without_call"]')
+    expect(figure).to_contain_text("Clinical findings without a call")
+    figure.press("Enter")
+    expect(rows).to_have_text([case.number])
+    rows.first.press("Enter")
+    findings.get_by_role("link", name=re.compile("^Retract finding")).first.press("Enter")
+    dialog = dialog_of(page, "Retract finding")
+    expect(dialog).to_contain_text("Prothrombin")
+    look("retract")
+    field(dialog, "Reason").fill("Flagged for the demonstration only.")
+    dialog.get_by_role("button", name="Retract finding", exact=True).press("Enter")
+    expect(page.get_by_text("Significant finding retracted.", exact=True)).to_be_visible()
+    page.goto("/reports/outstanding-findings/?scope=clinical")
+    expect(page.get_by_text("No outstanding findings", exact=True)).to_be_visible()
+    look("nothing outstanding")
+    assert not problems, "\n".join(problems)
+
+
 def test_each_form_opens_by_its_address_and_cancel_leaves_it(page: Page, demo):
     case = demo_cases([CASE])[CASE]
     order = ClinicalOrder.objects.get(part__case=case, test__code="GLU")
@@ -412,6 +491,13 @@ def test_each_form_opens_by_its_address_and_cancel_leaves_it(page: Page, demo):
         destination=record,
         primary="Record result",
     )
+    check_direct_form_dialog(
+        page,
+        f"/reports/cases/{case.pk}/call-log/findings/flag-result/",
+        title="Flag clinical result",
+        destination=f"/reports/cases/{case.pk}/call-log/",
+        primary="Flag clinical result",
+    )
     page.context.clear_cookies()
     sign_in(page, "demo_supervisor", demo.password)
     check_direct_form_dialog(
@@ -421,4 +507,5 @@ def test_each_form_opens_by_its_address_and_cancel_leaves_it(page: Page, demo):
         destination=record,
         primary="Mark reviewed",
     )
-    assert {*forms, "clinical:result", "clinical:review"} == CLINICAL_ORDER_DIALOGS
+    checked = {*forms, "clinical:result", "clinical:review", "reports:finding_flag_result"}
+    assert checked == CLINICAL_ORDER_DIALOGS

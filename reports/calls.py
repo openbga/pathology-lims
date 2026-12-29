@@ -31,6 +31,7 @@ from .call_selectors import (
     available_contacts,
     call_review,
     check_seen,
+    logged,
     require_logger,
 )
 from .content import iso_instant
@@ -43,6 +44,7 @@ ACTIONS = {
     CallKind.CORRECTED: "case.call_corrected",
     CallKind.VOIDED: "case.call_voided",
 }
+WRONG_RESULT = "Choose the latest result of a test on this case that has no current flag."
 WRONG_RECIPIENT = "Choose one active clinician or contact serving this organization and site."
 
 
@@ -58,7 +60,8 @@ def _now():
 
 def _hold_order(user, case_id, contact_id, affiliation_id):
     """Account gates are held. A move takes the patient before the case too."""
-    route = readable_cases(user).values_list("patient_id", "client_id", "site_id").get(pk=case_id)
+    cases = logged(user, readable_cases(user))
+    route = cases.values_list("patient_id", "client_id", "site_id").get(pk=case_id)
     patient_id, client_id, site_id = route
     share_lock(Patient, [patient_id])
     share_lock(Client, [client_id])
@@ -139,6 +142,8 @@ def _append(user, review, now, kind, *, reason="", **facts):
     after = {"entry": entry.pk, "supersedes": entry.supersedes_id}
     if entry.description:
         after["description"] = entry.description
+    if entry.clinical_result_id:
+        after["clinical_result"] = entry.clinical_result_id
     if entry.finding_id:
         after["finding"] = entry.finding_id
     if entry.occurred_at:
@@ -165,6 +170,26 @@ def raise_finding(*, actor, case_id, description, seen):
         review, now = _locked(current, case_id, "raise", seen)
         description = checked_text(description, "description", FINDING_LIMIT)
         return _append(current, review, now, CallKind.RAISED, description=description)
+
+
+@sensitive_variables()
+@transaction.atomic
+def flag_result(*, actor, case_id, result_id, seen):
+    """Flag the latest result of an ordered clinical test, reviewed or not. The flag names the
+    test and the specimen, never what the result says."""
+    with _people(actor) as (current, _):
+        review, now = _locked(current, case_id, "flag", seen)
+        chosen = next((row for row in review.results if row["pk"] == result_id), None)
+        if chosen is None:
+            raise ValidationError({"result_id": WRONG_RESULT})
+        return _append(
+            current,
+            review,
+            now,
+            CallKind.RAISED,
+            description=chosen["description"],
+            clinical_result_id=chosen["pk"],
+        )
 
 
 @sensitive_variables()

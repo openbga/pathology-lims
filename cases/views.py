@@ -934,7 +934,7 @@ def case_detail(request, pk):
             "case": facts,
             "cancelled": cancelled,
             "case_actions": case_actions(reader, facts),
-            "can_read_calls": can_log(reader),
+            "can_read_calls": can_log(reader, clinical=facts.clinical_workflow),
             "case_panels": extra_panels,
             "consultation": consultation,
             "intraoperative": intraoperative_summary(

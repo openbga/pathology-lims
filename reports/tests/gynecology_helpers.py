@@ -17,6 +17,7 @@ from cytology.primary import primary_state
 from intraoperative import reporting
 from intraoperative.models import Entry
 from reports import content, gynecology, services
+from reports.call_models import CallEntry
 from reports.models import ReportVersion
 from reports.selectors import preview_gynecology
 from reports.services import sign_gynecology
@@ -59,26 +60,37 @@ def before_intraoperative(case):
 
 
 @contextmanager
-def before_remote_sites():
-    """Current code names a version's remote site (reports.0026), which this schema has not: give it
-    an empty column for the historical signature, dropped before the upgrade. Export targets
-    (outbound.0001) and reportable tumors (reportable.0001) are later still, so the signature queues
-    nothing for them."""
-    table = ReportVersion._meta.db_table
+def _empty_column(model, column):
+    """A later column current code reads, empty and dropped again before the upgrade adds it."""
+    table = model._meta.db_table
     with connection.cursor() as cursor:
         columns = connection.introspection.get_table_description(cursor, table)
-        assert "remote_site_id" not in {column.name for column in columns}
-        cursor.execute(f"ALTER TABLE {table} ADD COLUMN remote_site_id bigint")
+        assert column not in {found.name for found in columns}
+        cursor.execute(f"ALTER TABLE {table} ADD COLUMN {column} bigint")
     try:
-        with (
-            before_clinical_results(),
-            patch("outbound.outbox.record_messages"),
-            patch("reportable.queue.record_version"),
-        ):
-            yield
+        yield
     finally:
         with connection.cursor() as cursor:
-            cursor.execute(f"ALTER TABLE {table} DROP COLUMN remote_site_id")
+            cursor.execute(f"ALTER TABLE {table} DROP COLUMN {column}")
+
+
+def before_result_flags():
+    """Current code names the clinical result a call log flag is on (reports.0030)."""
+    return _empty_column(CallEntry, "clinical_result_id")
+
+
+@contextmanager
+def before_remote_sites():
+    """Current code names a version's remote site (reports.0026), which this schema has not. Export
+    targets (outbound.0001) and reportable tumors (reportable.0001) are later still, so the
+    signature queues nothing for them."""
+    with (
+        _empty_column(ReportVersion, "remote_site_id"),
+        before_clinical_results(),
+        patch("outbound.outbox.record_messages"),
+        patch("reportable.queue.record_version"),
+    ):
+        yield
 
 
 def issue_before_rescreen(user, case):

@@ -100,7 +100,7 @@ the dashboard was calculated. Dashboards show counts and times without patient d
 
 | Role | Work | At risk |
 | --- | --- | --- |
-| Pathologist | My cases ready for review; My cases in histology; My cases waiting for further work; Unassigned cases ready for review; Cases to gross; [Clinical cases ready to sign](#find-clinical-cases-to-sign) and My amendments not signed, with Can sign out cases | [Corrected results waiting for an amendment](#find-corrected-results-that-wait-for-an-amendment), with Can sign out cases; My significant findings without a call. Specimens in fixative too long, as for the Pathologists' assistant |
+| Pathologist | My cases ready for review; My cases in histology; My cases waiting for further work; Unassigned cases ready for review; Cases to gross; [Clinical cases ready to sign](#find-clinical-cases-to-sign) and My amendments not signed, with Can sign out cases | [Corrected results waiting for an amendment](#find-corrected-results-that-wait-for-an-amendment), with Can sign out cases; My significant findings without a call; [Clinical findings without a call](#call-about-a-clinical-result), with Can sign out cases. Specimens in fixative too long, as for the Pathologists' assistant |
 | Pathologists' assistant | Unassigned cases ready for review; Cases to gross | Specimens in fixative too long, once an administrator sets the longest time in fixative before grossing on the laboratory profile; parts without a recorded time placed in fixative are not counted |
 | Histotechnologist | Blocks to cut; Cases with slides to stain; Cases with slides to check; Further work to cut and stain | Cases with slides to cut again; Cases sent back to histology; Slides to stain again after a control |
 | Laboratory supervisor | Work in progress by stage, including delayed cases when a limit is set. Unassigned cases ready for review; [Reportable cases to report](#queue-reportable-tumors-for-a-registry) | Cases sent back to histology, requisition holds and Significant findings without a call |
@@ -162,6 +162,8 @@ days from receipt. Open **Oral requests** under **Deficiencies** at any time to 
 requests.
 
 **My significant findings without a call** opens your assigned cases if you are a pathologist.
+**Clinical findings without a call** opens every clinical case with such a flag for pathologists who
+hold **Can sign out cases**.
 **Significant findings without a call** opens the laboratory list for supervisors and
 administrators. Each case counts once when at least one active finding has no current
 linked communication. Its age starts at the earliest flag still waiting. Signed-out
@@ -455,9 +457,10 @@ Retired sections, specimen types and units stay on the tests that use them and a
 offered. Restore a retired test before changing its result fields or reference
 intervals. The demonstration has invented settings for six sections, with invented intervals, a
 clinical case type and two clinical cases with tests ordered on their specimens. In the first, two
-results are reviewed, one of them above a limit with a value that cannot be given. One result is
-corrected and waits for its review, and one test waits for its result. Every result of the second is
-reviewed, so it is ready to sign.
+results are reviewed, one of them above a limit with a value that cannot be given. In a sealed
+demonstration that result is flagged for a call that nobody has recorded. One result is corrected and
+waits for its review, and one test waits for its result. Every result of the second is reviewed, so it
+is ready to sign.
 
 ## Import and export setup records
 
@@ -866,8 +869,9 @@ and when. They do not see whether it says that no result could be given, so ask 
 values before telling a client that a result is ready. Leave the patient's name and identifiers out of text results and reasons.
 
 The product does not compare a result with the test's reference intervals, on the case or in the
-report. [That is planned](roadmap.md#results-with-their-reference-intervals). A result reaches the
-client only in the [signed report](#sign-out-a-clinical-case).
+report. [That is planned](roadmap.md#results-with-their-reference-intervals). The client reads a result
+only in the [signed report](#sign-out-a-clinical-case). If a result cannot wait for it, [call the
+client](#call-about-a-clinical-result).
 
 ### Review clinical test results
 
@@ -891,6 +895,38 @@ hold](#record-requisition-deficiencies-and-oral-requests) on its specimen or cas
 rejected specimen, a cancelled order and a cancelled case take none. A review is never edited or
 removed. It says who reviewed the result and when, and does not release the result. The case's
 [signed report](#sign-out-a-clinical-case) does.
+
+### Call about a clinical result
+
+Flag a result that needs a call to the client, then record the call. The result needs no review first and
+the report can be unsigned. Staff who hold **Can record clinical results** or **Can review clinical
+results**, and pathologists who hold **Can sign out cases**, can do this on an open or signed clinical
+case. The laboratory's policy decides which results need a call. The product compares no result with a
+limit and sends no alert.
+
+1. On the case, select **Flag result** beside the test. Or select **Flag clinical result** in the case's
+   **Call log** and choose the **Result**. Only the latest result of a test can be flagged, once at a
+   time.
+2. Select **Flag clinical result**. The flag names the test and the specimen, never the value. It does
+   not stop the review or the sign-out.
+3. Call the client. A call made before the flag cannot answer it.
+4. In the **Call log**, select **Record communication** and choose the finding under **About**. [Record
+   significant findings and communications](#record-significant-findings-and-communications) explains
+   the other fields. Everyone who can open the call log reads **What was communicated**, including staff
+   who do not read results on the case, and the laboratory can choose to [print it on
+   reports](#choose-whether-the-call-log-prints).
+
+**Outstanding findings** > **Clinical** lists every clinical case with an unanswered flag, the oldest
+flag first. Open it from **Clinical tests to perform** or **Clinical results to review**, or from
+**Clinical findings without a call** on the Pathologist dashboard. The list is shared, so agree who
+calls. Laboratory supervisors see the same cases under **All**.
+
+A flag stays until a call is recorded or the flag is retracted with a reason, also when the result is
+corrected, its order is cancelled or its specimen is rejected. After a correction the log says **A later
+result exists**, and the new result can be flagged too. The same staff retract a flag on a result.
+A cancelled order, a rejected specimen and a cancelled case take no new flag, and a cancelled case leaves
+the list. A requisition hold does not stop a flag. After a change of patient or ordering site, retract the
+flag and flag the result again.
 
 ### Sign out a clinical case
 
@@ -3077,9 +3113,11 @@ to the log. Use the case number in the breadcrumb to return to the related case,
 **History** shows case, part and file events. Call log changes and reasons appear in the
 call log's own **History**. Pathologists,
 accessioning and client services staff, laboratory supervisors and administrators can
-read the log and record communications on cases they can access. On an open case,
-the assigned pathologist can flag or retract a finding. After sign-out, any pathologist with
-case access can do this. A cancelled case keeps its log available to read.
+read the log and record communications on cases they can access. Staff who hold **Can record
+clinical results** or **Can review clinical results** can do the same on clinical cases only.
+On an open case, the assigned pathologist can flag or retract a finding. After sign-out, any
+pathologist with case access can do this. Clinical results have [a flag of their
+own](#call-about-a-clinical-result). A cancelled case keeps its log available to read.
 
 1. Select **Flag significant finding** and give a short description that distinguishes the
    finding. Flag each finding separately. Follow your laboratory's policy for deciding
@@ -4164,6 +4202,10 @@ for **Demo processor A**. Back on the open run, check the missing cassette or op
   **Significant findings without a call** for the outstanding case and then
   **Quality indicators** > **Significant findings communicated**. For the month of the
   flags, open **Call recorded** and **No call recorded** to compare the two flag records.
+- As `demo_pathologist`, open **Clinical findings without a call**, or as
+  `demo_histotechnologist`, open **Clinical results to review** and select **Outstanding
+  findings**. Select the case number of `DEMO-REQ-CLIN-01` to see the flagged prothrombin time.
+  Its result is on the case, under **Clinical tests**.
 - To try answering the outstanding flag, return to `DEMO-REQ-014` and select
   **Record communication**. Choose the outstanding finding and an eligible directory
   recipient. For a simulated phone exchange at the exact flag time, select

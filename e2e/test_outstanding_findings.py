@@ -12,6 +12,7 @@ from test_dashboard import figure_count, list_total
 
 from accounts.models import User
 from cases.seed import demo_cases
+from clinical.seed import CASE as FLAGGED
 from reports.call_seed import ANSWERED, OUTSTANDING
 from reports.dashboard import ALL_OUTSTANDING_FINDINGS, MY_OUTSTANDING_FINDINGS
 
@@ -36,20 +37,21 @@ def fit(page, view):
 
 
 def test_seeded_dashboards_open_the_same_case_and_its_call_log(page: Page, demo, view: View):
-    cases = demo_cases((OUTSTANDING, ANSWERED))
+    cases = demo_cases((OUTSTANDING, ANSWERED, FLAGGED))
     pending, answered = cases[OUTSTANDING], cases[ANSWERED]
     listing = page.get_by_role("heading", level=1, name="Outstanding findings")
 
-    for role, figure, scope in (
-        ("pathologist", MY_OUTSTANDING_FINDINGS, "mine"),
-        ("supervisor", ALL_OUTSTANDING_FINDINGS, "all"),
+    # A supervisor's list also has the clinical case with a flagged result.
+    for role, figure, scope, listed in (
+        ("pathologist", MY_OUTSTANDING_FINDINGS, "mine", [pending.number]),
+        ("supervisor", ALL_OUTSTANDING_FINDINGS, "all", [pending.number, cases[FLAGGED].number]),
     ):
         page.context.clear_cookies()
         sign_in(page, f"demo_{role}", demo.password)
         tile = page.locator(f'[data-figure="{figure.key}"]')
         count = figure_count(tile)
-        assert count == 1
-        expect(tile).to_contain_text("1 demonstration")
+        assert count == len(listed)
+        expect(tile).to_contain_text(f"{count} demonstration")
         expect(tile).to_contain_text("Oldest flagged")
         expect(tile).to_have_attribute("href", re.compile(rf"scope={scope}$"))
         assert tile.bounding_box()["height"] >= 44
@@ -76,7 +78,8 @@ def test_seeded_dashboards_open_the_same_case_and_its_call_log(page: Page, demo,
         expect(listing).to_be_visible()
         fit(page, view)
         rows = page.locator("main .vr-row-link")
-        expect(rows).to_have_text([pending.number])
+        expect(rows).to_have_count(count)
+        assert sorted(rows.all_text_contents()) == sorted(listed)
         assert list_total(page) == count
         expect(page.get_by_role("row", name=re.compile(pending.number))).to_contain_text(
             "demonstration"
@@ -92,11 +95,12 @@ def test_seeded_dashboards_open_the_same_case_and_its_call_log(page: Page, demo,
         ).to_be_visible()
         page.keyboard.press("Escape")
         expect(help_button).to_be_focused()
+        row = rows.filter(has_text=pending.number)
         if view.phone:
-            assert rows.first.bounding_box()["height"] >= 44
-            rows.first.tap()
+            assert row.bounding_box()["height"] >= 44
+            row.tap()
         else:
-            rows.first.press("Enter")
+            row.press("Enter")
         expect(page).to_have_url(re.compile(reverse("reports:call_log", args=[pending.pk]) + "$"))
         expect(page.get_by_role("heading", level=1, name="Call log")).to_be_visible()
         expect(
@@ -158,5 +162,5 @@ def test_filter_sheet_keeps_the_current_scope_for_a_dual_role_reader(page: Page,
     tab_to(page, apply_filters)
     page.keyboard.press("Enter")
     expect(page).to_have_url(re.compile(r"\bscope=all\b"))
-    assert list_total(page) == 1
+    assert list_total(page) == 2  # with the clinical case
     fit(page, view)

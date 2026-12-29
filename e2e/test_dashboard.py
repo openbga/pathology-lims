@@ -35,6 +35,7 @@ PAGES = {
             "Corrected results waiting for an amendment",
             "Specimens in fixative too long",
             "My significant findings without a call",
+            "Clinical findings without a call",
         ],
     },
     "pathologists_assistant": {

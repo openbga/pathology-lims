@@ -1,6 +1,7 @@
 """An append-only case log of significant findings and successful conversations.
 
-A raise starts one episode. Only its retraction can replace it. A conversation
+A raise starts one episode, described in words or about one recorded clinical
+result. Only its retraction can replace it. A conversation
 starts a separate chain, either ordinary or explicitly linked to one episode.
 A correction replaces one conversation in place in that chain, a void ends
 the chain. Each revision retains its original recording time and sequence.
@@ -34,8 +35,8 @@ COMMUNICATIONS = (CallKind.RECORDED, CallKind.CORRECTED)
 class CallEntry(models.Model):
     """One attributed event in lock order, including the route at the time.
 
-    Migration 0012 checks the event against the current case, recipient, prior
-    entries, assignment and issue. Never display a participant from a live join.
+    Migrations 0012 and 0030 check the event against the current case, recipient, prior
+    entries, assignment, issue and flagged result. Never display a participant from a live join.
     """
 
     case = models.ForeignKey("cases.Case", on_delete=models.PROTECT, related_name="call_entries")
@@ -70,6 +71,11 @@ class CallEntry(models.Model):
     reason = models.TextField(max_length=REASON_LIMIT, blank=True)
 
     description = models.TextField(max_length=FINDING_LIMIT, blank=True)
+    # The result a flag is about. Its description then names the test and the specimen, never
+    # what the result says. Null on a finding in words and on every other entry.
+    clinical_result = models.ForeignKey(
+        "clinical.ClinicalResult", on_delete=models.PROTECT, null=True, related_name="+"
+    )
     finding = models.ForeignKey(
         "self", on_delete=models.PROTECT, null=True, related_name="communications"
     )
@@ -138,6 +144,10 @@ class CallEntry(models.Model):
                 | Q(kind=CallKind.RETRACTED, description="", finding__isnull=True)
                 | Q(kind__in=[*COMMUNICATIONS, CallKind.VOIDED], description=""),
                 name="call_description_on_finding",
+            ),
+            models.CheckConstraint(
+                condition=Q(clinical_result__isnull=True) | Q(kind=CallKind.RAISED),
+                name="call_result_on_finding",
             ),
             models.CheckConstraint(
                 condition=Q(

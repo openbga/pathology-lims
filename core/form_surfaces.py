@@ -81,6 +81,7 @@ FORM_SURFACES = {
     "reports:contact_correct": "lg",
     "reports:contact_void": "lg",
     "reports:finding_raise": "lg",
+    "reports:finding_flag_result": "lg",
     "reports:finding_retract": "lg",
     "reports:call_record": "lg",
     "reports:call_correct": "lg",

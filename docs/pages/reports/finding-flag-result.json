@@ -1,0 +1,107 @@
+{
+  "id": "reports-finding-flag-result",
+  "routes": [
+    "reports:finding_flag_result"
+  ],
+  "title": "Flag clinical result",
+  "purpose": "Flag a clinical test result that needs a call to the client.",
+  "summary": "Flag the latest result of a clinical test so that staff call the client about it. The result needs no review first. The flag names the test and the specimen, never the value.",
+  "tasks": [
+    {
+      "title": "Flag a result",
+      "steps": [
+        "Choose the test and specimen in [[Result]]. From [[Flag result]] on the case, it is chosen already.",
+        "Select [[Flag clinical result]]."
+      ]
+    },
+    {
+      "title": "Record the call",
+      "steps": [
+        "Make the call after flagging. A call made before the flag cannot answer it.",
+        "In [[Call log]], select [[Record communication]] and choose this finding in [[About]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Follow your laboratory’s policy for which results to flag. The page does not compare a result with a limit.",
+    "Flagging sends no message and does not stop the review or the sign-out. A requisition hold does not stop the flag.",
+    "The case stays under [[Outstanding findings]], [[Clinical]] until a call is recorded or the flag is retracted.",
+    "Correcting the result does not end the flag. The log then says [[A later result exists]], and the new result can be flagged too."
+  ],
+  "sections": [
+    {
+      "title": "Check the case",
+      "items": [
+        {
+          "label": "Case",
+          "description": "The case number, with the Demonstration record mark for synthetic cases."
+        },
+        {
+          "label": "Client organization",
+          "description": "The organization that placed the order."
+        },
+        {
+          "label": "Ordering site",
+          "description": "The exact site named on this case, or Whole organization when the case has no site."
+        },
+        {
+          "label": "Case received",
+          "description": "The current receipt time in laboratory time, including its offset and fractions of a second."
+        }
+      ]
+    },
+    {
+      "title": "Result",
+      "items": [
+        {
+          "label": "Result",
+          "description": "Required. The latest result of each test with an open order, by test name, code and specimen, with when it was recorded. Results that are flagged already, cancelled orders and rejected specimens are left out."
+        },
+        {
+          "label": "Flag clinical result",
+          "description": "Adds an outstanding finding with the server's recording time and your name. The application writes its description from the test and the specimen. One result has at most one current flag."
+        },
+        {
+          "label": "No result to flag",
+          "description": "No test on this case has a result that can be flagged. Nothing can be submitted."
+        },
+        {
+          "label": "Who can flag a result",
+          "description": "Staff who can record or review clinical results, and Pathologists with Can sign out cases, on an open or signed clinical case. A cancelled case takes no flag."
+        }
+      ]
+    },
+    {
+      "title": "Navigation",
+      "items": [
+        {
+          "label": "Case",
+          "description": "The case number in the breadcrumb opens the general case page."
+        },
+        {
+          "label": "Call log",
+          "description": "In an action's breadcrumb, returns to the call log."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the Call log without saving. In a dialog, use Cancel or Close."
+        },
+        {
+          "label": "Review the call log",
+          "description": "The case, its results, latest issue, call log, or relevant directory entries changed. Cancel and reopen the action. Nothing was saved."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "reports/urls.py",
+    "reports/call_views.py",
+    "reports/call_selectors.py",
+    "reports/calls.py",
+    "reports/templates/reports/_call_details.html",
+    "reports/templates/reports/_call_time.html",
+    "reports/templates/reports/call_action.html",
+    "reports/call_forms.py",
+    "reports/tests/test_clinical_calls.py"
+  ]
+}

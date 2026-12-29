@@ -197,6 +197,16 @@ def _unreported(case_id):
     return unreported(case_id)
 
 
+def _flags(user, case_id):
+    """The flags of the case's results (reports.call_selectors) for a reader of its call log, and
+    whether they may flag one. Reports read this app, so it is asked only here."""
+    from reports.call_selectors import can_flag_result, can_log, result_flags
+
+    if not can_log(user, clinical=True):
+        return {}, False
+    return result_flags(case_id), can_flag_result(user)
+
+
 def case_panel(user, facts):
     """The Clinical tests panel of a clinical case's page, a cancelled case's too: every specimen
     with its orders, oldest first, and their results. None for any other case."""
@@ -218,12 +228,24 @@ def case_panel(user, facts):
     }
     results = _results(facts.pk, orders, reads_results)
     unreported = _unreported(facts.pk) if signed else set()
+    flags, can_flag = _flags(user, facts.pk)
     by_part = {}
     for order in orders.values():
         *order.earlier, order.result = results.get(order.pk) or [None]
         order.earlier.reverse()
         order.reviewed = order.result is not None and hasattr(order.result, "review")
         order.unreported = order.pk in unreported
+        for result in results.get(order.pk, ()):
+            # None without a flag, else whether a call about it is recorded.
+            result.flag_answered = flags.get(result.pk)
+        order.to_flag = (
+            can_flag
+            and (is_open or signed)
+            and order.cancelled_at is None
+            and order.part_id not in rejected
+            and order.result is not None
+            and order.result.pk not in flags
+        )
         order.to_enter = (
             can_enter
             and order.cancelled_at is None
@@ -244,7 +266,8 @@ def case_panel(user, facts):
         "case_id": facts.pk,
         "can_change": can_change,
         "signed": signed,
-        "acts": can_change or any(order.to_enter or order.to_review for order in orders.values()),
+        "acts": can_change
+        or any(order.to_enter or order.to_review or order.to_flag for order in orders.values()),
         "reads_results": reads_results,
         "has_results": bool(results),
         "specimens": [

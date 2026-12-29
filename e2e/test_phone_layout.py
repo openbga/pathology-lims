@@ -180,6 +180,7 @@ DEMO_LISTS = [
     "/cases/delayed/in_histology/?days=20&received_before={before}",
     "/reports/undelivered/",
     "/reports/outstanding-findings/",
+    "/reports/outstanding-findings/?scope=clinical",
     "/reports/amended/",
     "/reports/amendments/",
     "/reports/clinical-to-sign/",

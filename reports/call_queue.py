@@ -17,6 +17,7 @@ from accounts.roles import has_role
 from cases.days import laboratory_zone
 from cases.models import Case
 from cases.selectors import readable_cases
+from catalog.models import CaseKind
 from catalog.selectors import ahead_of_default
 from core.concurrency import one_reading, reading_account
 from core.dashboards import laboratory_time
@@ -27,6 +28,7 @@ from signout.models import Assignment
 from signout.permissions import can_take
 
 from .call_models import COMMUNICATIONS, CallEntry, CallKind
+from .call_selectors import can_flag_result
 
 TITLE = "Outstanding findings"
 ROUTE = "reports:outstanding_findings"
@@ -36,10 +38,11 @@ PRIORITY = "priority"
 class Scope(StrEnum):
     ALL = "all"
     MINE = "mine"
+    CLINICAL = "clinical"
 
     @property
     def label(self):
-        return "All" if self is Scope.ALL else "Mine"
+        return self.value.capitalize()
 
 
 def queue_scopes(reader):
@@ -48,6 +51,9 @@ def queue_scopes(reader):
         scopes.append(Scope.ALL)
     if can_take(reader):
         scopes.append(Scope.MINE)
+    # Nobody is assigned to a clinical case: whoever may flag a result shares these.
+    if can_flag_result(reader):
+        scopes.append(Scope.CLINICAL)
     return tuple(scopes)
 
 
@@ -76,6 +82,8 @@ def outstanding_cases(reader, scope: Scope) -> QuerySet[Case]:
             case_id=OuterRef("pk"), pathologist_id=reader.pk, replaced_by__isnull=True
         )
         rows = rows.filter(Exists(current))
+    elif scope is Scope.CLINICAL:
+        rows = rows.filter(case_type__kind=CaseKind.CLINICAL)
     return rows
 
 
@@ -126,7 +134,7 @@ def outstanding_findings(request):
             raise PermissionDenied
         choices = request.GET.getlist("scope")
         if len(choices) > 1 or (choices and choices[0] not in Scope):
-            return HttpResponseBadRequest("Choose Mine or All.")
+            return HttpResponseBadRequest("Choose All, Mine or Clinical.")
         scope = Scope(choices[0]) if choices else scopes[0]
         rows = outstanding_cases(reader, scope).values(
             "pk",
@@ -152,6 +160,8 @@ def outstanding_findings(request):
                 **menu_reading(request, reader),
                 "scope": scope,
                 "clear_url": reverse(ROUTE, query={"scope": scope}),
+                # Whose cases these are does not narrow them: an empty list is good news.
+                "narrowed": bool(request.GET.get("q") or request.GET.get("ahead")),
             },
             present=_present,
             **(QUEUE_FILTERS | {"form_class": partial(FindingsFilter, scopes=scopes, scope=scope)}),
