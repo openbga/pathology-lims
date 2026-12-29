@@ -3,7 +3,9 @@
 from django.db.models import Count, Exists, F, OuterRef, Q, Subquery, Value
 from django.db.models.functions import Coalesce
 
-from .models import Event, EventKind, Order
+from stations.models import Kind
+
+from .models import Event, EventKind, Order, order_number
 
 FURTHER_WORK = "further_work"
 FURTHER_WORK_LABEL = "Further work"
@@ -43,6 +45,25 @@ def awaiting():
             events__issued_version=None,
         )
     )
+
+
+def needed(orders, blocks, slides):
+    """{(kind, pk): order number} for those of these block and slide ids that one of `orders`
+    (outstanding or awaiting) needs: the block or slide it names, and the block its named slide was
+    cut from, because the new output is cut from that block. The earliest order is named."""
+    if not blocks and not slides:
+        return {}
+    found = {}
+    for block, slide, parent, number, sequence in (
+        orders.filter(
+            Q(block_id__in=blocks) | Q(slide_id__in=slides) | Q(slide__block_id__in=blocks)
+        )
+        .order_by("case_id", "sequence")
+        .values_list("block_id", "slide_id", "slide__block_id", "case__number", "sequence")
+    ):
+        for key in ((Kind.BLOCK, block or parent), (Kind.SLIDE, slide)):
+            found.setdefault(key, order_number(number, sequence))
+    return found
 
 
 def register():

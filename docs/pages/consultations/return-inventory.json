@@ -49,7 +49,7 @@
         {"label": "Current location", "description": "The latest location recorded for the item, or Unknown when there is no recorded location."},
         {"label": "Last staff handler", "description": "The staff member shown as the current handler in custody history. For a recorded shipment this is the staff member who recorded the outgoing handling."},
         {"label": "Disposition", "description": "Any rejection of the item or its part, or withdrawal of its block, is shown separately from the return status."},
-        {"label": "Return status", "description": "Still owed means no effective return. An unavailable item shows the current reason where one applies. Returned links to the effective recorded return."}
+        {"label": "Return status", "description": "Still owed means no effective return. An unavailable item shows the current reason where one applies. On loan means the item is with a borrower: record its loan return before returning it to the referring laboratory. Returned links to the effective recorded return."}
       ]
     },
     {

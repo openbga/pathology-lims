@@ -827,6 +827,22 @@ On an unused installation, inspect the reversal with
 permission and every grant of it. Once a disposal exists, keep the schema and roll forward. See
 [Recover production](#recover-production) if database recovery is needed.
 
+## Upgrade for later work on lent or disposed-of material
+
+Back up PostgreSQL and apply `archive.0007_material_rules` with the web processes and jobs of the
+earlier release stopped. It adds database triggers and no table or column, and locks the tables of
+orders, send-outs, consultation returns, loans and disposals while it adds them. That release does not
+leave lent or disposed-of material out of its choices, so a form it still served would be refused by
+the database with an error.
+
+The upgrade changes no record and does not stop at one that already conflicts, such as a send-out of a
+block that is on loan. That send-out can still be returned, corrected, cancelled or voided, and the loan
+returned. An outstanding order whose source is lent or disposed of takes no new output and says why; it
+can be cancelled.
+
+The migration can be reversed at any time with `python manage.py migrate archive 0006_disposal_rules`:
+it removes the triggers and keeps every record. The current application still checks before it saves.
+
 ## Upgrade for outage receipts
 
 Apply `outages.0001_initial` and `outages.0002_database_rules` before the updated application serves

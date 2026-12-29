@@ -11,6 +11,7 @@ from django.core.exceptions import PermissionDenied
 from django.db.models import BooleanField, Count, F, Func, OuterRef, Prefetch, Q, Subquery
 
 from accounts.models import User
+from archive.guards import gone
 from cases.models import Case
 from cases.selectors import case_records, readable_cases
 from catalog.models import CaseKind
@@ -98,7 +99,8 @@ def _context(case):
 
 
 def _busy(case_id):
-    """Only counted material and active work, including an order's actual output."""
+    """Only counted material and active work, including an order's actual output. After sign-out
+    an order for a named slide also needs the block it was cut from: its output is cut there."""
     blocks = ProcessingMember.objects.filter(
         expected__case_id=case_id, expected__run__end=None
     ).values_list("expected__block_id", flat=True)
@@ -109,11 +111,11 @@ def _busy(case_id):
     orders = (
         open_orders()
         .filter(case_id=case_id)
-        .values_list("block_id", "slide_id", "events__slide_id")
+        .values_list("block_id", "slide_id", "slide__block_id", "target_id", "events__slide_id")
     )
-    for block, slide, output in orders:
-        if block:
-            busy.add((Kind.BLOCK, block))
+    for block, slide, parent, signed, output in orders:
+        if block or (signed and parent):
+            busy.add((Kind.BLOCK, block or parent))
         if slide:
             busy.add((Kind.SLIDE, slide))
         if output:
@@ -149,6 +151,10 @@ def _inventory(user, case, records):
     }
     out = set(outstanding().filter(dispatch__case_id=case.pk).values_list("kind", "item_id"))
     busy = _busy(case.pk)
+    away = gone(
+        [r.item.pk for r in records if r.item.kind == Kind.BLOCK],
+        [r.item.pk for r in records if r.item.kind == Kind.SLIDE],
+    )
     laboratories = tuple(directory.offered(user))
     choices = []
     facts = []
@@ -162,6 +168,8 @@ def _inventory(user, case, records):
         reason = record.status
         if key in out:
             reason = "Out on a send-out"
+        elif key in away:
+            reason = away[key]
         elif place and place.kind == LocationKind.EXTERNAL:
             reason = "Outside the laboratory"
         elif key in busy:

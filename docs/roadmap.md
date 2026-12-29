@@ -89,7 +89,7 @@ and requested local work before review.
 | [Turnaround targets and due dates](workflows.md#turnaround-targets-and-due-dates) | Supervisors set the laboratory's working days and holidays, and a target in working days for each case type and priority, counted from receipt or collection. Open cases show their due date on the case page and in the case list, worklist and unassigned list, with a Due filter for overdue cases and those due today. The Pathologist's and Laboratory supervisor's dashboards count them. No working week or target ships. |
 | [Retention rules and retain-until dates](workflows.md#retention-rules-and-retain-until-dates) | Supervisors set how long the laboratory keeps reports, requisitions, histopathology and cytology slides, blocks, residual tissue and clinical specimens, counted from collection, receipt or the signed report, each with the laboratory's source. Each case lists every item's retain-until date, the latest date its active rules give, residual tissue a rule covers at least until sign-out. Supervisors place and release a retention hold on a case with a reason; held items are kept whatever the date. No period ships, and nothing is deleted. |
 | [Storage locations and filing](workflows.md#file-blocks-and-slides-in-the-archive) | Histotechnologists and supervisors add archive boxes with a permanent code and a room, cabinet and drawer, and scan signed-out blocks and slides into them. Moving a box moves its contents. Every staff role finds an item's box by scanning its label or a case number, and the case page lists each block and slide with its box. Filings are kept; an item leaves a box by being filed in another or removed with a reason. |
-| [Loans and retrievals](workflows.md#lend-blocks-and-slides) | Histotechnologists and supervisors record a request to retrieve a case's blocks or slides, then the loan: borrower, written authorization and return date. Signed-out items are scanned out and back in with their condition. An item on loan stays filed and cannot be filed again or lent twice. Loans and retrievals lists each loan's status, overdue ones included, and the Histotechnologist's dashboard counts open requests and overdue loans. |
+| [Loans and retrievals](workflows.md#lend-blocks-and-slides) | Histotechnologists and supervisors record a request to retrieve a case's blocks or slides, then the loan: borrower, written authorization and return date. Signed-out items are scanned out and back in with their condition. An item on loan stays filed and cannot be filed again, lent twice, sent to another laboratory or used for further work. An item an outstanding order needs is not lent. Loans and retrievals lists each loan's status, overdue ones included, and the Histotechnologist's dashboard counts open requests and overdue loans. |
 | [Bill-to and coverage details](workflows.md#record-bill-to-and-coverage-details) | Billing staff record who a case is billed to and the coverage details from its requisition, all optional, and change them with a reason. Member numbers, subscriber details and the authorization reference need Can view patient information. Every staff role sees whether a case has details, and Billing's dashboard counts open cases without a bill-to party. |
 | Laboratory profile | An administrator keeps the laboratory's name, address, contacts, logo, certificates, director, security and privacy contacts, and retention statement. |
 | Accounts and sign-in | Administrators create staff and portal accounts. Require an authenticator with recovery codes if needed. The system enforces password and failed sign-in limits, warns before session limits, and lists sessions and sign-in history. Administrators can mark a password as compromised and deactivate an account, keeping a record of its access at deactivation. |
@@ -545,9 +545,8 @@ Histotechnologist's [dashboard](#dashboards) counts open retrieval requests and 
   out of audit details (rule 3), with the purpose and the written authorization. Cancellation
   reasons and return notes are kept as written; staff leave patient names and identifiers out.
 - **Leaves out:** patient requests for material, recorded as a loan with the purpose; a loan of
-  several cases (one request per case); lost material; [holding loaned material back from send-outs,
-  further work and consultation returns](#later-work-on-lent-or-disposed-of-material); custody
-  locations for loaned items.
+  several cases (one request per case); lost material; custody locations for loaned items. [Later
+  work on lent material](#later-work-on-lent-or-disposed-of-material) is refused (built).
 
 ### Disposal with authorization
 
@@ -568,9 +567,34 @@ neither filed nor lent again. Its records stay.
   as written; staff leave patient names and identifiers out of them.
 - **Leaves out:** disposal of electronic records; residual tissue and paper requisitions; withdrawn
   blocks and rejected slides; holding material authorized for disposal back from bench work, filing
-  or loans until the disposal is recorded (the record then refuses an item lent meanwhile);
-  [refusing send-outs and further work on material already disposed
-  of](#later-work-on-lent-or-disposed-of-material) (only filing and loans refuse it).
+  or loans until the disposal is recorded (the record then refuses an item lent or ordered from
+  meanwhile). [Later work on material already disposed
+  of](#later-work-on-lent-or-disposed-of-material) is refused (built).
+
+### Later work on lent or disposed-of material
+
+A block or slide that is on loan or was disposed of is [left out of new send-outs](workflows.md#record-the-dispatch),
+orders for further work and consultation returns, and refused when submitted. The pages say **On loan** or **Disposed
+of**. A slide needs its block too, because the new output is cut from it. An item that an outstanding [order for further
+work](workflows.md#order-and-complete-further-work) needs is [not lent](workflows.md#lend-blocks-and-slides), with a
+refusal that names the order, and is not due for disposal. A completed order that waits for its addendum still keeps
+the item from disposal. Once a loan return is recorded the item is available again, whatever its condition. Orders,
+send-outs and loans that already conflicted can still be closed, and the database refuses new conflicts.
+
+- **Basis:** 42 CFR §493.1232 (United States): written policies and procedures ensure positive
+  identification and optimum integrity of a patient's specimen from its collection or receipt through
+  completion of testing and reporting of results. The rule names neither loans nor disposal. It binds the
+  laboratory, not the software.
+- **Depends on:** [Loans and retrievals](#loans-and-retrievals), [Disposal with
+  authorization](#disposal-with-authorization), [Send-out tests to another
+  laboratory](#send-out-tests-to-another-laboratory), [Further work ordered from the
+  microscope](#further-work-ordered-from-the-microscope) and [Consultation cases on outside
+  material](#consultation-cases-on-outside-material) (all built).
+- **Patient information:** none new. The pages never show the borrower, the requester or the purpose.
+- **Leaves out:** custody moves and work at the stations, which a signed-out or cancelled case already
+  refuses; a record of material fetched for the laboratory's own work, which needs no loan; retiring an
+  item that came back damaged or with its tissue used up; lost material; a dashboard figure; a list of
+  records that already conflict; new roles or permissions.
 
 ### Bill-to and coverage details on a case
 
@@ -1160,71 +1184,15 @@ wrong](#correction-of-a-signed-clinical-result). The project has also [reviewed 
 Pathologists [find the clinical cases ready to sign](#clinical-cases-ready-to-sign) and [the
 corrected results that wait for an amendment](#corrected-results-waiting-for-an-amendment). Staff [flag a
 clinical result that needs a call](#calls-about-clinical-results) and record the call. A reviewer can
-[return a clinical result to be checked again](#returned-clinical-results).
+[return a clinical result to be checked again](#returned-clinical-results). Send-outs, further work and
+consultation returns [leave out material that is lent or disposed
+of](#later-work-on-lent-or-disposed-of-material).
 
-The first plan below stops [later work on material that is lent or disposed
-of](#later-work-on-lent-or-disposed-of-material). Further plans include exchange with other systems,
+Further plans include exchange with other systems,
 [multiple languages](#multiple-languages) and [showing results with their reference
 intervals](#results-with-their-reference-intervals).
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
-
-### Later work on lent or disposed-of material
-
-Refuse a send-out or an order for further work when the block or slide it needs is on loan or was disposed
-of, and a consultation return when the item is on loan. Refuse a loan and a disposal while an order still
-needs the item. Today only the archive's own steps check for loans and disposals. On a signed-out case,
-staff can record a block that was disposed of, or is with a borrower, as sent to another laboratory. A
-pathologist can order a recut from it, and the bench can record the new output. A received block that is
-on loan can be recorded as returned to the laboratory that sent it. Staff can also lend or dispose of the
-block an outstanding order is waiting to cut. The records then contradict each other about where the item
-is.
-
-- **Basis:** 42 CFR §493.1232 (United States): written policies and procedures ensure positive
-  identification and optimum integrity of a patient's specimen from its collection or receipt through
-  completion of testing and reporting of results. The rule names neither loans nor disposal. It binds the
-  laboratory, not the software.
-- **Depends on:** [Loans and retrievals](#loans-and-retrievals), [Disposal with
-  authorization](#disposal-with-authorization), [Send-out tests to another
-  laboratory](#send-out-tests-to-another-laboratory), [Further work ordered from the
-  microscope](#further-work-ordered-from-the-microscope) and [Consultation cases on outside
-  material](#consultation-cases-on-outside-material) (all built).
-- **Patient information:** none new. The pages say **On loan** or **Disposed of** beside an identifier,
-  never the borrower, the requester or the purpose.
-- **Acceptance, send-outs:** a new send-out shows a lent or disposed-of block or slide as unavailable, with
-  that reason, and refuses it when submitted.
-- **Acceptance, further work:** a single order and a marker panel do not offer a lent or disposed-of block
-  or slide as **Source**, nor a slide whose block is lent or disposed of, because the new output is cut
-  from that block. Both refuse it when submitted. On a signed-out case the block of a named slide counts
-  for send-outs too: no order, no new output and no reopening of a completed order while that block is
-  out, and no send-out of it while an outstanding order needs it.
-- **Acceptance, consultation returns:** a received block or slide on loan shows **On loan** and cannot be
-  returned to the referring laboratory until its loan return is recorded.
-- **Acceptance, loans and disposal:** an item that an outstanding order needs is not sent on a loan and is
-  not due for disposal: the block or slide the order names, and the block a named slide was cut from. The
-  refusal of a loan names the order. An item stays free to order from while its disposal is only
-  authorized. Recording that disposal is then refused, as it is today for an item lent meanwhile. A
-  completed order that waits for its addendum still keeps the item from disposal, but not from a loan. A
-  cancelled or reported order, or one completed before sign-out, holds nothing.
-- **Acceptance, coming back:** once a loan return is recorded, the item is available again whatever its
-  condition. A disposal, once recorded, is final.
-- **Acceptance, stale pages and concurrent changes:** a form for a send-out, an order, a new output,
-  reopening a completed order or a consultation return is refused when the item it needs was lent or
-  disposed of after the form was opened. Authorizing a disposal leaves out an item that is no longer due,
-  as today. When two people save conflicting changes to one item at the same time, one is saved and the
-  other refused. The database refuses these conflicts too.
-- **Acceptance, records made before:** the upgrade changes no record and does not stop at one that already
-  conflicts. Such a send-out can still be returned, corrected, cancelled or voided, such a consultation
-  return corrected or voided, and such a loan returned, as today. An outstanding order takes no new output
-  from material that is lent or disposed of, and says why. It can be cancelled as today, and an output
-  already recorded can still be stained and checked. A completed order can still be reported in an
-  addendum. It cannot be reopened while its material is on loan, or at all once that was disposed of.
-- **Acceptance, journey:** the demonstration signs out no case, so a browser journey signs one, lends its
-  block, finds it unavailable for a send-out and an order, records its return and then orders a recut.
-- **Leaves out:** custody moves and work at the stations, which a signed-out or cancelled case already
-  refuses; a record of material fetched for the laboratory's own work, which needs no loan; retiring an
-  item that came back damaged or with its tissue used up; lost material; a dashboard figure; a list of
-  records that already conflict; new roles or permissions.
 
 ### HL7 v2 reports to a clinician system
 

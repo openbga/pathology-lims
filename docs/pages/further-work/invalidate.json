@@ -34,6 +34,10 @@
           "description": "A completion cannot be withdrawn to reopen work while its source is out. Record the source’s return, then review the order again. The completed history stays available."
         },
         {
+          "label": "On loan or disposed of",
+          "description": "You cannot withdraw a completion while its source, or the block a source slide was cut from, is on loan. Record its return first. Once that material was disposed of, the completion can no longer be withdrawn. You can still report it in an addendum when eligible."
+        },
+        {
           "label": "Returned to the referring laboratory",
           "description": "If a consultation return includes the order's source or the block linked to its source slide, you cannot withdraw the completion. You can still report it in an addendum when eligible."
         }

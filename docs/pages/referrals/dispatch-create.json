@@ -61,7 +61,7 @@
         },
         {
           "label": "Unavailable blocks and slides",
-          "description": "The displayed reason explains why each item is unavailable, such as rejected material, outside custody or active work."
+          "description": "The displayed reason explains why each item is unavailable, such as rejected material, On loan, Disposed of, outside custody or active work. Record a loan’s return to send the item. After sign-out, an outstanding order for a slide also holds the block that slide was cut from."
         },
         {
           "label": "Available blocks and slides",

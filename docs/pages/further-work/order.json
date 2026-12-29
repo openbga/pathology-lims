@@ -32,6 +32,10 @@
         {
           "label": "Out on a send-out",
           "description": "Source choices leave out blocks and slides that are themselves out on a send-out. Record the return before ordering from that source. If a slide’s source block is out, some later work can wait for the block’s return."
+        },
+        {
+          "label": "On loan or disposed of",
+          "description": "Source choices leave out a block or slide that is on loan or was disposed of, and a slide whose block is. After sign-out they also leave out a slide whose block is out on a send-out. Record the loan’s return to order from the item again, whatever its condition. Nothing can be ordered from disposed-of material."
         }
       ]
     },
@@ -47,7 +51,7 @@
       {"label": "Marker panels", "description": "Each link opens the review for the named panel revision. The list includes active panels whose members are still available at their reviewed revisions. If no panel is available, you can still request an individual output. A source for a panel must have a recorded procedure. An individual order can use eligible material without a procedure."},
       {"label": "Order further work", "description": "Records the requester, source, choices and reason, then opens the order. Before sign-out it requires a Ready for review or Further work case and the current assignment. After sign-out it requires an unreplaced version and current signing authority."},
       {"label": "Cancel", "description": "Returns to case review without placing an order."},
-      {"label": "No available source", "description": "There is no active source on the case to choose. Return to case review to see the case and its material. A consultation with only independently received slides can show this state. Retained local material is considered on its own eligibility."},
+      {"label": "No available source", "description": "There is no active source on the case to choose, or every source is out, on loan or disposed of. Return to case review to see the case and its material. A consultation with only independently received slides can show this state. Retained local material is considered on its own eligibility."},
       {"label": "No available report version", "description": "Ordering after sign-out requires an unreplaced report version. Return to case review to see the case and its reports."},
       {"label": "Reload order form", "description": "Starts from the current case and choices when the reviewed state has changed. If the case was signed out since you opened the form, place the order from the new form with a report version selected."},
       {"label": "The server clock is behind the recorded work. Try again later.", "description": "The order was not saved. Review the current case and choices before you try again later."}

@@ -32,6 +32,10 @@
         {
           "label": "Out on a send-out",
           "description": "An internal order can wait for a source block that is out. Record the block’s return before recording a cut for that order. The order stays available to review."
+        },
+        {
+          "label": "On loan or disposed of",
+          "description": "No output is recorded while the source, or the block a source slide was cut from, is on loan. Record its return first. If it was disposed of, cancel the order."
         }
       ]
     },

@@ -797,6 +797,7 @@ roadmap item.
 | 71 | Signed clinical cases whose report gives a result since corrected and reviewed, listed for pathologists until an amendment gives it | Built: [Find corrected results that wait for an amendment](workflows.md#find-corrected-results-that-wait-for-an-amendment) |
 | 72 | Clinical cases whose results are all reviewed, listed for pathologists until one signs the report | Built: [Find clinical cases to sign](workflows.md#find-clinical-cases-to-sign) |
 | 73 | A clinical result returned with a reason by the person who reviews it, listed until someone corrects it or confirms it unchanged | Built: [Return a clinical result](workflows.md#return-a-clinical-result) |
+| 74 | Lent and disposed-of blocks and slides left out of send-outs, further work and consultation returns, and neither lent nor disposed of while an order needs them | Built: [Later work on lent or disposed-of material](roadmap.md#later-work-on-lent-or-disposed-of-material) |
 
 Already in place for the first version: accounts with roles, capabilities and second factors,
 client organizations, sites, contacts and portal access, the patient-information safeguards of the

@@ -12,6 +12,7 @@ from django.db.models import F, OuterRef, Prefetch, Subquery
 
 from accounts.models import User
 from accounts.roles import has_role
+from archive.guards import gone
 from cases.models import Case
 from cases.permissions import can_accession, require_accessioner
 from cases.selectors import case_records
@@ -230,6 +231,10 @@ def _inventory(user, case, records):
     if can_accession(user):
         allowed = {kind for kind in (Kind.PART, Kind.BLOCK, Kind.SLIDE) if can_handover(user, kind)}
     busy = _busy(case)
+    away = gone(
+        [pk for kind, pk in materials if kind == Kind.BLOCK],
+        [pk for kind, pk in materials if kind == Kind.SLIDE],
+    )
     items, receipts, facts = {}, {}, []
     for line in lines:
         key = line.material_kind, line.item_id
@@ -239,6 +244,8 @@ def _inventory(user, case, records):
         reason = ""
         if line.batch_id:
             reason = return_guards.RETURNED
+        elif key in away:
+            reason = away[key]
         elif not place or place.kind == LocationKind.EXTERNAL:
             reason = "No recorded location inside the laboratory"
         elif key in busy:
