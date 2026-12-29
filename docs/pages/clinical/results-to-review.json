@@ -11,7 +11,8 @@
       "title": "Review a section's results",
       "steps": [
         "Choose the [[Section]] and select [[Apply]].",
-        "With Can review clinical results, select [[Review result]] beside a result someone else recorded. You return to this list after marking it reviewed."
+        "With Can review clinical results, select [[Review result]] beside a result someone else recorded. You return to this list after marking it reviewed.",
+        "If you doubt a result, select [[Return result]] on that page and say what to check."
       ]
     },
     {
@@ -32,8 +33,8 @@
   "good_to_know": [
     "Laboratory supervisors, pathologists, administrators and staff who can record or review clinical results read this list.",
     "Only staff with Can review clinical results see Review result. No role includes that permission.",
-    "Nobody reviews a result they recorded. Yours say Recorded by you, and someone else reviews them.",
-    "A corrected result comes back to this list, also when the result before it was reviewed or the report is signed.",
+    "Nobody reviews a result they recorded or confirmed. Those say Recorded by you or Confirmed by you, and someone else reviews them.",
+    "A corrected result comes back to this list, also when the one before it was reviewed or the report is signed. A returned result comes back once it is answered.",
     "The list shows no patient details and does not show what a result says."
   ],
   "sections": [
@@ -91,7 +92,7 @@
         },
         {
           "label": "Review",
-          "description": "Review result opens the result. On hold means an open requisition hold covers the specimen or the whole case and stops the review. Recorded by you means you recorded it and cannot review it. Staff who cannot review results see To review. Not sortable."
+          "description": "Review result opens the result. On hold means an open requisition hold covers the specimen or the whole case and stops the review: Return result is offered in its place. Recorded by you and Confirmed by you mean that someone else has to review it. Staff who cannot review results see To review. Not sortable."
         }
       ]
     },
@@ -107,7 +108,7 @@
     {
       "title": "Table controls",
       "paragraphs": [
-        "A result leaves the list when it is reviewed or corrected, its order or case is cancelled, or its specimen is rejected. A correction takes the place of the result it corrects. When no result waits, the list says so. An invalid filter shows no rows, never the full list."
+        "A result leaves the list when it is reviewed, returned or corrected, its order or case is cancelled, or its specimen is rejected. A correction takes the place of the result it corrects. A returned result waits in Clinical tests to perform until someone corrects or confirms it. When no result waits, the list says so. An invalid filter shows no rows, never the full list."
       ],
       "items": [
         {

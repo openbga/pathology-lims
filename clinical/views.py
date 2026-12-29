@@ -1,14 +1,17 @@
 """Staff pages that order clinical tests on a specimen of a clinical case, cancel an order, and
-record and review a result, and the lists of the tests to perform and the results to review.
+record, review, return and confirm a result, and the lists of the tests to perform and the results
+to review.
 
 The forms open from the Clinical tests panel of the case's page and return there; one opened from a
 list returns to the list. The staff who accession cases order and cancel (cases.permissions), and
-the people the laboratory names record and review results (clinical.permissions); the services
-check again on the account as they hold it. Each form is drawn from one reading and leaves an
-access record of the case. No page shows a patient detail. The pages that show a result wear
-handles_patient_information: a result is a clinical finding, and an error report must not carry
+the people the laboratory names record, review, return and confirm results (clinical.permissions);
+the services check again on the account as they hold it. Each form is drawn from one reading and
+leaves an access record of the case. No page shows a patient detail. The pages that show a result
+wear handles_patient_information: a result is a clinical finding, and an error report must not carry
 one. Like a cancelled case's other work pages, the forms answer as missing for one.
 """
+
+from functools import partial
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -34,7 +37,16 @@ from reports.models import Report
 from requisitions.status import rejected_parts
 
 from . import results, reviews, services
-from .forms import CancelForm, OrderForm, ResultForm, ReviewForm, WorkFilter
+from .forms import (
+    CancelForm,
+    ConfirmForm,
+    OrderForm,
+    PerformFilter,
+    ResultForm,
+    ReturnForm,
+    ReviewForm,
+    WorkFilter,
+)
 from .models import ClinicalOrder
 from .permissions import (
     can_record,
@@ -44,11 +56,13 @@ from .permissions import (
     require_reviewer,
 )
 from .selectors import (
+    answer_returns,
     offered_tests,
     result_lines,
     results_to_review,
     typed,
     waiting_orders,
+    with_history,
 )
 
 REJECTED = "Specimen {label} was rejected, so no test can be ordered on it."
@@ -61,6 +75,18 @@ CORRECTED_SIGNED = (
 REVIEWED_SIGNED = (
     "The signed report still gives the earlier result. Ask a pathologist to amend the report."
 )
+REVIEW_SAVED = "Result marked reviewed."
+RETURN_SAVED = "Result returned. It waits in Clinical tests to perform until someone answers."
+CONFIRM_SAVED = "Result confirmed. It waits for its review again."
+# What can become of a result while someone has its page open.
+MEANWHILE = {
+    reviews.REVIEWED,
+    reviews.RETURNED,
+    reviews.OWN,
+    reviews.CONFIRMED,
+    results.NOT_RETURNED,
+    results.OWN_RETURN,
+}
 WORK_TITLE = "Clinical tests to perform"
 REVIEW_TITLE = "Clinical results to review"
 ORDERED_NAME = "test_version__data__test__name"
@@ -211,7 +237,7 @@ def _latest(order):
     return results.order_by("-sequence").first()
 
 
-def _list(request, rows, columns, template, title, may, to=""):
+def _list(request, rows, columns, template, title, may, to="", form_class=WorkFilter):
     """One of the two lists: `rows` as clinical.selectors lists them for the reader, reached `to`
     their order, and what the reader `may` do there."""
     with one_reading():
@@ -219,21 +245,24 @@ def _list(request, rows, columns, template, title, may, to=""):
         require_result_reader(reader)
 
         def refine(queryset, cleaned):
-            hold = cleaned.get("hold")
-            return queryset.filter(held=hold == "yes") if hold else queryset
+            if hold := cleaned.get("hold"):
+                queryset = queryset.filter(held=hold == "yes")
+            if returned := cleaned.get("returned"):
+                queryset = queryset.filter(returned_at__isnull=returned == "no")
+            return queryset
 
         return list_response(
             request,
             queryset=rows(reader),
             columns=columns,
             default_sort="priority",
-            form_class=WorkFilter,
+            form_class=form_class,
             search_fields=("label", f"{to}{ORDERED_NAME}", f"{to}test__code"),
             filter_fields={"section": f"{to}test__section"},
             refine=refine,
             template=template,
             title=title,
-            inline=("section", "hold"),
+            inline=tuple(name for name in form_class.base_fields if name != "q"),
             placeholder="Specimen or test",
             extra={
                 "may": may(reader),
@@ -249,7 +278,13 @@ def _list(request, rows, columns, template, title, may, to=""):
 @require_safe
 def work(request):
     return _list(
-        request, waiting_orders, WORK_COLUMNS, "clinical/work.html", WORK_TITLE, can_record
+        request,
+        waiting_orders,
+        WORK_COLUMNS,
+        "clinical/work.html",
+        WORK_TITLE,
+        can_record,
+        form_class=PerformFilter,
     )
 
 
@@ -271,8 +306,22 @@ def to_review(request):
 def _back(request, pk, listed):
     """Where a form returns: the list it was opened from, as it was filtered, or the case."""
     if request.GET.get("from") == "list":
-        return reverse(listed, query=return_list_params(request, WorkFilter))
+        form_class = PerformFilter if listed == "clinical:work" else WorkFilter
+        return reverse(listed, query=return_list_params(request, form_class))
     return reverse("cases:detail", args=[pk])
+
+
+def _beside(request, route, pk, order_pk):
+    """Another form of the same order, which returns where this one does."""
+    query = request.GET.urlencode()
+    return reverse(route, args=[pk, order_pk]) + (f"?{query}" if query else "")
+
+
+def _moved(form, name, latest):
+    """Whether the form was opened on another result than the latest, or before that one was last
+    returned or confirmed."""
+    seen = (str(form[name].value()), str(form["steps"].value() or 0))
+    return seen != ((str(latest.sequence), str(latest.steps)) if latest else ("0", "0"))
 
 
 @transaction.non_atomic_requests
@@ -307,6 +356,7 @@ def result(request, pk, order_pk):
                 not_given=data["not_given"],
                 not_given_reason=data["not_given_reason"],
                 reason=data.get("reason", ""),
+                steps=data["steps"] or 0,
             ),
         ):
             corrected = form.cleaned_data["expected"]
@@ -333,8 +383,9 @@ def result(request, pk, order_pk):
             messages.info(request, refusal)
             return redirect(back)
         if form is None:
-            initial = {"expected": latest.sequence if latest else 0}
+            initial = {"expected": 0, "steps": 0}
             if latest is not None:
+                initial = {"expected": latest.sequence, "steps": latest.steps}
                 values = {row.field_id: row for row in latest.values.all()}
                 for line in found.ordered["fields"]:
                     row = values[line["id"]]
@@ -347,7 +398,8 @@ def result(request, pk, order_pk):
             )
         name = found.ordered["name"]
         correcting = "reason" in form.fields
-        seen = str(form["expected"].value())
+        returned = latest.waiting_return if latest else None
+        can_confirm = results.confirm_refusal(reader, found, latest) is None
         return _render(
             request,
             reader,
@@ -359,12 +411,87 @@ def result(request, pk, order_pk):
             part=part,
             result=latest,
             signed=_signed(pk),
+            returned=returned,
             # A form typed over an earlier reading is refused each time: the order opens anew.
-            reopen_url=request.get_full_path()
-            if seen != str(latest.sequence if latest else 0)
-            else "",
+            reopen_url=request.get_full_path() if _moved(form, "expected", latest) else "",
+            other_url=_beside(request, "clinical:confirm", pk, order_pk) if can_confirm else "",
             cancel_url=back,
             submit_label="Save correction" if correcting else "Record result",
+        )
+
+
+def _unreported_note(pk, order_pk):
+    return REVIEWED_SIGNED if order_pk in clinical_fields.unreported(pk) else ""
+
+
+def _decide(request, pk, order_pk, *, require, listed, form_class, save, refuse, **words):
+    """A page that shows an order's latest result, with everything recorded before it, to someone
+    who reviews it, returns it or confirms it. `refuse` says why this person cannot now."""
+    require(request.user)
+    back = _back(request, pk, listed)
+    form = form_class(request.POST) if request.method == "POST" else None
+    if (
+        form is not None
+        and form.is_valid()
+        and _save(
+            form,
+            lambda data: save(
+                actor=request.user,
+                case_id=pk,
+                order_id=order_pk,
+                **{**data, "steps": data["steps"] or 0},
+            ),
+        )
+    ):
+        messages.success(request, words["saved"])
+        if "note" in words and (note := words["note"](pk, order_pk)):
+            messages.info(request, note)
+        return redirect(back)
+    with one_reading():
+        reader, facts = _facts(request, pk, require)
+        found = (
+            ClinicalOrder.objects.filter(pk=order_pk, part__case_id=pk)
+            .select_related("part", "test_version")
+            .first()
+        )
+        if found is None:
+            raise Http404("No such order.")
+        part = next(row for row in part_rows(reader, pk) if row.pk == found.part_id)
+        recorded = list(with_history(found.results.prefetch_related("values").order_by("sequence")))
+        answer_returns(recorded)
+        *earlier, latest = recorded or [None]
+        if rejected_parts(pk).filter(part_id=part.pk).exists():
+            refusal = words["rejected"].format(label=part.label)
+        else:
+            refusal = refuse(reader, found, latest)
+        # Someone who acted on a page that is out of date reads why there, with what they typed.
+        if refusal and (form is None or latest is None or refusal not in MEANWHILE):
+            messages.info(request, refusal)
+            return redirect(back)
+        for row in recorded:
+            row.lines = result_lines(found, {value.field_id: value for value in row.values.all()})
+        form = form or form_class(initial={"result": latest.sequence, "steps": latest.steps})
+        case_url = reverse("cases:detail", args=[pk])
+        # A form opened on an earlier state is refused each time: the order opens anew, or the case
+        # shows what became of the result.
+        moved = refusal or _moved(form, "result", latest)
+        return _render(
+            request,
+            reader,
+            facts,
+            words["title"].format(test=found.ordered["name"]),
+            template="clinical/review_form.html",
+            form=form,
+            order=found,
+            part=part,
+            result=latest,
+            earlier=earlier[::-1],
+            signed=_signed(pk),
+            reopen_url=(case_url if refusal else request.get_full_path()) if moved else "",
+            no_reason="reason" not in form.fields,
+            cancel_url=back,
+            submit_label=words["submit"],
+            other_url=_beside(request, words["other"], pk, order_pk) if "other" in words else "",
         )
 
 
@@ -374,65 +501,63 @@ def result(request, pk, order_pk):
 @require_http_methods(["GET", "POST"])
 def review(request, pk, order_pk):
     """Show an order's latest result to the person who reviews it, and mark it reviewed."""
-    require_reviewer(request.user)
-    back = _back(request, pk, "clinical:to-review")
-    form = ReviewForm(request.POST) if request.method == "POST" else None
-    if (
-        form is not None
-        and form.is_valid()
-        and _save(
-            form,
-            lambda data: reviews.review_result(
-                actor=request.user, case_id=pk, order_id=order_pk, result=data["result"]
-            ),
-        )
-    ):
-        messages.success(request, "Result marked reviewed.")
-        if order_pk in clinical_fields.unreported(pk):
-            messages.info(request, REVIEWED_SIGNED)
-        return redirect(back)
-    with one_reading():
-        reader, facts = _facts(request, pk, require_reviewer)
-        found = (
-            ClinicalOrder.objects.filter(pk=order_pk, part__case_id=pk)
-            .select_related("part", "test_version")
-            .first()
-        )
-        if found is None:
-            raise Http404("No such order.")
-        part = next(row for row in part_rows(reader, pk) if row.pk == found.part_id)
-        recorded = list(
-            found.results.select_related("recorded_by", "review__reviewed_by")
-            .prefetch_related("values")
-            .order_by("-sequence")
-        )
-        latest = recorded[0] if recorded else None
-        if rejected_parts(pk).filter(part_id=part.pk).exists():
-            refusal = REJECTED_REVIEW.format(label=part.label)
-        else:
-            refusal = reviews.refusal(reader, found, latest)
-        if refusal:
-            messages.info(request, refusal)
-            return redirect(back)
-        for row in recorded:
-            row.lines = result_lines(found, {value.field_id: value for value in row.values.all()})
-        form = form or ReviewForm(initial={"result": latest.sequence})
-        return _render(
-            request,
-            reader,
-            facts,
-            f"Review result of {found.ordered['name']}",
-            template="clinical/review_form.html",
-            form=form,
-            order=found,
-            part=part,
-            result=latest,
-            earlier=recorded[1:],
-            signed=_signed(pk),
-            # A form opened on an earlier result is refused each time: the order opens anew.
-            reopen_url=request.get_full_path()
-            if str(form["result"].value()) != str(latest.sequence)
-            else "",
-            cancel_url=back,
-            submit_label="Mark reviewed",
-        )
+    return _decide(
+        request,
+        pk,
+        order_pk,
+        require=require_reviewer,
+        listed="clinical:to-review",
+        form_class=ReviewForm,
+        save=reviews.review_result,
+        refuse=reviews.refusal,
+        rejected=REJECTED_REVIEW,
+        saved=REVIEW_SAVED,
+        title="Review result of {test}",
+        submit="Mark reviewed",
+        other="clinical:return",
+        note=_unreported_note,
+    )
+
+
+@transaction.non_atomic_requests
+@handles_patient_information
+@login_required
+@require_http_methods(["GET", "POST"])
+def send_back(request, pk, order_pk):
+    """Return an order's latest result with a reason, to be checked again."""
+    return _decide(
+        request,
+        pk,
+        order_pk,
+        require=require_reviewer,
+        listed="clinical:to-review",
+        form_class=ReturnForm,
+        save=reviews.return_result,
+        refuse=partial(reviews.refusal, returning=True),
+        rejected=REJECTED_REVIEW,
+        saved=RETURN_SAVED,
+        title="Return result of {test}",
+        submit="Return result",
+    )
+
+
+@transaction.non_atomic_requests
+@handles_patient_information
+@login_required
+@require_http_methods(["GET", "POST"])
+def confirm(request, pk, order_pk):
+    """Answer a return: the result was checked again and stands."""
+    return _decide(
+        request,
+        pk,
+        order_pk,
+        require=require_recorder,
+        listed="clinical:work",
+        form_class=ConfirmForm,
+        save=results.confirm_result,
+        refuse=results.confirm_refusal,
+        rejected=REJECTED_RESULT,
+        saved=CONFIRM_SAVED,
+        title="Confirm result of {test}",
+        submit="Confirm result",
+    )

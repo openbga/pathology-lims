@@ -23,6 +23,7 @@ from clinical.results import Limit
 from clinical.tests.conftest import allow_results, allow_review
 from clinical.tests.test_orders import cancel, place
 from clinical.tests.test_results import NO_RESULT, record, without
+from clinical.tests.test_returns import confirm, look, send_back
 from core.lab_profile import save_call_log_placement
 from core.models import AuditEvent, CallLogPlacement
 from histology.status import READY_FOR_REVIEW
@@ -118,10 +119,15 @@ def test_a_case_is_ready_once_every_result_is_reviewed(
     assert "Waiting: Protein (specimen B)." in blockers(signer, case)
     record(recorder, second, "Trace")
     assert stage() == "accessioned" and "Protein (specimen B)" in blockers(signer, case)
-    review(reviewer, second)
+    # A returned result still waits for a reviewed one, answered or not.
+    send_back(reviewer, second)
+    assert stage() == "accessioned" and "Protein (specimen B)" in blockers(signer, case)
+    confirm(recorder, second)
+    assert stage() == "accessioned" and "Protein (specimen B)" in blockers(signer, case)
+    look(reviewer, second, steps=2)
     assert stage() == READY_FOR_REVIEW and blockers(signer, case) == ""
     # A correction waits for a review of its own.
-    record(recorder, second, "Negative", expected=1, why=WHY)
+    record(recorder, second, "Negative", expected=1, why=WHY, steps=2)
     assert stage() == "accessioned" and "Protein (specimen B)" in blockers(signer, case)
     review(reviewer, second, result=2)
     assert stage() == READY_FOR_REVIEW

@@ -1,4 +1,5 @@
-"""Recording the result of an ordered clinical test, and correcting it.
+"""Recording the result of an ordered clinical test, correcting it, and confirming one that was
+returned.
 
 Who: a staff account holding Can record clinical results (clinical.permissions), checked before
 anything is locked and again on the account as the change holds it. Lock order as in
@@ -16,8 +17,13 @@ Signing the report closes the case, but a result can still be found wrong: a sig
 correction of a result, and no first result. The report keeps the result as signed until a
 pathologist amends it (reports.clinical_fields).
 
-Each result writes its audit event in the same transaction. The event names the order and the
-fields a correction changed, never what they say: the results themselves are kept.
+A result that a reviewer returned (clinical.reviews) is answered by its correction, or by someone
+other than that reviewer who checked it and confirms it unchanged, with a reason. Both name the
+return the person saw. Whoever confirms a result reviews it no more than whoever recorded it. A
+requisition hold and a signed report stop neither answer.
+
+Each result and each confirmation writes its audit event in the same transaction. The event names
+the order and the fields a correction changed, never what they say: the results themselves are kept.
 """
 
 from dataclasses import dataclass
@@ -56,6 +62,16 @@ CHANGED = (
     "Someone recorded a result of this order after you opened it. Yours was not saved. Open the "
     "order again to compare them."
 )
+MOVED = (
+    "This result was returned or confirmed after you opened it. Nothing was saved. Open the order "
+    "again to read why."
+)
+CORRECTED = (
+    "This result was corrected after you opened it, so it was not confirmed. Open the order again "
+    "to see the latest result."
+)
+NOT_RETURNED = "This result does not wait for an answer. Nothing was changed."
+OWN_RETURN = "You returned this result, so someone else confirms it. You can correct it."
 NO_CHANGE = "Nothing changed. Change a value, or select Cancel."
 NOT_FIELDS = "Give a result for the fields of this test."
 NUMBER_MISSING = "Enter a number."
@@ -204,11 +220,13 @@ def record_result(
     not_given=(),
     not_given_reason="",
     reason="",
+    steps=0,
 ):
     """Record the result of an open order, or correct it. `values` gives each result field's id its
     Decimal, Limit, choice or text. `not_given` holds the ids of the fields whose result cannot be
     given, and `not_given_reason` why. `expected` is the sequence of the result the person saw: 0
-    for none, and then no reason is taken. Returns the result."""
+    for none, and then no reason is taken. `steps` is how often that result had been returned or
+    confirmed. Returns the result."""
     current = _held(actor, require_recorder)
     order_id = _id(order_id, ORDER_MISSING)
     if not _whole(expected) or expected < 0:
@@ -221,6 +239,8 @@ def record_result(
     require_material(case_id, [order.part_id])
     if expected != (latest.sequence if latest else 0):
         raise ValidationError(CHANGED)
+    if latest is not None and steps != latest.steps:
+        raise ValidationError(MOVED)
     if latest is None and on_hold(order.part):
         raise ValidationError(HELD)
     lines = order.ordered["fields"]
@@ -237,7 +257,7 @@ def record_result(
     result = ClinicalResult.objects.create(
         order=order,
         sequence=expected + 1,
-        recorded_at=max(timezone.now(), latest.recorded_at if latest else order.ordered_at),
+        recorded_at=max(timezone.now(), latest.changed_at if latest else order.ordered_at),
         recorded_by=current,
         reason=reason,
     )
@@ -258,3 +278,53 @@ def record_result(
             reason=reason,
         )
     return result
+
+
+def confirm_refusal(user, order, latest):
+    """Why this person cannot confirm the order's latest result now, or None. The case and the
+    specimen are the caller's to check."""
+    if order.cancelled_at is not None:
+        return CANCELLED
+    waiting = latest.waiting_return if latest else None
+    if waiting is None:
+        return NOT_RETURNED
+    if waiting.returned_by_id == user.pk:
+        return OWN_RETURN
+    return None
+
+
+@transaction.atomic
+@stages.follow
+def confirm_result(*, actor, case_id, order_id, result, steps, reason):
+    """Answer the return of an order's latest result: it was checked and stands. `result` is the
+    sequence of the result the person saw and `steps` how often it had been returned or confirmed.
+    Returns the ClinicalResultReturn."""
+    current = _held(actor, require_recorder)
+    order_id = _id(order_id, ORDER_MISSING)
+    order, latest = hold_case(current, case_id, order_id)
+    if order is None:
+        raise ValidationError(ORDER_MISSING)
+    if order.cancelled_at is not None:
+        raise ValidationError(CANCELLED)
+    require_material(case_id, [order.part_id])
+    if latest is not None and result != latest.sequence:
+        raise ValidationError(CORRECTED)
+    if latest is not None and steps != latest.steps:
+        raise ValidationError(MOVED)
+    refused = confirm_refusal(current, order, latest)
+    if refused:
+        raise ValidationError(refused)
+    reason = _reason(reason)
+    returned = latest.waiting_return
+    returned.confirmed_at = max(timezone.now(), returned.returned_at)
+    returned.confirmed_by = current
+    returned.confirm_reason = reason
+    returned.save(update_fields=["confirmed_at", "confirmed_by", "confirm_reason"])
+    record_event(
+        actor=current,
+        action="clinical_result.confirmed",
+        obj=latest,
+        after={**_facts(order, order.part), "order": order.pk, "result": latest.sequence},
+        reason=reason,
+    )
+    return returned

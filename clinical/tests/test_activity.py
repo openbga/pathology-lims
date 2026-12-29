@@ -10,6 +10,7 @@ from access_review.tests.test_merges import entries, event_key
 from accounts.roles import REVIEW_ACCESS_CAPABILITY
 from clinical.tests.test_orders import WHY, cancel, place
 from clinical.tests.test_results import SECRET, record
+from clinical.tests.test_returns import confirm, send_back
 from clinical.tests.test_reviews import mark
 from emergency.tests.test_case_moves_and_cancellations import move
 from emergency.tests.test_case_moves_and_cancellations import other_patient as other_patient
@@ -64,3 +65,23 @@ def test_a_result_and_its_correction_name_the_case_and_its_patient_then(
     assert before[recorded]["case_number"] == after[corrected]["case_number"] == case.number
     assert after[reviewed]["case_number"] == case.number
     assert SECRET not in str(before[recorded]) + str(after[corrected]) + str(after[reviewed])
+
+
+def test_a_return_and_its_confirmation_name_the_case_and_its_patient_then(
+    make_user, accessioner, recorder, reviewer, supervisor, case, specimen, count, other_patient
+):
+    reader = access_reviewer(make_user)
+    first = case.patient_id
+    (order,) = place(accessioner, specimen, count)
+    result = record(recorder, order, Decimal(1), "None", SECRET)
+    send_back(reviewer, order)
+    move(supervisor, case.pk, other_patient)
+    confirm(recorder, order)
+    returned = event_key("clinical_result.returned", result)
+    confirmed = event_key("clinical_result.confirmed", result)
+    before = entries(reader, patient=first, source="change")
+    after = entries(reader, patient=other_patient.pk, source="change")
+    assert before.keys() & {returned, confirmed} == {returned}
+    assert after.keys() & {returned, confirmed} == {confirmed}
+    assert before[returned]["case_number"] == after[confirmed]["case_number"] == case.number
+    assert SECRET not in str(before[returned]) + str(after[confirmed])

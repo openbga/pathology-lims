@@ -3,7 +3,7 @@
 Recording and correcting need Can record clinical results, held by a staff account whatever its
 role: the laboratory names the people who perform its tests, and no role implies the grant.
 Reviewing needs Can review clinical results in the same way. One person can hold both, and still
-reviews no result they recorded (clinical.reviews).
+reviews no result they recorded or confirmed (clinical.reviews).
 
 Laboratory supervisors and pathologists (and administrators, through their operational roles) read
 the results with them. Other staff roles see that a result was recorded and reviewed, not what it

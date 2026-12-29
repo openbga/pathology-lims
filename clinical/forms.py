@@ -1,5 +1,5 @@
-"""The forms that order clinical tests on a specimen, cancel an order, and record and review a
-result, and the filter of the lists of tests to perform and results to review."""
+"""The forms that order clinical tests on a specimen, cancel an order, and record, review, return
+and confirm a result, and the filters of the lists of tests to perform and results to review."""
 
 import re
 
@@ -18,6 +18,7 @@ from core.forms import REASON_HELP, SearchFilter, StyledForm
 from .models import REASON_MAX, TEXT_MAX, Comparator
 from .results import CHOICE_MISSING, NUMBER_MISSING, Limit, field_name, places
 
+NO_NAMES = "Leave out the patient's name and identifiers."
 SIGN_WRONG = "Type < or >, then the number, such as <5. No other sign is taken."
 
 
@@ -115,8 +116,10 @@ def _line_field(line):
 
 
 class _Lines(forms.Form):
-    # The result the page was drawn from, 0 for none.
+    # The result the page was drawn from, 0 for none, and how often it had been returned or
+    # confirmed: none when the page did not say.
     expected = forms.IntegerField(min_value=0, widget=forms.HiddenInput)
+    steps = forms.IntegerField(min_value=0, required=False, widget=forms.HiddenInput)
 
     def __init__(self, *args, lines, correcting, **kwargs):
         super().__init__(*args, **kwargs)
@@ -162,8 +165,28 @@ class ResultForm(StyledForm, _Lines):
 
 
 class ReviewForm(StyledForm, forms.Form):
-    # The result the page showed: a later correction is not reviewed with it.
+    # The result the page showed, and how often it had been returned or confirmed: what came later
+    # is not reviewed with it.
     result = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
+    steps = forms.IntegerField(min_value=0, required=False, widget=forms.HiddenInput)
+
+
+class ReturnForm(ReviewForm):
+    reason = forms.CharField(
+        label="Reason for returning",
+        max_length=REASON_MAX,
+        help_text=f"Say what to check. {NO_NAMES} {REASON_HELP}",
+        widget=forms.Textarea(attrs={"rows": 2}),
+    )
+
+
+class ConfirmForm(ReviewForm):
+    reason = forms.CharField(
+        label="Reason for confirming",
+        max_length=REASON_MAX,
+        help_text=f"Say how it was checked. {NO_NAMES} {REASON_HELP}",
+        widget=forms.Textarea(attrs={"rows": 2}),
+    )
 
 
 class WorkFilter(SearchFilter):
@@ -174,4 +197,12 @@ class WorkFilter(SearchFilter):
         required=False,
         choices=[("", "Any"), ("no", "Not on hold"), ("yes", "On hold")],
         label="Requisition hold",
+    )
+
+
+class PerformFilter(WorkFilter):
+    returned = forms.ChoiceField(
+        required=False,
+        choices=[("", "Any"), ("no", "No result yet"), ("yes", "Returned")],
+        label="Result",
     )

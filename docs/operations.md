@@ -971,6 +971,19 @@ Stop every web process of the earlier release before a result is flagged: that r
 words, and does not say that a later result exists. Reversing the migration is refused once a result is
 flagged: keep the schema and roll forward.
 
+## Upgrade for returned clinical results
+
+Back up PostgreSQL and apply `clinical.0009_returned_results` and `clinical.0010_return_rules` before the
+updated application serves requests. They add one table with its database guards and replace the guard on
+reviews. They change no existing result or review, and grant no permission: accounts that hold **Can review
+clinical results** can return a result after the upgrade, and accounts that hold **Can record clinical
+results** can confirm one.
+
+Stop every web process of the earlier release before a result is returned. That release still offers a
+returned result for review, which the database then refuses with an error, lets staff correct it without
+showing the return, and leaves it out of Clinical tests to perform. Reversing `clinical.0010` is refused
+once a result is returned: keep the schema and roll forward.
+
 ## Security settings
 
 Setup > Security settings shows administrators the values this deployment runs with, among them

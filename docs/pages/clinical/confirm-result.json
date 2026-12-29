@@ -1,0 +1,116 @@
+{
+  "id": "clinical-confirm",
+  "routes": [
+    "clinical:confirm"
+  ],
+  "title": "Confirm a returned clinical result",
+  "purpose": "Answer a returned clinical result that was checked again and stands.",
+  "summary": "Confirm that a returned result stands as recorded, and say how it was checked. It then waits for a review again. If the result was wrong, correct it instead.",
+  "tasks": [
+    {
+      "title": "Confirm a result",
+      "steps": [
+        "Read the reason after [[Returned by]] and check the result against the laboratory's records.",
+        "Say how it was checked in [[Reason for confirming]].",
+        "Select [[Confirm result]]."
+      ]
+    },
+    {
+      "title": "Correct it instead",
+      "steps": [
+        "Select [[Cancel]].",
+        "Select [[Answer return]] in Clinical tests to perform or on the case, change the values and select [[Save correction]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Whoever confirms a result does not review it. Someone who neither recorded nor confirmed it does.",
+    "The person who returned a result cannot confirm it. They can correct it.",
+    "Confirming changes no value and adds no result. The return and your answer stay on the case.",
+    "A confirmed result can be returned again.",
+    "Leave the patient's name and identifiers out of the reason."
+  ],
+  "sections": [
+    {
+      "title": "The result",
+      "items": [
+        {
+          "label": "Specimen",
+          "description": "The case number and the specimen's letter."
+        },
+        {
+          "label": "Specimen type",
+          "description": "The specimen's type now."
+        },
+        {
+          "label": "Test",
+          "description": "The test's name and code when it was ordered."
+        },
+        {
+          "label": "Result",
+          "description": "Every result field of the test as it was ordered, with its unit. Less than or More than comes before a limit. Cannot be given is followed by the reason. Nothing written means an optional text was left empty."
+        },
+        {
+          "label": "Correction",
+          "description": "On a corrected result, the reason of the correction."
+        },
+        {
+          "label": "Recorded",
+          "description": "Who recorded this result and when."
+        },
+        {
+          "label": "Returned by, Confirmed unchanged by and Answered with a correction by",
+          "description": "Every return of the result with its reason, who returned it and when, and how it was answered."
+        },
+        {
+          "label": "Earlier result",
+          "description": "On a corrected result, what was recorded before, newest first, with who recorded, returned and reviewed it."
+        }
+      ]
+    },
+    {
+      "title": "Form",
+      "items": [
+        {
+          "label": "Reason for confirming",
+          "description": "Required, up to 1,000 characters. Say how the result was checked. It is kept on the case and in the record's history as written."
+        },
+        {
+          "label": "Confirm result",
+          "description": "Records your name and the time as the answer to the return and goes back to the page you came from, with the filters you had set on the list. The result is in Clinical results to review again."
+        },
+        {
+          "label": "Cancel",
+          "description": "Leaves without an answer."
+        }
+      ]
+    },
+    {
+      "title": "When no confirmation is taken",
+      "paragraphs": [
+        "A result that was not returned or is answered already, a cancelled order and a rejected specimen take no confirmation, and this page does not open for a cancelled case. The page says why and goes back. If the result was corrected, confirmed or returned again after you opened the page, nothing is saved: your reason stays on the page, with a link to the latest state. A requisition hold and a signed report do not stop a confirmation."
+      ]
+    },
+    {
+      "title": "Who",
+      "paragraphs": [
+        "Staff with Can record clinical results, which an administrator grants by name or to a group. No role includes it. Opening this page leaves an access record of the case. What you type is not kept if your session ends."
+      ]
+    }
+  ],
+  "sources": [
+    "clinical/urls.py",
+    "clinical/views.py",
+    "clinical/forms.py",
+    "clinical/models.py",
+    "clinical/reviews.py",
+    "clinical/results.py",
+    "clinical/permissions.py",
+    "clinical/selectors.py",
+    "requisitions/status.py",
+    "clinical/templates/clinical/review_form.html",
+    "clinical/templates/clinical/_result.html",
+    "clinical/templates/clinical/_returns.html",
+    "clinical/templates/clinical/_value.html"
+  ]
+}

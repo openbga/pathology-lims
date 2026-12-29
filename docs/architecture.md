@@ -69,7 +69,7 @@ hold protected health information under the [safeguards](safeguards.md).
 | `outbound` | Export targets, the outbox of signed report versions for each target, their delivery as files (`outbox.py`), and resending |
 | `reportable` | The laboratory's lists of reportable tumors with their rules, and the queue of signed report versions that match them (`queue.py`), with how each case ended |
 | `dataimport` | Import and export of client organizations, clinicians, case types, procedures, fixatives and stains as CSV files. `kinds.py` names each file's columns and saves a row through the records' own services; `importing.py` runs the same work for the preview, which is rolled back, and for the import, which is kept only when its outcome is the one previewed. It has no tables |
-| `clinical` | Tests ordered on the specimens of clinical cases, each at the version of the test it was placed at, their cancellation, their results with every correction and review, the lists of tests to perform and results to review, and the Clinical tests panel of the case's page |
+| `clinical` | Tests ordered on the specimens of clinical cases, each at the version of the test it was placed at, their cancellation, their results with every correction, return and review, the lists of tests to perform and results to review, and the Clinical tests panel of the case's page |
 
 Views and forms handle HTTP input, display and validation. Domain services use the Django ORM,
 database constraints and explicit transactions. An action that affects multiple records checks
@@ -603,6 +603,17 @@ audit event names the result by id. A correction leaves the flag where it is.
 requisition hold is open. The database allows one review of a result, only of the latest result of an
 open order and only by an account other than the one that recorded it, and refuses to change or delete
 one. The audit event is on the result.
+
+`clinical.ClinicalResultReturn` says that a reviewer sent a result back, and why. A return waits until the
+order has a later result, or until its one permitted change: who confirmed the result unchanged, when and
+why. So a confirmation adds no result, and whatever names a result (a flag, a draft, a signed report) is
+left alone. `ClinicalResult.steps` counts the returns and confirmations of a result. Every form carries it
+beside the sequence, and `clinical.reviews` and `clinical.results` refuse a review, a return, a correction
+or a confirmation that names another number. `clinical.selectors.waiting_orders` adds the orders with a
+waiting return to those without a result, in signed cases too. Migration `clinical.0010` keeps one waiting
+return of a result, only of the latest and before its review, and refuses a review while one waits. It
+also refuses a return or a review by an account that recorded or confirmed the result, and a confirmation by
+the one that returned it. Both audit events are on the result.
 
 ### Consultation cases on outside material
 

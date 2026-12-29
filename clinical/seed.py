@@ -1,11 +1,11 @@
 """Two demonstration clinical cases, with their specimens and the tests ordered on them.
 
-The first has three results: two reviewed, one of them above a limit with a value that cannot be
-given, and one corrected that waits for its review. The one above a limit is flagged for a call that
-nobody has recorded. One order was cancelled, one waits for its
-result, and one specimen still has a test to order. Every result of the second is reviewed, so it is
-ready to sign. Added in the run that accessions the other demonstration cases, and only where the
-demonstration has its clinical case type and tests (catalog.seed)."""
+The first has four results: two reviewed, one of them above a limit with a value that cannot be
+given, one corrected that waits for its review, and one returned that waits for an answer. The one
+above a limit is flagged for a call that nobody has recorded. One order was cancelled, one waits for
+its result, and one specimen still has a test to order. Every result of the second is reviewed, so
+it is ready to sign. Added in the run that accessions the other demonstration cases, and only where
+the demonstration has its clinical case type and tests (catalog.seed)."""
 
 from dataclasses import dataclass, field
 from datetime import timedelta
@@ -39,6 +39,7 @@ CASE = "DEMO-REQ-CLIN-01"
 READY = "DEMO-REQ-CLIN-02"
 CASE_TYPE = {"code": "CLIN", "kind": CaseKind.CLINICAL}
 CANCEL_REASON = "Demonstration cancellation: the clinic asked for the urinalysis only."
+RETURN = "Demonstration return: the worksheet shows another result for this tube. Check it again."
 CORRECTION = "Demonstration correction: a digit of the platelet count was left out."
 
 
@@ -56,6 +57,7 @@ class Example:
     cancelled: str = ""
     # By test: the result fields that cannot be given, and why.
     not_given: dict = field(default_factory=dict)
+    returned: tuple = ()  # the tests whose latest result is returned, without an answer
     flagged: tuple = ()  # the tests whose latest result is flagged, without a call
 
 
@@ -70,6 +72,7 @@ EXAMPLES = {
             ("WB-EDTA", 1, ("CBC",)),
             ("URINE", 1, ("UA", "URCX")),
             ("PL-CIT", 1, ("PT",)),
+            ("SERUM", 1, ("RUB-G",)),
         ),
         cancelled="URCX",
         results={
@@ -79,6 +82,7 @@ EXAMPLES = {
             ),
             "UA": ({"COLOR": "Yellow", "UGLU": "Negative", "UPRO": "Trace"},),
             "PT": ({"PT": results.Limit(">", Decimal(120))},),
+            "RUB-G": ({"RUB-G": "Reactive"},),
         },
         not_given={
             "PT": (
@@ -87,6 +91,7 @@ EXAMPLES = {
             )
         },
         reviewed=("UA", "PT"),
+        returned=("RUB-G",),
         flagged=("PT",),
     ),
     READY: Example(
@@ -194,6 +199,14 @@ def _seed_case(actor, recorder, reviewer, earlier, key, example):
         if code in example.reviewed:
             reviews.review_result(
                 actor=reviewer, case_id=case.pk, order_id=order.pk, result=len(recordings)
+            )
+        if code in example.returned:
+            reviews.return_result(
+                actor=reviewer,
+                case_id=case.pk,
+                order_id=order.pk,
+                result=len(recordings),
+                reason=RETURN,
             )
         # Like the other call log examples (reports.call_seed), only in a sealed demonstration.
         if code in example.flagged and demo.is_sealed(Lab.objects.get(pk=1)):

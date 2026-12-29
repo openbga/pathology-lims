@@ -4,12 +4,12 @@
 The clinical tests to perform (clinical.views.work, core.lists.list_response): page_obj of
 ClinicalOrder as clinical.selectors.waiting_orders reads them, may (record a result), may_flag (flag a result that needs a call).
 {% endcomment %}
-{% block page_intro %}<p class="vr-page-intro">Ordered tests that have no result yet. A requisition hold stops a test until it is resolved.</p>{% endblock %}
+{% block page_intro %}<p class="vr-page-intro">Ordered tests that have no result yet, and results that were returned to be checked again. A requisition hold stops the first result of a test until it is resolved.</p>{% endblock %}
 {% block page_actions %}{% if may_flag %}<a class="btn btn-outline-secondary" href="{% url 'reports:outstanding_findings' %}?scope=clinical">Outstanding findings</a>{% endif %}{% endblock %}
 {% block content %}
   {% panel title="Clinical tests to perform" heading_id="clinical-work-heading" table=True hidden_title=True %}
     {% grid_toolbar label="Filter clinical tests to perform" grid="clinical.work" invalid=filter_form.errors chips=active_filters sort=sort %}
-    {% list_results items=page_obj noun="tests" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter to see tests." no_results_title="No tests match these filters" empty_title="No tests to perform" empty_body="Tests ordered on the specimens of clinical cases appear here until their result is recorded." %}
+    {% list_results items=page_obj noun="tests" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter to see tests." no_results_title="No tests match these filters" empty_title="No tests to perform" empty_body="Tests ordered on the specimens of clinical cases appear here until their result is recorded, and again while a returned result waits for an answer." %}
       <div class="vr-table-wrap">
         <table class="table table-hover vr-table" data-vr-grid="clinical.work" data-vr-grid-version="1" aria-labelledby="clinical-work-heading">
           <thead><tr>
@@ -30,7 +30,7 @@ ClinicalOrder as clinical.selectors.waiting_orders reads them, may (record a res
                 <td>{{ order.priority_name }}</td>
                 <td><time datetime="{{ order.received_at|date:'c' }}">{{ order.received_at|date:"Y-m-d H:i" }}</time></td>
                 <td><time datetime="{{ order.ordered_at|date:'c' }}">{{ order.ordered_at|date:"Y-m-d H:i" }}</time></td>
-                <td>{% if order.held %}{% status label="On hold" tone="hold" plain=True %}{% elif may %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'clinical:result' order.case_pk order.pk %}?from=list{% if list_query %}&amp;list={{ list_query|urlencode:"" }}{% endif %}">Record result<span class="visually-hidden"> of {{ order.ordered.name }} on specimen {{ order.label }}</span></a>{% else %}{% status label="To record" tone="info" plain=True %}{% endif %}</td>
+                <td><div>{% if order.held %}{% status label="On hold" tone="hold" plain=True %} {% endif %}{% if order.returned_at %}{% status label="Returned" tone="warning" plain=True %}<span class="vr-sub"><time datetime="{{ order.returned_at|date:'c' }}">{{ order.returned_at|date:"Y-m-d H:i" }}</time>{% if order.signed %} · Report signed{% endif %}</span>{% endif %}{% if may %}{% if order.returned_at or not order.held %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'clinical:result' order.case_pk order.pk %}?from=list{% if list_query %}&amp;list={{ list_query|urlencode:"" }}{% endif %}">{% if order.returned_at %}Answer return{% else %}Record result{% endif %}<span class="visually-hidden"> of {{ order.ordered.name }} on specimen {{ order.label }}</span></a>{% endif %}{% elif not order.held and not order.returned_at %}{% status label="To record" tone="info" plain=True %}{% endif %}</div></td>
               </tr>
             {% endfor %}
           </tbody>
