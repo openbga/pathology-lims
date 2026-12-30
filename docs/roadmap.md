@@ -1197,11 +1197,12 @@ intervals](#results-with-their-reference-intervals).
 
 ### Every case change in patient activity
 
-Show every audited change to a patient's cases when a reviewer opens **Patient activity** in Access
-review. Today the report leaves out the changes that several later workflows record: they carry no case
-and no patient number, so a reviewer who opens the patient's report is not told that they exist. The list
-for the whole laboratory shows them with a dash under **Patient**. Reads are not affected, because these
-workflows record a page that was opened against its case.
+Show every audited change that names a patient's case, or material of that case, when a reviewer opens
+**Patient activity** in Access review. Today the report leaves out the changes that several later
+workflows record: they carry no case and no patient number, so a reviewer who opens the patient's report
+is not told that they exist. The list for the whole laboratory shows them with a dash under **Patient**.
+Reads keep the links they have today: these workflows record most pages against the case, and a reveal of
+coverage details with its patient.
 
 - **Basis:** 45 CFR §164.312(b) (United States): mechanisms that record and examine activity in
   information systems that contain or use electronic protected health information; and
@@ -1214,34 +1215,40 @@ workflows record a page that was opened against its case.
   the patient number. It never shows a borrower or a purpose, a reason, a bill-to party or coverage detail,
   a charge or clinical code, another system's identifier or address, or the question and reply of a second
   review.
-- **Acceptance, one case:** each of these changes appears in the report of the case's patient, with the case
-  number: an item filed or removed; a loan requested, authorized or cancelled, and its items sent and
+- **Acceptance, one case:** each of these changes appears in the report of the case's patient, with the
+  case number: an item filed or removed; a loan requested, authorized or cancelled, and its items sent and
   returned; a retention hold placed or released; billing details recorded or changed; a charge line
   created, added, reviewed or voided; a code added or removed; a slide image or a case identifier added or
-  removed; a second review asked for, replied to, resolved or withdrawn; a case queued for a registry, with
-  each later decision; a signed report sent to an export target or sent again; and a case accessioned from
-  a portal order.
+  removed; a second review asked for, replied to, resolved or withdrawn; a case queued for a registry,
+  replaced there by a later report, reported, marked not reportable or returned to the queue; a signed
+  report sent to an export target or sent again; and a case accessioned from a portal order.
 - **Acceptance, paper receipts:** a change to a paper receipt belongs to the case the receipt was matched to
   at that change. Undoing a match belongs to the case it was matched to, and matching the receipt to another
-  case appears for both. A change with no case before or after it has no patient.
-- **Acceptance, disposals:** a disposal can cover several cases. Its authorization, record and cancellation
-  each appear once in the report of every patient whose material it covers, with that patient's case
-  numbers, and once in the list for the whole laboratory.
+  case appears for both, once if they have the same patient. A change with no case before or after it has
+  no patient.
+- **Acceptance, several cases:** a disposal and a charge export can cover several cases. The authorization,
+  record and cancellation of a disposal and the creation of an export each appear once in the report of
+  every patient they cover, with that patient's case numbers only. Each appears once in the list for the
+  whole laboratory, with the number of cases in place of a case and a patient. A signed review keeps what
+  its page showed.
 - **Acceptance, moves and merges:** after a case moves to another patient, each change stays with the patient
-  the case had at the time, marked **From case history** as other case changes are. A change that cannot be
-  placed before or after a move stays **Unknown**.
+  the case had at the time, marked **From case history** as other case changes are. The same holds for a case
+  that moves in a patient merge. A change that cannot be placed before or after a move stays **Unknown**. A
+  change to a signed report's registry entry or message follows the patient of the signed case, as other
+  report changes do.
 - **Acceptance, counts and signing:** the count, the pages, the filters and **Review and sign** cover the
   added entries, each once. Entries recorded before the upgrade are linked too. The upgrade changes no
   audit entry, and a review signed earlier stays as signed.
 - **Acceptance, later workflows:** a test fails when the application audits a type of record that is neither
   linked to its case or patient nor listed, with the reason, as having none.
-- **Acceptance, journey:** in the demonstration, a browser journey records a charge line and a retention hold
-  on a case, opens the patient's report and finds both.
-- **Leaves out:** changes to set-up records; the start of a processing or stain run and the lots on a run,
-  which name no single case; the creation of a charge export, whose download already leaves a record for each
-  case; selection for rescreening, which is kept out of patient reports on purpose; the submission of a
-  portal order and reads of the order itself, which name no patient record; alerts; new roles or
-  permissions.
+- **Acceptance, journey:** in the demonstration, a browser journey adds a charge line to a case as billing
+  staff and places a retention hold on it as a supervisor. A reviewer opens the patient's report and finds
+  both.
+- **Leaves out:** changes that name no case: set-up records, opening, correcting, closing or reopening an
+  outage, creating or moving an archive box, the start or end of a processing run, the start of a stain run,
+  one abandoned with no slide counted, and the lots on a run; signing a review; selection for rescreening,
+  which is kept out of patient reports on purpose; the submission of a portal order, and opening the order
+  itself, whose access record names no case or patient; alerts; new roles or permissions.
 
 ### HL7 v2 reports to a clinician system
 
