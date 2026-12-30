@@ -104,3 +104,27 @@ def test_a_case_note_uses_only_the_original_reading(
             access.note(request, AccessKind.RECORD, target=target, account=reader)
             (note,) = access.noted(request)
             assert note.patient_at_read_id == expected
+
+
+def test_the_activity_queries_run_without_compilation(reader, patient):
+    """PostgreSQL would compile them for longer than a request may take, whatever they return."""
+    from django.db import connection
+
+    read(reader, patient)
+    seen = []
+
+    def compiling(execute, sql, params, many, context):
+        if "WITH" in sql and "core_auditevent" in sql:
+            with context["connection"].connection.cursor() as cursor:
+                cursor.execute("SELECT current_setting('jit')")
+                seen.append(cursor.fetchone()[0])
+        return execute(sql, params, many, context)
+
+    with connection.cursor() as cursor:
+        cursor.execute("SET LOCAL jit = on")
+    for scope in (DEFAULT, DEFAULT | {"patient": patient.pk}):
+        with connection.cursor() as cursor:
+            cursor.execute("SET LOCAL jit = on")
+        with connection.execute_wrapper(compiling):
+            assert activity.count(reader, scope) and activity.rows(reader, scope)
+    assert seen == ["off"] * 4

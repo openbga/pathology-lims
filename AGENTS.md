@@ -94,6 +94,7 @@ editing it.
 | A field that holds patient information | `core.patient_information.mark(...)` where the app is ready |
 | Page help | `docs/pages/<app>/<page>.json`, written from the page's source |
 | A change history entry | `core.audit.record_event` in the transaction of the change |
+| A new audited record type | Joined to its case in `access_review/activity.py`, or listed with a reason in `access_review/records.py` |
 
 Read `.agents/rules/backend.md` and `.agents/rules/frontend.md` before adding code, and
 [Architecture](docs/architecture.md) for how the pieces fit.

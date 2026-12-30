@@ -968,6 +968,14 @@ Original report number reveals and PDF downloads keep the receipt's patient and 
 Receipts, reviews and withdrawals keep the patient and actor at the time of each change, including
 for the linked attachment audit events.
 
+Every audited record type is either joined to its case or patient in `access_review/activity.py` or
+listed with a reason in `access_review/records.py`. The repository's `conftest.py` checks each audit
+event the tests write, so a new workflow that does neither fails its own tests. A case keeps its
+patient at the time of the change, worked out from its recorded moves. A disposal and a charge export
+cover several cases: a patient's report resolves that patient's cases, and the list for the whole
+laboratory counts them. Paper receipts and portal orders name their case in the audit entry, which
+counts only where the receipt's own change row or the order's own accession agrees.
+
 Page navigation uses upper bounds on the activity sources to exclude the reviewer's new
 visits. An earlier entry can still appear if its transaction commits later. When the reviewer
 signs, the service rechecks the current grant and confirms the password and any authenticator

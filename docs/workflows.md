@@ -2828,6 +2828,14 @@ portal. No staff role grants this permission automatically.
    Each reveal leaves an access record. Amendment draft and report activity follows the
    patient linked to the signed case, including after a merge. Draft opening, saves and signing
    can be traced by the report version involved.
+
+   A patient's report also shows filing, loans, retention holds, billing details, charge lines, codes,
+   slide images, case identifiers, second reviews, registry entries, sent reports and the case made from
+   a portal order. A disposal or a charge export can cover several patients: it appears in the report of
+   each, with that patient's cases only, and the list for the whole laboratory gives the number of cases.
+   A change to a paper receipt belongs to the case it was matched to then. A new match also names the
+   earlier one. Reasons, borrowers, bill-to parties, codes and other systems' identifiers stay on
+   their own pages.
 3. For emergency access, expand the use number to check its end, read count and administrator
    review status. An administrator other than the user records the outcome separately under
    [Emergency access](#emergency-access-to-a-cases-patient-information) in **Setup**.

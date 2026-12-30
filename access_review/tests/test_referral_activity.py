@@ -88,7 +88,7 @@ def test_each_change_follows_its_own_patient_through_a_tied_move_and_merge(
     }
     keys = set().union(*expected.values())
     for owner, wanted in expected.items():
-        with django_assert_num_queries(8):
+        with django_assert_num_queries(10):
             rows = entries(reader, patient=owner, person=actor.pk)
         assert rows.keys() & keys == wanted
         for key in wanted:

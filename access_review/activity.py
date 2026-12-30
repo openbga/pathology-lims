@@ -11,10 +11,11 @@ report content or a checksum. An audited record type that no join below names is
 reason in access_review.records.
 """
 
+from contextlib import contextmanager
 from datetime import date, timedelta
 
 from django.apps import apps
-from django.db import connection
+from django.db import connection, transaction
 
 from histology.rejections import day_start
 from patients.models import PatientCorrection, PatientIdentifier, PatientMerge
@@ -1107,6 +1108,16 @@ def _params(scope, keys=None):
     }
 
 
+@contextmanager
+def _cursor():
+    """A cursor whose query PostgreSQL does not compile first. The query joins every kind of
+    record, so its estimated cost passes the compiler's thresholds for a handful of entries,
+    and compiling it can take longer than the request may."""
+    with transaction.atomic(savepoint=False), connection.cursor() as cursor:
+        cursor.execute("SET LOCAL jit = off")
+        yield cursor
+
+
 def count(reader, scope):
     return count_and_snapshot(reader, scope)[0]
 
@@ -1131,7 +1142,7 @@ def count_and_snapshot(reader, scope):
         query += LINKS + ATTRIBUTION + " SELECT COUNT(*)" + extra + " FROM attributed" + PATIENT
     else:
         query += " SELECT COUNT(*)" + extra + " FROM selected"
-    with connection.cursor() as cursor:
+    with _cursor() as cursor:
         cursor.execute(query, _params(scope))
         result = cursor.fetchone()
     if not extra:
@@ -1176,7 +1187,7 @@ def rows(reader, scope, *, keys=None):
             + " SELECT * FROM attributed"
             + order
         )
-    with connection.cursor() as cursor:
+    with _cursor() as cursor:
         cursor.execute(query, params)
         columns = [item.name for item in cursor.description]
         return [dict(zip(columns, row, strict=True)) for row in cursor.fetchall()]
