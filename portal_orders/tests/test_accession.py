@@ -12,6 +12,9 @@ from django.db import DatabaseError, connection, transaction
 from django.urls import reverse
 from django.utils import timezone
 
+from access_review.tests.conftest import reader as reader
+from access_review.tests.conftest import review_grant as review_grant
+from access_review.tests.test_merges import entries
 from accounts.confirmation import PASSWORD_FIELD
 from cases.models import Case, Part
 from cases.services import accession_receipt
@@ -455,3 +458,45 @@ def test_staff_filter_the_orders_still_to_accession(client, submit, accession, v
     for choice, expected in (("none", open_order), ("some", order)):
         found = client.get(reverse("portal_orders:list"), {"case": choice})
         assert [row.number for row in found.context["page_obj"]] == [expected.number]
+
+
+# --- Access review ------------------------------------------------------------------------------
+
+
+def test_each_accession_is_in_its_own_patients_report_and_the_order_itself_in_none(
+    client, reader, make_user, submit, accession, viewer, patient, sex
+):
+    supervisor = make_user("supervisor", "supervisor")
+    order = submit()
+    first = accession(order)
+    cancel(supervisor, first)
+    another = Patient.objects.get(
+        pk=create_patient(
+            actor=viewer,
+            family_name="Zzother",
+            given_names="Qqother",
+            birth_date=BORN,
+            sex=sex,
+            identifiers=[],
+        ).pk
+    )
+    second = accession(order, patient=another)
+    client.force_login(viewer)
+    assert client.get(page("detail", order)).status_code == 200
+
+    made = {
+        event.after["case"]: ("change", str(event.pk))
+        for event in AuditEvent.objects.filter(action="portal_order.accessioned")
+    }
+    submitted = AuditEvent.objects.get(action="portal_order.submitted")
+    opened = AccessRecord.objects.get(object_type="portal_orders.portalorder")
+    listed = entries(reader)
+    for key in (("change", str(submitted.pk)), ("read", str(opened.pk))):
+        assert listed[key]["case_id"] is None and listed[key]["patient"] is None
+    for case, owner, stranger in ((first, patient, another), (second, another, patient)):
+        key = made[case.pk]
+        report = entries(reader, patient=owner.pk)
+        assert report[key]["case_number"] == case.number and report[key] == listed[key]
+        assert key not in entries(reader, patient=stranger.pk)
+    for text in PATIENT_TEXT:
+        assert text not in str(listed)
