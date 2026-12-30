@@ -140,6 +140,14 @@ def test_each_change_of_a_receipt_belongs_to_its_match_at_that_change(
     page = main(client.get(url("patient", other_patient.pk), {"record_type": RECEIPT}))
     assert page.count(b"From case history") == 1  # beside the earlier match's patient
 
+    # Both matches were the same patient's, named once. The earlier one can still be worked out.
+    assert b"Earlier match from case history" not in page
+    move(supervisor, first.pk, duplicate)
+    row = entries(reader, patient=patient.pk)[same]
+    assert row["peer_case_inferred"] and row["peer_case_patient"] is None
+    page = main(client.get(url("patient", patient.pk), {"record_type": RECEIPT}))
+    assert page.count(b"Earlier match from case history") == 1
+
 
 def test_signing_holds_both_matches_and_their_patients(
     client, reader, enter, match, new_case, patient, other_patient, monkeypatch
