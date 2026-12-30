@@ -45,7 +45,7 @@ def test_ordered_results_are_reviewed_and_signed_once(page: Page, demo, view: Vi
     expect(main).to_contain_text("Further work is open")
     expect(field(page, "Your password")).to_have_count(0)
     check_layout(page, view, "Open order blocks sign-out")
-    help_for(page, "reports-sign", "open further work")
+    help_for(page, "reports-sign", "Further work is open")
     work.cancel(**step(signer, order, "cancel"), reason="Demonstration cancellation.")
     page.reload()
     field(page, "Your password").fill(demo.password)
