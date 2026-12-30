@@ -1228,22 +1228,27 @@ specimen may quote its own order or encounter number. Staff can record that numb
 the search looks only at the case number and the submitter's reference, so it finds nothing.
 
 - **Depends on:** [Case identifiers from other systems](#case-identifiers-from-other-systems) (built).
-- **Patient information:** none new. An order or encounter number can lead to the patient in the other
-  system. Every staff role that can open the case already reads it there, and the list does not show it.
+- **Patient information:** an order or encounter number can lead to the patient in the other system. Every
+  staff role that can open the case already reads it there, except on a cancelled case, whose identifiers
+  page does not open. A search can therefore show that a cancelled case carries the number typed.
 - **Acceptance, search:** typing a whole identifier in **Search** on **Cases** lists each case that carries
   it, whatever its system and scheme. Capitals and spaces around the text do not matter, as for the
-  submitter's reference. Part of an identifier finds nothing. A case that carries the same identifier from
-  two systems is listed once. Searches by case number and by reference find what they find today, and the
-  other filters narrow the result.
-- **Acceptance, which cases:** open, signed-out, cancelled and clinical cases are found. An identifier still
-  finds its case after its external system or scheme is retired. A removed identifier finds nothing, unless
-  it was added to the case again.
+  submitter's reference; spaces and punctuation inside it must match. Part of an identifier does not match
+  it. A case that carries the same identifier from two systems is listed once. A search still finds every
+  case it finds today by case number or reference, and the other filters narrow the result.
+- **Acceptance, which cases:** open, signed-out, cancelled and clinical cases are found. A cancelled case
+  shows its status, and its identifiers page stays closed. An identifier still finds its case after its
+  external system or scheme is retired. A removed identifier no longer finds the case it was removed from,
+  unless that case carries the same identifier in another entry.
 - **Acceptance, access:** only cases the person can open are listed. A search leaves no access record, as
   today, and opening the case leaves one. The client portal's search does not match these identifiers.
-- **Acceptance, privacy:** the list does not say which identifier matched. The typed text stays out of the
-  application's log and saved list settings, and an error report of the list does not show it.
-- **Acceptance, wording:** the search box, the page help and the workflow guide name the third kind of
-  number. The guide no longer says that the search does not find these identifiers.
+- **Acceptance, privacy:** the list does not show an identifier or say that one matched. The typed text stays
+  out of the application's log, saved list settings and error reports. It is in the page's address, as a
+  search by reference is today, so the browser's history and a hosting provider's log can hold it. The page
+  help says so and says not to type a patient's identifier there.
+- **Acceptance, wording:** the search box, the page help, the workflow guide and
+  [safeguards](safeguards.md) name the third kind of number. The guide and the built item above no longer
+  say that the search leaves these identifiers out.
 - **Acceptance, journey:** in the demonstration, a browser journey signs in as accessioning and client
   services, searches **Cases** for the invented order number on the case with reference `DEMO-REQ-003`, and
   opens that case.
