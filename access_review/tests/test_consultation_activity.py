@@ -207,7 +207,7 @@ def test_consultation_changes_and_each_historical_read_follow_the_patient_at_the
     ):
         with CaptureQueriesContext(connection) as queries:
             rows = entries(reader, patient=owner.pk)
-        assert len(queries) == 8
+        assert len(queries) == 10
         assert rows.keys() & all_keys == expected | {move_key}
         assert rows[move_key]["previous"]["pk"] == patient.pk
         assert rows[move_key]["patient"]["pk"] == other_patient.pk

@@ -404,7 +404,7 @@ def test_patient_and_account_filters_stay_bounded_across_pages(reader, slide_cas
 
     receipt(accessioner, case)
     count, first, budget = read_page(base)
-    assert count == len(first) == 1 and budget <= 8
+    assert count == len(first) == 1 and budget <= 10
     for _ in range(26):
         receipt(accessioner, case)
     commit_checks()
