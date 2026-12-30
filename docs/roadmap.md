@@ -1242,10 +1242,10 @@ the search looks only at the case number and the submitter's reference, so it fi
   unless that case carries the same identifier in another entry.
 - **Acceptance, access:** only cases the person can open are listed. A search leaves no access record, as
   today, and opening the case leaves one. The client portal's search does not match these identifiers.
-- **Acceptance, privacy:** the list does not show an identifier or say that one matched. The typed text stays
-  out of the application's log, saved list settings and error reports. It is in the page's address, as a
-  search by reference is today, so the browser's history and a hosting provider's log can hold it. The page
-  help says so and says not to type a patient's identifier there.
+- **Acceptance, privacy:** the list's rows do not show an identifier or say that one matched. The typed text
+  stays out of the application's log, saved list settings and error reports. It is in the page's address, as
+  a search by reference is today, so the browser's history and a hosting provider's log can hold it. The
+  page help says so and says not to type a patient's identifier there.
 - **Acceptance, wording:** the search box, the page help, the workflow guide and
   [safeguards](safeguards.md) name the third kind of number. The guide and the built item above no longer
   say that the search leaves these identifiers out.
