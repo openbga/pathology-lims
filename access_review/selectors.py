@@ -136,8 +136,21 @@ def _describe(row, people, patients, emergencies, assistants):
         relation.update(
             peer_case_number=peer,
             peer_case_demo=row["peer_demo_case"],
-            peer_case_patient=other,
+            # The same patient's other case names that patient once.
+            peer_case_patient=other if row["other_id"] != row["patient_id"] else None,
         )
+    if row.get("earlier_case_id"):
+        relation.update(peer_case_id=row["earlier_case_id"], peer_case_unknown=other is None)
+    # A disposal or a charge export: this patient's cases, or how many it covers in all.
+    if row.get("covered_ids"):
+        relation["cases"] = [
+            {"id": pk, "number": number, "demo": demo}
+            for pk, number, demo in zip(
+                row["covered_ids"], row["covered_numbers"], row["covered_demos"], strict=True
+            )
+        ]
+    elif row.get("covered_total"):
+        relation["case_count"] = row["covered_total"]
     consultation = (
         {
             "consultation_number": row["consultation_number"],

@@ -60,11 +60,14 @@ def _dependencies(rows):
             {
                 row[key]["pk"]
                 for row in rows
-                for key in ("patient", "previous", "also_held")
-                if row[key]
+                for key in ("patient", "previous", "also_held", "peer_case_patient")
+                if row.get(key)
             }
         ),
-        "cases": sorted({row["case_id"] for row in rows if row["case_id"]}),
+        "cases": sorted(
+            {row[key] for row in rows for key in ("case_id", "peer_case_id") if row.get(key)}
+            | {case["id"] for row in rows for case in row.get("cases", ())}
+        ),
         "uses": sorted({row["use_id"] for row in rows if row["use_id"]}),
     }
 
