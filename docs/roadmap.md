@@ -1188,11 +1188,60 @@ clinical result that needs a call](#calls-about-clinical-results) and record the
 consultation returns [leave out material that is lent or disposed
 of](#later-work-on-lent-or-disposed-of-material).
 
-Further plans include exchange with other systems,
+The first plan below [shows every change to a patient's cases in the patient's activity
+report](#every-case-change-in-patient-activity). Further plans include exchange with other systems,
 [multiple languages](#multiple-languages) and [showing results with their reference
 intervals](#results-with-their-reference-intervals).
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
+
+### Every case change in patient activity
+
+Show every audited change to a patient's cases when a reviewer opens **Patient activity** in Access
+review. Today the report leaves out the changes that several later workflows record: they carry no case
+and no patient number, so a reviewer who opens the patient's report is not told that they exist. The list
+for the whole laboratory shows them with a dash under **Patient**. Reads are not affected, because these
+workflows record a page that was opened against its case.
+
+- **Basis:** 45 CFR §164.312(b) (United States): mechanisms that record and examine activity in
+  information systems that contain or use electronic protected health information; and
+  §164.308(a)(1)(ii)(D): procedures to regularly review records of information system activity, such as
+  audit logs and access reports. Neither names a report by patient. They bind the laboratory, not the
+  software.
+- **Depends on:** [Access review](workflows.md#review-access-and-sign-findings) and the workflows that
+  record the changes (all built).
+- **Patient information:** none new. An entry shows the action, the record type and key, the case number and
+  the patient number. It never shows a borrower or a purpose, a reason, a bill-to party or coverage detail,
+  a charge or clinical code, another system's identifier or address, or the question and reply of a second
+  review.
+- **Acceptance, one case:** each of these changes appears in the report of the case's patient, with the case
+  number: an item filed or removed; a loan requested, authorized or cancelled, and its items sent and
+  returned; a retention hold placed or released; billing details recorded or changed; a charge line
+  created, added, reviewed or voided; a code added or removed; a slide image or a case identifier added or
+  removed; a second review asked for, replied to, resolved or withdrawn; a case queued for a registry, with
+  each later decision; a signed report sent to an export target or sent again; and a case accessioned from
+  a portal order.
+- **Acceptance, paper receipts:** a change to a paper receipt belongs to the case the receipt was matched to
+  at that change. Undoing a match belongs to the case it was matched to, and matching the receipt to another
+  case appears for both. A change with no case before or after it has no patient.
+- **Acceptance, disposals:** a disposal can cover several cases. Its authorization, record and cancellation
+  each appear once in the report of every patient whose material it covers, with that patient's case
+  numbers, and once in the list for the whole laboratory.
+- **Acceptance, moves and merges:** after a case moves to another patient, each change stays with the patient
+  the case had at the time, marked **From case history** as other case changes are. A change that cannot be
+  placed before or after a move stays **Unknown**.
+- **Acceptance, counts and signing:** the count, the pages, the filters and **Review and sign** cover the
+  added entries, each once. Entries recorded before the upgrade are linked too. The upgrade changes no
+  audit entry, and a review signed earlier stays as signed.
+- **Acceptance, later workflows:** a test fails when the application audits a type of record that is neither
+  linked to its case or patient nor listed, with the reason, as having none.
+- **Acceptance, journey:** in the demonstration, a browser journey records a charge line and a retention hold
+  on a case, opens the patient's report and finds both.
+- **Leaves out:** changes to set-up records; the start of a processing or stain run and the lots on a run,
+  which name no single case; the creation of a charge export, whose download already leaves a record for each
+  case; selection for rescreening, which is kept out of patient reports on purpose; the submission of a
+  portal order and reads of the order itself, which name no patient record; alerts; new roles or
+  permissions.
 
 ### HL7 v2 reports to a clinician system
 
@@ -1536,7 +1585,8 @@ contracts that apply to it.
 | [42 CFR §493.1282](https://www.ecfr.gov/current/title-42/part-493/section-493.1282), corrective actions | 2026-12-29 | eCFR text as of 2026-12-23. Corrective action policies are available and followed as necessary to keep the laboratory testing in a manner that ensures accurate and reliable results and reports, and all corrective actions taken are documented. The examples listed are about test systems, controls and storage. Read before returned clinical results were planned. |
 | [42 CFR §493.1283](https://www.ecfr.gov/current/title-42/part-493/section-493.1283), test records | 2026-12-08 | eCFR text as of 2026-12-01 |
 | [42 CFR §493.1291](https://www.ecfr.gov/current/title-42/part-493/section-493.1291), test report | 2026-12-08 | eCFR text as of 2026-12-01. Report content, release, alerts, referral, corrected reports, patient access. Paragraph (k) was read again on 2026-12-28 (eCFR text as of 2026-12-22) before the list of corrected results was planned: notify and issue corrected reports promptly, and keep both reports. Paragraph (a) was read again on 2026-12-28 (same text) before the list of clinical cases ready to sign was planned: an adequate system ensures that results are sent accurately, reliably and in a timely manner to the final report destination. Paragraph (g) was read again on 2026-12-28 (same text) before calls about clinical results were planned: immediately alert the requester and, if applicable, whoever is responsible for using the result when it indicates an imminently life-threatening condition, or panic or alert values. |
-| [45 CFR §164.312](https://www.ecfr.gov/current/title-45/part-164/section-164.312), technical safeguards (HIPAA Security Rule) | 2026-12-08 | eCFR text as of 2026-12-01, last amended 2013-01-25 |
+| [45 CFR §164.312](https://www.ecfr.gov/current/title-45/part-164/section-164.312), technical safeguards (HIPAA Security Rule) | 2026-12-08 | eCFR text as of 2026-12-01, last amended 2013-01-25. Paragraph (b) was read again on 2026-12-30 (eCFR text as of 2026-12-28) before the change to patient activity was planned. |
+| [45 CFR §164.308](https://www.ecfr.gov/current/title-45/part-164/section-164.308), administrative safeguards (HIPAA Security Rule) | 2026-12-30 | eCFR text as of 2026-12-28, last amended 2013-01-25. Paragraph (a)(1)(ii)(D) covers the regular review of records of information system activity. |
 | For assistant access: the [Model Context Protocol specification](https://modelcontextprotocol.io/specification/2026-07-28), revision 2026-07-28, with its [changes](https://modelcontextprotocol.io/specification/2026-07-28/changelog), [transport](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http), [authorization](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization) and [tools](https://modelcontextprotocol.io/specification/2026-07-28/server/tools) pages and its [security guidance](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices); [RFC 9728](https://www.rfc-editor.org/rfc/rfc9728.html), [RFC 8414](https://www.rfc-editor.org/rfc/rfc8414.html), [RFC 8707](https://www.rfc-editor.org/rfc/rfc8707.html), [RFC 9207](https://www.rfc-editor.org/rfc/rfc9207.html) and the Internet-Drafts [draft-ietf-oauth-v2-1](https://datatracker.ietf.org/doc/draft-ietf-oauth-v2-1/) and [draft-ietf-oauth-client-id-metadata-document](https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/) | 2026-12-09 | A specification that changes: the revision before it, 2025-11-25, opened with a handshake and kept sessions. The RFCs were read as the specification cites them, not in full. The transport page was read again on 2026-12-17 before part 1 was built: one POST endpoint, a single JSON answer allowed, no sessions, `MCP-Protocol-Version`, `Mcp-Method` and `Mcp-Name` headers matched against the body (400, -32020), `Origin` checked (403). The tools page was read again on 2026-12-17 before the set-up look-ups: names of letters, digits, `_`, `-` and `.`; `structuredContent` must conform to a declared `outputSchema`, with the same JSON in a text block for older clients; an unknown tool is a protocol error (-32602) and invalid arguments a tool error (`isError`). Read it again before case work |
 | For assistant access: 45 CFR [§160.103](https://www.law.cornell.edu/cfr/text/45/160.103), [§164.502](https://www.law.cornell.edu/cfr/text/45/164.502), [§164.514](https://www.law.cornell.edu/cfr/text/45/164.514) and [§164.312](https://www.law.cornell.edu/cfr/text/45/164.312) | 2026-12-09 | Cornell LII copy. It links amendments to §160.103, §164.502 and §164.514 published on 2026-11-19 (91 FR 74962 to 74964), whose text was not read. No guidance from the Office for Civil Rights on AI assistants was found |
 | [ONC, information blocking FAQ on delays](https://healthit.gov/faq/when-would-delay-fulfilling-request-access-exchange-or-use-ehi-be-considered-interference-under/) | 2026-12-08 | Updated 2025-09-12. A policy delaying the release of laboratory results for clinician review is likely an interference |
