@@ -12,8 +12,9 @@ leave patient names and identifiers out.
 
 A request can be made for any case that is not cancelled. Recording the loan adds the borrower, the
 written authorization and the date due back. Items are then scanned out, each an available block
-or slide of the loan's case once it is signed out (available_item), and scanned back in with their
-condition. A request is cancelled with a reason until something has been sent.
+or slide of the loan's case once it is signed out (available_item) that no outstanding order for
+further work needs (further_work.status.needed), and scanned back in with their condition. A
+request is cancelled with a reason until something has been sent.
 """
 
 import datetime
@@ -29,6 +30,7 @@ from cases.selectors import readable_cases
 from catalog.models import CaseKind
 from catalog.services import _expected_revision, _text
 from core.audit import record_event
+from further_work.status import needed, outstanding
 from stations.identifiers import resolve
 from stations.models import Kind
 
@@ -54,6 +56,7 @@ OTHER_CASE = "{identifier} is not of case {number}, the case this loan is for."
 NOT_SIGNED = (
     "{identifier} is on a case that is not signed out. Send it once the case is signed out."
 )
+NEEDED = "{identifier} is needed for {order}. Send it once that order is completed or cancelled."
 NOT_OUT = "{identifier} is not out on this loan."
 NOTE_NEEDED = "Describe the condition."
 RETURN_BEFORE_REQUEST = "Give a date on or after the day of the request."
@@ -218,6 +221,11 @@ def send_item(*, actor, loan_id, identifier):
         number = Case.objects.values_list("number", flat=True).get(pk=loan.case_id)
         raise _refused(identifier, OTHER_CASE.replace("{number}", number))
     item, _case = available_item(current, identifier, not_signed=NOT_SIGNED)
+    # An order holds the item it needs FOR SHARE until it is saved, so it is seen here.
+    ids = {Kind.BLOCK: [], Kind.SLIDE: [], item.kind: [item.pk]}
+    order = needed(outstanding(), ids[Kind.BLOCK], ids[Kind.SLIDE]).get((item.kind, item.pk))
+    if order is not None:
+        raise _refused(identifier, NEEDED.replace("{order}", order))
     row = LoanItem.objects.create(
         loan=loan,
         sent_by=current,

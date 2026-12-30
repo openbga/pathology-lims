@@ -27,6 +27,14 @@
           "description": "If the source block is out, cutting, recutting and checking an internal output can wait for its return. You can still cancel an eligible order. An unissued completion with an out source cannot be withdrawn to reopen the work until the source returns. Its completed history stays readable."
         },
         {
+          "label": "On loan",
+          "description": "While the order’s source, or the block its source slide was cut from, is on loan, Record output and Withdraw completion are unavailable. Record the loan’s return first. You can still cancel the order, stain and check an output already recorded, and report a completion in an addendum."
+        },
+        {
+          "label": "Disposed of",
+          "description": "An order whose source was disposed of takes no new output: cancel it. An output already recorded can still be stained and checked. A completed order can be reported in an addendum, but never reopened."
+        },
+        {
           "label": "Returned to the referring laboratory",
           "description": "If a consultation return includes the order's source or the block linked to its source slide, Withdraw completion is unavailable. You can still report the completion in an addendum when eligible."
         }

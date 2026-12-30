@@ -36,6 +36,7 @@
   "good_to_know": [
     "Only blocks and slides of the loan's case are sent, once the case is signed out. Withdrawn, rejected and items out of the laboratory are refused.",
     "An item on loan stays filed in its box and shows On loan there. It cannot be filed again or lent twice until it is returned.",
+    "While an item is on loan it cannot be sent out, returned to a referring laboratory or used for further work. Once its return is recorded it can, whatever its condition.",
     "The loan is overdue from the day after Return by while any item is still out.",
     "Nothing is deleted. A request with items sent cannot be cancelled: record their return instead."
   ],
@@ -89,8 +90,12 @@
           "description": "A message names the item and the loan. The field is empty and focused for the next scan."
         },
         {
+          "label": "Needed for an order",
+          "description": "The block or slide that an outstanding order for further work names, and the block a named slide was cut from, stay until the order is completed or cancelled. The refusal gives the order's number."
+        },
+        {
           "label": "Refused",
-          "description": "Not done shows why: no block or slide found, a case or part scanned, an item of another case, a case not signed out, a withdrawn block or rejected slide, an item out on a send-out, out on a loan or returned to a referring laboratory, or an item recorded at an outside location."
+          "description": "Not done shows why: no block or slide found, a case or part scanned, an item of another case, a case not signed out, a withdrawn block or rejected slide, an item out on a send-out, out on a loan or returned to a referring laboratory, an item recorded at an outside location, or an item that an outstanding order for further work needs."
         }
       ]
     },

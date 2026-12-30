@@ -8,6 +8,22 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
 ### High impact
 
+- **Changed:** Lent and disposed-of material stays out of later work (2026-12-29, Loans and retrievals, [#139](https://github.com/openbga/pathology-lims/pull/139))
+
+  A block or slide that is on loan or was disposed of can no longer be sent to another laboratory, returned to the
+  laboratory that sent it or used for further work. The pages say On loan or Disposed of. Record the loan's return and
+  the item is available again. A block or slide that an outstanding order still needs is neither lent nor due for
+  disposal, and refusing the loan names the order.
+
+  <details><summary>Technical notes</summary>
+
+  Apply migration `archive.0007_material_rules`. It adds database triggers and no table or column, changes no existing
+  record and can be reversed. Stop every web process and job of the earlier release first: its forms still offer this
+  material, and the database would refuse them with an error. On a signed case, the block a named slide was cut from
+  now counts for send-outs too. No new permission, dependency or setting.
+
+  </details>
+
 - **Added:** Return a clinical result to be checked again (2026-12-29, Clinical results to review, [#137](https://github.com/openbga/pathology-lims/pull/137))
 
   Reviewers can return a clinical result with a reason instead of marking it reviewed. Staff who record results

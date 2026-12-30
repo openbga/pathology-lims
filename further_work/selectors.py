@@ -9,6 +9,7 @@ from datetime import datetime
 
 from django.db.models import Exists, Max, OuterRef, Prefetch, Q, Subquery
 
+from archive.guards import is_disposed, is_gone, is_on_loan
 from cases.models import Case, CaseCorrection, CorrectionKind
 from cases.selectors import case_records, readable_cases
 from cases.status import CANCELLED, with_status
@@ -36,6 +37,8 @@ from . import evidence, links
 from .models import Event, EventKind, Kind, Observation, Order, PanelOrder, order_number
 from .permissions import responsible
 from .status import FURTHER_WORK, work_count
+
+LENT = "The source material is on loan. Record its return before {}."
 
 
 def note(request, user, case_id):
@@ -130,6 +133,9 @@ class Options:
 
 
 def _source_rows(case_id, *, include_out=False):
+    """The blocks and slides an order can name. A slide needs its block too, because the new output
+    is cut from it: neither may be lent or disposed of, and once the case is signed out neither
+    may be out on a send-out."""
     procedure = (
         "part__procedure_id",
         "part__procedure__code",
@@ -162,11 +168,19 @@ def _source_rows(case_id, *, include_out=False):
         )
     )
     if not include_out:
-        blocks = blocks.exclude(guards.is_out("block") | return_guards.is_returned("block"))
+        signed = Exists(
+            ReportVersion.objects.filter(report__case_id=OuterRef("part__case_id"), kind="original")
+        )
+        blocks = blocks.exclude(
+            guards.is_out("block") | return_guards.is_returned("block") | is_gone("block")
+        )
         slides = slides.exclude(
             guards.is_out("slide")
             | return_guards.is_returned("slide")
             | return_guards.is_returned("block", "block_id")
+            | is_gone("slide")
+            | is_gone("block", "block_id")
+            | (signed & guards.is_out("block", "block_id"))
         )
     return blocks, slides
 
@@ -615,16 +629,25 @@ def _detail(user, case, order, *, checker, owner, issues, next_numbers, cancella
                         "You cannot reopen this order. Its source material was returned "
                         "to the referring laboratory."
                     )
-                elif order.source_out:
+                elif order.source_disposed:
+                    blocked = "You cannot reopen this order. Its source material was disposed of."
+                elif order.source_lent:
+                    blocked = LENT.format("reopening this order")
+                elif order.source_out or order.parent_out:
                     blocked = guards.RETURN_FIRST
                 else:
                     actions = ["invalidate"]
     else:
         status, blocked, actions = _steps(order, state, stain, latest)
-        if (
-            not signed
-            and order.parent_out
-            and ("produce" in actions or (slide and slide.to_cut_again))
+        if "produce" in actions and (order.source_disposed or order.source_lent):
+            blocked = (
+                "The source material was disposed of. Cancel this order."
+                if order.source_disposed
+                else LENT.format("recording an output")
+            )
+            actions = ["cancel"]
+        elif order.parent_out and (
+            "produce" in actions or (not signed and slide and slide.to_cut_again)
         ):
             blocked = "The source block is out on a send-out. Record its return before cutting."
             actions = ["cancel"]
@@ -696,6 +719,15 @@ def _detail(user, case, order, *, checker, owner, issues, next_numbers, cancella
     return Reading(order, detail, reading, state, first)
 
 
+def _source(condition):
+    """`condition` on the block or slide an order names, or the block that slide was cut from."""
+    return (
+        condition("block", "block_id")
+        | condition("slide", "slide_id")
+        | condition("block", "slide__block_id")
+    )
+
+
 def _readings(user, case, order_id=None):
     steps = (
         Event.objects.select_related("actor", "slide__block")
@@ -731,6 +763,8 @@ def _readings(user, case, order_id=None):
         source_returned=links.source_returned(),
         source_out=guards.is_out("block", "block_id") | guards.is_out("slide", "slide_id"),
         parent_out=guards.is_out("block", "slide__block_id"),
+        source_lent=_source(is_on_loan),
+        source_disposed=_source(is_disposed),
     )
     if order_id is not None:
         orders = orders.filter(pk=order_id)

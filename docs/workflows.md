@@ -1190,7 +1190,8 @@ Staff send print or fax copies outside the application and record each delivery 
    case. Locally made slides and blocks have their own custody. Staff with accessioning and
    the applicable custody handover authority can select eligible items on signed or cancelled
    cases, or items already excluded from work on an open case. An item needs a known internal
-   location and no unresolved work that depends on it.
+   location and no unresolved work that depends on it. An item [on loan](#lend-blocks-and-slides)
+   shows **On loan** and stays owed; record its loan return first.
 2. Select **Record outside material return** and choose only the items in the shipment.
    Choose the current active external **Outside location**, then select **Review outside
    material return**. Compare the local identifiers, current locations and referring
@@ -1657,12 +1658,19 @@ out. Histotechnologists, Laboratory supervisors and Administrators record reques
    These details are written once.
 3. Scan each block or slide label into **Identifier** as it leaves. Only blocks and slides of the
    loan's case, once it is signed out, are sent; an item of another case, a withdrawn block, a
-   rejected slide and an item already out of the laboratory are refused with the reason. An item on
+   rejected slide and an item already out of the laboratory are refused with the reason. So is an
+   item that an outstanding [order for further work](#order-and-complete-further-work) needs: the
+   block or slide the order names, and the block a named slide was cut from. The refusal gives the
+   order's number. Complete or cancel that order first. An item on
    loan stays filed in its box, shows **On loan** there and in the case's **Archive** panel, and
    cannot be filed again or lent twice until it is back.
 4. When items come back, select **Record return**, scan each one and choose its **Condition**: **As
    sent**, **Damaged**, **Tissue used up** or **Other**. Anything but As sent needs a note. The item
    returns to the box it is filed in.
+
+An item on loan cannot be sent to another laboratory, returned to the laboratory that sent it or used
+for further work: those pages leave it out or show **On loan**, never the borrower. Once its return is
+recorded it is available again, whatever its condition.
 
 Until something is sent, **Cancel request** ends a request with a reason. Requests, loans, items
 sent and returns are never deleted or changed; the loan's **History** shows who did each step and
@@ -1679,7 +1687,9 @@ and slides are past their [retain-until date](#retention-rules-and-retain-until-
 laboratory's time zone, oldest first. An item is due once its case is signed out or cancelled and
 its date has passed, unless the case is on a retention hold, the item is a withdrawn block or a
 rejected slide, it is on loan or out on a send-out, it was received from a referring laboratory
-(owed back until its return, and away after it), or it is in a disposal that is not cancelled.
+(owed back until its return, and away after it), an order for further work still needs it, or it is in
+a disposal that is not cancelled. An outstanding order needs the block or slide it names and the block a
+named slide was cut from; an order completed after sign-out still does until its addendum is signed.
 Nothing is stored: retiring or lengthening a rule takes items off the list at once. Residual tissue,
 clinical specimens, requisitions and reports are not disposed of here.
 
@@ -1692,10 +1702,11 @@ clinical specimens, requisitions and reports are not disposed of here.
    disposal's page shows, disposes of it by the method, then selects **Record disposal** and gives
    the day it was done: today or earlier, not before the authorization. They are recorded as the
    person who carried it out. Each item is checked again on that day: one placed on a hold, lent,
-   out on a send-out, at an outside location or no longer past its date stops the record.
+   out on a send-out, needed by an order placed since, at an outside location or no longer past its date
+   stops the record. Items stay free to order from until the disposal is recorded.
 3. Once recorded, each item's filing ends with the reason *Disposed of* and the disposal's number,
    and the item shows **Disposed of** on its case's **Archive** panel and in **Find in archive**. It
-   cannot be filed or lent again. Until then it shows **Authorized for disposal**.
+   cannot be filed or lent again, sent to another laboratory or used for further work. Until then it shows **Authorized for disposal**.
 
 Until it is recorded, a holder of Can authorize disposal can **Cancel disposal** with a reason; its
 items can then be authorized again. Disposals and their items are never deleted or changed, and
@@ -1834,8 +1845,9 @@ remain planned.
    receipt through today in the laboratory's time zone. Enter the tracking number as written,
    including any leading zeroes. Leave patient names and identifiers out of fields and reasons.
 3. Choose the exact blocks and slides sent. For a large roster, use one full identifier per line.
-   The form gives reasons beside unavailable items. Material that is out, has a recorded outside
-   location, is withdrawn or rejected, or is committed to conflicting work is unavailable.
+   The form gives reasons beside unavailable items. Material that is out, on loan or disposed of,
+   has a recorded outside location, is withdrawn or rejected, or is committed to conflicting work is
+   unavailable. On a signed case an outstanding order for a slide also holds the block it was cut from.
 4. Select **Review send-out**. Check **Material to send**, the destination and transport details
    before selecting **Record send-out**. The case gets a numbered dispatch and each selected item
    gets a custody handover. The dispatch keeps the destination name, address and location revision
@@ -3014,6 +3026,9 @@ source for a catalog stain, which before sign-out makes a new direct slide of th
 kind on that part. A received slide needs its actual source block. An independently
 received slide has no source block and is ineligible. A consultation return removes the
 returned source and any linked slide that needs the returned block from the choices.
+A block or slide that is [on loan](#lend-blocks-and-slides) or was [disposed
+of](#dispose-of-blocks-and-slides) is left out too, with any slide cut from it. On a signed case so is a
+slide whose block is out on a send-out. Record the return to order from the item again.
 
 | Kind of work | Source and stain choice |
 | --- | --- |
@@ -3111,9 +3126,15 @@ runs stay closed to signed-case work. Record each step on the order.
    completion. End or abandon an open run first. For an unreported completion, **Withdraw
    completion** requires a reason. If the selected source is out on
    a send-out, record its return first. If a consultation return includes the source or the
-   block linked to its source slide, withdrawal is unavailable. Withdrawing a completion
+   block linked to its source slide, withdrawal is unavailable. The same holds for the source and that
+   block while either is on loan, until its return is recorded, and for good once either was disposed
+   of. Withdrawing a completion
    returns the order to **Waiting for output** and requires a fresh output. Earlier steps
    stay in **History**.
+
+An order takes no new output while its source, or the block its source slide was cut from, is out or on
+loan. If either was disposed of, cancel the order. An output already recorded can still be stained and
+checked.
 
 From **Awaiting addendum**, select **Add addendum** on the order. An otherwise eligible
 completion can still be reported after the consultation material is returned. Report one completed

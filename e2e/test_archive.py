@@ -2,8 +2,9 @@
 and slides of a signed-out case into a demonstration box, moves the box with a reason, and a
 pathologist finds where they are filed. A histotechnologist answers the demonstration's retrieval
 request: records the loan, scans an item out and back in. A supervisor authorizes the disposal of a
-signed-out case's blocks past their retain-until date and a histotechnologist records it. Plus the
-phone sweep of the archive pages, in both themes."""
+signed-out case's blocks past their retain-until date and a histotechnologist records it. A lent
+block waits for its return before a send-out or an order for further work. Plus the phone sweep of
+the archive pages, in both themes."""
 
 import datetime
 import re
@@ -11,18 +12,23 @@ import re
 import pytest
 from conftest import View
 from django.urls import reverse
-from helpers import check_direct_form_dialog, field, sign_in
+from helpers import check_direct_form_dialog, field, pick, sign_in
 from playwright.sync_api import Page, expect
 from test_documentation import help_id, open_help
 from test_phone_layout import check
+from test_processing import assert_phone
 
 from accounts.models import User
 from archive import loans
 from archive.disposals import authorize_disposal
-from archive.models import Box, Disposal, Loan
+from archive.models import Box, Disposal, Loan, LoanItem
 from archive.services import file_item
 from cases.seed import demo_cases
 from custody import material
+from further_work.models import Kind as Work
+from further_work.models import Order
+from histology.models import Slide
+from reports.models import ReportVersion
 from reports.seed import EXAMPLE
 from reports.tests.conftest import sign
 from stations.models import Kind
@@ -202,6 +208,78 @@ def test_histotechnologist_lends_a_signed_case_from_the_demonstration_request(
     expect(archive.get_by_role("link", name=f"Loan {loan.pk}")).to_be_visible()
     open_help(page)
     assert help_id(page) == "cases-detail"
+
+
+def test_a_lent_block_waits_for_its_return_before_a_send_out_or_an_order(
+    page: Page, demo, view: View
+):
+    """The bench lends a signed case's blocks and slides. The send-out form says they are on loan
+    and the order form offers nothing, until the block is back and a recut is ordered from it."""
+    case, labels = signed_demo(demo.password)
+    block = next(label for label in labels if label.count("-") == 2)
+    loan = Loan.objects.get(case=case)
+    histotechnologist = User.objects.get(username="demo_histotechnologist")
+    loans.authorize_loan(
+        actor=histotechnologist,
+        loan_id=loan.pk,
+        expected_revision=loan.revision,
+        borrower="Example Teaching Hospital (demonstration)",
+        authorization="Signed request form, demonstration loan binder",
+        due_on=datetime.date.today() + datetime.timedelta(days=21),
+    )
+    on_loan = reverse("archive:loan", args=[loan.pk])
+    send_out = reverse("referrals:dispatch-create", args=[case.pk])
+    ordering = reverse("further_work:order", args=[case.pk])
+    dialog = page.locator("#vr-form-dialog")
+
+    sign_in(page, "demo_histotechnologist", demo.password)
+    page.goto(on_loan)
+    scan(page, block)
+    expect(page.get_by_text(f"{block} sent out on loan {loan.pk}.")).to_be_visible()
+    lent = LoanItem.objects.get(loan=loan)
+    page.goto(send_out)
+    unavailable = dialog.get_by_role("region", name="Unavailable blocks and slides")
+    row = unavailable.get_by_text(re.compile(rf"^{re.escape(block)}\b")).first
+    expect(row).to_be_visible()
+    expect(unavailable).to_contain_text("On loan")
+    expect(dialog).not_to_contain_text("Example Teaching Hospital")
+    expect(
+        dialog.get_by_role("checkbox", name=re.compile(rf"^{re.escape(block)} · "))
+    ).to_have_count(0)
+    assert_phone(page, view, send_out)
+
+    page.context.clear_cookies()
+    sign_in(page, "demo_pathologist", demo.password)
+    page.goto(ordering)
+    expect(dialog.get_by_text("No available source", exact=True)).to_be_visible()
+
+    page.context.clear_cookies()
+    sign_in(page, "demo_histotechnologist", demo.password)
+    page.goto(on_loan)
+    page.get_by_role("link", name="Record return").click()
+    field(page, "Identifier").fill(block)
+    page.get_by_label("As sent").check()
+    page.get_by_role("button", name="Record return").click()
+    expect(page.get_by_text(f"{block} returned.")).to_be_visible()
+
+    page.context.clear_cookies()
+    sign_in(page, "demo_pathologist", demo.password)
+    page.goto(ordering)
+    target = ReportVersion.objects.get(report__case=case)
+    pick(field(dialog, "Report version"), str(target.pk))
+    pick(field(dialog, "Source"), f"block:{lent.block_id}")
+    pick(field(dialog, "Kind of work"), Work.RECUT)
+    routine = Slide.objects.filter(block=lent.block_id).first().stain_revision
+    pick(field(dialog, "Stain revision"), str(routine.pk))
+    field(dialog, "Reason").fill("Example recut after the loan.")
+    assert_phone(page, view, ordering)
+    dialog.get_by_role("button", name="Order further work", exact=True).click()
+    expect(dialog).to_be_hidden()
+    order = Order.objects.get(case=case)
+    expect(
+        page.get_by_role("heading", level=1, name=f"{case.number}-FWORK-{order.sequence}")
+    ).to_be_visible()
+    assert order.block_id == lent.block_id and order.kind == Work.RECUT
 
 
 def test_supervisor_authorizes_and_histotechnologist_records_a_disposal(

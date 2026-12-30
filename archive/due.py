@@ -10,6 +10,8 @@ An item is due on the laboratory date `today` when:
 - it is neither a withdrawn block, a rejected slide nor a slide of a withdrawn block;
 - it is not out on a loan or a send-out and not returned to a referring laboratory
   (archive.selectors.away);
+- no order for further work needs it (further_work.status.needed), whether the order is
+  outstanding or completed and waiting for its addendum;
 - it was not received from a referring laboratory: received material is owed back until its
   return is recorded (consultations.return_guards.due), and is then away;
 - it is in no disposal that is authorized or carried out (a cancelled one released it).
@@ -196,6 +198,8 @@ def due_cases(today, *, case_ids=None, exclude_disposal=None):
     """The cases with blocks or slides due for disposal on `today`, each with its due items,
     oldest retain-until date first. `case_ids` narrows them to those cases; `exclude_disposal`
     counts the items of that disposal as free (to check them again before it is carried out)."""
+    from further_work.status import awaiting, needed, outstanding
+
     from .selectors import away
 
     rules = list(RetentionRule.objects.filter(is_active=True, item_type__in=DUE_TYPES))
@@ -224,6 +228,8 @@ def due_cases(today, *, case_ids=None, exclude_disposal=None):
         set(away(block_ids, slide_ids))
         | _owed(block_ids, slide_ids)
         | _taken(block_ids, slide_ids, exclude_disposal)
+        | set(needed(outstanding(), block_ids, slide_ids))
+        | set(needed(awaiting(), block_ids, slide_ids))
     )
     items = {}
     for pk, case_id, designator, sequence, number in blocks:
