@@ -7,7 +7,7 @@ import datetime
 import pytest
 from django.utils import timezone
 
-from access_review import selectors
+from access_review import selectors, services
 from access_review.models import Finding
 from archive import disposals, loans
 from archive import services as archive
@@ -41,11 +41,12 @@ from outbound import services as outbound
 from outbound.tests.conftest import administrator as administrator
 from outbound.tests.conftest import root as root
 from outbound.tests.conftest import target as target
+from patients.models import Patient
 from reportable import services as registry
 from reportable.models import QueuedReport, RuleKind
 from reports.tests.amendments import amendment
 from reports.tests.conftest import sign
-from retention.services import place_hold, release_hold
+from retention.services import create_rule, place_hold, release_hold
 from signout.tests.test_second_review import ask, close, reply
 
 from .test_activity import read
@@ -408,8 +409,34 @@ def test_a_disposal_is_once_in_each_patients_report_with_that_patients_cases_onl
     assert third.number.encode() not in page and b"3 cases" not in page
 
 
+def test_a_disposal_of_slides_alone_names_their_case(
+    reader, slide_case, accessioner, authorizer, supervisor, patient
+):
+    create_rule(
+        actor=supervisor,
+        item_type="histology_slide",
+        amount=1,
+        unit="days",
+        starts_from="collection",
+        source=PRIVATE,
+    )
+    case = Case.objects.get(pk=slide_case[0].pk)
+    cancel_case(
+        actor=accessioner,
+        case_id=case.pk,
+        expected_revision=case.revision,
+        expected_patient=case.patient_id,
+        reason="Registered twice.",
+    )
+    disposal = disposals.authorize_disposal(actor=authorizer, case_ids=[case.pk], method=PRIVATE)
+    assert set(disposal.items.values_list("block_id", "slide_id")) == {(None, slide_case[1].pk)}
+    [key] = changes("archive.disposal")
+    assert [c["number"] for c in entries(reader, patient=patient.pk)[key]["cases"]] == [case.number]
+    assert entries(reader)[key]["case_count"] == 1
+
+
 def test_an_export_names_the_cases_a_patient_had_when_it_was_made(
-    client, reader, three_cases, viewer_biller, supervisor, patient, other_patient
+    client, reader, three_cases, viewer_biller, supervisor, patient, other_patient, monkeypatch
 ):
     first, second, third = three_cases
     for case in three_cases:
@@ -424,7 +451,17 @@ def test_an_export_names_the_cases_a_patient_had_when_it_was_made(
     client.force_login(reader)
     scope = "?record_type=billing.chargeexport"
     address, data, facts = form_for(client, url("patient", patient.pk) + scope)
-    assert client.post(address, data).status_code == 302
+    held = {}
+    share_lock = services.share_lock
+    with monkeypatch.context() as patch:
+        patch.setattr(
+            services,
+            "share_lock",
+            lambda model, keys: held.setdefault(model, share_lock(model, keys)),
+        )
+        assert client.post(address, data).status_code == 302
+    # The patient's own cases are held while signing. The other patient's case is not.
+    assert held[Case] == sorted((first.pk, second.pk)) and held[Patient] == [patient.pk]
     assert facts["rows"] == [before]
     stale_address, stale, _ = form_for(client, url("patient", patient.pk) + scope)
 
@@ -454,3 +491,10 @@ def test_an_export_names_the_cases_a_patient_had_when_it_was_made(
         third.number
     ]
     assert Case.objects.get(pk=second.pk).patient_id == other_patient.pk
+
+
+def test_an_action_starts_with_the_name_of_its_record():
+    assert selectors._action("chargeline.added", "billing.chargeline") == "Charge line added"
+    assert selectors._action("second_review.asked", "signout.secondreview") == "Second review asked"
+    assert selectors._action("processing.ended", "processing.end") == "Processing ended"
+    assert selectors._action("part.added", "cases.part") == "Part added"

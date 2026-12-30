@@ -3,6 +3,8 @@ its match today. Synthetic data only."""
 
 import pytest
 
+from access_review import services as signing
+from cases.models import Case
 from cases.services import accession_case
 from cases.tests.test_patient_merges import duplicate as duplicate
 from core.models import AuditEvent
@@ -14,12 +16,15 @@ from outages.tests.conftest import act as act
 from outages.tests.conftest import enter as enter
 from outages.tests.conftest import outage as outage
 from outages.tests.conftest import start as start
+from patients.models import Patient
 
 from .test_merges import entries
 from .test_pages import main, url
+from .test_signing import form_for
 
 pytestmark = pytest.mark.django_db
 REASON = "Synthetic private reason"
+RECEIPT = "outages.paperreceipt"
 
 
 @pytest.fixture
@@ -121,7 +126,10 @@ def test_each_change_of_a_receipt_belongs_to_its_match_at_that_change(
     move(supervisor, second.pk, duplicate)
     mine = entries(reader, patient=patient.pk)
     assert {matched, corrected, same, across} <= mine.keys()
-    assert mine[same]["inferred"] and mine[across]["inferred"] and not mine[matched]["inferred"]
+    assert mine[same]["inferred"] and not mine[matched]["inferred"]
+    # Only the case of the earlier match moved, so only that patient is worked out.
+    assert mine[across]["peer_case_inferred"] and not mine[across]["inferred"]
+    assert not mine[matched].get("peer_case_inferred")
     moved = entries(reader, patient=duplicate.pk)
     assert not {opened, matched, corrected, same, across, undone, without} & moved.keys()
 
@@ -129,6 +137,33 @@ def test_each_change_of_a_receipt_belongs_to_its_match_at_that_change(
     page = main(client.get(url("patient", patient.pk), {"record_type": "outages.paperreceipt"}))
     assert f"Earlier match {second.number}".encode() in page
     assert b"Earlier match patient" in page and b"From case history" in page
+    page = main(client.get(url("patient", other_patient.pk), {"record_type": RECEIPT}))
+    assert page.count(b"From case history") == 1  # beside the earlier match's patient
+
+
+def test_signing_holds_both_matches_and_their_patients(
+    client, reader, enter, match, new_case, patient, other_patient, monkeypatch
+):
+    first, second = new_case(patient), new_case(other_patient)
+    receipt = enter()
+    match(receipt, first)
+    across = match(receipt, second)
+    held = {}
+    share_lock = signing.share_lock
+
+    def observe(model, keys):
+        held[model] = share_lock(model, keys)
+        return held[model]
+
+    monkeypatch.setattr(signing, "share_lock", observe)
+    client.force_login(reader)
+    address, data, facts = form_for(
+        client, url("patient", other_patient.pk) + f"?record_type={RECEIPT}"
+    )
+    assert [("change", row["id"]) for row in facts["rows"]] == [across]
+    assert client.post(address, data).status_code == 302
+    assert held[Patient] == sorted((patient.pk, other_patient.pk))
+    assert held[Case] == sorted((first.pk, second.pk))
 
 
 def test_an_uncertain_earlier_match_is_said_and_claims_no_patient(
@@ -157,6 +192,7 @@ def test_an_uncertain_earlier_match_is_said_and_claims_no_patient(
     row = listed[("change", str(tie.pk))]
     assert row["patient"]["pk"] == other_patient.pk
     assert row["peer_case_patient"] is None and row["peer_case_unknown"]
+    assert not row["peer_case_inferred"]
     # The new match is the uncertain one here. The earlier case had moved by then.
     row = listed[("change", str(other_tie.pk))]
     assert row["patient"] is None and row["peer_case_patient"]["pk"] == duplicate.pk

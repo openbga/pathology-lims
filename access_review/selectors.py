@@ -101,6 +101,16 @@ def _assistants(rows):
     return dict(Connection.objects.filter(pk__in=ids).values_list("pk", "client_name"))
 
 
+def _action(kind, object_type):
+    """What a change did, in words. An action that starts with the model's own name, such as
+    chargeline.added, reads as that record's name: Charge line added."""
+    name, _, verb = kind.partition(".")
+    if verb and name == object_type.rpartition(".")[2]:
+        kind = f"{activity.record_label(object_type)} {verb}"
+        return kind.replace("_", " ")
+    return kind.replace("_", " ").replace(".", " ").capitalize()
+
+
 def _describe(row, people, patients, emergencies, assistants):
     source = row["source"]
     account = people.get(row["person_id"])
@@ -112,7 +122,7 @@ def _describe(row, people, patients, emergencies, assistants):
     elif source == "read":
         action = AccessKind(kind).label
     else:
-        action = row["change_activity"] or kind.replace("_", " ").replace(".", " ").capitalize()
+        action = row["change_activity"] or _action(kind, row["object_type"])
     person = emergency["username"] if emergency else (account.username if account else "")
     capacity = row["capacity"]
     if not capacity and account:
@@ -140,7 +150,11 @@ def _describe(row, people, patients, emergencies, assistants):
             peer_case_patient=other if row["other_id"] != row["patient_id"] else None,
         )
     if row.get("earlier_case_id"):
-        relation.update(peer_case_id=row["earlier_case_id"], peer_case_unknown=other is None)
+        relation.update(
+            peer_case_id=row["earlier_case_id"],
+            peer_case_unknown=other is None,
+            peer_case_inferred=bool(other and row["earlier_inferred"]),
+        )
     # A disposal or a charge export: this patient's cases, or how many it covers in all.
     if row.get("covered_ids"):
         relation["cases"] = [

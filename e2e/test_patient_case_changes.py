@@ -1,6 +1,6 @@
 """A charge line that Billing adds to a demonstration case and a retention hold that a supervisor
-places on it are both in the patient's activity report. An export of the line is there too, with
-that patient's cases only."""
+places on it are both in the patient's activity report. So is an export of the line, which the list
+for the whole laboratory shows with its number of cases."""
 
 import re
 
@@ -71,16 +71,20 @@ def test_a_reviewer_finds_a_charge_line_and_a_hold_in_the_patients_report(
     page.goto(reverse("access_review:patient", args=[case.patient_id]))
     main = page.get_by_role("main")
     rows = main.locator("tbody tr")
-    for record, key in (("Charge line", line.pk), ("Retention hold", hold.pk)):
+    for record, action, key in (
+        ("Charge line", "Charge line added", line.pk),
+        ("Retention hold", "Retention hold placed", hold.pk),
+    ):
         only(record)
-        row = rows.filter(has_text=re.compile(rf"Key\s{key}\b")).first
+        row = rows.filter(has_text=re.compile(rf"Key\s{key}\b")).filter(has_text=action)
         expect(row).to_contain_text(case.number)
         expect(row).to_contain_text(case.patient.number)
         layout(record)
     for private in (CODE, LINE_REASON, HOLD_REASON, case.patient.family_name):
         expect(main).not_to_contain_text(private)
 
-    # An export covers the cases of several patients. The whole laboratory's list counts them.
+    # An export can cover the cases of several patients. The list for the whole laboratory counts
+    # them, and the patient's report names only the patient's own.
     page.context.clear_cookies()
     sign_in(page, "demo_admin", demo.password)
     page.goto(reverse("billing:export-create"))
@@ -91,6 +95,7 @@ def test_a_reviewer_finds_a_charge_line_and_a_hold_in_the_patients_report(
     expect(page.get_by_text(re.compile(r"^Export \d+ recorded"))).to_be_visible()
     export = ChargeExport.objects.get()
     covered = set(export.lines.values_list("case__number", flat=True))
+    assert case.number in covered
 
     page.context.clear_cookies()
     sign_in(page, "demo_supervisor", demo.password)
@@ -102,4 +107,10 @@ def test_a_reviewer_finds_a_charge_line_and_a_hold_in_the_patients_report(
     layout("export in the whole list")
     open_help(page)
     assert help_id(page) == "access-review-activity"
+    page.locator("#vr-documentation").get_by_role("button", name="Close documentation").click()
+    page.goto(reverse("access_review:patient", args=[case.patient_id]))
+    only("Charge export")
+    expect(rows).to_have_count(1)
+    expect(rows.first).to_contain_text(case.number)
+    layout("export in the patient's report")
     assert not problems, "\n".join(problems)

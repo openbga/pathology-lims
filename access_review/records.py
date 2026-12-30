@@ -89,8 +89,10 @@ WITHOUT_CASE = {label: reason for reason, labels in _REASONS.items() for label i
 
 
 def is_linked(label):
-    """Whether a join in access_review.activity names the record type `label`."""
-    return f"'{label}'" in activity.ENTRIES + activity.LINKS
+    """Whether a join in access_review.activity names the record type `label` for its changes, not
+    only for reads of it."""
+    joins = activity.ENTRIES + activity.LINKS
+    return f"'{label}'" in joins.replace(f"s.source = 'read' AND s.object_type = '{label}'", "")
 
 
 def is_accounted_for(label):

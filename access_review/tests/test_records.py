@@ -4,6 +4,7 @@ reason why it names none."""
 import pytest
 from django.apps import apps
 
+from access_review import activity
 from access_review.records import WITHOUT_CASE, is_accounted_for, is_linked
 from core.audit import record_event
 from core.models import UserPreference
@@ -40,6 +41,11 @@ def test_a_type_is_linked_or_listed_with_a_reason_never_both():
 )
 def test_the_later_workflows_are_linked(label):
     assert label in LABELS and is_linked(label)
+
+
+def test_a_join_for_reads_alone_does_not_link_changes():
+    label = "intraoperative.entry"
+    assert f"'{label}'" in activity.LINKS and not is_accounted_for(label)
 
 
 @pytest.mark.django_db

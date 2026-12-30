@@ -1033,8 +1033,8 @@ ATTRIBUTION = f"""
              (l.direct_patient IS NULL AND NOT l.signed_case AND moved.id IS NULL
               AND l.call_kind IS NULL AND
               (preceding.recorded_at IS NOT NULL OR following.recorded_at IS NOT NULL))
-             OR coalesce(earlier_match.inferred, false)
-             OR coalesce(own_cases.inferred, false)) AS inferred
+             OR coalesce(own_cases.inferred, false)) AS inferred,
+           earlier_match.inferred AS earlier_inferred
     FROM linked l
     LEFT JOIN cases_case c ON c.id = l.case_id
     LEFT JOIN cases_case prior ON prior.id = l.prior_case_id
