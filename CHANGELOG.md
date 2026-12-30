@@ -4,7 +4,7 @@
 
 Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
-## December 2026 (2026-12-08 to 2026-12-29)
+## December 2026 (2026-12-08 to 2026-12-30)
 
 ### High impact
 
@@ -1268,6 +1268,21 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
   </details>
 
 ### Medium impact
+
+- **Added:** Every case change in a patient's activity report (2026-12-30, Access review)
+
+  A patient's report now also shows filing and loans, retention holds, billing details and charge lines, codes, slide
+  images, case identifiers, second reviews, registry entries, sent reports, paper receipts and the case made from
+  a portal order. A disposal or a charge export is in the report of each patient it covers.
+
+  <details><summary>Technical notes</summary>
+
+  Changes recorded before the upgrade are linked too. No migration, and no audit entry or signed review changes. A
+  page that a reviewer opened before the upgrade and signs after it can be refused as changed: open
+  **Latest activity** and sign again. Reasons, borrowers, bill-to parties, codes and other systems' identifiers
+  are not shown.
+
+  </details>
 
 - **Added:** Find corrected results waiting for an amendment (2026-12-28, Worklist, [#130](https://github.com/openbga/pathology-lims/pull/130))
 

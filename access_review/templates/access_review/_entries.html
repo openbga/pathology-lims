@@ -42,10 +42,10 @@ the live table links to current reports. Entry and request references are availa
     </td>
     <td class="text-wrap">
       <div>{{ row.record }}
-        <span class="vr-sub"><span class="vr-id vr-id-wrap text-wrap">Key&nbsp;{{ row.key }}</span>{% if row.case_number %} · <span class="vr-id">{{ row.case_number }}</span>{% if row.case_demo %} (demonstration){% endif %}{% endif %}</span>
+        <span class="vr-sub"><span class="vr-id vr-id-wrap text-wrap">Key&nbsp;{{ row.key }}</span>{% if row.case_number %} · <span class="vr-id">{{ row.case_number }}</span>{% if row.case_demo %} (demonstration){% endif %}{% endif %}{% for case in row.cases %} · <span class="vr-id">{{ case.number }}</span>{% if case.demo %} (demonstration){% endif %}{% endfor %}{% if row.case_count %} · {{ row.case_count }} case{{ row.case_count|pluralize }}{% endif %}</span>
         {% if row.consultation_number %}<span class="vr-sub">Consultation {{ row.consultation_number }}{% if row.consultation_revision %} · revision {{ row.consultation_revision }}{% endif %}</span>{% endif %}
         {% if row.prior_case_number %}<span class="vr-sub">Previous case {{ row.prior_case_number }}{% if row.prior_case_demo %} (demonstration){% endif %}</span>{% endif %}
-        {% if row.peer_case_number %}<span class="vr-sub">Other case {{ row.peer_case_number }}{% if row.peer_case_demo %} (demonstration){% endif %}</span>{% endif %}
+        {% if row.peer_case_number %}<span class="vr-sub">{% if row.type == "outages.paperreceipt" %}Earlier match{% else %}Other case{% endif %} {{ row.peer_case_number }}{% if row.peer_case_demo %} (demonstration){% endif %}</span>{% endif %}
       </div>
     </td>
     <td class="text-wrap">
@@ -53,10 +53,12 @@ the live table links to current reports. Entry and request references are availa
       {% if row.patient %}
         {% include "access_review/_patient.html" with patient=row.patient link=sortable only %}
         {% if row.prior_case_patient %}<span class="vr-sub">Previous case patient {% include "access_review/_patient.html" with patient=row.prior_case_patient link=sortable only %}</span>{% endif %}
-        {% if row.peer_case_patient %}<span class="vr-sub">Other case patient {% include "access_review/_patient.html" with patient=row.peer_case_patient link=sortable only %}</span>{% endif %}
+        {% if row.type != "outages.paperreceipt" and row.peer_case_patient %}<span class="vr-sub">Other case patient {% include "access_review/_patient.html" with patient=row.peer_case_patient link=sortable only %}</span>{% endif %}
         {% if row.also_held %} · Already held on {% include "access_review/_patient.html" with patient=row.also_held link=sortable only %}{% endif %}
-        {% if row.inferred %}<span class="vr-sub">{% if row.type == "patients.patientidentifier" %}From identifier history{% else %}From case history{% endif %}</span>{% endif %}
-      {% elif row.case_id or row.type == "patients.patientidentifier" %}Unknown{% else %}—{% endif %}
+      {% elif row.case_id or row.type == "patients.patientidentifier" %}Unknown{% elif row.case_count %}{{ row.case_count }} case{{ row.case_count|pluralize }}{% else %}—{% endif %}
+      {% comment %}A paper receipt's earlier match can have a known patient when the new match has none.{% endcomment %}
+      {% if row.type == "outages.paperreceipt" %}{% if row.peer_case_patient %}<span class="vr-sub">Earlier match patient {% include "access_review/_patient.html" with patient=row.peer_case_patient link=sortable only %}{% if row.peer_case_inferred %} · From case history{% endif %}</span>{% elif row.peer_case_unknown %}<span class="vr-sub">Earlier match patient unknown</span>{% elif row.peer_case_inferred %}<span class="vr-sub">Earlier match from case history</span>{% endif %}{% endif %}
+      {% if row.inferred and row.patient %}<span class="vr-sub">{% if row.type == "patients.patientidentifier" %}From identifier history{% else %}From case history{% endif %}</span>{% endif %}
     </td>
     <td class="text-wrap text-break"><details class="vr-disclosure"><summary>References</summary>
       Entry {{ row.id }}<br>Account {{ row.person_id }}<br>Request ID {{ row.request_ref|default:"Not recorded" }}

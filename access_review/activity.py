@@ -3,16 +3,19 @@
 The sources have independent keys (including UUIDs) and generic targets. UNION ALL retains
 every event. Resolve its patient references once for the patient filter and displayed evidence.
 From audit details read only explicit keys for a case correction, a copy recipient,
-a call log entry, a stain result's counted case, an identifier's recorded patient,
-or a transfer. The database checks marker, referral, cytology and consultation evidence without
-returning the payload. Never fetch the JSON, reason, explanation, filename, diagnosis, report
-content or a checksum.
+a call log entry, a stain result's counted case, the cases a paper receipt was matched to
+before and after a change, the case accessioned from a portal order, an identifier's recorded
+patient, or a transfer. The database checks marker, referral, cytology and consultation evidence
+without returning the payload. Never fetch the JSON, reason, explanation, filename, diagnosis,
+report content or a checksum. An audited record type that no join below names is listed with the
+reason in access_review.records.
 """
 
+from contextlib import contextmanager
 from datetime import date, timedelta
 
 from django.apps import apps
-from django.db import connection
+from django.db import connection, transaction
 
 from histology.rejections import day_start
 from patients.models import PatientCorrection, PatientIdentifier, PatientMerge
@@ -72,6 +75,7 @@ WITH entries AS (
            NULL::bigint AS correction, NULL::bigint AS transfer, NULL::bigint AS recipient,
            NULL::bigint AS result_case,
            NULL::bigint AS call_entry, NULL::text AS call_kind,
+           NULL::bigint AS named_case, NULL::bigint AS left_case,
            assistant_connection_id AS marked_assistant
     FROM core_accessrecord
     WHERE (%(read_ids)s::bigint[] IS NULL OR id = ANY(%(read_ids)s::bigint[]))
@@ -105,6 +109,12 @@ WITH entries AS (
                        WHEN 'case.call_recorded' THEN 'recorded'
                        WHEN 'case.call_corrected' THEN 'corrected'
                        WHEN 'case.call_voided' THEN 'voided' END,
+           CASE WHEN object_type = 'outages.paperreceipt'
+                     OR (object_type = 'portal_orders.portalorder'
+                         AND action = 'portal_order.accessioned')
+                THEN {_id("after ->> 'case'")} END,
+           CASE WHEN object_type = 'outages.paperreceipt'
+                THEN {_id("before ->> 'case'")} END,
            NULL::bigint
     FROM core_auditevent
     WHERE (%(change_ids)s::uuid[] IS NULL OR id = ANY(%(change_ids)s::uuid[]))
@@ -112,7 +122,7 @@ WITH entries AS (
     UNION ALL
     SELECT 'emergency', id::text, id, started_at, user_id, 'emergency.started', 'laboratory',
            'emergency.emergencyuse', id::text, request_ref, NULL, patient_at_start_id,
-           NULL, NULL, NULL, NULL, NULL, NULL, NULL
+           NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL
     FROM emergency_emergencyuse
     WHERE (%(use_ids)s::bigint[] IS NULL OR id = ANY(%(use_ids)s::bigint[]))
       AND (%(last_use)s::bigint IS NULL OR id <= %(last_use)s)
@@ -623,6 +633,88 @@ INTRAOPERATIVE = """
     ) intraoperative ON TRUE
 """
 
+# Changes to records that keep one case or one report version for good. Only changes: the
+# pages of these workflows already record their reads against the case or its patient. A
+# registry entry and a message follow their signed version. An order names its case only when
+# it is accessioned, and can be accessioned again once that case is cancelled. A paper receipt
+# belongs to the case it was matched to at that change: read both sides of the change from its
+# audit entry, never the receipt's match today, and only a case the receipt's own kept changes
+# name. A new match keeps the earlier case beside it, on the same row.
+CASE_RECORDS = {
+    "archive.loan": "archive_loan",
+    "billing.billingdetails": "billing_billingdetails",
+    "billing.chargeline": "billing_chargeline",
+    "codes.codedvalue": "codes_codedvalue",
+    "external_systems.caseidentifier": "external_systems_caseidentifier",
+    "retention.retentionhold": "retention_retentionhold",
+    "signout.secondreview": "signout_secondreview",
+}
+VERSION_RECORDS = {
+    "outbound.outboundmessage": "outbound_outboundmessage",
+    "reportable.queuedreport": "reportable_queuedreport",
+}
+KEPT = "\n        UNION ALL\n        ".join(
+    f"SELECT {columns} FROM {table} kept WHERE s.object_type = '{label}' AND kept.id = s.target"
+    for columns, tables in (
+        ("kept.case_id, NULL::bigint AS earlier_case_id, NULL::bigint AS version_id", CASE_RECORDS),
+        ("NULL, NULL, kept.version_id", VERSION_RECORDS),
+    )
+    for label, table in tables.items()
+)
+RECORDS = f"""
+    LEFT JOIN LATERAL (
+        {KEPT}
+        UNION ALL
+        SELECT loan.case_id, NULL, NULL
+        FROM archive_loanitem lent JOIN archive_loan loan ON loan.id = lent.loan_id
+        WHERE s.object_type = 'archive.loanitem' AND lent.id = s.target
+        UNION ALL
+        SELECT part.case_id, NULL, NULL
+        FROM archive_filing filing
+        LEFT JOIN histology_block block ON block.id = filing.block_id
+        LEFT JOIN histology_slide slide ON slide.id = filing.slide_id
+        JOIN cases_part part ON part.id = coalesce(block.part_id, slide.part_id)
+        WHERE s.object_type = 'archive.filing' AND filing.id = s.target
+        UNION ALL
+        SELECT part.case_id, NULL, NULL
+        FROM external_systems_slideimage image
+        JOIN histology_slide slide ON slide.id = image.slide_id
+        JOIN cases_part part ON part.id = slide.part_id
+        WHERE s.object_type = 'external_systems.slideimage' AND image.id = s.target
+        UNION ALL
+        SELECT accession.case_id, NULL, NULL
+        FROM portal_orders_orderaccession accession
+        WHERE s.object_type = 'portal_orders.portalorder' AND accession.order_id = s.target
+          AND accession.case_id = s.named_case
+        UNION ALL
+        SELECT coalesce(matched.after_id, matched.before_id),
+               CASE WHEN matched.after_id <> matched.before_id THEN matched.before_id END, NULL
+        FROM (
+            SELECT max(change.case_id) FILTER (WHERE change.case_id = s.named_case) AS after_id,
+                   max(change.case_id) FILTER (WHERE change.case_id = s.left_case) AS before_id
+            FROM outages_paperreceiptchange change
+            WHERE s.object_type = 'outages.paperreceipt' AND change.receipt_id = s.target
+        ) matched
+        WHERE coalesce(matched.after_id, matched.before_id) IS NOT NULL
+    ) record ON s.source = 'change'
+"""
+
+# A disposal and a charge export cover the cases of the items and lines they took, which never
+# change. They stay one row: the laboratory's list counts the cases (COVERED below), and a
+# patient's report names only that patient's.
+COVERING_RECORDS = {
+    "archive.disposal": """SELECT part.case_id
+            FROM archive_disposalitem item
+            LEFT JOIN histology_block block ON block.id = item.block_id
+            LEFT JOIN histology_slide slide ON slide.id = item.slide_id
+            JOIN cases_part part ON part.id = coalesce(block.part_id, slide.part_id)
+            WHERE l.object_type = 'archive.disposal' AND item.disposal_id = l.target""",
+    "billing.chargeexport": """SELECT line.case_id FROM billing_chargeline line
+            WHERE l.object_type = 'billing.chargeexport' AND line.export_id = l.target""",
+}
+COVERING = ", ".join(f"'{label}'" for label in COVERING_RECORDS)
+HELD = " UNION ALL ".join(COVERING_RECORDS.values())
+
 # Walk only a target's immutable relationships to its case. Follow each attachment through
 # its actual owner, a contact through its one subject and a label issue through its item.
 # A scan belongs to the selected case (the resolved case for a general lookup). A mismatch
@@ -648,6 +740,7 @@ LINKS = f"""
     FROM attachments_attachment
 ), linked AS (
     SELECT s.*, u.id AS use_id,
+           s.source = 'change' AND s.object_type IN ({COVERING}) AS covers,
            coalesce(u.started_at, consultation_change.recorded_at,
                     CASE WHEN s.operation = 'custody.recorded' THEN custody.occurred_at
                          WHEN s.operation = 'stations.scanned' AND scan.station = 'lookup'
@@ -664,7 +757,8 @@ LINKS = f"""
                               correlation.peer_patient_id)
            END AS counterpart_id,
            rel.prior_id AS prior_case_id,
-           correlation.peer_case_id,
+           coalesce(correlation.peer_case_id, record.earlier_case_id) AS peer_case_id,
+           record.earlier_case_id,
            coalesce(rescreen.activity, correlation.activity, consultation_change.activity,
                     intraoperative.activity)
                AS change_activity,
@@ -698,7 +792,7 @@ LINKS = f"""
                     CASE WHEN stain_result.id IS NOT NULL THEN s.result_case END,
                     work_order.case_id, marker.case_id, cytology.case_id, rescreen.case_id,
                     correlation.trigger_case_id,
-                    back.case_id, a.case_id, d.case_id, rel.case_id, r.case_id,
+                    back.case_id, a.case_id, d.case_id, rel.case_id, r.case_id, record.case_id,
                     CASE WHEN f.owner_type = 'cases.case' THEN f.owner END) AS case_id
     FROM selected s
     LEFT JOIN {_table(PatientIdentifier)} i
@@ -760,6 +854,7 @@ LINKS = f"""
     {CORRELATION}
     {CONSULTATIONS}
     {INTRAOPERATIVE}
+    {RECORDS}
     LEFT JOIN processing_attempt attempt
       ON s.object_type = 'processing.attempt' AND attempt.id = s.target
     LEFT JOIN processing_member member
@@ -846,11 +941,56 @@ LINKS = f"""
       ON s.object_type = 'reports.amendmentdraft' AND draft.id = s.target
     LEFT JOIN reports_reportversion v
       ON v.id = CASE WHEN s.object_type = 'reports.reportversion' THEN s.target
-                     ELSE draft.target_id END
+                     ELSE coalesce(draft.target_id, record.version_id) END
     LEFT JOIN reports_report r
       ON r.id = coalesce(v.report_id, CASE WHEN s.object_type = 'reports.report' THEN s.target END)
 )
 """
+
+
+# The earlier match of a paper receipt and each case of a disposal or an export are dated the
+# same way, one case at a time (_patient_then). In a patient's report start from the patient's
+# few cases, however many the change covers.
+def _patient_then(case):
+    """The patient `case` had at the change, or none when a move has exactly its time."""
+    return f"""
+        SELECT CASE WHEN earlier.recorded_at = l.link_at THEN NULL
+                    ELSE coalesce(later.from_patient_id, earlier.to_patient_id, {case}.patient_id)
+               END AS patient_id,
+               earlier.recorded_at IS NOT NULL OR later.recorded_at IS NOT NULL AS inferred
+        FROM (SELECT 1) one
+        LEFT JOIN LATERAL (
+            SELECT recorded_at, to_patient_id FROM cases_casecorrection
+            WHERE case_id = {case}.id AND kind = 'move' AND recorded_at <= l.link_at
+            ORDER BY sequence DESC LIMIT 1
+        ) earlier ON TRUE
+        LEFT JOIN LATERAL (
+            SELECT recorded_at, from_patient_id FROM cases_casecorrection
+            WHERE case_id = {case}.id AND kind = 'move' AND recorded_at > l.link_at
+            ORDER BY sequence LIMIT 1
+        ) later ON TRUE"""
+
+
+COVERED = f"""
+    LEFT JOIN LATERAL (
+        SELECT nullif(count(DISTINCT held.case_id), 0) AS total
+        FROM ({HELD}) held
+    ) covered ON %(patient)s::bigint IS NULL AND l.covers
+    LEFT JOIN LATERAL (
+        SELECT array_agg(own.id ORDER BY own.number) AS ids,
+               array_agg(own.number ORDER BY own.number) AS numbers,
+               array_agg(own.is_demonstration ORDER BY own.number) AS demos,
+               bool_or(own.inferred) AS inferred
+        FROM (
+            SELECT kept.id, kept.number, kept.is_demonstration, dated.inferred
+            FROM cases_case kept
+            JOIN LATERAL ({_patient_then("kept")}) dated ON dated.patient_id = %(patient)s
+            WHERE kept.id IN (SELECT id FROM patient_cases)
+              AND kept.id IN ({HELD})
+        ) own
+    ) own_cases ON %(patient)s::bigint IS NOT NULL AND l.covers
+"""
+
 
 # The database timestamps an ordinary read when its answer is written. An older read dated
 # after a move may have been drawn before that move: leave its patient unknown. A change
@@ -862,13 +1002,23 @@ LINKS = f"""
 # An emergency use and its end share the start's patient. A report cannot predate sign-out,
 # which closes the case to moves: it can safely follow the signed case even if the case moved
 # before signing. Other temporal links are labeled.
-ATTRIBUTION = """
+ATTRIBUTION = f"""
+, patient_cases AS MATERIALIZED (
+    SELECT id FROM cases_case WHERE patient_id = %(patient)s
+    UNION
+    SELECT case_id FROM cases_casecorrection
+    WHERE kind = 'move' AND %(patient)s IN (from_patient_id, to_patient_id)
+)
 , attributed AS (
     SELECT l.*, c.number AS case_number, c.is_demonstration AS demo_case,
            prior.number AS prior_case_number, prior.is_demonstration AS prior_demo_case,
            peer.number AS peer_case_number, peer.is_demonstration AS peer_demo_case,
-           coalesce(moved.from_patient_id, l.counterpart_id) AS other_id,
-           CASE WHEN l.operation = 'case.moved' THEN moved.to_patient_id
+           coalesce(moved.from_patient_id, l.counterpart_id, earlier_match.patient_id) AS other_id,
+           covered.total AS covered_total,
+           own_cases.ids AS covered_ids, own_cases.numbers AS covered_numbers,
+           own_cases.demos AS covered_demos,
+           CASE WHEN own_cases.ids IS NOT NULL THEN %(patient)s::bigint
+                WHEN l.operation = 'case.moved' THEN moved.to_patient_id
                 WHEN l.copy_change THEN recipient.patient_id
                 WHEN l.call_kind IS NOT NULL THEN logged.patient_id
                 WHEN l.direct_patient IS NOT NULL THEN l.direct_patient
@@ -882,7 +1032,9 @@ ATTRIBUTION = """
            (l.identifier_history OR
              (l.direct_patient IS NULL AND NOT l.signed_case AND moved.id IS NULL
               AND l.call_kind IS NULL AND
-              (preceding.recorded_at IS NOT NULL OR following.recorded_at IS NOT NULL))) AS inferred
+              (preceding.recorded_at IS NOT NULL OR following.recorded_at IS NOT NULL))
+             OR coalesce(own_cases.inferred, false)) AS inferred,
+           earlier_match.inferred AS earlier_inferred
     FROM linked l
     LEFT JOIN cases_case c ON c.id = l.case_id
     LEFT JOIN cases_case prior ON prior.id = l.prior_case_id
@@ -911,6 +1063,8 @@ ATTRIBUTION = """
                    ELSE recorded_at > l.link_at END
         ORDER BY sequence LIMIT 1
     ) following ON l.direct_patient IS NULL AND NOT l.copy_change AND l.call_kind IS NULL
+    LEFT JOIN LATERAL ({_patient_then("peer")}) earlier_match ON l.earlier_case_id IS NOT NULL
+    {COVERED}
 )
 """
 
@@ -954,6 +1108,16 @@ def _params(scope, keys=None):
     }
 
 
+@contextmanager
+def _cursor():
+    """A cursor whose query PostgreSQL does not compile first. The query joins every kind of
+    record, so its estimated cost passes the compiler's thresholds for a handful of entries,
+    and compiling it can take longer than the request may."""
+    with transaction.atomic(savepoint=False), connection.cursor() as cursor:
+        cursor.execute("SET LOCAL jit = off")
+        yield cursor
+
+
 def count(reader, scope):
     return count_and_snapshot(reader, scope)[0]
 
@@ -978,7 +1142,7 @@ def count_and_snapshot(reader, scope):
         query += LINKS + ATTRIBUTION + " SELECT COUNT(*)" + extra + " FROM attributed" + PATIENT
     else:
         query += " SELECT COUNT(*)" + extra + " FROM selected"
-    with connection.cursor() as cursor:
+    with _cursor() as cursor:
         cursor.execute(query, _params(scope))
         result = cursor.fetchone()
     if not extra:
@@ -1023,7 +1187,7 @@ def rows(reader, scope, *, keys=None):
             + " SELECT * FROM attributed"
             + order
         )
-    with connection.cursor() as cursor:
+    with _cursor() as cursor:
         cursor.execute(query, params)
         columns = [item.name for item in cursor.description]
         return [dict(zip(columns, row, strict=True)) for row in cursor.fetchall()]

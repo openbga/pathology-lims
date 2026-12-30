@@ -120,7 +120,7 @@ def test_original_reads_follow_receipt_and_decisions_follow_the_patient_at_each_
     for owner, wanted in expected.items():
         with CaptureQueriesContext(connection) as queries:
             rows = entries(reader, patient=owner)
-        assert len(queries) == 8
+        assert len(queries) == 10
         assert rows.keys() & keys == wanted
         for key in wanted:
             row = rows[key]
