@@ -153,7 +153,7 @@ def register_figures():
             url="signout:worklist",
             panel="second-reviews-to-close",
             oldest=lambda: F("since"),
-            oldest_word="from",
+            oldest_word="began",
             ahead="case__priority",
             demonstration="case__is_demonstration",
         )
