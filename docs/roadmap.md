@@ -1241,48 +1241,54 @@ intervals](#results-with-their-reference-intervals).
 ### Second reviews that wait for a pathologist
 
 Show each pathologist the second reviews that wait for them. An open request holds the sign-out, but the
-dashboard counts none. The reviewer finds a request only by opening their own **Worklist**. The case's
-pathologist sees a reply only by opening the case: their dashboard and **Worklist** look the same before
-the request, while it waits and after the reply, and the case still counts under **My cases ready for
-review**. If the reviewer's account is deactivated, the request keeps saying Waiting for reply. Add two
-figures under Work on the Pathologist dashboard, and a panel on the **Worklist** for the requests the case's
-pathologist has to close.
+dashboard counts none. Only the reviewer's own **Worklist** lists a request. The case's pathologist sees a
+reply only by opening the case: their dashboard and **Worklist** look the same before the request, while it
+waits and after the reply, and a case at Ready for review still counts under **My cases ready for review**.
+If the reviewer's account is deactivated, the request keeps saying Waiting for reply. Add two figures under
+Work on the Pathologist dashboard, and a panel on the **Worklist** for the requests the case's pathologist
+has to close.
 
-- **Basis:** RCPath G133 §5 (United Kingdom, a recommendation): when a final report is delayed, for example
-  by referral to another colleague, the laboratory tracks the case to flag that the report is still
-  outstanding. CAP and ADASP (United States, 2026) recommend that case reviews finish in time to help the
-  patient's care. Neither asks for a dashboard figure.
+- **Basis:** RCPath G133 §5 (United Kingdom, a recommendation): when a final report is significantly
+  delayed, for example by referral to another colleague, the laboratory tracks the case to flag that the
+  report is still outstanding. CAP and ADASP (United States, 2026) recommend that case reviews finish in
+  time to help the patient's care. Neither asks for a dashboard figure.
 - **Depends on:** [Second review before sign-out](#second-review-before-sign-out) (built).
 - **Patient information:** none new. The figures give counts and ages. The panel gives case numbers, part
   letters, people and times, never the question, the reply, a diagnosis or anything about the patient.
 - **Acceptance, asked of me:** **Second reviews asked of me** counts the rows of the panel **Second reviews
   asked of you** and opens it. Its age starts at the oldest request. A reply or a withdrawal takes the
   request out of both, and so does cancelling the case.
-- **Acceptance, to close:** a new panel, **Second reviews to close**, is on the reader's own **Worklist** while
-  it has a row. It lists each open request, on a case in review assigned to the reader, that has its reply
+- **Acceptance, to close:** a new panel, **Second reviews to close**, is on a pathologist's own **Worklist**
+  while it has a row. It lists each open request, on a case in review assigned to them, that has its reply
   or can no longer get one. No reply can come when the reviewer's account is inactive, no longer holds the
   Pathologist role, or is now the case's pathologist. A row gives the case number, the parts, the reviewer
   and which of the two it is, marks a reply given on an earlier draft, and leads to **Resolve or withdraw**.
-  Replies come first, oldest first, then the requests that can get none, oldest first.
+  A reply the reader gave before taking the case over is marked as one they can only withdraw. Replies come
+  first, oldest first, then the requests that can get none, oldest first.
 - **Acceptance, its figure:** **My second reviews to close** counts the same rows and opens the panel. Its age
   starts at the reply, or at the request when no reply can come. Resolving or withdrawing the request takes
   it out of both. A request leaves the panel if its reviewer can reply again.
-- **Acceptance, whose:** an open request on a case in review is in exactly one person's count: the reviewer's
-  while they can reply, otherwise the case's pathologist's. After a reassignment it counts for the new
-  pathologist. When a request can only be closed and its case has no pathologist who can take cases, it
-  counts for nobody, and the case is in **Unassigned cases**, as today. An administrator without the
-  Pathologist role counts none.
-- **Acceptance, limits:** the dashboard and the **Worklist** each run the same number of queries with 1 request
-  and with 40. Who may ask, reply, close and sign does not change.
+- **Acceptance, whose:** an open request on a case in review is never in two people's counts. It is in the
+  reviewer's while they can reply, otherwise in the case's pathologist's. After a reassignment it counts for
+  the new pathologist. When a request can only be closed and the case's pathologist cannot take cases, it
+  counts for nobody, and the case is in **Unassigned cases**, as today. Both figures and panels are only for
+  people who hold the Pathologist role themselves: an administrator, or a supervisor who once held it, has
+  no rows.
+- **Acceptance, dashboard:** each figure also shows how many requests are on a case ahead of the default
+  priority. That count has no link, because the panels have no filter. At 0 a figure opens the **Worklist**.
+  The dashboard and the **Worklist** each run the same number of queries with 1 request and with 40. The page
+  already has more than about seven figures. These two join it because an open request holds a report.
 - **Acceptance, journey:** at phone and desktop widths, a browser journey asks for a review. The colleague
   opens it from their dashboard figure and replies. The case's pathologist opens the reply from theirs and
   resolves it, and both figures return to 0. The page help and the workflow guide describe the figures and
   the panel.
 - **Demonstration:** it has one pathologist and nobody to ask, so both figures read 0 there ([open
-  decision](#open-decisions) 20). The journey makes its own second account.
+  decision](#open-decisions) 20). This item is done without demo records. The journey makes its own second
+  account.
 - **Leaves out:** requests still waiting for a colleague's reply, which the case shows; a mark on Worklist
   rows; changing **My cases ready for review**; a figure for supervisors; deadlines, reminders and email
-  notices; naming another reviewer on an open request; new roles or permissions.
+  notices; naming another reviewer on an open request; changes to who may ask, reply, close or sign; new
+  roles or permissions.
 
 ### HL7 v2 reports to a clinician system
 
@@ -1606,7 +1612,7 @@ Use the listed defaults until the maintainers decide.
 | 17 | Whether an assistant may change anything | No. Every change stays in the application |
 | 18 | Who sees the age range of the reference interval that applies to a patient | Nobody: a result shows no interval until this is decided |
 | 19 | Who may flag a clinical result that needs a call, and record the call | Staff who hold Can record clinical results or Can review clinical results, and pathologists who hold Can sign out cases. Staff who can already record calls keep doing so |
-| 20 | Whether the demonstration gets a second pathologist, so that a visitor can ask for a second review | No: it keeps one account for each role, and tests make the second account |
+| 20 | Whether the demonstration gets a second pathologist, so that a visitor can ask for a second review | No: it keeps one account for each staff role, and tests make the second account |
 
 ## Sources
 
