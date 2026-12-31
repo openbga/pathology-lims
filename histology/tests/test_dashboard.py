@@ -305,14 +305,14 @@ def test_every_figure_opens_a_list_with_the_same_count(client, make_user, bench,
         figures_with_links = figure["rows"] if figure["kind"] == "grouped" else [figure]
         for row in figures_with_links:
             assert f'href="{row["url"].replace("&", "&amp;")}"' in response.content.decode()
+            if key in PANELS:  # rows of a panel, not of the list: test_second_review_queues.py
+                assert (row["count"], row["ahead_url"]) == (0, ""), key
+                continue
             assert listed(client, row["url"]) == row["count"], key
             # The ahead count adds Priority order to the same filters.
             joiner = "&" if "?" in row["url"] else "?"
             assert listed(client, f"{row['url']}{joiner}ahead=yes") == row["ahead"], key
-            if key in PANELS:  # it opens a panel, which has no filter to link to
-                assert row["ahead_url"] == "", key
-            else:
-                assert listed(client, row["ahead_url"]) == row["ahead"], key
+            assert listed(client, row["ahead_url"]) == row["ahead"], key
 
 
 def test_the_bench_counts_and_oldest_times(client, histo, make_user, bench):

@@ -336,10 +336,12 @@ def _shown_figure(figure, reading):
         else "",
         "ahead": values.get("ahead") if figure.ahead else None,
         # The list of those ahead of the default priority: the same list with Priority order.
-        # A panel has no such filter: its count is shown without a link.
         "ahead_url": figure_url(figure, {**figure.params, "ahead": "yes"})
         if figure.ahead and not figure.panel
         else "",
+        # A panel has no such filter: Queue definitions gives its count without a link. Kept apart
+        # from `ahead`, because the portal's definitions are Figures, not these values.
+        "ahead_in_panel": values.get("ahead") if figure.ahead and figure.panel else None,
         "oldest_at": oldest,
         "oldest_text": laboratory_time(oldest),
         "oldest_word": figure.oldest_word,

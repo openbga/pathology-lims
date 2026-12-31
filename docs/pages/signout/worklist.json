@@ -115,7 +115,7 @@
         },
         {
           "label": "Priority order",
-          "description": "Under More filters. Any priority order (the default) or Ahead of the default priority, which keeps only cases whose priority is listed before the laboratory's default priority. The dashboard's ahead counts open this list with it set, and it combines with the other filters."
+          "description": "Under More filters. Any priority order (the default) or Ahead of the default priority, which keeps only cases whose priority is listed before the laboratory's default priority. On the dashboard, the ahead counts of My cases ready for review and My cases in histology open this list with it set, and it combines with the other filters."
         },
         {
           "label": "Due",

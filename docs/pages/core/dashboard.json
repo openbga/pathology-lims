@@ -12,7 +12,7 @@
       "steps": [
         "In [[Work]], select a figure, such as [[Cases to gross]], [[Non-gynecologic cases to screen]] or [[Gynecologic cases to screen]]. The list opens with the same count.",
         "Read the line under the label for the oldest wait and how many cases are ahead of the default priority.",
-        "Select the information button ([[Queue definitions]]) to read what each figure counts, or its ahead count (for example, 3 ahead of Routine) to list only those cases.",
+        "Select the information button ([[Queue definitions]]) to read what each figure counts, or its ahead count where it is a link (for example, 3 ahead of Routine) to list only those cases.",
         "Under [[Cytology supervision]], select [[Rescreens that changed the category]] for pending decisions or [[Correlations and look-back reviews open]] for comparisons after sign-out."
       ]
     },
