@@ -119,6 +119,13 @@ def case_identifiers(case_pk):
     )
 
 
+def cases_identified_by(text):
+    """The keys of the cases that carry `text` as an identifier in force, whatever its system and
+    scheme and whether either is retired: the whole identifier, capitals aside. The reader's own
+    scope is the caller's to apply (the search of Cases)."""
+    return CaseIdentifier.objects.filter(value__iexact=text, removed_at__isnull=True).values("case")
+
+
 def identifier_history(identifiers):
     """What was added to and removed from `identifiers` (case_identifiers), oldest first. A removed
     identifier stays on its record and is no longer shown: it may be a patient's, typed here by

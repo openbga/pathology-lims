@@ -64,6 +64,7 @@ from core.lists import list_response, return_list_params
 from core.models import AccessKind, AuditEvent
 from core.patient_information import handles_patient_information, may_view
 from cytology.gynecology_forms import OTHER_HISTORY_PREFIX, OtherHistory
+from external_systems.selectors import cases_identified_by
 from intraoperative.selectors import summary_in_reading as intraoperative_summary
 from labels.permissions import can_print
 from outages.forms import receipt_intake
@@ -222,7 +223,11 @@ def _refine(queryset, cleaned):
         queryset = queryset.filter(received_at__lt=end)
     text = (cleaned.get("q") or "").strip()
     if text:
-        queryset = queryset.filter(Q(number__icontains=text) | Q(submitter_reference__iexact=text))
+        queryset = queryset.filter(
+            Q(number__icontains=text)
+            | Q(submitter_reference__iexact=text)
+            | Q(pk__in=cases_identified_by(text))
+        )
     return queryset
 
 
@@ -251,7 +256,9 @@ CLOSED_FILES = "This case is closed: it is {status}, so it takes no more files."
 
 LIST_FILTERS = {
     "form_class": CaseFilter,
-    "search_fields": (),  # in _refine: the case number, or the submitter's reference exactly
+    # In _refine: part of the case number, or the whole submitter's reference or identifier from
+    # another system.
+    "search_fields": (),
     "filter_fields": {"case_type": "case_type", "client": "client", "priority": "priority"},
     "refine": _refine,
 }
@@ -265,7 +272,7 @@ def _list(request, reader):
         default_sort="-received",
         template="cases/case_list.html",
         title="Cases",
-        placeholder="Case number or submitter's reference",
+        placeholder="Case, reference or other system number",
         inline=("status", "case_type"),
         more=(
             "client",

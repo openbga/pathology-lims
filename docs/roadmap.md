@@ -760,8 +760,7 @@ laboratory's list. A wrong one is removed with a reason and kept.
   and every staff role that can open the case reads it here. A number that names the patient, such as a
   medical record or patient account number, goes on the patient, masked until revealed. Opening the
   page leaves an access record of the case, and audit events leave out the identifier.
-- **Leaves out:** fetching anything from the other system, and finding a case by one of these
-  identifiers.
+- **Leaves out:** fetching anything from the other system.
 
 ### Patient identifiers from other systems
 
@@ -1117,6 +1116,23 @@ linked too.
   which is kept out of patient reports on purpose; the submission of a portal order, and opening the order
   itself, whose access record names no case or patient; alerts; new roles or permissions.
 
+### Finding a case by another system's number
+
+Staff [find a case in **Cases**](workflows.md#record-identifiers-from-other-systems) by a whole number another
+system gave it, such as the order or encounter number a hospital quotes when it calls about a specimen.
+Capitals do not matter. Signed-out, cancelled and clinical cases are found too, and a removed identifier no
+longer finds its case.
+
+- **Depends on:** [Case identifiers from other systems](#case-identifiers-from-other-systems) (built).
+- **Patient information:** an order or encounter number can lead to the patient in the other system. Every
+  staff role that can open the case already reads it there, except on a cancelled case, whose identifiers
+  page does not open. A search can therefore show that a cancelled case carries the number typed. The rows
+  do not show an identifier or say that one matched. The typed text is in the page's address, as a search by
+  reference is, so the browser's history and a hosting provider's log can hold it.
+- **Leaves out:** the patient's identifiers, which staff look up under [Patients](workflows.md#patients);
+  search by part of an identifier; a filter by system or scheme; a warning when two cases carry one
+  identifier; the client portal; assistant look-ups; new roles or permissions.
+
 ### Accessibility conformance review
 
 [Accessibility](accessibility.md) says what was checked with an automated tool and with the keyboard,
@@ -1212,49 +1228,13 @@ clinical result that needs a call](#calls-about-clinical-results) and record the
 [return a clinical result to be checked again](#returned-clinical-results). Send-outs, further work and
 consultation returns [leave out material that is lent or disposed
 of](#later-work-on-lent-or-disposed-of-material). Reviewers [find every change to a patient's cases in the
-patient's activity report](#every-case-change-in-patient-activity).
+patient's activity report](#every-case-change-in-patient-activity). Staff [find a case by the number another
+system gave it](#finding-a-case-by-another-systems-number).
 
-The first plan below lets staff [find a case by the number another system gave
-it](#finding-a-case-by-another-systems-number). Further plans include exchange with other systems,
-[multiple languages](#multiple-languages) and [showing results with their reference
-intervals](#results-with-their-reference-intervals).
+The plans below include exchange with other systems, [multiple languages](#multiple-languages) and
+[showing results with their reference intervals](#results-with-their-reference-intervals).
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
-
-### Finding a case by another system's number
-
-Let staff find a case in **Cases** by a number another system gave it. A hospital that calls about a
-specimen may quote its own order or encounter number. Staff can record that number on the case today, but
-the search looks only at the case number and the submitter's reference, so it finds nothing.
-
-- **Depends on:** [Case identifiers from other systems](#case-identifiers-from-other-systems) (built).
-- **Patient information:** an order or encounter number can lead to the patient in the other system. Every
-  staff role that can open the case already reads it there, except on a cancelled case, whose identifiers
-  page does not open. A search can therefore show that a cancelled case carries the number typed.
-- **Acceptance, search:** typing a whole identifier in **Search** on **Cases** lists each case that carries
-  it, whatever its system and scheme. Capitals and spaces around the text do not matter, as for the
-  submitter's reference; spaces and punctuation inside it must match. Part of an identifier does not match
-  it. A case that carries the same identifier from two systems is listed once. A search still finds every
-  case it finds today by case number or reference, and the other filters narrow the result.
-- **Acceptance, which cases:** open, signed-out, cancelled and clinical cases are found. A cancelled case
-  shows its status, and its identifiers page stays closed. An identifier still finds its case after its
-  external system or scheme is retired. A removed identifier no longer finds the case it was removed from,
-  unless that case carries the same identifier in another entry.
-- **Acceptance, access:** only cases the person can open are listed. A search leaves no access record, as
-  today, and opening the case leaves one. The client portal's search does not match these identifiers.
-- **Acceptance, privacy:** the list's rows do not show an identifier or say that one matched. The typed text
-  stays out of the application's log, saved list settings and error reports. It is in the page's address, as
-  a search by reference is today, so the browser's history and a hosting provider's log can hold it. The
-  page help says so and says not to type a patient's identifier there.
-- **Acceptance, wording:** the search box, the page help, the workflow guide and
-  [safeguards](safeguards.md) name the third kind of number. The guide and the built item above no longer
-  say that the search leaves these identifiers out.
-- **Acceptance, journey:** in the demonstration, a browser journey signs in as accessioning and client
-  services, searches **Cases** for the invented order number on the case with reference `DEMO-REQ-003`, and
-  opens that case.
-- **Leaves out:** the patient's identifiers, which staff look up under [Patients](workflows.md#patients);
-  search by part of an identifier; a filter by system or scheme; a warning when two cases carry one
-  identifier; the client portal; assistant look-ups; new roles or permissions.
 
 ### HL7 v2 reports to a clinician system
 
