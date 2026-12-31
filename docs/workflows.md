@@ -778,7 +778,9 @@ identifier, or record a new patient on the requisition. Enter the receipt, colle
 parts in order. Saving gives the case its number and each part a permanent letter. For new
 gynecologic cases, [record requisition history and preparation by part](#record-gynecologic-history-and-slides).
 
-Every laboratory role can search **Cases** and read the receipt and specimen parts. Filter the
+Every laboratory role can search **Cases** by case number, by the whole submitter's reference or by a
+whole [identifier from another system](#record-identifiers-from-other-systems), and read the receipt
+and specimen parts. Filter the
 list by status, including **Open (before sign-out)**, and to cases with no requisition file or no
 ordering clinician; the clinician list filters to clinicians without an urgent-findings contact. The case shows
 the patient number, sex and collection-year age range. With **Can view patient information**,
@@ -1366,7 +1368,16 @@ number.
 Every staff role that can open the case can read its identifiers, and an order or encounter number can
 lead to the patient in the other system. Never record a number that names the patient here, such as a
 medical record or patient account number: add it to the [patient](#patients) with the same external system, where it
-stays masked until revealed. The case search does not find a case by these identifiers.
+stays masked until revealed.
+
+To find a case by one of these numbers, type the whole identifier in **Search** on **Cases** and select
+**Apply**. Capitals and spaces around it do not matter; spaces and punctuation inside it must match. The
+list shows every case that carries it, from any system and scheme, retired ones too, and does not say
+which number matched. A cancelled case is listed with its status, but its **Other system identifiers**
+page does not open. A removed identifier no longer finds the case, unless the case carries it in another
+entry. The text searched for is in the page's address, so the browser's history and the hosting
+provider's log can hold it: never type a patient's identifier there. Look a patient up under
+[Patients](#patients).
 
 To correct an identifier, select **Remove**, give a reason and add the right one. The removal stays in
 **Identifier history**, which stops showing the removed identifier. Identifiers can change after

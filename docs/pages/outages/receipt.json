@@ -35,7 +35,7 @@
   ],
   "good_to_know": [
     "Compare [[Received]] and [[Received by]] under Paper log and Case. A note shows when they differ.",
-    "To find a case by its patient, use Cases. This page never names the patient.",
+    "This page never names the patient, and the search in Cases does not find a case by its patient.",
     "Cancelling the case later turns its match into a conflict.",
     "Opening the page of a matched receipt is recorded as reading its case."
   ],

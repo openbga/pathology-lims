@@ -27,7 +27,7 @@
     "A number that names the patient, such as a medical record or patient account number, belongs on the patient's page, where it stays masked until revealed.",
     "The application does not contact the other system or check that the number exists there.",
     "Identifiers are no part of the report and can change after sign-out.",
-    "The case search does not find a case by these identifiers."
+    "The search in Cases finds a case by a whole identifier listed here, capitals aside. A removed one no longer finds the case, unless another entry carries it."
   ],
   "sections": [
     {
@@ -85,6 +85,7 @@
     "external_systems/services.py",
     "external_systems/selectors.py",
     "cases/permissions.py",
+    "cases/views.py",
     "external_systems/templates/external_systems/case_identifiers.html"
   ]
 }

@@ -5,12 +5,12 @@
   ],
   "title": "Cases",
   "purpose": "Find accessioned cases and open their requisitions and specimen parts.",
-  "summary": "Find a case by its number or the submitting organization’s reference. Every laboratory staff role can open a case.",
+  "summary": "Find a case by its number, the submitting organization’s reference or a number another system gave it. Every laboratory staff role can open a case.",
   "tasks": [
     {
       "title": "Find a requisition",
       "steps": [
-        "Enter a case number or the complete submitter’s reference in [[Search]]. Select [[Apply]].",
+        "Enter a case number, the complete submitter’s reference or a complete identifier from another system in [[Search]]. Select [[Apply]].",
         "Open the case number to see its parts."
       ]
     },
@@ -44,7 +44,7 @@
     "The received dates include both days in the laboratory time zone.",
     "Open (before sign-out) in Status includes every status before sign-out. The dashboard counts open cases the same way.",
     "An invalid filter shows an error and no rows. Clear the filters to see all cases again.",
-    "Case numbers and part letters stay with their records.",
+    "The text you search for is in the page’s address, so the browser’s history and the hosting provider’s log can hold it. Never type a patient’s identifier here.",
     "A cancelled case stays in this list with the status Cancelled, but is in no list of work."
   ],
   "sections": [
@@ -53,7 +53,7 @@
       "items": [
         {
           "label": "Search",
-          "description": "Matches part of a case number or a whole submitter’s reference. Use the patient finder on the accession form for a patient identifier."
+          "description": "Matches part of a case number, a whole submitter’s reference or a whole identifier from another system, such as an order or encounter number. Capitals do not matter; spaces and punctuation inside must match. A removed identifier no longer finds its case, unless the case carries it in another entry. The rows do not say which number matched. For a patient’s identifier, use the search in Patients."
         },
         {
           "label": "Status and case type",
@@ -98,7 +98,7 @@
       "items": [
         {
           "label": "Case number and received time",
-          "description": "Open the number to see the case. The initial order puts the latest receipt first."
+          "description": "Open the number to see the case. Case numbers and part letters stay with their records. The initial order puts the latest receipt first."
         },
         {
           "label": "Patient",
@@ -128,6 +128,7 @@
     "cases/templates/cases/case_list.html",
     "cases/dashboard.py",
     "cases/turnaround.py",
+    "external_systems/selectors.py",
     "cases/templates/cases/_due_cell.html",
     "histology/status.py",
     "reports/tests/test_gynecology_gates.py",

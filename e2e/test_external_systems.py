@@ -1,7 +1,7 @@
 """Links from slides to their images, on the demonstration's synthetic data: an administrator adds
 an image system, a histotechnologist links a slide and corrects the link, and the pathologist opens
-the image in a new tab; and an accessioner records the number another system gave the case. At phone
-and desktop widths."""
+the image in a new tab; and an accessioner records the number another system gave the case, and
+finds the case by it. At phone and desktop widths."""
 
 import re
 
@@ -14,6 +14,7 @@ from test_documentation import help_id, open_help
 from test_phone_layout import check
 
 from external_systems.models import CaseIdentifier, ExternalSystem, SlideImage
+from external_systems.seed import ORDER_NUMBER
 from histology.models import Slide
 
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -154,6 +155,48 @@ def test_a_case_keeps_the_number_another_system_gave_it(page: Page, demo, view: 
     expect(page.get_by_text(seeded.value)).to_have_count(0)
     if view.phone:
         check(page, "other system identifiers after a removal", problems)
+    assert not problems, "\n".join(problems)
+    assert page.console_errors == []
+
+
+def test_a_case_is_found_by_the_number_another_system_gave_it(page: Page, demo, view: View):
+    problems = []
+    seeded = CaseIdentifier.objects.select_related("case").get()
+    case = seeded.case
+    assert (seeded.value, case.submitter_reference) == (ORDER_NUMBER, "DEMO-REQ-003")
+    listing = reverse("cases:list")
+    sign_in(page, "demo_client_services", demo.password)
+    page.goto(listing)
+    results = page.get_by_role("main")
+    rows = results.locator("tbody tr")
+    expect(rows).not_to_have_count(1)
+
+    def search(text):
+        if view.phone:
+            page.get_by_role("button", name=re.compile("^Filter and sort")).click()
+        box = page.get_by_role("searchbox", name="Search")
+        expect(box).to_be_visible()
+        expect(box).to_have_attribute("placeholder", re.compile("other system number"))
+        box.fill(text)
+        page.get_by_role("button", name="Apply", exact=True).click()
+        page.wait_for_url(re.compile(r"[?&]q="))
+
+    # Part of the number finds nothing; the whole one, in any capitals, finds the one case.
+    search(ORDER_NUMBER[:-2])
+    expect(results.get_by_role("link", name=case.number, exact=True)).to_have_count(0)
+    search(f" {ORDER_NUMBER.lower()} ")
+    found = results.get_by_role("link", name=case.number, exact=True)
+    expect(found).to_have_count(1)
+    expect(rows).to_have_count(1)
+    expect(results.locator("tbody").get_by_text(ORDER_NUMBER)).to_have_count(0)
+    if view.phone:
+        check(page, "cases found by another system's number", problems)
+    open_help(page)
+    assert help_id(page) == "cases-list"
+    page.keyboard.press("Escape")
+    found.click()
+    expect(page).to_have_url(re.compile(re.escape(reverse("cases:detail", args=[case.pk]))))
+    expect(page.get_by_role("heading", level=1, name=case.number)).to_be_visible()
     assert not problems, "\n".join(problems)
     assert page.console_errors == []
 
