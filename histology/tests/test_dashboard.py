@@ -87,6 +87,8 @@ EXPECTED = {
     "pathologist": [
         "my_ready_for_review",
         "my_in_histology",
+        "second_reviews_asked_of_me",
+        "my_second_reviews_to_close",
         FURTHER_WAITING,
         "unassigned_ready_for_review",
         "my_significant_findings_without_call",
@@ -111,6 +113,7 @@ EXPECTED = {
         "signed_cases_without_charge",
     ],
 }
+PANELS = ("second_reviews_asked_of_me", "my_second_reviews_to_close")
 PATIENT_NAMES = ("Zzcasefamily", "Qqcasegiven")
 
 
@@ -302,6 +305,9 @@ def test_every_figure_opens_a_list_with_the_same_count(client, make_user, bench,
         figures_with_links = figure["rows"] if figure["kind"] == "grouped" else [figure]
         for row in figures_with_links:
             assert f'href="{row["url"].replace("&", "&amp;")}"' in response.content.decode()
+            if key in PANELS:  # rows of a panel, not of the list: test_second_review_queues.py
+                assert (row["count"], row["ahead_url"]) == (0, ""), key
+                continue
             assert listed(client, row["url"]) == row["count"], key
             # The ahead count adds Priority order to the same filters.
             joiner = "&" if "?" in row["url"] else "?"

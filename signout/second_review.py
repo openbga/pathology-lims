@@ -27,6 +27,12 @@ the same transaction, at READ COMMITTED. A page says which state it showed (`see
 draft history as numbered (DiagnosisRevision.case_sequence) and, for closing, whether the request
 had its reply. A change saved in between refuses the save.
 
+Whose work an open request on a case in review is, for the worklist's panels and the dashboard's
+figures (signout.dashboard), which count the same querysets: the reviewer's while they can reply
+(asked_requests), otherwise the case's pathologist's, who closes it (requests_to_close). A request
+is never in both. When it can only be closed and that pathologist cannot take cases, it is
+nobody's, and the case is on the unassigned list (signout.selectors).
+
 Who reads requests: those who read drafts (signout.permissions.DRAFT_READERS). The exchange never
 reaches a report or the client portal.
 
@@ -38,7 +44,8 @@ from dataclasses import dataclass
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
-from django.db.models import Exists, F, Max, OuterRef
+from django.db.models import Exists, F, Max, OuterRef, Q
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 from accounts.acting import hold_actors, scope
@@ -68,8 +75,8 @@ from .models import (
     SecondReviewReply,
     SecondReviewRevision,
 )
-from .permissions import GYNECOLOGY_UNAVAILABLE, is_pathologist
-from .selectors import pathologist_label, require_draft_reader, review_stages
+from .permissions import GYNECOLOGY_UNAVAILABLE, is_pathologist, own_roles
+from .selectors import pathologist_label, pathologists, require_draft_reader, review_stages
 
 ISOLATION = "Second reviews are changed only at READ COMMITTED isolation."
 NOT_A_RECORD = "Choose a record from the list."
@@ -381,60 +388,146 @@ class AskedRow:
         return f"part{'s' if ', ' in self.parts else ''} {self.parts}"
 
 
-def asked_of(user):
-    """The requests waiting for `user`'s reply on cases still at a review stage, oldest first.
-    Only for an account that holds the Pathologist role itself (others are never asked)."""
-    from .permissions import own_roles
+def _open_requests(user):
+    """The requests not closed, on the cases `user` may read that are at a review stage."""
+    cases = with_status(readable_cases(user)).filter(status__in=review_stages())
+    return SecondReview.objects.filter(closure__isnull=True, case__in=cases.values("pk"))
 
-    if not is_pathologist(own_roles(user)):
-        return []
-    open_cases = with_status(readable_cases(user)).filter(status__in=review_stages())
-    waiting = (
-        SecondReview.objects.filter(
-            reviewer_id=user.pk,
-            reply__isnull=True,
-            closure__isnull=True,
-            case__in=open_cases.values("pk"),
+
+def _on_a_case_of(user):
+    """On a request: its case is assigned to `user` now."""
+    return Exists(
+        Assignment.objects.filter(
+            case_id=OuterRef("case_id"), replaced_by__isnull=True, pathologist_id=user.pk
         )
-        .exclude(
-            # A case the reviewer has since taken over is their own: nobody reviews it.
-            Exists(
-                Assignment.objects.filter(
-                    case_id=OuterRef("case_id"), replaced_by__isnull=True, pathologist_id=user.pk
-                )
-            )
-        )
-        .select_related("case", "requested_by")
     )
-    rows = []
-    reviews = list(waiting.order_by("requested_at", "pk"))
+
+
+def asked_requests(user):
+    """The requests waiting for `user`'s reply, as a queryset. None for an account that does not
+    hold the Pathologist role itself (others are never asked), and none on a case the reviewer has
+    since taken over: nobody reviews their own case."""
+    if not is_pathologist(own_roles(user)):
+        return SecondReview.objects.none()
+    waiting = _open_requests(user).filter(reviewer_id=user.pk, reply__isnull=True)
+    return waiting.exclude(_on_a_case_of(user))
+
+
+def requests_to_close(user):
+    """The requests `user` has to close, as a queryset: on the cases assigned to them, those that
+    have their reply and those that can no longer get one, because the reviewer cannot take cases
+    now or is `user`. `since` is when the request began to wait for this: at its reply, or at the
+    request when no reply can come. None for an account that does not hold the Pathologist role
+    itself."""
+    since = Coalesce("reply__replied_at", "requested_at")
+    if not is_pathologist(own_roles(user)):
+        return SecondReview.objects.annotate(since=since).none()
+    able = pathologists().filter(pk=OuterRef("reviewer_id"))
+    return (
+        _open_requests(user)
+        .annotate(since=since)
+        .filter(
+            _on_a_case_of(user), Q(reply__isnull=False) | Q(reviewer_id=user.pk) | ~Exists(able)
+        )
+    )
+
+
+def _letters(review_ids):
+    """{request id: its part letters, "A, B"}."""
     letters = {}
     for review_id, letter in (
-        SecondReviewPart.objects.filter(review_id__in=[review.pk for review in reviews])
+        SecondReviewPart.objects.filter(review_id__in=review_ids)
         .order_by("part__sequence")
         .values_list("review_id", "part__designator")
     ):
         letters.setdefault(review_id, []).append(letter)
-    for review in reviews:
-        rows.append(
-            AskedRow(
-                pk=review.pk,
-                case_pk=review.case_id,
-                case_number=review.case.number,
-                case_is_demonstration=review.case.is_demonstration,
-                parts=", ".join(letters.get(review.pk, [])),
-                requested_by=pathologist_label(review.requested_by),
-                requested_at=review.requested_at,
+    return {review_id: ", ".join(named) for review_id, named in letters.items()}
+
+
+def asked_of(user):
+    """The rows of asked_requests(user), oldest first."""
+    reviews = list(
+        asked_requests(user).select_related("case", "requested_by").order_by("requested_at", "pk")
+    )
+    letters = _letters([review.pk for review in reviews])
+    return [
+        AskedRow(
+            pk=review.pk,
+            case_pk=review.case_id,
+            case_number=review.case.number,
+            case_is_demonstration=review.case.is_demonstration,
+            parts=letters.get(review.pk, ""),
+            requested_by=pathologist_label(review.requested_by),
+            requested_at=review.requested_at,
+        )
+        for review in reviews
+    ]
+
+
+# Why no reply can come to a request without one.
+NOW_YOURS = "yours"  # the reviewer is the case's pathologist now
+INACTIVE = "inactive"  # the reviewer's account is inactive
+NOT_PATHOLOGIST = "not_pathologist"  # the reviewer no longer holds the Pathologist role
+
+
+@dataclass(frozen=True)
+class ClosingRow:
+    """A request the reader has to close, as their worklist lists it: never what was asked or
+    answered."""
+
+    pk: int
+    case_pk: int
+    case_number: str
+    case_is_demonstration: bool
+    parts_phrase: str
+    reviewer: str
+    requested_at: object
+    replied_at: object  # None when no reply can come
+    earlier_draft: bool  # the drafts changed after the reply
+    own_reply: bool  # the reader gave the reply, so they can only withdraw the request
+    no_reply: str  # NOW_YOURS, INACTIVE or NOT_PATHOLOGIST; "" with a reply
+
+
+def closing_rows(user):
+    """The rows of requests_to_close(user): those with a reply first, then those that can get
+    none, each oldest first."""
+    found = list(
+        requests_to_close(user)
+        .order_by(F("reply__replied_at").asc(nulls_last=True), "requested_at", "pk")
+        .values_list("pk", "case__number", "case__is_demonstration", "reviewer__is_active")
+    )
+    # Through _rows, so that a reply on an earlier draft is judged as the case's page judges it.
+    rows = {row.pk: row for row in _rows(SecondReview.objects.filter(pk__in=[f[0] for f in found]))}
+    closing = []
+    for pk, number, is_demonstration, reviewer_active in found:
+        row = rows[pk]
+        if row.has_reply:
+            no_reply = ""
+        elif row.reviewer_pk == user.pk:
+            no_reply = NOW_YOURS
+        else:
+            no_reply = NOT_PATHOLOGIST if reviewer_active else INACTIVE
+        closing.append(
+            ClosingRow(
+                pk=pk,
+                case_pk=row.case_pk,
+                case_number=number,
+                case_is_demonstration=is_demonstration,
+                parts_phrase=row.parts_phrase,
+                reviewer=row.reviewer,
+                requested_at=row.requested_at,
+                replied_at=row.replied_at,
+                earlier_draft=row.changed_since_reply,
+                own_reply=row.replied_by_pk == user.pk,
+                no_reply=no_reply,
             )
         )
-    return rows
+    return closing
 
 
 def reviewers(user):
     """The accounts the case's pathologist may ask now: active staff accounts that hold the
     Pathologist role themselves, other than `user`, by name."""
-    from .selectors import pathologists
-
     return pathologists().exclude(pk=user.pk).order_by("first_name", "last_name", "username", "pk")
 
 

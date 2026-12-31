@@ -76,7 +76,7 @@ from .permissions import (
 )
 from .previous_cases import check_previous_open
 from .relation_views import recorded_link_panel
-from .second_review import asked_of, case_reviews
+from .second_review import asked_of, case_reviews, closing_rows
 from .selectors import (
     GROUPS,
     HISTOLOGY,
@@ -215,8 +215,10 @@ def worklist(request):
                 "own": own,
                 "narrowed": narrowed,
                 "whose_url": whose_url,
-                # Requests waiting for the reader's own reply (signout.second_review).
+                # Second reviews waiting for the reader's own reply, and those they have to close
+                # (signout.second_review).
                 "asked": asked_of(reader) if own else [],
+                "to_close": closing_rows(reader) if own else [],
             },
             present=present_rows,
         )

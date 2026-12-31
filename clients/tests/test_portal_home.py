@@ -662,3 +662,13 @@ def test_clearing_hold_queue_keeps_a_recognized_private_search_without_matching_
     assert not unrecognized.context["page_obj"]
     assert b"Unrecognized private token" not in unrecognized.content
     assert not unrecognized.context["q"]
+
+
+def test_the_definitions_name_no_count_ahead_of_the_default_priority(portal, signed):
+    """The portal's definitions are the figures as registered: they hold no count to show."""
+    response = home(portal)
+    assert response.context["work"]["default_priority"]
+    body = response.content.decode()
+    definitions = body[body.index('id="queue-definitions"') :].split("</dl>")[0]
+    assert definitions.count("<dt") == len(portal_work.FIGURES)
+    assert " ahead of " not in definitions

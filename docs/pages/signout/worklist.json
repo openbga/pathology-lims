@@ -11,7 +11,8 @@
       "title": "Work through your cases",
       "steps": [
         "Start with Ready for review, then Further work or Still in histology. Each group starts with the highest priority and oldest receipt.",
-        "Select a case number to open its review page."
+        "Select a case number to open its review page.",
+        "To find cases that need a pathologist, select [[Unassigned cases]] at the top of the page."
       ]
     },
     {
@@ -37,9 +38,10 @@
       ]
     },
     {
-      "title": "Find cases that need a pathologist",
+      "title": "Deal with second reviews",
       "steps": [
-        "Select [[Unassigned cases]] at the top of the page."
+        "Under [[Second reviews asked of you]], select a request to reply to it.",
+        "Under [[Second reviews to close]], select a request to resolve or withdraw it."
       ]
     }
   ],
@@ -48,7 +50,7 @@
     "The list shows the patient's number, not the name. Holders of Can view patient information reveal a name one row at a time with [[Reveal]]; each reveal is recorded.",
     "A case stays on its pathologist's list even if that account is deactivated or loses the Pathologist role. It is also on the unassigned list until someone reassigns it.",
     "Supervisors and pathologists' assistants who do not hold the Pathologist role start with no list and must choose a pathologist.",
-    "Second reviews a colleague asks of you appear above your cases until you reply."
+    "Second reviews asked of you, and those on your cases that wait for you to close them, appear above your cases. Each open one holds a sign-out."
   ],
   "sections": [
     {
@@ -113,7 +115,7 @@
         },
         {
           "label": "Priority order",
-          "description": "Under More filters. Any priority order (the default) or Ahead of the default priority, which keeps only cases whose priority is listed before the laboratory's default priority. The dashboard's ahead counts open this list with it set, and it combines with the other filters."
+          "description": "Under More filters. Any priority order (the default) or Ahead of the default priority, which keeps only cases whose priority is listed before the laboratory's default priority. On the dashboard, the ahead counts of My cases ready for review and My cases in histology open this list with it set, and it combines with the other filters."
         },
         {
           "label": "Due",
@@ -142,7 +144,11 @@
         },
         {
           "label": "Second reviews asked of you",
-          "description": "On your own worklist, above the cases: each second review waiting for your reply on a case still in review, oldest first, with the parts and who asked. Select one to reply."
+          "description": "On your own worklist, above the cases: each second review waiting for your reply on a case still in review, oldest first, with the parts and who asked. Select one to reply. The panel is there only while a request waits, and only for people who hold the Pathologist role themselves. The dashboard's Second reviews asked of me counts its rows."
+        },
+        {
+          "label": "Second reviews to close",
+          "description": "On your own worklist, above the cases: each open second review on a case in review assigned to you that has its reply, or can no longer get one because the reviewer's account is inactive, no longer holds the Pathologist role or is yours. Replies come first, then requests without one, each oldest first. A row gives the parts, the reviewer and the time, and says when the reply was given on an earlier draft. If you gave the reply yourself before the case was yours, you can only withdraw the request. Select one to resolve or withdraw it. A request without a reply leaves the panel if its reviewer can reply again. The panel is there only while it has a row, and only for people who hold the Pathologist role themselves. The dashboard's My second reviews to close counts its rows."
         }
       ]
     },
@@ -224,6 +230,7 @@
   "sources": [
     "signout/second_review.py",
     "signout/templates/signout/_asked_reviews.html",
+    "signout/templates/signout/_reviews_to_close.html",
     "cytology/primary_views.py",
     "reports/gynecology_release.py",
     "signout/urls.py",

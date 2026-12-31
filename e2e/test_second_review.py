@@ -1,7 +1,7 @@
 """Second review before sign-out, in the browser: the case's pathologist asks a colleague about a
-drafted part, the case shows it holds the sign-out, the colleague finds the request on their
-worklist and replies, and the case's pathologist resolves it. On a phone (dark) and a desktop
-(light), without sideways scrolling. Synthetic data only."""
+drafted part, the case shows it holds the sign-out, the colleague opens the request from their
+dashboard figure and replies, and the case's pathologist opens the reply from theirs and resolves
+it. On a phone (dark) and a desktop (light), without sideways scrolling. Synthetic data only."""
 
 import re
 
@@ -28,6 +28,18 @@ def drafted(case, person):
 
     parts = list(case.parts.order_by("sequence").values_list("pk", flat=True))
     save_diagnosis(actor=person, case_id=case.pk, parts=parts, text="Synthetic benign nevus.")
+
+
+ASKED, TO_CLOSE = "second_reviews_asked_of_me", "my_second_reviews_to_close"
+
+
+def figure(page, key, count):
+    """The dashboard's figure `key`, once it shows `count`."""
+    page.goto("/")
+    link = page.locator(f'[data-figure="{key}"]')
+    unit = "second review" if count == 1 else "second reviews"
+    expect(link.locator(".vr-queue-count")).to_have_text(f"{count} {unit}")
+    return link
 
 
 @pytest.mark.parametrize("layout", LAYOUTS)
@@ -63,8 +75,11 @@ def test_ask_reply_and_resolve_a_second_review(page: Page, demo, layout):
 
     page.context.clear_cookies()
     sign_in(page, colleague.username, PASSWORD)
-    page.goto("/review/")
+    figure(page, TO_CLOSE, 0)
+    figure(page, ASKED, 1).click()
+    expect(page).to_have_url(re.compile("/review/#second-reviews-asked$"))
     asked = page.get_by_role("region", name="Second reviews asked of you")
+    expect(asked).to_be_in_viewport()
     expect(asked).to_contain_text(case.number)
     check(page, "Worklist", problems)
     asked.get_by_role("link", name=re.compile(re.escape(case.number))).click()
@@ -76,13 +91,20 @@ def test_ask_reply_and_resolve_a_second_review(page: Page, demo, layout):
     field(page, "Reply").fill(REPLY)
     page.get_by_role("button", name="Record the reply").click()
     expect(page.get_by_text("Reply recorded.")).to_be_visible()
+    figure(page, ASKED, 0)
 
     page.context.clear_cookies()
     sign_in(page, owner.username, PASSWORD)
     page.goto(f"/review/cases/{case.pk}/")
     panel = page.get_by_role("region", name="Second review")
     expect(panel).to_contain_text(REPLY)
-    panel.get_by_role("link", name=re.compile("^Resolve")).click()
+    figure(page, TO_CLOSE, 1).click()
+    expect(page).to_have_url(re.compile("/review/#second-reviews-to-close$"))
+    waiting = page.get_by_role("region", name="Second reviews to close")
+    expect(waiting).to_be_in_viewport()
+    expect(waiting).to_contain_text(f"{label(colleague)} replied at")
+    check(page, "Worklist with a second review to close", problems)
+    waiting.get_by_role("link", name=re.compile(re.escape(case.number))).click()
     expect(
         page.get_by_role("heading", level=1, name="Resolve or withdraw a second review")
     ).to_be_visible()
@@ -98,5 +120,9 @@ def test_ask_reply_and_resolve_a_second_review(page: Page, demo, layout):
         page.get_by_text(re.compile("Resolve or withdraw each open second review"))
     ).to_have_count(0)
     check(page, "Case review", problems)
+    # At 0 the figure opens the worklist itself, which then has no panel.
+    figure(page, TO_CLOSE, 0).click()
+    expect(page).to_have_url(re.compile("/review/$"))
+    expect(page.get_by_role("region", name="Second reviews to close")).to_have_count(0)
     assert problems == []
     assert page.console_errors == []

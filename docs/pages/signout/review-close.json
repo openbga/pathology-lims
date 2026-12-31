@@ -10,6 +10,7 @@
     {
       "title": "Resolve a request",
       "steps": [
+        "On your [[Worklist]], under [[Second reviews to close]], select a request that a colleague replied to.",
         "Read the reply. A warning shows if the drafts changed after it.",
         "Choose [[Resolved]], say how in [[Note]] and select [[Save]]."
       ]
@@ -17,6 +18,7 @@
     {
       "title": "Withdraw a request",
       "steps": [
+        "Open the request from the case, or from [[Second reviews to close]] on your [[Worklist]] when no reply can come.",
         "Choose [[Withdrawn]], say why in [[Note]] and select [[Save]]."
       ]
     }
