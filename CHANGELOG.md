@@ -1284,6 +1284,19 @@ Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
   </details>
 
+- **Added:** See the second reviews that wait for you (2026-12-31, Worklist)
+
+  The Pathologist dashboard counts the second reviews that wait for your reply and those on your cases that you
+  have to close, and each figure opens them on your **Worklist**.
+
+  <details><summary>Technical notes</summary>
+
+  The new panel **Second reviews to close** also lists requests that can no longer get a reply, for example
+  because the reviewer's account was deactivated. Only people who hold the Pathologist role themselves have rows.
+  No migration, setting, role or permission changes.
+
+  </details>
+
 - **Added:** Every case change in a patient's activity report (2026-12-30, Access review)
 
   A patient's report now also shows filing and loans, retention holds, billing details and charge lines, codes, slide

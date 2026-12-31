@@ -1,0 +1,12 @@
+{% load ui %}
+{% comment %}
+On a pathologist's own worklist: the second reviews on their cases that wait for them to resolve or
+withdraw, those with a reply first. Never the question or the reply.
+Context: to_close (signout.second_review.ClosingRow list, never empty here). The dashboard's figure
+opens the panel by its id (signout.dashboard).
+{% endcomment %}
+{% panel title="Second reviews to close" id="second-reviews-to-close" count=to_close|length %}
+  <ul class="list-unstyled mb-0">{% for row in to_close %}
+    <li><p{% if forloop.last %} class="mb-0"{% else %} class="mb-2"{% endif %}><a href="{% url 'signout:review-close' row.case_pk row.pk %}">{{ row.case_number }}{% if row.case_is_demonstration %} (demonstration){% endif %}, {{ row.parts_phrase }}</a>: {% if row.own_reply %}you replied at <time datetime="{{ row.replied_at|date:'c' }}">{{ row.replied_at|date:"Y-m-d H:i T" }}</time>, before the case was yours. You can only withdraw it.{% elif row.replied_at %}{{ row.reviewer }} replied at <time datetime="{{ row.replied_at|date:'c' }}">{{ row.replied_at|date:"Y-m-d H:i T" }}</time>.{% else %}no reply can come. {% if row.no_reply == "yours" %}You were asked at{% else %}{{ row.reviewer }} was asked at{% endif %} <time datetime="{{ row.requested_at|date:'c' }}">{{ row.requested_at|date:"Y-m-d H:i T" }}</time>{% if row.no_reply == "yours" %}, and the case is now yours.{% elif row.no_reply == "inactive" %}, and their account is now inactive.{% else %} and no longer holds the Pathologist role.{% endif %}{% endif %}{% if row.earlier_draft %} The reply was given on an earlier draft.{% endif %}</p></li>
+  {% endfor %}</ul>
+{% endpanel %}

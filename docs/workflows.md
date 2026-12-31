@@ -100,7 +100,7 @@ the dashboard was calculated. Dashboards show counts and times without patient d
 
 | Role | Work | At risk |
 | --- | --- | --- |
-| Pathologist | My cases ready for review; My cases in histology; My cases waiting for further work; Unassigned cases ready for review; Cases to gross; [Clinical cases ready to sign](#find-clinical-cases-to-sign) and My amendments not signed, with Can sign out cases | [Corrected results waiting for an amendment](#find-corrected-results-that-wait-for-an-amendment), with Can sign out cases; My significant findings without a call; [Clinical findings without a call](#call-about-a-clinical-result), with Can sign out cases. Specimens in fixative too long, as for the Pathologists' assistant |
+| Pathologist | My cases ready for review; My cases in histology; [Second reviews asked of me and My second reviews to close](#find-the-second-reviews-that-wait-for-you); My cases waiting for further work; Unassigned cases ready for review; Cases to gross; [Clinical cases ready to sign](#find-clinical-cases-to-sign) and My amendments not signed, with Can sign out cases | [Corrected results waiting for an amendment](#find-corrected-results-that-wait-for-an-amendment), with Can sign out cases; My significant findings without a call; [Clinical findings without a call](#call-about-a-clinical-result), with Can sign out cases. Specimens in fixative too long, as for the Pathologists' assistant |
 | Pathologists' assistant | Unassigned cases ready for review; Cases to gross | Specimens in fixative too long, once an administrator sets the longest time in fixative before grossing on the laboratory profile; parts without a recorded time placed in fixative are not counted |
 | Histotechnologist | Blocks to cut; Cases with slides to stain; Cases with slides to check; Further work to cut and stain | Cases with slides to cut again; Cases sent back to histology; Slides to stain again after a control |
 | Laboratory supervisor | Work in progress by stage, including delayed cases when a limit is set. Unassigned cases ready for review; [Reportable cases to report](#queue-reportable-tumors-for-a-registry) | Cases sent back to histology, requisition holds and Significant findings without a call |
@@ -3617,6 +3617,29 @@ Only staff who read diagnosis drafts (pathologists, pathologists' assistants, su
 administrators) see the exchange. It never reaches a report or the client portal, and nothing in
 it is changed or deleted. Write no patient name or identifier in a question, reply or note: they
 are kept as written.
+
+### Find the second reviews that wait for you
+
+A pathologist's own **Worklist** lists them above the cases, and the Pathologist dashboard counts them
+under **Work**. Each figure opens its panel, or the **Worklist** when nothing waits.
+
+| Dashboard figure | Panel on the Worklist | What it holds |
+| --- | --- | --- |
+| **Second reviews asked of me** | **Second reviews asked of you** | Requests waiting for your reply, oldest first |
+| **My second reviews to close** | **Second reviews to close** | Open requests on cases assigned to you that have their reply, oldest first, then those that can no longer get one |
+
+No reply can come once the reviewer's account is inactive or no longer holds the Pathologist role, or
+once the case is assigned to the reviewer. Select such a request to withdraw it, then ask someone else if you
+still need an opinion. If the reviewer can reply again, the request goes back to their list. A row says when
+a reply was given on an earlier draft. If you replied and the case was then assigned to you, you can only
+withdraw that request.
+
+An open request on a case in review is in one person's count at most: the reviewer's while they can reply,
+then that of the pathologist the case is assigned to. A request that is still waiting for a colleague is in
+none of your figures; the case shows it. If the case's pathologist can no longer take cases, a request that
+can only be closed counts for nobody, and the case is under **Unassigned cases** until someone reassigns it.
+Only people who hold the Pathologist role themselves have these rows. The panels and figures show no
+question, reply, diagnosis or patient detail.
 
 ## Sign out a case and issue the report
 

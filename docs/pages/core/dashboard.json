@@ -19,8 +19,8 @@
     {
       "title": "Review your cases as a pathologist",
       "steps": [
-        "In [[Work]], select [[My cases ready for review]] to open your worklist at Ready for review.",
-        "Select [[My cases in histology]] or [[My cases waiting for further work]] to open the corresponding worklist.",
+        "In [[Work]], select [[My cases ready for review]], [[My cases in histology]] or [[My cases waiting for further work]] to open your worklist at that stage.",
+        "Select [[Second reviews asked of me]] to reply to a colleague, or [[My second reviews to close]] to resolve or withdraw the ones on your cases.",
         "Select [[Unassigned cases ready for review]] to open cases that still need a pathologist, or [[Gynecologic cases to confirm]] when you hold both required capabilities.",
         "With Can sign out cases, select [[My amendments not signed]] to resume one of your drafts."
       ]
@@ -82,7 +82,7 @@
       "title": "Sections and figures",
       "paragraphs": [
         "A page has the sections Work, At risk and Performance. A section with no figure for your role is left out. Figures are grouped by area under the section heading. Areas include Clients, Clinicians, Cases, Review, Grossing, Microtomy, Staining and checking, Screening, Cytology supervision, Laboratory profile, Security settings, Emergency access and Scheduled jobs.",
-        "Most figures are a link showing the label and a count. Under the label it shows its status (Waiting, Needs attention or Overdue), then Oldest followed by what the oldest is measured from and how long ago, then the number ahead of the laboratory's default priority (for example, 3 ahead of Routine; in Queue definitions the same count is a link that opens the list with only those cases), then the number of demonstration records. A figure at zero is neutral and says None waiting. Parts of that line are left out when they do not apply. Some figures have no oldest or ahead count; their entries below say so.",
+        "Most figures are a link showing the label and a count. Under the label it shows its status (Waiting, Needs attention or Overdue), then Oldest followed by what the oldest is measured from and how long ago, then the number ahead of the laboratory's default priority (for example, 3 ahead of Routine; in Queue definitions the same count is a link that opens the list with only those cases, except for the two figures of second reviews, whose panels have no filter), then the number of demonstration records. A figure at zero is neutral and says None waiting. Parts of that line are left out when they do not apply. Some figures have no oldest or ahead count; their entries below say so.",
         "Three figures are small tables instead: Work in progress by stage, Turnaround within target and Slides rejected. Their columns are described under Work and Performance.",
         "A figure and the list it opens count the same records with the same filters, among the records you may open. A record can be in more than one figure. The case queue figures under Screening and Cytology supervision count demonstration cases and show how many are ahead of the default priority. Their ahead links in Queue definitions open the respective queue with the priority filter applied. Ahead of the default priority counts records whose priority is listed before the laboratory's default priority; it is left out when no priority is marked default or none is ahead. Demonstration counts demonstration records and is left out when there are none.",
         "Figures for the Administrator mostly count what the page they open judges (Scheduled jobs, Security settings, Laboratory profile, Emergency access). They show a count and no ahead line. Emergency access uses awaiting review also shows its oldest start and its demonstration records. Outbound messages that failed also shows its oldest first attempt and its demonstration records. The others show no oldest or demonstration line.",
@@ -111,6 +111,14 @@
         {
           "label": "My cases in histology",
           "description": "Pathologists. Counts cases assigned to you that are not ready for review yet (Accessioned, At grossing or In histology). The oldest is by when the case was received. Shows how many are ahead of the default priority. Opens your Worklist with Stage set to Still in histology. Assigned gynecologic cytology cases on the new workflow appear here while open. Once the laboratory has set its working days and at least one turnaround target is active, a line under the figure counts how many of these cases are overdue and how many are due today. Each opens the worklist with that Due filter."
+        },
+        {
+          "label": "Second reviews asked of me",
+          "description": "Pathologists. Counts the second reviews colleagues asked of you that wait for your reply, on cases still in review. A reply, a withdrawal or cancelling the case takes the request out. A request on a case now assigned to you counts under My second reviews to close instead. The oldest is by when it was asked. Ahead uses the case priority and has no link. Opens the panel Second reviews asked of you on your Worklist, or the Worklist when the count is 0."
+        },
+        {
+          "label": "My second reviews to close",
+          "description": "Pathologists. Counts the open second reviews on cases in review assigned to you that have their reply, or can no longer get one because the reviewer's account is inactive, no longer holds the Pathologist role or is yours. Each holds the sign-out until you resolve or withdraw it. A request still waiting for a colleague who can reply does not count. After a reassignment, the requests count for the new pathologist. The oldest is by the reply, or by the request when no reply can come. Ahead uses the case priority and has no link. Opens the panel Second reviews to close on your Worklist, or the Worklist when the count is 0."
         },
         {
           "label": "My cases waiting for further work",
@@ -403,6 +411,7 @@
     "templates/includes/announcements.html",
     "templates/includes/list_results.html",
     "signout/dashboard.py",
+    "signout/second_review.py",
     "signout/forms.py",
     "signout/views.py",
     "requisitions/dashboard.py",

@@ -87,6 +87,8 @@ EXPECTED = {
     "pathologist": [
         "my_ready_for_review",
         "my_in_histology",
+        "second_reviews_asked_of_me",
+        "my_second_reviews_to_close",
         FURTHER_WAITING,
         "unassigned_ready_for_review",
         "my_significant_findings_without_call",
@@ -111,6 +113,7 @@ EXPECTED = {
         "signed_cases_without_charge",
     ],
 }
+PANELS = ("second_reviews_asked_of_me", "my_second_reviews_to_close")
 PATIENT_NAMES = ("Zzcasefamily", "Qqcasegiven")
 
 
@@ -306,7 +309,10 @@ def test_every_figure_opens_a_list_with_the_same_count(client, make_user, bench,
             # The ahead count adds Priority order to the same filters.
             joiner = "&" if "?" in row["url"] else "?"
             assert listed(client, f"{row['url']}{joiner}ahead=yes") == row["ahead"], key
-            assert listed(client, row["ahead_url"]) == row["ahead"], key
+            if key in PANELS:  # it opens a panel, which has no filter to link to
+                assert row["ahead_url"] == "", key
+            else:
+                assert listed(client, row["ahead_url"]) == row["ahead"], key
 
 
 def test_the_bench_counts_and_oldest_times(client, histo, make_user, bench):

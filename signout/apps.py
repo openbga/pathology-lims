@@ -14,8 +14,8 @@ class SignoutConfig(AppConfig):
         register_case_action("signout:case", "Pathologist", visible_to=_always)
         register_case_panel("signout/_cancelled_markers.html", _cancelled_markers)
 
-        # My cases ready for review and in histology, and Unassigned cases ready for review, on
-        # the dashboards (core.dashboards).
+        # My cases ready for review and in histology, the second reviews that wait for the reader,
+        # and Unassigned cases ready for review, on the dashboards (core.dashboards).
         from .dashboard import register_figures
 
         register_figures()

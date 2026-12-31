@@ -12,6 +12,10 @@ its list count the same cases. Waiting time is from receipt: the product stores 
 Beside each of My cases: how many are overdue and how many are due today (cases.turnaround),
 each opening the worklist with that Due filter, once the laboratory has set its working week and a
 target. Counts, case numbers and times only: no patient.
+
+Second reviews asked of me and My second reviews to close count the rows of the two panels of the
+reader's own worklist through the panels' own querysets (signout.second_review): an open request is
+the reviewer's while they can reply, otherwise the case's pathologist's.
 """
 
 from django.db.models import F
@@ -57,6 +61,18 @@ def _unassigned(params):
     return rows
 
 
+def _asked(reading):
+    from .second_review import asked_requests
+
+    return asked_requests(reading.reader)
+
+
+def _to_close(reading):
+    from .second_review import requests_to_close
+
+    return requests_to_close(reading.reader)
+
+
 def register_figures():
     register(
         Figure(
@@ -98,6 +114,48 @@ def register_figures():
             ahead="priority",
             demonstration="is_demonstration",
             due=figure_due,
+        )
+    )
+    register(
+        Figure(
+            key="second_reviews_asked_of_me",
+            label="Second reviews asked of me",
+            roles=("pathologist",),
+            section=WORK,
+            area="review",
+            icon="reply",
+            unit="second review",
+            definition="Second reviews colleagues asked of you that wait for your reply, on cases "
+            "still in review. The oldest is by when it was asked.",
+            rows=_asked,
+            url="signout:worklist",
+            panel="second-reviews-asked",
+            oldest=lambda: F("requested_at"),
+            oldest_word="asked",
+            ahead="case__priority",
+            demonstration="case__is_demonstration",
+        )
+    )
+    register(
+        Figure(
+            key="my_second_reviews_to_close",
+            label="My second reviews to close",
+            roles=("pathologist",),
+            section=WORK,
+            area="review",
+            icon="list-check",
+            unit="second review",
+            definition="Open second reviews on cases in review assigned to you that have their "
+            "reply, or can no longer get one because the reviewer's account is inactive, no longer "
+            "holds the Pathologist role or is yours. Each holds the sign-out until you resolve or "
+            "withdraw it. The oldest is by the reply, or by the request when no reply can come.",
+            rows=_to_close,
+            url="signout:worklist",
+            panel="second-reviews-to-close",
+            oldest=lambda: F("since"),
+            oldest_word="from",
+            ahead="case__priority",
+            demonstration="case__is_demonstration",
         )
     )
     register(

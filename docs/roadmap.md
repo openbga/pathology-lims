@@ -1133,6 +1133,28 @@ longer finds its case.
   search by part of an identifier; a filter by system or scheme; a warning when two cases carry one
   identifier; the client portal; assistant look-ups; new roles or permissions.
 
+### Second reviews that wait for a pathologist
+
+Each pathologist [sees the second reviews that wait for
+them](workflows.md#find-the-second-reviews-that-wait-for-you). **Second reviews asked of me** on the
+dashboard opens the requests waiting for their reply. **My second reviews to close** opens a panel on their
+**Worklist** with the requests on their cases that have a reply or can no longer get one, for example because
+the reviewer's account was deactivated. An open request holds the sign-out, and it is never in two people's
+counts.
+
+- **Basis:** RCPath G133 §5 (United Kingdom, a recommendation): when a final report is significantly
+  delayed, for example by referral to another colleague, the laboratory tracks the case to flag that the
+  report is still outstanding. CAP and ADASP (United States, 2026) recommend that case reviews finish in
+  time to help the patient's care. Neither asks for a dashboard figure.
+- **Depends on:** [Second review before sign-out](#second-review-before-sign-out) (built).
+- **Patient information:** none new. The figures give counts and ages. The panel gives case numbers, part
+  letters, people and times, never the question, the reply, a diagnosis or anything about the patient.
+- **Demonstration:** it has one pathologist and nobody to ask, so both figures read 0 there ([open
+  decision](#open-decisions) 20).
+- **Leaves out:** requests still waiting for a colleague's reply, which the case shows; a mark on Worklist
+  rows; a figure for supervisors; deadlines, reminders and email notices; naming another reviewer on an open
+  request; changes to who may ask, reply, close or sign; new roles or permissions.
+
 ### Accessibility conformance review
 
 [Accessibility](accessibility.md) says what was checked with an automated tool and with the keyboard,
@@ -1229,66 +1251,13 @@ clinical result that needs a call](#calls-about-clinical-results) and record the
 consultation returns [leave out material that is lent or disposed
 of](#later-work-on-lent-or-disposed-of-material). Reviewers [find every change to a patient's cases in the
 patient's activity report](#every-case-change-in-patient-activity). Staff [find a case by the number another
-system gave it](#finding-a-case-by-another-systems-number).
+system gave it](#finding-a-case-by-another-systems-number). Pathologists [see the second reviews that wait
+for them](#second-reviews-that-wait-for-a-pathologist).
 
-The plans below start with [showing pathologists the second reviews that wait for
-them](#second-reviews-that-wait-for-a-pathologist). They include exchange with other systems, [multiple
-languages](#multiple-languages) and [showing results with their reference
-intervals](#results-with-their-reference-intervals).
+The plans below include exchange with other systems, [multiple languages](#multiple-languages) and
+[showing results with their reference intervals](#results-with-their-reference-intervals).
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
-
-### Second reviews that wait for a pathologist
-
-Show each pathologist the second reviews that wait for them. An open request holds the sign-out, but the
-dashboard counts none. Only the reviewer's own **Worklist** lists a request. The case's pathologist sees a
-reply only by opening the case: their dashboard and **Worklist** look the same before the request, while it
-waits and after the reply, and a case at Ready for review still counts under **My cases ready for review**.
-If the reviewer's account is deactivated, the request keeps saying Waiting for reply. Add two figures under
-Work on the Pathologist dashboard, and a panel on the **Worklist** for the requests the case's pathologist
-has to close.
-
-- **Basis:** RCPath G133 §5 (United Kingdom, a recommendation): when a final report is significantly
-  delayed, for example by referral to another colleague, the laboratory tracks the case to flag that the
-  report is still outstanding. CAP and ADASP (United States, 2026) recommend that case reviews finish in
-  time to help the patient's care. Neither asks for a dashboard figure.
-- **Depends on:** [Second review before sign-out](#second-review-before-sign-out) (built).
-- **Patient information:** none new. The figures give counts and ages. The panel gives case numbers, part
-  letters, people and times, never the question, the reply, a diagnosis or anything about the patient.
-- **Acceptance, asked of me:** **Second reviews asked of me** counts the rows of the panel **Second reviews
-  asked of you** and opens it. Its age starts at the oldest request. A reply or a withdrawal takes the
-  request out of both, and so does cancelling the case.
-- **Acceptance, to close:** a new panel, **Second reviews to close**, is on a pathologist's own **Worklist**
-  while it has a row. It lists each open request, on a case in review assigned to them, that has its reply
-  or can no longer get one. No reply can come when the reviewer's account is inactive, no longer holds the
-  Pathologist role, or is now the case's pathologist. A row gives the case number, the parts, the reviewer
-  and which of the two it is, marks a reply given on an earlier draft, and leads to **Resolve or withdraw**.
-  A reply the reader gave before taking the case over is marked as one they can only withdraw. Replies come
-  first, oldest first, then the requests that can get none, oldest first.
-- **Acceptance, its figure:** **My second reviews to close** counts the same rows and opens the panel. Its age
-  starts at the reply, or at the request when no reply can come. Resolving or withdrawing the request takes
-  it out of both. A request leaves the panel if its reviewer can reply again.
-- **Acceptance, whose:** an open request on a case in review is never in two people's counts. It is in the
-  reviewer's while they can reply, otherwise in the case's pathologist's. After a reassignment it counts for
-  the new pathologist. When a request can only be closed and the case's pathologist cannot take cases, it
-  counts for nobody, and the case is in **Unassigned cases**, as today. Both figures and panels are only for
-  people who hold the Pathologist role themselves: an administrator, or a supervisor who once held it, has
-  no rows.
-- **Acceptance, dashboard:** each figure also shows how many requests are on a case ahead of the default
-  priority. That count has no link, because the panels have no filter. At 0 a figure opens the **Worklist**.
-  The dashboard and the **Worklist** each run the same number of queries with 1 request and with 40. The page
-  already has more than about seven figures. These two join it because an open request holds a report.
-- **Acceptance, journey:** at phone and desktop widths, a browser journey asks for a review. The colleague
-  opens it from their dashboard figure and replies. The case's pathologist opens the reply from theirs and
-  resolves it, and both figures return to 0. The page help and the workflow guide describe the figures and
-  the panel.
-- **Demonstration:** it has one pathologist and nobody to ask, so both figures read 0 there ([open
-  decision](#open-decisions) 20). This item is done without demo records. The journey makes its own second
-  account.
-- **Leaves out:** requests still waiting for a colleague's reply, which the case shows; a mark on Worklist
-  rows; changing **My cases ready for review**; a figure for supervisors; deadlines, reminders and email
-  notices; naming another reviewer on an open request; changes to who may ask, reply, close or sign; new
-  roles or permissions.
 
 ### HL7 v2 reports to a clinician system
 
@@ -1480,6 +1449,7 @@ The dashboards include these figures for [requisition follow-up](workflows.md#re
 [stain controls](workflows.md#record-stain-runs-and-controls),
 [amended reports](#amended-reports),
 [clinical cases ready to sign](#clinical-cases-ready-to-sign),
+[second reviews](#second-reviews-that-wait-for-a-pathologist),
 [corrected results](#corrected-results-waiting-for-an-amendment), [significant findings](#significant-findings-and-the-call-log),
 [further work](#further-work-ordered-from-the-microscope),
 [cytology screening and workload](#cytotechnologists-dashboard),
@@ -1499,6 +1469,8 @@ The dashboards include these figures for [requisition follow-up](workflows.md#re
 | Report versions not delivered | Accessioning and client services, Work | Each signed version with a print or fax destination still waiting counts once. Age starts at signing. | Versions not yet delivered by hand |
 | Slides to stain again after a control | Histotechnologist: At risk | Eligible slides whose latest counted run, excluding abandoned runs, ended with a missing or unacceptable result. Each slide counts once. The wait starts at that run's end. | Stain runs, Control not acceptable. The priority count opens the same list filtered ahead of the laboratory default. |
 | My amendments not signed | Pathologist, Work | Each draft the pathologist opened on a version that still has no replacement, while they have signing authority and case access. Drafts with saved identification corrections also require Can view patient information. Drafts with saved gynecologic findings corrections also require Can supervise cytology. Age starts at opening. | Worklist, Amendments |
+| Second reviews asked of me | Pathologist, Work | Each open second review waiting for the reader's reply on a case in review. Age starts at the request. The priority count has no link, because the panel has no filter. | Worklist, Second reviews asked of you |
+| My second reviews to close | Pathologist, Work | Each open second review, on a case in review assigned to the reader, that has its reply or can no longer get one. Age starts at the reply, or at the request when no reply can come. The priority count has no link, because the panel has no filter. | Worklist, Second reviews to close |
 | Clinical cases ready to sign | Pathologist, Work | Each clinical case at Ready for review, on hold or not, while the reader holds Can sign out cases. Age starts at case receipt. | Worklist, Clinical cases |
 | Amended reports without a client notice | Accessioning and client services, At risk | Each amended version with no current record of who at the ordering client was told, including replaced versions. Age starts at signing. | Amended reports, Client not told |
 | Corrected results waiting for an amendment | Pathologist, At risk | Each signed clinical case the pathologist can amend whose latest original or amended report gives a result since corrected and reviewed. Age starts at the earliest review among the latest results that wait. | Worklist, Corrected results |

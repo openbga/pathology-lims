@@ -103,6 +103,9 @@ class Figure:
     url: str  # the list's (or page's) route name
     params: dict = field(default_factory=dict)  # the list's filters this figure opens
     fragment: str = ""  # a section of the page it opens ("notices"), without "#"
+    # The id of a panel that is on the page only while it has rows: the figure opens it, or the
+    # page itself at 0. A panel has no filters, so the count ahead of the default has no link.
+    panel: str = ""
     kind: str = COUNT  # COUNT, STAGES, GROUPED or RATE
     # values(reading) -> the figure's numbers, for a figure that is not one aggregate of `rows`
     # (a stage table, a rate, or a count a page other than a list shows): a dict with "count"
@@ -197,6 +200,12 @@ def figure_url(figure, params=None):
     params = figure.params if params is None else params
     url = f"{url}?{urlencode(params)}" if params else url
     return f"{url}#{figure.fragment}" if figure.fragment else url
+
+
+def _opens(figure, count):
+    """What the figure opens: its list, or its panel while that panel has a row."""
+    url = figure_url(figure)
+    return f"{url}#{figure.panel}" if figure.panel and count else url
 
 
 def measure(figure, reading):
@@ -319,7 +328,7 @@ def _shown_figure(figure, reading):
         "icon": figure.icon,
         "unit": figure.unit,
         "definition": figure.definition,
-        "url": values.get("url") or figure_url(figure),
+        "url": values.get("url") or _opens(figure, count),
         "count": count,
         "holding": values.get("holding"),
         "holding_url": figure_url(figure, {**figure.params, "holding": "yes"})
@@ -327,7 +336,10 @@ def _shown_figure(figure, reading):
         else "",
         "ahead": values.get("ahead") if figure.ahead else None,
         # The list of those ahead of the default priority: the same list with Priority order.
-        "ahead_url": figure_url(figure, {**figure.params, "ahead": "yes"}) if figure.ahead else "",
+        # A panel has no such filter: its count is shown without a link.
+        "ahead_url": figure_url(figure, {**figure.params, "ahead": "yes"})
+        if figure.ahead and not figure.panel
+        else "",
         "oldest_at": oldest,
         "oldest_text": laboratory_time(oldest),
         "oldest_word": figure.oldest_word,

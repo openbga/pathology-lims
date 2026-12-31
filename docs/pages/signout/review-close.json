@@ -10,6 +10,7 @@
     {
       "title": "Resolve a request",
       "steps": [
+        "Open your [[Worklist]]. [[Second reviews to close]] lists the requests on your cases that have a reply, or can no longer get one. Select one.",
         "Read the reply. A warning shows if the drafts changed after it.",
         "Choose [[Resolved]], say how in [[Note]] and select [[Save]]."
       ]
