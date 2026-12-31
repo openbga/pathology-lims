@@ -1231,10 +1231,58 @@ of](#later-work-on-lent-or-disposed-of-material). Reviewers [find every change t
 patient's activity report](#every-case-change-in-patient-activity). Staff [find a case by the number another
 system gave it](#finding-a-case-by-another-systems-number).
 
-The plans below include exchange with other systems, [multiple languages](#multiple-languages) and
-[showing results with their reference intervals](#results-with-their-reference-intervals).
+The plans below start with [showing pathologists the second reviews that wait for
+them](#second-reviews-that-wait-for-a-pathologist). They include exchange with other systems, [multiple
+languages](#multiple-languages) and [showing results with their reference
+intervals](#results-with-their-reference-intervals).
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
+
+### Second reviews that wait for a pathologist
+
+Show each pathologist the second reviews that wait for them. An open request holds the sign-out, but the
+dashboard counts none. The reviewer finds a request only by opening their own **Worklist**. The case's
+pathologist sees a reply only by opening the case: their dashboard and **Worklist** look the same before
+the request, while it waits and after the reply, and the case still counts under **My cases ready for
+review**. If the reviewer's account is deactivated, the request keeps saying Waiting for reply. Add two
+figures under Work on the Pathologist dashboard, and a panel on the **Worklist** for the requests the case's
+pathologist has to close.
+
+- **Basis:** RCPath G133 §5 (United Kingdom, a recommendation): when a final report is delayed, for example
+  by referral to another colleague, the laboratory tracks the case to flag that the report is still
+  outstanding. CAP and ADASP (United States, 2026) recommend that case reviews finish in time to help the
+  patient's care. Neither asks for a dashboard figure.
+- **Depends on:** [Second review before sign-out](#second-review-before-sign-out) (built).
+- **Patient information:** none new. The figures give counts and ages. The panel gives case numbers, part
+  letters, people and times, never the question, the reply, a diagnosis or anything about the patient.
+- **Acceptance, asked of me:** **Second reviews asked of me** counts the rows of the panel **Second reviews
+  asked of you** and opens it. Its age starts at the oldest request. A reply or a withdrawal takes the
+  request out of both, and so does cancelling the case.
+- **Acceptance, to close:** a new panel, **Second reviews to close**, is on the reader's own **Worklist** while
+  it has a row. It lists each open request, on a case in review assigned to the reader, that has its reply
+  or can no longer get one. No reply can come when the reviewer's account is inactive, no longer holds the
+  Pathologist role, or is now the case's pathologist. A row gives the case number, the parts, the reviewer
+  and which of the two it is, marks a reply given on an earlier draft, and leads to **Resolve or withdraw**.
+  Replies come first, oldest first, then the requests that can get none, oldest first.
+- **Acceptance, its figure:** **My second reviews to close** counts the same rows and opens the panel. Its age
+  starts at the reply, or at the request when no reply can come. Resolving or withdrawing the request takes
+  it out of both. A request leaves the panel if its reviewer can reply again.
+- **Acceptance, whose:** an open request on a case in review is in exactly one person's count: the reviewer's
+  while they can reply, otherwise the case's pathologist's. After a reassignment it counts for the new
+  pathologist. When a request can only be closed and its case has no pathologist who can take cases, it
+  counts for nobody, and the case is in **Unassigned cases**, as today. An administrator without the
+  Pathologist role counts none.
+- **Acceptance, limits:** the dashboard and the **Worklist** each run the same number of queries with 1 request
+  and with 40. Who may ask, reply, close and sign does not change.
+- **Acceptance, journey:** at phone and desktop widths, a browser journey asks for a review. The colleague
+  opens it from their dashboard figure and replies. The case's pathologist opens the reply from theirs and
+  resolves it, and both figures return to 0. The page help and the workflow guide describe the figures and
+  the panel.
+- **Demonstration:** it has one pathologist and nobody to ask, so both figures read 0 there ([open
+  decision](#open-decisions) 20). The journey makes its own second account.
+- **Leaves out:** requests still waiting for a colleague's reply, which the case shows; a mark on Worklist
+  rows; changing **My cases ready for review**; a figure for supervisors; deadlines, reminders and email
+  notices; naming another reviewer on an open request; new roles or permissions.
 
 ### HL7 v2 reports to a clinician system
 
@@ -1558,6 +1606,7 @@ Use the listed defaults until the maintainers decide.
 | 17 | Whether an assistant may change anything | No. Every change stays in the application |
 | 18 | Who sees the age range of the reference interval that applies to a patient | Nobody: a result shows no interval until this is decided |
 | 19 | Who may flag a clinical result that needs a call, and record the call | Staff who hold Can record clinical results or Can review clinical results, and pathologists who hold Can sign out cases. Staff who can already record calls keep doing so |
+| 20 | Whether the demonstration gets a second pathologist, so that a visitor can ask for a second review | No: it keeps one account for each role, and tests make the second account |
 
 ## Sources
 
@@ -1588,8 +1637,8 @@ contracts that apply to it.
 | [RCPath and IBMS, G031 The retention and storage of pathological records and specimens](https://www.rcpath.org/static/049ea966-df5c-4a9f-9353ba24a69bb808/bd7ed2ba-8e77-4a2d-8c3ae7e74f3aaaa0/g031-The-retention-and-storage-of-pathological-records-and-specimens.pdf), version 6 (United Kingdom) | 2026-12-08 | October 2025, review October 2029. A recommendation, not law: 30 years for items forming part of the primary record, such as tissue blocks |
 | [CMS, QSO-23-15-CLIA revised](https://www.cms.gov/files/document/qso-23-15-clia-revised-2026-10-14.pdf) | 2026-12-24 | Revised 2026-10-14. Guidance with enforcement discretion: remote review of digital data and images, the remote site on the report by address or code. Its cytology end date shows tracked changes; confirm with CMS |
 | [Federal Register, CMS-3478-P](https://www.govinfo.gov/content/pkg/FR-2026-10-08/html/2026-20613.htm) | 2026-12-12 | Published 2026-10-08. Proposed §493.1283(a)(5) covers the person, device and applicable software version for virtual access. The roadmap treats these fields as a proposal. |
-| [CAP and ADASP, Interpretive Diagnostic Error Reduction](https://documents.cap.org/documents/ider_2026_summary_recommendations.pdf) (United States) | 2026-12-12 | 2026 guideline update, recommendations 1, 2 and 4. Review cases promptly to identify disagreements and document review outcomes. A second review before sign-out is one way to do this. |
-| [Royal College of Pathologists, G133](https://www.rcpath.org/static/f5b53c2a-44aa-484b-ad76f80c36d73228/a705b54a-1283-4931-84124e67fcd64744/Communication-of-unexpected-findings-urgent-reports-delayed-reports-and-the-use-of-Alert-systems.pdf) (United Kingdom) | 2026-12-12 | February 2026, version 2, §5. Guidance on interim reports for significant delays and tracking cases until final reporting. |
+| [CAP and ADASP, Interpretive Diagnostic Error Reduction](https://documents.cap.org/documents/ider_2026_summary_recommendations.pdf) (United States) | 2026-12-12 | 2026 guideline update, recommendations 1, 2 and 4. Review cases promptly to identify disagreements and document review outcomes. A second review before sign-out is one way to do this. The document's address did not resolve on 2026-12-31. The [CAP news release](https://www.cap.org/news/guideline-updates-target-diagnostic-errors-with-structured-review/) of 2026-05-27 was read instead before the figures for second reviews were planned: reviews should be completed in time to benefit patient management. |
+| [Royal College of Pathologists, G133](https://www.rcpath.org/static/f5b53c2a-44aa-484b-ad76f80c36d73228/a705b54a-1283-4931-84124e67fcd64744/Communication-of-unexpected-findings-urgent-reports-delayed-reports-and-the-use-of-Alert-systems.pdf) (United Kingdom) | 2026-12-12 | February 2026, version 2, §5. Guidance on interim reports for significant delays and tracking cases until final reporting. Read again on 2026-12-31 before the figures for second reviews were planned: referral to another colleague is one of its examples of a delay. |
 | [CAP, thoracic biopsy and cytology guidance FAQ](https://documents.cap.org/documents/thoracic-faq.pdf) (United States) | 2026-12-12 | May 2020. Discusses on-site assessment of adequacy and allocation of material for further tests in thoracic cases. Its scope does not cover every aspiration. |
 | [ONC, SAFER Guide on contingency planning](https://healthit.gov/wp-content/uploads/2025/01/SAFER-Guide-2.-Contingency-Planning-Final.pdf#page=12) (United States) | 2026-12-12 | August 2024, practice 1.3. Guidance on reconciling records kept on paper during an electronic health record outage. |
 | [College of American Pathologists, Current Cancer Protocols terms of use](https://www.cap.org/protocols-and-guidelines/cancer-protocols/current-cancer-protocols/) (United States) | 2026-12-15 | The computerized text exception permits certain uses of intact documents. Storing protocol content as discrete fields requires a written licence from the publisher, as does public distribution of originals or modified protocols. |
