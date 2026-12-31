@@ -53,7 +53,7 @@
       "items": [
         {
           "label": "Search",
-          "description": "Matches part of a case number, a whole submitter’s reference or a whole identifier from another system, such as an order or encounter number. Capitals do not matter; spaces and punctuation inside must match. A removed identifier finds nothing. The rows do not say which number matched. For a patient’s identifier, use the search in Patients."
+          "description": "Matches part of a case number, a whole submitter’s reference or a whole identifier from another system, such as an order or encounter number. Capitals do not matter; spaces and punctuation inside must match. A removed identifier no longer finds its case, unless the case carries it in another entry. The rows do not say which number matched. For a patient’s identifier, use the search in Patients."
         },
         {
           "label": "Status and case type",

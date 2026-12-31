@@ -168,8 +168,8 @@ def test_a_case_is_found_by_the_number_another_system_gave_it(page: Page, demo, 
     sign_in(page, "demo_client_services", demo.password)
     page.goto(listing)
     results = page.get_by_role("main")
-    links = results.locator("tbody").get_by_role("link", name=re.compile("^S\\d\\d-"))
-    expect(links).not_to_have_count(1)
+    rows = results.locator("tbody tr")
+    expect(rows).not_to_have_count(1)
 
     def search(text):
         if view.phone:
@@ -187,7 +187,7 @@ def test_a_case_is_found_by_the_number_another_system_gave_it(page: Page, demo, 
     search(f" {ORDER_NUMBER.lower()} ")
     found = results.get_by_role("link", name=case.number, exact=True)
     expect(found).to_have_count(1)
-    expect(links).to_have_count(1)
+    expect(rows).to_have_count(1)
     expect(results.locator("tbody").get_by_text(ORDER_NUMBER)).to_have_count(0)
     if view.phone:
         check(page, "cases found by another system's number", problems)

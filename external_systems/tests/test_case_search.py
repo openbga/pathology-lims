@@ -117,6 +117,8 @@ def test_signed_out_cancelled_and_clinical_cases_are_found(
     cancel_case(actor=accessioner, case_id=case.pk, reason="Accessioned twice")
     assert search(ORDER) == sorted([case.number, signed.number, specimens.number])
     assert search(ORDER, status="cancelled") == [case.number]
+    listed = client.get(reverse("cases:list"), {"q": ORDER}).context["page_obj"]
+    assert {row["case_number"]: row["status_label"] for row in listed}[case.number] == "Cancelled"
     assert search(ORDER, status="signed_out") == [signed.number]
     assert client.get(reverse("external_systems:identifiers", args=[case.pk])).status_code == 404
 
