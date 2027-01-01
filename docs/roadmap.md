@@ -1172,8 +1172,10 @@ each closing and reopening with its person, time and reason, are never changed o
 - **Demonstration:** an earlier order for the same invented patient, replaced by one of the two the
   demonstration had. A demonstration that already exists gains no order.
 - **Leaves out:** the practice closing or changing its own order ([open decision](#open-decisions) 21);
-  linking an order to a case accessioned without it; a figure or list for orders whose specimens are late;
-  closing an order automatically or several at once; email notices; new roles or permissions.
+  [linking an order to a case accessioned without
+  it](#linking-a-portal-order-to-a-case-accessioned-without-it) (planned); a figure or list for orders whose
+  specimens are late; closing an order automatically or several at once; email notices; new roles or
+  permissions.
 
 ### Accessibility conformance review
 
@@ -1275,10 +1277,74 @@ system gave it](#finding-a-case-by-another-systems-number). Pathologists [see th
 for them](#second-reviews-that-wait-for-a-pathologist). Staff [close a portal
 order](#closing-a-portal-order-that-will-not-be-accessioned) the practice withdrew or replaced.
 
-The plans below include exchange with other systems, [multiple languages](#multiple-languages) and
-[showing results with their reference intervals](#results-with-their-reference-intervals).
+The plans below start with [linking a portal order to a case accessioned without
+it](#linking-a-portal-order-to-a-case-accessioned-without-it). They include exchange with other systems,
+[multiple languages](#multiple-languages) and [showing results with their reference
+intervals](#results-with-their-reference-intervals).
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
+
+### Linking a portal order to a case accessioned without it
+
+Let staff link a portal order to a case that already exists. Today an order gets its case only when the
+case is accessioned from it. Staff can miss the request number, or accession the case from a [paper
+receipt](#paper-receipts-after-an-outage) after an outage, which has no place for an order. The order then
+stays under **Not accessioned**, for staff and for the practice, although the specimens arrived. **Accession
+case** stays available on it and would make a second case. Closing the order would record that the practice
+withdrew or replaced it, which is not what happened. The only way to join the two is to cancel the case and
+accession it again, and a signed-out case cannot be cancelled.
+
+- **Basis:** the ONC SAFER guide on test results (United States, August 2024, a recommendation), practice
+  2.1: an electronic health record can show whether orders were received and specimens collected. 42 CFR
+  §493.1241(a) (United States): the laboratory has a written or electronic request for patient testing.
+  Neither mentions linking a request afterwards.
+- **Depends on:** [Accession from a portal order](#accession-from-a-portal-order) and [Closing a portal
+  order](#closing-a-portal-order-that-will-not-be-accessioned) (both built).
+- **Patient information:** the comparison shows the patient on the order and the patient on the case, so
+  it needs Can view patient information and any required confirmation. It leaves an access record for the
+  order and for the case's patient. The form asks staff to keep patient details out of the reason. Change
+  history entries hold the order and case numbers and the reason as written.
+- **Acceptance, linking:** staff who accession cases and hold Can view patient information select **Link to
+  a case** on an order that has no case and is not closed, and enter the case number. Before anything is
+  saved, the form shows the order beside the case: site, clinician, collection date, and specimens beside
+  parts. It shows the patient on the order, and the case's patient by number, sex and age range with
+  **Reveal** for the name and date of birth, as accessioning from an order does. They confirm that they
+  compared them and give a reason. Nothing is copied to the case or changed on it. On an open case a
+  difference is corrected or raised as a deficiency, as today. A signed-out case takes neither, so the
+  reason names what differs, such as the date of birth, never the values. If the order belongs to another
+  case, staff do not link it.
+- **Acceptance, which cases:** the case is one the person can open, of the order's organization and of a
+  surgical pathology case type, open or signed out. A cancelled case, one already linked to an order, and one
+  of another organization or kind are refused, and the message says why. A number the person cannot open gets
+  the same answer as one that does not exist. Linking still works after the organization is deactivated.
+- **Acceptance, linked:** the order is under **Accessioned** and can be neither accessioned nor closed. Its
+  requisition counts as on file for the case, which leaves **Cases without a requisition file**. The order's
+  **History** says who linked the case, when and why, so a later link is never mistaken for an accession from
+  the order. If the case is cancelled, the order can be accessioned, linked or closed again.
+- **Acceptance, wrong link:** anyone who can link can remove a link made this way and give a reason, also
+  after sign-out. The order reads Not accessioned again, its requisition is no longer on file for the case,
+  and both can be linked again. A link is removed only while its case is not cancelled: a cancelled case
+  keeps its link and the requisition, as today. The order, each link and each removal are never changed or
+  deleted.
+- **Acceptance, at once:** when two people link, accession or close one order at once, link two orders to one
+  case, or remove one link, only the first to save succeeds and the other is told what changed. If the case
+  was moved, corrected or cancelled after the form showed it, nothing is saved and the form shows the case
+  as it is now. Linking holds both the order and the case. The database refuses a second case that is not
+  cancelled for an order, a second order for a case, and a link to a closed order, a cancelled case or a
+  case of another organization.
+- **Acceptance, portal:** the practice sees the case number on its order, as for any accessioned order, and
+  can open the case only if its access allows that already. It never sees the reason or that the link was
+  made later. After a removal the order reads as it did before.
+- **Acceptance, records:** linking and removing each leave a change history entry with the order and case
+  numbers. Both appear in the patient's activity report, and stay there after the link is removed.
+- **Acceptance, journey:** at phone and desktop widths, a browser journey submits an order, accessions a
+  case without it, links the two, sees the case number in the portal, then removes the link. The page help
+  and the workflow guide say how to link and how to correct a wrong link.
+- **Demonstration:** one more order for an invented patient, linked to a demonstration case accessioned
+  without it. A demonstration that already exists gains no order.
+- **Leaves out:** suggesting a case for an order; linking while accessioning from a paper receipt; removing
+  the link of a case accessioned from its order; several orders for one case; clinical, cytology and
+  consultation cases; email notices; new roles or permissions.
 
 ### HL7 v2 reports to a clinician system
 
@@ -1619,7 +1685,7 @@ contracts that apply to it.
 | [42 CFR §493.2](https://www.ecfr.gov/current/title-42/part-493/section-493.2), authorized person | 2026-12-12 | eCFR text as of 2026-12-10. State law determines who may order, receive results or do both. |
 | [42 CFR §493.1105](https://www.ecfr.gov/current/title-42/part-493/section-493.1105), retention requirements | 2026-12-12 | eCFR text as of 2026-12-10. Paragraph (a)(6) includes preliminary reports. Minimum periods include 10 years for pathology reports and histopathology slides, 5 for cytology slides and 2 for blocks. Keep tissue remnants until diagnosis. Read again on 2026-12-19 (govinfo, CFR as of 2025-10-01) before retention rules were built: reports count from the date of reporting, slides and blocks from the date of examination. |
 | [42 CFR §493.1232](https://www.ecfr.gov/current/title-42/part-493/section-493.1232), specimen identification and integrity | 2026-12-08 | eCFR text as of 2026-12-01. Read again on 2026-12-29 (eCFR text as of 2026-12-23) before later work on lent or disposed-of material was planned: positive identification and optimum integrity from collection or receipt through completion of testing and reporting. |
-| [42 CFR §493.1241](https://www.ecfr.gov/current/title-42/part-493/section-493.1241), test request | 2026-12-12 | eCFR text as of 2026-12-10. Written or electronic requests, requisition fields including Pap smear history, and accurate entry. For oral requests, seek written or electronic authorization within 30 days and keep it or document the attempts. |
+| [42 CFR §493.1241](https://www.ecfr.gov/current/title-42/part-493/section-493.1241), test request | 2026-12-12 | eCFR text as of 2026-12-10. Written or electronic requests, requisition fields including Pap smear history, and accurate entry. For oral requests, seek written or electronic authorization within 30 days and keep it or document the attempts. Paragraph (a) was read again on 2027-01-01 (eCFR text as of 2026-12-30) before linking a portal order to an existing case was planned: the laboratory must have a written or electronic request from an authorized person. |
 | [42 CFR §493.1242](https://www.ecfr.gov/current/title-42/part-493/section-493.1242), specimen submission, handling and referral | 2026-12-12 | eCFR text as of 2026-12-10. Paragraph (b) covers receipt date and time. Paragraph (c) covers referral to certified laboratories or those meeting equivalent requirements as determined by CMS. |
 | [42 CFR §493.1252](https://www.ecfr.gov/current/title-42/part-493/section-493.1252) and [§493.1256](https://www.ecfr.gov/current/title-42/part-493/section-493.1256), reagents and controls | 2026-12-12 | eCFR text as of 2026-12-10. Reagent identification and expiry, checks by batch, lot and shipment, and documentation of controls. Paragraphs 493.1252(c) to (e) were read again on 2026-12-23 (govinfo, CFR as of 2025-10-01) before lots on stain runs were built. |
 | [42 CFR §493.1273](https://www.ecfr.gov/current/title-42/part-493/section-493.1273), histopathology | 2026-12-08 | eCFR text as of 2026-12-01, as amended 2023-12-28. Controls, remnants, signatures, nomenclature |
@@ -1641,7 +1707,7 @@ contracts that apply to it.
 | [Royal College of Pathologists, G133](https://www.rcpath.org/static/f5b53c2a-44aa-484b-ad76f80c36d73228/a705b54a-1283-4931-84124e67fcd64744/Communication-of-unexpected-findings-urgent-reports-delayed-reports-and-the-use-of-Alert-systems.pdf) (United Kingdom) | 2026-12-12 | February 2026, version 2, §5. Guidance on interim reports for significant delays and tracking cases until final reporting. Read again on 2026-12-31 before the figures for second reviews were planned: referral to another colleague is one of its examples of a delay. |
 | [CAP, thoracic biopsy and cytology guidance FAQ](https://documents.cap.org/documents/thoracic-faq.pdf) (United States) | 2026-12-12 | May 2020. Discusses on-site assessment of adequacy and allocation of material for further tests in thoracic cases. Its scope does not cover every aspiration. |
 | [ONC, SAFER Guide on contingency planning](https://healthit.gov/wp-content/uploads/2025/01/SAFER-Guide-2.-Contingency-Planning-Final.pdf#page=12) (United States) | 2026-12-12 | August 2024, practice 1.3. Guidance on reconciling records kept on paper during an electronic health record outage. |
-| [ONC, SAFER Guide on test results reporting and follow-up](https://healthit.gov/wp-content/uploads/2025/06/SAFER-Guide-8.-Test-Results-Reporting-Final.pdf#page=12) (United States) | 2026-12-31 | August 2024, practice 2.1. A recommendation written for electronic health records: track the status of all test-related orders, such as whether orders were received and specimens collected. Read before closing portal orders was planned. |
+| [ONC, SAFER Guide on test results reporting and follow-up](https://healthit.gov/wp-content/uploads/2025/06/SAFER-Guide-8.-Test-Results-Reporting-Final.pdf#page=12) (United States) | 2026-12-31 | August 2024, practice 2.1. A recommendation written for electronic health records: track the status of all test-related orders, such as whether orders were received and specimens collected. Read before closing portal orders was planned, and again on 2027-01-01 before linking an order to an existing case was planned. |
 | [College of American Pathologists, Current Cancer Protocols terms of use](https://www.cap.org/protocols-and-guidelines/cancer-protocols/current-cancer-protocols/) (United States) | 2026-12-15 | The computerized text exception permits certain uses of intact documents. Storing protocol content as discrete fields requires a written licence from the publisher, as does public distribution of originals or modified protocols. |
 | [Commission on Cancer, Optimal Resources for Cancer Care, 2020 Standards](https://accreditation.facs.org/accreditationdocuments/CoC/Standards/Optimal_Resources_for_Cancer_Care.pdf) | 2026-12-08 | Effective January 2020, updated March 2026. Standard 5.1: each diagnostic parameter pair listed on its own line; binds accredited cancer programs |
 | [NAACCR, Laboratory Electronic Pathology Reporting Guidelines, version 5.1](https://www.naaccr.org/wp-content/uploads/2024/04/NAACCR-EPath-Reporting-guide_v51_Revised_20240328.pdf) (United States and Canada) | 2026-12-08 | January 2024, revised March 2024. HL7 v2.5.1. Sections 1.2 and 1.5.1 were read again on 2026-12-25 before the reportable tumors list was built: registries define what is reportable, and an addendum can be reportable too. |
