@@ -44,7 +44,7 @@
   ],
   "good_to_know": [
     "The order stays as the client submitted it. Nobody can change or delete it.",
-    "An order has one case. If that case is cancelled, the order can be accessioned, linked or closed again.",
+    "An order has one case. If that case is cancelled, the order waits again from the same collection date and can be accessioned, linked or closed.",
     "A closed order takes no case until someone reopens it.",
     "The practice sees that its order was withdrawn or replaced and when, never the reason or who closed it.",
     "Without [[Can view patient information]] the page has no accession, link or requisition button. Opening the page and each download are recorded."
@@ -52,6 +52,9 @@
   "sections": [
     {
       "title": "Request",
+      "paragraphs": [
+        "Past limit under the request number means that the order has waited for a case longer than the laboratory's limit. Look for the specimens and ask the practice. Then accession the order, link it to its case or close it. Nothing closes an order by itself."
+      ],
       "items": [
         {
           "label": "Examination requested",
@@ -79,7 +82,7 @@
         },
         {
           "label": "Collected",
-          "description": "The collection date, and the time when it was given."
+          "description": "The collection date, and the time when it was given. An order without a case that is not closed also shows the calendar days since then."
         },
         {
           "label": "Clinical history",
@@ -188,6 +191,9 @@
     "portal_orders/templates/portal_orders/_closed.html",
     "portal_orders/tests/test_closing.py",
     "portal_orders/linking.py",
-    "portal_orders/tests/test_linking.py"
+    "portal_orders/tests/test_linking.py",
+    "portal_orders/waiting.py",
+    "portal_orders/templates/portal_orders/_wait.html",
+    "portal_orders/tests/test_waiting.py"
   ]
 }

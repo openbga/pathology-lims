@@ -170,7 +170,8 @@ The same rule decides which orders it reads and prints. An order gets a request 
 number, and is never changed or deleted. Supervisors, accessioning staff and administrators read
 orders without the patient's details; the requisition holds them and needs **Can view patient
 information**. They close an order the practice withdrew or replaced, and can reopen it. The practice
-then sees Withdrawn or Replaced and the date.
+then sees Withdrawn or Replaced and the date. Once an administrator sets a limit, staff see [which orders
+have waited too long for a case](workflows.md#follow-up-on-late-portal-orders).
 
 Portal Home shows cases still open, cases with a requisition hold and new reports the account
 has yet to open. Held cases count as open. **New reports** counts each signed version from today

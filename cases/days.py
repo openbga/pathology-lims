@@ -8,6 +8,7 @@ import datetime
 from zoneinfo import ZoneInfo
 
 from django.conf import settings
+from django.db.models import DateTimeField, Func, Value
 from django.utils import timezone
 
 
@@ -49,6 +50,19 @@ def day_start(day):
         else:
             start = middle
     return start
+
+
+class DayStart(Func):
+    """The first instant of a date column in the laboratory's time zone, so a date reads as a time
+    on the dashboard: "Oldest due 3 days ago" counts laboratory dates (core.dashboards.waited).
+    SQL: (date::timestamp AT TIME ZONE zone)."""
+
+    arg_joiner = "::timestamp AT TIME ZONE "
+    template = "(%(expressions)s)"
+    output_field = DateTimeField()
+
+    def __init__(self, day):
+        super().__init__(day, Value(settings.TIME_ZONE))
 
 
 def delay_cutoff(day, days):

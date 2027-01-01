@@ -105,7 +105,7 @@ the dashboard was calculated. Dashboards show counts and times without patient d
 | Histotechnologist | Blocks to cut; Cases with slides to stain; Cases with slides to check; Further work to cut and stain | Cases with slides to cut again; Cases sent back to histology; Slides to stain again after a control |
 | Laboratory supervisor | Work in progress by stage, including delayed cases when a limit is set. Unassigned cases ready for review; [Reportable cases to report](#queue-reportable-tumors-for-a-registry) | Cases sent back to histology, requisition holds and Significant findings without a call |
 | Cytotechnologist | [Non-gynecologic cases to screen](#find-cases-that-need-screening) and [Gynecologic cases to screen](#find-gynecologic-screening-work) | [My slides in the current 24 hours](#review-daily-hours-and-rolling-totals), when the allowance is available, and [My days without hours entered](#record-or-correct-screening-hours) |
-| Accessioning and client services | Cases without a requisition file; Cases without an ordering clinician; Clinicians without an urgent-findings contact; Active organizations without an active contact; Open deficiencies; Report versions not delivered | Amended reports without a client notice; Oral requests past the laboratory's limit, once an administrator sets it |
+| Accessioning and client services | Cases without a requisition file; Cases without an ordering clinician; Clinicians without an urgent-findings contact; Active organizations without an active contact; Open deficiencies; Report versions not delivered | Amended reports without a client notice; Oral requests past the laboratory's limit and [Portal orders past the laboratory's limit](#follow-up-on-late-portal-orders), each once an administrator sets it |
 | Billing | [Cases without a bill-to party](#record-bill-to-and-coverage-details); [Charge lines to review; Ready lines not exported](#charge-lines-and-their-export) | [Signed-out cases without a charge line](#charge-lines-and-their-export) |
 | Administrator | Emergency access uses awaiting review | Scheduled jobs needing attention; Email notices needing attention; Accounts without a required second factor; Laboratory certificates to renew |
 
@@ -291,7 +291,8 @@ matches, select a fresh count. Reviewing the figures leaves signed reports uncha
    delayed** under **Time limits**. Enter 1 to 32767 whole calendar days or leave it blank to
    hide the delay figures. Give a reason and select **Save changes**. If someone changed the
    profile, reload and compare the current value before saving again. The case delay and oral
-   authorization limits are independent.
+   authorization limits are independent. If practices order in the portal, set **Days before a portal
+   order counts as late** there too, to find [orders that wait too long](#follow-up-on-late-portal-orders).
 3. In **Security settings** read what protects sign-in, sessions and patient information in this
    deployment, set the session limits for staff and client portal accounts, choose which accounts
    must have a second sign-in factor (staff who can view patient information can be chosen as a
@@ -1064,7 +1065,7 @@ Accessioning and client services, a supervisor or an administrator needs **Can v
 information** for this.
 
 1. Find the request number under **Portal orders** and open it. **Case** set to **Not accessioned**
-   lists the orders still waiting. Select **Accession case**.
+   lists the orders still waiting, with the days since collection. Select **Accession case**.
 2. The form starts from what the practice wrote. Select **Find patient** and compare each patient
    found with **Patient on the order**, using **Reveal** for the name and date of birth on file, or
    record a new patient. A single match is selected for you, so compare it before you go on.
@@ -1126,6 +1127,30 @@ If the specimens arrive after all, open the order, select **Reopen order** and g
 can then be accessioned or linked. Each closing and reopening stays in the order's **History** and cannot be
 changed. If someone else closes, reopens, accessions or links the order first, nothing is saved and the message
 says what changed.
+
+### Follow up on late portal orders
+
+A practice submits an order after it collects the specimens. An order that still has no case days later
+can mean that the specimens were lost, left at the practice or accessioned without it.
+
+An administrator sets **Days before a portal order counts as late** in **Laboratory profile**, with a
+reason. It starts unset. An order is late when it has no case, is not closed, and more than that many
+calendar days have passed since its collection date, in the laboratory's time zone. With a limit of 7
+days, an order collected on the 1st is first late on the 9th.
+
+1. On the **Accessioning and client services** dashboard, select **Portal orders past the laboratory's
+   limit** under **At risk**. **Portal orders** opens with **Time since collection** set to **Past the
+   limit**. Supervisors use the same filter in the list.
+2. Open an order. Look for its specimens, and for a case accessioned without it. Then ask the practice
+   whether it sent them.
+3. [Accession the order](#accession-a-case-from-a-portal-order), [link it to its
+   case](#link-a-portal-order-to-a-case-accessioned-without-it), or [close
+   it](#close-or-reopen-a-portal-order) if the practice withdrew or replaced it.
+
+While the limit stays the same, an order leaves the figure only in one of these three ways. It counts
+again, from the same collection date, if its case is cancelled, its link is removed or it is reopened.
+Nothing closes an order by itself, and the practice sees none of this. Without a limit the list still shows
+the days since collection, but marks no order as late.
 
 ### Enter paper receipts after an outage
 
@@ -4319,6 +4344,9 @@ To try requisition follow-up, sign in as `demo_client_services` and open **Defic
 whole-case hold. **Oral requests** includes a recent request and an older one past the
 demonstration's one-day limit. Sign in as `demo_client` or `demo_client_site` and open the hold
 queue on **Home** to see which example the portal grant covers.
+
+To try a [late portal order](#follow-up-on-late-portal-orders), sign in as `demo_client_services` and select
+**Portal orders past the laboratory's limit**. One order waits longer than the demonstration's 7-day limit.
 
 The sign-in page lists the shared accounts and their password. `demo_admin` keeps a private
 password. A daily job erases the database and seeds it again, so

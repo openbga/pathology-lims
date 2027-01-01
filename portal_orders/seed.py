@@ -1,8 +1,9 @@
 """Demonstration orders submitted in the portal: demo_client, the dermatology practice's account,
-orders for one of its clinicians. The second order names the wrong side and is closed: the third
-replaces it. The fourth is linked to a demonstration case accessioned without it. Invented patients
-and requests. Only for organizations this run created, so an existing demonstration gains neither
-the right to order nor an order."""
+orders for one of its clinicians. The first order has waited for its specimens longer than the
+demonstration's limit. The third names the wrong side and is closed: the fourth replaces it. The
+fifth is linked to a demonstration case accessioned without it. Invented patients and requests.
+Only for organizations this run created, so an existing demonstration gains neither the right to
+order nor an order."""
 
 import datetime
 import uuid
@@ -30,6 +31,17 @@ SEED_ACTOR = "demo_client_services"
 # (family name, given names, born this many years before collection, patient number, reference,
 # collected this many days before today, history, clinical diagnosis, specimens).
 ORDERS = (
+    (
+        "Demonstration-Lindqvist",
+        "Ari",
+        45,
+        "DEMO-PT-203",
+        "DEMO-ORD-004",
+        12,
+        "Firm nodule, slowly growing for a year.",
+        "Dermatofibroma",
+        (("Skin of left calf, punch biopsy", "left", 1),),
+    ),
     (
         "Demonstration-Bauer",
         "Lena",
@@ -67,6 +79,7 @@ ORDERS = (
         (("Skin of left forearm, shave biopsy", "left", 1),),
     ),
 )
+CLOSED, REPLACEMENT = "DEMO-ORD-000", "DEMO-ORD-001"
 CLOSED_BECAUSE = "Demonstration: the practice called. The order names the wrong side."
 
 # A case of the practice and this clinician, accessioned without its order (cases.seed).
@@ -149,7 +162,7 @@ def seed_records(ctx):
         _grant(user, clinician)
         site = ClientSite.objects.filter(client=client, is_active=True).order_by("pk").first()
         today = laboratory_date(timezone.now())
-        submitted = []
+        submitted = {}
         for family, given, age, patient, reference, days, history, diagnosis, rows in ORDERS:
             collected = today - datetime.timedelta(days=days)
             order, _ = submit_order(
@@ -172,13 +185,13 @@ def seed_records(ctx):
                 ],
                 demonstration=True,
             )
-            submitted.append(order)
+            submitted[reference] = order
         close_order(
             actor=User.objects.get(username=SEED_ACTOR),
-            order_id=submitted[1].pk,
+            order_id=submitted[CLOSED].pk,
             seen=None,
             outcome=ClosingOutcome.REPLACED,
-            replacement=submitted[2].number,
+            replacement=submitted[REPLACEMENT].number,
             reason=CLOSED_BECAUSE,
         )
         late = demo_cases([LATE_CASE]).get(LATE_CASE)

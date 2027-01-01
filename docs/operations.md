@@ -59,7 +59,8 @@ destination and a restore-test schedule. Check that the provider's plan meets th
 objectives. Give each person a separate account so that audit events identify the people
 involved. Review the starter deficiency reasons and decide whether the laboratory will use
 an oral authorization limit. See the [requisition follow-up workflow](workflows.md#record-requisition-deficiencies-and-oral-requests).
-Decide separately whether to set a case delay limit in calendar days from receipt.
+Decide separately whether to set a case delay limit in calendar days from receipt, and, if practices
+order in the portal, [how long an order may wait for a case](workflows.md#follow-up-on-late-portal-orders).
 The [monthly figures](workflows.md#review-monthly-quality-indicators) use the laboratory's
 time zone. The delay figures apply the current limit to every month. Set up your own
 [amendment categories](workflows.md#set-amendment-categories-for-your-laboratory) and decide
@@ -1447,9 +1448,9 @@ Repeat seeds keep visitor edits and retirement.
 The first seed also adds example case and part holds, administrative follow-up, oral requests
 and two manual copy destinations for the ready-to-sign case. The sealed demo also
 seeds example amendment categories. Use the [demo workflow](workflows.md#the-public-demonstration)
-to sign and amend the existing sample case. The demonstration marks two example limits, one
-day for oral authorization and 20 days for case delays. One case in histology starts past the case delay
-limit. The demo records any eligible report-ready notices as unsent. To display shared sign-in credentials,
+to sign and amend the existing sample case. The demonstration marks four example limits:
+24 hours in fixative before grossing, one day for oral authorization, 20 days for case delays and 7 days
+for portal orders without a case. One case in histology starts past the case delay limit. The demo records any eligible report-ready notices as unsent. To display shared sign-in credentials,
 run `seed_demo --announce-accounts` with a public `DEMO_PASSWORD` and a different,
 private `DEMO_ADMIN_PASSWORD`. The seed checks that announced accounts have the expected
 permissions, organization and site access. It publishes credentials only when it can verify

@@ -17,6 +17,7 @@ from django.db import DatabaseError, transaction
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_safe
 
@@ -28,18 +29,19 @@ from cases.views import accession_page
 from catalog.views import _contention, _errors
 from core import access, reveal_confirmation, reveal_confirmation_views
 from core.concurrency import one_reading, reading_account
-from core.lab_profile_views import menu_reading
+from core.lab_profile_views import menu_reading, portal_order_limit_text
 from core.lists import list_response
-from core.models import AccessKind
+from core.models import AccessKind, Lab
 from core.patient_information import handles_patient_information, may_view
 
 from . import linking
 from .accession import NEEDS_VIEW, linked_case
-from .closing import close_order, closings_of, find_replacement, reopen_order, with_state
-from .forms import CloseForm, LinkForm, ReopenForm, StaffOrderFilter, UnlinkForm
-from .models import MARKED, ClosingOutcome, PortalOrder
+from .closing import close_order, closings_of, find_replacement, reopen_order
+from .forms import CloseForm, LinkForm, ReopenForm, UnlinkForm
+from .models import ClosingOutcome, PortalOrder
 from .permissions import can_read, require_reader
 from .portal_views import requisition_response
+from .waiting import collection_cutoff, order_filters, staff_orders, with_wait, without_patient
 
 TITLE = "Portal orders"
 COLUMNS = {
@@ -50,40 +52,27 @@ COLUMNS = {
 }
 
 
-def _without_patient():
-    return with_state(PortalOrder.objects.defer(*MARKED))
-
-
-def _refine(orders, cleaned):
-    match cleaned.get("case"):
-        case "none":
-            return orders.filter(case_pk__isnull=True, closing_pk__isnull=True)
-        case "some":
-            return orders.filter(case_pk__isnull=False)
-        case "closed":
-            return orders.filter(closing_pk__isnull=False)
-    return orders
-
-
 @login_required
 @require_safe
 def order_list(request):
-    require_reader(request.user)
+    orders = staff_orders(request.user)
+    lab, now = Lab.objects.filter(pk=1).first(), timezone.now()
+    cutoff = collection_cutoff(now, lab)
+    # A saved link to the late orders must show a filter error if the limit was cleared.
+    show_limit = cutoff is not None or request.GET.get("limit")
     return list_response(
         request,
-        queryset=_without_patient(),
+        queryset=orders,
         columns=COLUMNS,
         default_sort="-submitted",
-        form_class=StaffOrderFilter,
-        search_fields=("number", "client_name", "site_name"),
-        filter_fields={"client": "client"},
-        refine=_refine,
-        date_fields=(("submitted", "submitted_at"),),
         template="portal_orders/list.html",
         title=TITLE,
-        inline=("client", "case"),
+        inline=("client", "case", "limit") if show_limit else ("client", "case"),
         more=("submitted_from", "submitted_to"),
         placeholder="Request number or organization",
+        extra={"order_limit": portal_order_limit_text(lab)},
+        present=lambda page: with_wait(page, now, cutoff),
+        **order_filters(cutoff),
     )
 
 
@@ -142,8 +131,9 @@ def _history(closings, links):
 def order_detail(request, number):
     with one_reading():
         reader = reading_account(request)
-        require_reader(reader)
-        order = _without_patient().filter(number=number).first()
+        now, lab = timezone.now(), Lab.objects.filter(pk=1).first()
+        found = staff_orders(reader).filter(number=number)
+        order = next(iter(with_wait(found, now, collection_cutoff(now, lab))), None)
         if order is None:
             raise Http404("No such order.")
         closings, links = closings_of(order), linking.links_of(order)
@@ -199,7 +189,7 @@ def _with_patient(request, number, needs, closed):
         require_reader(current)
         if not may_view(current):
             raise PermissionDenied(needs)
-        found = _without_patient().filter(number=number).first()
+        found = without_patient().filter(number=number).first()
         if found is None:
             raise Http404("No such order.")
         # A form already open is answered by the service, with what was typed kept.
@@ -258,7 +248,7 @@ def _save(form, call):
 
 
 def _found(number):
-    order = _without_patient().filter(number=number).first()
+    order = without_patient().filter(number=number).first()
     if order is None:
         raise Http404("No such order.")
     return order

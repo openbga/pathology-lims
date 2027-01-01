@@ -2,9 +2,10 @@
 {% load ui %}
 {% comment %}
 Portal orders for staff (portal_orders.views.order_list, core.lists.list_response): page_obj of
-PortalOrder, read without the patient's details.
+PortalOrder, read without the patient's details, each with its wait (portal_orders.waiting
+.with_wait); order_limit (the laboratory's limit for an order without a case, or blank).
 {% endcomment %}
-{% block page_intro %}<p class="vr-page-intro">Orders clients submitted in the portal. Open one to accession its case when the specimens arrive.</p>{% endblock %}
+{% block page_intro %}<p class="vr-page-intro">Orders clients submitted in the portal. Open one to accession its case when the specimens arrive.{% if order_limit %} The limit for an order without a case is {{ order_limit }} from collection.{% endif %}</p>{% endblock %}
 {% block content %}
   {% panel title="Portal orders" heading_id="portal-orders-heading" table=True hidden_title=True %}
     {% grid_toolbar label="Filter portal orders" grid="portal_orders.list" invalid=filter_form.errors chips=active_filters sort=sort %}
@@ -27,7 +28,7 @@ PortalOrder, read without the patient's details.
                 <td class="text-break">{{ order.client_name }}{% if order.site_name %}<span class="vr-sub">{{ order.site_name }}</span>{% endif %}</td>
                 <td class="text-break">{{ order.clinician_name }}</td>
                 <td>{{ order.specimens|length }}</td>
-                <td>{% if order.case_pk %}<a class="vr-id" href="{% url 'cases:detail' order.case_pk %}">{{ order.case_number }}</a>{% elif order.closing_pk %}Closed<span class="vr-sub">{% include "portal_orders/_closed.html" with order=order only %}</span>{% else %}Not accessioned{% endif %}</td>
+                <td><div>{% if order.case_pk %}<a class="vr-id" href="{% url 'cases:detail' order.case_pk %}">{{ order.case_number }}</a>{% elif order.closing_pk %}Closed<span class="vr-sub">{% include "portal_orders/_closed.html" with order=order only %}</span>{% else %}Not accessioned<span class="vr-sub">{% include "portal_orders/_wait.html" with order=order only %}</span>{% if order.is_late %}{% status label="Past limit" tone="danger" plain=True %}{% endif %}{% endif %}</div></td>
                 <td><time datetime="{{ order.collected_on|date:'Y-m-d' }}">{{ order.collected_on|date:"Y-m-d" }}</time></td>
                 <td><time datetime="{{ order.submitted_at|date:'c' }}">{{ order.submitted_at|date:"Y-m-d H:i" }}</time></td>
               </tr>

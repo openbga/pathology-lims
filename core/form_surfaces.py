@@ -27,6 +27,7 @@ FORM_SURFACES = {
     "lab-oral-limit-edit": "lg",
     "lab-case-delay-edit": "lg",
     "lab-intraoperative-limit-edit": "lg",
+    "lab-portal-order-limit-edit": "lg",
     "lab-call-log-edit": "lg",
     "labels:layout-edit": "lg",
     "lab-logo-edit": "lg",

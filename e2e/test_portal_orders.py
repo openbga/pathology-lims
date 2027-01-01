@@ -2,8 +2,9 @@
 laboratory's client services finds it by request number and accessions its case, whose number the
 practice then sees. An account without the right to order is told whom to ask. A practice sends a
 corrected order, and the laboratory closes the first as replaced by it. Client services links an
-order to a case accessioned without it, and removes the link. At phone and desktop widths, on the
-demonstration's synthetic data."""
+order to a case accessioned without it, and removes the link. An administrator sets how long an
+order may wait, and client services follows the dashboard to a late order and closes it. At phone
+and desktop widths, on the demonstration's synthetic data."""
 
 import re
 
@@ -11,6 +12,7 @@ import pytest
 from conftest import View
 from helpers import field, grid_search, pick, sign_in
 from playwright.sync_api import Page, expect
+from test_dashboard import figure_count, list_total
 from test_documentation import help_id, open_help
 from test_outages import dialog_of
 from test_phone_layout import check
@@ -286,5 +288,66 @@ def test_an_order_is_linked_to_a_case_accessioned_without_it(page: Page, demo, v
     expect(page.get_by_role("link", name="Accession case", exact=True)).to_be_visible()
     check(page, "order after its link was removed", problems)
     assert not OrderAccession.kept().filter(order=order).exists()
+    found = [item for item in problems if view.phone or "sideways" in item]
+    assert not found, "\n".join(found)
+
+
+def test_a_late_order_is_followed_from_the_dashboard_and_closed(page: Page, demo, view: View):
+    problems = []
+    sign_in(page, "demo_client", demo.password)
+    order = submit_order(page, "Skin of left arm, shave biopsy", "Left")
+
+    page.context.clear_cookies()
+    sign_in(page, "demo_admin", demo.password)
+    page.goto("/lab/profile/")
+    page.get_by_role("link", name="Edit portal order limit", exact=True).click()
+    dialog = dialog_of(page, "Edit portal order limit")
+    limit = field(dialog, "Days before a portal order counts as late")
+    expect(limit).to_have_value("7")
+    check(page, "edit portal order limit", problems)
+    limit.fill("5")
+    fill(dialog, "Reason", "Synthetic: couriers call every day.")
+    dialog.get_by_role("button", name="Save changes", exact=True).click()
+    expect(page.get_by_text("Portal order limit set to 5 days.")).to_be_visible()
+    check(page, "laboratory profile", problems)
+
+    page.context.clear_cookies()
+    sign_in(page, "demo_client_services", demo.password)
+    page.goto("/")
+    figure = page.locator('[data-figure="portal_orders_past_limit"]')
+    assert figure_count(figure) == 2
+    expect(figure).to_contain_text("Limit 5 days (demonstration value)")
+    expect(figure).to_contain_text("1 demonstration record")
+    figure.click()
+    expect(page.get_by_role("heading", level=1)).to_have_text("Portal orders")
+    assert list_total(page) == 2
+    row = page.get_by_role("row").filter(has_text=order.number)
+    expect(row).to_contain_text("days since collection")
+    expect(row).to_contain_text("Past limit")
+    # The words stay whole beside the wait, also in a phone's card.
+    lines = row.get_by_text("Not accessioned").evaluate(
+        """cell => {
+            const range = document.createRange();
+            range.selectNodeContents(cell.firstChild);
+            return range.getClientRects().length;
+        }"""
+    )
+    assert lines == 1
+    open_help(page)
+    assert help_id(page) == "portal-orders-list"
+    page.keyboard.press("Escape")
+    check(page, "late orders", problems)
+    page.get_by_role("link", name=order.number, exact=True).click()
+    expect(page.get_by_role("main")).to_contain_text("Past limit")
+    check(page, "late order", problems)
+    page.get_by_role("link", name="Close order", exact=True).click()
+    dialog = dialog_of(page, "Close order")
+    dialog.get_by_role("radio", name="Withdrawn by the practice").check()
+    fill(dialog, "Reason", "Synthetic: the specimens never left the practice.")
+    dialog.get_by_role("button", name="Close order", exact=True).click()
+    expect(page.get_by_text(f"{order.number} closed.")).to_be_visible()
+    expect(page.get_by_role("main")).not_to_contain_text("Past limit")
+    page.goto("/")
+    assert figure_count(figure) == 1
     found = [item for item in problems if view.phone or "sideways" in item]
     assert not found, "\n".join(found)

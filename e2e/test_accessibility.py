@@ -36,8 +36,8 @@ ACCOUNTS = {
 # How many records of one kind an account opens to find links to further pages.
 RECORDS = 2
 # ... and of a kind whose states lead to different pages: of the demonstration's portal orders, one
-# has a case, two wait for theirs and one is closed.
-STATES = {"portal_orders:detail": 4}
+# has a case, one is closed and three wait for theirs, of which the oldest is late.
+STATES = {"portal_orders:detail": 5}
 # Forms opened for that many records too, where others are opened once: only the form of a returned
 # result leads to its confirmation.
 SEVERAL_STATES = {"clinical:result"}

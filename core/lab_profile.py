@@ -33,6 +33,7 @@ from .models import (
     INTRAOPERATIVE_REPORT_MAX_MINUTES,
     MAX_LOGO_BYTES,
     ORAL_LIMIT_MAX_DAYS,
+    PORTAL_ORDER_LIMIT_MAX_DAYS,
     AuditEvent,
     CallLogPlacement,
     Lab,
@@ -63,6 +64,7 @@ FIXATIVE_LIMIT_ACTION = "lab.fixative_limit_changed"
 ORAL_LIMIT_ACTION = "lab.oral_authorization_limit_changed"
 CASE_DELAY_ACTION = "lab.case_delay_changed"
 INTRAOPERATIVE_REPORT_ACTION = "lab.intraoperative_report_limit_changed"
+PORTAL_ORDER_LIMIT_ACTION = "lab.portal_order_limit_changed"
 CALL_LOG_ACTION = "lab.call_log_placement_changed"
 CALL_LOG_REASON_MAX = 2000
 PROFILE_ACTIONS = (
@@ -77,10 +79,14 @@ PROFILE_ACTIONS = (
     ORAL_LIMIT_ACTION,
     CASE_DELAY_ACTION,
     INTRAOPERATIVE_REPORT_ACTION,
+    PORTAL_ORDER_LIMIT_ACTION,
     CALL_LOG_ACTION,
 )
 CASE_DELAY_RANGE = f"Choose from 1 to {CASE_DELAY_MAX_DAYS} days, or leave it empty."
 ORAL_LIMIT_RANGE = f"Choose from 1 to {ORAL_LIMIT_MAX_DAYS} days, or leave it empty."
+PORTAL_ORDER_LIMIT_RANGE = (
+    f"Choose from 1 to {PORTAL_ORDER_LIMIT_MAX_DAYS} days, or leave it empty."
+)
 FIXATIVE_LIMIT_RANGE = f"Choose from 1 to {FIXATIVE_LIMIT_MAX_HOURS} hours, or leave it empty."
 INTRAOPERATIVE_REPORT_RANGE = (
     f"Choose from 1 to {INTRAOPERATIVE_REPORT_MAX_MINUTES} whole minutes, or leave it empty."
@@ -195,6 +201,20 @@ def save_intraoperative_report_limit(*, actor, minutes, expected_state=None, rea
         expected_state=expected_state,
         reason=reason,
         action=INTRAOPERATIVE_REPORT_ACTION,
+    )
+
+
+def save_portal_order_limit(*, actor, days, expected_state=None, reason):
+    """Set or clear the calendar days after collection that a portal order may wait for a case."""
+    return _save_limit(
+        actor=actor,
+        field="portal_order_limit_days",
+        value=days,
+        maximum=PORTAL_ORDER_LIMIT_MAX_DAYS,
+        error=PORTAL_ORDER_LIMIT_RANGE,
+        expected_state=expected_state,
+        reason=reason,
+        action=PORTAL_ORDER_LIMIT_ACTION,
     )
 
 

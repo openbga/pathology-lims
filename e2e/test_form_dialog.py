@@ -563,6 +563,7 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         "lab-oral-limit-edit": reverse("lab-oral-limit-edit"),
         "lab-case-delay-edit": reverse("lab-case-delay-edit"),
         "lab-intraoperative-limit-edit": reverse("lab-intraoperative-limit-edit"),
+        "lab-portal-order-limit-edit": reverse("lab-portal-order-limit-edit"),
         "lab-call-log-edit": reverse("lab-call-log-edit"),
         "labels:layout-edit": reverse("labels:layout-edit", args=["container"]),
         "lab-logo-edit": reverse("lab-logo-edit"),
