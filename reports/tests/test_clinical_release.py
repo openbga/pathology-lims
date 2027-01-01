@@ -3,6 +3,7 @@ versions give, and what the database refuses whatever writes it. Synthetic data 
 
 import subprocess
 from decimal import Decimal
+from unittest.mock import patch
 
 import pytest
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -706,7 +707,8 @@ def test_the_migration_is_reversed_only_until_a_clinical_case_is_signed(
         assert functions() == 0
         migrate(("reports", "0028_clinical_release"))
         assert functions() == 2
-        sign(signer, case)
+        with patch("reports.opening.record"):  # its table (reports.0031) is later still
+            sign(signer, case)
         with pytest.raises(DatabaseError, match="Refusing to unapply reports.0028"):
             migrate(("reports", "0027_section_codes"))
         assert functions() == 2 and ReportVersion.objects.count() == 1

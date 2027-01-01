@@ -77,7 +77,8 @@ def active_affiliations(user):
     )
 
 
-def _versions(user):
+def delivery_versions(user):
+    """The signed versions whose delivery this reader follows: cases they may open."""
     _keeper(user)
     return ReportVersion.objects.filter(report__case__in=readable_cases(user))
 
@@ -91,7 +92,10 @@ def pending_versions(user):
         version_id=OuterRef("pk"), method__in=MANUAL_METHODS
     ).exclude(Exists(completed))
     return (
-        _versions(user).filter(Exists(waiting)).defer("content_sha256").order_by("signed_at", "pk")
+        delivery_versions(user)
+        .filter(Exists(waiting))
+        .defer("content_sha256")
+        .order_by("signed_at", "pk")
     )
 
 
@@ -342,7 +346,9 @@ def _facts(row):
 @one_reading()
 @sensitive_variables()
 def delivery_destinations(user, version_id):
-    version = _versions(user).values_list("pk", flat=True).get(pk=_id(version_id, ReportVersion))
+    version = (
+        delivery_versions(user).values_list("pk", flat=True).get(pk=_id(version_id, ReportVersion))
+    )
     return tuple(_facts(row) for row in _destinations(version))
 
 
@@ -357,7 +363,7 @@ class ManualReview:
 @sensitive_variables()
 def manual_review(user, version_id, destination_id):
     case_id, signed_at = (
-        _versions(user)
+        delivery_versions(user)
         .values_list("report__case_id", "signed_at")
         .get(pk=_id(version_id, ReportVersion))
     )

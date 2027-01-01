@@ -97,12 +97,13 @@ def before_result_flags():
 def before_remote_sites():
     """Current code names a version's remote site (reports.0026), which this schema has not. Export
     targets (outbound.0001) and reportable tumors (reportable.0001) are later still, so the
-    signature queues nothing for them."""
+    signature queues nothing for them, and so is the follow-up of a version (reports.0031)."""
     with (
         _empty_column(ReportVersion, "remote_site_id"),
         before_clinical_results(),
         patch("outbound.outbox.record_messages"),
         patch("reportable.queue.record_version"),
+        patch("reports.opening.record"),
     ):
         yield
 

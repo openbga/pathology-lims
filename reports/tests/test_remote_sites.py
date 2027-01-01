@@ -569,10 +569,11 @@ def test_the_migration_keeps_signed_versions_and_is_not_reversed_once_a_site_exi
             actor=supervisor, code="RS-01", name="Home desk", location=LOCATION
         )
         # Export targets (outbound.0001) and reportable tumors (reportable.0001) are later: this
-        # signature queues nothing for them.
+        # signature queues nothing for them, and the follow-up of a version (reports.0031) too.
         with (
             patch("outbound.outbox.record_messages"),
             patch("reportable.queue.record_version"),
+            patch("reports.opening.record"),
         ):
             assert listed(add(signer, drafted, before, site)) == [("R2", 2, "RS-01")]
         with pytest.raises(DatabaseError, match="Refusing to unapply reports.0026"):

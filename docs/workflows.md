@@ -105,7 +105,7 @@ the dashboard was calculated. Dashboards show counts and times without patient d
 | Histotechnologist | Blocks to cut; Cases with slides to stain; Cases with slides to check; Further work to cut and stain | Cases with slides to cut again; Cases sent back to histology; Slides to stain again after a control |
 | Laboratory supervisor | Work in progress by stage, including delayed cases when a limit is set. Unassigned cases ready for review; [Reportable cases to report](#queue-reportable-tumors-for-a-registry) | Cases sent back to histology, requisition holds and Significant findings without a call |
 | Cytotechnologist | [Non-gynecologic cases to screen](#find-cases-that-need-screening) and [Gynecologic cases to screen](#find-gynecologic-screening-work) | [My slides in the current 24 hours](#review-daily-hours-and-rolling-totals), when the allowance is available, and [My days without hours entered](#record-or-correct-screening-hours) |
-| Accessioning and client services | Cases without a requisition file; Cases without an ordering clinician; Clinicians without an urgent-findings contact; Active organizations without an active contact; Open deficiencies; Report versions not delivered | Amended reports without a client notice; Oral requests past the laboratory's limit and [Portal orders past the laboratory's limit](#follow-up-on-late-portal-orders), each once an administrator sets it |
+| Accessioning and client services | Cases without a requisition file; Cases without an ordering clinician; Clinicians without an urgent-findings contact; Active organizations without an active contact; Open deficiencies; Report versions not delivered | Amended reports without a client notice; Oral requests past the laboratory's limit, [Portal orders past the laboratory's limit](#follow-up-on-late-portal-orders) and [Reports not opened past the laboratory's limit](#follow-up-on-unopened-reports), each once an administrator sets it |
 | Billing | [Cases without a bill-to party](#record-bill-to-and-coverage-details); [Charge lines to review; Ready lines not exported](#charge-lines-and-their-export) | [Signed-out cases without a charge line](#charge-lines-and-their-export) |
 | Administrator | Emergency access uses awaiting review | Scheduled jobs needing attention; Email notices needing attention; Accounts without a required second factor; Laboratory certificates to renew |
 
@@ -293,6 +293,8 @@ matches, select a fresh count. Reviewing the figures leaves signed reports uncha
    profile, reload and compare the current value before saving again. The case delay and oral
    authorization limits are independent. If practices order in the portal, set **Days before a portal
    order counts as late** there too, to find [orders that wait too long](#follow-up-on-late-portal-orders).
+   If they read reports there, set **Days before an unopened report counts as late**, to find [reports to
+   call about](#follow-up-on-unopened-reports).
 3. In **Security settings** read what protects sign-in, sessions and patient information in this
    deployment, set the session limits for staff and client portal accounts, choose which accounts
    must have a second sign-in factor (staff who can view patient information can be chosen as a
@@ -4125,6 +4127,43 @@ signing time. Use **Priority order** to find versions ahead of the laboratory's 
 Select a version number to see the remaining destinations in **Report delivery**. Demonstration
 versions are marked.
 
+### Follow up on unopened reports
+
+A practice that reads its reports in the portal can miss one: the notice did not arrive, or the one person
+who reads reports is away. **Reports not opened**, in the sidebar, lists the signed versions that no portal
+account of the ordering organization has opened. Accessioning and client services staff, supervisors and
+administrators can open it.
+
+An administrator sets **Days before an unopened report counts as late** in **Laboratory profile**, with a
+reason. It starts unset. A version is late when more than that many calendar days have passed since it was
+signed, in the laboratory's time zone. With a limit of 3 days, a report signed on the 1st is first late on
+the 5th. An amendment of a version nobody opened keeps the time of the version it replaces.
+
+1. On the **Accessioning and client services** dashboard, select **Reports not opened past the laboratory's
+   limit** under **At risk**. Without a limit, or to see every version that waits, open **Reports not
+   opened** from the sidebar. The oldest is first.
+2. Select the version number to open **Report delivery**, then open the case. Call the practice, give the
+   case number and ask them to open the report. If the list says **No portal account of the ordering
+   organization can open it now**, send the report another way or have the practice's access renewed.
+3. Record the call in the case's [Call log](#record-significant-findings-and-communications) as an
+   **Ordinary communication**.
+
+The call does not take the version off the list. It leaves when:
+
+- an account of the ordering organization, at any of its sites, opens the case page that shows the version or
+  downloads its PDF or data file;
+- an amendment replaces it. The amendment is then listed in its place;
+- a print or fax delivery of the version is recorded to the whole ordering organization, or to the site that
+  ordered. Voiding that delivery lists the version again.
+
+A copy sent to a destination that was not chosen before sign-out cannot be recorded as a delivery, so it does
+not take the version off the list either.
+
+**Report delivery** shows when the practice first opened a version, not which account did. Opening a report
+does not prove that anyone read it. The list leaves out a report signed while no account of the practice had
+access, even if access is given or renewed later, and every report signed before the application followed
+openings. Reading by staff or by another organization that received a copy does not count.
+
 ## What a portal account sees
 
 A portal account signs in at the same page and lands on **Home**. It shows the
@@ -4347,6 +4386,11 @@ queue on **Home** to see which example the portal grant covers.
 
 To try a [late portal order](#follow-up-on-late-portal-orders), sign in as `demo_client_services` and select
 **Portal orders past the laboratory's limit**. One order waits longer than the demonstration's 7-day limit.
+
+To try [unopened reports](#follow-up-on-unopened-reports), sign a case of Example Dermatology
+Associates as `demo_pathologist`, then sign in as `demo_client_services` and open **Reports not opened**.
+Open the case as `demo_client` and the version leaves the list. The demonstration's limit is 3 days and it starts each day
+without signed reports, so its dashboard figure reads 0.
 
 The sign-in page lists the shared accounts and their password. `demo_admin` keeps a private
 password. A daily job erases the database and seeds it again, so

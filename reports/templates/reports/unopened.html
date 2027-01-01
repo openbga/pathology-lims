@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Signed versions the ordering practice has not opened in the portal (reports.unopened_queue
+.unopened): page_obj of rows with number, client_name, site_name, waits_from, days, late, can_open,
+signed_at, priority_name and demonstration; unopened_report_limit (the limit, or blank).
+{% endcomment %}
+{% block page_intro %}<p class="vr-page-intro">Signed report versions that no portal account of the ordering organization has opened. Call the practice and record the call in the case's Call log.{% if unopened_report_limit %} The limit is {{ unopened_report_limit }} from signing.{% endif %}</p>{% endblock %}
+{% block content %}
+{% panel title=page_title table=True hidden_title=True %}
+  {% grid_toolbar label="Filter report versions" grid="reports.unopened" %}
+  {% list_results items=page_obj noun="versions" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter to see versions." no_results_title="No report versions match these filters" empty_title="No unopened report versions" empty_body="A signed version appears here until the ordering practice opens it in the portal, it is replaced, or a print or fax delivery to the practice is recorded." %}
+    <div class="vr-table-wrap"><table class="table table-hover vr-table" data-vr-grid="reports.unopened" data-vr-grid-version="1" aria-label="{{ page_title }}">
+      <thead><tr>
+        {% sort_header label="Version" asc="number" desc="-number" col="number" locked=True %}
+        {% sort_header label="Ordering organization" asc="client" desc="-client" col="client" %}
+        {% sort_header label="Waiting since" asc="waiting" desc="-waiting" col="waiting" %}
+        <th scope="col" data-vr-col="access">Portal access now</th>
+        {% sort_header label="Signed" asc="signed" desc="-signed" col="signed" %}
+        {% sort_header label="Priority" asc="priority" desc="-priority" col="priority" %}
+      </tr></thead>
+      <tbody>{% for row in page_obj %}<tr>
+        <th scope="row" class="vr-id"><a class="vr-row-link" href="{% url 'reports:delivery' row.number %}">{{ row.number }}</a>{% if row.demonstration %} (demonstration){% endif %}</th>
+        <td class="text-break"><div>{{ row.client_name }}{% if row.site_name %}<span class="vr-sub">{{ row.site_name }}</span>{% endif %}</div></td>
+        <td><div><time class="vr-nowrap" datetime="{{ row.waits_from|date:'c' }}">{{ row.waits_from|date:"Y-m-d H:i" }}</time><span class="vr-sub">{{ row.days }} day{{ row.days|pluralize }}</span>{% if row.late %}{% status label="Past limit" tone="danger" plain=True %}{% endif %}</div></td>
+        <td>{% if row.can_open %}An account can open it{% else %}{% include "reports/_no_portal_account.html" %}{% endif %}</td>
+        <td class="vr-nowrap"><time datetime="{{ row.signed_at|date:'c' }}">{{ row.signed_at|date:"Y-m-d H:i" }}</time></td>
+        <td>{{ row.priority_name }}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

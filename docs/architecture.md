@@ -917,7 +917,8 @@ A sensitive read leaves a `core.models.AccessRecord` ([core/access.py](../core/a
 account that made the request, as signed in when its view was called (`AccessBindMiddleware` keeps
 it in `process_view`, so a page that signs the browser out while it is drawn is still recorded for
 it; by id, no database constraint, as for the sign-in history), the capacity (laboratory or client;
-an account's kind never changes), the kind of read (`record`, `history`, `access`, `file`,
+an account's kind never changes), for a client the organization the account belonged to then
+(`client_at_read_id`, empty on earlier records), the kind of read (`record`, `history`, `access`, `file`,
 `revealed` or `found`), the
 record read (`object_type` as a model label and `object_id`, generic so that any app's records fit),
 and the request ID that `core.request_logging` generates, never what was shown. Case detail
@@ -1452,7 +1453,13 @@ its PDF. Addenda and amendments inherit unwithdrawn destinations from the origin
 directory affiliation changes. A reasoned withdrawal closes a Portal route across all
 versions and pending notices without altering signed records. Manual print and fax deliveries,
 corrections and voids form attributed history for each signed destination. The work list and dashboard count use the same pending-version
-selector. See [report delivery workflow](workflows.md#copy-to-clinicians-and-report-delivery-records).
+selector.
+
+`reports.opening` decides whether the ordering organization opened a version in the portal. Signing writes one
+`ReportFollowUp` row in its transaction: whether an account of the organization could open the version then, and
+the time it waits from. An amendment of a version still listed keeps that version's time. Openings come from
+the client access records, which name the organization the account belonged to. The staff list, the dashboard
+figure and Report delivery share these queries. See [report delivery workflow](workflows.md#copy-to-clinicians-and-report-delivery-records).
 
 ## Scheduled jobs and the outbox
 

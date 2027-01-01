@@ -11,7 +11,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import F, OuterRef, Q
 from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
@@ -61,6 +61,18 @@ def grants_in_force(client_id):
     from accounts.grant_ends import in_force
 
     return PortalAccess.objects.filter(client_id=client_id).filter(in_force())
+
+
+def readers(client, site):
+    """The grants that let an active portal account open a record of an organization and site, for
+    an outer query whose row names them in the fields `client` and `site`. The reverse of
+    clients.portal_cases: the whole organization, or that site while it is active."""
+    at_site = Q(sites__pk=OuterRef(site), sites__client_id=F("client_id"), sites__is_active=True)
+    return grants_in_force(OuterRef(client)).filter(
+        Q(whole_organization=True) | at_site,
+        user__client_id=F("client_id"),
+        user__is_active=True,
+    )
 
 
 def current_access(user):

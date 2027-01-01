@@ -5,6 +5,7 @@ import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
 from functools import partial
+from unittest.mock import patch
 
 import pytest
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -600,7 +601,8 @@ def test_the_migration_is_reversed_only_until_a_signed_result_is_corrected(
         migrate(("reports", "0029_clinical_corrections"))
         made = correct("Negative")
         if amended:
-            amendment(signer, case, signed, reason=WHY, values=[(PROTEIN, str(made.pk))])
+            with patch("reports.opening.record"):  # its table (reports.0031) is later still
+                amendment(signer, case, signed, reason=WHY, values=[(PROTEIN, str(made.pk))])
         with pytest.raises(DatabaseError, match="Refusing to unapply reports.0029"):
             migrate(("reports", "0028_clinical_release"))
         assert ClinicalOrder.objects.filter(cancelled_at=None).count() == 2

@@ -33,6 +33,7 @@ from . import delivery as actions
 from . import delivery_selectors as read
 from .delivery_forms import ChooseCopyForm, ConfirmCopyForm, DeliveryForm, ReasonForm
 from .models import DeliveryMethod, ReportVersion
+from .opening import opening_of
 from .selectors import case_versions, version_facts
 
 
@@ -135,6 +136,7 @@ def delivery(request, number):
     with _reading(request) as reader:
         context = _version_page(reader, number)
         rows = read.delivery_destinations(reader, context["version"].pk)
+        context["opening"] = opening_of(context["version"].pk)
         history = [(entry, row.party) for row in rows for entry in row.history]
         context.update(
             destinations=rows,

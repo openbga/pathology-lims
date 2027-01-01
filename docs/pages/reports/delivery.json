@@ -28,13 +28,14 @@
     "Each original report, addendum and amendment stays on the list until every print and fax destination for that version has a current delivery record.",
     "Downloading the PDF and signing the report leave manual delivery pending. The application does not print, fax or email the report for you.",
     "The destinations were fixed at sign-out. A later directory change cannot redirect the report.",
-    "A Portal designation does not prove that anyone opened the case or downloaded the report."
+    "A Portal designation does not prove that anyone opened the case or downloaded the report. An opening time does not prove that anyone read it."
   ],
   "sections": [
     {"title": "Signed version", "items": [
       {"label": "Status and remaining count", "description": "Awaiting delivery counts destinations still waiting. Manual delivery complete means each print and fax copy has a delivery record in force. No manual delivery means no print or fax was requested. The version number and any demonstration mark identify the record."},
       {"label": "Report version", "description": "Opens the signed version. Only holders of Can view patient information can read its contents and download the PDF, with identity confirmation when required. This delivery page shows no patient details."},
       {"label": "Case, Signed and Signed by", "description": "The case number opens the case. The signing time and signer are fixed when the version is issued."},
+      {"label": "Opened by the ordering organization", "description": "When an account of the ordering organization first opened this version in the portal, never which account. Otherwise it says that the version has not been opened, or that no portal account of the organization can open it now. Versions signed before the application followed this do not show it. Reports not opened lists the versions that wait."},
       {"label": "Versions not yet delivered by hand", "description": "Returns to the list of signed versions with a print or fax delivery outstanding. Each version appears once."},
       {"label": "Copy recipients", "description": "Opens the case’s copy selections and withdrawal history. After signing only Portal copies can be withdrawn."}
     ]},
@@ -47,5 +48,5 @@
       {"label": "Access", "description": "Only Accessioning and client services staff, Laboratory supervisors and Administrators may open these records. Each opening records access to the version."}
     ]}
   ],
-  "sources": ["reports/urls.py", "reports/delivery_views.py", "reports/delivery_selectors.py", "reports/delivery.py", "reports/copies.py", "clients/portal_cases.py", "reports/selectors.py", "reports/tests/test_consultation_distribution_delivery.py", "reports/templates/reports/delivery.html", "reports/templates/reports/_party_cells.html", "reports/templates/reports/_directory_name.html", "reports/templates/reports/_delivery_event.html", "reports/templates/reports/_copy_event.html", "cases/permissions.py"]
+  "sources": ["reports/urls.py", "reports/delivery_views.py", "reports/delivery_selectors.py", "reports/delivery.py", "reports/opening.py", "reports/copies.py", "clients/portal_cases.py", "reports/selectors.py", "reports/tests/test_consultation_distribution_delivery.py", "reports/templates/reports/delivery.html", "reports/templates/reports/_no_portal_account.html", "reports/templates/reports/_party_cells.html", "reports/templates/reports/_directory_name.html", "reports/templates/reports/_delivery_event.html", "reports/templates/reports/_copy_event.html", "cases/permissions.py"]
 }

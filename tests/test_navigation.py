@@ -349,6 +349,7 @@ COMMON_MENU = {
 CLINICIAN_KEEPER_MENU = COMMON_MENU | {"identifier-schemes", "deficiency-reasons", "deficiencies"}
 CLIENT_SERVICES_MENU = CLINICIAN_KEEPER_MENU | {
     "report-delivery",
+    "unopened-reports",
     "amended-reports",
     "client-orders",
     "outage-receipts",

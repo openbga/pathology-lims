@@ -11,6 +11,7 @@ from . import (
     delivery_queue,
     delivery_views,
     section_code_views,
+    unopened_queue,
     views,
 )
 
@@ -50,6 +51,7 @@ urlpatterns = [
     path("section-codes/", section_code_views.section_codes, name="section_codes"),
     path("section-codes/edit/", section_code_views.section_codes_edit, name="section_codes_edit"),
     path("undelivered/", delivery_queue.undelivered, name="undelivered"),
+    path("unopened/", unopened_queue.unopened, name="unopened"),
     path("cases/<int:pk>/call-log/", call_views.call_log, name="call_log"),
     path(
         "cases/<int:pk>/call-log/findings/raise/",

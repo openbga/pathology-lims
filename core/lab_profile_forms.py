@@ -16,6 +16,7 @@ from .lab_profile import (
     MIN_LOGO_SIDE,
     ORAL_LIMIT_RANGE,
     PORTAL_ORDER_LIMIT_RANGE,
+    UNOPENED_REPORT_LIMIT_RANGE,
 )
 from .models import (
     CASE_DELAY_MAX_DAYS,
@@ -24,6 +25,7 @@ from .models import (
     MAX_LOGO_BYTES,
     ORAL_LIMIT_MAX_DAYS,
     PORTAL_ORDER_LIMIT_MAX_DAYS,
+    UNOPENED_REPORT_LIMIT_MAX_DAYS,
     CallLogPlacement,
     Lab,
     LabCertificate,
@@ -211,6 +213,19 @@ class PortalOrderLimitForm(TimeLimitForm):
     )
     groups = (
         ("Time limit", ["portal_order_limit_days"]),
+        ("Reason for the change", ["reason"]),
+    )
+
+
+class UnopenedReportLimitForm(TimeLimitForm):
+    unopened_report_limit_days = _limit_field(
+        "unopened_report_limit_days",
+        UNOPENED_REPORT_LIMIT_MAX_DAYS,
+        "days",
+        UNOPENED_REPORT_LIMIT_RANGE,
+    )
+    groups = (
+        ("Time limit", ["unopened_report_limit_days"]),
         ("Reason for the change", ["reason"]),
     )
 

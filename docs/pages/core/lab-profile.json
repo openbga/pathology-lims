@@ -38,7 +38,7 @@
       "title": "Change a laboratory setting",
       "steps": [
         "In [[Time limits]], select [[Edit]] beside the limit you want to change.",
-        "Enter whole hours for fixative, calendar days for case delay, oral authorization or portal orders, or minutes for intraoperative reporting. Leave the field empty to clear it.",
+        "Enter whole hours for fixative, calendar days for case delay, oral authorization, portal orders or unopened reports, or minutes for intraoperative reporting. Leave the field empty to clear it.",
         "To change where the call log prints, select [[Edit call log on reports]] in [[Reports]] and choose a placement.",
         "Write the [[Reason]] and select [[Save changes]]."
       ]
@@ -161,6 +161,10 @@
           "description": "From 1 to 32767 whole calendar days after the collection date on the order. An order without a case, and not closed, is late once more days than this have passed. The Accessioning and client services dashboard counts late orders and Portal orders marks them. Not set hides the figure and marks no order as late. The demonstration labels its example value."
         },
         {
+          "label": "Days before an unopened report counts as late",
+          "description": "From 1 to 32767 whole calendar days after signing. A signed version that no portal account of the ordering organization has opened is late once more days than this have passed. The Accessioning and client services dashboard counts late versions and Reports not opened marks them. Not set hides the figure and marks no version as late. The demonstration labels its example value."
+        },
+        {
           "label": "Edit",
           "description": "Administrators only. Use the button beside a limit to set or clear it with a reason."
         }
@@ -209,6 +213,7 @@
     "cases/days.py",
     "core/quality.py",
     "core/quality_views.py",
-    "portal_orders/waiting.py"
+    "portal_orders/waiting.py",
+    "reports/opening.py"
   ]
 }

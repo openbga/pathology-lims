@@ -258,6 +258,7 @@ STAFF_NAV = (
         "envelope",
         ("reports:delivery", "reports:delivery_record", "reports:delivery_void"),
     ),
+    NavItem("unopened-reports", "Reports not opened", "reports:unopened", "eye-slash"),
     NavItem(
         "amended-reports",
         "Amended reports",
@@ -506,6 +507,7 @@ STAFF_NAV = (
             "lab-case-delay-edit",
             "lab-intraoperative-limit-edit",
             "lab-portal-order-limit-edit",
+            "lab-unopened-report-limit-edit",
             "lab-call-log-edit",
         ),
     ),
@@ -802,6 +804,7 @@ STAFF_SECTIONS = (
             "outage-receipts",
             "deficiencies",
             "report-delivery",
+            "unopened-reports",
             "amended-reports",
             "grossing",
             "processing",
@@ -876,6 +879,7 @@ STAFF_MENU_ROLES = {
     "outage-receipts": ("supervisor", "client_services"),
     "deficiencies": ("supervisor", "client_services"),
     "report-delivery": ("supervisor", "client_services"),
+    "unopened-reports": ("supervisor", "client_services"),
     "amended-reports": ("supervisor", "client_services"),
     # histology.permissions.GROSS_ROLES gross; every staff role reads a case's grossing page.
     "grossing": ("supervisor", "pathologist", "pathologists_assistant"),
