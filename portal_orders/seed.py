@@ -1,7 +1,7 @@
 """Demonstration orders submitted in the portal: demo_client, the dermatology practice's account,
-orders for one of its clinicians. The first order names the wrong side and is closed: the second
-replaces it. Invented patients and requests. Only for organizations this run
-created, so an existing demonstration gains neither the right to order nor an order."""
+orders for one of its clinicians. The second order names the wrong side and is closed: the third
+replaces it. Invented patients and requests. Only for organizations this run created, so an existing
+demonstration gains neither the right to order nor an order."""
 
 import datetime
 import uuid
@@ -28,6 +28,20 @@ SEED_ACTOR = "demo_client_services"
 # collected this many days before today, history, clinical diagnosis, specimens).
 ORDERS = (
     (
+        "Demonstration-Bauer",
+        "Lena",
+        67,
+        "DEMO-PT-202",
+        "DEMO-ORD-002",
+        0,
+        "Two scaly lesions, both treated once with cryotherapy.",
+        "Actinic keratosis",
+        (
+            ("Skin of right cheek, shave biopsy", "right", 1),
+            ("Skin of scalp, vertex, punch biopsy", "midline", 1),
+        ),
+    ),
+    (
         "Demonstration-Reyes",
         "Noor",
         52,
@@ -48,20 +62,6 @@ ORDERS = (
         "Changing pigmented lesion for three months.",
         "Atypical nevus",
         (("Skin of left forearm, shave biopsy", "left", 1),),
-    ),
-    (
-        "Demonstration-Bauer",
-        "Lena",
-        67,
-        "DEMO-PT-202",
-        "DEMO-ORD-002",
-        0,
-        "Two scaly lesions, both treated once with cryotherapy.",
-        "Actinic keratosis",
-        (
-            ("Skin of right cheek, shave biopsy", "right", 1),
-            ("Skin of scalp, vertex, punch biopsy", "midline", 1),
-        ),
     ),
 )
 CLOSED_BECAUSE = "Demonstration: the practice called. The order names the wrong side."
@@ -134,10 +134,10 @@ def seed_records(ctx):
             submitted.append(order)
         close_order(
             actor=User.objects.get(username=SEED_ACTOR),
-            order_id=submitted[0].pk,
+            order_id=submitted[1].pk,
             seen=None,
             outcome=ClosingOutcome.REPLACED,
-            replacement=submitted[1].number,
+            replacement=submitted[2].number,
             reason=CLOSED_BECAUSE,
         )
     except (PermissionDenied, ValidationError) as exc:

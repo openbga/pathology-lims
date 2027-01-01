@@ -223,10 +223,10 @@ def test_the_demonstration_orders(monkeypatch):
     assert {order.submitted_by.username for order in orders} == {"demo_client"}
     assert ordering_right(User.objects.get(username="demo_client")) is not None
     assert ordering_right(User.objects.get(username="demo_client_site")) is None
-    # The practice sent the second in place of the first.
+    # The practice sent the third in place of the second.
     closing = OrderClosing.objects.get()
-    assert (closing.order, closing.replacement) == (orders[0], orders[1])
-    assert orders[0].family_name == orders[1].family_name
+    assert (closing.order, closing.replacement) == (orders[1], orders[2])
+    assert orders[1].family_name == orders[2].family_name
     # Loaded again, an existing demonstration gains nothing, even with the right withdrawn.
     PortalAccess.objects.filter(user__username="demo_client").update(ordering_clinician=None)
     call_command("seed_demo")

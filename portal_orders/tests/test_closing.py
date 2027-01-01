@@ -19,6 +19,7 @@ from cases.models import Case
 from cases.tests.test_correction_services import cancel
 from clients.models import PortalAccess
 from core.models import AccessRecord, AuditEvent
+from labels.tests.test_concurrency import waiting
 from portal_orders.closing import close_order, reopen_order
 from portal_orders.models import OrderAccession, OrderClosing, OrderReopening
 
@@ -170,6 +171,12 @@ def test_show_order_saves_nothing_and_another_number_is_shown_again(client, keep
         },
     )
     assert changed.context["replacement"] == third and changed.context["form"].errors["replacement"]
+    # A refusal of another field keeps the order on the page, so the next save is the last.
+    typed = {"outcome": "replaced", "replacement": third.number, "shown": third.number}
+    unfinished = client.post(page("close", order), typed | {"reason": ""})
+    assert list(unfinished.context["form"].errors) == ["reason"]
+    assert unfinished.context["replacement"] == third
+    assert unfinished.context["form"]["shown"].value() == third.number
     missing = client.post(page("close", order), {"replacement": "", "show_order": "1"})
     assert missing.context["form"].errors["replacement"] and missing.context["replacement"] is None
     assert not OrderClosing.objects.exists()
@@ -307,6 +314,8 @@ def test_reopening_keeps_the_closing_and_the_practice_reads_the_order_as_before(
     assert "Not accessioned" in shown and page("close", order) in shown
     event = AuditEvent.objects.get(action="portal_order.reopened")
     assert (event.actor, event.reason) == (keeper, "The specimens arrived.")
+    assert event.before == {"closing": closing.pk, "outcome": "withdrawn"}
+    assert event.after == {"number": order.number}
     # Sent again, or reopened by someone else meanwhile.
     again = client.post(page("reopen", order), typed)
     assert f"reopened {order.number}" in str(again.context["form"].errors)
@@ -375,6 +384,34 @@ def test_two_orders_closed_at_once_never_name_each_other(pair, close, make_user)
     assert len(saved) == len(refused) == 1
     assert f"{saved[0].order.number} is closed" in str(refused[0])
     assert OrderClosing.objects.count() == 1
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_change_waits_for_the_one_before_it_and_then_reads_it(
+    pair, submit, accession, close, reopen, make_user
+):
+    """Each pair of changes overlaps: the second holds still until the first commits."""
+    other = make_user("colleague", "client_services")
+    order, corrected = pair
+    closed = close(submit())
+    taken = submit()
+    for first, second, message in (
+        (
+            lambda: close(order, replacement=corrected),
+            lambda: close(corrected, actor=other, replacement=order),
+            f"{order.number} is closed",
+        ),
+        (lambda: close(corrected), lambda: accession(corrected), f"closed {corrected.number}"),
+        (lambda: accession(taken), lambda: close(taken, actor=other), "was accessioned as case"),
+        (lambda: reopen(closed), lambda: reopen(closed, actor=other), "reopened"),
+    ):
+        with ThreadPoolExecutor(1) as pool:
+            with transaction.atomic():
+                first()
+                late = waiting(pool, second)
+            with pytest.raises(ValidationError, match=message):
+                late.result(timeout=10)
+    assert OrderClosing.objects.count() == 3 and Case.objects.count() == 1
 
 
 @pytest.mark.django_db(transaction=True)
