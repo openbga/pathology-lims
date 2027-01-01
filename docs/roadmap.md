@@ -1400,12 +1400,12 @@ report-ready notice is missed, or the one person who reads reports is away, thos
   take the version off the list, that a copy sent to a destination not chosen before sign-out does not
   either, and that opening a report does not prove that anyone read it. They also say that the list leaves out
   a report signed while no account of the practice had access, even if access is given or renewed later.
-- **Acceptance, tests:** PostgreSQL tests cover the rules above, including a grant for one site, a practice that
-  gets access after signing, a grant that ended, an account moved to another organization after it opened the
-  report, a read through a Portal copy at another site of the same organization, an order without a site, a
-  copy to the whole organization and a voided delivery. For amendments they cover a second amendment of an
-  unopened one, one signed after the grant ended and one signed after a recorded delivery. The figure and the list give the same number, and the page runs the same number of queries
-  with 1 version and 40.
+- **Acceptance, tests:** PostgreSQL tests cover the rules above, including a grant for one site, a practice
+  that gets access after signing, a grant that ended, an account moved to another organization after it opened
+  the report, a read through a Portal copy at another site of the same organization, an order without a site,
+  a copy to the whole organization and a voided delivery. For amendments they cover a second amendment of an
+  unopened one, one signed after the grant ended and one signed after a recorded delivery. The figure and the
+  list give the same number, and the page runs the same number of queries with 1 version and 40.
 - **Acceptance, journey:** at phone and desktop widths, a browser journey signs a report, finds it in **Reports
   not opened**, opens it as the practice, and finds it gone from the list and its opening time on **Report
   delivery**.
