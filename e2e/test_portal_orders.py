@@ -324,6 +324,15 @@ def test_a_late_order_is_followed_from_the_dashboard_and_closed(page: Page, demo
     row = page.get_by_role("row").filter(has_text=order.number)
     expect(row).to_contain_text("days since collection")
     expect(row).to_contain_text("Past limit")
+    # The words stay whole beside the wait, also in a phone's card.
+    lines = row.get_by_text("Not accessioned").evaluate(
+        """cell => {
+            const range = document.createRange();
+            range.selectNodeContents(cell.firstChild);
+            return range.getClientRects().length;
+        }"""
+    )
+    assert lines == 1
     open_help(page)
     assert help_id(page) == "portal-orders-list"
     page.keyboard.press("Escape")
