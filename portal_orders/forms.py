@@ -279,3 +279,35 @@ class ReopenForm(StyledForm, forms.Form):
 
     seen = forms.IntegerField(widget=forms.HiddenInput)
     reason = _reason("Why the order can be accessioned after all.")
+
+
+class LinkForm(StyledForm, forms.Form):
+    """Linking an order to a case accessioned without it (portal_orders.linking.link_case)."""
+
+    # The evidence of the case the page showed beside the order (linking.evidence).
+    shown = forms.CharField(required=False, widget=forms.HiddenInput)
+    case_number = forms.CharField(
+        label="Case number",
+        max_length=20,
+        error_messages={"required": "Enter the case number."},
+        help_text="The case the specimens were accessioned under.",
+        widget=forms.TextInput(attrs={"autocomplete": "off", "spellcheck": "false"}),
+    )
+    compared = forms.BooleanField(
+        label="I compared the patient and the specimens with the order",
+        error_messages={
+            "required": "Compare the patient and the specimens with the order, then select this."
+        },
+        help_text="If the order belongs to another case, do not link it.",
+    )
+    reason = _reason(
+        "Why the case was accessioned without the order. For a signed-out case, also name what "
+        "differs, such as the date of birth, and never the values."
+    )
+
+
+class UnlinkForm(StyledForm, forms.Form):
+    """Removing a link made afterwards (portal_orders.linking.unlink_case)."""
+
+    seen = forms.IntegerField(widget=forms.HiddenInput)
+    reason = _reason("How the laboratory learned that the order belongs to another case.")

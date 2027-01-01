@@ -39,8 +39,8 @@
     }
   ],
   "good_to_know": [
-    "The case number is given when you save. Until then the order has no case.",
-    "If someone else accessions or closes the order first, nothing is saved and the message says so. What you typed stays.",
+    "If the specimens already have a case, do not make a second one. Go back to the order and select [[Link to a case]].",
+    "If someone else accessions, links or closes the order first, nothing is saved and the message says so. What you typed stays.",
     "The order never changes. What you correct here is recorded on the case only.",
     "A single match is selected for you, but a matching number is not proof of the same person. Compare before you save."
   ],

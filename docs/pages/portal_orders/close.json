@@ -26,7 +26,7 @@
   "good_to_know": [
     "The practice sees Withdrawn or Replaced and the date on its order. It never sees the reason or who closed it.",
     "The practice can no longer download the requisition. Staff still can.",
-    "An order with a case cannot be closed unless that case is cancelled.",
+    "An order with a case cannot be closed unless that case is cancelled. If its specimens have a case already, use [[Link to a case]].",
     "Keep the patient's name and identifiers out of the reason. It is kept as written.",
     "A closing is never changed or deleted. To undo one, open the order and select [[Reopen order]]."
   ],
@@ -89,7 +89,7 @@
       "title": "Rules and access",
       "paragraphs": [
         "Laboratory supervisors, Accessioning and client services staff and Administrators can close an order, also when its organization is inactive. Can view patient information is not needed, and the page shows no patient details.",
-        "If someone else closes, reopens or accessions the order while this page is open, nothing is saved, the message says what changed and what you typed stays. Open the order again before you go on.",
+        "If someone else closes, reopens, accessions or links the order while this page is open, nothing is saved, the message says what changed and what you typed stays. Open the order again before you go on.",
         "Two orders never replace each other: once one is closed, it cannot be named as the replacement of the other. An order named as a replacement can be closed later, and the first order keeps naming it.",
         "Opening this page is recorded, and so is each order it shows as the replacement."
       ]

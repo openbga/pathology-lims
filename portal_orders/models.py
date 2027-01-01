@@ -8,8 +8,10 @@ clinician are kept as they read when it was submitted, so the requisition prints
 It names no patients.Patient: accessioning decides who the patient is from the specimens and the
 requisition.
 
-A case accessioned from an order is linked to it by an OrderAccession (portal_orders.accession). The
-order itself never changes, so what the practice wrote stays beside what accessioning recorded.
+A case accessioned from an order is linked to it by an OrderAccession (portal_orders.accession), and
+so is a case accessioned without it and linked afterwards, which an OrderUnlinking can undo
+(portal_orders.linking). The order itself never changes, so what the practice wrote stays beside
+what accessioning recorded.
 An order that will not be accessioned is closed, and can be reopened: an OrderClosing and an
 OrderReopening beside it (portal_orders.closing).
 
@@ -129,23 +131,64 @@ class PortalOrder(models.Model):
 
 
 class OrderAccession(models.Model):
-    """The case accessioned from an order. An order has at most one case that is not cancelled: once
-    that case is cancelled, the order can be accessioned again. Written with the case and never
-    changed or deleted (migration 0004)."""
+    """The case of an order. An order has at most one that is not cancelled: once that case is
+    cancelled, the order can be accessioned or linked again. Written with a case accessioned from
+    the order, without a reason, or for a case accessioned without it, with the reason staff gave
+    (portal_orders.linking). Only the second kind is ever removed (OrderUnlinking). Never changed
+    or deleted (migrations 0004 and 0008)."""
 
     order = models.ForeignKey(PortalOrder, on_delete=models.PROTECT, related_name="accessions")
-    case = models.OneToOneField(
-        "cases.Case", on_delete=models.PROTECT, related_name="order_accession"
-    )
-    # Who compared the patient and the containers with the order, and accessioned the case.
+    case = models.ForeignKey("cases.Case", on_delete=models.PROTECT, related_name="order_links")
+    # Who compared the patient and the containers with the order, and accessioned or linked the
+    # case, and when.
     accessioned_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
     )
     accessioned_at = models.DateTimeField(db_default=Now(), editable=False)
+    # Why a case accessioned without the order was linked to it. Blank for a case accessioned from
+    # the order, also as the database's default: the release before this one writes no reason.
+    reason = models.TextField(
+        max_length=REASON_MAX, blank=True, default="", db_default="", help_text=NARRATIVE_HELP
+    )
 
     class Meta:
         default_permissions = ()
         ordering = ["pk"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(reason="") | Q(reason__regex=r"\S"), name="portal_order_link_reason"
+            )
+        ]
+
+    @classmethod
+    def kept(cls):
+        """The links nobody removed, of cancelled cases too."""
+        return cls.objects.filter(removal__isnull=True)
+
+    @property
+    def made_afterwards(self):
+        return bool(self.reason)
+
+
+class OrderUnlinking(models.Model):
+    """Why a case was not the order's after all: one for each link it ends, which was made
+    afterwards and whose case is not cancelled. Never changed or deleted (migration 0008)."""
+
+    link = models.OneToOneField(OrderAccession, on_delete=models.PROTECT, related_name="removal")
+    reason = models.TextField(max_length=REASON_MAX, help_text=NARRATIVE_HELP)
+    removed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    removed_at = models.DateTimeField(db_default=Now(), editable=False)
+
+    class Meta:
+        default_permissions = ()
+        ordering = ["pk"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(reason__regex=r"\S"), name="portal_order_unlinking_reason"
+            )
+        ]
 
 
 class ClosingOutcome(models.TextChoices):

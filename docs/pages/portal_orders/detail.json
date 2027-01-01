@@ -4,7 +4,7 @@
     "portal_orders:detail"
   ],
   "title": "Portal order",
-  "purpose": "See what one client order asks for, accession its case, print its requisition, or close it when it will not be accessioned.",
+  "purpose": "See what one client order asks for, accession its case or link one, print its requisition, or close it when it will not be accessioned.",
   "summary": "Check the examination, clinical information and specimens a client ordered, and accession the case when the specimens arrive. The patient's details are on the requisition.",
   "tasks": [
     {
@@ -33,14 +33,21 @@
         "Select [[Reopen order]] and give a reason.",
         "Select [[Accession case]]."
       ]
+    },
+    {
+      "title": "Join the order to a case accessioned without it",
+      "steps": [
+        "Select [[Link to a case]] and enter the case number.",
+        "If a link turns out wrong, select [[Remove link]]."
+      ]
     }
   ],
   "good_to_know": [
     "The order stays as the client submitted it. Nobody can change or delete it.",
-    "An order has one case. If that case is cancelled, the order can be accessioned again or closed.",
+    "An order has one case. If that case is cancelled, the order can be accessioned, linked or closed again.",
     "A closed order takes no case until someone reopens it.",
     "The practice sees that its order was withdrawn or replaced and when, never the reason or who closed it.",
-    "Without [[Can view patient information]] the page has no accession or requisition button. Opening the page and each download are recorded."
+    "Without [[Can view patient information]] the page has no accession, link or requisition button. Opening the page and each download are recorded."
   ],
   "sections": [
     {
@@ -68,7 +75,7 @@
         },
         {
           "label": "Case",
-          "description": "The case accessioned from this order, Withdrawn or Replaced with the date while the order is closed, or Not accessioned. A cancelled case is not shown."
+          "description": "The case accessioned from this order or linked to it, Withdrawn or Replaced with the date while the order is closed, or Not accessioned. A cancelled case is not shown."
         },
         {
           "label": "Collected",
@@ -117,7 +124,7 @@
         },
         {
           "label": "History",
-          "description": "Each closing and reopening with its time, person and reason, oldest first. Shown once the order has been closed. Entries are never changed or deleted."
+          "description": "Each closing and reopening, and each case linked afterwards or removed, with its time, person and reason, oldest first. Shown once there is an entry. Entries are never changed or deleted."
         }
       ]
     },
@@ -127,6 +134,14 @@
         {
           "label": "Accession case",
           "description": "Opens the accession form with the request filled in. Shown while the order has no case and is not closed, to staff with Can view patient information."
+        },
+        {
+          "label": "Link to a case",
+          "description": "Opens the page that links the order to a case accessioned without it. Shown while the order has no case and is not closed, to staff with Can view patient information."
+        },
+        {
+          "label": "Remove link",
+          "description": "Opens the form that removes a link made with Link to a case. Shown while that case is not cancelled, to staff with Can view patient information. A case accessioned from the order cannot be removed."
         },
         {
           "label": "Close order",
@@ -149,7 +164,7 @@
     {
       "title": "Access",
       "paragraphs": [
-        "Laboratory supervisors, Accessioning and client services staff and Administrators can open an order. The practice's own reference and patient number appear only on the requisition and the accession form.",
+        "Laboratory supervisors, Accessioning and client services staff and Administrators can open an order. The practice's own reference and patient number appear only on the requisition and the pages that accession or link its case.",
         "Once the order has a case, any staff member who can open that case and holds Can view patient information can download the requisition from it."
       ]
     }
@@ -171,6 +186,8 @@
     "portal_orders/closing.py",
     "portal_orders/templates/portal_orders/_closing.html",
     "portal_orders/templates/portal_orders/_closed.html",
-    "portal_orders/tests/test_closing.py"
+    "portal_orders/tests/test_closing.py",
+    "portal_orders/linking.py",
+    "portal_orders/tests/test_linking.py"
   ]
 }

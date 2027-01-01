@@ -161,6 +161,8 @@ FORM_SURFACES = {
     "reportable:list-edit": "lg",
     "reportable:rules-add": "lg",
     "reportable:rule-retire": "lg",
+    # Linking an order to a case (portal_orders:link) compares two patients with reveals: a page.
+    "portal_orders:unlink": "lg",
     "portal_orders:close": "lg",
     "portal_orders:reopen": "lg",
     "outages:open": "lg",

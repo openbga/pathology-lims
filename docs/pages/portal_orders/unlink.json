@@ -1,0 +1,111 @@
+{
+  "id": "portal-orders-unlink",
+  "routes": [
+    "portal_orders:unlink"
+  ],
+  "title": "Remove link",
+  "purpose": "Undo a link between a client's order and a case when the order belongs to another case.",
+  "summary": "Remove a wrong link between an order and a case accessioned without it. The order then waits for its case again.",
+  "tasks": [
+    {
+      "title": "Remove a wrong link",
+      "steps": [
+        "Check the [[Order]] and [[Link]] panels.",
+        "Enter a [[Reason]] and select [[Remove link]]."
+      ]
+    },
+    {
+      "title": "Link the right case",
+      "steps": [
+        "On the order, select [[Link to a case]] and enter the right case number."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The case does not change. It can be linked to its own order afterwards.",
+    "The practice's order reads Not accessioned again. The practice never sees the reason.",
+    "The requisition no longer counts as on file for the case.",
+    "A case accessioned from its order keeps that order, and so does a cancelled case.",
+    "Keep the patient's name and identifiers out of the reason. It is kept as written."
+  ],
+  "sections": [
+    {
+      "title": "Order",
+      "items": [
+        {
+          "label": "Request number",
+          "description": "The number of the order, starting with RQ."
+        },
+        {
+          "label": "Examination requested",
+          "description": "What the practice asked for, in its own words."
+        },
+        {
+          "label": "Ordering clinician",
+          "description": "The clinician, as named when the order was submitted."
+        },
+        {
+          "label": "Submitted",
+          "description": "When the order was submitted, in the laboratory's time zone."
+        }
+      ]
+    },
+    {
+      "title": "Link",
+      "items": [
+        {
+          "label": "Case",
+          "description": "The case the order is linked to, which opens it."
+        },
+        {
+          "label": "Linked by",
+          "description": "The person who made the link."
+        },
+        {
+          "label": "Linked on",
+          "description": "When the link was made, in the laboratory's time zone."
+        },
+        {
+          "label": "Reason",
+          "description": "The reason as written when the link was made."
+        }
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Reason",
+          "description": "Required, up to 1,000 characters. Staff see it in the order's History and in the change history."
+        },
+        {
+          "label": "Remove link",
+          "description": "Removes the link and returns to the order."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the order and keeps the link."
+        }
+      ]
+    },
+    {
+      "title": "Rules and access",
+      "paragraphs": [
+        "Laboratory supervisors, Accessioning and client services staff and Administrators who hold Can view patient information can remove a link, also after the case was signed out. The page shows no patient details.",
+        "If someone else removes the link or cancels the case while this page is open, nothing is saved, the message says what changed and what you typed stays.",
+        "The link and its removal stay in the order's History and are never changed or deleted. Opening this page is recorded."
+      ]
+    }
+  ],
+  "sources": [
+    "portal_orders/urls.py",
+    "portal_orders/views.py",
+    "portal_orders/permissions.py",
+    "portal_orders/forms.py",
+    "portal_orders/models.py",
+    "portal_orders/linking.py",
+    "portal_orders/templates/portal_orders/_request.html",
+    "portal_orders/templates/portal_orders/unlink.html",
+    "portal_orders/tests/test_linking.py"
+  ]
+}

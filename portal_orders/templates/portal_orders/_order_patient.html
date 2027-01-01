@@ -1,0 +1,18 @@
+{% load ui %}
+{% comment %}
+The patient and the request as the practice wrote them, to compare with what the laboratory has
+(accessioning from the order and linking a case to it). Parameter: order
+(portal_orders.models.PortalOrder, read in full).
+{% endcomment %}
+{% panel title="Patient on the order" class="mb-3" %}
+  <dl class="vr-facts">
+    {% fact label="Patient name" value=order.patient_name wide=True %}
+    {% fact label="Date of birth" %}{% if order.birth_date %}{{ order.birth_date|date:"Y-m-d" }}{% else %}Not known{% endif %}{% endfact %}
+    {% fact label="Sex" value=order.sex_name %}
+    {% fact label="Client's patient number" value=order.patient_identifier class="vr-verbatim" empty="Not given" %}
+    {% fact label="Examination requested" value=order.requested_examination wide=True %}
+    {% fact label="Ordering clinician" value=order.clinician_name %}
+    {% fact label="Site" value=order.site_name empty="No site" %}
+    {% fact label="Collected" %}<time datetime="{{ order.collected_on|date:'Y-m-d' }}">{{ order.collected_on|date:"Y-m-d" }}</time>{% if order.collected_time %} {{ order.collected_time|time:"H:i" }}{% endif %}{% endfact %}
+  </dl>
+{% endpanel %}

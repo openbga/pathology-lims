@@ -218,6 +218,8 @@ STAFF_NAV = (
         (
             "portal_orders:detail",
             "portal_orders:accession",
+            "portal_orders:link",
+            "portal_orders:unlink",
             "portal_orders:close",
             "portal_orders:reopen",
         ),

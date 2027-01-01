@@ -8,10 +8,11 @@ time and reason. The practice sees that its order is withdrawn or replaced and w
 reason or who closed it.
 
 Locks: the acting account, then the order and the order that replaces it FOR UPDATE, in id order.
-portal_orders.accession.hold takes the same lock, so closing, reopening and accessioning one order
-are decided one after the other, and of two orders closed at once in favor of each other the second
-is refused. The form sends the latest closing it showed (`seen`), so what someone else closed or
-reopened meanwhile refuses the save. The database keeps the same rules (migration 0006).
+portal_orders.accession.hold and portal_orders.linking take the same lock, so closing, reopening,
+accessioning and linking one order are decided one after the other, and of two orders closed at once
+in favor of each other the second is refused. The form sends the latest closing it showed (`seen`),
+so what someone else closed or reopened meanwhile refuses the save. The database keeps the same
+rules (migration 0006).
 """
 
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -19,13 +20,12 @@ from django.db import transaction
 from django.db.models import OuterRef, Subquery
 
 from accounts.acting import hold_actor
-from cases.models import case_label
 from catalog.services import _text
 from core.audit import record_event
 from core.concurrency import at_read_committed
 from core.signoffs import name_of
 
-from .accession import live, refuse_closed, with_case
+from .accession import refuse_closed, refuse_taken, with_case
 from .models import (
     MARKED,
     REASON_MAX,
@@ -38,7 +38,7 @@ from .permissions import require_reader
 
 NO_ORDER = "Choose a portal order from the list."
 HAS_CASE = (
-    "{order} was accessioned as case {case}. An order with a case that is not cancelled cannot be "
+    "{order} has case {case}. An order with a case that is not cancelled cannot be "
     "closed. Nothing was saved."
 )
 IS_REOPENED = "{person} reopened {order}. Nothing was saved."
@@ -54,7 +54,7 @@ NOT_REPLACED = "Clear this number, or choose Replaced by another order."
 
 
 def with_state(orders):
-    """`orders` with the case accessioned from each (accession.with_case) and the closing in force:
+    """`orders` with the case of each (accession.with_case) and the closing in force:
     closing_pk, closed_outcome, closed_at and replacement_pk, None while there is none."""
     found = OrderClosing.in_force().filter(order_id=OuterRef("pk"))
     return with_case(orders).annotate(
@@ -145,11 +145,7 @@ def close_order(*, actor, order_id, seen, outcome, reason, replacement=""):
     # Fresh statements after the locks see what others just committed. What someone else did to this
     # order is said before anything about its replacement.
     latest = refuse_closed(order)
-    case = live().filter(order=order).values_list("case__number", "case__is_demonstration").first()
-    if case is not None:
-        raise ValidationError(
-            HAS_CASE.format(order=order.number, case=case_label(*case)), code="accessioned"
-        )
+    refuse_taken(order, HAS_CASE)
     if (latest.pk if latest else None) != seen:
         raise ValidationError(MEANWHILE.format(order=order.number), code="stale")
     if not replaced and (replacement or "").strip():

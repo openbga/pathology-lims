@@ -10,8 +10,9 @@ an earlier waiter, so two orders can deadlock even with FOR SHARE):
 1. the acting account and any account the change names (the receiver), as actors are held
    (accounts.acting.hold_actors: in the order of their gates), then the per-submission
    advisory lock for an accession form retry, then the portal order the case is accessioned
-   from, FOR UPDATE (portal_orders.accession), then the outage list and its paper receipt, FOR
-   UPDATE (outages.accession; outages.services takes them after the accounts too);
+   from or linked to, FOR UPDATE (portal_orders.accession, portal_orders.linking), then the
+   outage list and its paper receipt, FOR UPDATE (outages.accession; outages.services takes
+   them after the accounts too);
 2. when recording a patient or checking an identifier match: the patient identifier lock
    (patients.services.hold_identifiers), then any external systems and
    identifier schemes FOR SHARE by id. For
