@@ -1,7 +1,8 @@
 """A practice submits a surgical pathology order in the portal and prints its requisition; the
 laboratory's client services finds it by request number and accessions its case, whose number the
-practice then sees. An account without the right to order is told whom to ask. At phone and
-desktop widths, on the demonstration's synthetic data."""
+practice then sees. An account without the right to order is told whom to ask. A practice sends a
+corrected order, and the laboratory closes the first as replaced by it. At phone and desktop
+widths, on the demonstration's synthetic data."""
 
 import re
 
@@ -10,6 +11,7 @@ from conftest import View
 from helpers import field, grid_search, pick, sign_in
 from playwright.sync_api import Page, expect
 from test_documentation import help_id, open_help
+from test_outages import dialog_of
 from test_phone_layout import check
 
 from portal_orders.models import OrderAccession, PortalOrder
@@ -124,5 +126,90 @@ def test_a_practice_orders_and_the_laboratory_finds_the_order(page: Page, demo, 
     expect(page.get_by_role("main")).to_contain_text(case.number)
     check(page, "order with its case", problems)
     # Finger targets are a phone's; every width must fit without scrolling sideways.
+    found = [item for item in problems if view.phone or "sideways" in item]
+    assert not found, "\n".join(found)
+
+
+def submit_order(page: Page, source: str, side: str) -> PortalOrder:
+    page.goto("/portal/orders/new/")
+    fill(page, "Family name", "Zzreplaced")
+    fill(page, "Your patient number", "ZZ-6160")
+    fill(page, "Examination requested", f"Examination of the {side.lower()} arm")
+    pick(field(page, "Site"), label="Main office")
+    fill(page, "Collection date", "2026-03-02")
+    fill(page, "Source", source)
+    pick(field(page, "Laterality"), label=side)
+    page.get_by_role("button", name="Submit order").click()
+    expect(page.get_by_text(re.compile(r"Order RQ-\d+ submitted\."))).to_be_visible()
+    return PortalOrder.objects.latest("pk")
+
+
+def test_a_corrected_order_replaces_the_first(page: Page, demo, view: View):
+    problems = []
+    sign_in(page, "demo_client", demo.password)
+    wrong = submit_order(page, "Skin of right arm, shave biopsy", "Right")
+    corrected = submit_order(page, "Skin of left arm, shave biopsy", "Left")
+
+    page.context.clear_cookies()
+    sign_in(page, "demo_client_services", demo.password)
+    page.goto(f"/portal-orders/{wrong.number}/")
+    page.get_by_role("link", name="Close order", exact=True).click()
+    dialog = dialog_of(page, "Close order")
+    check(page, "close order", problems)
+    dialog.get_by_role("radio", name="Replaced by another order").check()
+    fill(dialog, "Request number of the replacement", corrected.number)
+    dialog.get_by_role("button", name="Show order", exact=True).click()
+    shown = dialog.get_by_role("region", name="Replacement")
+    expect(shown).to_contain_text("Examination of the left arm")
+    expect(shown).to_contain_text("Avery Example-Hale, MD")
+    fill(dialog, "Reason", "Synthetic: the practice sent a corrected order.")
+    expect(dialog).not_to_contain_text("Zzreplaced")
+    check(page, "close order with its replacement", problems)
+    dialog.get_by_role("button", name="Close order", exact=True).click()
+    expect(page.get_by_text(f"{wrong.number} closed.")).to_be_visible()
+    expect(page.get_by_role("link", name="Accession case", exact=True)).to_have_count(0)
+    expect(page.get_by_role("link", name=corrected.number, exact=True)).to_be_visible()
+    check(page, "closed order", problems)
+    page.goto("/portal-orders/?case=closed")
+    expect(page.get_by_role("link", name=wrong.number, exact=True)).to_be_visible()
+    expect(page.get_by_role("link", name=corrected.number, exact=True)).to_have_count(0)
+    check(page, "closed orders", problems)
+
+    page.goto(f"/portal-orders/{wrong.number}/")
+    page.get_by_role("link", name="Reopen order", exact=True).click()
+    dialog = dialog_of(page, "Reopen order")
+    expect(dialog).to_contain_text("Synthetic: the practice sent a corrected order.")
+    check(page, "reopen order", problems)
+    dialog.get_by_role("link", name="Cancel", exact=True).click()
+    expect(dialog).to_be_hidden()
+
+    page.context.clear_cookies()
+    sign_in(page, "demo_client", demo.password)
+    page.goto("/portal/orders/")
+    expect(page.get_by_role("row").filter(has_text=wrong.number)).to_contain_text("Replaced")
+    row = page.get_by_role("row").filter(has_text=corrected.number)
+    expect(row).to_contain_text("Not accessioned")
+    check(page, "orders with a replaced one", problems)
+    page.goto(f"/portal/orders/{wrong.number}/")
+    expect(page.get_by_role("link", name="Download requisition")).to_have_count(0)
+    check(page, "replaced order", problems)
+    page.get_by_role("link", name=corrected.number, exact=True).click()
+    expect(page.get_by_role("link", name="Download requisition")).to_be_visible()
+
+    page.context.clear_cookies()
+    sign_in(page, "demo_client_services", demo.password)
+    page.goto(f"/portal-orders/{corrected.number}/")
+    page.get_by_role("link", name="Accession case", exact=True).click()
+    page.get_by_role("button", name="Find patient", exact=True).click()
+    page.get_by_role("radio", name="Record a new patient").check()
+    pick(field(page, "Case type"), label="Surgical pathology")
+    pick(field(page, "Arrived by"), label="Courier")
+    part = page.get_by_role("group", name="Part A", exact=True)
+    pick(field(part, "Procedure"), label="Punch biopsy")
+    pick(field(part, "Fixative"), label="10% neutral buffered formalin")
+    page.get_by_label(re.compile("^I compared the patient")).check()
+    page.get_by_role("button", name="Accession case", exact=True).click()
+    expect(page.get_by_role("link", name="Download portal requisition")).to_be_visible()
+    assert OrderAccession.objects.get(order=corrected).case.parts.count() == 1
     found = [item for item in problems if view.phone or "sideways" in item]
     assert not found, "\n".join(found)

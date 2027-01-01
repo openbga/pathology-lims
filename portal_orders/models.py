@@ -10,6 +10,8 @@ requisition.
 
 A case accessioned from an order is linked to it by an OrderAccession (portal_orders.accession). The
 order itself never changes, so what the practice wrote stays beside what accessioning recorded.
+An order that will not be accessioned is closed, and can be reopened: an OrderClosing and an
+OrderReopening beside it (portal_orders.closing).
 
 An order is written once by portal_orders.services; the database refuses to change or delete it
 (migration 0002). Who may read it is portal_orders.rights (the portal) and
@@ -29,6 +31,7 @@ NUMBER_PATTERN = r"^RQ-[0-9]{6,}$"
 NUMBER_ROUTE = r"(?P<number>RQ-[0-9]{6,17})"
 MAX_SPECIMENS = 50
 SOURCE_LIMIT = 200
+REASON_MAX = 1000
 # What identifies the patient, marked in portal_orders.apps (core.patient_information).
 MARKED = ("family_name", "given_names", "birth_date", "patient_identifier")
 
@@ -143,3 +146,65 @@ class OrderAccession(models.Model):
     class Meta:
         default_permissions = ()
         ordering = ["pk"]
+
+
+class ClosingOutcome(models.TextChoices):
+    WITHDRAWN = "withdrawn", "Withdrawn by the practice"
+    REPLACED = "replaced", "Replaced by another order"
+
+
+class OrderClosing(models.Model):
+    """Why an order will not be accessioned. It is in force until it is reopened (OrderReopening);
+    an order has at most one in force, and none while it has a case that is not cancelled. Never
+    changed or deleted (migration 0006)."""
+
+    order = models.ForeignKey(PortalOrder, on_delete=models.PROTECT, related_name="closings")
+    outcome = models.CharField(max_length=10, choices=ClosingOutcome.choices)
+    # The order sent in its place. It may be closed later; this closing keeps naming it.
+    replacement = models.ForeignKey(
+        PortalOrder, on_delete=models.PROTECT, null=True, related_name="+"
+    )
+    reason = models.TextField(max_length=REASON_MAX, help_text=NARRATIVE_HELP)
+    closed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    closed_at = models.DateTimeField(db_default=Now(), editable=False)
+
+    class Meta:
+        default_permissions = ()
+        ordering = ["pk"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(outcome=ClosingOutcome.WITHDRAWN, replacement__isnull=True)
+                | Q(outcome=ClosingOutcome.REPLACED, replacement__isnull=False),
+                name="portal_order_closing_outcome",
+            ),
+            models.CheckConstraint(
+                condition=Q(reason__regex=r"\S"), name="portal_order_closing_reason"
+            ),
+        ]
+
+    @classmethod
+    def in_force(cls):
+        return cls.objects.filter(reopening__isnull=True)
+
+
+class OrderReopening(models.Model):
+    """Why a closed order can be accessioned after all: one for each closing it ends. Never changed
+    or deleted (migration 0006)."""
+
+    closing = models.OneToOneField(OrderClosing, on_delete=models.PROTECT, related_name="reopening")
+    reason = models.TextField(max_length=REASON_MAX, help_text=NARRATIVE_HELP)
+    reopened_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    reopened_at = models.DateTimeField(db_default=Now(), editable=False)
+
+    class Meta:
+        default_permissions = ()
+        ordering = ["pk"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(reason__regex=r"\S"), name="portal_order_reopening_reason"
+            )
+        ]

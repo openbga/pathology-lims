@@ -1,0 +1,110 @@
+{
+  "id": "portal-orders-close",
+  "routes": [
+    "portal_orders:close"
+  ],
+  "title": "Close order",
+  "purpose": "Close a client order that will not be accessioned.",
+  "summary": "Close an order the practice withdrew or replaced with another one. A closed order takes no case until someone reopens it.",
+  "tasks": [
+    {
+      "title": "Close a withdrawn order",
+      "steps": [
+        "Choose [[Withdrawn by the practice]].",
+        "Enter a [[Reason]] and select [[Close order]]."
+      ]
+    },
+    {
+      "title": "Close a replaced order",
+      "steps": [
+        "Choose [[Replaced by another order]] and enter the [[Request number of the replacement]].",
+        "Select [[Show order]] and check the [[Replacement]] panel.",
+        "Enter a [[Reason]] and select [[Close order]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The practice sees Withdrawn or Replaced and the date on its order. It never sees the reason or who closed it.",
+    "The practice can no longer download the requisition. Staff still can.",
+    "An order with a case cannot be closed unless that case is cancelled.",
+    "Keep the patient's name and identifiers out of the reason. It is kept as written.",
+    "A closing is never changed or deleted. To undo one, open the order and select [[Reopen order]]."
+  ],
+  "sections": [
+    {
+      "title": "Order to close",
+      "items": [
+        {
+          "label": "Request number",
+          "description": "The number of the order, starting with RQ."
+        },
+        {
+          "label": "Examination requested",
+          "description": "What the practice asked for, in its own words."
+        },
+        {
+          "label": "Ordering clinician",
+          "description": "The clinician, as named when the order was submitted."
+        },
+        {
+          "label": "Submitted",
+          "description": "When the order was submitted, in the laboratory's time zone."
+        }
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Why it is closed",
+          "description": "Required. Withdrawn by the practice, or Replaced by another order."
+        },
+        {
+          "label": "Request number of the replacement",
+          "description": "Required for a replaced order, and left blank for a withdrawn one. It names another order of the same organization that is not closed. That order may already have a case. Capitals do not matter."
+        },
+        {
+          "label": "Show order",
+          "description": "Shows the order the number names in the Replacement panel and saves nothing."
+        },
+        {
+          "label": "Replacement",
+          "description": "The request number, examination, clinician and time of submission of the order that replaces this one. If you select Close order before the page has shown it, the page shows it first and asks you to check it."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 1,000 characters. Staff see it on the order and in the change history."
+        },
+        {
+          "label": "Close order",
+          "description": "Closes the order and returns to it."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the order without closing it."
+        }
+      ]
+    },
+    {
+      "title": "Rules and access",
+      "paragraphs": [
+        "Laboratory supervisors, Accessioning and client services staff and Administrators can close an order, also when its organization is inactive. Can view patient information is not needed, and the page shows no patient details.",
+        "If someone else closes, reopens or accessions the order while this page is open, nothing is saved, the message says what changed and what you typed stays. Open the order again before you go on.",
+        "Two orders never replace each other: once one is closed, it cannot be named as the replacement of the other. An order named as a replacement can be closed later, and the first order keeps naming it.",
+        "Opening this page is recorded, and so is each order it shows as the replacement."
+      ]
+    }
+  ],
+  "sources": [
+    "portal_orders/urls.py",
+    "portal_orders/views.py",
+    "portal_orders/permissions.py",
+    "portal_orders/forms.py",
+    "portal_orders/models.py",
+    "portal_orders/closing.py",
+    "portal_orders/accession.py",
+    "portal_orders/templates/portal_orders/_request.html",
+    "portal_orders/templates/portal_orders/close.html",
+    "portal_orders/tests/test_closing.py"
+  ]
+}

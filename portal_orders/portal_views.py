@@ -2,7 +2,8 @@
 
 Every page works out the account's right to order again (portal_orders.rights) in its own reading,
 and an order outside it is a 404. Searches travel by POST only. Each name listed, order opened and
-requisition downloaded is an access record of the client account (core.access).
+requisition downloaded is an access record of the client account (core.access). An order the
+laboratory closed says Withdrawn or Replaced and when, never why, and has no requisition.
 """
 
 import logging
@@ -28,9 +29,9 @@ from core.patient_information import handles_patient_information
 from core.pdf import RenderError
 from core.preferences import shown_private_grid
 
-from .accession import with_case
+from .closing import with_state
 from .forms import PORTAL_COLUMNS, SPECIMENS_PREFIX, OrderForm, PortalOrderFilter, Specimens
-from .models import MAX_SPECIMENS, PortalOrder
+from .models import MAX_SPECIMENS, ClosingOutcome, PortalOrder
 from .requisition import render_pdf
 from .rights import ordering_right, orders_for
 from .services import NO_RIGHT, SpecimenError, submit_order
@@ -62,7 +63,7 @@ def orders(request):
     if right is not None and form.is_valid():
         grid = GridRequest.parse(form.cleaned_data, PORTAL_COLUMNS, "-submitted")
         shown_private_grid(request, grid)
-        rows = with_case(_searched(orders_for(right), grid.query))
+        rows = with_state(_searched(orders_for(right), grid.query))
         page = grid.page(rows, PORTAL_COLUMNS)
         for order in page:
             access.note(request, AccessKind.REVEALED, target=order)
@@ -160,7 +161,7 @@ def order_new(request):
 
 def _order(request, number):
     try:
-        return with_case(orders_for(ordering_right(request.user))).get(number=number)
+        return with_state(orders_for(ordering_right(request.user))).get(number=number)
     except PortalOrder.DoesNotExist as exc:
         raise Http404("No such order.") from exc
 
@@ -171,6 +172,11 @@ def _order(request, number):
 @require_safe
 def order(request, number):
     found = _order(request, number)
+    replacement = None
+    if found.closed_outcome == ClosingOutcome.REPLACED:
+        # Named only to an account that may open it: it can be for another site or clinician.
+        named = orders_for(ordering_right(request.user)).filter(pk=found.replacement_pk)
+        replacement = named.values_list("number", flat=True).first()
     access.note(request, AccessKind.RECORD, target=found)
     return render(
         request,
@@ -179,6 +185,7 @@ def order(request, number):
             "page_title": found.number,
             "crumbs": [("Orders", reverse("portal:orders")), (found.number, None)],
             "order": found,
+            "replacement": replacement,
             # The case opens only for an account whose access also covers it.
             "may_open_case": found.case_pk is not None
             and portal_cases(request.user).filter(pk=found.case_pk).exists(),
@@ -210,4 +217,7 @@ def requisition_response(request, order, patient_id=None):
 @client_read
 @require_safe
 def requisition(request, number):
-    return requisition_response(request, _order(request, number))
+    found = _order(request, number)
+    if found.closing_pk is not None:
+        raise Http404("This order is closed.")
+    return requisition_response(request, found)

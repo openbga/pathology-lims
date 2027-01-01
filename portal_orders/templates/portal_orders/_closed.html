@@ -1,0 +1,1 @@
+{% comment %}How a closed order reads in place of its case, for staff and the practice: Withdrawn or Replaced, and the date. Parameters: order (with portal_orders.closing.with_state).{% endcomment %}{% if order.closed_outcome == "replaced" %}Replaced{% else %}Withdrawn{% endif %} <time datetime="{{ order.closed_at|date:'c' }}">{{ order.closed_at|date:"Y-m-d" }}</time>

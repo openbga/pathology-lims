@@ -1,0 +1,112 @@
+{
+  "id": "portal-orders-reopen",
+  "routes": [
+    "portal_orders:reopen"
+  ],
+  "title": "Reopen order",
+  "purpose": "Reopen a closed client order so that it can be accessioned.",
+  "summary": "Reopen an order that was closed, for example when its specimens arrive after all. It can then be accessioned again.",
+  "tasks": [
+    {
+      "title": "Reopen the order",
+      "steps": [
+        "Read why the order was closed under [[Closed]].",
+        "Enter a [[Reason]] and select [[Reopen order]]."
+      ]
+    },
+    {
+      "title": "Accession the case afterwards",
+      "steps": [
+        "On the order, select [[Accession case]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The earlier closing stays in the order's history with its person, time and reason.",
+    "For the practice the order reads as it did before it was closed, and its requisition can be downloaded again.",
+    "An order replaced by another one can be reopened too. Check first that the replacement is not the one to accession.",
+    "Keep the patient's name and identifiers out of the reason. It is kept as written."
+  ],
+  "sections": [
+    {
+      "title": "Order to reopen",
+      "items": [
+        {
+          "label": "Request number",
+          "description": "The number of the order, starting with RQ."
+        },
+        {
+          "label": "Examination requested",
+          "description": "What the practice asked for, in its own words."
+        },
+        {
+          "label": "Ordering clinician",
+          "description": "The clinician, as named when the order was submitted."
+        },
+        {
+          "label": "Submitted",
+          "description": "When the order was submitted, in the laboratory's time zone."
+        }
+      ]
+    },
+    {
+      "title": "Closed",
+      "items": [
+        {
+          "label": "Why it is closed",
+          "description": "Withdrawn by the practice, or Replaced by another order."
+        },
+        {
+          "label": "Replaced by",
+          "description": "The order sent in its place, which opens it."
+        },
+        {
+          "label": "Closed by",
+          "description": "The person who closed the order."
+        },
+        {
+          "label": "Closed on",
+          "description": "When the order was closed, in the laboratory's time zone."
+        }
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Reason",
+          "description": "The Closed panel shows why the order was closed. In the form, enter why it can be accessioned after all: required, up to 1,000 characters. Staff see both in the order's history."
+        },
+        {
+          "label": "Reopen order",
+          "description": "Reopens the order and returns to it."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the order and leaves it closed."
+        }
+      ]
+    },
+    {
+      "title": "Rules and access",
+      "paragraphs": [
+        "Laboratory supervisors, Accessioning and client services staff and Administrators can reopen an order. Can view patient information is not needed, and the page shows no patient details. An order of an inactive organization can be reopened, but it is accessioned only once the organization is active.",
+        "If someone else reopens the order first, nothing is saved, the message names them and what you typed stays.",
+        "Opening this page is recorded."
+      ]
+    }
+  ],
+  "sources": [
+    "portal_orders/urls.py",
+    "portal_orders/views.py",
+    "portal_orders/permissions.py",
+    "portal_orders/forms.py",
+    "portal_orders/models.py",
+    "portal_orders/closing.py",
+    "portal_orders/accession.py",
+    "portal_orders/templates/portal_orders/_request.html",
+    "portal_orders/templates/portal_orders/reopen.html",
+    "portal_orders/templates/portal_orders/_closing.html",
+    "portal_orders/tests/test_closing.py"
+  ]
+}

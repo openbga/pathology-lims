@@ -32,7 +32,7 @@
   "good_to_know": [
     "An order is a request, not a case. The laboratory gives the case number when it receives the specimens, and the case then appears under [[Cases]].",
     "You see every order submitted for your clinician from the sites your account covers, including those a colleague submitted.",
-    "To change or withdraw an order, contact the laboratory and give the request number.",
+    "To change or withdraw an order, contact the laboratory and give the request number. The order then says Withdrawn or Replaced.",
     "The laboratory records access to each patient whose name this page shows."
   ],
   "sections": [
@@ -70,7 +70,7 @@
         },
         {
           "label": "Case",
-          "description": "The laboratory's case number once it accessions the specimens, or Not accessioned."
+          "description": "The laboratory's case number once it accessions the specimens, Withdrawn or Replaced with the date once the laboratory closes the order, or Not accessioned."
         },
         {
           "label": "Collected",
@@ -124,6 +124,8 @@
     "templates/includes/grid_toolbar.html",
     "core/grids.py",
     "core/access.py",
-    "portal_orders/tests/test_pages.py"
+    "portal_orders/tests/test_pages.py",
+    "portal_orders/closing.py",
+    "portal_orders/templates/portal_orders/_closed.html"
   ]
 }

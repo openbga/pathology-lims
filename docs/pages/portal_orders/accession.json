@@ -40,7 +40,7 @@
   ],
   "good_to_know": [
     "The case number is given when you save. Until then the order has no case.",
-    "If someone else accessions the order first, nothing is saved and the message names their case.",
+    "If someone else accessions or closes the order first, nothing is saved and the message says so. What you typed stays.",
     "The order never changes. What you correct here is recorded on the case only.",
     "A single match is selected for you, but a matching number is not proof of the same person. Compare before you save."
   ],
@@ -112,6 +112,7 @@
       "title": "Access",
       "paragraphs": [
         "Laboratory supervisors, Accessioning and client services staff and Administrators who hold Can view patient information. Where the laboratory asks for it, Confirm it is you comes first. Each time the page shows the order's patient is recorded.",
+        "A closed order has no accession form: its address returns to the order. Reopen the order first.",
         "The other fields work as on Accession a case."
       ]
     }
@@ -129,6 +130,8 @@
     "cases/templates/cases/case_form.html",
     "requisitions/forms.py",
     "core/reveal_confirmation.py",
-    "portal_orders/tests/test_accession.py"
+    "portal_orders/tests/test_accession.py",
+    "portal_orders/closing.py",
+    "portal_orders/tests/test_closing.py"
   ]
 }
