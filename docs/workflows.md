@@ -4154,7 +4154,7 @@ The call does not take the version off the list. It leaves when:
   downloads its PDF or data file;
 - an amendment replaces it. The amendment is then listed in its place;
 - a print or fax delivery of the version is recorded to the whole ordering organization, or to the site that
-  ordered. Voiding that delivery lists the version again.
+  ordered. Voiding that delivery lists the version again, unless an amendment has replaced it.
 
 A copy sent to a destination that was not chosen before sign-out cannot be recorded as a delivery, so it does
 not take the version off the list either.

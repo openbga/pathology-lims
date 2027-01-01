@@ -17,6 +17,7 @@ from accounts.models import User
 from cases.days import laboratory_date, laboratory_zone
 from catalog.models import Priority
 from clients.models import ClientSite, Clinician, ClinicianAffiliation, PortalAccess
+from clients.portal_cases import portal_versions
 from core import lab_profile
 from core.models import AccessRecord
 from histology.tests.helpers import accession_case
@@ -236,6 +237,53 @@ def test_a_site_grant_follows_only_the_orders_of_its_active_site(
     assert follow_up(there) == follow_up(nowhere) == (False, None)
     ClientSite.objects.filter(pk=clinic_site.pk).update(is_active=False)
     assert listed() == [here] and not opening.opening_of(here.pk).can_open
+
+
+def test_who_can_open_a_version_agrees_with_what_the_portal_shows_each_account(
+    issue, account, affiliated, clinic, clinic_site, other_clinic
+):
+    """clients.portal.readers turns the portal's own rule around: the two may not drift apart."""
+    second = ClientSite.objects.create(client=clinic, name="South office", code="ZZSO")
+    versions = [
+        issue(site=clinic_site),
+        issue(site=None),
+        issue((affiliated(clinic, second), "portal"), site=clinic_site),
+        issue(client=other_clinic),
+    ]
+    reader = account("reader", clinic_site)
+    access = reader.portal_access
+    past = timezone.now() - timedelta(minutes=1)
+
+    def shown():
+        user = User.objects.get(pk=reader.pk)
+        visible = set(portal_versions(user).values_list("pk", flat=True))
+        can = opening.with_access(ReportVersion.objects.all()).values_list("pk", "can_open")
+        assert {pk for pk, can_open in can if can_open} == visible
+        return [version.pk in visible for version in versions]
+
+    def change(instance, **values):
+        type(instance).objects.filter(pk=instance.pk).update(**values)
+
+    assert shown() == [True, False, True, False]
+    access.sites.set([second])
+    assert shown() == [False, False, True, False]
+    access.sites.set([])
+    assert shown() == [False] * 4
+    access.sites.set([clinic_site, second])
+    change(clinic_site, is_active=False)
+    assert shown() == [False, False, True, False]
+    change(access, whole_organization=True)
+    assert shown() == [True, True, True, False]
+    for instance, off, on in (
+        (access, {"ends_at": past}, {"ends_at": None}),
+        (reader, {"is_active": False}, {"is_active": True}),
+    ):
+        change(instance, **off)
+        assert shown() == [False] * 4
+        change(instance, **on)
+        assert shown() == [True, True, True, False]
+    change(reader, client=other_clinic)  # the move clears the grant
+    assert shown() == [False] * 4
 
 
 def test_a_report_nobody_could_open_when_it_was_signed_is_never_listed(

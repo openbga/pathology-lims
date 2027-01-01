@@ -53,7 +53,7 @@
       "items": [
         {"label": "Opening the case", "description": "An account of the ordering organization opened the case page that shows this version, or downloaded its PDF or data file. Moving or deactivating the account later changes nothing."},
         {"label": "What does not count", "description": "Reading by laboratory staff, by accounts of another organization, and the report-ready email."},
-        {"label": "Print or fax delivery", "description": "A recorded delivery of the version to the whole ordering organization, or to the site that ordered, whichever clinician it names. Voiding the delivery lists the version again."},
+        {"label": "Print or fax delivery", "description": "A recorded delivery of the version to the whole ordering organization, or to the site that ordered, whichever clinician it names. Voiding the delivery lists the version again, unless an amendment has replaced it."},
         {"label": "Who opened it", "description": "Report delivery shows when the practice first opened the version. It does not show which account did."}
       ]
     },
