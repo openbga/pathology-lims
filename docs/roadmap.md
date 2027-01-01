@@ -1359,12 +1359,12 @@ report-ready notice is missed, or the one person who reads reports is away, thos
   priority and times, never the patient or the report's text. Whether and when a report was first opened comes
   from the access records. Staff do not see which account opened it ([open decision](#open-decisions) 22).
 - **Acceptance, signing:** signing a version records, in the same transaction, whether an active portal account
-  of the ordering organization could open it then through the order, and the time it waits from. Only versions
-  an account could open at signing are followed. Reports signed before this is built, or before the practice
-  had access, are never listed or late.
-- **Acceptance, waiting from:** a version waits from its own signing. An amendment of a followed version that
-  the practice had not opened when the amendment was signed waits from the same time as the version it
-  replaces, so an amendment does not restart the count.
+  of the ordering organization could open it then through the order, and the time it waits from. A version is
+  followed when an account could open it then, or when it amends a version still listed at that moment.
+  Reports signed before this is built are never listed or late.
+- **Acceptance, waiting from:** a version waits from its own signing. An amendment of a version still listed
+  when the amendment is signed waits from the same time as the version it replaces, so an amendment does not
+  restart the count.
 - **Acceptance, opened:** a version is opened when an account of the ordering organization opens the case page
   that shows it, or downloads its PDF or data file, as **New reports** counts it today. Any account of that
   organization counts, at any of its sites. Each portal read records the organization the account belonged to
@@ -1375,8 +1375,9 @@ report-ready notice is missed, or the one person who reads reports is away, thos
   destination is the whole organization or the order's own site, whichever clinician it names. For an order
   without a site it must be the whole organization. Voiding the delivery lists the version again.
 - **Acceptance, lost access:** a version stays listed when no account can open it any longer, for example
-  because the grant ended or the account was deactivated. The list then says **No portal account can open it
-  now**.
+  because the grant ended or the account was deactivated. When no account of the ordering organization can
+  open it, through the order or a Portal copy, the list says **No portal account of the ordering organization
+  can open it now**.
 - **Acceptance, limit:** an administrator sets **Days before an unopened report counts as late** in
   **Laboratory profile**, in whole calendar days, with a reason, as for the other time limits. It starts unset
   and the software ships no value. A listed version is late when more than that many days have passed since
@@ -1392,16 +1393,18 @@ report-ready notice is missed, or the one person who reads reports is away, thos
   priority order and the limit, and shows the days waited and **Past limit** in words. Each row opens the
   version's **Report delivery** page.
 - **Acceptance, version:** for a version signed after this is built, **Report delivery** shows the first of
-  these that is true: when the ordering organization first opened it, that no portal account can open it now,
-  or that it has not been opened.
+  these that is true: when the ordering organization first opened it, that none of its portal accounts can
+  open it now, or that it has not been opened.
 - **Acceptance, follow-up:** page help and the workflow guide tell staff to call the practice, give the case
   number and record the call in the **Call log** as an ordinary communication. They say that the call does not
   take the version off the list, that a copy sent to a destination not chosen before sign-out does not
-  either, and that opening a report does not prove that anyone read it.
+  either, and that opening a report does not prove that anyone read it. They also say that the list leaves out
+  a report signed while no account of the practice had access, even if access is given or renewed later.
 - **Acceptance, tests:** PostgreSQL tests cover the rules above, including a grant for one site, a practice that
   gets access after signing, a grant that ended, an account moved to another organization after it opened the
-  report, an amendment of an unopened version, an order without a site, a copy to the whole organization and a
-  voided delivery. The figure and the list give the same number, and the page runs the same number of queries
+  report, a read through a Portal copy at another site of the same organization, an order without a site, a
+  copy to the whole organization and a voided delivery. For amendments they cover a second amendment of an
+  unopened one, one signed after the grant ended and one signed after a recorded delivery. The figure and the list give the same number, and the page runs the same number of queries
   with 1 version and 40.
 - **Acceptance, journey:** at phone and desktop widths, a browser journey signs a report, finds it in **Reports
   not opened**, opens it as the practice, and finds it gone from the list and its opening time on **Report
@@ -1409,8 +1412,8 @@ report-ready notice is missed, or the one person who reads reports is away, thos
 - **Demonstration:** a limit marked as a demonstration value, in the sealed demonstration. It starts each day
   without signed reports, so a visitor sees a report they sign in the list, and the figure reads 0. Tests
   cover late reports.
-- **Leaves out:** organizations that had no account able to open the report when it was signed; Portal copies to
-  other organizations; whether another system that receives [outbound
+- **Leaves out:** reports that no account of the ordering organization could open at signing, other than the
+  amendments above; Portal copies to other organizations; whether another system that receives [outbound
   messages](#outbound-message-outbox-and-resend) showed the report to anyone; dismissing a version, or a call
   record that does so; reminders and email to the practice; a limit for each organization or priority; a
   quality indicator; anything new in the client portal; new roles or permissions.
