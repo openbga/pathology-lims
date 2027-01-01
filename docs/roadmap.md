@@ -1278,9 +1278,9 @@ the two is current or stops staff from accessioning the wrong one.
 - **Acceptance, closing:** staff who accession cases select **Close order** on an order without a case, or
   whose case was cancelled. They choose **Withdrawn by the practice** or **Replaced by another order** and
   give a reason. For a replacement they enter its request number, and the form shows its examination,
-  clinician and time of submission before they save. It is a different order of the same organization that
-  is not itself closed. An order with a case that is not cancelled is refused, and the message names the
-  case. Closing does not need Can view patient information.
+  clinician and time of submission before they save. The replacement is a different order of the same
+  organization that is not itself closed. An order with a case that is not cancelled is refused, and the
+  message names the case. Closing does not need Can view patient information.
 - **Acceptance, closed:** a closed order has no **Accession case**. The address of its accession form returns
   to the order and says it is closed, and a form opened earlier is refused when it is saved, with what was
   typed kept. The database refuses a case for a closed order, and refuses to close an order that has a case
@@ -1298,10 +1298,10 @@ the two is current or stops staff from accessioning the wrong one.
   orders out, so each order is under exactly one choice. The list runs the same number of queries with 1
   closed order and with 40.
 - **Acceptance, portal:** the practice's list and order page say Withdrawn or Replaced, with the date, in
-  place of Not accessioned. The page names the replacement only to an account that may open it. It no longer
-  asks the practice to print and send the requisition, and has no **Download requisition**. An earlier link
-  to the file answers as missing. Staff can still download it. A reopened order reads as it did before it
-  was closed.
+  place of Not accessioned. The page names the replacement only to an account that may open it. A closed
+  order's page no longer asks the practice to print and send the requisition, and has no **Download
+  requisition**. An earlier link to the file answers as missing. Staff can still download it. A reopened
+  order reads as it did before it was closed.
 - **Acceptance, journey:** at phone and desktop widths, a browser journey submits an order and then a
   corrected one, closes the first as replaced by the second, and finds it under **Closed**. The practice sees
   Replaced, and the second order is accessioned. The page help and the workflow guide say how to close and
