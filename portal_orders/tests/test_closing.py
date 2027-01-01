@@ -177,6 +177,11 @@ def test_show_order_saves_nothing_and_another_number_is_shown_again(client, keep
     assert list(unfinished.context["form"].errors) == ["reason"]
     assert unfinished.context["replacement"] == third
     assert unfinished.context["form"]["shown"].value() == third.number
+    unchosen = client.post(page("close", order), typed | {"outcome": "", "reason": REASON})
+    assert list(unchosen.context["form"].errors) == ["outcome"]
+    assert unchosen.context["replacement"] == third
+    overlong = client.post(page("close", order), typed | {"replacement": "9" * 21})
+    assert len(overlong.context["form"].errors["replacement"]) == 1
     missing = client.post(page("close", order), {"replacement": "", "show_order": "1"})
     assert missing.context["form"].errors["replacement"] and missing.context["replacement"] is None
     assert not OrderClosing.objects.exists()

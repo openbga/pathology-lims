@@ -267,10 +267,14 @@ def close(request, number):
         only_show = "show_order" in data
         if only_show:
             quiet(form)
+            wanted = True
         else:
             form.is_valid()
-        # Shown again, and not forgotten, when another field is refused.
-        if only_show or form.cleaned_data.get("outcome") == REPLACED:
+            typed, outcome = form.cleaned_data, form.cleaned_data.get("outcome")
+            # Shown again, and not forgotten, when another field is refused, also the outcome.
+            wanted = typed.get("replacement") if outcome is None else outcome == REPLACED
+            wanted = wanted and "replacement" in typed
+        if wanted:
             try:
                 replacement = find_replacement(order, data.get("replacement"))
             except ValidationError as exc:
