@@ -34,6 +34,7 @@ from .models import (
     MAX_LOGO_BYTES,
     ORAL_LIMIT_MAX_DAYS,
     PORTAL_ORDER_LIMIT_MAX_DAYS,
+    UNOPENED_REPORT_LIMIT_MAX_DAYS,
     AuditEvent,
     CallLogPlacement,
     Lab,
@@ -65,6 +66,7 @@ ORAL_LIMIT_ACTION = "lab.oral_authorization_limit_changed"
 CASE_DELAY_ACTION = "lab.case_delay_changed"
 INTRAOPERATIVE_REPORT_ACTION = "lab.intraoperative_report_limit_changed"
 PORTAL_ORDER_LIMIT_ACTION = "lab.portal_order_limit_changed"
+UNOPENED_REPORT_LIMIT_ACTION = "lab.unopened_report_limit_changed"
 CALL_LOG_ACTION = "lab.call_log_placement_changed"
 CALL_LOG_REASON_MAX = 2000
 PROFILE_ACTIONS = (
@@ -80,12 +82,16 @@ PROFILE_ACTIONS = (
     CASE_DELAY_ACTION,
     INTRAOPERATIVE_REPORT_ACTION,
     PORTAL_ORDER_LIMIT_ACTION,
+    UNOPENED_REPORT_LIMIT_ACTION,
     CALL_LOG_ACTION,
 )
 CASE_DELAY_RANGE = f"Choose from 1 to {CASE_DELAY_MAX_DAYS} days, or leave it empty."
 ORAL_LIMIT_RANGE = f"Choose from 1 to {ORAL_LIMIT_MAX_DAYS} days, or leave it empty."
 PORTAL_ORDER_LIMIT_RANGE = (
     f"Choose from 1 to {PORTAL_ORDER_LIMIT_MAX_DAYS} days, or leave it empty."
+)
+UNOPENED_REPORT_LIMIT_RANGE = (
+    f"Choose from 1 to {UNOPENED_REPORT_LIMIT_MAX_DAYS} days, or leave it empty."
 )
 FIXATIVE_LIMIT_RANGE = f"Choose from 1 to {FIXATIVE_LIMIT_MAX_HOURS} hours, or leave it empty."
 INTRAOPERATIVE_REPORT_RANGE = (
@@ -215,6 +221,21 @@ def save_portal_order_limit(*, actor, days, expected_state=None, reason):
         expected_state=expected_state,
         reason=reason,
         action=PORTAL_ORDER_LIMIT_ACTION,
+    )
+
+
+def save_unopened_report_limit(*, actor, days, expected_state=None, reason):
+    """Set or clear the calendar days a signed report may wait for the ordering practice to open
+    it."""
+    return _save_limit(
+        actor=actor,
+        field="unopened_report_limit_days",
+        value=days,
+        maximum=UNOPENED_REPORT_LIMIT_MAX_DAYS,
+        error=UNOPENED_REPORT_LIMIT_RANGE,
+        expected_state=expected_state,
+        reason=reason,
+        action=UNOPENED_REPORT_LIMIT_ACTION,
     )
 
 

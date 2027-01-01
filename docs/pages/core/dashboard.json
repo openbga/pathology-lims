@@ -30,7 +30,7 @@
       "steps": [
         "In [[At risk]], select a figure. On the Histotechnologist page, [[Slides to stain again after a control]] opens [[Control not acceptable]] in Stain runs.",
         "In Accessioning and client services, select [[Amended reports without a client notice]] to find amendments with no current record of who was told.",
-        "On the same page, select [[Portal orders past the laboratory's limit]] to find orders whose specimens may be missing.",
+        "There too, [[Portal orders past the laboratory's limit]] and [[Reports not opened past the laboratory's limit]] show what to ask a practice about.",
         "If you can screen or independently rescreen, select [[My slides in the current 24 hours]] or [[My days without hours entered]] to review your workload."
       ]
     },
@@ -306,6 +306,10 @@
         {
           "label": "Portal orders past the laboratory's limit",
           "description": "Accessioning and client services. Counts portal orders without a case, and not closed, more than the laboratory's limit in calendar days after collection. The oldest is by the collection date. An order has no priority, so none is counted ahead of the default. Demonstration orders count and are marked. Opens Portal orders with Time since collection set to Past the limit. Look for the specimens and ask the practice, then accession, link or close the order. Hidden until an administrator sets Days before a portal order counts as late on Laboratory profile."
+        },
+        {
+          "label": "Reports not opened past the laboratory's limit",
+          "description": "Accessioning and client services. Counts signed versions that no portal account of the ordering organization has opened, more than the laboratory's limit in calendar days after signing. An amendment of an unopened version keeps that version's time. The oldest is by that time. Ahead uses the case priority. Opens Reports not opened with Time waited set to Past the limit. Call the practice and record the call in the Call log. Hidden until an administrator sets Days before an unopened report counts as late on Laboratory profile."
         }
       ]
     },
@@ -434,6 +438,8 @@
     "reports/clinical_fields.py",
     "reports/contact_selectors.py",
     "reports/delivery_queue.py",
+    "reports/opening.py",
+    "reports/unopened_queue.py",
     "reports/delivery_selectors.py",
     "further_work/dashboard.py",
     "further_work/queues.py",

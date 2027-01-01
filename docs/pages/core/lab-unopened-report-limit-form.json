@@ -1,0 +1,76 @@
+{
+  "id": "core-lab-unopened-report-limit-form",
+  "routes": [
+    "lab-unopened-report-limit-edit"
+  ],
+  "title": "Edit unopened report limit",
+  "purpose": "Set or clear how long a signed report may wait for the ordering practice to open it before it counts as late.",
+  "summary": "Administrators choose after how many calendar days a signed report that the ordering practice has not opened counts as late. Set or clear the limit with a reason.",
+  "tasks": [
+    {
+      "title": "Mark late reports",
+      "steps": [
+        "Enter a whole number of days in [[Days before an unopened report counts as late]].",
+        "Explain the change in [[Reason]] and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Stop marking late reports",
+      "steps": [
+        "Empty [[Days before an unopened report counts as late]], enter the [[Reason]] and select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The laboratory chooses the limit. There is no default. Without one, Reports not opened still shows how many days each version has waited.",
+    "The count starts on the signing date. With a two-day limit, a report signed on Monday is first late on Thursday.",
+    "A change applies at once to every version that waits. It sends nothing to the practice.",
+    "If someone changes the laboratory profile while the form is open, reload and compare the current value before trying again."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Days before an unopened report counts as late",
+          "description": "Optional. Enter 1 to 32767 whole days or leave it empty to clear the limit. A version on Reports not opened is late once more than this many calendar days have passed since its signing date, in the laboratory's time zone. An amendment of a version nobody opened counts from the signing of that earlier version."
+        },
+        {
+          "label": "Reason",
+          "description": "Required. Up to 2000 characters explaining the change. The profile history shows this reason. Leave out patient information."
+        }
+      ]
+    },
+    {
+      "title": "Saving",
+      "items": [
+        {
+          "label": "Save changes",
+          "description": "Returns to Laboratory profile and confirms the new number of days or that the limit was cleared. The history records the previous and new values, who made the change, when and why."
+        },
+        {
+          "label": "Cancel",
+          "description": "Return to Laboratory profile without changing the limit."
+        },
+        {
+          "label": "Unchanged or outdated values",
+          "description": "Saving an unchanged value or saving after the laboratory record has changed leaves the form open with the entries intact. No change is recorded. Review the current profile before trying again."
+        },
+        {
+          "label": "No laboratory configured",
+          "description": "There are no fields to edit until the laboratory is set up. Only administrators can open this form."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "core/lab_profile_views.py",
+    "core/lab_profile_forms.py",
+    "core/lab_profile.py",
+    "core/models.py",
+    "core/concurrency.py",
+    "templates/core/lab_profile_form.html",
+    "reports/opening.py",
+    "reports/dashboard.py"
+  ]
+}

@@ -3,6 +3,7 @@
 from django.db.models import F
 
 from core.dashboards import AT_RISK, WORK, Figure, register
+from core.lab_profile_views import unopened_report_limit_text
 from core.lists import filtered_rows
 from signout.permissions import can_take
 
@@ -23,7 +24,9 @@ from .clinical_queue import CASE_FILTERS, ready_to_sign
 from .contact_selectors import amended_versions
 from .delivery_queue import PRIORITY, QUEUE_FILTERS
 from .delivery_selectors import pending_versions
+from .opening import waiting_cutoff
 from .services import can_add_addendum
+from .unopened_queue import PAST_LIMIT, unopened_filters, unopened_versions
 
 
 def _waiting(reading):
@@ -46,6 +49,40 @@ UNDELIVERED = Figure(
     oldest_word="signed",
     ahead=PRIORITY,
     demonstration="report__case__is_demonstration",
+)
+
+
+def _unopened_cutoff(reading):
+    return waiting_cutoff(reading.now, reading.lab)
+
+
+NOT_OPENED = Figure(
+    key="reports_not_opened_past_limit",
+    label="Reports not opened past the laboratory's limit",
+    roles=("client_services",),
+    section=AT_RISK,
+    area="cases",
+    icon="eye-slash",
+    unit="version",
+    definition="Signed versions that no portal account of the ordering organization has opened "
+    "more than the laboratory's limit in calendar days after signing. An amendment of a version "
+    "nobody opened waits from the same time as that version. The oldest is by that time. A "
+    "version leaves when it is opened, replaced, or delivered to the practice by print or fax. "
+    "Call the practice and record the call in the case's Call log.",
+    rows=lambda reading: filtered_rows(
+        unopened_versions(reading.reader), PAST_LIMIT, **unopened_filters(_unopened_cutoff(reading))
+    ),
+    url="reports:unopened",
+    params=PAST_LIMIT,
+    oldest=lambda: F("follow_up__waits_from"),
+    oldest_word="waiting",
+    ahead=PRIORITY,
+    demonstration="report__case__is_demonstration",
+    shown=lambda reading: _unopened_cutoff(reading) is not None,
+    absent="An administrator can set Days before an unopened report counts as late on Laboratory "
+    "profile. Open Reports not opened for every version that waits.",
+    setting=lambda reading: unopened_report_limit_text(reading.lab),
+    tone="danger",
 )
 
 
@@ -217,6 +254,7 @@ def register_figures():
     register(CLINICAL_TO_SIGN)
     register(MY_AMENDMENTS)
     register(CLIENT_NOTICE)
+    register(NOT_OPENED)
     register(CORRECTED_RESULTS)
     register(MY_OUTSTANDING_FINDINGS)
     register(CLINICAL_OUTSTANDING_FINDINGS)

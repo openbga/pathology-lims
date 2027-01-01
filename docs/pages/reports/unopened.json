@@ -1,0 +1,88 @@
+{
+  "id": "reports-unopened",
+  "routes": ["reports:unopened"],
+  "title": "Reports not opened",
+  "purpose": "Find signed report versions that the ordering practice has not opened in the portal, so that staff can call the practice.",
+  "summary": "Find signed report versions that no portal account of the ordering organization has opened. Call the practice and record the call in the case's Call log.",
+  "tasks": [
+    {
+      "title": "Follow up on an unopened report",
+      "steps": [
+        "Start with the version at the top of the list. It has waited the longest under [[Waiting since]].",
+        "Select the version number to open [[Report delivery]], then select the case number beside [[Case]].",
+        "Call the practice. Give the case number and ask them to open the report in the portal.",
+        "In the case's [[Call log]], select [[Record communication]] and choose [[Ordinary communication]] under [[About]]."
+      ]
+    },
+    {
+      "title": "See only the late ones",
+      "steps": [
+        "Set [[Time waited]] to [[Past the limit]]. The filter appears once an administrator sets a limit on [[Laboratory profile]]."
+      ]
+    },
+    {
+      "title": "Find the versions of one practice",
+      "steps": [
+        "On a phone, open [[Filter and sort]].",
+        "Choose the practice in [[Ordering organization]], or enter all or part of a version number in [[Search]], and select [[Apply]].",
+        "Use [[Priority order]] to limit the list to cases ahead of the laboratory's default priority."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Recording a call does not take a version off the list. It leaves when the practice opens it, an amendment replaces it, or a print or fax delivery to the practice is recorded.",
+    "Only a destination chosen before sign-out can have a delivery recorded. A copy sent anywhere else does not take the version off the list.",
+    "Opening a report does not prove that anyone read it.",
+    "The list leaves out a report signed while no account of the practice had access, even if access is given or renewed later. It also leaves out reports signed before this list existed.",
+    "Accessioning and client services staff, laboratory supervisors and administrators can open this list."
+  ],
+  "sections": [
+    {
+      "title": "Reading the list",
+      "items": [
+        {"label": "Version", "description": "The signed report version number. It opens Report delivery for that exact version. A demonstration record has a mark beside the number."},
+        {"label": "Ordering organization", "description": "The organization that ordered the case, with the ordering site below it when the case has one. An account of this organization at any of its sites counts as the practice. Organizations that only receive a copy do not."},
+        {"label": "Waiting since", "description": "The signing time, in laboratory time, and the calendar days since then. An amendment of a version nobody opened keeps the time of the version it replaced. Past limit means more days have passed than the laboratory allows."},
+        {"label": "Portal access now", "description": "Whether an active account of the ordering organization can open the version at the moment. When none can, for example because the grant ended, the version stays on the list. Send the report another way or have the practice's access renewed."},
+        {"label": "Signed", "description": "When this version was signed, in laboratory time. For an amendment it can be later than Waiting since."},
+        {"label": "Priority", "description": "The priority of the case."}
+      ]
+    },
+    {
+      "title": "What counts as opened",
+      "items": [
+        {"label": "Opening the case", "description": "An account of the ordering organization opened the case page that shows this version, or downloaded its PDF or data file. Moving or deactivating the account later changes nothing."},
+        {"label": "What does not count", "description": "Reading by laboratory staff, by accounts of another organization, and the report-ready email."},
+        {"label": "Print or fax delivery", "description": "A recorded delivery of the version to the whole ordering organization, or to the site that ordered, whichever clinician it names. Voiding the delivery lists the version again, unless an amendment has replaced it."},
+        {"label": "Who opened it", "description": "Report delivery shows when the practice first opened the version. It does not show which account did."}
+      ]
+    },
+    {
+      "title": "Find and arrange versions",
+      "items": [
+        {"label": "Search", "description": "Finds versions by part or all of their number, not by patient or case."},
+        {"label": "Ordering organization, Priority order and Time waited", "description": "Filters that can be combined. Past the limit lists the versions counted on the dashboard. If the limit was cleared, a saved link to the late versions says so and lists none."},
+        {"label": "Sort by", "description": "The initial sort is Waiting since, oldest first. Select a sortable heading to change the order, then select it again to reverse the order. The list remembers your sort and page size."},
+        {"label": "Rows per page", "description": "Choose 25, 50 or 100 and select Show. Use the page links to move through the results. The count covers all matching versions."},
+        {"label": "Columns", "description": "Choose which columns to show and their order. Version stays visible. Reset columns restores the original arrangement."}
+      ]
+    }
+  ],
+  "sources": [
+    "reports/urls.py",
+    "reports/unopened_queue.py",
+    "reports/opening.py",
+    "reports/delivery_queue.py",
+    "reports/dashboard.py",
+    "reports/templates/reports/unopened.html",
+    "reports/templates/reports/_no_portal_account.html",
+    "clients/portal.py",
+    "core/lab_profile.py",
+    "cases/permissions.py",
+    "core/lists.py",
+    "core/grids.py",
+    "templates/includes/grid_toolbar.html",
+    "templates/includes/list_results.html",
+    "templates/includes/pagination.html"
+  ]
+}

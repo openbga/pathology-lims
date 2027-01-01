@@ -14,6 +14,7 @@ ORAL_LIMIT_MAX_DAYS = 32767  # PostgreSQL smallint
 CASE_DELAY_MAX_DAYS = 32767  # PostgreSQL smallint
 INTRAOPERATIVE_REPORT_MAX_MINUTES = 32767  # PostgreSQL smallint
 PORTAL_ORDER_LIMIT_MAX_DAYS = 32767  # PostgreSQL smallint
+UNOPENED_REPORT_LIMIT_MAX_DAYS = 32767  # PostgreSQL smallint
 
 
 class LabLogoManager(models.Manager):
@@ -148,6 +149,18 @@ class Lab(models.Model):
         ),
     )
 
+    unopened_report_limit_days = models.PositiveSmallIntegerField(
+        "Days before an unopened report counts as late",
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(1), MaxValueValidator(UNOPENED_REPORT_LIMIT_MAX_DAYS)],
+        help_text=(
+            f"Enter 1 to {UNOPENED_REPORT_LIMIT_MAX_DAYS} calendar days from signing. A report the "
+            "ordering practice has not opened counts as late only after this many days. Leave this "
+            "blank to mark no report as late."
+        ),
+    )
+
     call_log_placement = models.CharField(
         "Call log on reports",
         max_length=16,
@@ -177,6 +190,17 @@ class Lab(models.Model):
                 name="lab_portal_order_limit_range",
                 violation_error_message=(
                     f"Choose from 1 to {PORTAL_ORDER_LIMIT_MAX_DAYS} days, or leave it empty."
+                ),
+            ),
+            models.CheckConstraint(
+                condition=models.Q(unopened_report_limit_days__isnull=True)
+                | models.Q(
+                    unopened_report_limit_days__gte=1,
+                    unopened_report_limit_days__lte=UNOPENED_REPORT_LIMIT_MAX_DAYS,
+                ),
+                name="lab_unopened_report_limit_range",
+                violation_error_message=(
+                    f"Choose from 1 to {UNOPENED_REPORT_LIMIT_MAX_DAYS} days, or leave it empty."
                 ),
             ),
             models.CheckConstraint(
@@ -500,6 +524,10 @@ class AccessRecord(models.Model):
     # Where a record may move, remember its patient in the reading that showed it. No foreign
     # key, like the target above. Older reads may have no recorded link.
     patient_at_read_id = models.BigIntegerField(null=True, blank=True)
+    # The organization a portal account belonged to in the reading that showed the record. An
+    # account can move to another organization later. No foreign key, like the target above. Older
+    # portal reads have none, and a staff read never has one (the constraint).
+    client_at_read_id = models.BigIntegerField(null=True, blank=True)
 
     class Meta:
         # Written only by core.access: no model permission to grant, and no admin.
@@ -542,6 +570,11 @@ class AccessRecord(models.Model):
                 condition=models.Q(assistant_connection_id__isnull=True)
                 | models.Q(capacity=AccessCapacity.LABORATORY, emergency_use_id__isnull=True),
                 name="access_record_assistant_staff",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(client_at_read_id__isnull=True)
+                | models.Q(capacity=AccessCapacity.CLIENT),
+                name="access_record_client_portal",
             ),
         ]
 

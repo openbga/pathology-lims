@@ -537,6 +537,37 @@ class ReportFile(models.Model):
         return f"PDF of report version {self.version_id}"
 
 
+class ReportFollowUp(models.Model):
+    """What a signature recorded about the ordering practice and its version (reports.opening):
+    whether one of its portal accounts could open it then, and the time staff follow it up from.
+    Written in the signing transaction and never changed or deleted (migration 0032). A version
+    signed before this was recorded has none, and is never followed up."""
+
+    version = models.OneToOneField(
+        ReportVersion,
+        primary_key=True,
+        on_delete=models.PROTECT,
+        related_name="follow_up",
+        editable=False,
+    )
+    could_open = models.BooleanField(editable=False)
+    # Empty when the version is not followed up. Otherwise its own signing, or the time of the
+    # version it replaces when that was still unopened.
+    waits_from = models.DateTimeField(null=True, editable=False)
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(could_open=False) | Q(waits_from__isnull=False),
+                name="report_follow_up_waits",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Follow-up of report version {self.version_id}"
+
+
 class DeliveryMethod(models.TextChoices):
     PORTAL = "portal", "Portal"
     PRINT = "print", "Print"

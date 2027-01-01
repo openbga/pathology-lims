@@ -173,6 +173,10 @@ information**. They close an order the practice withdrew or replaced, and can re
 then sees Withdrawn or Replaced and the date. Once an administrator sets a limit, staff see [which orders
 have waited too long for a case](workflows.md#follow-up-on-late-portal-orders).
 
+Staff who follow up on reports see [which signed versions no account of the ordering organization has
+opened](workflows.md#follow-up-on-unopened-reports), and when the organization first opened a version. They
+do not see which account opened it.
+
 Portal Home shows cases still open, cases with a requisition hold and new reports the account
 has yet to open. Held cases count as open. **New reports** counts each signed version from today
 and the preceding 29 dates in the laboratory's time zone, through the calculation time. Opening a case marks the versions on that page as opened.

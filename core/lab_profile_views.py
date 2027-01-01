@@ -36,6 +36,7 @@ from .lab_profile_forms import (
     LabLogoForm,
     OralAuthorizationLimitForm,
     PortalOrderLimitForm,
+    UnopenedReportLimitForm,
 )
 from .models import CallLogPlacement, Lab, LabCertificate, LabContact
 from .templatetags.ui import action_label
@@ -54,6 +55,7 @@ HISTORY_TITLES = {
     service.INTRAOPERATIVE_REPORT_ACTION: "Intraoperative report limit changed",
     service.ORAL_LIMIT_ACTION: "Oral authorization limit changed",
     service.PORTAL_ORDER_LIMIT_ACTION: "Portal order limit changed",
+    service.UNOPENED_REPORT_LIMIT_ACTION: "Unopened report limit changed",
 }
 HISTORY_LIMIT = 20
 # A contact form opened from another page returns there: the fixed marker in ?from= names a
@@ -110,6 +112,8 @@ def _history():
             event.detail = _limit_change(event, "intraoperative_report_minutes", "minute")
         elif event.action == service.PORTAL_ORDER_LIMIT_ACTION:
             event.detail = _limit_change(event, "portal_order_limit_days", "day")
+        elif event.action == service.UNOPENED_REPORT_LIMIT_ACTION:
+            event.detail = _limit_change(event, "unopened_report_limit_days", "day")
         elif event.action == service.CALL_LOG_ACTION:
             old = CallLogPlacement(event.before["call_log_placement"]).label
             new = CallLogPlacement(event.after["call_log_placement"]).label
@@ -139,6 +143,11 @@ def case_delay_text(lab):
 def portal_order_limit_text(lab):
     """Time for a portal order to get a case as the dashboard, profile and Portal orders show it."""
     return _limit_text(lab, "portal_order_limit_days", "day")
+
+
+def unopened_report_limit_text(lab):
+    """Time for a practice to open a report as the dashboard, profile and list show it."""
+    return _limit_text(lab, "unopened_report_limit_days", "day")
 
 
 def _limit_text(lab, field, unit):
@@ -221,6 +230,7 @@ def lab_profile(request):
                 lab, "intraoperative_report_minutes", "minute"
             ),
             "portal_order_limit": portal_order_limit_text(lab),
+            "unopened_report_limit": unopened_report_limit_text(lab),
             "call_log_print_help": CALL_LOG_PRINT_HELP,
             "contacts": service.contacts() if lab else [],
             "directors": [service.director()] if lab else [],
@@ -428,6 +438,23 @@ def lab_portal_order_limit_edit(request):
         note="Calendar days from the collection date on the order. The Accessioning and client "
         "services dashboard counts the orders that wait longer for a case, and Portal orders "
         "marks them.",
+    )
+
+
+@_never_stored
+@login_required
+@require_http_methods(["GET", "HEAD", "POST"])
+def lab_unopened_report_limit_edit(request):
+    return _edit_limit(
+        request,
+        form_class=UnopenedReportLimitForm,
+        field="unopened_report_limit_days",
+        unit="day",
+        save=service.save_unopened_report_limit,
+        label="Unopened report limit",
+        note="Calendar days from signing. The Accessioning and client services dashboard counts "
+        "the reports the ordering practice has not opened in the portal for longer, and Reports "
+        "not opened marks them.",
     )
 
 

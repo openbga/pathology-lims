@@ -1228,6 +1228,38 @@ filtered to them and shows how long each order has waited.
   notices and reminders; a limit for each organization or priority; a figure for other roles; a quality
   indicator; orders other than surgical pathology; new roles or permissions.
 
+### Reports the ordering practice has not opened
+
+Staff [see the signed reports that nobody at the ordering practice has opened in the
+portal](workflows.md#follow-up-on-unopened-reports). Each portal account sees its own unopened reports for 30
+days, but if a report-ready notice is missed, or the one person who reads reports is away, the laboratory did
+not find out. An administrator sets how many calendar days from signing a report may wait. The Accessioning
+and client services dashboard then counts the late versions, and **Reports not opened** lists every version
+that waits until the practice opens it, an amendment replaces it, or its print or fax delivery to the
+practice is recorded.
+
+- **Basis:** the ONC SAFER guide on test results (United States, August 2024, a recommendation written for
+  electronic health records). Practice 3.1: organizations monitor whether clinicians acknowledge test
+  results. Practice 2.5, on workflows where results, especially critical ones, are easily mishandled: when the
+  ordering provider does not acknowledge a result, a responsible clinician in the ordering practice is
+  notified. A hospital laboratory in Spain (Biochemia Medica, 2016, a study) found in its own system that
+  7,924 of 319,064 emergency requests (2.5%) were never reviewed. Those were biochemistry and hematology
+  requests, not pathology. The guide's example periods, two business days and one week, are not defaults here:
+  the laboratory sets its own.
+- **Depends on:** [Copy-to clinicians and report delivery
+  records](#copy-to-clinicians-and-report-delivery-records) and the portal's signed reports (both built).
+- **Patient information:** none new. The list shows version numbers, the ordering organization and site,
+  priority and times, never the patient or the report's text. Whether and when a report was first opened comes
+  from the access records. Staff do not see which account opened it ([open decision](#open-decisions) 22).
+- **Demonstration:** a marked limit of 3 days. The sealed demonstration starts each day without signed
+  reports, so a visitor sees a report they sign in the list, and the figure reads 0.
+- **Leaves out:** reports that no account of the ordering organization could open at signing, other than the
+  amendments of a version still listed; reports signed before this was built; Portal copies to other
+  organizations; whether another system that receives [outbound
+  messages](#outbound-message-outbox-and-resend) showed the report to anyone; dismissing a version, or a call
+  record that does so; reminders and email to the practice; a limit for each organization or priority; a
+  quality indicator; anything new in the client portal; new roles or permissions.
+
 ### Accessibility conformance review
 
 [Accessibility](accessibility.md) says what was checked with an automated tool and with the keyboard,
@@ -1328,95 +1360,14 @@ system gave it](#finding-a-case-by-another-systems-number). Pathologists [see th
 for them](#second-reviews-that-wait-for-a-pathologist). Staff [close a portal
 order](#closing-a-portal-order-that-will-not-be-accessioned) the practice withdrew or replaced, and [link one
 to a case accessioned without it](#linking-a-portal-order-to-a-case-accessioned-without-it). They also [see which
-orders have waited too long](#portal-orders-past-the-laboratorys-limit).
+orders have waited too long](#portal-orders-past-the-laboratorys-limit), and [which signed reports the
+ordering practice has not opened](#reports-the-ordering-practice-has-not-opened).
 
-The plans below start with [reports the ordering practice has not
-opened](#reports-the-ordering-practice-has-not-opened). They include exchange with other systems,
+The plans below include exchange with other systems,
 [multiple languages](#multiple-languages) and [showing results with their reference
 intervals](#results-with-their-reference-intervals).
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
-
-### Reports the ordering practice has not opened
-
-Show staff the signed reports that nobody at the ordering practice has opened in the portal. Each portal
-account sees its own unopened reports under **New reports**, for 30 days. No list or figure shows them to the
-staff who follow up on reports: **Report versions not delivered** counts print and fax copies only, and the
-help for **Report delivery** says that a Portal copy does not prove that anyone opened the report. If a
-report-ready notice is missed, or the one person who reads reports is away, those staff do not find out.
-
-- **Basis:** the ONC SAFER guide on test results (United States, August 2024, a recommendation written for
-  electronic health records). Practice 3.1: organizations monitor whether clinicians acknowledge test
-  results. Practice 2.5, on workflows where results, especially critical ones, are easily mishandled: when the
-  ordering provider does not acknowledge a result, a responsible clinician in the ordering practice is
-  notified. A hospital laboratory in Spain (Biochemia Medica, 2016, a study) found in its own system that
-  7,924 of 319,064 emergency requests (2.5%) were never reviewed. Those were biochemistry and hematology
-  requests, not pathology. The guide's example periods, two business days and one week, are not defaults here:
-  the laboratory sets its own.
-- **Depends on:** [Copy-to clinicians and report delivery
-  records](#copy-to-clinicians-and-report-delivery-records) and the portal's signed reports (both built).
-- **Patient information:** none new. The list shows version numbers, the ordering organization and site,
-  priority and times, never the patient or the report's text. Whether and when a report was first opened comes
-  from the access records. Staff do not see which account opened it ([open decision](#open-decisions) 22).
-- **Acceptance, signing:** signing a version records, in the same transaction, whether an active portal account
-  of the ordering organization could open it then through the order, and the time it waits from. A version is
-  followed when an account could open it then, or when it amends a version still listed at that moment.
-  Reports signed before this is built are never listed or late.
-- **Acceptance, waiting from:** a version waits from its own signing. An amendment of a version still listed
-  when the amendment is signed waits from the same time as the version it replaces, so an amendment does not
-  restart the count.
-- **Acceptance, opened:** a version is opened when an account of the ordering organization opens the case page
-  that shows it, or downloads its PDF or data file, as **New reports** counts it today. Any account of that
-  organization counts, at any of its sites. Each portal read records the organization the account belonged to
-  then, so moving or deactivating the account later changes nothing. Staff reads and reads by other
-  organizations do not count.
-- **Acceptance, leaving the list:** a followed version is listed until it is opened, an amendment replaces it,
-  or a print or fax delivery of it to the ordering organization is recorded. That delivery counts when its
-  destination is the whole organization or the order's own site, whichever clinician it names. For an order
-  without a site it must be the whole organization. Voiding the delivery lists the version again.
-- **Acceptance, lost access:** a version stays listed when no account can open it any longer, for example
-  because the grant ended or the account was deactivated. When no account of the ordering organization can
-  open it, through the order or a Portal copy, the list says **No portal account of the ordering organization
-  can open it now**.
-- **Acceptance, limit:** an administrator sets **Days before an unopened report counts as late** in
-  **Laboratory profile**, in whole calendar days, with a reason, as for the other time limits. It starts unset
-  and the software ships no value. A listed version is late when more than that many days have passed since
-  the date it waits from, by the laboratory's calendar. On the last day of the limit it is not late yet. A
-  change of the limit applies at once.
-- **Acceptance, figure:** the Accessioning and client services dashboard shows **Reports not opened past the
-  laboratory's limit** under **At risk**, with the oldest time a version waits from and the count ahead of the
-  default priority. Each count opens **Reports not opened** with exactly the versions it counted. While no
-  limit is set the figure is hidden, **Queue definitions** says where to set it, and the list still works but
-  marks nothing late and does not offer the filter.
-- **Acceptance, list:** the roles that can open **Report delivery** today, and no others, open **Reports not
-  opened** from the sidebar, oldest first, within the cases they can read. It can be filtered by organization,
-  priority order and the limit, and shows the days waited and **Past limit** in words. Each row opens the
-  version's **Report delivery** page.
-- **Acceptance, version:** for a version signed after this is built, **Report delivery** shows the first of
-  these that is true: when the ordering organization first opened it, that none of its portal accounts can
-  open it now, or that it has not been opened.
-- **Acceptance, follow-up:** page help and the workflow guide tell staff to call the practice, give the case
-  number and record the call in the **Call log** as an ordinary communication. They say that the call does not
-  take the version off the list, that a copy sent to a destination not chosen before sign-out does not
-  either, and that opening a report does not prove that anyone read it. They also say that the list leaves out
-  a report signed while no account of the practice had access, even if access is given or renewed later.
-- **Acceptance, tests:** PostgreSQL tests cover the rules above, including a grant for one site, a practice
-  that gets access after signing, a grant that ended, an account moved to another organization after it opened
-  the report, a read through a Portal copy at another site of the same organization, an order without a site,
-  a copy to the whole organization and a voided delivery. For amendments they cover a second amendment of an
-  unopened one, one signed after the grant ended and one signed after a recorded delivery. The figure and the
-  list give the same number, and the page runs the same number of queries with 1 version and 40.
-- **Acceptance, journey:** at phone and desktop widths, a browser journey signs a report, finds it in **Reports
-  not opened**, opens it as the practice, and finds it gone from the list and its opening time on **Report
-  delivery**.
-- **Demonstration:** a limit marked as a demonstration value, in the sealed demonstration. It starts each day
-  without signed reports, so a visitor sees a report they sign in the list, and the figure reads 0. Tests
-  cover late reports.
-- **Leaves out:** reports that no account of the ordering organization could open at signing, other than the
-  amendments above; Portal copies to other organizations; whether another system that receives [outbound
-  messages](#outbound-message-outbox-and-resend) showed the report to anyone; dismissing a version, or a call
-  record that does so; reminders and email to the practice; a limit for each organization or priority; a
-  quality indicator; anything new in the client portal; new roles or permissions.
 
 ### HL7 v2 reports to a clinician system
 
@@ -1624,6 +1575,7 @@ The dashboards include these figures for [requisition follow-up](workflows.md#re
 | Open deficiencies | Accessioning and client services, Work | Each unresolved issue, including administrative follow-up after sign-out. The holding count covers issues that hold the case or a part. Age starts when the issue was raised. | Deficiencies |
 | Oral requests past the laboratory's limit | Accessioning and client services, At risk | Requests awaiting written authorization beyond the laboratory's limit, including signed cases. Age starts at receipt in laboratory calendar days. The figure is hidden until the laboratory sets its limit. | Oral requests, Past the limit |
 | Portal orders past the laboratory's limit | Accessioning and client services, At risk | Each portal order without a case, and not closed, beyond the laboratory's limit. Age starts at the collection date in laboratory calendar days. No priority count, because an order has no priority. The figure is hidden until the laboratory sets its limit. | Portal orders, Past the limit |
+| Reports not opened past the laboratory's limit | Accessioning and client services, At risk | Each signed version that no portal account of the ordering organization has opened, beyond the laboratory's limit. Age starts at signing, or at the signing of the unopened version it amends, in laboratory calendar days. The figure is hidden until the laboratory sets its limit. | Reports not opened, Past the limit |
 | Addenda and amended reports | Portal Home, Work | Each addendum or amendment the account can access, signed today or in the preceding 29 dates in the laboratory's time zone through calculation time, including opened versions. Age starts at signing. | Cases, Addendum or amended |
 | Cases held for a requisition problem | Portal Home, At risk | Each case within the account's grant with a hold on the case or a part counts once. Age starts at the earliest hold still open. | Cases, On hold |
 | Report versions not delivered | Accessioning and client services, Work | Each signed version with a print or fax destination still waiting counts once. Age starts at signing. | Versions not yet delivered by hand |

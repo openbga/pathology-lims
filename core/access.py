@@ -8,8 +8,9 @@ page.
 
 Each record holds the account that made the request (as signed in when its view was called), the
 capacity it read in (laboratory staff or client portal; an account's kind never changes), what was
-read (the kind and the record, as its model label and primary key), the request ID
-(core.request_logging) and the time by the database's clock. Never what was shown: no title, text,
+read (the kind and the record, as its model label and primary key), for a portal account the
+organization it belonged to then, the request ID (core.request_logging) and the time by the
+database's clock. Never what was shown: no title, text,
 file name or value, and nothing about the record is logged.
 
 A view, or a template tag drawing part of a page, calls `note` once access has been decided and
@@ -98,6 +99,13 @@ def _patient(target, patient_id):
     return patient_id
 
 
+def _client_at_read(request, account):
+    """The organization a portal account read for, None for staff: as the page's own reading found
+    the account (core.concurrency.reading_account), which decided what it could read."""
+    user = getattr(request, "user", None)
+    return (user if getattr(user, "pk", None) == account.pk else account).client_id
+
+
 def note(request, kind, *, target, account=None, patient_id=None):
     """Note that the request read `kind` of `target`, a saved model instance (for a file, the
     Attachment). The record names the account that made the request (ACCOUNT), or `account`
@@ -126,6 +134,7 @@ def note(request, kind, *, target, account=None, patient_id=None):
         object_type=object_type,
         object_id=object_id,
         patient_at_read_id=_patient(target, patient_id),
+        client_at_read_id=_client_at_read(request, account),
         request_ref=getattr(request, "request_id", "") or "",
     )
 

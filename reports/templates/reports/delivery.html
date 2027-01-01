@@ -17,6 +17,7 @@
       {% fact label="Case" %}<a href="{% url 'cases:detail' version.case_pk %}">{{ version.case_label }}</a>{% endfact %}
       {% fact label="Signed" %}<time datetime="{{ version.recorded_signed_at }}">{{ version.signed_display }}</time>{% endfact %}
       {% fact label="Signed by" value=version.signer %}
+      {% if opening %}{% fact label="Opened by the ordering organization" %}{% if opening.first_opened_at %}First opened in the portal <time datetime="{{ opening.first_opened_at|date:'c' }}">{{ opening.first_opened_at|date:"Y-m-d H:i" }}</time>{% elif opening.can_open %}Not opened in the portal{% else %}{% include "reports/_no_portal_account.html" %}{% endif %}{% endfact %}{% endif %}
     </dl>
     <p>Record each printed or faxed copy after sending it. Downloading a PDF leaves the delivery pending.</p>
   {% endpanel %}

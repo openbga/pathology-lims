@@ -11,18 +11,17 @@ from datetime import date, datetime, time, timedelta
 
 from django.contrib.postgres.expressions import ArraySubquery
 from django.db.models import Case as Conditional
-from django.db.models import Exists, F, OuterRef, Q, Subquery, TextField, When
-from django.db.models.functions import Cast
+from django.db.models import Exists, F, OuterRef, Q, Subquery, When
 from django.views.decorators.debug import sensitive_variables
 
 from cases.days import laboratory_date, laboratory_zone
 from cases.models import Case
 from cases.status import ACCESSIONED, closed, with_status
 from core.dashboards import laboratory_time
-from core.models import AccessCapacity, AccessKind, AccessRecord
 from reports.content import laboratory_display
 from reports.delivery_selectors import open_portal_copies, signed_portal_copies
 from reports.models import ReportVersion, VersionKind
+from reports.opening import portal_openings
 from reports.selectors import RECORDED_SIGNED_AT, with_signed_summary_flags
 from reports.stage import SIGNED_OUT
 from requisitions.status import holds
@@ -133,14 +132,7 @@ def _recent_reports(user, now):
 
 def unopened_reports(user, now):
     """Recent report versions the account has neither read nor downloaded."""
-    opened = AccessRecord.objects.filter(
-        account_id=user.pk,
-        capacity=AccessCapacity.CLIENT,
-        kind__in=(AccessKind.RECORD, AccessKind.FILE),
-        object_type=ReportVersion._meta.label_lower,
-        object_id=Cast(OuterRef("pk"), TextField()),
-        occurred_at__gt=OuterRef("signed_at"),
-    )
+    opened = portal_openings().filter(account_id=user.pk)
     return _recent_reports(user, now).exclude(Exists(opened))
 
 

@@ -61,6 +61,8 @@ involved. Review the starter deficiency reasons and decide whether the laborator
 an oral authorization limit. See the [requisition follow-up workflow](workflows.md#record-requisition-deficiencies-and-oral-requests).
 Decide separately whether to set a case delay limit in calendar days from receipt, and, if practices
 order in the portal, [how long an order may wait for a case](workflows.md#follow-up-on-late-portal-orders).
+If practices read reports there, decide [how long a report may wait to be
+opened](workflows.md#follow-up-on-unopened-reports).
 The [monthly figures](workflows.md#review-monthly-quality-indicators) use the laboratory's
 time zone. The delay figures apply the current limit to every month. Set up your own
 [amendment categories](workflows.md#set-amendment-categories-for-your-laboratory) and decide
@@ -1001,6 +1003,20 @@ returned result for review, which the database then refuses with an error, lets 
 showing the return, and leaves it out of Clinical tests to perform. Reversing `clinical.0010` is refused
 once a result is returned: keep the schema and roll forward.
 
+## Upgrade for reports the practice has not opened
+
+Back up PostgreSQL and apply `core.0018_access_record_client`, `core.0019_lab_unopened_report_limit`,
+`reports.0031_report_follow_up` and `reports.0032_report_follow_up_rules` before the updated application
+serves requests. They add the organization to each new portal access record, the
+[limit for unopened reports](workflows.md#follow-up-on-unopened-reports), which starts unset, and one table with
+its database guards. They change no existing access record or report, and grant no permission. Reports signed
+before the upgrade are never listed as unopened.
+
+Stop every web process of the earlier release before reports are signed or read in the portal. A report signed
+there is never listed, and a report a practice opens there stays listed until it is opened again. Reversing
+the migrations is refused once a portal read names its organization, a limit was set or a signed version is
+followed: keep the schema and roll forward.
+
 ## Security settings
 
 Setup > Security settings shows administrators the values this deployment runs with, among them
@@ -1448,9 +1464,9 @@ Repeat seeds keep visitor edits and retirement.
 The first seed also adds example case and part holds, administrative follow-up, oral requests
 and two manual copy destinations for the ready-to-sign case. The sealed demo also
 seeds example amendment categories. Use the [demo workflow](workflows.md#the-public-demonstration)
-to sign and amend the existing sample case. The demonstration marks four example limits:
-24 hours in fixative before grossing, one day for oral authorization, 20 days for case delays and 7 days
-for portal orders without a case. One case in histology starts past the case delay limit. The demo records any eligible report-ready notices as unsent. To display shared sign-in credentials,
+to sign and amend the existing sample case. The demonstration marks five example limits:
+24 hours in fixative before grossing, one day for oral authorization, 20 days for case delays, 7 days
+for portal orders without a case and 3 days for reports the practice has not opened. One case in histology starts past the case delay limit. The demo records any eligible report-ready notices as unsent. To display shared sign-in credentials,
 run `seed_demo --announce-accounts` with a public `DEMO_PASSWORD` and a different,
 private `DEMO_ADMIN_PASSWORD`. The seed checks that announced accounts have the expected
 permissions, organization and site access. It publishes credentials only when it can verify

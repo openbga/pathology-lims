@@ -4,7 +4,8 @@
 types their password again (and a code from their authenticator app where the account has one).
 The signature writes the report's original version (reports.models: `S26-000123-R1`), its frozen
 content and PDF with their checksums, the sign-off that signed it (core.signoffs, meaning Signed
-out), an audit event, the destinations, report-ready notices, a message for each export target
+out), an audit event, the destinations, whether the ordering practice could open it in the portal
+then (reports.opening), report-ready notices, a message for each export target
 (outbound.outbox) and an entry for each list of reportable tumors it matches (reportable.queue) in
 one transaction. Delivery begins after commit.
 The version is the released report from its commit on (roadmap open decision 7:
@@ -181,6 +182,7 @@ from . import (
     cytology,
     gynecology_release,
     marker_fields,
+    opening,
     referrals,
     remote_sites,
 )
@@ -781,6 +783,7 @@ def _write(
         )
         ReportFile.objects.create(version=version, pdf=pdf, pdf_sha256=pdf_sha256, size=len(pdf))
         frozen = copies.freeze(version, destinations)
+        opening.record(version)
         links = {}
         action = AUDIT_ACTION
         if supplements_id is not None:
