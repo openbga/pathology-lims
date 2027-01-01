@@ -1173,9 +1173,9 @@ each closing and reopening with its person, time and reason, are never changed o
   demonstration had. A demonstration that already exists gains no order.
 - **Leaves out:** the practice closing or changing its own order ([open decision](#open-decisions) 21);
   [linking an order to a case accessioned without
-  it](#linking-a-portal-order-to-a-case-accessioned-without-it) (built); a figure or list for orders whose
-  specimens are late; closing an order automatically or several at once; email notices; new roles or
-  permissions.
+  it](#linking-a-portal-order-to-a-case-accessioned-without-it) (built); [a figure and list for orders that
+  wait too long](#portal-orders-past-the-laboratorys-limit) (planned); closing an order automatically or
+  several at once; email notices; new roles or permissions.
 
 ### Linking a portal order to a case accessioned without it
 
@@ -1302,11 +1302,66 @@ for them](#second-reviews-that-wait-for-a-pathologist). Staff [close a portal
 order](#closing-a-portal-order-that-will-not-be-accessioned) the practice withdrew or replaced, and [link one
 to a case accessioned without it](#linking-a-portal-order-to-a-case-accessioned-without-it).
 
-The plans below include exchange with other systems,
+The plans below start with [portal orders past the laboratory's
+limit](#portal-orders-past-the-laboratorys-limit). They include exchange with other systems,
 [multiple languages](#multiple-languages) and [showing results with their reference
 intervals](#results-with-their-reference-intervals).
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
+
+### Portal orders past the laboratory's limit
+
+Show staff the portal orders that have waited too long for a case. A practice submits an order after it
+collects the specimens, so an order without a case can mean that they were lost, left at the practice or
+accessioned without it. Today **Not accessioned** in **Portal orders** lists every order that has no case
+and is not closed, new and old alike, and no dashboard figure counts them. Staff learn that an order from
+last week still waits only if they look for it.
+
+- **Basis:** the AHRQ WebM&M commentary "Specimen Almost Lost" (United States, November 2017, a
+  recommendation): reconciling specimens between high-volume ordering providers and the laboratory alerts
+  staff to pending specimens and identifies missing ones in a timely manner. The Pennsylvania Patient Safety
+  Advisory (United States, September 2005, a recommendation) suggests comparing the specimens expected from
+  operating room schedules with those received. The ONC SAFER guide on test results (United States, August
+  2024, a recommendation), practice 2.1: tracking orders helps to detect problems in processing them. None
+  of these passages names a number of days, so the laboratory sets its own.
+- **Depends on:** [Accession from a portal order](#accession-from-a-portal-order), [Closing a portal
+  order](#closing-a-portal-order-that-will-not-be-accessioned) and [Linking a portal
+  order](#linking-a-portal-order-to-a-case-accessioned-without-it) (all built).
+- **Patient information:** none new. The figure gives a count and a date. The list adds the days since
+  collection to the request number, organization, clinician and dates it shows today. Neither shows the
+  patient, and the order's page still shows none of the patient's identifying details.
+- **Acceptance, limit:** an administrator sets **Days before a portal order counts as late** in **Laboratory
+  profile**, in whole calendar days, with a reason, as for the other time limits. It starts unset and the
+  software ships no value. The change is in the profile's history.
+- **Acceptance, late:** an order is past the limit when it has no case, is not closed, and more than that many
+  days have passed since its collection date, by the laboratory's calendar. On the last day of the limit it
+  is not late yet. An order counts again, from the same collection date, when its case is cancelled, its link
+  is removed or it is reopened.
+- **Acceptance, figure:** the Accessioning and client services dashboard shows **Portal orders past the
+  laboratory's limit** under **At risk**, with the earliest collection date still waiting. It opens **Portal
+  orders** with exactly the orders it counted. An order has no priority, so the figure gives no count ahead of
+  the default. Demonstration orders are counted and marked, as in the list.
+- **Acceptance, list:** everyone who can open **Portal orders** today can filter it to the orders past the
+  limit, together with the organization and dates. Each order without a case that is not closed shows how many
+  days have passed since collection, and **Past limit** in words when it is late. The order's page shows the
+  same.
+- **Acceptance, no limit:** while the limit is unset, the figure is hidden and **Queue definitions** says where
+  to set it. The list does not offer the filter, as **Oral requests** does not, and no order is marked late.
+  An address that asks for late orders explains that no limit is set and lists none. The days since
+  collection still show.
+- **Acceptance, follow-up:** while the limit stays the same, an order leaves the figure and the filtered list
+  only when it is accessioned, linked or closed. Changing the limit applies at once to every waiting order.
+  Nothing closes an order by itself.
+- **Acceptance, journey:** at phone and desktop widths, a browser journey sets the limit, opens the figure,
+  opens a late order from the list and closes it, and the figure goes down by one. The page help for the
+  list, the order, the dashboard and the laboratory profile, and the workflow guide, say what late means and
+  what to do: look for the specimens, ask the practice, then accession, link or close the order.
+- **Demonstration:** in the sealed demonstration, a limit marked as a demonstration value, and one more order
+  for an invented patient, collected long enough ago to be late. A demonstration that already exists gains
+  neither.
+- **Leaves out:** recording a call to the practice about an order; anything new in the client portal; email
+  notices and reminders; a limit for each organization or priority; a figure for other roles; a quality
+  indicator; orders other than surgical pathology; new roles or permissions.
 
 ### HL7 v2 reports to a clinician system
 
@@ -1669,7 +1724,9 @@ contracts that apply to it.
 | [Royal College of Pathologists, G133](https://www.rcpath.org/static/f5b53c2a-44aa-484b-ad76f80c36d73228/a705b54a-1283-4931-84124e67fcd64744/Communication-of-unexpected-findings-urgent-reports-delayed-reports-and-the-use-of-Alert-systems.pdf) (United Kingdom) | 2026-12-12 | February 2026, version 2, §5. Guidance on interim reports for significant delays and tracking cases until final reporting. Read again on 2026-12-31 before the figures for second reviews were planned: referral to another colleague is one of its examples of a delay. |
 | [CAP, thoracic biopsy and cytology guidance FAQ](https://documents.cap.org/documents/thoracic-faq.pdf) (United States) | 2026-12-12 | May 2020. Discusses on-site assessment of adequacy and allocation of material for further tests in thoracic cases. Its scope does not cover every aspiration. |
 | [ONC, SAFER Guide on contingency planning](https://healthit.gov/wp-content/uploads/2025/01/SAFER-Guide-2.-Contingency-Planning-Final.pdf#page=12) (United States) | 2026-12-12 | August 2024, practice 1.3. Guidance on reconciling records kept on paper during an electronic health record outage. |
-| [ONC, SAFER Guide on test results reporting and follow-up](https://healthit.gov/wp-content/uploads/2025/06/SAFER-Guide-8.-Test-Results-Reporting-Final.pdf#page=12) (United States) | 2026-12-31 | August 2024, practice 2.1. A recommendation written for electronic health records: track the status of all test-related orders, such as whether orders were received and specimens collected. Read before closing portal orders was planned, and again on 2027-01-01 before linking an order to an existing case was planned. |
+| [ONC, SAFER Guide on test results reporting and follow-up](https://healthit.gov/wp-content/uploads/2025/06/SAFER-Guide-8.-Test-Results-Reporting-Final.pdf#page=12) (United States) | 2026-12-31 | August 2024, practice 2.1. A recommendation written for electronic health records: track the status of all test-related orders, such as whether orders were received and specimens collected. Read before closing portal orders was planned, and again on 2027-01-01 before linking an order to an existing case and the limit for portal orders were planned. |
+| [AHRQ, WebM&M: Specimen Almost Lost](https://psnet.ahrq.gov/web-mm/specimen-almost-lost) (United States) | 2027-01-01 | Commentary of 2017-11-01 on a biopsy that reached the laboratory without a printed copy of its order. The laboratory could not see the order in the health record. Less costly safeguards include manual or automated specimen reconciliation between high-volume ordering providers and the laboratory, which alerts staff to pending specimens and identifies missing ones in a timely manner. Read before the limit for portal orders was planned. |
+| [Pennsylvania Patient Safety Advisory, Lost Surgical Specimens, Lost Opportunities](https://patientsafety.pa.gov/ADVISORIES/Pages/200509_01b.aspx) (United States) | 2027-01-01 | September 2005, volume 2, number 3. At least 30 reports of surgical pathology specimens lost between retrieval and processing in the laboratory. Suggests that pathology compare the specimens expected, from operating room schedules, with those received. Read before the limit for portal orders was planned. |
 | [College of American Pathologists, Current Cancer Protocols terms of use](https://www.cap.org/protocols-and-guidelines/cancer-protocols/current-cancer-protocols/) (United States) | 2026-12-15 | The computerized text exception permits certain uses of intact documents. Storing protocol content as discrete fields requires a written licence from the publisher, as does public distribution of originals or modified protocols. |
 | [Commission on Cancer, Optimal Resources for Cancer Care, 2020 Standards](https://accreditation.facs.org/accreditationdocuments/CoC/Standards/Optimal_Resources_for_Cancer_Care.pdf) | 2026-12-08 | Effective January 2020, updated March 2026. Standard 5.1: each diagnostic parameter pair listed on its own line; binds accredited cancer programs |
 | [NAACCR, Laboratory Electronic Pathology Reporting Guidelines, version 5.1](https://www.naaccr.org/wp-content/uploads/2024/04/NAACCR-EPath-Reporting-guide_v51_Revised_20240328.pdf) (United States and Canada) | 2026-12-08 | January 2024, revised March 2024. HL7 v2.5.1. Sections 1.2 and 1.5.1 were read again on 2026-12-25 before the reportable tumors list was built: registries define what is reportable, and an addendum can be reportable too. |
