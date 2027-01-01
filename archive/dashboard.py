@@ -6,24 +6,14 @@ with the Status of the link it opens, so the figure and the list count the same 
 loan numbers and times only: never the requester, the borrower or the purpose.
 """
 
-from django.conf import settings
-from django.db.models import DateTimeField, F, Func, Value
+from django.db.models import F
 
+from cases.days import DayStart
 from core.dashboards import WORK, Figure, register
 
 from .selectors import OVERDUE, REQUESTED
 
 ROLES = ("histotechnologist",)
-
-
-class DayStart(Func):
-    """The first instant of a date column in the laboratory's time zone, so a return date reads as
-    a time on the dashboard: "Oldest due 3 days ago" counts laboratory dates (core.dashboards
-    .waited). SQL: (date::timestamp AT TIME ZONE zone)."""
-
-    arg_joiner = "::timestamp AT TIME ZONE "
-    template = "(%(expressions)s)"
-    output_field = DateTimeField()
 
 
 def _rows(status):
@@ -48,7 +38,7 @@ def _requested_at():
 
 
 def _due_day():
-    return DayStart(F("due_on"), Value(settings.TIME_ZONE))
+    return DayStart("due_on")
 
 
 REQUESTS_FIGURE = Figure(

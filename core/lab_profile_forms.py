@@ -15,6 +15,7 @@ from .lab_profile import (
     MAX_LOGO_SIDE,
     MIN_LOGO_SIDE,
     ORAL_LIMIT_RANGE,
+    PORTAL_ORDER_LIMIT_RANGE,
 )
 from .models import (
     CASE_DELAY_MAX_DAYS,
@@ -22,6 +23,7 @@ from .models import (
     INTRAOPERATIVE_REPORT_MAX_MINUTES,
     MAX_LOGO_BYTES,
     ORAL_LIMIT_MAX_DAYS,
+    PORTAL_ORDER_LIMIT_MAX_DAYS,
     CallLogPlacement,
     Lab,
     LabCertificate,
@@ -199,6 +201,16 @@ class IntraoperativeReportLimitForm(TimeLimitForm):
     )
     groups = (
         ("Time limit", ["intraoperative_report_minutes"]),
+        ("Reason for the change", ["reason"]),
+    )
+
+
+class PortalOrderLimitForm(TimeLimitForm):
+    portal_order_limit_days = _limit_field(
+        "portal_order_limit_days", PORTAL_ORDER_LIMIT_MAX_DAYS, "days", PORTAL_ORDER_LIMIT_RANGE
+    )
+    groups = (
+        ("Time limit", ["portal_order_limit_days"]),
         ("Reason for the change", ["reason"]),
     )
 

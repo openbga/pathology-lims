@@ -13,6 +13,7 @@ FIXATIVE_LIMIT_MAX_HOURS = 720  # 30 days
 ORAL_LIMIT_MAX_DAYS = 32767  # PostgreSQL smallint
 CASE_DELAY_MAX_DAYS = 32767  # PostgreSQL smallint
 INTRAOPERATIVE_REPORT_MAX_MINUTES = 32767  # PostgreSQL smallint
+PORTAL_ORDER_LIMIT_MAX_DAYS = 32767  # PostgreSQL smallint
 
 
 class LabLogoManager(models.Manager):
@@ -135,6 +136,18 @@ class Lab(models.Model):
         ),
     )
 
+    portal_order_limit_days = models.PositiveSmallIntegerField(
+        "Days before a portal order counts as late",
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(1), MaxValueValidator(PORTAL_ORDER_LIMIT_MAX_DAYS)],
+        help_text=(
+            f"Enter 1 to {PORTAL_ORDER_LIMIT_MAX_DAYS} calendar days from collection. An order "
+            "without a case counts as late only after this many days. Leave this blank to mark no "
+            "order as late."
+        ),
+    )
+
     call_log_placement = models.CharField(
         "Call log on reports",
         max_length=16,
@@ -154,6 +167,17 @@ class Lab(models.Model):
                     call_log_placement__in=CallLogPlacement.values, call_log_revision__gte=1
                 ),
                 name="lab_call_log_placement_valid",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(portal_order_limit_days__isnull=True)
+                | models.Q(
+                    portal_order_limit_days__gte=1,
+                    portal_order_limit_days__lte=PORTAL_ORDER_LIMIT_MAX_DAYS,
+                ),
+                name="lab_portal_order_limit_range",
+                violation_error_message=(
+                    f"Choose from 1 to {PORTAL_ORDER_LIMIT_MAX_DAYS} days, or leave it empty."
+                ),
             ),
             models.CheckConstraint(
                 condition=models.Q(intraoperative_report_minutes__isnull=True)

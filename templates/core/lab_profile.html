@@ -10,7 +10,7 @@ and privacy contacts, for core/_contacts_panel.html; their names link to the con
 directors (the laboratory director contact, alone in a list, for the same panel),
 fixative_limit (the longest time in fixative before grossing, "48 hours", or blank when not set),
 oral_limit and case_delay (calendar days from receipt or blank), intraoperative_report_limit
-(whole minutes or blank), call_log_print_help,
+(whole minutes or blank), portal_order_limit (calendar days from collection or blank), call_log_print_help,
 history (AuditEvent newest first, each with title; certificate, contact, time limit and
 call log placement events carry detail).
 {% endcomment %}
@@ -88,7 +88,7 @@ call log placement events carry detail).
 {% endpanel %}
 
 {% panel title="Time limits" heading_id="limits-heading" class="mb-3" %}
-    {% fill footer %}<p class="vr-muted small mb-0">The dashboard and the corresponding lists flag delays only when you set a limit. The case delay and oral authorization limits count calendar days from receipt independently.</p>{% endfill %}
+    {% fill footer %}<p class="vr-muted small mb-0">The dashboard and the corresponding lists flag delays only when you set a limit. The case delay and oral authorization limits count calendar days from receipt independently. The portal order limit counts them from collection.</p>{% endfill %}
     <dl class="vr-facts">
       {% fact label="Longest time in fixative before grossing" %}
         {{ fixative_limit|default:"Not set" }}
@@ -105,6 +105,10 @@ call log placement events carry detail).
       {% fact label="Minutes for an intraoperative report" %}
         {{ intraoperative_report_limit|default:"Not set" }}
         {% if can_manage %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'lab-intraoperative-limit-edit' %}">Edit<span class="visually-hidden"> intraoperative report limit</span></a>{% endif %}
+      {% endfact %}
+      {% fact label="Days before a portal order counts as late" %}
+        {{ portal_order_limit|default:"Not set" }}
+        {% if can_manage %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'lab-portal-order-limit-edit' %}">Edit<span class="visually-hidden"> portal order limit</span></a>{% endif %}
       {% endfact %}
     </dl>
 {% endpanel %}

@@ -505,6 +505,7 @@ STAFF_NAV = (
             "lab-oral-limit-edit",
             "lab-case-delay-edit",
             "lab-intraoperative-limit-edit",
+            "lab-portal-order-limit-edit",
             "lab-call-log-edit",
         ),
     ),

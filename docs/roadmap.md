@@ -1174,7 +1174,7 @@ each closing and reopening with its person, time and reason, are never changed o
 - **Leaves out:** the practice closing or changing its own order ([open decision](#open-decisions) 21);
   [linking an order to a case accessioned without
   it](#linking-a-portal-order-to-a-case-accessioned-without-it) (built); [a figure and list for orders that
-  wait too long](#portal-orders-past-the-laboratorys-limit) (planned); closing an order automatically or
+  wait too long](#portal-orders-past-the-laboratorys-limit) (built); closing an order automatically or
   several at once; email notices; new roles or permissions.
 
 ### Linking a portal order to a case accessioned without it
@@ -1200,6 +1200,33 @@ after sign-out. The order, each link and each removal are never changed or delet
 - **Leaves out:** suggesting a case for an order; linking while accessioning from a paper receipt; removing
   the link of a case accessioned from its order; several orders for one case; clinical, cytology and
   consultation cases; email notices; new roles or permissions.
+
+### Portal orders past the laboratory's limit
+
+Staff [see the portal orders that have waited too long for a
+case](workflows.md#follow-up-on-late-portal-orders). A practice submits an order after it collects the
+specimens, so an order without a case can mean that they were lost, left at the practice or accessioned
+without it. An administrator sets how many calendar days from collection an order may wait. The Accessioning
+and client services dashboard then counts the late orders and opens them in **Portal orders**, which can be
+filtered to them and shows how long each order has waited.
+
+- **Basis:** the AHRQ WebM&M commentary "Specimen Almost Lost" (United States, November 2017, a
+  recommendation): reconciling specimens between high-volume ordering providers and the laboratory alerts
+  staff to pending specimens and identifies missing ones in a timely manner. The Pennsylvania Patient Safety
+  Advisory (United States, September 2005, a recommendation) suggests comparing the specimens expected from
+  operating room schedules with those received. The ONC SAFER guide on test results (United States, August
+  2024, a recommendation), practice 2.1: tracking orders helps to detect problems in processing them. None
+  of these passages names a number of days, so the laboratory sets its own.
+- **Depends on:** [Accession from a portal order](#accession-from-a-portal-order), [Closing a portal
+  order](#closing-a-portal-order-that-will-not-be-accessioned) and [Linking a portal
+  order](#linking-a-portal-order-to-a-case-accessioned-without-it) (all built).
+- **Patient information:** none new. The figure gives a count and a date, and the list and the order's page
+  show days and whether the order is late. None of them shows the patient.
+- **Demonstration:** a marked limit of 7 days and one more order for an invented patient, collected 12 days
+  before. A demonstration that already exists gains neither.
+- **Leaves out:** recording a call to the practice about an order; anything new in the client portal; email
+  notices and reminders; a limit for each organization or priority; a figure for other roles; a quality
+  indicator; orders other than surgical pathology; new roles or permissions.
 
 ### Accessibility conformance review
 
@@ -1300,68 +1327,14 @@ patient's activity report](#every-case-change-in-patient-activity). Staff [find 
 system gave it](#finding-a-case-by-another-systems-number). Pathologists [see the second reviews that wait
 for them](#second-reviews-that-wait-for-a-pathologist). Staff [close a portal
 order](#closing-a-portal-order-that-will-not-be-accessioned) the practice withdrew or replaced, and [link one
-to a case accessioned without it](#linking-a-portal-order-to-a-case-accessioned-without-it).
+to a case accessioned without it](#linking-a-portal-order-to-a-case-accessioned-without-it). They also [see which
+orders have waited too long](#portal-orders-past-the-laboratorys-limit).
 
-The plans below start with [portal orders past the laboratory's
-limit](#portal-orders-past-the-laboratorys-limit). They include exchange with other systems,
+The plans below include exchange with other systems,
 [multiple languages](#multiple-languages) and [showing results with their reference
 intervals](#results-with-their-reference-intervals).
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
-
-### Portal orders past the laboratory's limit
-
-Show staff the portal orders that have waited too long for a case. A practice submits an order after it
-collects the specimens, so an order without a case can mean that they were lost, left at the practice or
-accessioned without it. Today **Not accessioned** in **Portal orders** lists every order that has no case
-and is not closed, new and old alike, and no dashboard figure counts them. Staff learn that an order from
-last week still waits only if they look for it.
-
-- **Basis:** the AHRQ WebM&M commentary "Specimen Almost Lost" (United States, November 2017, a
-  recommendation): reconciling specimens between high-volume ordering providers and the laboratory alerts
-  staff to pending specimens and identifies missing ones in a timely manner. The Pennsylvania Patient Safety
-  Advisory (United States, September 2005, a recommendation) suggests comparing the specimens expected from
-  operating room schedules with those received. The ONC SAFER guide on test results (United States, August
-  2024, a recommendation), practice 2.1: tracking orders helps to detect problems in processing them. None
-  of these passages names a number of days, so the laboratory sets its own.
-- **Depends on:** [Accession from a portal order](#accession-from-a-portal-order), [Closing a portal
-  order](#closing-a-portal-order-that-will-not-be-accessioned) and [Linking a portal
-  order](#linking-a-portal-order-to-a-case-accessioned-without-it) (all built).
-- **Patient information:** none new. The figure gives a count and a date. The list adds the days since
-  collection to the request number, organization, clinician and dates it shows today. Neither shows the
-  patient, and the order's page still shows none of the patient's identifying details.
-- **Acceptance, limit:** an administrator sets **Days before a portal order counts as late** in **Laboratory
-  profile**, in whole calendar days, with a reason, as for the other time limits. It starts unset and the
-  software ships no value. The change is in the profile's history.
-- **Acceptance, late:** an order is past the limit when it has no case, is not closed, and more than that many
-  days have passed since its collection date, by the laboratory's calendar. On the last day of the limit it
-  is not late yet. An order counts again, from the same collection date, when its case is cancelled, its link
-  is removed or it is reopened.
-- **Acceptance, figure:** the Accessioning and client services dashboard shows **Portal orders past the
-  laboratory's limit** under **At risk**, with the earliest collection date still waiting. It opens **Portal
-  orders** with exactly the orders it counted. An order has no priority, so the figure gives no count ahead of
-  the default. Demonstration orders are counted and marked, as in the list.
-- **Acceptance, list:** everyone who can open **Portal orders** today can filter it to the orders past the
-  limit, together with the organization and dates. Each order without a case that is not closed shows how many
-  days have passed since collection, and **Past limit** in words when it is late. The order's page shows the
-  same.
-- **Acceptance, no limit:** while the limit is unset, the figure is hidden and **Queue definitions** says where
-  to set it. The list does not offer the filter, as **Oral requests** does not, and no order is marked late.
-  An address that asks for late orders explains that no limit is set and lists none. The days since
-  collection still show.
-- **Acceptance, follow-up:** while the limit stays the same, an order leaves the figure and the filtered list
-  only when it is accessioned, linked or closed. Changing the limit applies at once to every waiting order.
-  Nothing closes an order by itself.
-- **Acceptance, journey:** at phone and desktop widths, a browser journey sets the limit, opens the figure,
-  opens a late order from the list and closes it, and the figure goes down by one. The page help for the
-  list, the order, the dashboard and the laboratory profile, and the workflow guide, say what late means and
-  what to do: look for the specimens, ask the practice, then accession, link or close the order.
-- **Demonstration:** in the sealed demonstration, a limit marked as a demonstration value, and one more order
-  for an invented patient, collected long enough ago to be late. A demonstration that already exists gains
-  neither.
-- **Leaves out:** recording a call to the practice about an order; anything new in the client portal; email
-  notices and reminders; a limit for each organization or priority; a figure for other roles; a quality
-  indicator; orders other than surgical pathology; new roles or permissions.
 
 ### HL7 v2 reports to a clinician system
 
@@ -1568,6 +1541,7 @@ The dashboards include these figures for [requisition follow-up](workflows.md#re
 | Requisition holds | Laboratory supervisor, At risk | Each case with a hold on the case or a part counts once. Age starts at the earliest hold still open. | Requisition holds |
 | Open deficiencies | Accessioning and client services, Work | Each unresolved issue, including administrative follow-up after sign-out. The holding count covers issues that hold the case or a part. Age starts when the issue was raised. | Deficiencies |
 | Oral requests past the laboratory's limit | Accessioning and client services, At risk | Requests awaiting written authorization beyond the laboratory's limit, including signed cases. Age starts at receipt in laboratory calendar days. The figure is hidden until the laboratory sets its limit. | Oral requests, Past the limit |
+| Portal orders past the laboratory's limit | Accessioning and client services, At risk | Each portal order without a case, and not closed, beyond the laboratory's limit. Age starts at the collection date in laboratory calendar days. No priority count, because an order has no priority. The figure is hidden until the laboratory sets its limit. | Portal orders, Past the limit |
 | Addenda and amended reports | Portal Home, Work | Each addendum or amendment the account can access, signed today or in the preceding 29 dates in the laboratory's time zone through calculation time, including opened versions. Age starts at signing. | Cases, Addendum or amended |
 | Cases held for a requisition problem | Portal Home, At risk | Each case within the account's grant with a hold on the case or a part counts once. Age starts at the earliest hold still open. | Cases, On hold |
 | Report versions not delivered | Accessioning and client services, Work | Each signed version with a print or fax destination still waiting counts once. Age starts at signing. | Versions not yet delivered by hand |

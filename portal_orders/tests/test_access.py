@@ -219,21 +219,21 @@ def test_the_demonstration_orders(monkeypatch):
     monkeypatch.setenv("DEMO_PASSWORD", "synthetic-demo-password-517")
     call_command("seed_demo")
     orders = PortalOrder.objects.order_by("number")
-    assert [order.is_demonstration for order in orders] == [True] * 4
+    assert [order.is_demonstration for order in orders] == [True] * 5
     assert {order.submitted_by.username for order in orders} == {"demo_client"}
     assert ordering_right(User.objects.get(username="demo_client")) is not None
     assert ordering_right(User.objects.get(username="demo_client_site")) is None
-    # The practice sent the third in place of the second.
+    # The first waits for its specimens. The practice sent the fourth in place of the third.
     closing = OrderClosing.objects.get()
-    assert (closing.order, closing.replacement) == (orders[1], orders[2])
-    assert orders[1].family_name == orders[2].family_name
-    # The fourth is linked to a case accessioned without it.
+    assert (closing.order, closing.replacement) == (orders[2], orders[3])
+    assert orders[2].family_name == orders[3].family_name
+    # The fifth is linked to a case accessioned without it.
     link = OrderAccession.objects.get()
-    assert (link.order, link.made_afterwards) == (orders[3], True)
-    assert link.case.patient.family_name == orders[3].family_name
+    assert (link.order, link.made_afterwards) == (orders[4], True)
+    assert link.case.patient.family_name == orders[4].family_name
     # Loaded again, an existing demonstration gains nothing, even with the right withdrawn.
     PortalAccess.objects.filter(user__username="demo_client").update(ordering_clinician=None)
     call_command("seed_demo")
-    assert orders.count() == 4 and OrderAccession.objects.count() == 1
+    assert orders.count() == 5 and OrderAccession.objects.count() == 1
     assert OrderClosing.objects.count() == 1
     assert ordering_right(User.objects.get(username="demo_client")) is None

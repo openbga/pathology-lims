@@ -26,13 +26,22 @@
         "Choose Not accessioned in [[Case]]. Closed orders are left out.",
         "If a case was accessioned without its order, open the order and select [[Link to a case]]."
       ]
+    },
+    {
+      "title": "Follow up on late orders",
+      "steps": [
+        "Choose Past the limit in [[Time since collection]] and open an order.",
+        "Look for the specimens, then ask the practice whether it sent them.",
+        "Accession the order, link it to its case, or close it."
+      ]
     }
   ],
   "good_to_know": [
     "An order is not a case. Open the order and select [[Accession case]] when the specimens arrive.",
     "An order the practice withdrew or replaced stays under Not accessioned until someone opens it and selects [[Close order]].",
     "The list shows no patient and cannot be searched by patient.",
-    "Only accounts with a clinician under [[Submits orders for]] on their portal access can submit orders."
+    "Only accounts with a clinician under [[Submits orders for]] on their portal access can submit orders.",
+    "Without a laboratory limit no order is marked late and the filter is not offered. An administrator sets it on [[Laboratory profile]]."
   ],
   "sections": [
     {
@@ -49,6 +58,10 @@
         {
           "label": "Case",
           "description": "Not accessioned keeps orders without a case that are not closed, including those whose case was cancelled. Accessioned keeps orders with a case. Closed keeps orders that were withdrawn or replaced. Each order is under one of the three."
+        },
+        {
+          "label": "Time since collection",
+          "description": "Past the limit keeps the late orders: those without a case, and not closed, once more calendar days than the laboratory's limit have passed since the collection date. On the last day of the limit an order is not late yet. Shown once the laboratory has set its limit."
         },
         {
           "label": "Submitted from",
@@ -81,7 +94,7 @@
         },
         {
           "label": "Case",
-          "description": "The case accessioned from the order or linked to it, which opens it, Closed with Withdrawn or Replaced and the date, or Not accessioned."
+          "description": "The case accessioned from the order or linked to it, which opens it, Closed with Withdrawn or Replaced and the date, or Not accessioned. An order without a case that is not closed also shows the days since collection, and Past limit when it is late."
         },
         {
           "label": "Collected",
@@ -111,6 +124,10 @@
     "portal_orders/accession.py",
     "portal_orders/closing.py",
     "portal_orders/linking.py",
-    "portal_orders/templates/portal_orders/_closed.html"
+    "portal_orders/templates/portal_orders/_closed.html",
+    "portal_orders/waiting.py",
+    "portal_orders/dashboard.py",
+    "portal_orders/templates/portal_orders/_wait.html",
+    "portal_orders/tests/test_waiting.py"
   ]
 }

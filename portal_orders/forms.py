@@ -239,8 +239,23 @@ class StaffOrderFilter(SearchFilter):
         ],
         label="Case",
     )
+    limit = forms.ChoiceField(
+        label="Time since collection",
+        required=False,
+        choices=(("", "Any"), ("over", "Past the limit")),
+    )
     submitted_from = forms.DateField(required=False, label="Submitted from", widget=DATE)
     submitted_to = forms.DateField(required=False, label="Submitted to", widget=DATE)
+
+    def __init__(self, *args, cutoff, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.cutoff = cutoff
+
+    def clean_limit(self):
+        value = self.cleaned_data["limit"]
+        if value and self.cutoff is None:
+            raise forms.ValidationError("The laboratory has not set a limit for portal orders.")
+        return value
 
 
 def _reason(help_text):

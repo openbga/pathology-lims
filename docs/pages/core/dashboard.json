@@ -30,6 +30,7 @@
       "steps": [
         "In [[At risk]], select a figure. On the Histotechnologist page, [[Slides to stain again after a control]] opens [[Control not acceptable]] in Stain runs.",
         "In Accessioning and client services, select [[Amended reports without a client notice]] to find amendments with no current record of who was told.",
+        "On the same page, select [[Portal orders past the laboratory's limit]] to find orders whose specimens may be missing.",
         "If you can screen or independently rescreen, select [[My slides in the current 24 hours]] or [[My days without hours entered]] to review your workload."
       ]
     },
@@ -301,6 +302,10 @@
         {
           "label": "Oral requests past the laboratory's limit",
           "description": "Accessioning and client services. Counts cases awaiting written authorization more than the laboratory's limit in calendar days after receipt, including signed cases. The oldest is by receipt. Opens Oral requests with Time since receipt set to Past the limit. Hidden until an administrator sets Oral authorization limit on Laboratory profile. Open Oral requests under Deficiencies to see all pending requests at any time."
+        },
+        {
+          "label": "Portal orders past the laboratory's limit",
+          "description": "Accessioning and client services. Counts portal orders without a case, and not closed, more than the laboratory's limit in calendar days after collection. The oldest is by the collection date. An order has no priority, so none is counted ahead of the default. Demonstration orders count and are marked. Opens Portal orders with Time since collection set to Past the limit. Look for the specimens and ask the practice, then accession, link or close the order. Hidden until an administrator sets Days before a portal order counts as late on Laboratory profile."
         }
       ]
     },
@@ -434,6 +439,8 @@
     "further_work/queues.py",
     "cases/turnaround.py",
     "histology/status.py",
-    "reports/tests/test_gynecology_gates.py"
+    "reports/tests/test_gynecology_gates.py",
+    "portal_orders/dashboard.py",
+    "portal_orders/waiting.py"
   ]
 }
