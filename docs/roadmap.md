@@ -1254,10 +1254,54 @@ patient's activity report](#every-case-change-in-patient-activity). Staff [find 
 system gave it](#finding-a-case-by-another-systems-number). Pathologists [see the second reviews that wait
 for them](#second-reviews-that-wait-for-a-pathologist).
 
-The plans below include exchange with other systems, [multiple languages](#multiple-languages) and
-[showing results with their reference intervals](#results-with-their-reference-intervals).
+The plans below start with [closing a portal order that will not be
+accessioned](#closing-a-portal-order-that-will-not-be-accessioned). They include exchange with other
+systems, [multiple languages](#multiple-languages) and [showing results with their reference
+intervals](#results-with-their-reference-intervals).
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
+
+### Closing a portal order that will not be accessioned
+
+Let staff close a portal order when the practice withdraws it or sends another in its place. The portal
+tells the practice to contact the laboratory to change or withdraw an order, but staff have nowhere to
+record that. The order stays under **Not accessioned** for good, for staff and for the practice, and
+**Accession case** stays available on it. When the practice sends a corrected order, nothing tells the two
+apart or stops staff from accessioning the wrong one.
+
+- **Basis:** the ONC SAFER guide on test results (United States, August 2024, a recommendation), practice
+  2.1: the system can track the status of every test-related order, which helps to detect problems in
+  processing orders. It does not mention withdrawn orders.
+- **Depends on:** [Accession from a portal order](#accession-from-a-portal-order) (built).
+- **Patient information:** none new. The staff pages for orders still show no patient. The form asks staff to
+  keep patient details out of the reason. The practice never sees the reason, which may hold staff notes.
+- **Acceptance, closing:** staff who accession cases select **Close order** on an order without a case, or
+  whose case was cancelled. They choose **Withdrawn by the practice** or **Replaced by another order** and
+  give a reason. A replacement is a different order of the same organization that is not itself closed.
+  An order with a case that is not cancelled is refused, and the message names the case. An order can be
+  closed after its organization is deactivated. Closing does not need Can view patient information.
+- **Acceptance, closed:** a closed order has no **Accession case**, and a form opened earlier is refused when
+  it is saved, with what was typed kept. When two people close and accession one order at once, only
+  the first to save succeeds. The database refuses a case for a closed order too.
+- **Acceptance, reopening:** the same staff can select **Reopen order** and give a reason, for example when
+  the specimens arrive after all. The order can then be accessioned again. The order as submitted, and each
+  closing and reopening with its person, time and reason, are never changed or deleted. Each closing and
+  reopening leaves a change history entry.
+- **Acceptance, staff pages:** the order shows why it is closed, by whom and when, and links to its
+  replacement. The **Case** filter gets a third choice, **Closed**, and **Not accessioned** leaves closed
+  orders out, so each order is under exactly one choice. The list runs the same number of queries with 1
+  closed order and with 40.
+- **Acceptance, portal:** the practice's list and order page say Withdrawn or Replaced, with the date, in
+  place of Not accessioned. The page names the replacement only to an account that may open it. A closed
+  order has no **Download requisition** there, and an earlier link to the file answers as missing. Staff can
+  still download it. A reopened order reads as it did before it was closed.
+- **Acceptance, journey:** at phone and desktop widths, a browser journey submits an order twice, closes the
+  first as replaced by the second, and finds it under **Closed**. The practice sees Replaced, and the second
+  order is accessioned. The page help and the workflow guide say how to close and reopen an order.
+- **Demonstration:** a third order, replaced by one of the two the demonstration has.
+- **Leaves out:** the practice closing or changing its own order ([open decision](#open-decisions) 21);
+  linking an order to a case accessioned without it; a figure or list for orders whose specimens are late;
+  closing an order automatically or several at once; email notices; new roles or permissions.
 
 ### HL7 v2 reports to a clinician system
 
@@ -1585,6 +1629,7 @@ Use the listed defaults until the maintainers decide.
 | 18 | Who sees the age range of the reference interval that applies to a patient | Nobody: a result shows no interval until this is decided |
 | 19 | Who may flag a clinical result that needs a call, and record the call | Staff who hold Can record clinical results or Can review clinical results, and pathologists who hold Can sign out cases. Staff who can already record calls keep doing so |
 | 20 | Whether the demonstration gets a second pathologist, so that a visitor can ask for a second review | No: it keeps one account for each staff role, and tests make the second account |
+| 21 | Whether a portal account may withdraw its own order before the specimens arrive | No: the practice contacts the laboratory, as the portal says today, and staff close the order |
 
 ## Sources
 
@@ -1619,6 +1664,7 @@ contracts that apply to it.
 | [Royal College of Pathologists, G133](https://www.rcpath.org/static/f5b53c2a-44aa-484b-ad76f80c36d73228/a705b54a-1283-4931-84124e67fcd64744/Communication-of-unexpected-findings-urgent-reports-delayed-reports-and-the-use-of-Alert-systems.pdf) (United Kingdom) | 2026-12-12 | February 2026, version 2, §5. Guidance on interim reports for significant delays and tracking cases until final reporting. Read again on 2026-12-31 before the figures for second reviews were planned: referral to another colleague is one of its examples of a delay. |
 | [CAP, thoracic biopsy and cytology guidance FAQ](https://documents.cap.org/documents/thoracic-faq.pdf) (United States) | 2026-12-12 | May 2020. Discusses on-site assessment of adequacy and allocation of material for further tests in thoracic cases. Its scope does not cover every aspiration. |
 | [ONC, SAFER Guide on contingency planning](https://healthit.gov/wp-content/uploads/2025/01/SAFER-Guide-2.-Contingency-Planning-Final.pdf#page=12) (United States) | 2026-12-12 | August 2024, practice 1.3. Guidance on reconciling records kept on paper during an electronic health record outage. |
+| [ONC, SAFER Guide on test results reporting and follow-up](https://healthit.gov/wp-content/uploads/2025/06/SAFER-Guide-8.-Test-Results-Reporting-Final.pdf#page=12) (United States) | 2026-12-31 | August 2024, practice 2.1. A recommendation written for electronic health records: track the status of all test-related orders, such as whether orders were received and specimens collected. Read before closing portal orders was planned. |
 | [College of American Pathologists, Current Cancer Protocols terms of use](https://www.cap.org/protocols-and-guidelines/cancer-protocols/current-cancer-protocols/) (United States) | 2026-12-15 | The computerized text exception permits certain uses of intact documents. Storing protocol content as discrete fields requires a written licence from the publisher, as does public distribution of originals or modified protocols. |
 | [Commission on Cancer, Optimal Resources for Cancer Care, 2020 Standards](https://accreditation.facs.org/accreditationdocuments/CoC/Standards/Optimal_Resources_for_Cancer_Care.pdf) | 2026-12-08 | Effective January 2020, updated March 2026. Standard 5.1: each diagnostic parameter pair listed on its own line; binds accredited cancer programs |
 | [NAACCR, Laboratory Electronic Pathology Reporting Guidelines, version 5.1](https://www.naaccr.org/wp-content/uploads/2024/04/NAACCR-EPath-Reporting-guide_v51_Revised_20240328.pdf) (United States and Canada) | 2026-12-08 | January 2024, revised March 2024. HL7 v2.5.1. Sections 1.2 and 1.5.1 were read again on 2026-12-25 before the reportable tumors list was built: registries define what is reportable, and an addendum can be reportable too. |
