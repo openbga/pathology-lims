@@ -436,8 +436,13 @@ def link(request, number):
                     _errors(form, exc)
             shown = linking.evidence(reader, order, case) if case is not None else ""
             if data.get("shown") != shown:
-                if saving and case is not None and not form.errors:
-                    form.add_error("case_number", linking.CHECK_CASE)
+                refused = "case_number" in form.errors or form.non_field_errors()
+                if saving and case is not None and not refused:
+                    # Another field was refused first: say that the comparison changed too.
+                    try:
+                        linking.check_shown(data["shown"], shown)
+                    except ValidationError as exc:
+                        _errors(form, exc)
                 data["shown"] = shown
                 data.pop("compared", None)
         access.note(request, AccessKind.REVEALED, target=order)

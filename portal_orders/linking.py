@@ -8,8 +8,8 @@ be removed with a reason (OrderUnlinking) while its case is not cancelled. The p
 case number and nothing else of this.
 
 What was compared: the page sends back the evidence of the case as it showed it (`evidence`), and
-the save works it out again under the locks. A case moved, corrected or cancelled since, a corrected
-patient, or an order or case linked meanwhile refuses the save.
+the save works it out again under the locks. A case moved, corrected, signed out or cancelled since,
+a corrected patient, or an order or case linked meanwhile refuses the save.
 
 Locks, in the order of cases.services: the acting account, the order FOR UPDATE, then (linking) the
 case's patient FOR SHARE, then the case FOR UPDATE. The database keeps the same rules (migration
@@ -23,6 +23,7 @@ from django.utils.crypto import salted_hmac
 
 from cases.models import Case, Part, case_label
 from cases.selectors import case_facts, case_records
+from cases.status import is_closed
 from catalog.models import CaseKind
 from catalog.services import _text
 from core.audit import record_event
@@ -109,7 +110,8 @@ def find_case(user, order, number):
 def evidence(user, order, facts):
     """What the comparison of `order` with the case `facts` (find_case) shows `user`, as an opaque
     value: the case's id and a keyed digest of the revisions of the case, its parts and its patient,
-    and of the latest closing and link of the order and the latest link of the case."""
+    of whether the case is closed (a difference on a signed-out case belongs in the reason), and of
+    the latest closing and link of the order and the latest link of the case."""
     links = OrderAccession.objects.order_by()
     shown = (
         user.pk,
@@ -118,12 +120,23 @@ def evidence(user, order, facts):
         links.filter(order_id=order.pk).aggregate(latest=Max("pk"))["latest"],
         links.filter(case_id=facts.pk).aggregate(latest=Max("pk"))["latest"],
         facts.revision,
+        is_closed(facts.status),
         facts.patient_pk,
         Patient.objects.values_list("revision", flat=True).get(pk=facts.patient_pk),
         *Part.objects.filter(case_id=facts.pk).order_by("pk").values_list("pk", "revision"),
     )
     digest = salted_hmac("portal_orders.linking", repr(shown), algorithm="sha256").hexdigest()
     return f"{facts.pk}:{digest}"
+
+
+def check_shown(shown, now):
+    """Refuse a comparison made on other evidence than `now` (evidence): of another case, or of one
+    that changed since."""
+    if shown == now:
+        return
+    if (shown or "").partition(":")[0] != now.partition(":")[0]:
+        raise ValidationError({"case_number": CHECK_CASE})
+    raise ValidationError(CHANGED, code="changed")
 
 
 def _permitted(actor):
@@ -160,10 +173,7 @@ def link_case(*, actor, order_id, case_number, shown, reason):
     share_lock(Patient, [found.patient_pk])
     _held_case(current, found.pk)
     facts = find_case(current, order, case_number)
-    if (shown or "").partition(":")[0] != str(facts.pk):
-        raise ValidationError({"case_number": CHECK_CASE})
-    if shown != evidence(current, order, facts):
-        raise ValidationError(CHANGED, code="changed")
+    check_shown(shown, evidence(current, order, facts))
     link = OrderAccession.objects.create(
         order=order, case_id=facts.pk, accessioned_by=current, reason=reason
     )

@@ -324,6 +324,11 @@ def test_a_case_changed_after_it_was_shown_is_shown_again(
     assert late.context["form"]["shown"].value() != typed["shown"]
     if change == "part corrected":
         assert "Skin of right forearm" in main(late)
+    # Said also when another field is refused at the same time.
+    unexplained = client.post(page("link", order), typed | {"reason": ""})
+    assert NOTHING in str(unexplained.context["form"].non_field_errors())
+    assert unexplained.context["form"].errors["reason"]
+    assert not unexplained.context["form"]["compared"].value()
     assert not OrderAccession.objects.exists()
     assert client.post(page("link", order), form_of(late)).status_code == 302
 
@@ -334,8 +339,11 @@ def test_a_case_cancelled_or_another_case_entered_after_the_comparison_saves_not
     order, case, second = submit(), plain(), plain()
     client.force_login(viewer)
     first = client.post(page("link", order), {"case_number": case.number, "show_case": "1"})
-    swapped = client.post(page("link", order), form_of(first, case_number=second.number))
-    assert "case shown above" in str(swapped.context["form"].errors["case_number"])
+    for reason in ("", REASON):
+        swapped = client.post(
+            page("link", order), form_of(first, case_number=second.number, reason=reason)
+        )
+        assert "case shown above" in str(swapped.context["form"].errors["case_number"])
     assert swapped.context["case"].pk == second.pk
     assert not swapped.context["form"]["compared"].value()
     cancel(viewer, case)
@@ -614,15 +622,15 @@ def test_the_history_reads_in_the_order_things_happened(
     client, submit, plain, viewer, join, part_from, close
 ):
     order = submit()
-    part_from(join(order, plain()))
     reopen_order(
         actor=viewer, order_id=order.pk, seen=close(order).pk, reason="They arrived after all."
     )
+    part_from(join(order, plain()))
     client.force_login(viewer)
     history = client.get(page("detail", order)).context["history"]
     assert [entry["title"].split()[0] for entry in history] == [
-        "Linked",
-        "Link",
         "Closed:",
         "Reopened",
+        "Linked",
+        "Link",
     ]

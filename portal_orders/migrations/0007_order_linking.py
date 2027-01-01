@@ -8,7 +8,10 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("cases", "0008_clinical_specimens"),
+        (
+            "cases",
+            "0007_stage_changes",
+        ),  # the table alone: later case migrations unapply without it
         ("portal_orders", "0006_order_closing_rules"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]

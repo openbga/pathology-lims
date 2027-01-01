@@ -71,7 +71,7 @@
         },
         {
           "label": "I compared the patient and the specimens with the order",
-          "description": "Required. It is cleared when another case is shown, or when the case changed."
+          "description": "Required. It is cleared when another case is shown, or when the case changed or was signed out after the page showed it."
         },
         {
           "label": "Reason",
