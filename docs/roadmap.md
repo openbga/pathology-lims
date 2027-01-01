@@ -1330,11 +1330,76 @@ order](#closing-a-portal-order-that-will-not-be-accessioned) the practice withdr
 to a case accessioned without it](#linking-a-portal-order-to-a-case-accessioned-without-it). They also [see which
 orders have waited too long](#portal-orders-past-the-laboratorys-limit).
 
-The plans below include exchange with other systems,
+The plans below start with [reports the ordering practice has not
+opened](#reports-the-ordering-practice-has-not-opened). They include exchange with other systems,
 [multiple languages](#multiple-languages) and [showing results with their reference
 intervals](#results-with-their-reference-intervals).
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
+
+### Reports the ordering practice has not opened
+
+Show staff the signed reports that nobody at the ordering practice has opened in the portal. Each portal
+account sees its own unopened reports under **New reports**, for 30 days. The laboratory sees none of this:
+**Report versions not delivered** counts print and fax copies only, and **Report delivery** tells staff that
+a Portal copy does not prove that anyone opened the report. If a report-ready notice is missed, or the one
+person who reads reports is away, the laboratory does not find out.
+
+- **Basis:** the ONC SAFER guide on test results (United States, August 2024, a recommendation written for
+  electronic health records). Practice 3.1: organizations monitor whether clinicians acknowledge test
+  results. Practice 2.5: when the ordering provider does not acknowledge a result, a responsible clinician in
+  the ordering practice is notified. A hospital laboratory in Spain (Biochemia Medica, 2016, a study) found in
+  its own system that 7,924 of 319,064 emergency requests (2.5%) were never reviewed. Those were biochemistry
+  and hematology requests, not pathology. The guide's example periods, two business days and one week, are not
+  defaults here: the laboratory sets its own.
+- **Depends on:** [Copy-to clinicians and report delivery
+  records](#copy-to-clinicians-and-report-delivery-records) and the portal's signed reports (both built).
+- **Patient information:** none new. The list shows version numbers, the ordering organization and site,
+  priority and times, never the patient or the report's text. Whether and when a report was first opened comes
+  from the access records. Staff do not see which account opened it ([open decision](#open-decisions) 22).
+- **Acceptance, not opened:** a version is listed when its case is not cancelled, at least one active portal
+  account of the ordering organization can open it now under its grant, and no account of that organization has
+  opened it since it was signed. Opening is what ends **New reports** for an account today: opening the case
+  page that shows the version, or downloading its PDF or data file. Staff reads and reads by another
+  organization with a Portal copy do not count. Each original, addendum and amendment is listed on its own.
+- **Acceptance, leaving the list:** a version leaves when an account of the ordering organization opens it,
+  when an amendment replaces it, or while a print or fax delivery of it to the order's own organization and
+  site is recorded and not voided. It also leaves when no account can open it any longer, and comes back if
+  one can again. Staff cannot dismiss a version.
+- **Acceptance, limit:** an administrator sets **Days before an unopened report counts as late** in
+  **Laboratory profile**, in whole calendar days, together with **Count reports signed from**, a date no later
+  than today, so that reports from before the practice used the portal are not counted as late. Both are
+  saved or cleared together with a reason and kept in the profile's history. They start unset and the software
+  ships no value.
+- **Acceptance, late:** a listed version is late when it was signed on or after that date and more than that
+  many days have passed since the date of signing, by the laboratory's calendar. On the last day of the limit
+  it is not late yet. A change of either setting applies at once.
+- **Acceptance, figure:** the Accessioning and client services dashboard shows **Reports not opened past the
+  laboratory's limit** under **At risk**, with the oldest signing time and the count ahead of the default
+  priority. Each count opens **Reports not opened** with exactly the versions it counted. While no limit is
+  set the figure is hidden, **Queue definitions** says where to set it, and the list still works but marks
+  nothing late and does not offer the filter.
+- **Acceptance, list:** the roles that can open **Report delivery** today, and no others, open **Reports not
+  opened** from the sidebar, oldest first, within the cases they can read. It can be filtered by organization,
+  priority order and the limit, and shows the days since signing and **Past limit** in words. Each row opens
+  the version's **Report delivery** page.
+- **Acceptance, version:** **Report delivery** says when the ordering organization first opened the version in
+  the portal, that it has not opened it, or that none of its portal accounts can open it.
+- **Acceptance, tests:** a PostgreSQL test covers each rule above, including a grant for one site, a grant
+  that ended, an account that opened the report and was then deactivated, and a voided delivery. The figure
+  and the list give the same number, and the page runs the same number of queries with 1 version and 40.
+- **Acceptance, journey:** at phone and desktop widths, a browser journey signs a report, finds it in **Reports
+  not opened**, opens it as the practice, and finds it gone from the list and its opening time on **Report
+  delivery**. Page help and the workflow guide say what to do, which is to call the practice and give the case
+  number, and that opening a report does not prove that anyone read it.
+- **Demonstration:** a limit and a start date marked as demonstration values, in the sealed demonstration. It
+  starts each day without signed reports, so a visitor sees a report they sign in the list, and the figure
+  reads 0. Tests cover late reports.
+- **Leaves out:** organizations whose portal accounts cannot open the report, or that have none; Portal copies
+  to other organizations; whether another system that receives [outbound
+  messages](#outbound-message-outbox-and-resend) showed the report to anyone; recording a call about an
+  unopened report; reminders and email to the practice; a limit for each organization or priority; a quality
+  indicator; anything new in the client portal; new roles or permissions.
 
 ### HL7 v2 reports to a clinician system
 
@@ -1664,6 +1729,7 @@ Use the listed defaults until the maintainers decide.
 | 19 | Who may flag a clinical result that needs a call, and record the call | Staff who hold Can record clinical results or Can review clinical results, and pathologists who hold Can sign out cases. Staff who can already record calls keep doing so |
 | 20 | Whether the demonstration gets a second pathologist, so that a visitor can ask for a second review | No: it keeps one account for each staff role, and tests make the second account |
 | 21 | Whether a portal account may withdraw its own order before the specimens arrive | No: the practice contacts the laboratory, as the portal says today, and staff close the order |
+| 22 | Whether staff who follow up on unopened reports see which portal account opened one | No: they see whether and when the ordering organization first opened it. Who opened it stays in Access review |
 
 ## Sources
 
@@ -1698,7 +1764,8 @@ contracts that apply to it.
 | [Royal College of Pathologists, G133](https://www.rcpath.org/static/f5b53c2a-44aa-484b-ad76f80c36d73228/a705b54a-1283-4931-84124e67fcd64744/Communication-of-unexpected-findings-urgent-reports-delayed-reports-and-the-use-of-Alert-systems.pdf) (United Kingdom) | 2026-12-12 | February 2026, version 2, §5. Guidance on interim reports for significant delays and tracking cases until final reporting. Read again on 2026-12-31 before the figures for second reviews were planned: referral to another colleague is one of its examples of a delay. |
 | [CAP, thoracic biopsy and cytology guidance FAQ](https://documents.cap.org/documents/thoracic-faq.pdf) (United States) | 2026-12-12 | May 2020. Discusses on-site assessment of adequacy and allocation of material for further tests in thoracic cases. Its scope does not cover every aspiration. |
 | [ONC, SAFER Guide on contingency planning](https://healthit.gov/wp-content/uploads/2025/01/SAFER-Guide-2.-Contingency-Planning-Final.pdf#page=12) (United States) | 2026-12-12 | August 2024, practice 1.3. Guidance on reconciling records kept on paper during an electronic health record outage. |
-| [ONC, SAFER Guide on test results reporting and follow-up](https://healthit.gov/wp-content/uploads/2025/06/SAFER-Guide-8.-Test-Results-Reporting-Final.pdf#page=12) (United States) | 2026-12-31 | August 2024, practice 2.1. A recommendation written for electronic health records: track the status of all test-related orders, such as whether orders were received and specimens collected. Read before closing portal orders was planned, and again on 2027-01-01 before linking an order to an existing case and the limit for portal orders were planned. |
+| [ONC, SAFER Guide on test results reporting and follow-up](https://healthit.gov/wp-content/uploads/2025/06/SAFER-Guide-8.-Test-Results-Reporting-Final.pdf#page=12) (United States) | 2026-12-31 | August 2024, practice 2.1. A recommendation written for electronic health records: track the status of all test-related orders, such as whether orders were received and specimens collected. Read before closing portal orders was planned, and again on 2027-01-01 before linking an order to an existing case and the limit for portal orders were planned. Practices 2.5 (page 16) and 3.1 (page 24) were read on 2027-01-01 before reports the ordering practice has not opened was planned: notify a responsible clinician in the ordering practice when the ordering provider does not acknowledge a result, and monitor acknowledgment. |
+| [Biochemia Medica, Failure to review STAT clinical laboratory requests and its economical impact](https://doi.org/10.11613/BM.2016.005) (Spain) | 2027-01-01 | 2016, volume 26, number 1, pages 61 to 67. One hospital's emergency biochemistry and hematology laboratory checked its own system for requests from July 2011 to June 2014 and found 7,924 of 319,064 (2.5%) never reviewed. It did not study what happened to the patients. Read before reports the ordering practice has not opened was planned. |
 | [AHRQ, WebM&M: Specimen Almost Lost](https://psnet.ahrq.gov/web-mm/specimen-almost-lost) (United States) | 2027-01-01 | Commentary of 2017-11-01 on a biopsy that reached the laboratory without a printed copy of its order. The laboratory could not see the order in the health record. Less costly safeguards include manual or automated specimen reconciliation between high-volume ordering providers and the laboratory, which alerts staff to pending specimens and identifies missing ones in a timely manner. Read before the limit for portal orders was planned. |
 | [Pennsylvania Patient Safety Advisory, Lost Surgical Specimens, Lost Opportunities](https://patientsafety.pa.gov/ADVISORIES/Pages/200509_01b.aspx) (United States) | 2027-01-01 | September 2005, volume 2, number 3. At least 30 reports of surgical pathology specimens lost between retrieval and processing in the laboratory. Suggests that pathology compare the specimens expected, from operating room schedules, with those received. Read before the limit for portal orders was planned. |
 | [College of American Pathologists, Current Cancer Protocols terms of use](https://www.cap.org/protocols-and-guidelines/cancer-protocols/current-cancer-protocols/) (United States) | 2026-12-15 | The computerized text exception permits certain uses of intact documents. Storing protocol content as discrete fields requires a written licence from the publisher, as does public distribution of originals or modified protocols. |
