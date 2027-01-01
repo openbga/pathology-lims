@@ -52,6 +52,9 @@
   "sections": [
     {
       "title": "Request",
+      "paragraphs": [
+        "Past limit under the request number means that the order has waited for a case longer than the laboratory's limit. Look for the specimens and ask the practice. Then accession the order, link it to its case or close it. Nothing closes an order by itself."
+      ],
       "items": [
         {
           "label": "Examination requested",
@@ -79,7 +82,7 @@
         },
         {
           "label": "Collected",
-          "description": "The collection date, and the time when it was given. An order without a case that is not closed also shows the calendar days since then, and Past limit once they are more than the laboratory's limit."
+          "description": "The collection date, and the time when it was given. An order without a case that is not closed also shows the calendar days since then."
         },
         {
           "label": "Clinical history",
@@ -164,7 +167,6 @@
     {
       "title": "Access",
       "paragraphs": [
-        "When an order reads Past limit, look for the specimens and ask the practice. Then accession the order, link it to its case or close it. Nothing closes an order by itself.",
         "Laboratory supervisors, Accessioning and client services staff and Administrators can open an order. The practice's own reference and patient number appear only on the requisition and the pages that accession or link its case.",
         "Once the order has a case, any staff member who can open that case and holds Can view patient information can download the requisition from it."
       ]

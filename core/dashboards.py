@@ -115,6 +115,8 @@ class Figure:
     values: Any = None
     oldest: Any = None  # oldest() -> an expression on rows: the time the oldest has waited from
     oldest_word: str = ""  # what that time is, after "Oldest": "received", "cut"
+    # The oldest is a date (cases.days.DayStart), so Queue definitions gives no time of day.
+    oldest_is_day: bool = False
     ahead: str = ""  # ORM path from rows to the priority, for the count ahead of the default
     demonstration: str = ""  # ORM path from rows to a demonstration mark
     shown: Any = always  # shown(reading) -> whether the reader and laboratory qualify
@@ -343,7 +345,9 @@ def _shown_figure(figure, reading):
         # from `ahead`, because the portal's definitions are Figures, not these values.
         "ahead_in_panel": values.get("ahead") if figure.ahead and figure.panel else None,
         "oldest_at": oldest,
-        "oldest_text": laboratory_time(oldest),
+        "oldest_text": laboratory_time(oldest)[:10]
+        if figure.oldest_is_day
+        else laboratory_time(oldest),
         "oldest_word": figure.oldest_word,
         "waited": waited(oldest, reading.now),
         "demonstration": values.get("demonstration") or 0,

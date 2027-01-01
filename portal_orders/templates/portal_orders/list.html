@@ -28,7 +28,7 @@ PortalOrder, read without the patient's details, each with its wait (portal_orde
                 <td class="text-break">{{ order.client_name }}{% if order.site_name %}<span class="vr-sub">{{ order.site_name }}</span>{% endif %}</td>
                 <td class="text-break">{{ order.clinician_name }}</td>
                 <td>{{ order.specimens|length }}</td>
-                <td><div>{% if order.case_pk %}<a class="vr-id" href="{% url 'cases:detail' order.case_pk %}">{{ order.case_number }}</a>{% elif order.closing_pk %}Closed<span class="vr-sub">{% include "portal_orders/_closed.html" with order=order only %}</span>{% else %}Not accessioned<span class="vr-sub">{% include "portal_orders/_wait.html" with order=order only %}</span>{% endif %}</div></td>
+                <td><div>{% if order.case_pk %}<a class="vr-id" href="{% url 'cases:detail' order.case_pk %}">{{ order.case_number }}</a>{% elif order.closing_pk %}Closed<span class="vr-sub">{% include "portal_orders/_closed.html" with order=order only %}</span>{% else %}Not accessioned<span class="vr-sub">{% include "portal_orders/_wait.html" with order=order only %}</span>{% if order.is_late %}{% status label="Past limit" tone="danger" plain=True %}{% endif %}{% endif %}</div></td>
                 <td><time datetime="{{ order.collected_on|date:'Y-m-d' }}">{{ order.collected_on|date:"Y-m-d" }}</time></td>
                 <td><time datetime="{{ order.submitted_at|date:'c' }}">{{ order.submitted_at|date:"Y-m-d H:i" }}</time></td>
               </tr>

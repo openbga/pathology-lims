@@ -38,6 +38,7 @@ def register_figures():
             params=PAST_LIMIT,
             oldest=lambda: DayStart("collected_on"),
             oldest_word="collected",
+            oldest_is_day=True,
             demonstration="is_demonstration",
             shown=lambda reading: _cutoff(reading) is not None,
             absent="An administrator can set Days before a portal order counts as late on "

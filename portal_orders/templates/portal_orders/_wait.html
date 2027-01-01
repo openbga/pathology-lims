@@ -1,1 +1,1 @@
-{% load ui %}{% comment %}How long an order without a case has waited, for staff only. Parameters: order (with portal_orders.waiting.with_wait).{% endcomment %}{{ order.days_waiting }} day{{ order.days_waiting|pluralize }} since collection{% if order.is_late %} {% status label="Past limit" tone="danger" plain=True %}{% endif %}
+{% comment %}How long an order without a case has waited, for staff only. Parameters: order (with portal_orders.waiting.with_wait).{% endcomment %}{{ order.days_waiting }} day{{ order.days_waiting|pluralize }} since collection

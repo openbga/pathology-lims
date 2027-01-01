@@ -1448,9 +1448,9 @@ Repeat seeds keep visitor edits and retirement.
 The first seed also adds example case and part holds, administrative follow-up, oral requests
 and two manual copy destinations for the ready-to-sign case. The sealed demo also
 seeds example amendment categories. Use the [demo workflow](workflows.md#the-public-demonstration)
-to sign and amend the existing sample case. The demonstration marks three example limits, one
-day for oral authorization, 20 days for case delays and 7 days for portal orders without a case. One case in histology starts past the case delay
-limit. The demo records any eligible report-ready notices as unsent. To display shared sign-in credentials,
+to sign and amend the existing sample case. The demonstration marks four example limits:
+24 hours in fixative before grossing, one day for oral authorization, 20 days for case delays and 7 days
+for portal orders without a case. One case in histology starts past the case delay limit. The demo records any eligible report-ready notices as unsent. To display shared sign-in credentials,
 run `seed_demo --announce-accounts` with a public `DEMO_PASSWORD` and a different,
 private `DEMO_ADMIN_PASSWORD`. The seed checks that announced accounts have the expected
 permissions, organization and site access. It publishes credentials only when it can verify

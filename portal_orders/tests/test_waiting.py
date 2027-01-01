@@ -84,6 +84,7 @@ def test_an_order_is_late_only_after_the_last_day_of_the_limit(client, keeper, c
     assert late(client) == [oldest.number, first_late.number]
     item = figure(client)
     assert item["oldest_at"] == day_start(oldest.collected_on) and item["waited"] == "30 days"
+    assert item["oldest_text"] == oldest.collected_on.isoformat()
     assert item["setting"] == "7 days" and item["ahead"] is None
     rows = {
         order.number: (order.days_waiting, order.is_late)
