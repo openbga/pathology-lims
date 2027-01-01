@@ -314,6 +314,10 @@ def test_new_patient_consumers_and_modules_require_review():
         # the search of a client's own orders, which name no patient record.
         # test_browsers_keep_no_patient_details_typed_here: `private` marks the order's own fields.
         ("portal_orders/forms.py", "patients.forms"): {"MessagesOnly", "private"},
+        # portal_orders/tests/test_linking.py
+        # (test_a_case_changed_after_it_was_shown_is_shown_again): the lock on the case's
+        # patient and its revision, no detail.
+        ("portal_orders/linking.py", "patients.models"): {"Patient"},
         # test_services.py, test_what_the_order_must_say: a limit on a date, no patient.
         ("portal_orders/services.py", "patients.ages"): {"OLDEST_YEARS", "years_before"},
         # test_portal_projects_only_current_patient_name_and_demonstration_mark and

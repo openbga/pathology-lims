@@ -191,7 +191,7 @@ def _refine(queryset, cleaned):
             case_status=cleaned["status"]
         )
     if cleaned.get("files") == "none":
-        # A case accessioned from a portal order has that order's requisition on file.
+        # A case with a portal order has that order's requisition on file.
         queryset = queryset.filter(~Exists(requisition_files()), ~Exists(on_file()))
     if cleaned.get("clinician") == "none":
         queryset = queryset.filter(ordering_clinician__isnull=True)

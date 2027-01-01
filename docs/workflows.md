@@ -1075,8 +1075,34 @@ information** for this.
 
 The case gets its number when you save. An order has one case: if someone else saves first, the
 message names their case and nothing is saved. After a case is cancelled, its order can be
-accessioned again. A closed order is [reopened](#close-or-reopen-a-portal-order) first. The order keeps what the practice wrote. Its requisition counts as on file, and
-staff who may open the case and see patient information can download it there.
+accessioned again. A closed order is [reopened](#close-or-reopen-a-portal-order) first. The order keeps
+what the practice wrote. Its requisition counts as on file, and staff who may open the case and see
+patient information can download it there.
+
+### Link a portal order to a case accessioned without it
+
+If the specimens were accessioned without the order, for example from a
+[paper receipt](#enter-paper-receipts-after-an-outage), do not accession the order again. Link it to the
+case. The same people can do this as accession from an order, with **Can view patient information**.
+
+1. Open the order under **Portal orders** and select **Link to a case**.
+2. Enter the case number and select **Show case**. It must be a surgical pathology case of the same
+   organization that is not cancelled and has no order. It can be open or signed out.
+3. Compare the patient, clinician, site, collection date and parts of the case with the order. Select
+   **Reveal** for the name and date of birth on file. If the order belongs to another case, stop here.
+4. Select **I compared the patient and the specimens with the order**, give a reason and select
+   **Link case**.
+
+Nothing on the case changes. Correct a difference on an open case, or raise it as a deficiency. For a
+signed-out case, name what differs in the reason, such as the date of birth, never the values.
+
+The order then reads as accessioned, for the practice too, and its requisition counts as on file for the
+case. The order's **History** says who linked the case, when and why. The practice never sees that.
+
+To correct a wrong link, open the order, select **Remove link** and give a reason. This also works after
+sign-out, but not once the case is cancelled. The order then waits for its case again, and both can be
+linked again. A case accessioned from its order keeps it. If the case or the order changes before you
+save, nothing is saved and the message says what changed.
 
 ### Close or reopen a portal order
 
@@ -1097,8 +1123,8 @@ can no longer download the requisition. It never sees the reason or who closed t
 still download the requisition.
 
 If the specimens arrive after all, open the order, select **Reopen order** and give a reason. The order
-can then be accessioned again. Each closing and reopening stays in the order's **History** and cannot be
-changed. If someone else closes, reopens or accessions the order first, nothing is saved and the message
+can then be accessioned or linked. Each closing and reopening stays in the order's **History** and cannot be
+changed. If someone else closes, reopens, accessions or links the order first, nothing is saved and the message
 says what changed.
 
 ### Enter paper receipts after an outage
@@ -2865,7 +2891,7 @@ portal. No staff role grants this permission automatically.
 
    A patient's report also shows filing, loans, retention holds, billing details, charge lines, codes,
    slide images, case identifiers, second reviews, registry entries, sent reports and the case made from
-   a portal order. A disposal or a charge export can cover several patients: it appears in the report of
+   a portal order or linked to it. A disposal or a charge export can cover several patients: it appears in the report of
    each, with that patient's cases only, and the list for the whole laboratory gives the number of cases.
    A change to a paper receipt belongs to the case it was matched to then. A new match also names the
    earlier one. Reasons, borrowers, bill-to parties, codes and other systems' identifiers stay on
@@ -4134,7 +4160,8 @@ sites. Clear the field to end ordering. Access to cases and reports alone gives 
 Staff who accession cases find the order under **Portal orders** by its request number. The page
 shows the request and its specimens. The patient's details are on the requisition, which needs
 **Can view patient information**. When the specimens arrive,
-[accession the case from the order](#accession-a-case-from-a-portal-order). The practice then sees
+[accession the case from the order](#accession-a-case-from-a-portal-order). If they already have a case,
+[link the order to it](#link-a-portal-order-to-a-case-accessioned-without-it). The practice then sees
 the case number on the order.
 
 ### Check work on portal Home

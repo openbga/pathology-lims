@@ -1,0 +1,32 @@
+{% load ui %}
+{% comment %}
+The case to compare with an order, in the order of portal_orders/_order_patient.html. Parameters:
+case (cases.selectors.CaseFacts), parts (cases.selectors.PartRow), address (the page's own, where
+Confirm it is you returns), csrf_token.
+{% endcomment %}
+{% panel title="Patient on the case" class="mb-3" %}
+  <dl class="vr-facts">
+    {% fact label="Patient name" wide=True %}{% url 'patients:reveal' case.patient_pk 'name' as name_url %}{% include "patients/_reveal_button.html" with url=name_url cell="link-name" what="the name of the case's patient" masked="" back=address csrf_token=csrf_token only %}{% endfact %}
+    {% fact label="Date of birth" %}{% url 'patients:reveal' case.patient_pk 'birth-date' as birth_url %}{% include "patients/_reveal_button.html" with url=birth_url cell="link-birth-date" what="the date of birth of the case's patient" masked="" back=address csrf_token=csrf_token only %}{% endfact %}
+    {% fact label="Sex" value=case.sex empty="Not recorded" %}
+    {% fact label="Age" value=case.age empty="Not recorded" %}
+    {% fact label="Patient number" %}<span class="vr-id">{{ case.patient_number }}</span>{% if case.patient_is_demonstration %} (demonstration){% endif %}{% endfact %}
+    {% fact label="Case" %}<a class="vr-id" href="{% url 'cases:detail' case.pk %}">{{ case.number }}</a>{% if case.is_demonstration %} (demonstration){% endif %}{% endfact %}
+    {% fact label="Status" value=case.status_label %}
+    {% fact label="Ordering clinician" value=case.clinician empty="Not recorded" %}
+    {% fact label="Site" value=case.site empty="No site" %}
+    {% fact label="Collected" %}<time datetime="{{ case.collected_on|date:'Y-m-d' }}">{{ case.collected_on|date:"Y-m-d" }}</time>{% if case.collected_time %} {{ case.collected_time|time:"H:i" }}{% endif %}{% endfact %}
+  </dl>
+{% endpanel %}
+{% panel title="Parts" count=parts|length table=True %}
+  <div class="vr-table-wrap">
+    <table class="table vr-table" aria-label="Parts">
+      <thead><tr><th scope="col">Part</th><th scope="col">Site</th><th scope="col">Laterality</th><th scope="col">Containers</th></tr></thead>
+      <tbody>
+        {% for part in parts %}
+        <tr><th scope="row">{{ part.designator }}</th><td class="text-wrap text-break">{{ part.site_text }}</td><td>{{ part.laterality|default:"—" }}</td><td>{{ part.containers|default_if_none:"—" }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endpanel %}

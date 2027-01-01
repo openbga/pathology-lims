@@ -35,6 +35,9 @@ ACCOUNTS = {
 }
 # How many records of one kind an account opens to find links to further pages.
 RECORDS = 2
+# ... and of a kind whose states lead to different pages: of the demonstration's portal orders, one
+# has a case, two wait for theirs and one is closed.
+STATES = {"portal_orders:detail": 4}
 # Forms opened for that many records too, where others are opened once: only the form of a returned
 # result leads to its confirmation.
 SEVERAL_STATES = {"clinical:result"}
@@ -179,7 +182,7 @@ def sweep(page: Page, pages: dict, left: set, found: list, routes: tuple) -> Non
         address = min(waiting, key=lambda candidate: visits[waiting[candidate]])
         route = waiting.pop(address)
         once = route in FORM_SURFACES.keys() - SEVERAL_STATES
-        if visits[route] == (1 if once else RECORDS):
+        if visits[route] == (1 if once else STATES.get(route, RECORDS)):
             continue
         visits[route] += 1
         if route in left:

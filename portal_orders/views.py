@@ -1,11 +1,13 @@
 """Portal orders for the staff who receive specimens: the list, one order, its requisition,
-accessioning its case, and closing an order that will not be accessioned.
+accessioning its case, linking it to a case accessioned without it, and closing an order that will
+not be accessioned.
 
 The list and the order's page show what was asked for and by whom, and never the patient. The
-requisition and the accession page hold the patient's details: they need Can view patient
-information, after Confirm it is you where the laboratory asks for it (core.reveal_confirmation).
-Once a case is accessioned from the order, staff who may open the case download the requisition too.
-Closing and reopening an order show no patient and need no more than the role.
+requisition, the accession page and the page that links a case hold the patient's details: they need
+Can view patient information, after Confirm it is you where the laboratory asks for it
+(core.reveal_confirmation). Once the order has a case, staff who may open the case download the
+requisition too. Removing a link needs the same permission and shows no patient. Closing and
+reopening an order show no patient and need no more than the role.
 """
 
 from django.contrib import messages
@@ -20,7 +22,8 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from accounts.acting import holding
 from cases.forms import quiet
-from cases.models import case_label
+from cases.models import Case, case_label
+from cases.selectors import part_rows
 from cases.views import accession_page
 from catalog.views import _contention, _errors
 from core import access, reveal_confirmation, reveal_confirmation_views
@@ -30,9 +33,10 @@ from core.lists import list_response
 from core.models import AccessKind
 from core.patient_information import handles_patient_information, may_view
 
+from . import linking
 from .accession import NEEDS_VIEW, linked_case
 from .closing import close_order, closings_of, find_replacement, reopen_order, with_state
-from .forms import CloseForm, ReopenForm, StaffOrderFilter
+from .forms import CloseForm, LinkForm, ReopenForm, StaffOrderFilter, UnlinkForm
 from .models import MARKED, ClosingOutcome, PortalOrder
 from .permissions import can_read, require_reader
 from .portal_views import requisition_response
@@ -83,9 +87,29 @@ def order_list(request):
     )
 
 
-def _closing_history(closings):
-    """Each closing and reopening of an order, oldest first."""
+def _history(closings, links):
+    """Each closing and reopening of an order, and each link made afterwards and its removal, oldest
+    first."""
     entries = []
+    for link in links:
+        label = case_label(link.case.number, link.case.is_demonstration)
+        entries.append(
+            {
+                "title": f"Linked to case {label}, accessioned without this order",
+                "at": link.accessioned_at,
+                "actor": link.accessioned_by,
+                "reason": link.reason,
+            }
+        )
+        if hasattr(link, "removal"):
+            entries.append(
+                {
+                    "title": f"Link to case {label} removed",
+                    "at": link.removal.removed_at,
+                    "actor": link.removal.removed_by,
+                    "reason": link.removal.reason,
+                }
+            )
     for closing in closings:
         title = f"Closed: {closing.get_outcome_display()}"
         if closing.replacement is not None:
@@ -107,7 +131,7 @@ def _closing_history(closings):
                     "reason": closing.reopening.reason,
                 }
             )
-    return entries
+    return sorted(entries, key=lambda entry: entry["at"])
 
 
 @transaction.non_atomic_requests
@@ -122,14 +146,16 @@ def order_detail(request, number):
         order = _without_patient().filter(number=number).first()
         if order is None:
             raise Http404("No such order.")
-        closings = closings_of(order)
+        closings, links = closings_of(order), linking.links_of(order)
+        viewer = may_view(reader)
         context = {
             "page_title": order.number,
             "crumbs": [(TITLE, reverse("portal_orders:list")), (order.number, None)],
             "order": order,
             "closing": closings[-1] if order.closing_pk is not None else None,
-            "history": _closing_history(closings),
-            "may_open_requisition": may_view(reader),
+            "history": _history(closings, links),
+            "may_open_requisition": viewer,
+            "may_unlink": viewer and linking.removable(links) is not None,
             **menu_reading(request, reader),
         }
         access.note(request, AccessKind.RECORD, target=order)
@@ -161,39 +187,49 @@ def requisition(request, number):
         )
 
 
-@never_cache
-@handles_patient_information
-@login_required
-@require_http_methods(["GET", "POST"])
-def accession(request, number):
-    """The accessioning form, started from the order. Who may use it is decided before anything of
-    the patient is read, and again by the service that saves the case."""
+def _with_patient(request, number, needs, closed):
+    """(the order read in full, None) for a page that gives it a case, or (None, the answer in its
+    place). Who may use the page is decided before anything of the patient is read, and again by the
+    service that saves. `needs` says what a reader without the capability lacks, and `closed` what a
+    closed order waits for."""
     detail = reverse("portal_orders:detail", args=[number])
     with transaction.atomic(), holding(request.user) as current:
         if current is None:
             raise Http404("No such order.")
         require_reader(current)
         if not may_view(current):
-            raise PermissionDenied(NEEDS_VIEW)
+            raise PermissionDenied(needs)
         found = _without_patient().filter(number=number).first()
         if found is None:
             raise Http404("No such order.")
         # A form already open is answered by the service, with what was typed kept.
         if request.method == "GET" and found.case_pk is not None:
             label = case_label(found.case_number, found.case_demonstration)
-            messages.info(request, f"{number} was already accessioned as case {label}.")
-            return redirect(detail)
+            messages.info(request, f"{number} already has case {label}.")
+            return None, redirect(detail)
         if request.method == "GET" and found.closing_pk is not None:
-            messages.info(request, f"{number} is closed. Reopen it to accession its case.")
-            return redirect(detail)
-        if request.method == "GET" and not found.client.is_active:
-            messages.warning(
-                request, f"{number} cannot be accessioned while {found.client} is deactivated."
-            )
-            return redirect(detail)
+            messages.info(request, f"{number} is closed. {closed}")
+            return None, redirect(detail)
         if not reveal_confirmation.may_reveal(request):
-            return reveal_confirmation_views.ask(request)
-        order = PortalOrder.objects.select_related("client").get(number=number)
+            return None, reveal_confirmation_views.ask(request)
+        return PortalOrder.objects.select_related("client").get(number=number), None
+
+
+@never_cache
+@handles_patient_information
+@login_required
+@require_http_methods(["GET", "POST"])
+def accession(request, number):
+    """The accessioning form, started from the order."""
+    detail = reverse("portal_orders:detail", args=[number])
+    order, answer = _with_patient(request, number, NEEDS_VIEW, "Reopen it to accession its case.")
+    if answer is not None:
+        return answer
+    if request.method == "GET" and not order.client.is_active:
+        messages.warning(
+            request, f"{number} cannot be accessioned while {order.client} is deactivated."
+        )
+        return redirect(detail)
     return accession_page(
         request,
         order.client,
@@ -295,7 +331,7 @@ def close(request, number):
         if form is None:
             if order.case_pk is not None:
                 label = case_label(order.case_number, order.case_demonstration)
-                messages.info(request, f"{number} was accessioned as case {label}.")
+                messages.info(request, f"{number} has case {label}.")
                 return redirect("portal_orders:detail", number=number)
             if order.closing_pk is not None:
                 messages.info(request, f"{number} is already closed.")
@@ -350,5 +386,130 @@ def reopen(request, number):
             "Reopen order",
             form=form,
             closing=closing,
+            **menu_reading(request, reader),
+        )
+
+
+@transaction.non_atomic_requests
+@never_cache
+@handles_patient_information
+@login_required
+@require_http_methods(["GET", "POST"])
+def link(request, number):
+    """Link an order without a case to one accessioned without it. The case the typed number names
+    is shown beside the order before anything can be saved: the page sends back the evidence of what
+    it showed (`shown`), and a case shown anew needs its own comparison."""
+    order, answer = _with_patient(
+        request, number, linking.NEEDS_VIEW, "Reopen it to link its case."
+    )
+    if answer is not None:
+        return answer
+    form, saving = LinkForm(), False
+    if request.method == "POST":
+        data = request.POST.copy()
+        form = LinkForm(data)
+        saving = bool(data.get("shown")) and "show_case" not in data
+        if not saving:
+            quiet(form)
+        elif form.is_valid():
+            values = {
+                name: value for name, value in form.cleaned_data.items() if name != "compared"
+            }
+            if _save(
+                form,
+                lambda: linking.link_case(actor=request.user, order_id=order.pk, **values),
+            ):
+                messages.success(request, f"{number} linked to case {values['case_number']}.")
+                return redirect("portal_orders:detail", number=number)
+    address = reverse("portal_orders:link", args=[number])
+    with one_reading():
+        reader = reading_account(request)
+        require_reader(reader)
+        if not may_view(reader):
+            raise PermissionDenied(linking.NEEDS_VIEW)
+        case, parts = None, []
+        if request.method == "POST":
+            try:
+                case = linking.find_case(reader, order, data.get("case_number"))
+            except ValidationError as exc:
+                if "case_number" not in form.errors:
+                    _errors(form, exc)
+            shown = linking.evidence(reader, order, case) if case is not None else ""
+            if data.get("shown") != shown:
+                refused = "case_number" in form.errors or form.non_field_errors()
+                if saving and case is not None and not refused:
+                    # Another field was refused first: say that the comparison changed too.
+                    try:
+                        linking.check_shown(data["shown"], shown)
+                    except ValidationError as exc:
+                        _errors(form, exc)
+                data["shown"] = shown
+                data.pop("compared", None)
+        access.note(request, AccessKind.REVEALED, target=order)
+        if case is not None:
+            parts = part_rows(reader, case.pk)
+            access.note(
+                request, AccessKind.RECORD, target=Case(pk=case.pk), patient_id=case.patient_pk
+            )
+        return render(
+            request,
+            "portal_orders/link.html",
+            {
+                "page_title": "Link to a case",
+                "crumbs": [
+                    (TITLE, reverse("portal_orders:list")),
+                    (number, reverse("portal_orders:detail", args=[number])),
+                    ("Link to a case", None),
+                ],
+                "cancel_url": reverse("portal_orders:detail", args=[number]),
+                "address": address,
+                "order": order,
+                "form": form,
+                "case": case,
+                "parts": parts,
+                **menu_reading(request, reader),
+            },
+        )
+
+
+@transaction.non_atomic_requests
+@never_cache
+@handles_patient_information
+@login_required
+@require_http_methods(["GET", "POST"])
+def unlink(request, number):
+    """Remove the link of a case accessioned without the order."""
+    require_reader(request.user)
+    if not may_view(request.user):
+        raise PermissionDenied(linking.NEEDS_VIEW)
+    form = None
+    if request.method == "POST":
+        order = _found(number)
+        form = UnlinkForm(request.POST)
+        if form.is_valid() and _save(
+            form,
+            lambda: linking.unlink_case(actor=request.user, order_id=order.pk, **form.cleaned_data),
+        ):
+            messages.success(request, f"Link of {number} removed.")
+            return redirect("portal_orders:detail", number=number)
+    with one_reading():
+        reader = reading_account(request)
+        require_reader(reader)
+        if not may_view(reader):
+            raise PermissionDenied(linking.NEEDS_VIEW)
+        order = _found(number)
+        made = linking.removable(linking.links_of(order))
+        if form is None:
+            if made is None:
+                messages.info(request, f"{number} has no link to remove.")
+                return redirect("portal_orders:detail", number=number)
+            form = UnlinkForm(initial={"seen": made.pk})
+        return _draw(
+            request,
+            order,
+            "portal_orders/unlink.html",
+            "Remove link",
+            form=form,
+            link=made,
             **menu_reading(request, reader),
         )

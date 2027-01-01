@@ -407,7 +407,7 @@ def test_a_change_waits_for_the_one_before_it_and_then_reads_it(
             f"{order.number} is closed",
         ),
         (lambda: close(corrected), lambda: accession(corrected), f"closed {corrected.number}"),
-        (lambda: accession(taken), lambda: close(taken, actor=other), "was accessioned as case"),
+        (lambda: accession(taken), lambda: close(taken, actor=other), "already has case|has case"),
         (lambda: reopen(closed), lambda: reopen(closed, actor=other), "reopened"),
     ):
         with ThreadPoolExecutor(1) as pool:

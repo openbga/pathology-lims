@@ -1,8 +1,9 @@
 """A practice submits a surgical pathology order in the portal and prints its requisition; the
 laboratory's client services finds it by request number and accessions its case, whose number the
 practice then sees. An account without the right to order is told whom to ask. A practice sends a
-corrected order, and the laboratory closes the first as replaced by it. At phone and desktop
-widths, on the demonstration's synthetic data."""
+corrected order, and the laboratory closes the first as replaced by it. Client services links an
+order to a case accessioned without it, and removes the link. At phone and desktop widths, on the
+demonstration's synthetic data."""
 
 import re
 
@@ -14,9 +15,12 @@ from test_documentation import help_id, open_help
 from test_outages import dialog_of
 from test_phone_layout import check
 
+from cases.models import Case
 from portal_orders.models import OrderAccession, PortalOrder
 
 pytestmark = pytest.mark.django_db(transaction=True)
+# Every form of a portal order that opens as a dialog (test_form_dialog.py), each opened below.
+PORTAL_ORDER_DIALOGS = {"portal_orders:close", "portal_orders:reopen", "portal_orders:unlink"}
 
 
 def open_requisition(page: Page, number: str) -> bytes:
@@ -211,5 +215,76 @@ def test_a_corrected_order_replaces_the_first(page: Page, demo, view: View):
     page.get_by_role("button", name="Accession case", exact=True).click()
     expect(page.get_by_role("link", name="Download portal requisition")).to_be_visible()
     assert OrderAccession.objects.get(order=corrected).case.parts.count() == 1
+    found = [item for item in problems if view.phone or "sideways" in item]
+    assert not found, "\n".join(found)
+
+
+def test_an_order_is_linked_to_a_case_accessioned_without_it(page: Page, demo, view: View):
+    problems = []
+    sign_in(page, "demo_client", demo.password)
+    order = submit_order(page, "Skin of left arm, shave biopsy", "Left")
+
+    page.context.clear_cookies()
+    sign_in(page, "demo_client_services", demo.password)
+    page.goto(f"/cases/new/?client={order.client_id}")
+    page.get_by_role("radio", name="Record a new patient").check()
+    fill(page, "Family name", "Zzonfile")
+    fill(page, "Given names", "Ember")
+    fill(page, "Date of birth", "1970-05-06")
+    pick(field(page, "Case type"), label="Surgical pathology")
+    fill(page, "Collection date", "2026-03-02")
+    pick(field(page, "Arrived by"), label="Courier")
+    part = page.get_by_role("group", name="Part A", exact=True)
+    fill(part, "Site", "Skin, left arm")
+    pick(field(part, "Procedure"), label="Punch biopsy")
+    pick(field(part, "Fixative"), label="10% neutral buffered formalin")
+    page.get_by_role("button", name="Accession case", exact=True).click()
+    expect(page.get_by_text(re.compile(r"Case .* accessioned with 1 part\."))).to_be_visible()
+    case = Case.objects.latest("pk")
+
+    page.goto(f"/portal-orders/{order.number}/")
+    page.get_by_role("link", name="Link to a case", exact=True).click()
+    expect(page.get_by_role("heading", level=1, name="Link to a case")).to_be_visible()
+    open_help(page)
+    assert help_id(page) == "portal-orders-link"
+    page.keyboard.press("Escape")
+    check(page, "link to a case", problems)
+    fill(page, "Case number", case.number)
+    page.get_by_role("button", name="Show case", exact=True).click()
+    on_case = page.get_by_role("region", name="Patient on the case")
+    expect(on_case).to_contain_text(case.patient.number)
+    expect(on_case).not_to_contain_text("Zzonfile")
+    expect(page.get_by_role("region", name="Parts")).to_contain_text("Skin, left arm")
+    on_case.get_by_role("button", name="Reveal the name of the case's patient").click()
+    expect(on_case).to_contain_text("Zzonfile")
+    check(page, "link with the case shown", problems)
+    page.get_by_label(re.compile("^I compared the patient")).check()
+    fill(page, "Reason", "Synthetic: the requisition was not in the bag.")
+    page.get_by_role("button", name="Link case", exact=True).click()
+    expect(page.get_by_text(f"{order.number} linked to case {case.number}.")).to_be_visible()
+    expect(page.get_by_role("link", name="Accession case", exact=True)).to_have_count(0)
+    check(page, "linked order", problems)
+
+    page.context.clear_cookies()
+    sign_in(page, "demo_client", demo.password)
+    page.goto(f"/portal/orders/{order.number}/")
+    expect(page.get_by_role("main")).to_contain_text(case.number)
+    expect(page.get_by_role("main")).not_to_contain_text("Synthetic: the requisition")
+    check(page, "order with the case linked", problems)
+
+    page.context.clear_cookies()
+    sign_in(page, "demo_client_services", demo.password)
+    page.goto(f"/portal-orders/{order.number}/")
+    page.get_by_role("link", name="Remove link", exact=True).click()
+    dialog = dialog_of(page, "Remove link")
+    expect(dialog).to_contain_text(case.number)
+    expect(dialog).not_to_contain_text("Zz")
+    check(page, "remove link", problems)
+    fill(dialog, "Reason", "Synthetic: the order belongs to another case.")
+    dialog.get_by_role("button", name="Remove link", exact=True).click()
+    expect(page.get_by_text(f"Link of {order.number} removed.")).to_be_visible()
+    expect(page.get_by_role("link", name="Accession case", exact=True)).to_be_visible()
+    check(page, "order after its link was removed", problems)
+    assert not OrderAccession.kept().filter(order=order).exists()
     found = [item for item in problems if view.phone or "sideways" in item]
     assert not found, "\n".join(found)

@@ -4,6 +4,24 @@
 
 Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
+## January 2027 (2027-01-01)
+
+### Medium impact
+
+- **Added:** Link a portal order to a case accessioned without it (2027-01-01, Portal orders)
+
+  When specimens were accessioned without their order, open the order and select **Link to a case**. The page
+  shows the order beside the case to compare before you save. The practice then sees the case number, and the
+  requisition counts as on file. **Remove link** undoes a wrong link, also after sign-out.
+
+  <details><summary>Technical notes</summary>
+
+  Both actions need **Can view patient information** and a reason, and stay in the order's **History**. The
+  order and the case are never changed. Two migrations add the records and their database rules. They can be
+  reversed only while no order was linked this way. No setting, role or permission changes.
+
+  </details>
+
 ## December 2026 (2026-12-08 to 2026-12-31)
 
 ### High impact

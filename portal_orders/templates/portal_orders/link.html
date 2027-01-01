@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Link an order to a case accessioned without it (portal_orders.views.link). Context: order (read in
+full), form (portal_orders.forms.LinkForm), case (cases.selectors.CaseFacts of the case the typed
+number names, or None), parts (its PartRows), address (this page's own, where Confirm it is you
+returns). The name and date of birth on file stay behind their own recorded reveals
+(patients/_reveal_button.html).
+{% endcomment %}
+{% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
+{% block page_meta %}{% page_meta %}<li>{{ order.client_name }}</li>{% if order.is_demonstration %}<li>Demonstration record</li>{% endif %}{% endpage_meta %}{% endblock %}
+{% block content %}
+<div data-vr-forget-content data-vr-forget-text="Details hidden after leaving this page. Open the order again to link its case.">
+<div class="row g-3 mb-3">
+  <div class="{% if case %}col-lg-6{% else %}col-12{% endif %}">
+    {% include "portal_orders/_order_patient.html" with order=order only %}
+    {% include "portal_orders/_specimens.html" with order=order only %}
+  </div>
+  {% if case %}<div class="col-lg-6">{% include "portal_orders/_linked_case.html" with case=case parts=parts address=address csrf_token=csrf_token only %}</div>{% endif %}
+</div>
+{% if case %}{% firstof "Link case" as submit_label %}{% else %}{% firstof "Show case" as submit_label %}{% endif %}
+{% form_page form=form action=address cancel_url=cancel_url submit_label=submit_label %}
+  <fieldset class="vr-form-section">
+    {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+    {% field field=form.case_number %}
+    {% if case %}<button class="btn btn-outline-secondary mb-3" type="submit" name="show_case" value="1" formnovalidate>Show case</button>
+    {% field field=form.compared %}{% endif %}
+    {% if case or form.reason.value %}{% field field=form.reason %}{% endif %}
+  </fieldset>
+{% endform_page %}
+</div>
+{% endblock %}

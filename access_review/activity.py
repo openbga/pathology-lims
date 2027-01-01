@@ -111,8 +111,11 @@ WITH entries AS (
                        WHEN 'case.call_voided' THEN 'voided' END,
            CASE WHEN object_type = 'outages.paperreceipt'
                      OR (object_type = 'portal_orders.portalorder'
-                         AND action = 'portal_order.accessioned')
-                THEN {_id("after ->> 'case'")} END,
+                         AND action IN ('portal_order.accessioned', 'portal_order.linked'))
+                THEN {_id("after ->> 'case'")}
+                WHEN object_type = 'portal_orders.portalorder'
+                     AND action = 'portal_order.unlinked'
+                THEN {_id("before ->> 'case'")} END,
            CASE WHEN object_type = 'outages.paperreceipt'
                 THEN {_id("before ->> 'case'")} END,
            NULL::bigint
@@ -636,10 +639,10 @@ INTRAOPERATIVE = """
 # Changes to records that keep one case or one report version for good. Only changes: the
 # pages of these workflows already record their reads against the case or its patient. A
 # registry entry and a message follow their signed version. An order names its case only when
-# it is accessioned, and can be accessioned again once that case is cancelled. A paper receipt
-# belongs to the case it was matched to at that change: read both sides of the change from its
-# audit entry, never the receipt's match today, and only a case the receipt's own kept changes
-# name. A new match keeps the earlier case beside it, on the same row.
+# it is accessioned, linked or unlinked, and can take another case later, or the same one again. A
+# paper receipt belongs to the case it was matched to at that change: read both sides of the
+# change from its audit entry, never the receipt's match today, and only a case the receipt's own
+# kept changes name. A new match keeps the earlier case beside it, on the same row.
 CASE_RECORDS = {
     "archive.loan": "archive_loan",
     "billing.billingdetails": "billing_billingdetails",
@@ -682,7 +685,7 @@ RECORDS = f"""
         JOIN cases_part part ON part.id = slide.part_id
         WHERE s.object_type = 'external_systems.slideimage' AND image.id = s.target
         UNION ALL
-        SELECT accession.case_id, NULL, NULL
+        SELECT DISTINCT accession.case_id, NULL::bigint, NULL::bigint
         FROM portal_orders_orderaccession accession
         WHERE s.object_type = 'portal_orders.portalorder' AND accession.order_id = s.target
           AND accession.case_id = s.named_case

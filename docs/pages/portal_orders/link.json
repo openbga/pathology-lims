@@ -1,0 +1,119 @@
+{
+  "id": "portal-orders-link",
+  "routes": [
+    "portal_orders:link"
+  ],
+  "title": "Link to a case",
+  "purpose": "Join a client's order to the case the laboratory accessioned without it.",
+  "summary": "Compare the order with the case its specimens were accessioned under, then link the two. Nothing is copied to the case or changed on it.",
+  "tasks": [
+    {
+      "title": "Show the case",
+      "steps": [
+        "Enter the [[Case number]] and select [[Show case]]."
+      ]
+    },
+    {
+      "title": "Compare and link",
+      "steps": [
+        "Compare [[Patient on the case]] with [[Patient on the order]]. Select [[Reveal]] for the name and date of birth.",
+        "Compare [[Parts]] with [[Specimens]].",
+        "Select [[I compared the patient and the specimens with the order]], enter a [[Reason]] and select [[Link case]]."
+      ]
+    },
+    {
+      "title": "Record a difference",
+      "steps": [
+        "On an open case, correct the case or raise a deficiency from its page.",
+        "For a signed-out case, name what differs in the [[Reason]], such as the date of birth, never the values."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "If the order belongs to another case, do not link it.",
+    "If the case or the order changes while this page is open, nothing is saved and the page shows them as they are now.",
+    "The practice then sees the case number on its order. It never sees the reason or that the link was made later.",
+    "Keep the patient's name, date of birth and identifiers out of the reason. It is kept as written.",
+    "To undo a wrong link, open the order and select [[Remove link]]."
+  ],
+  "sections": [
+    {
+      "title": "The order and the case",
+      "items": [
+        {
+          "label": "Patient on the order",
+          "description": "The name, date of birth, sex and patient number as the practice wrote them, with the examination requested, ordering clinician, site and collection date."
+        },
+        {
+          "label": "Specimens",
+          "description": "Each specimen the practice listed, with its source, laterality and number of containers."
+        },
+        {
+          "label": "Patient on the case",
+          "description": "The patient number, sex and age range on file, with the case, its status, ordering clinician, site and collection date. Each Reveal of the name or date of birth is recorded."
+        },
+        {
+          "label": "Parts",
+          "description": "Each part of the case, with its site, laterality and number of containers."
+        }
+      ]
+    },
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Case number",
+          "description": "Required. A surgical pathology case of the order's organization that you can open, open or signed out. Capitals do not matter. A cancelled case and a case that already has an order are refused."
+        },
+        {
+          "label": "Show case",
+          "description": "Shows the case beside the order and saves nothing."
+        },
+        {
+          "label": "I compared the patient and the specimens with the order",
+          "description": "Required. It is cleared when another case is shown, or when the case changed or was signed out after the page showed it."
+        },
+        {
+          "label": "Reason",
+          "description": "Required, up to 1,000 characters. Staff see it in the order's History and in the change history."
+        },
+        {
+          "label": "Link case",
+          "description": "Links the two and returns to the order."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the order without linking it."
+        }
+      ]
+    },
+    {
+      "title": "After linking",
+      "paragraphs": [
+        "The order is under Accessioned and can be neither accessioned nor closed. Its requisition counts as on file for the case. If the case is cancelled, the order can be accessioned, linked or closed again."
+      ]
+    },
+    {
+      "title": "Access",
+      "paragraphs": [
+        "Laboratory supervisors, Accessioning and client services staff and Administrators who hold Can view patient information, also when the organization is inactive. Where the laboratory asks for it, Confirm it is you comes first. Each time the page shows the order or a case is recorded.",
+        "An order that has a case or is closed has no link form: its address returns to the order."
+      ]
+    }
+  ],
+  "sources": [
+    "portal_orders/urls.py",
+    "portal_orders/views.py",
+    "portal_orders/permissions.py",
+    "portal_orders/forms.py",
+    "portal_orders/models.py",
+    "portal_orders/linking.py",
+    "portal_orders/accession.py",
+    "portal_orders/templates/portal_orders/link.html",
+    "portal_orders/templates/portal_orders/_order_patient.html",
+    "portal_orders/templates/portal_orders/_linked_case.html",
+    "portal_orders/templates/portal_orders/_specimens.html",
+    "core/reveal_confirmation.py",
+    "portal_orders/tests/test_linking.py"
+  ]
+}

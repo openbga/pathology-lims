@@ -23,7 +23,8 @@
     {
       "title": "See orders still waiting for a case",
       "steps": [
-        "Choose Not accessioned in [[Case]]. Closed orders are left out."
+        "Choose Not accessioned in [[Case]]. Closed orders are left out.",
+        "If a case was accessioned without its order, open the order and select [[Link to a case]]."
       ]
     }
   ],
@@ -80,7 +81,7 @@
         },
         {
           "label": "Case",
-          "description": "The case accessioned from the order, which opens it, Closed with Withdrawn or Replaced and the date, or Not accessioned."
+          "description": "The case accessioned from the order or linked to it, which opens it, Closed with Withdrawn or Replaced and the date, or Not accessioned."
         },
         {
           "label": "Collected",
@@ -109,6 +110,7 @@
     "portal_orders/tests/test_pages.py",
     "portal_orders/accession.py",
     "portal_orders/closing.py",
+    "portal_orders/linking.py",
     "portal_orders/templates/portal_orders/_closed.html"
   ]
 }
