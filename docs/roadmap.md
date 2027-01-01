@@ -1266,39 +1266,48 @@ intervals](#results-with-their-reference-intervals).
 Let staff close a portal order when the practice withdraws it or sends another in its place. The portal
 tells the practice to contact the laboratory to change or withdraw an order, but staff have nowhere to
 record that. The order stays under **Not accessioned** for good, for staff and for the practice, and
-**Accession case** stays available on it. When the practice sends a corrected order, nothing tells the two
-apart or stops staff from accessioning the wrong one.
+**Accession case** stays available on it. When the practice sends a corrected order, nothing shows which of
+the two is current or stops staff from accessioning the wrong one.
 
 - **Basis:** the ONC SAFER guide on test results (United States, August 2024, a recommendation), practice
-  2.1: the system can track the status of every test-related order, which helps to detect problems in
-  processing orders. It does not mention withdrawn orders.
+  2.1: an electronic health record can track the status of every test-related order, which helps to detect
+  problems in processing orders. It does not mention withdrawn orders.
 - **Depends on:** [Accession from a portal order](#accession-from-a-portal-order) (built).
 - **Patient information:** none new. The staff pages for orders still show no patient. The form asks staff to
   keep patient details out of the reason. The practice never sees the reason, which may hold staff notes.
 - **Acceptance, closing:** staff who accession cases select **Close order** on an order without a case, or
   whose case was cancelled. They choose **Withdrawn by the practice** or **Replaced by another order** and
-  give a reason. A replacement is a different order of the same organization that is not itself closed.
-  An order with a case that is not cancelled is refused, and the message names the case. An order can be
-  closed after its organization is deactivated. Closing does not need Can view patient information.
-- **Acceptance, closed:** a closed order has no **Accession case**, and a form opened earlier is refused when
-  it is saved, with what was typed kept. When two people close and accession one order at once, only
-  the first to save succeeds. The database refuses a case for a closed order too.
+  give a reason. For a replacement they enter its request number, and the form shows its examination,
+  clinician and time of submission before they save. It is a different order of the same organization that
+  is not itself closed. An order with a case that is not cancelled is refused, and the message names the
+  case. Closing does not need Can view patient information.
+- **Acceptance, closed:** a closed order has no **Accession case**. The address of its accession form returns
+  to the order and says it is closed, and a form opened earlier is refused when it is saved, with what was
+  typed kept. The database refuses a case for a closed order, and refuses to close an order that has a case
+  that is not cancelled.
+- **Acceptance, at once:** when two people close, reopen or accession one order at once, only the first to
+  save succeeds and the other is told what changed. Two orders closed at once never name each other as the
+  replacement. A replacement can be closed later, and the first order keeps naming it.
 - **Acceptance, reopening:** the same staff can select **Reopen order** and give a reason, for example when
   the specimens arrive after all. The order can then be accessioned again. The order as submitted, and each
   closing and reopening with its person, time and reason, are never changed or deleted. Each closing and
-  reopening leaves a change history entry.
+  reopening leaves a change history entry. An order can be closed or reopened after its organization is
+  deactivated, but accessioning it still needs an active organization.
 - **Acceptance, staff pages:** the order shows why it is closed, by whom and when, and links to its
   replacement. The **Case** filter gets a third choice, **Closed**, and **Not accessioned** leaves closed
   orders out, so each order is under exactly one choice. The list runs the same number of queries with 1
   closed order and with 40.
 - **Acceptance, portal:** the practice's list and order page say Withdrawn or Replaced, with the date, in
-  place of Not accessioned. The page names the replacement only to an account that may open it. A closed
-  order has no **Download requisition** there, and an earlier link to the file answers as missing. Staff can
-  still download it. A reopened order reads as it did before it was closed.
-- **Acceptance, journey:** at phone and desktop widths, a browser journey submits an order twice, closes the
-  first as replaced by the second, and finds it under **Closed**. The practice sees Replaced, and the second
-  order is accessioned. The page help and the workflow guide say how to close and reopen an order.
-- **Demonstration:** a third order, replaced by one of the two the demonstration has.
+  place of Not accessioned. The page names the replacement only to an account that may open it. It no longer
+  asks the practice to print and send the requisition, and has no **Download requisition**. An earlier link
+  to the file answers as missing. Staff can still download it. A reopened order reads as it did before it
+  was closed.
+- **Acceptance, journey:** at phone and desktop widths, a browser journey submits an order and then a
+  corrected one, closes the first as replaced by the second, and finds it under **Closed**. The practice sees
+  Replaced, and the second order is accessioned. The page help and the workflow guide say how to close and
+  reopen an order.
+- **Demonstration:** an earlier order for the same invented patient, replaced by one of the two the
+  demonstration has. A demonstration that already exists gains no order.
 - **Leaves out:** the practice closing or changing its own order ([open decision](#open-decisions) 21);
   linking an order to a case accessioned without it; a figure or list for orders whose specimens are late;
   closing an order automatically or several at once; email notices; new roles or permissions.
