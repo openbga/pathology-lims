@@ -4,7 +4,7 @@
     "portal_orders:detail"
   ],
   "title": "Portal order",
-  "purpose": "See what one client order asks for, accession its case and print its requisition.",
+  "purpose": "See what one client order asks for, accession its case, print its requisition, or close it when it will not be accessioned.",
   "summary": "Check the examination, clinical information and specimens a client ordered, and accession the case when the specimens arrive. The patient's details are on the requisition.",
   "tasks": [
     {
@@ -20,13 +20,27 @@
         "Select [[Download requisition]].",
         "If [[Confirm it is you]] opens, enter your password and return to the order."
       ]
+    },
+    {
+      "title": "Close an order that will not be accessioned",
+      "steps": [
+        "Select [[Close order]] when the practice withdraws the order or sends another in its place."
+      ]
+    },
+    {
+      "title": "Accession a closed order after all",
+      "steps": [
+        "Select [[Reopen order]] and give a reason.",
+        "Select [[Accession case]]."
+      ]
     }
   ],
   "good_to_know": [
     "The order stays as the client submitted it. Nobody can change or delete it.",
-    "An order has one case. If that case is cancelled, the order can be accessioned again.",
-    "Without [[Can view patient information]] the page has no accession or requisition button.",
-    "Opening the page and each download are recorded."
+    "An order has one case. If that case is cancelled, the order can be accessioned again or closed.",
+    "A closed order takes no case until someone reopens it.",
+    "The practice sees that its order was withdrawn or replaced and when, never the reason or who closed it.",
+    "Without [[Can view patient information]] the page has no accession or requisition button. Opening the page and each download are recorded."
   ],
   "sections": [
     {
@@ -54,7 +68,7 @@
         },
         {
           "label": "Case",
-          "description": "The case accessioned from this order, or Not accessioned. A cancelled case is not shown."
+          "description": "The case accessioned from this order, Withdrawn or Replaced with the date while the order is closed, or Not accessioned. A cancelled case is not shown."
         },
         {
           "label": "Collected",
@@ -79,15 +93,52 @@
       ]
     },
     {
+      "title": "Closed and History",
+      "items": [
+        {
+          "label": "Why it is closed",
+          "description": "Withdrawn by the practice, or Replaced by another order. The Closed panel appears only while the order is closed."
+        },
+        {
+          "label": "Replaced by",
+          "description": "The order the practice sent in its place, which opens it. It stays named when that order is closed later."
+        },
+        {
+          "label": "Closed by",
+          "description": "The person who closed the order."
+        },
+        {
+          "label": "Closed on",
+          "description": "When the order was closed, in the laboratory's time zone."
+        },
+        {
+          "label": "Reason",
+          "description": "The reason as written when the order was closed."
+        },
+        {
+          "label": "History",
+          "description": "Each closing and reopening with its time, person and reason, oldest first. Shown once the order has been closed. Entries are never changed or deleted."
+        }
+      ]
+    },
+    {
       "title": "Actions",
       "items": [
         {
           "label": "Accession case",
-          "description": "Opens the accession form with the request filled in. Shown while the order has no case, to staff with Can view patient information."
+          "description": "Opens the accession form with the request filled in. Shown while the order has no case and is not closed, to staff with Can view patient information."
+        },
+        {
+          "label": "Close order",
+          "description": "Opens the form that closes the order. Shown while the order has no case and is not closed. It does not need Can view patient information."
+        },
+        {
+          "label": "Reopen order",
+          "description": "Opens the form that reopens the order, so that it can be accessioned. Shown while the order is closed."
         },
         {
           "label": "Download requisition",
-          "description": "Makes a PDF of the order as submitted, with the patient's details. It needs Can view patient information and, where the laboratory asks for it, Confirm it is you first. If the file could not be made, tell an administrator."
+          "description": "Makes a PDF of the order as submitted, with the patient's details, also for a closed order. It needs Can view patient information and, where the laboratory asks for it, Confirm it is you first. If the file could not be made, tell an administrator."
         },
         {
           "label": "Patient details",
@@ -116,6 +167,10 @@
     "portal_orders/templates/portal_orders/_facts.html",
     "core/reveal_confirmation.py",
     "portal_orders/tests/test_pages.py",
-    "portal_orders/tests/test_accession.py"
+    "portal_orders/tests/test_accession.py",
+    "portal_orders/closing.py",
+    "portal_orders/templates/portal_orders/_closing.html",
+    "portal_orders/templates/portal_orders/_closed.html",
+    "portal_orders/tests/test_closing.py"
   ]
 }

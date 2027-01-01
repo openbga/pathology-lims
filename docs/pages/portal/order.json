@@ -18,13 +18,15 @@
       "title": "Correct or withdraw an order",
       "steps": [
         "Use [[Home]] to find the laboratory's contact details.",
-        "Give the laboratory the request number at the top of this page."
+        "Give the laboratory the request number at the top of this page.",
+        "Once the laboratory closes the order, this page says [[Withdrawn]] or [[Replaced]]."
       ]
     }
   ],
   "good_to_know": [
     "An order cannot be changed after it is submitted.",
     "[[Case]] shows the case number once the laboratory accessions the specimens.",
+    "A withdrawn or replaced order has no requisition to download. An earlier link to the file no longer works.",
     "Opening the order and downloading its requisition are each recorded."
   ],
   "sections": [
@@ -78,7 +80,7 @@
         },
         {
           "label": "Case",
-          "description": "The laboratory's case number for this order, or Not accessioned. It opens the case when your account can see it. A case the laboratory cancelled is not shown."
+          "description": "The laboratory's case number for this order, Withdrawn or Replaced with the date once the laboratory closes the order, or Not accessioned. The number opens the case when your account can see it. A case the laboratory cancelled is not shown."
         },
         {
           "label": "Collected",
@@ -107,7 +109,20 @@
       "items": [
         {
           "label": "Download requisition",
-          "description": "Makes a PDF named by the request number. It prints this order as submitted, with the laboratory's current name and address, and fits A4 and US letter paper. If the file could not be made, contact the laboratory."
+          "description": "Makes a PDF named by the request number. It prints this order as submitted, with the laboratory's current name and address, and fits A4 and US letter paper. If the file could not be made, contact the laboratory. It is not offered while the order is withdrawn or replaced."
+        }
+      ]
+    },
+    {
+      "title": "Withdrawn or replaced",
+      "items": [
+        {
+          "label": "Withdrawn",
+          "description": "The laboratory closed the order as withdrawn by your practice. If this is wrong, contact the laboratory: it can reopen the order, and the page then reads as it did before."
+        },
+        {
+          "label": "Replaced",
+          "description": "The laboratory closed the order because your practice sent another in its place. The notice names that order and opens it when your account may open it."
         }
       ]
     },
@@ -129,6 +144,9 @@
     "portal_orders/templates/portal_orders/portal_order.html",
     "portal_orders/templates/portal_orders/_facts.html",
     "portal_orders/templates/portal_orders/requisition.html",
-    "portal_orders/tests/test_pages.py"
+    "portal_orders/tests/test_pages.py",
+    "portal_orders/closing.py",
+    "portal_orders/templates/portal_orders/_closed.html",
+    "portal_orders/tests/test_closing.py"
   ]
 }

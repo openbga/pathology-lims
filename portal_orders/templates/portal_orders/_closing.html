@@ -1,0 +1,14 @@
+{% load ui %}
+{% comment %}
+Why an order is closed, for staff only: the practice never sees the reason or the person.
+Parameters: closing (portal_orders.models.OrderClosing in force).
+{% endcomment %}
+{% panel title="Closed" class="mb-3" %}
+  <dl class="vr-facts">
+    {% fact label="Why it is closed" value=closing.get_outcome_display %}
+    {% if closing.replacement %}{% fact label="Replaced by" %}<a class="vr-id" href="{% url 'portal_orders:detail' closing.replacement.number %}">{{ closing.replacement.number }}</a>{% endfact %}{% endif %}
+    {% fact label="Closed by" value=closing.closed_by.get_full_name|default:closing.closed_by.get_username %}
+    {% fact label="Closed on" %}<time datetime="{{ closing.closed_at|date:'c' }}">{{ closing.closed_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+    {% fact label="Reason" value=closing.reason wide=True class="vr-verbatim" %}
+  </dl>
+{% endpanel %}

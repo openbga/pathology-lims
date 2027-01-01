@@ -1,0 +1,14 @@
+{% load ui %}
+{% comment %}
+What tells one order of an organization from another, on the pages that close and reopen it. Never
+the patient. Parameters: order (portal_orders.models.PortalOrder, read without the patient's
+details), title, heading (the panel's heading id).
+{% endcomment %}
+{% panel title=title heading_id=heading class="mb-3" %}
+  <dl class="vr-facts">
+    {% fact label="Request number" %}<span class="vr-id">{{ order.number }}</span>{% if order.is_demonstration %} (demonstration){% endif %}{% endfact %}
+    {% fact label="Examination requested" value=order.requested_examination wide=True %}
+    {% fact label="Ordering clinician" value=order.clinician_name %}
+    {% fact label="Submitted" %}<time datetime="{{ order.submitted_at|date:'c' }}">{{ order.submitted_at|date:"Y-m-d H:i" }}</time>{% endfact %}
+  </dl>
+{% endpanel %}

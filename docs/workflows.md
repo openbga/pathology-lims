@@ -1075,8 +1075,31 @@ information** for this.
 
 The case gets its number when you save. An order has one case: if someone else saves first, the
 message names their case and nothing is saved. After a case is cancelled, its order can be
-accessioned again. The order keeps what the practice wrote. Its requisition counts as on file, and
+accessioned again. A closed order is [reopened](#close-or-reopen-a-portal-order) first. The order keeps what the practice wrote. Its requisition counts as on file, and
 staff who may open the case and see patient information can download it there.
+
+### Close or reopen a portal order
+
+Close an order that will not be accessioned, so that nobody waits for it or accessions it by mistake.
+Accessioning and client services, a supervisor or an administrator can do this, with or without **Can
+view patient information**.
+
+1. Open the order under **Portal orders** and select **Close order**. An order with a case cannot be
+   closed unless that case is cancelled.
+2. Choose **Withdrawn by the practice** or **Replaced by another order**. For a replacement, enter its
+   request number and select **Show order**. Check its examination, clinician and time of submission.
+   It must be another order of the same organization that is not closed.
+3. Give a reason, without the patient's name or identifiers, and select **Close order**.
+
+A closed order cannot be accessioned. **Case** set to **Closed** lists closed orders, and **Not
+accessioned** leaves them out. The practice sees Withdrawn or Replaced with the date on its order, and
+can no longer download the requisition. It never sees the reason or who closed the order. Staff can
+still download the requisition.
+
+If the specimens arrive after all, open the order, select **Reopen order** and give a reason. The order
+can then be accessioned again. Each closing and reopening stays in the order's **History** and cannot be
+changed. If someone else closes, reopens or accessions the order first, nothing is saved and the message
+says what changed.
 
 ### Enter paper receipts after an outage
 
@@ -4105,7 +4128,8 @@ sites. Clear the field to end ordering. Access to cases and reports alone gives 
 3. Describe each specimen, with **Add specimen** for the next, and select **Submit order**. The
    order gets a request number starting with RQ. It cannot be changed afterwards.
 4. Select **Download requisition**, print it and send it with the specimens. To correct or
-   withdraw an order, contact the laboratory and give the request number.
+   withdraw an order, contact the laboratory and give the request number. Staff then
+   [close the order](#close-or-reopen-a-portal-order), which says Withdrawn or Replaced from then on.
 
 Staff who accession cases find the order under **Portal orders** by its request number. The page
 shows the request and its specimens. The patient's details are on the requisition, which needs

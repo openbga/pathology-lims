@@ -8,7 +8,7 @@ import uuid
 from django import forms
 
 from cases.forms import DATE
-from cases.models import Laterality
+from cases.models import NARRATIVE_HELP, Laterality
 from catalog.selectors import offered_sex_values, unknown_sex_value
 from clients.models import Client, ClientSite
 from core.forms import GroupedForm, SearchFilter, StyledForm
@@ -16,7 +16,7 @@ from core.grids import PAGE_SIZES
 from core.lookups import RemoteSelect
 from patients.forms import MessagesOnly, private
 
-from .models import MAX_SPECIMENS, SOURCE_LIMIT, PortalOrder
+from .models import MAX_SPECIMENS, REASON_MAX, SOURCE_LIMIT, ClosingOutcome, PortalOrder
 from .services import MOST_CONTAINERS
 
 SPECIMENS_PREFIX = "specimen"
@@ -231,8 +231,51 @@ class StaffOrderFilter(SearchFilter):
     )
     case = forms.ChoiceField(
         required=False,
-        choices=[("", "Any"), ("none", "Not accessioned"), ("some", "Accessioned")],
+        choices=[
+            ("", "Any"),
+            ("none", "Not accessioned"),
+            ("some", "Accessioned"),
+            ("closed", "Closed"),
+        ],
         label="Case",
     )
     submitted_from = forms.DateField(required=False, label="Submitted from", widget=DATE)
     submitted_to = forms.DateField(required=False, label="Submitted to", widget=DATE)
+
+
+def _reason(help_text):
+    return forms.CharField(
+        label="Reason",
+        max_length=REASON_MAX,
+        help_text=f"{help_text} The practice does not see it. {NARRATIVE_HELP}",
+        widget=forms.Textarea(attrs={"rows": 3}),
+    )
+
+
+class CloseForm(StyledForm, forms.Form):
+    """Closing an order (portal_orders.closing.close_order)."""
+
+    # The latest closing the page showed, and the replacement it showed the details of.
+    seen = forms.IntegerField(required=False, widget=forms.HiddenInput)
+    shown = forms.CharField(required=False, widget=forms.HiddenInput)
+    outcome = forms.ChoiceField(
+        label="Why it is closed",
+        choices=ClosingOutcome.choices,
+        widget=forms.RadioSelect,
+        help_text="The practice sees Withdrawn or Replaced on its order, with the date.",
+    )
+    replacement = forms.CharField(
+        label="Request number of the replacement",
+        required=False,
+        max_length=20,
+        help_text="Only for an order replaced by another one, for example RQ-000123.",
+        widget=forms.TextInput(attrs={"autocomplete": "off", "spellcheck": "false"}),
+    )
+    reason = _reason("How the laboratory learned of it, for example a call from the practice.")
+
+
+class ReopenForm(StyledForm, forms.Form):
+    """Reopening a closed order (portal_orders.closing.reopen_order)."""
+
+    seen = forms.IntegerField(widget=forms.HiddenInput)
+    reason = _reason("Why the order can be accessioned after all.")

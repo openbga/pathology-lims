@@ -1,5 +1,6 @@
 """Demonstration orders submitted in the portal: demo_client, the dermatology practice's account,
-orders for one of its clinicians. Invented patients and requests. Only for organizations this run
+orders for one of its clinicians. The first order names the wrong side and is closed: the second
+replaces it. Invented patients and requests. Only for organizations this run
 created, so an existing demonstration gains neither the right to order nor an order."""
 
 import datetime
@@ -15,6 +16,8 @@ from catalog.selectors import offered_sex_values
 from clients.models import ClientSite, Clinician, PortalAccess
 from clients.services import set_portal_access
 
+from .closing import close_order
+from .models import ClosingOutcome
 from .services import submit_order
 
 ACCOUNT = "demo_client"
@@ -24,6 +27,17 @@ SEED_ACTOR = "demo_client_services"
 # (family name, given names, born this many years before collection, patient number, reference,
 # collected this many days before today, history, clinical diagnosis, specimens).
 ORDERS = (
+    (
+        "Demonstration-Reyes",
+        "Noor",
+        52,
+        "DEMO-PT-201",
+        "DEMO-ORD-000",
+        1,
+        "Changing pigmented lesion for three months.",
+        "Atypical nevus",
+        (("Skin of right forearm, shave biopsy", "right", 1),),
+    ),
     (
         "Demonstration-Reyes",
         "Noor",
@@ -50,6 +64,7 @@ ORDERS = (
         ),
     ),
 )
+CLOSED_BECAUSE = "Demonstration: the practice called. The order names the wrong side."
 
 
 def _say(ctx, message):
@@ -93,9 +108,10 @@ def seed_records(ctx):
         _grant(user, clinician)
         site = ClientSite.objects.filter(client=client, is_active=True).order_by("pk").first()
         today = laboratory_date(timezone.now())
+        submitted = []
         for family, given, age, patient, reference, days, history, diagnosis, rows in ORDERS:
             collected = today - datetime.timedelta(days=days)
-            submit_order(
+            order, _ = submit_order(
                 actor=user,
                 submission_id=uuid.uuid4(),
                 site=site.pk if site else None,
@@ -115,5 +131,14 @@ def seed_records(ctx):
                 ],
                 demonstration=True,
             )
+            submitted.append(order)
+        close_order(
+            actor=User.objects.get(username=SEED_ACTOR),
+            order_id=submitted[0].pk,
+            seen=None,
+            outcome=ClosingOutcome.REPLACED,
+            replacement=submitted[1].number,
+            reason=CLOSED_BECAUSE,
+        )
     except (PermissionDenied, ValidationError) as exc:
         _say(ctx, f"Skipped the demonstration portal orders: {type(exc).__name__}.")

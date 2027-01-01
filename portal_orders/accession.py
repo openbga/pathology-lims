@@ -5,6 +5,7 @@ order, so two people who accession the same order at once give one case: the sec
 refused with the case's number. The case takes nothing from the order by itself. A person chooses
 the patient, compares the containers and saves what was received (cases.views.accession_page).
 
+A closed order is refused until it is reopened (portal_orders.closing, which takes the same lock).
 An order counts as accessioned while its case is not cancelled (`live`). Its requisition is then on
 file for the case: staff who may open the case and see patient information download it as they do an
 attached scan.
@@ -17,13 +18,15 @@ from cases.models import case_label
 from cases.selectors import case_records
 from core.audit import record_event
 from core.patient_information import may_view
+from core.signoffs import name_of
 
-from .models import OrderAccession, PortalOrder
+from .models import OrderAccession, OrderClosing, PortalOrder
 
 NEEDS_VIEW = "Accessioning from a portal order needs Can view patient information."
 NOT_THIS_CLIENT = "Choose a portal order of this organization."
 SURGICAL_ONLY = "Choose a surgical pathology case type for this portal order."
 TAKEN = "{order} was already accessioned as case {case}. Nothing was saved."
+IS_CLOSED = "{person} closed {order}: {outcome}. Nothing was saved."
 
 
 def live():
@@ -69,9 +72,31 @@ def linked_case(user, number):
     )
 
 
+def refuse_closed(order):
+    """Inside a change that holds `order`: refused while it is closed. Returns its latest closing,
+    since reopened, or None."""
+    latest = (
+        OrderClosing.objects.filter(order=order)
+        .select_related("closed_by", "reopening")
+        .order_by("-pk")
+        .first()
+    )
+    if latest is not None and not hasattr(latest, "reopening"):
+        raise ValidationError(
+            IS_CLOSED.format(
+                person=name_of(latest.closed_by),
+                order=order.number,
+                outcome=latest.get_outcome_display(),
+            ),
+            code="closed",
+        )
+    return latest
+
+
 def hold(actor, order_id, client_id):
     """Inside the accession's transaction, with `actor` held: the order, locked until it commits.
-    Refused without the capability, for another organization's order, and once it has a case."""
+    Refused without the capability, for another organization's order, once it has a case, and while
+    it is closed."""
     if not may_view(actor):
         raise PermissionDenied(NEEDS_VIEW)
     if type(order_id) is not int:
@@ -84,7 +109,8 @@ def hold(actor, order_id, client_id):
     )
     if order is None:
         raise ValidationError(NOT_THIS_CLIENT)
-    # A fresh statement after the lock sees a case another person just committed.
+    # Fresh statements after the lock see a closing or a case another person just committed.
+    refuse_closed(order)
     taken = live().filter(order=order).values_list("case__number", "case__is_demonstration").first()
     if taken is not None:
         raise ValidationError(

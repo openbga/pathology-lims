@@ -161,6 +161,8 @@ FORM_SURFACES = {
     "reportable:list-edit": "lg",
     "reportable:rules-add": "lg",
     "reportable:rule-retire": "lg",
+    "portal_orders:close": "lg",
+    "portal_orders:reopen": "lg",
     "outages:open": "lg",
     "outages:correct": "lg",
     "outages:close": "lg",

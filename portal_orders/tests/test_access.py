@@ -15,7 +15,7 @@ from clients.models import ClientSite, Clinician, PortalAccess
 from clients.services import set_portal_access
 from core.models import AuditEvent
 from labels.tests.test_concurrency import waiting
-from portal_orders.models import PortalOrder
+from portal_orders.models import OrderClosing, PortalOrder
 from portal_orders.rights import ordering_right
 
 from .conftest import link
@@ -219,12 +219,16 @@ def test_the_demonstration_orders(monkeypatch):
     monkeypatch.setenv("DEMO_PASSWORD", "synthetic-demo-password-517")
     call_command("seed_demo")
     orders = PortalOrder.objects.order_by("number")
-    assert [order.is_demonstration for order in orders] == [True, True]
+    assert [order.is_demonstration for order in orders] == [True] * 3
     assert {order.submitted_by.username for order in orders} == {"demo_client"}
     assert ordering_right(User.objects.get(username="demo_client")) is not None
     assert ordering_right(User.objects.get(username="demo_client_site")) is None
+    # The practice sent the second in place of the first.
+    closing = OrderClosing.objects.get()
+    assert (closing.order, closing.replacement) == (orders[0], orders[1])
+    assert orders[0].family_name == orders[1].family_name
     # Loaded again, an existing demonstration gains nothing, even with the right withdrawn.
     PortalAccess.objects.filter(user__username="demo_client").update(ordering_clinician=None)
     call_command("seed_demo")
-    assert orders.count() == 2
+    assert orders.count() == 3 and OrderClosing.objects.count() == 1
     assert ordering_right(User.objects.get(username="demo_client")) is None

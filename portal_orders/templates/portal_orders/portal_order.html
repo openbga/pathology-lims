@@ -1,12 +1,17 @@
 {% extends "layouts/portal.html" %}
 {% load ui %}
-{% comment %}One submitted order (portal_orders.portal_views.order). Context: order, may_open_case.{% endcomment %}
+{% comment %}One submitted order (portal_orders.portal_views.order). Context: order, may_open_case,
+replacement (the number of the order that replaces it, where this account may open that one).{% endcomment %}
 {% block breadcrumbs %}{% breadcrumbs crumbs=crumbs %}{% endblock %}
 {% block page_meta %}{% if order.is_demonstration %}{% page_meta %}<li>Demonstration record</li>{% endpage_meta %}{% endif %}{% endblock %}
-{% block page_actions %}<a class="btn btn-primary" href="{% url 'portal:order-requisition' order.number %}">{% icon name="download" %}Download requisition</a>{% endblock %}
+{% block page_actions %}{% if not order.closing_pk %}<a class="btn btn-primary" href="{% url 'portal:order-requisition' order.number %}">{% icon name="download" %}Download requisition</a>{% endif %}{% endblock %}
 {% block content %}
 <div data-vr-forget-content data-vr-forget-text="Details hidden after leaving this page. Open the order again to see them.">
+{% if order.closing_pk %}
+{% if order.closed_outcome == "replaced" %}{% notice tone="info" label="Replaced" %}The laboratory closed this order because another one replaces it{% if replacement %}: <a class="vr-id" href="{% url 'portal:order' replacement %}">{{ replacement }}</a>{% endif %}. If this is wrong, contact the laboratory and give the request number.{% endnotice %}{% else %}{% notice tone="info" label="Withdrawn" %}The laboratory closed this order as withdrawn. If this is wrong, contact the laboratory and give the request number.{% endnotice %}{% endif %}
+{% else %}
 {% notice tone="info" label="Send the requisition" %}Print the requisition and send it with the specimens. To change or withdraw an order, contact the laboratory and give the request number.{% endnotice %}
+{% endif %}
 {% panel title="Patient" class="mb-3" %}
   <dl class="vr-facts">
     {% fact label="Patient name" value=order.patient_name wide=True %}

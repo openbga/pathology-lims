@@ -42,6 +42,8 @@ def test_every_registered_form_resolves_and_matches_browser_pattern(view_name, s
         kwargs = {"number": "S26-000123-R2"}
     if view_name in {"reports:contact_correct", "reports:contact_void"}:
         kwargs = {"number": "S26-000123-R2", "entry_id": 17}
+    if view_name.startswith("portal_orders:"):
+        kwargs = {"number": "RQ-000017"}
     path = reverse(view_name, kwargs=kwargs)
     match = resolve(path)
     assert match.view_name == view_name

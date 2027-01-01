@@ -23,12 +23,13 @@
     {
       "title": "See orders still waiting for a case",
       "steps": [
-        "Choose Not accessioned in [[Case]]."
+        "Choose Not accessioned in [[Case]]. Closed orders are left out."
       ]
     }
   ],
   "good_to_know": [
     "An order is not a case. Open the order and select [[Accession case]] when the specimens arrive.",
+    "An order the practice withdrew or replaced stays under Not accessioned until someone opens it and selects [[Close order]].",
     "The list shows no patient and cannot be searched by patient.",
     "Only accounts with a clinician under [[Submits orders for]] on their portal access can submit orders."
   ],
@@ -46,7 +47,7 @@
         },
         {
           "label": "Case",
-          "description": "Not accessioned keeps orders without a case, including those whose case was cancelled. Accessioned keeps orders with a case."
+          "description": "Not accessioned keeps orders without a case that are not closed, including those whose case was cancelled. Accessioned keeps orders with a case. Closed keeps orders that were withdrawn or replaced. Each order is under one of the three."
         },
         {
           "label": "Submitted from",
@@ -79,7 +80,7 @@
         },
         {
           "label": "Case",
-          "description": "The case accessioned from the order, which opens it, or Not accessioned."
+          "description": "The case accessioned from the order, which opens it, Closed with Withdrawn or Replaced and the date, or Not accessioned."
         },
         {
           "label": "Collected",
@@ -106,6 +107,8 @@
     "portal_orders/models.py",
     "portal_orders/templates/portal_orders/list.html",
     "portal_orders/tests/test_pages.py",
-    "portal_orders/accession.py"
+    "portal_orders/accession.py",
+    "portal_orders/closing.py",
+    "portal_orders/templates/portal_orders/_closed.html"
   ]
 }

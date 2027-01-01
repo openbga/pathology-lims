@@ -215,7 +215,12 @@ STAFF_NAV = (
         "Portal orders",
         "portal_orders:list",
         "inbox",
-        ("portal_orders:detail", "portal_orders:accession"),
+        (
+            "portal_orders:detail",
+            "portal_orders:accession",
+            "portal_orders:close",
+            "portal_orders:reopen",
+        ),
     ),
     NavItem(
         "outage-receipts",
