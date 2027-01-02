@@ -1444,8 +1444,8 @@ arrives, staff find out only when someone opens that case or asks.
   where to set it, and the list works but marks nothing late and does not offer the limit filter.
 - **Acceptance, ending a wait:** a wait ends when an original is received, or when the report request is cancelled
   or voided under today's rules. Once any original was recorded a request can no longer be cancelled or voided,
-  so a send-out whose only original was withdrawn for good would stay late forever. For a send-out that waits because its
-  latest original was withdrawn, supervisors and administrators get **Stop waiting**, with a reason. It does not
+  so a send-out whose only original was withdrawn for good would stay late forever. For a send-out that waits because
+  its latest original was withdrawn, supervisors and administrators get **Stop waiting**, with a reason. It does not
   need **Can view patient information**, because it shows nothing about the patient. The record is attributed,
   audited and never changed or deleted, and the send-out shows who stopped the wait, when and why. It belongs to
   that one withdrawal. It changes nothing else: the request stays open, another original can still be received,
