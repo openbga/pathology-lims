@@ -21,8 +21,8 @@ delivery to correct. `OTHER_STATES` in that file lists them. The journeys that b
 check them when they run with `--accessibility`, together with the form dialogs and the other pages
 they use. A journey with JavaScript off is not checked.
 
-Of the 482 pages with operator help, 462 were checked in this review and passed after the
-corrections below: 370 by the first journey at both widths in both themes, and 92 by the others,
+Of the 482 pages with operator help at the time, 462 were checked in this review and passed after
+the corrections below: 370 by the first journey at both widths in both themes, and 92 by the others,
 nearly all of them at both widths in one theme each.
 
 The tool leaves some results undecided, and the journeys do not report those. This review read them
@@ -64,11 +64,11 @@ focus and the browser's accessibility tree. They are not part of the test suite.
 
 ## Known problems
 
-- 18 pages were not checked. `NOT_CHECKED` in `e2e/test_accessibility.py` lists them. They are pages
-  for confirming an email address or a sign-in code, changing an authenticator or a person's single
-  sign-on, correcting or revealing a consultation's receipt, recording slides as
-  stained, checked or ready again, editing an announcement, canceling a disposal, and the account
-  console's signed-out page.
+- 18 pages are still not checked. `NOT_CHECKED` in `e2e/test_accessibility.py` lists them. They are
+  pages for confirming an email address or a sign-in code, changing an authenticator or a person's
+  single sign-on, correcting or revealing a consultation's receipt, recording slides as stained,
+  checked or ready again, editing an announcement, canceling a disposal, and the account console's
+  signed-out page.
 - The pages for a station and for a screening step differ by station and step. One of each was
   checked.
 - The filter sheet of a list keeps its name while the screen is wide, where it is not a dialog and
