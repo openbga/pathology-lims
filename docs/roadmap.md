@@ -1380,7 +1380,8 @@ reply.
 - **Basis:** CAP and ADASP (United States, 2026, good practice statements). Statement 4: anatomic pathologists
   should periodically monitor and document the results of case review. Statement 5: when reviews show poor
   agreement within a defined area, they should take steps to improve it. The guideline's page says that
-  laboratories are not required to follow it. Neither statement names categories or an acceptable rate.
+  laboratories are not required to follow it but are encouraged to. Neither statement names categories or an
+  acceptable rate.
 - **Depends on:** [Second review before sign-out](#second-review-before-sign-out) and [Quality indicators for
   supervisors](#quality-indicators-for-supervisors) (both built).
 - **Patient information:** none new. The answer is a category beside the reply, and the staff who read
@@ -1388,15 +1389,18 @@ reply.
   request numbers, times and the category, never the question, the reply, a diagnosis or anything about the
   patient.
 - **Acceptance, reply:** the **Reply** form asks for **Agreement with the draft**: **Agreement**, **Minor
-  discrepancy**, **Major discrepancy** or **Opinion only**, for a question that does not ask whether the
-  diagnosis is right, such as which stain to order. Nothing is chosen in advance and the form is not saved
-  without an answer. There is one answer for each request. When it covers several parts, the answer is the most
-  serious difference on any of them.
+  discrepancy**, **Major discrepancy** or **Opinion only**. Opinion only is for a reply that does not say
+  whether the drafted diagnosis is right: the question was about something else, such as which stain to order,
+  the reviewer cannot tell yet, or no draft covers the parts any longer. Nothing is chosen in advance, and the
+  form and the service refuse a reply without an answer. There is one answer for each request. When it covers
+  several parts, the answer is the most serious one among the parts the reviewer compared, and Opinion only when
+  they compared none.
 - **Acceptance, meaning:** the form's help and the page help say that the laboratory decides what makes a
   discrepancy minor or major. The software ships no definition and suggests no answer.
 - **Acceptance, record:** the answer is saved with the reply, in the same transaction and audit entry, and is
-  never changed or deleted. The database refuses any other value. Replies given before this is built stay as
-  they are and read **Not recorded**.
+  never changed or deleted. The database refuses any value but the four. It accepts a missing one, so that the
+  earlier release can still save a reply during an upgrade. A reply without an answer, whenever it was given,
+  reads **Not recorded**. Reversing the migration is refused once an answer is recorded.
 - **Acceptance, case:** the case's **Second review** panel and the **Resolve or withdraw** page show the answer
   with the reply. It changes nothing else: who may reply, close or sign, and what holds the sign-out, stay the
   same after a major discrepancy.
@@ -1408,12 +1412,15 @@ reply.
   request was later resolved, withdrawn or is still open. Each reply counts, also when one case has several. A
   request without a reply does not count. Cancelled cases, and demonstration cases outside the sealed
   demonstration, are left out as in the other tables.
-- **Acceptance, lists:** each count opens exactly the replies it counted, for the supervisors and
-  administrators who can open **Quality indicators** and no one else. The list can be sorted by case type and
-  time of reply, and each case number opens its case. It does not name the reviewer or the pathologist who
-  asked.
-- **Acceptance, tests:** PostgreSQL tests cover each answer, a reply without one, a value the database refuses, an
-  earlier reply after the upgrade, a withdrawn request with a reply, two replies on one case, replies on both
+- **Acceptance, lists:** each count opens the replies it counted, up to the same calculation time for the
+  current month, for the supervisors and administrators who can open **Quality indicators** and no one else. As
+  in the other tables, a case cancelled since then drops out of the list, without the change notice of the
+  intraoperative lists. The list can be sorted by case type and time of reply. It does not name the reviewer or
+  the pathologist who asked. Each case number opens the case's **Pathologist** page, where the **Second review**
+  panel shows the reply.
+- **Acceptance, tests:** PostgreSQL tests cover each answer, a reply the service refuses because it has none, a
+  reply saved as the earlier release saves it, a value the database refuses, a reply after the draft was removed,
+  an earlier reply after the upgrade, a withdrawn request with a reply, two replies on one case, replies on both
   sides of a month's end in the laboratory's time zone, a cancelled case and a demonstration case. The table and
   its lists give the same numbers, and the page runs the same number of queries with 1 reply and 40. Other tests
   check that the answer is absent from the signed report, its data file, outbound messages, the client portal
@@ -1425,8 +1432,8 @@ reply.
 - **Leaves out:** a breakdown by reviewer or pathologist, and any comparison between people; a breakdown by case
   type on its own page; a target or an acceptable rate; the share of cases that were reviewed; correcting an
   answer once given; review after sign-out; choosing cases for review; [cytology
-  rescreening](#rescreening-of-negative-gynecologic-cases), [correlation](#correlation-with-histology-and-the-five-year-look-back)
-  and [intraoperative consultations](#intraoperative-consultations), which have their own outcomes; a dashboard
+  rescreening](#rescreening-of-negative-gynecologic-cases),
+  [correlation](#correlation-with-histology-and-the-five-year-look-back) and [intraoperative consultations](#intraoperative-consultations), which have their own outcomes; a dashboard
   figure; export; new roles or permissions.
 
 ### HL7 v2 reports to a clinician system
@@ -1791,7 +1798,7 @@ contracts that apply to it.
 | [RCPath and IBMS, G031 The retention and storage of pathological records and specimens](https://www.rcpath.org/static/049ea966-df5c-4a9f-9353ba24a69bb808/bd7ed2ba-8e77-4a2d-8c3ae7e74f3aaaa0/g031-The-retention-and-storage-of-pathological-records-and-specimens.pdf), version 6 (United Kingdom) | 2026-12-08 | October 2025, review October 2029. A recommendation, not law: 30 years for items forming part of the primary record, such as tissue blocks |
 | [CMS, QSO-23-15-CLIA revised](https://www.cms.gov/files/document/qso-23-15-clia-revised-2026-10-14.pdf) | 2026-12-24 | Revised 2026-10-14. Guidance with enforcement discretion: remote review of digital data and images, the remote site on the report by address or code. Its cytology end date shows tracked changes; confirm with CMS |
 | [Federal Register, CMS-3478-P](https://www.govinfo.gov/content/pkg/FR-2026-10-08/html/2026-20613.htm) | 2026-12-12 | Published 2026-10-08. Proposed §493.1283(a)(5) covers the person, device and applicable software version for virtual access. The roadmap treats these fields as a proposal. |
-| [CAP and ADASP, Interpretive Diagnostic Error Reduction](https://www.cap.org/wp-content/uploads/2026/09/ider_2026_summary_recommendations.pdf) (United States) | 2026-12-12 | 2026 guideline update, recommendations 1, 2 and 4. Review cases promptly to identify disagreements and document review outcomes. A second review before sign-out is one way to do this. The document's earlier address did not resolve on 2026-12-31. The [CAP news release](https://www.cap.org/news/guideline-updates-target-diagnostic-errors-with-structured-review/) of 2026-05-27 was read instead before the figures for second reviews were planned: reviews should be completed in time to benefit patient management. The summary was read again at its new address on 2027-01-01 before agreement on second reviews was planned: statement 4, periodically monitor and document the results of case review, and statement 5, take steps to improve poor agreement within a defined area. The [guideline's page](https://www.cap.org/protocols-and-guidelines/cap-guidelines/current-cap-guidelines/interpretive-diagnostic-error-reduction), read the same day, says that laboratories are not required to follow the recommendations. |
+| [CAP and ADASP, Interpretive Diagnostic Error Reduction](https://www.cap.org/wp-content/uploads/2026/09/ider_2026_summary_recommendations.pdf) (United States) | 2026-12-12 | 2026 guideline update, recommendations 1 and 2 and good practice statements 4 and 5. Review cases promptly to identify disagreements and document review outcomes. A second review before sign-out is one way to do this. The document's earlier address did not resolve on 2026-12-31. The [CAP news release](https://www.cap.org/news/guideline-updates-target-diagnostic-errors-with-structured-review/) of 2026-05-27 was read instead before the figures for second reviews were planned: reviews should be completed in time to benefit patient management. The summary was read again at its new address on 2027-01-01 before agreement on second reviews was planned: statement 4, periodically monitor and document the results of case review, and statement 5, take steps to improve poor agreement within a defined area. The [guideline's page](https://www.cap.org/protocols-and-guidelines/cap-guidelines/current-cap-guidelines/interpretive-diagnostic-error-reduction), read the same day, says that laboratories are not required to follow the recommendations but are encouraged to. |
 | [Royal College of Pathologists, G133](https://www.rcpath.org/static/f5b53c2a-44aa-484b-ad76f80c36d73228/a705b54a-1283-4931-84124e67fcd64744/Communication-of-unexpected-findings-urgent-reports-delayed-reports-and-the-use-of-Alert-systems.pdf) (United Kingdom) | 2026-12-12 | February 2026, version 2, §5. Guidance on interim reports for significant delays and tracking cases until final reporting. Read again on 2026-12-31 before the figures for second reviews were planned: referral to another colleague is one of its examples of a delay. |
 | [CAP, thoracic biopsy and cytology guidance FAQ](https://documents.cap.org/documents/thoracic-faq.pdf) (United States) | 2026-12-12 | May 2020. Discusses on-site assessment of adequacy and allocation of material for further tests in thoracic cases. Its scope does not cover every aspiration. |
 | [ONC, SAFER Guide on contingency planning](https://healthit.gov/wp-content/uploads/2025/01/SAFER-Guide-2.-Contingency-Planning-Final.pdf#page=12) (United States) | 2026-12-12 | August 2024, practice 1.3. Guidance on reconciling records kept on paper during an electronic health record outage. |
