@@ -826,6 +826,9 @@ due date (`cases/turnaround.py`). Its links carry a digest of the working days, 
 targets, and a change to any of them invalidates earlier links. The breakdown of one month by case
 type and by signing pathologist groups the same rows, so each table adds up to the month.
 
+Second review agreement counts replies, not requests, so closing a request changes nothing. The answer is a
+nullable column on the reply, whose rows are never changed: a reply saved without one stays **Not recorded**.
+
 A case's stage is worked out from its records and never stored (`cases/status.py`), but the time it
 changed is. `cases/stages.py` adds a `StageChange` when a change leaves a case at another open stage,
 in that change's transaction and under its case lock. A service that can move a case's stage wears

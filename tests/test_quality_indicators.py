@@ -412,6 +412,7 @@ def test_stage_current_priority_held_demonstration_and_setting_changes(
         "deficiencies",
         "findings",
         "slides",
+        "second-reviews",
         "intraoperative-outcomes",
     }
     assert "delayed" not in stage(review)
@@ -609,6 +610,7 @@ def test_one_statement_each_and_constant_page_and_list_queries(
         quality.slide_counts,
         quality.amendment_counts,
         quality.finding_counts,
+        quality.reply_counts,
     ):
         with CaptureQueriesContext(connection) as queries:
             assert len(aggregate(scope)) == 13

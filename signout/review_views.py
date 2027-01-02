@@ -230,6 +230,7 @@ def reply(request, pk, review_pk):
                     actor=request.user,
                     case_id=pk,
                     review_id=review_pk,
+                    agreement=posted.cleaned_data["agreement"],
                     text=posted.cleaned_data["text"],
                     seen=posted.cleaned_data["seen"],
                 )

@@ -4,7 +4,7 @@
     "quality-records"
   ],
   "title": "Quality indicator records",
-  "purpose": "Review the cases, deficiencies, slides, report versions, significant findings or intraoperative consultations behind a monthly count.",
+  "purpose": "Review the cases, deficiencies, slides, report versions, significant findings, second review replies or intraoperative consultations behind a monthly count.",
   "summary": "Review a single count from Quality indicators. The heading names your selection. Its month, cutoff and time limit appear below the heading when they apply.",
   "tasks": [
     {
@@ -57,7 +57,7 @@
         },
         {
           "label": "Case",
-          "description": "Select the number to open the case. Deficiency rows open the case's Requisition deficiencies section. On report lists, Case is shown beside the Report link. Cancelled cases are excluded from every month. Demonstration cases count only in the demonstration laboratory and are marked Demonstration."
+          "description": "Select the number to open the case. Second review rows open its Pathologist page. Deficiency rows open the case's Requisition deficiencies section. On report lists, Case is shown beside the Report link. Cancelled cases are excluded from every month. Demonstration cases count only in the demonstration laboratory and are marked Demonstration."
         },
         {
           "label": "No records in this count",
@@ -214,6 +214,30 @@
       ]
     },
     {
+      "title": "Second review replies and second reviews by answer",
+      "paragraphs": [
+        "Each row is one reply given in the month. Its request may be open, resolved or withdrawn. The list does not name the reviewer or the pathologist who asked. A case cancelled since the count drops out without a notice."
+      ],
+      "items": [
+        {
+          "label": "Case",
+          "description": "The case number, the request's number on that case and the parts it asked about. Select the number to open the case's Pathologist page, where the Second review panel shows the reply."
+        },
+        {
+          "label": "Case type",
+          "description": "The case type's code and name. Select the heading to sort by it."
+        },
+        {
+          "label": "Replied",
+          "description": "When the reply was given. The newest reply appears first."
+        },
+        {
+          "label": "Agreement with the draft",
+          "description": "The reviewer's answer: Agreement, Minor discrepancy, Major discrepancy or Opinion only. Not recorded means the reply was given without an answer."
+        }
+      ]
+    },
+    {
       "title": "Intraoperative consultation records",
       "paragraphs": [
         "The list keeps the receipt month and calculation time of the selected count. A signature or correction dated after that time appears only in a new calculation. Changes in access or cancellation can remove records from this list."
@@ -311,6 +335,9 @@
     "intraoperative/quality.py",
     "intraoperative/tests/test_quality.py",
     "cases/stages.py",
-    "tests/test_quality_stages.py"
+    "tests/test_quality_stages.py",
+    "signout/models.py",
+    "signout/second_review.py",
+    "tests/test_quality_second_reviews.py"
   ]
 }

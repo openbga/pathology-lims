@@ -42,7 +42,12 @@ def test_an_open_review_holds_the_sign_out_until_it_is_closed(signer, drafted, c
 
     mark = second_review.draft_mark(drafted.pk)
     second_review.reply_review(
-        actor=colleague, case_id=drafted.pk, review_id=review.pk, text=REPLY, seen=mark
+        actor=colleague,
+        case_id=drafted.pk,
+        review_id=review.pk,
+        agreement="major",
+        text=REPLY,
+        seen=mark,
     )
     assert message in signing_blockers(signer, drafted.pk)
     second_review.close_review(

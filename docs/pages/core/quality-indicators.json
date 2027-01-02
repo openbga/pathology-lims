@@ -4,7 +4,7 @@
     "quality-indicators"
   ],
   "title": "Quality indicators",
-  "purpose": "Review monthly case delays, turnaround against target, requisition deficiencies, slide rejections, amended reports, calls about significant findings and intraoperative consultations.",
+  "purpose": "Review monthly case delays, turnaround against target, requisition deficiencies, slide rejections, amended reports, calls about significant findings, agreement on second reviews and intraoperative consultations.",
   "summary": "Laboratory supervisors and administrators can compare this month to date with the previous 12 calendar months. Select any count to see the records it includes.",
   "tasks": [
     {
@@ -243,6 +243,35 @@
       ]
     },
     {
+      "title": "Second review agreement",
+      "paragraphs": [
+        "Each reply to a second review counts in the month it was given, in the laboratory's time zone, whether its request is still open, was resolved or was withdrawn. A case with several replies counts several times. A request without a reply does not count.",
+        "The table compares no people: neither it nor its lists name the reviewer or the pathologist who asked."
+      ],
+      "items": [
+        {
+          "label": "Replies",
+          "description": "All replies given in the month. The five counts beside it add up to this one."
+        },
+        {
+          "label": "Agreement, Minor, Major",
+          "description": "Replies whose reviewer agreed with the drafted diagnosis, or found a minor or major discrepancy. The laboratory decides what makes a discrepancy minor or major. For a request about several parts, the reviewer gives the most serious answer."
+        },
+        {
+          "label": "Opinion only",
+          "description": "Replies that did not say whether the drafted diagnosis was right, for example because the question was about a stain."
+        },
+        {
+          "label": "Not recorded",
+          "description": "Replies given without an answer, before the laboratory had this version or while it was being installed."
+        },
+        {
+          "label": "Share in agreement",
+          "description": "Agreement as a percentage of Agreement, Minor and Major together. Opinion only and Not recorded are left out. Unavailable means no reply that month compared a diagnosis."
+        }
+      ]
+    },
+    {
       "title": "Intraoperative reporting time",
       "paragraphs": [
         "An administrator sets Minutes for an intraoperative report under Time limits on Laboratory profile. The timing table is hidden until the target is set. If set on the demonstration laboratory, the target is marked as a demonstration value.",
@@ -314,6 +343,9 @@
     "tests/test_quality_findings.py",
     "tests/test_quality_turnaround.py",
     "intraoperative/quality.py",
-    "intraoperative/tests/test_quality.py"
+    "intraoperative/tests/test_quality.py",
+    "signout/models.py",
+    "signout/second_review.py",
+    "tests/test_quality_second_reviews.py"
   ]
 }

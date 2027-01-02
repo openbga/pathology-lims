@@ -108,10 +108,11 @@ def test_admin_finds_quality_and_changes_the_delay_limit(page: Page, demo: Lab, 
     expect(dialog).to_be_hidden()
     expect(page.locator("main")).to_contain_text("Case delay limit cleared")
     open_quality(page, view)
-    expect(page.get_by_role("table")).to_have_count(6)
+    expect(page.get_by_role("table")).to_have_count(7)
     expect(page.get_by_role("table", name="Open cases")).to_have_count(0)
     expect(page.get_by_role("table", name="Amended reports")).to_be_visible()
     expect(page.get_by_role("table", name="Significant findings communicated")).to_be_visible()
+    expect(page.get_by_role("table", name="Second review agreement")).to_be_visible()
     fits(page, view)
 
 

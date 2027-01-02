@@ -375,6 +375,10 @@
           "description": "Each request with its number, parts and state: Waiting for reply, Replied, Resolved or Withdrawn. It shows the reviewer, who asked and when, the question, the reply and the draft revisions each was about. A request keeps saying Waiting for reply when the reviewer can no longer reply; the case's pathologist then finds it under Second reviews to close on their Worklist."
         },
         {
+          "label": "Agreement with the draft",
+          "description": "Shown with the reply: whether the reviewer agreed with the drafted diagnosis (Agreement, Minor discrepancy or Major discrepancy) or gave an Opinion only. Your laboratory decides what makes a discrepancy minor or major. Not recorded means the reply was given without an answer. It does not change who may close the request or sign the case."
+        },
+        {
           "label": "Earlier draft",
           "description": "Shown when the drafts of a request's parts changed after its reply. Ask again if you need an opinion on the current draft."
         },

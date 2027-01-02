@@ -1,7 +1,8 @@
 """Second review before sign-out, in the browser: the case's pathologist asks a colleague about a
 drafted part, the case shows it holds the sign-out, the colleague opens the request from their
-dashboard figure and replies, and the case's pathologist opens the reply from theirs and resolves
-it. On a phone (dark) and a desktop (light), without sideways scrolling. Synthetic data only."""
+dashboard figure and replies with a minor discrepancy, the case's pathologist opens the reply from
+theirs and resolves it, and a supervisor finds the reply from the monthly table. On a phone (dark)
+and a desktop (light), without sideways scrolling. Synthetic data only."""
 
 import re
 
@@ -88,7 +89,11 @@ def test_ask_reply_and_resolve_a_second_review(page: Page, demo, layout):
         "Synthetic benign nevus."
     )
     check(page, "Reply to a second review", problems)
+    answers = page.get_by_role("group", name="Agreement with the draft")
+    expect(answers.get_by_role("radio")).to_have_count(4)
+    expect(answers.get_by_role("radio", checked=True)).to_have_count(0)
     field(page, "Reply").fill(REPLY)
+    answers.get_by_label("Minor discrepancy", exact=True).check()
     page.get_by_role("button", name="Record the reply").click()
     expect(page.get_by_text("Reply recorded.")).to_be_visible()
     figure(page, ASKED, 0)
@@ -98,6 +103,7 @@ def test_ask_reply_and_resolve_a_second_review(page: Page, demo, layout):
     page.goto(f"/review/cases/{case.pk}/")
     panel = page.get_by_role("region", name="Second review")
     expect(panel).to_contain_text(REPLY)
+    expect(panel).to_contain_text("Minor discrepancy")
     figure(page, TO_CLOSE, 1).click()
     expect(page).to_have_url(re.compile("/review/#second-reviews-to-close$"))
     waiting = page.get_by_role("region", name="Second reviews to close")
@@ -108,6 +114,7 @@ def test_ask_reply_and_resolve_a_second_review(page: Page, demo, layout):
     expect(
         page.get_by_role("heading", level=1, name="Resolve or withdraw a second review")
     ).to_be_visible()
+    expect(page.locator("main")).to_contain_text("Minor discrepancy")
     check(page, "Resolve or withdraw", problems)
     page.get_by_label("Resolved", exact=True).check()
     field(page, "Note").fill(NOTE)
@@ -124,5 +131,30 @@ def test_ask_reply_and_resolve_a_second_review(page: Page, demo, layout):
     figure(page, TO_CLOSE, 0).click()
     expect(page).to_have_url(re.compile("/review/$"))
     expect(page.get_by_role("region", name="Second reviews to close")).to_have_count(0)
+
+    page.context.clear_cookies()
+    sign_in(page, "demo_supervisor", demo.password)
+    page.goto("/quality-indicators/")
+    table = page.get_by_role("table", name="Second review agreement", exact=True)
+    expect(table.get_by_role("columnheader", name="Share in agreement")).to_be_attached()
+    month = table.get_by_role("row").nth(1)
+    expect(month).to_contain_text("0.0%")
+    check(page, "Quality indicators", problems)
+    link = month.get_by_role("link", name=re.compile("^1 · Minor · "))
+    link.focus()
+    page.keyboard.press("Enter")
+    expect(
+        page.get_by_role("heading", level=1, name="Second reviews with a minor discrepancy")
+    ).to_be_visible()
+    found = page.get_by_role("row").filter(has_text=case.number)
+    expect(found).to_contain_text("Request 1 · Part A")
+    expect(found).to_contain_text("Minor discrepancy")
+    expect(page.locator("main")).not_to_contain_text(REPLY)
+    check(page, "Second reviews with a minor discrepancy", problems)
+    found.get_by_role("link", name=case.number).click()
+    expect(page).to_have_url(re.compile(f"/review/cases/{case.pk}/#second-review$"))
+    panel = page.get_by_role("region", name="Second review")
+    expect(panel).to_be_in_viewport()
+    expect(panel).to_contain_text(REPLY)
     assert problems == []
     assert page.console_errors == []

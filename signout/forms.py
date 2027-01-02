@@ -15,8 +15,10 @@ from .models import (
     MICROSCOPIC_MAX,
     QUESTION_MAX,
     REPLY_MAX,
+    ReviewAgreement,
     ReviewOutcome,
 )
+from .second_review import AGREEMENT_REQUIRED
 from .selectors import GROUPS
 
 GROUP_CHOICES = [("", "Any worklist stage"), *GROUPS.items()]
@@ -300,6 +302,18 @@ class ReplyReviewForm(StyledForm, forms.Form):
     """The reviewer's reply. `seen` is the case's draft history the page showed."""
 
     seen = ClaimField(widget=forms.HiddenInput, min_value=0, max_value=2**63 - 1)
+    agreement = forms.ChoiceField(
+        label="Agreement with the draft",
+        choices=ReviewAgreement.choices,
+        widget=forms.RadioSelect,
+        error_messages={"required": AGREEMENT_REQUIRED, "invalid_choice": AGREEMENT_REQUIRED},
+        help_text=(
+            "Your laboratory decides what makes a discrepancy minor or major. For several parts, "
+            "choose the most serious answer among those you compared. Choose Opinion only when "
+            "your reply does not say whether the drafted diagnosis is right, or no draft covers "
+            "the parts now."
+        ),
+    )
     text = NarrativeField(
         label="Reply",
         max_length=REPLY_MAX,

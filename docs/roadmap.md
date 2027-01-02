@@ -56,7 +56,7 @@ and requested local work before review.
 | [Client portal home with its cases and reports](workflows.md#check-work-on-portal-home) | New reports counts signed versions the account has yet to open from today and the preceding 29 dates in the laboratory's time zone. Cases in progress counts received cases still open, including held cases. Cases held for a requisition problem counts each held case once. Addenda and amended reports counts recent addenda and amendments the account can access, including ones already opened. Each count leads to the matching Cases queue. |
 | [Report-ready notices](workflows.md#report-ready-notices) | With email configured, eligible portal accounts and Results and reports contacts at the ordering organization or a Portal copy destination can get the laboratory name, case number and a portal link. Portal users can turn notices off. The signed report stays in the portal. |
 | [Dashboards by role](workflows.md#the-dashboard) | Staff can switch between dashboards for their roles. Each count in Work or At risk opens the matching records. It shows how long the oldest has waited and how many have a priority above the laboratory default. Histotechnologists see blocks to cut, slides to stain, check or cut again, and cases sent back to histology. Pathologists and their assistants see cases to gross. An administrator sets a time limit for specimens in fixative. The dashboard flags any that exceed it before grossing. |
-| [Quality indicators for supervisors](workflows.md#review-monthly-quality-indicators) | Supervisors and administrators can compare monthly requisition deficiencies, slide rejections, report amendment rates, case delays and turnaround within target. Each count opens its records. A month of turnaround opens by case type and by the pathologist who signed, with the median working days and the median time in accessioning, grossing, histology and review. An optional limit also shows delayed cases by stage on the supervisor dashboard. See [how the figures are counted](#quality-indicators-for-supervisors). |
+| [Quality indicators for supervisors](workflows.md#review-monthly-quality-indicators) | Supervisors and administrators can compare monthly requisition deficiencies, slide rejections, report amendment rates, case delays, turnaround within target and agreement on second reviews. Each count opens its records. A month of turnaround opens by case type and by the pathologist who signed, with the median working days and the median time in accessioning, grossing, histology and review. An optional limit also shows delayed cases by stage on the supervisor dashboard. See [how the figures are counted](#quality-indicators-for-supervisors). |
 | Staff dashboards | Supervisors see work by stage and cases sent back to histology. They can compare the share of slides rejected in the last 28 laboratory days with the preceding 28 days. Supervisors and histotechnologists can look up rejected slides by date. Accessioning staff see open cases missing a requisition file or ordering clinician, clinicians missing an urgent contact, organizations without active contacts and new clients. The case list can show only open cases and filter for missing files or ordering clinicians. Administrators see emergency access reviews, scheduled jobs and email notices needing attention, accounts missing a required second factor and certificates due for renewal. |
 | Pathologist's dashboard | Pathologists can check which of their cases are ready for review and which are still in histology. They also see how many cases are ready but unassigned. Pathologists' assistants and supervisors see that count too. Staff can filter both worklists and unassigned cases by priorities above the laboratory default. |
 | [Client organizations](workflows.md#client-organizations-and-portal-access) | Record a client's specialty, parent organization, account numbers, sites and each contact's responsibilities. The organization record includes a timeline. Clients can include practices, clinics, surgery centers, hospitals, health systems, referring laboratories, research institutions, public health agencies and internal departments. |
@@ -1260,6 +1260,35 @@ practice is recorded.
   record that does so; reminders and email to the practice; a limit for each organization or priority; a
   quality indicator; anything new in the client portal; new roles or permissions.
 
+### Agreement on second reviews
+
+A reviewer who replies to a [second review](#second-review-before-sign-out) [says whether they agree with the
+drafted diagnosis](workflows.md#ask-for-a-second-review): **Agreement**, **Minor discrepancy**, **Major
+discrepancy** or **Opinion only**. The case shows the answer with the reply. **Second review agreement** in
+**Quality indicators** [counts the answers by month](workflows.md#review-monthly-quality-indicators), with the
+share in agreement, and each count opens its replies. The laboratory decides what makes a discrepancy minor or
+major. The answer changes nothing about who may reply, close or sign, and nobody can change it once given.
+
+- **Basis:** CAP and ADASP (United States, 2026, good practice statements). Statement 4: anatomic pathologists
+  should periodically monitor and document the results of case review. Statement 5: when reviews show poor
+  agreement within a defined area, they should take steps to improve it. The guideline's page says that
+  laboratories are not required to follow it but are encouraged to. Neither statement names categories or an
+  acceptable rate.
+- **Depends on:** [Second review before sign-out](#second-review-before-sign-out) and [Quality indicators for
+  supervisors](#quality-indicators-for-supervisors) (both built).
+- **Patient information:** none new. The staff who read diagnosis drafts see the answer beside the reply. The
+  monthly table and its lists show case numbers, case types, part letters, request numbers, times and the
+  answer, never the question, the reply, a diagnosis, who asked or replied, or anything about the patient.
+- **Demonstration:** it has one pathologist and nobody to ask, so every month reads 0 there ([open
+  decision](#open-decisions) 20).
+- **Leaves out:** a breakdown by reviewer or pathologist, and any comparison between people; a breakdown by case
+  type on its own page; a target or an acceptable rate; the share of cases that were reviewed; correcting an
+  answer once given; review after sign-out; choosing cases for review; [cytology
+  rescreening](#rescreening-of-negative-gynecologic-cases),
+  [correlation](#correlation-with-histology-and-the-five-year-look-back) and [intraoperative
+  consultations](#intraoperative-consultations), which have their own outcomes; a dashboard figure; export; new
+  roles or permissions.
+
 ### Accessibility conformance review
 
 [Accessibility](accessibility.md) says what was checked with an automated tool and with the keyboard,
@@ -1361,80 +1390,14 @@ for them](#second-reviews-that-wait-for-a-pathologist). Staff [close a portal
 order](#closing-a-portal-order-that-will-not-be-accessioned) the practice withdrew or replaced, and [link one
 to a case accessioned without it](#linking-a-portal-order-to-a-case-accessioned-without-it). They also [see which
 orders have waited too long](#portal-orders-past-the-laboratorys-limit), and [which signed reports the
-ordering practice has not opened](#reports-the-ordering-practice-has-not-opened).
+ordering practice has not opened](#reports-the-ordering-practice-has-not-opened). Second reviewers [record
+whether they agree with the draft](#agreement-on-second-reviews), and supervisors see the answers by month.
 
-The plans below start with [agreement on second reviews](#agreement-on-second-reviews). They include
-exchange with other systems,
+The plans below include exchange with other systems,
 [multiple languages](#multiple-languages) and [showing results with their reference
 intervals](#results-with-their-reference-intervals).
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
-
-### Agreement on second reviews
-
-Record whether a second reviewer agreed with the drafted diagnosis, and count the answers by month. A reply to
-a [second review](#second-review-before-sign-out) is free text today, and **Quality indicators** has no table
-for second reviews. To learn how often its reviewers disagree, a laboratory has to open each case and read each
-reply.
-
-- **Basis:** CAP and ADASP (United States, 2026, good practice statements). Statement 4: anatomic pathologists
-  should periodically monitor and document the results of case review. Statement 5: when reviews show poor
-  agreement within a defined area, they should take steps to improve it. The guideline's page says that
-  laboratories are not required to follow it but are encouraged to. Neither statement names categories or an
-  acceptable rate.
-- **Depends on:** [Second review before sign-out](#second-review-before-sign-out) and [Quality indicators for
-  supervisors](#quality-indicators-for-supervisors) (both built).
-- **Patient information:** none new. The answer is a category beside the reply, and the staff who read
-  diagnosis drafts see it there. The monthly table and its lists show case numbers, case types, part letters,
-  request numbers, times and the category, never the question, the reply, a diagnosis or anything about the
-  patient.
-- **Acceptance, reply:** the **Reply** form asks for **Agreement with the draft**: **Agreement**, **Minor
-  discrepancy**, **Major discrepancy** or **Opinion only**. Opinion only is for a reply that does not say
-  whether the drafted diagnosis is right: the question was about something else, such as which stain to order,
-  the reviewer cannot tell yet, or no draft covers the parts any longer. Nothing is chosen in advance, and the
-  form and the service refuse a reply without an answer. There is one answer for each request. When it covers
-  several parts, the answer is the most serious one among the parts the reviewer compared, and Opinion only when
-  they compared none.
-- **Acceptance, meaning:** the form's help and the page help say that the laboratory decides what makes a
-  discrepancy minor or major. The software ships no definition and suggests no answer.
-- **Acceptance, record:** the answer is saved with the reply, in the same transaction and audit entry, and is
-  never changed or deleted. The database refuses any value but the four. It accepts a missing one, so that the
-  earlier release can still save a reply during an upgrade. A reply without an answer, whenever it was given,
-  reads **Not recorded**. Reversing the migration is refused once an answer is recorded.
-- **Acceptance, case:** the case's **Second review** panel and the **Resolve or withdraw** page show the answer
-  with the reply. It changes nothing else: who may reply, close or sign, and what holds the sign-out, stay the
-  same after a major discrepancy.
-- **Acceptance, table:** **Quality indicators** shows **Second review agreement** for the same 13 months as its
-  other tables, with the number of replies given in the month and how many were **Agreement**, **Minor**,
-  **Major**, **Opinion only** and **Not recorded**. The five add up to the replies. **Share in agreement**
-  divides Agreement by Agreement, Minor and Major together, and reads **Unavailable** when there are none.
-- **Acceptance, counting:** a reply counts in the month it was given, by the laboratory's calendar, whether the
-  request was later resolved, withdrawn or is still open. Each reply counts, also when one case has several. A
-  request without a reply does not count. Cancelled cases, and demonstration cases outside the sealed
-  demonstration, are left out as in the other tables.
-- **Acceptance, lists:** each count opens the replies it counted, up to the same calculation time for the
-  current month, for the supervisors and administrators who can open **Quality indicators** and no one else. As
-  in the other tables, a case cancelled since then drops out of the list, without the change notice of the
-  intraoperative lists. The list can be sorted by case type and time of reply. It does not name the reviewer or
-  the pathologist who asked. Each case number opens the case's **Pathologist** page, where the **Second review**
-  panel shows the reply.
-- **Acceptance, tests:** PostgreSQL tests cover each answer, a reply the service refuses because it has none, a
-  reply saved as the earlier release saves it, a value the database refuses, a reply after the draft was removed,
-  an earlier reply after the upgrade, a withdrawn request with a reply, two replies on one case, replies on both
-  sides of a month's end in the laboratory's time zone, a cancelled case and a demonstration case. The table and
-  its lists give the same numbers, and the page runs the same number of queries with 1 reply and 40. Other tests
-  check that the answer is absent from the signed report, its data file, outbound messages, the client portal
-  and assistant answers.
-- **Acceptance, journey:** at phone and desktop widths, a browser journey replies with a minor discrepancy as the
-  reviewer, sees it as the case's pathologist, and finds the reply from the monthly table as a supervisor.
-- **Demonstration:** it has one pathologist and nobody to ask, so every month reads 0 there ([open
-  decision](#open-decisions) 20).
-- **Leaves out:** a breakdown by reviewer or pathologist, and any comparison between people; a breakdown by case
-  type on its own page; a target or an acceptable rate; the share of cases that were reviewed; correcting an
-  answer once given; review after sign-out; choosing cases for review; [cytology
-  rescreening](#rescreening-of-negative-gynecologic-cases),
-  [correlation](#correlation-with-histology-and-the-five-year-look-back) and [intraoperative consultations](#intraoperative-consultations), which have their own outcomes; a dashboard
-  figure; export; new roles or permissions.
 
 ### HL7 v2 reports to a clinician system
 
@@ -1713,7 +1676,7 @@ See [Sources](#sources) for the editions and dates consulted.
 | Turnaround within target | Cases whose first version was signed within the target for their case type and priority, as a share of cases signed in the month that have a target; cases without a target counted apart | Working days on the laboratory's calendar, from receipt or collection as the laboratory sets each target; month of signing | Built, with a [breakdown by case type and pathologist](workflows.md#see-a-month-by-case-type-and-pathologist). The breakdown also shows the median time in each stage. |
 | Amended reports | Amended versions signed in the month for every 1,000 cases whose first version was signed in the month, by category | Month of signing. Several amendments can count for one case, including a case first signed in an earlier month. | Built |
 | Significant findings communicated | Unretracted flags raised in the month, with and without a current linked communication at the cutoff, and the median hours to the first recording that still counts | From flag to first recording. Use the start of the next laboratory month or the calculation time for the current month. | Built. See [Significant findings and the call log](#significant-findings-and-the-call-log). |
-| Second review agreement | Replies to second reviews given in the month, by whether the reviewer agreed with the draft, and agreement as a share of the replies that compared a diagnosis | Month of the reply, in the laboratory's time zone | Planned. See [Agreement on second reviews](#agreement-on-second-reviews). |
+| Second review agreement | Replies to second reviews given in the month, by whether the reviewer agreed with the draft, and agreement as a share of the replies that compared a diagnosis | Month of the reply, in the laboratory's time zone | Built. See [Agreement on second reviews](#agreement-on-second-reviews). |
 | Intraoperative consultations | Reports within the laboratory's optional target as a share of all consultations, including pending. Shows signed agreement, deferred, minor and major outcomes, with pending shown separately. | Exact elapsed time from receipt to reporting. Uses laboratory month of receipt and the same calculation instant for every month. | Built. See [Intraoperative consultations](#intraoperative-consultations). |
 
 ## How work is taken from this list

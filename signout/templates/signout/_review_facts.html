@@ -1,7 +1,8 @@
 {% load ui %}
 {% comment %}
-One second review's facts: the question with the revisions it was asked about, the reply with the
-revisions it was given on (flagged when the drafts changed after it), and how it was closed.
+One second review's facts: the question with the revisions it was asked about, the reply with whether
+the reviewer agreed and the revisions it was given on (flagged when the drafts changed after it), and
+how it was closed.
 Context: review (signout.second_review.ReviewRow).
 {% endcomment %}
 <dl class="vr-facts">
@@ -10,6 +11,7 @@ Context: review (signout.second_review.ReviewRow).
   {% fact label="Question" %}{{ review.question|linebreaksbr }}{% endfact %}
   {% fact label="Asked about" value=review.asked|default:"No draft" %}
   {% if review.has_reply %}
+  {% fact label="Agreement with the draft" value=review.agreement %}
   {% fact label="Reply" %}{{ review.reply|linebreaksbr }}{% endfact %}
   {% fact label="Replied" %}{{ review.replied_by }} at <time datetime="{{ review.replied_at|date:'c' }}">{{ review.replied_at|date:"Y-m-d H:i T" }}</time>, on {{ review.replied|default:"no draft" }}{% endfact %}
   {% endif %}

@@ -11,7 +11,7 @@
       "title": "Resolve a request",
       "steps": [
         "On your [[Worklist]], under [[Second reviews to close]], select a request that a colleague replied to.",
-        "Read the reply. A warning shows if the drafts changed after it.",
+        "Read the reply and its [[Agreement with the draft]]. A warning shows if the drafts changed after it.",
         "Choose [[Resolved]], say how in [[Note]] and select [[Save]]."
       ]
     },
@@ -53,6 +53,10 @@
         {
           "label": "Cancel",
           "description": "Returns to the case and saves nothing."
+        },
+        {
+          "label": "Agreement with the draft",
+          "description": "The reviewer's answer: Agreement, Minor discrepancy, Major discrepancy or Opinion only. Not recorded means the reply was given without one. You cannot change it, and it does not limit how you close the request."
         },
         {
           "label": "Earlier draft",

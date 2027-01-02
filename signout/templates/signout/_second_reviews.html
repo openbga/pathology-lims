@@ -4,7 +4,7 @@ The case page's Second review panel, for those who read drafts. Context: case (C
 reviews (ReviewRow list), can_ask (the case's pathologist on an open case with a draft),
 reader_pk, mine (the reader is the case's pathologist), open_case.
 {% endcomment %}
-{% panel title="Second review" %}
+{% panel title="Second review" id="second-review" %}
   {% fill actions %}{% if can_ask %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'signout:review-ask' case.pk %}">Ask for a second review</a>{% endif %}{% endfill %}
   {% for review in reviews %}
   {% panel_section rule=forloop.counter0 %}
