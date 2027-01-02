@@ -17,6 +17,7 @@ from .source_models import Source as Source
 from .source_models import SourceLocation as SourceLocation
 from .source_models import SourceReview as SourceReview
 from .source_models import SourceWithdrawal as SourceWithdrawal
+from .source_models import WaitStop as WaitStop
 
 
 class Laboratory(models.Model):

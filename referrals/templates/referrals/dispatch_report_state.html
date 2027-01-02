@@ -1,0 +1,7 @@
+{% load ui %}{% comment %}report: state, withdrawn, days and late (referrals.waiting.Report).{% endcomment %}
+{% if report.state == "waiting" %}{% status label=report.state.label tone="warning" %}
+{% elif report.state == "received" %}{% status label=report.state.label tone="success" %}
+{% else %}{% status label=report.state.label tone="neutral" %}{% endif %}
+{% if report.withdrawn %}<span class="vr-sub">Original withdrawn</span>{% endif %}
+{% if report.days is not None %}<span class="vr-sub">{{ report.days }} day{{ report.days|pluralize }}</span>{% endif %}
+{% if report.late %}{% status label="Past limit" tone="danger" plain=True %}{% endif %}

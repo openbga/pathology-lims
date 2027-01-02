@@ -344,6 +344,7 @@ COMMON_MENU = {
     "retention-rules",
     "archive",
     "code-systems",
+    "send-outs",
 }
 # The roles that keep clinicians also see the identifier schemes they choose from.
 CLINICIAN_KEEPER_MENU = COMMON_MENU | {"identifier-schemes", "deficiency-reasons", "deficiencies"}

@@ -174,8 +174,11 @@ REFERRALS = """
                                  THEN custody.previous_id END
     LEFT JOIN referrals_sourcereview confirmed
       ON s.object_type = 'referrals.sourcereview' AND confirmed.id = s.target
+    LEFT JOIN referrals_waitstop stopped
+      ON s.object_type = 'referrals.waitstop' AND stopped.id = s.target
     LEFT JOIN referrals_sourcewithdrawal withdrawn
-      ON s.object_type = 'referrals.sourcewithdrawal' AND withdrawn.id = s.target
+      ON withdrawn.id = CASE WHEN s.object_type = 'referrals.sourcewithdrawal' THEN s.target
+                             ELSE stopped.withdrawal_id END
     LEFT JOIN referrals_source original
       ON original.id = coalesce(confirmed.source_id, withdrawn.source_id,
            CASE WHEN s.object_type = 'referrals.source' THEN s.target
@@ -215,10 +218,14 @@ REFERRALS = """
         WHERE d.id = shipment.dispatch_id AND d.case_id = custody.case_id
           AND coalesce(r.actor_id, t.actor_id) = custody.actor_id
         UNION ALL
-        SELECT d.case_id, coalesce(confirmed.patient_id, withdrawn.patient_id, original.patient_id),
-               coalesce(confirmed.actor_id, withdrawn.actor_id, original.actor_id),
-               coalesce(confirmed.xmin, withdrawn.xmin, original.xmin),
-               CASE WHEN confirmed.id IS NOT NULL THEN 'referrals.source_review'
+        SELECT d.case_id,
+               coalesce(stopped.patient_id, confirmed.patient_id, withdrawn.patient_id,
+                        original.patient_id),
+               coalesce(stopped.actor_id, confirmed.actor_id, withdrawn.actor_id,
+                        original.actor_id),
+               coalesce(stopped.xmin, confirmed.xmin, withdrawn.xmin, original.xmin),
+               CASE WHEN stopped.id IS NOT NULL THEN 'referrals.wait_stopped'
+                    WHEN confirmed.id IS NOT NULL THEN 'referrals.source_review'
                     WHEN withdrawn.id IS NOT NULL THEN 'referrals.source_withdrawal'
                     ELSE 'referrals.source' END, '',
                jsonb_build_object('case', d.case_id, 'dispatch', d.id,

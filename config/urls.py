@@ -149,6 +149,11 @@ urlpatterns = [
         lab_profile_views.lab_unopened_report_limit_edit,
         name="lab-unopened-report-limit-edit",
     ),
+    path(
+        "lab/profile/send-out-report-limit/",
+        lab_profile_views.lab_send_out_report_limit_edit,
+        name="lab-send-out-report-limit-edit",
+    ),
     path("lab/profile/call-log/", lab_profile_views.lab_call_log_edit, name="lab-call-log-edit"),
     path(
         "lab/profile/logo/<str:sha256>/",

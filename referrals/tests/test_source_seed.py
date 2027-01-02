@@ -21,11 +21,12 @@ from histology.models import Block, Slide, SlideKind
 from histology.seed import finish_demo_slides
 from histology.status import READY_FOR_REVIEW
 from referrals import dispatch_selectors, returns, seed, source_selectors, sources
-from referrals.models import Dispatch, ReturnAttempt, Source
+from referrals.models import ReturnAttempt, Source
 from reports.models import ReportVersion
 
 from .test_dispatch_seed import demo_passwords as demo_passwords
 from .test_dispatch_seed import dispatch_example as dispatch_example
+from .test_dispatch_seed import partial_return
 
 pytestmark = pytest.mark.django_db
 OWNER = "referrals.source"
@@ -194,7 +195,7 @@ def test_receipt_refusal_leaves_the_manual_dispatch_example(demo_passwords, monk
         monkeypatch.setattr(returns, "scan", restrict_intake)
 
     call_command("seed_demo", verbosity=0)
-    sent = Dispatch.objects.get()
+    sent = partial_return()
     assert ReturnAttempt.objects.get().line.dispatch == sent
     assert dispatch_selectors.outstanding().filter(dispatch=sent).count() == 1
     assert not Source.objects.exists() and not Attachment.objects.filter(owner_type=OWNER).exists()

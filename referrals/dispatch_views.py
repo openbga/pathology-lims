@@ -7,6 +7,7 @@ from django.db import transaction
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.datastructures import MultiValueDict
 from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables
 from django.views.decorators.http import require_http_methods, require_safe
@@ -14,10 +15,11 @@ from django.views.decorators.http import require_http_methods, require_safe
 from cases.models import Case
 from core.concurrency import one_reading, reading_account
 from core.lab_profile_views import menu_reading
+from core.models import Lab
 from custody.permissions import require_handover
 from stations.models import Kind
 
-from . import directory, dispatch, returns
+from . import directory, dispatch, returns, stopping, waiting
 from . import dispatch_evidence as evidence
 from . import dispatch_selectors as read
 from .dispatch_forms import CorrectionForm, NewDispatchForm, ReasonForm, ReturnForm, ReviewForm
@@ -50,7 +52,21 @@ CHANGES = {
         ReasonForm,
         dispatch.void,
     ),
+    "stop": (
+        waiting.STOP,
+        "Stop waiting",
+        "Stop waiting",
+        "Stopped waiting for a report.",
+        ReasonForm,
+        stopping.stop_waiting,
+    ),
 }
+
+
+def _authorize(user, operation):
+    require_handover(user, Kind.BLOCK)
+    if operation == "stop":
+        stopping.require_stopper(user)
 
 
 def case_panel(user, facts):
@@ -97,6 +113,11 @@ def _context(request, reader, page, title, *, details=False, item=None):
     }
 
 
+def _wait(reader, page):
+    lab = Lab.objects.filter(pk=1).first()
+    return waiting.wait_of(reader, page.case_id, page.row.pk, timezone.now(), lab)
+
+
 def _stale(error):
     return getattr(error, "code", None) == "changed" or error.messages == [directory.STALE]
 
@@ -132,6 +153,7 @@ def detail(request, case_id, dispatch_id):
         reader = reading_account(request)
         page = _read(read.detail, reader, case_id, dispatch_id)
         context = _context(request, reader, page, page.row.number, details=True)
+        context["wait"] = _wait(reader, page)
     context["has_attempts"] = any(line.attempts for line in page.lines)
     return render(request, "referrals/dispatch_detail.html", context)
 
@@ -236,7 +258,7 @@ def change(request, case_id, dispatch_id, *, operation):
     form = problem = None
     scope = {"case_id": case_id, "dispatch_id": dispatch_id}
     if request.method == "POST":
-        require_handover(request.user, Kind.BLOCK)
+        _authorize(request.user, operation)
         form = form_type(request.POST)
         if form.is_valid():
             try:
@@ -252,10 +274,11 @@ def change(request, case_id, dispatch_id, *, operation):
 
     with one_reading():
         reader = reading_account(request)
-        require_handover(reader, Kind.BLOCK)
+        _authorize(reader, operation)
         page = _read(read.detail, reader, case_id, dispatch_id)
         context = _context(request, reader, page, title, details=True)
-        token = getattr(page, f"{operation}_token")
+        source = _wait(reader, page) if operation == "stop" else page
+        token = getattr(source, f"{operation}_token")
         if form is None and token:
             initial = {name: getattr(page.current, name) for name in dispatch.DETAILS}
             form = form_type(initial=initial | {"token": token})

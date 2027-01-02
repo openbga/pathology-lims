@@ -36,6 +36,7 @@ from .lab_profile_forms import (
     LabLogoForm,
     OralAuthorizationLimitForm,
     PortalOrderLimitForm,
+    SendOutReportLimitForm,
     UnopenedReportLimitForm,
 )
 from .models import CallLogPlacement, Lab, LabCertificate, LabContact
@@ -56,6 +57,7 @@ HISTORY_TITLES = {
     service.ORAL_LIMIT_ACTION: "Oral authorization limit changed",
     service.PORTAL_ORDER_LIMIT_ACTION: "Portal order limit changed",
     service.UNOPENED_REPORT_LIMIT_ACTION: "Unopened report limit changed",
+    service.SEND_OUT_REPORT_LIMIT_ACTION: "Send-out report limit changed",
 }
 HISTORY_LIMIT = 20
 # A contact form opened from another page returns there: the fixed marker in ?from= names a
@@ -114,6 +116,8 @@ def _history():
             event.detail = _limit_change(event, "portal_order_limit_days", "day")
         elif event.action == service.UNOPENED_REPORT_LIMIT_ACTION:
             event.detail = _limit_change(event, "unopened_report_limit_days", "day")
+        elif event.action == service.SEND_OUT_REPORT_LIMIT_ACTION:
+            event.detail = _limit_change(event, "send_out_report_limit_days", "day")
         elif event.action == service.CALL_LOG_ACTION:
             old = CallLogPlacement(event.before["call_log_placement"]).label
             new = CallLogPlacement(event.after["call_log_placement"]).label
@@ -148,6 +152,11 @@ def portal_order_limit_text(lab):
 def unopened_report_limit_text(lab):
     """Time for a practice to open a report as the dashboard, profile and list show it."""
     return _limit_text(lab, "unopened_report_limit_days", "day")
+
+
+def send_out_report_limit_text(lab):
+    """Time for a send-out report to arrive as the dashboard, profile and Send-outs show it."""
+    return _limit_text(lab, "send_out_report_limit_days", "day")
 
 
 def _limit_text(lab, field, unit):
@@ -231,6 +240,7 @@ def lab_profile(request):
             ),
             "portal_order_limit": portal_order_limit_text(lab),
             "unopened_report_limit": unopened_report_limit_text(lab),
+            "send_out_report_limit": send_out_report_limit_text(lab),
             "call_log_print_help": CALL_LOG_PRINT_HELP,
             "contacts": service.contacts() if lab else [],
             "directors": [service.director()] if lab else [],
@@ -455,6 +465,22 @@ def lab_unopened_report_limit_edit(request):
         note="Calendar days from signing. The Accessioning and client services dashboard counts "
         "the reports the ordering practice has not opened in the portal for longer, and Reports "
         "not opened marks them.",
+    )
+
+
+@_never_stored
+@login_required
+@require_http_methods(["GET", "HEAD", "POST"])
+def lab_send_out_report_limit_edit(request):
+    return _edit_limit(
+        request,
+        form_class=SendOutReportLimitForm,
+        field="send_out_report_limit_days",
+        unit="day",
+        save=service.save_send_out_report_limit,
+        label="Send-out report limit",
+        note="Calendar days from the date sent. The Accessioning and client services dashboard "
+        "counts the send-outs that wait longer for a report, and Send-outs marks them.",
     )
 
 

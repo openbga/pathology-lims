@@ -20,11 +20,12 @@ from core.audit import record_event
 from core.models import AccessCapacity, AccessKind, AccessRecord, AuditEvent
 from emergency.tests.test_case_moves_and_cancellations import move
 from emergency.tests.test_case_moves_and_cancellations import other_patient as other_patient
-from referrals import source_selectors, sources
+from referrals import source_selectors, sources, stopping
 from referrals.tests.test_dispatch import immediate
 from referrals.tests.test_dispatch import outside as outside
 from referrals.tests.test_sources import NAME, NUMBER, SECOND, action, intake, reveal_request
 from referrals.tests.test_sources import sent as sent
+from referrals.tests.test_waiting import stop
 from stations.tests.conftest import *  # noqa: F403 - synthetic send-out material
 
 from .test_activity import DEFAULT, read
@@ -69,6 +70,7 @@ def _private(file, outside):
         "%PDF-",
         "Updated original.",
         "Synthetic decision.",
+        "No replacement will come.",
         outside.name,
         outside.address,
     )
@@ -96,6 +98,7 @@ def test_original_reads_follow_receipt_and_decisions_follow_the_patient_at_each_
     assert moved.recorded_at == tie
     checked = sources.review(**action(viewer_accessioner, sent, "review"))
     withdrawn = sources.withdraw(**action(supervisor, sent))
+    stopped = stopping.stop_waiting(**stop(supervisor, sent))
     merge(supervisor, duplicate, other_patient)
     current = sources.upload(**intake(supervisor, sent, SECOND, report_number=REPLACEMENT))
     newer = Attachment.objects.get(owner_type=SOURCE, owner_id=str(current.pk))
@@ -108,6 +111,7 @@ def test_original_reads_follow_receipt_and_decisions_follow_the_patient_at_each_
         other_patient.pk: {
             event_key("referrals.source_review", checked),
             event_key("referrals.source_withdrawal", withdrawn),
+            event_key("referrals.wait_stopped", stopped),
             event_key("attachment.withdrawn", file),
         },
         duplicate.pk: {
@@ -169,11 +173,13 @@ def test_only_the_exact_source_and_file_audits_bind_even_after_withdrawal(
     move(supervisor, sent.case_id, other_patient)
     review = sources.review(**action(supervisor, sent, "review"))
     withdrawal = sources.withdraw(**action(supervisor, sent))
+    stopped = stopping.stop_waiting(**stop(supervisor, sent))
     for record, operation, owner, wrong in (
         (source, "referrals.source", patient, {"dispatch": sent.pk + 1}),
         (file, "attachment.added", patient, {"owner_id": source.pk}),
         (review, "referrals.source_review", other_patient, {"source": source.pk + 1}),
         (withdrawal, "referrals.source_withdrawal", other_patient, {"sequence": 2}),
+        (stopped, "referrals.wait_stopped", other_patient, {"sequence": 2}),
         (file, "attachment.withdrawn", other_patient, {"withdrawn": False}),
     ):
         label = record._meta.label_lower

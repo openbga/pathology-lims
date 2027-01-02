@@ -2,6 +2,7 @@
 {% load ui %}
 {% block page_actions %}
   {% if dispatch.void_token %}<a class="btn btn-outline-danger" href="{% url 'referrals:dispatch-void' dispatch.case_id dispatch.row.pk %}">Void mistaken send-out</a>{% endif %}
+  {% if wait.stop_token %}<a class="btn btn-outline-danger" href="{% url 'referrals:dispatch-stop' dispatch.case_id dispatch.row.pk %}">Stop waiting</a>{% endif %}
   {% if dispatch.cancel_token %}<a class="btn btn-outline-danger" href="{% url 'referrals:dispatch-cancel' dispatch.case_id dispatch.row.pk %}">Cancel report request</a>{% endif %}
   {% if dispatch.correct_token %}<a class="btn btn-outline-secondary" href="{% url 'referrals:dispatch-correct' dispatch.case_id dispatch.row.pk %}">Correct send-out details</a>{% endif %}
   {% if dispatch.can_change %}<a class="btn btn-primary" href="{% url 'referrals:dispatch-create' dispatch.case_id %}">{% icon name="plus-lg" %} New send-out</a>{% endif %}
@@ -35,6 +36,19 @@
       {% endpanel %}
     {% endfill %}
     {% panel title="Report receipt" %}
+      <dl class="vr-facts">
+        {% fact label="Report" %}{% include "referrals/dispatch_report_state.html" with report=wait.report only %}{% endfact %}
+      </dl>
+      {% for stop in wait.stops %}
+        {% panel_section rule=True %}
+          <h3>Stopped waiting after original {{ stop.original }}</h3>
+          <dl class="vr-facts">
+            {% fact label="Stopped by" value=stop.actor %}
+            {% fact label="Recorded at" %}<time datetime="{{ stop.recorded_at|date:'c' }}">{{ stop.recorded_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
+            {% fact label="Reason" value=stop.reason wide=True class="vr-verbatim vr-break-anywhere" %}
+          </dl>
+        {% endpanel_section %}
+      {% endfor %}
       <a class="btn btn-outline-secondary" href="{% url 'referrals:source-history' dispatch.case_id dispatch.row.pk %}">Original reports</a>
     {% endpanel %}
     {% panel title="Material sent" count=dispatch.lines|length table=True %}

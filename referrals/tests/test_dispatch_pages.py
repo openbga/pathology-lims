@@ -446,7 +446,7 @@ def test_rendering_query_counts_do_not_grow_with_rows_or_attempts(
         return [row for row in readings if 'FROM "referrals_' in row["sql"]]
 
     assert len(referral_queries(detail_after)) == len(referral_queries(detail_before))
-    assert len(referral_queries(detail_after)) <= 5
+    assert len(referral_queries(detail_after)) <= 7  # two for the report state and the stops
 
 
 @pytest.mark.usefixtures("renderer")
