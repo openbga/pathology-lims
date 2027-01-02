@@ -1393,11 +1393,80 @@ orders have waited too long](#portal-orders-past-the-laboratorys-limit), and [wh
 ordering practice has not opened](#reports-the-ordering-practice-has-not-opened). Second reviewers [record
 whether they agree with the draft](#agreement-on-second-reviews), and supervisors see the answers by month.
 
-The plans below include exchange with other systems,
+The plans below start with [send-outs that wait for a report](#send-outs-that-wait-for-a-report). They
+include exchange with other systems,
 [multiple languages](#multiple-languages) and [showing results with their reference
 intervals](#results-with-their-reference-intervals).
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
+
+### Send-outs that wait for a report
+
+Show staff which send-outs still wait for the other laboratory's report, and which have waited too long.
+[Send-outs](#send-out-tests-to-another-laboratory) are listed only on their own case today. No page lists them
+across cases, no limit says when a report is late and no dashboard figure counts them. If a report never
+arrives, staff find out only when someone opens that case or asks.
+
+- **Basis:** 42 CFR §493.1291(h) (United States): when a laboratory cannot report results within its
+  established time frames, it must determine, based on the urgency of the tests, the need to notify the
+  appropriate individuals of the delay. The WHO laboratory quality handbook (international, 2011, guidance)
+  says to keep a record of all samples referred, to record the results received for each and to monitor
+  turnaround times. The Royal College of Pathologists' G133 (United Kingdom, February 2026, a
+  recommendation) names referral to another centre as an example of a delay, and says to track the case so
+  that an outstanding final report is flagged. None of these passages names a number of days, so the
+  laboratory sets its own.
+- **Depends on:** [Send-out tests to another laboratory](#send-out-tests-to-another-laboratory) (built).
+- **Patient information:** none new. The list shows the send-out number, destination, **Test as written**, dates,
+  priority and counts, which every staff role already reads on the case. It never shows the patient, the
+  outside report's number or its PDF.
+- **Acceptance, waiting:** a send-out waits for a report while its request is open, its case is not cancelled and
+  it has no current original, as **Original reports** defines it: none was received, or the latest one was
+  withdrawn. An original that needs review after a patient move has arrived, so its send-out does not wait.
+  Returned material changes nothing. The wait counts from **Date sent** as last corrected, also after a
+  withdrawal. It is worked out when read, so send-outs recorded before the upgrade count too.
+- **Acceptance, limit:** an administrator sets **Days before a send-out report counts as late** in **Laboratory
+  profile**, in whole calendar days, with a reason, as for the other time limits. It starts unset and the
+  software ships no value. A waiting send-out is late when more than that many days have passed since the date
+  sent, by the laboratory's calendar. On the last day of the limit it is not late yet. A change of the limit
+  applies at once.
+- **Acceptance, list:** **Send-outs** in the sidebar lists the send-outs of every case the reader can open, the
+  waiting ones first and the oldest date sent before the others. Each row shows whether the report is waiting,
+  received or no longer expected, **Original withdrawn** where that is why it waits, the days waited, **Past
+  limit** in words, and how many items are still out. It can be filtered by report state, limit, items still
+  out, destination, date sent and priorities ahead of the default. Each row opens the send-out, which shows the
+  same days and words.
+- **Acceptance, figure:** the Accessioning and client services dashboard shows **Send-out reports past the
+  laboratory's limit** under **At risk**, with the earliest date sent and the count ahead of the default
+  priority. Each count opens **Send-outs** with exactly the records it counted. Demonstration records are
+  counted and marked, as in the list. While no limit is set the figure is hidden, **Queue definitions** says
+  where to set it, and the list works but marks nothing late and does not offer the limit filter.
+- **Acceptance, ending a wait:** a wait ends when an original is received or the report request is cancelled.
+  Today a request cannot be cancelled once any original was recorded, so one whose only original was withdrawn
+  for good would stay late forever. **Cancel report request** becomes available, to the staff who can use it
+  now and with a reason, while the latest original is withdrawn. It is refused while a signed summary still
+  needs review because of that withdrawal: the pathologist amends the summary first. The service and the
+  database both check this. **Void mistaken send-out** keeps its rule, and the receipts stay in the history.
+- **Acceptance, help:** the page help and the workflow guide say what to do about a late report: ask the other
+  laboratory, decide whether the client should be told of the delay, then receive the report or cancel the
+  request. They say that receiving the original needs **Can view patient information**, and that a received
+  original still needs its [local summary](workflows.md#sign-a-local-send-out-summary).
+- **Acceptance, tests:** PostgreSQL tests cover the last day of the limit and the day after in the laboratory's
+  time zone, a corrected date sent, a replaced original, a withdrawn one with an earlier one behind it, a
+  patient move, a cancelled request with an item still out, a voided send-out and a cancelled case. For the
+  changed cancellation they cover a current original, a withdrawn one with no summary, with a summary that
+  needs review and with one already amended, a receipt recorded at the same moment, and a later amendment of
+  that report. The figure and the list give the same number, and the list runs the same number of queries with
+  1 send-out and 40.
+- **Acceptance, journey:** at phone and desktop widths, a browser journey sets the limit, opens the figure, opens
+  a late send-out from the list and receives its original, and the figure goes down by one.
+- **Demonstration:** in the sealed demonstration, a limit marked as a demonstration value and one more send-out
+  whose report is late, on a case that no walkthrough in the workflow guide uses. A demonstration that already
+  exists gains neither.
+- **Leaves out:** a limit for material that has not come back; originals that wait for a local summary; a limit
+  for each destination, test or priority; an expected date for each send-out; turnaround figures for a referral
+  laboratory and a quality indicator; a record of the call to the other laboratory or the client; email
+  notices and reminders; electronic exchange; anything in the client portal or for an assistant; new roles or
+  permissions.
 
 ### HL7 v2 reports to a clinician system
 
@@ -1731,6 +1800,7 @@ Use the listed defaults until the maintainers decide.
 | 21 | Whether a portal account may withdraw its own order before the specimens arrive | No: the practice contacts the laboratory, as the portal says today, and staff close the order |
 | 22 | Whether staff who follow up on unopened reports see which portal account opened one | No: they see whether and when the ordering organization first opened it. Who opened it stays in Access review |
 | 23 | Who records whether a second review agreed with the draft | The reviewer, with the reply. The case's pathologist sees the answer and cannot change it |
+| 24 | Which dashboard counts the send-out reports that are late | Accessioning and client services, whose staff receive the originals. Every staff role can open the list |
 
 ## Sources
 
@@ -1750,7 +1820,7 @@ contracts that apply to it.
 | [42 CFR §493.1274](https://www.ecfr.gov/current/title-42/part-493/section-493.1274), cytology | 2026-12-08 | eCFR text as of 2026-12-01. Rescreening, correlation, five-year review, statistics, workload limits |
 | [42 CFR §493.1282](https://www.ecfr.gov/current/title-42/part-493/section-493.1282), corrective actions | 2026-12-29 | eCFR text as of 2026-12-23. Corrective action policies are available and followed as necessary to keep the laboratory testing in a manner that ensures accurate and reliable results and reports, and all corrective actions taken are documented. The examples listed are about test systems, controls and storage. Read before returned clinical results were planned. |
 | [42 CFR §493.1283](https://www.ecfr.gov/current/title-42/part-493/section-493.1283), test records | 2026-12-08 | eCFR text as of 2026-12-01 |
-| [42 CFR §493.1291](https://www.ecfr.gov/current/title-42/part-493/section-493.1291), test report | 2026-12-08 | eCFR text as of 2026-12-01. Report content, release, alerts, referral, corrected reports, patient access. Paragraph (k) was read again on 2026-12-28 (eCFR text as of 2026-12-22) before the list of corrected results was planned: notify and issue corrected reports promptly, and keep both reports. Paragraph (a) was read again on 2026-12-28 (same text) before the list of clinical cases ready to sign was planned: an adequate system ensures that results are sent accurately, reliably and in a timely manner to the final report destination. Paragraph (g) was read again on 2026-12-28 (same text) before calls about clinical results were planned: immediately alert the requester and, if applicable, whoever is responsible for using the result when it indicates an imminently life-threatening condition, or panic or alert values. |
+| [42 CFR §493.1291](https://www.ecfr.gov/current/title-42/part-493/section-493.1291), test report | 2026-12-08 | eCFR text as of 2026-12-01. Report content, release, alerts, referral, corrected reports, patient access. Paragraph (k) was read again on 2026-12-28 (eCFR text as of 2026-12-22) before the list of corrected results was planned: notify and issue corrected reports promptly, and keep both reports. Paragraph (a) was read again on 2026-12-28 (same text) before the list of clinical cases ready to sign was planned: an adequate system ensures that results are sent accurately, reliably and in a timely manner to the final report destination. Paragraph (g) was read again on 2026-12-28 (same text) before calls about clinical results were planned: immediately alert the requester and, if applicable, whoever is responsible for using the result when it indicates an imminently life-threatening condition, or panic or alert values. Paragraph (h) was read on 2027-01-02 (eCFR text as of 2026-12-30) before send-outs that wait for a report were planned: when results cannot be reported within the laboratory's established time frames, determine from the urgency of the tests the need to notify the appropriate individuals of the delay. |
 | [45 CFR §164.312](https://www.ecfr.gov/current/title-45/part-164/section-164.312), technical safeguards (HIPAA Security Rule) | 2026-12-08 | eCFR text as of 2026-12-01, last amended 2013-01-25. Paragraph (b) was read again on 2026-12-30 (eCFR text as of 2026-12-28) before the change to patient activity was planned. |
 | [45 CFR §164.308](https://www.ecfr.gov/current/title-45/part-164/section-164.308), administrative safeguards (HIPAA Security Rule) | 2026-12-30 | eCFR text as of 2026-12-28, last amended 2013-01-25. Paragraph (a)(1)(ii)(D) covers the regular review of records of information system activity. |
 | For assistant access: the [Model Context Protocol specification](https://modelcontextprotocol.io/specification/2026-07-28), revision 2026-07-28, with its [changes](https://modelcontextprotocol.io/specification/2026-07-28/changelog), [transport](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http), [authorization](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization) and [tools](https://modelcontextprotocol.io/specification/2026-07-28/server/tools) pages and its [security guidance](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices); [RFC 9728](https://www.rfc-editor.org/rfc/rfc9728.html), [RFC 8414](https://www.rfc-editor.org/rfc/rfc8414.html), [RFC 8707](https://www.rfc-editor.org/rfc/rfc8707.html), [RFC 9207](https://www.rfc-editor.org/rfc/rfc9207.html) and the Internet-Drafts [draft-ietf-oauth-v2-1](https://datatracker.ietf.org/doc/draft-ietf-oauth-v2-1/) and [draft-ietf-oauth-client-id-metadata-document](https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/) | 2026-12-09 | A specification that changes: the revision before it, 2025-11-25, opened with a handshake and kept sessions. The RFCs were read as the specification cites them, not in full. The transport page was read again on 2026-12-17 before part 1 was built: one POST endpoint, a single JSON answer allowed, no sessions, `MCP-Protocol-Version`, `Mcp-Method` and `Mcp-Name` headers matched against the body (400, -32020), `Origin` checked (403). The tools page was read again on 2026-12-17 before the set-up look-ups: names of letters, digits, `_`, `-` and `.`; `structuredContent` must conform to a declared `outputSchema`, with the same JSON in a text block for older clients; an unknown tool is a protocol error (-32602) and invalid arguments a tool error (`isError`). Read it again before case work |
@@ -1762,10 +1832,12 @@ contracts that apply to it.
 | [CMS, QSO-23-15-CLIA revised](https://www.cms.gov/files/document/qso-23-15-clia-revised-2026-10-14.pdf) | 2026-12-24 | Revised 2026-10-14. Guidance with enforcement discretion: remote review of digital data and images, the remote site on the report by address or code. Its cytology end date shows tracked changes; confirm with CMS |
 | [Federal Register, CMS-3478-P](https://www.govinfo.gov/content/pkg/FR-2026-10-08/html/2026-20613.htm) | 2026-12-12 | Published 2026-10-08. Proposed §493.1283(a)(5) covers the person, device and applicable software version for virtual access. The roadmap treats these fields as a proposal. |
 | [CAP and ADASP, Interpretive Diagnostic Error Reduction](https://www.cap.org/wp-content/uploads/2026/09/ider_2026_summary_recommendations.pdf) (United States) | 2026-12-12 | 2026 guideline update, recommendations 1 and 2 and good practice statements 4 and 5. Review cases promptly to identify disagreements and document review outcomes. A second review before sign-out is one way to do this. The document's earlier address did not resolve on 2026-12-31. The [CAP news release](https://www.cap.org/news/guideline-updates-target-diagnostic-errors-with-structured-review/) of 2026-05-27 was read instead before the figures for second reviews were planned: reviews should be completed in time to benefit patient management. The summary was read again at its new address on 2027-01-01 before agreement on second reviews was planned: statement 4, periodically monitor and document the results of case review, and statement 5, take steps to improve poor agreement within a defined area. The [guideline's page](https://www.cap.org/protocols-and-guidelines/cap-guidelines/current-cap-guidelines/interpretive-diagnostic-error-reduction), read the same day, says that laboratories are not required to follow the recommendations but are encouraged to. |
-| [Royal College of Pathologists, G133](https://www.rcpath.org/static/f5b53c2a-44aa-484b-ad76f80c36d73228/a705b54a-1283-4931-84124e67fcd64744/Communication-of-unexpected-findings-urgent-reports-delayed-reports-and-the-use-of-Alert-systems.pdf) (United Kingdom) | 2026-12-12 | February 2026, version 2, §5. Guidance on interim reports for significant delays and tracking cases until final reporting. Read again on 2026-12-31 before the figures for second reviews were planned: referral to another colleague is one of its examples of a delay. |
+| [Royal College of Pathologists, G133](https://www.rcpath.org/static/f5b53c2a-44aa-484b-ad76f80c36d73228/a705b54a-1283-4931-84124e67fcd64744/Communication-of-unexpected-findings-urgent-reports-delayed-reports-and-the-use-of-Alert-systems.pdf) (United Kingdom) | 2026-12-12 | February 2026, version 2, §5. Guidance on interim reports for significant delays and tracking cases until final reporting. Read again on 2026-12-31 before the figures for second reviews were planned: referral to another colleague is one of its examples of a delay. Read again on 2027-01-02 before send-outs that wait for a report were planned: referral to another centre is another example, and the case should be tracked in the laboratory to flag that a final report is still outstanding. |
 | [CAP, thoracic biopsy and cytology guidance FAQ](https://documents.cap.org/documents/thoracic-faq.pdf) (United States) | 2026-12-12 | May 2020. Discusses on-site assessment of adequacy and allocation of material for further tests in thoracic cases. Its scope does not cover every aspiration. |
 | [ONC, SAFER Guide on contingency planning](https://healthit.gov/wp-content/uploads/2025/01/SAFER-Guide-2.-Contingency-Planning-Final.pdf#page=12) (United States) | 2026-12-12 | August 2024, practice 1.3. Guidance on reconciling records kept on paper during an electronic health record outage. |
-| [ONC, SAFER Guide on test results reporting and follow-up](https://healthit.gov/wp-content/uploads/2025/06/SAFER-Guide-8.-Test-Results-Reporting-Final.pdf#page=12) (United States) | 2026-12-31 | August 2024, practice 2.1. A recommendation written for electronic health records: track the status of all test-related orders, such as whether orders were received and specimens collected. Read before closing portal orders was planned, and again on 2027-01-01 before linking an order to an existing case and the limit for portal orders were planned. Practices 2.5 (page 16) and 3.1 (page 24) were read on 2027-01-01 before reports the ordering practice has not opened was planned: in its guidance on vulnerable workflows, especially for critical results, notify a responsible clinician in the ordering practice when the ordering provider does not acknowledge a result; and monitor acknowledgment. |
+| [ONC, SAFER Guide on test results reporting and follow-up](https://healthit.gov/wp-content/uploads/2025/06/SAFER-Guide-8.-Test-Results-Reporting-Final.pdf#page=12) (United States) | 2026-12-31 | August 2024, practice 2.1. A recommendation written for electronic health records: track the status of all test-related orders, such as whether orders were received and specimens collected. Read before closing portal orders was planned, and again on 2027-01-01 before linking an order to an existing case and the limit for portal orders were planned. Practices 2.5 (page 16) and 3.1 (page 24) were read on 2027-01-01 before reports the ordering practice has not opened was planned: in its guidance on vulnerable workflows, especially for critical results, notify a responsible clinician in the ordering practice when the ordering provider does not acknowledge a result; and monitor acknowledgment. Practice 2.1 was read again on 2027-01-02 before send-outs that wait for a report were planned: its guidance names the tracking of send-out tests, but at the point of ordering in a health record, so it is not cited as a basis for the laboratory's own list. |
+| [WHO, Laboratory Quality Management System: Handbook](https://www.accab.org/wp-content/uploads/2020/10/lqms_en-handbook.pdf#page=68) (international) | 2027-01-02 | 2011, ISBN 978 92 4 154827 4, page 66, read in a copy hosted by an accreditation body. Guidance on samples referred to other laboratories: keep a record of all tests and samples referred with the date and the person, record and report the results received for each, monitor turnaround times and record any problems. Read before send-outs that wait for a report were planned. |
+| [Clinica Chimica Acta, A prospective tool for risk assessment of sendout testing](https://doi.org/10.1016/j.cca.2014.03.028) (United States) | 2027-01-02 | 2014, volume 434, pages 1 to 5. Abstract only. It calls send-out testing particularly high risk for patient harm, because of more hand-offs, manual processes and rare tests. The tool was piloted at nine sites. It gives no rate of reports that never arrive. |
 | [Biochemia Medica, Failure to review STAT clinical laboratory requests and its economical impact](https://doi.org/10.11613/BM.2016.005) (Spain) | 2027-01-01 | 2016, volume 26, number 1, pages 61 to 67. One hospital's emergency biochemistry and hematology laboratory checked its own system for requests from July 2011 to June 2014 and found 7,924 of 319,064 (2.5%) never reviewed, which means not within six months. Requests with a critical result reported by phone were excluded. It did not study what happened to the patients. Read before reports the ordering practice has not opened was planned. |
 | [AHRQ, WebM&M: Specimen Almost Lost](https://psnet.ahrq.gov/web-mm/specimen-almost-lost) (United States) | 2027-01-01 | Commentary of 2017-11-01 on a biopsy that reached the laboratory without a printed copy of its order. The laboratory could not see the order in the health record. Less costly safeguards include manual or automated specimen reconciliation between high-volume ordering providers and the laboratory, which alerts staff to pending specimens and identifies missing ones in a timely manner. Read before the limit for portal orders was planned. |
 | [Pennsylvania Patient Safety Advisory, Lost Surgical Specimens, Lost Opportunities](https://patientsafety.pa.gov/ADVISORIES/Pages/200509_01b.aspx) (United States) | 2027-01-01 | September 2005, volume 2, number 3. At least 30 reports of surgical pathology specimens lost between retrieval and processing in the laboratory. Suggests that pathology compare the specimens expected, from operating room schedules, with those received. Read before the limit for portal orders was planned. |
