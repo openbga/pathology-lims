@@ -41,7 +41,7 @@
       </dl>
       {% for stop in wait.stops %}
         {% panel_section rule=True %}
-          <h3>Stopped waiting after original {{ stop.original }}</h3>
+          <h3 class="h6">Stopped waiting after original {{ stop.original }}</h3>
           <dl class="vr-facts">
             {% fact label="Stopped by" value=stop.actor %}
             {% fact label="Recorded at" %}<time datetime="{{ stop.recorded_at|date:'c' }}">{{ stop.recorded_at|date:"Y-m-d H:i T" }}</time>{% endfact %}
