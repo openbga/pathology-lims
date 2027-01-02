@@ -1421,52 +1421,59 @@ arrives, staff find out only when someone opens that case or asks.
   outside report's number or its PDF.
 - **Acceptance, waiting:** a send-out waits for a report while its request is open, its case is not cancelled and
   it has no current original, as **Original reports** defines it: none was received, or the latest one was
-  withdrawn. An original that needs review after a patient move has arrived, so its send-out does not wait.
-  Returned material changes nothing. The wait counts from **Date sent** as last corrected, also after a
-  withdrawal. It is worked out when read, so send-outs recorded before the upgrade count too.
+  withdrawn and nobody has stopped the wait (below). An original that needs review after a patient move has
+  arrived, so its send-out does not wait. Returned material changes nothing. The wait counts from **Date sent**
+  as last corrected, also after a withdrawal. It is worked out when read, so send-outs recorded before the
+  upgrade count too.
 - **Acceptance, limit:** an administrator sets **Days before a send-out report counts as late** in **Laboratory
   profile**, in whole calendar days, with a reason, as for the other time limits. It starts unset and the
   software ships no value. A waiting send-out is late when more than that many days have passed since the date
   sent, by the laboratory's calendar. On the last day of the limit it is not late yet. A change of the limit
   applies at once.
-- **Acceptance, list:** **Send-outs** in the sidebar lists the send-outs of every case the reader can open, the
-  waiting ones first and the oldest date sent before the others. Each row shows whether the report is waiting,
-  received or no longer expected, **Original withdrawn** where that is why it waits, the days waited, **Past
-  limit** in words, and how many items are still out. It can be filtered by report state, limit, items still
-  out, destination, date sent and priorities ahead of the default. Each row opens the send-out, which shows the
-  same days and words.
+- **Acceptance, list:** **Send-outs** in the sidebar, shown to every staff role, lists the send-outs of every case
+  the reader can open: the waiting ones first, oldest date sent first, then the others, latest date sent first.
+  Each row shows one report state. It is **Waiting**, as above, with **Original withdrawn** where that is why;
+  **Received** when there is a current original, even on a cancelled case; and otherwise **No longer expected**.
+  Waiting rows show the days waited, and **Past limit** in words when late. Every row shows how many items are
+  still out. The list can be filtered by report state, limit, items still out, destination, date sent and
+  priorities ahead of the default. Each row opens the send-out, which shows the same state, days and words.
 - **Acceptance, figure:** the Accessioning and client services dashboard shows **Send-out reports past the
   laboratory's limit** under **At risk**, with the earliest date sent and the count ahead of the default
   priority. Each count opens **Send-outs** with exactly the records it counted. Demonstration records are
   counted and marked, as in the list. While no limit is set the figure is hidden, **Queue definitions** says
   where to set it, and the list works but marks nothing late and does not offer the limit filter.
-- **Acceptance, ending a wait:** a wait ends when an original is received or the report request is cancelled.
-  Today a request cannot be cancelled once any original was recorded, so one whose only original was withdrawn
-  for good would stay late forever. **Cancel report request** becomes available, to the staff who can use it
-  now and with a reason, while the latest original is withdrawn. It is refused while a signed summary still
-  needs review because of that withdrawal: the pathologist amends the summary first. The service and the
-  database both check this. **Void mistaken send-out** keeps its rule, and the receipts stay in the history.
+- **Acceptance, ending a wait:** a wait ends when an original is received, or when the report request is cancelled
+  or voided under today's rules. Once any original was recorded a request can no longer be cancelled or voided,
+  so a send-out whose only original was withdrawn for good would stay late forever. For a send-out that waits because its
+  latest original was withdrawn, supervisors and administrators get **Stop waiting**, with a reason. The record
+  is attributed, audited and never changed or deleted. It belongs to that one withdrawal, and each withdrawal
+  has at most one. It changes nothing else: the request stays open, another original can still be received, and
+  signed summaries and their review keep their rules. If a later original is withdrawn too, the send-out waits
+  again. The service and the database refuse the record when the latest original is not withdrawn, when the
+  request is closed and when the case is cancelled.
 - **Acceptance, help:** the page help and the workflow guide say what to do about a late report: ask the other
   laboratory, decide whether the client should be told of the delay, then receive the report or cancel the
   request. They say that receiving the original needs **Can view patient information**, and that a received
-  original still needs its [local summary](workflows.md#sign-a-local-send-out-summary).
+  original still needs its [local summary](workflows.md#sign-a-local-send-out-summary). They say who can cancel a
+  request, because accessioning staff cannot, and that a cancelled request cannot be reopened and takes no
+  later original.
 - **Acceptance, tests:** PostgreSQL tests cover the last day of the limit and the day after in the laboratory's
   time zone, a corrected date sent, a replaced original, a withdrawn one with an earlier one behind it, a
-  patient move, a cancelled request with an item still out, a voided send-out and a cancelled case. For the
-  changed cancellation they cover a current original, a withdrawn one with no summary, with a summary that
-  needs review and with one already amended, a receipt recorded at the same moment, and a later amendment of
-  that report. The figure and the list give the same number, and the list runs the same number of queries with
-  1 send-out and 40.
+  patient move, a cancelled request with an item still out, a voided send-out, and a cancelled case with and
+  without an original. For **Stop waiting** they cover each refusal, a role that may not use it, an original
+  received at the same moment, one received afterwards and then withdrawn, and a signed summary that still asks
+  for its review. The figure and the list give the same number, and the list runs the same number of queries
+  with 1 send-out and 40.
 - **Acceptance, journey:** at phone and desktop widths, a browser journey sets the limit, opens the figure, opens
   a late send-out from the list and receives its original, and the figure goes down by one.
-- **Demonstration:** in the sealed demonstration, a limit marked as a demonstration value and one more send-out
-  whose report is late, on a case that no walkthrough in the workflow guide uses. A demonstration that already
-  exists gains neither.
-- **Leaves out:** a limit for material that has not come back; originals that wait for a local summary; a limit
-  for each destination, test or priority; an expected date for each send-out; turnaround figures for a referral
-  laboratory and a quality indicator; a record of the call to the other laboratory or the client; email
-  notices and reminders; electronic exchange; anything in the client portal or for an assistant; new roles or
-  permissions.
+- **Demonstration:** in the sealed demonstration, a limit of 7 days marked as a demonstration value, and one more
+  invented case received 12 days before, with a block sent out that day and no report. The cases seeded today are
+  either too recent or used by a walkthrough. A demonstration that already exists gains neither.
+- **Leaves out:** any change to who can cancel or void, or when; undoing **Stop waiting**; a limit for material that
+  has not come back; originals that wait for a local summary; a limit for each destination, test or priority; an
+  expected date for each send-out; turnaround figures for a referral laboratory and a quality indicator; a record
+  of the call to the other laboratory or the client; email notices and reminders; electronic exchange; anything in
+  the client portal or for an assistant; new roles or permissions.
 
 ### HL7 v2 reports to a clinician system
 
@@ -1801,6 +1808,7 @@ Use the listed defaults until the maintainers decide.
 | 22 | Whether staff who follow up on unopened reports see which portal account opened one | No: they see whether and when the ordering organization first opened it. Who opened it stays in Access review |
 | 23 | Who records whether a second review agreed with the draft | The reviewer, with the reply. The case's pathologist sees the answer and cannot change it |
 | 24 | Which dashboard counts the send-out reports that are late | Accessioning and client services, whose staff receive the originals. Every staff role can open the list |
+| 25 | Who may stop the wait for a send-out report after its original was withdrawn | Supervisors and administrators, the roles that can withdraw an original |
 
 ## Sources
 
