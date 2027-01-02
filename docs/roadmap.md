@@ -1419,12 +1419,11 @@ arrives, staff find out only when someone opens that case or asks.
 - **Patient information:** none new. The list shows the send-out number, destination, **Test as written**, dates,
   priority and counts, which every staff role already reads on the case. It never shows the patient, the
   outside report's number or its PDF.
-- **Acceptance, waiting:** a send-out waits for a report while its request is open, its case is not cancelled and
-  it has no current original, as **Original reports** defines it: none was received, or the latest one was
-  withdrawn and nobody has stopped the wait (below). An original that needs review after a patient move has
-  arrived, so its send-out does not wait. Returned material changes nothing. The wait counts from **Date sent**
-  as last corrected, also after a withdrawal. It is worked out when read, so send-outs recorded before the
-  upgrade count too.
+- **Acceptance, waiting:** a send-out has a current original when its latest original is not withdrawn, including
+  one that needs review after a patient move. It waits for a report while its request is open, its case is not
+  cancelled, it has no current original and nobody has stopped the wait after the latest withdrawal (below).
+  Returned material changes nothing. The wait counts from **Date sent** as last corrected, also after a
+  withdrawal. It is worked out when read, so send-outs recorded before the upgrade count too.
 - **Acceptance, limit:** an administrator sets **Days before a send-out report counts as late** in **Laboratory
   profile**, in whole calendar days, with a reason, as for the other time limits. It starts unset and the
   software ships no value. A waiting send-out is late when more than that many days have passed since the date
@@ -1433,10 +1432,11 @@ arrives, staff find out only when someone opens that case or asks.
 - **Acceptance, list:** **Send-outs** in the sidebar, shown to every staff role, lists the send-outs of every case
   the reader can open: the waiting ones first, oldest date sent first, then the others, latest date sent first.
   Each row shows one report state. It is **Waiting**, as above, with **Original withdrawn** where that is why;
-  **Received** when there is a current original, even on a cancelled case; and otherwise **No longer expected**.
-  Waiting rows show the days waited, and **Past limit** in words when late. Every row shows how many items are
-  still out. The list can be filtered by report state, limit, items still out, destination, date sent and
-  priorities ahead of the default. Each row opens the send-out, which shows the same state, days and words.
+  **Received** when there is a current original, even on a cancelled case; and otherwise **No longer expected**:
+  the request was cancelled or voided, the case was cancelled, or the wait was stopped. Waiting rows show the
+  days waited, and **Past limit** in words when late. Every row shows how many items are still out. The list can
+  be filtered by report state, limit, items still out, destination, date sent and priorities ahead of the
+  default. Each row opens the send-out, which shows the same state, days and words.
 - **Acceptance, figure:** the Accessioning and client services dashboard shows **Send-out reports past the
   laboratory's limit** under **At risk**, with the earliest date sent and the count ahead of the default
   priority. Each count opens **Send-outs** with exactly the records it counted. Demonstration records are
@@ -1445,18 +1445,20 @@ arrives, staff find out only when someone opens that case or asks.
 - **Acceptance, ending a wait:** a wait ends when an original is received, or when the report request is cancelled
   or voided under today's rules. Once any original was recorded a request can no longer be cancelled or voided,
   so a send-out whose only original was withdrawn for good would stay late forever. For a send-out that waits because its
-  latest original was withdrawn, supervisors and administrators get **Stop waiting**, with a reason. The record
-  is attributed, audited and never changed or deleted. It belongs to that one withdrawal, and each withdrawal
-  has at most one. It changes nothing else: the request stays open, another original can still be received, and
-  signed summaries and their review keep their rules. If a later original is withdrawn too, the send-out waits
-  again. The service and the database refuse the record when the latest original is not withdrawn, when the
-  request is closed and when the case is cancelled.
+  latest original was withdrawn, supervisors and administrators get **Stop waiting**, with a reason. It does not
+  need **Can view patient information**, because it shows nothing about the patient. The record is attributed,
+  audited and never changed or deleted, and the send-out shows who stopped the wait, when and why. It belongs to
+  that one withdrawal. It changes nothing else: the request stays open, another original can still be received,
+  and signed summaries and their review keep their rules. If a later original is withdrawn too, the send-out
+  waits again. The service and the database refuse the record when the latest original is not withdrawn, when
+  that withdrawal already has one and when the case is cancelled.
 - **Acceptance, help:** the page help and the workflow guide say what to do about a late report: ask the other
   laboratory, decide whether the client should be told of the delay, then receive the report or cancel the
   request. They say that receiving the original needs **Can view patient information**, and that a received
   original still needs its [local summary](workflows.md#sign-a-local-send-out-summary). They say who can cancel a
   request, because accessioning staff cannot, and that a cancelled request cannot be reopened and takes no
-  later original.
+  later original. For a withdrawn original that will not be replaced, they say that a supervisor or
+  administrator can use **Stop waiting**, and that it cannot be undone.
 - **Acceptance, tests:** PostgreSQL tests cover the last day of the limit and the day after in the laboratory's
   time zone, a corrected date sent, a replaced original, a withdrawn one with an earlier one behind it, a
   patient move, a cancelled request with an item still out, a voided send-out, and a cancelled case with and
