@@ -105,7 +105,7 @@ def workload_history():
 def test_fresh_workload_counts_five_primary_and_two_rescreened_slides():
     assert "Skipped" not in seed_demo()
     assert demo.is_sealed(Lab.objects.get())
-    assert Case.objects.count() == Case.objects.filter(is_demonstration=True).count() == 26
+    assert Case.objects.count() == Case.objects.filter(is_demonstration=True).count() == 27
     admin = User.objects.get(username="demo_admin")
     pathologist = User.objects.get(username="demo_pathologist")
     screener = User.objects.get(username="demo_cytotechnologist")
@@ -441,6 +441,7 @@ def test_upgrading_a_sealed_demo_keeps_its_work_without_new_examples(monkeypatch
             previous.setattr("catalog.seed._seed_clinical", lambda ctx, actor: None)
             previous.setattr("outbound.seed.seed_setup", lambda ctx: None)
             previous.setattr("reportable.seed.seed_setup", lambda ctx: None)
+            previous.setattr("cases.seed.DEMO_SEND_OUT_CASES", {})
             previous.setattr("cytology.seed._rescreen_setup", lambda ctx, today: None)
             previous.setattr("cytology.rescreen.hold_selection", lambda: None)
             previous.setattr("cytology.rescreen.defer_selection", lambda: None)

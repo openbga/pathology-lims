@@ -33,10 +33,15 @@ def demo_passwords(monkeypatch):
     monkeypatch.setenv("DEMO_ADMIN_PASSWORD", secrets.token_urlsafe(24))
 
 
+def partial_return():
+    """The walkthrough's send-out. The demonstration also has one that waits past its limit."""
+    return Dispatch.objects.get(case=demo_cases((seed.DEMO_CASE,))[seed.DEMO_CASE])
+
+
 @pytest.fixture
 def dispatch_example(demo_passwords):
     call_command("seed_demo", verbosity=0)
-    return Dispatch.objects.get()
+    return partial_return()
 
 
 def assert_only_intake_custody(case):
@@ -78,7 +83,8 @@ def test_demo_send_out_records_a_partial_return_through_custody(dispatch_example
     assert attempt.returned.previous_id == slide.sent_id
     assert attempt.returned.actor == attempt.returned.received_by == actor
     related = AuditEvent.objects.filter(
-        object_type__in=("referrals.dispatchrevision", "referrals.returnattempt")
+        object_type__in=("referrals.dispatchrevision", "referrals.returnattempt"),
+        after__case=case.pk,
     )
     assert set(related.values_list("action", "object_id", "actor_id")) == {
         ("referrals.sent", str(original.pk), actor.pk),
@@ -183,12 +189,15 @@ def test_incomplete_or_refused_seed_leaves_no_dispatch_or_custody(
 
     call_command("seed_demo", verbosity=0)
     case = demo_cases((seed.DEMO_CASE,))[seed.DEMO_CASE]
-    assert not Dispatch.objects.exists()
+    assert not Dispatch.objects.filter(case=case).exists()
     assert not ReturnAttempt.objects.exists()
     assert_only_intake_custody(case)
     assert not AuditEvent.objects.filter(
-        action__in=("referrals.sent", "referrals.matched")
+        action__in=("referrals.sent", "referrals.matched"), after__case=case.pk
     ).exists()
+    # The late send-out is made on its own, unless the bench account may not send anything.
+    refused = missing in ("inactive", "role")
+    assert Dispatch.objects.exists() is not refused
 
 
 @pytest.mark.django_db(transaction=True)
@@ -208,11 +217,12 @@ def test_reset_restores_the_same_partial_return(dispatch_example, monkeypatch):
             place.pk for place in page.locations if place.code == "DEMO-CABINET"
         ),
     )
-    assert not dispatch_selectors.outstanding().exists()
+    assert not dispatch_selectors.outstanding().filter(dispatch=dispatch_example).exists()
 
     for _ in range(2):
         call_command("reset_demo", interactive=False, verbosity=0)
-        fresh = Dispatch.objects.get()
+        fresh = partial_return()
+        assert Dispatch.objects.count() == 2
         assert fresh.case.number == page.number and fresh.sequence == 1
         assert dispatch_selectors.outstanding().get(dispatch=fresh).kind == Kind.BLOCK
         assert ReturnAttempt.objects.get().line.kind == Kind.SLIDE

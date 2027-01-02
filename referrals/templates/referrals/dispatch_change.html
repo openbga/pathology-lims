@@ -9,6 +9,8 @@
     {% notice tone="warning" label="End the report request" %}Outstanding items stay out until a return is recorded for each one. The cancellation and your reason stay in the send-out history.{% endnotice %}
   {% elif operation == "void" %}
     {% notice tone="warning" label="Correct a mistaken dispatch" %}Confirm that this dispatch was recorded in error. Voiding ends the report request and corrects the custody of every listed item. The original entries and your reason stay in history.{% endnotice %}
+  {% elif operation == "stop" %}
+    {% notice tone="warning" label="No replacement expected" %}Use this when the other laboratory will not replace the withdrawn original. It cannot be undone. The request stays open, so a later original can still be received. Your name and reason stay on the send-out.{% endnotice %}
   {% endif %}
   {% if form %}
     {% if operation == "correct" %}

@@ -62,7 +62,8 @@ an oral authorization limit. See the [requisition follow-up workflow](workflows.
 Decide separately whether to set a case delay limit in calendar days from receipt, and, if practices
 order in the portal, [how long an order may wait for a case](workflows.md#follow-up-on-late-portal-orders).
 If practices read reports there, decide [how long a report may wait to be
-opened](workflows.md#follow-up-on-unopened-reports).
+opened](workflows.md#follow-up-on-unopened-reports). If the laboratory sends tests out, decide [how long a
+report may take](workflows.md#follow-up-on-send-out-reports) before someone asks for it.
 The [monthly figures](workflows.md#review-monthly-quality-indicators) use the laboratory's
 time zone. The delay figures apply the current limit to every month. Set up your own
 [amendment categories](workflows.md#set-amendment-categories-for-your-laboratory) and decide
@@ -1017,6 +1018,18 @@ there is never listed, and a report a practice opens there stays listed until it
 the migrations is refused once a portal read names its organization, a limit was set or a signed version is
 followed: keep the schema and roll forward.
 
+## Upgrade for send-outs that wait for a report
+
+Back up PostgreSQL and apply `core.0020_lab_send_out_report_limit` and `referrals.0005_wait_stops` before the
+updated application serves requests. They add the [limit for send-out
+reports](workflows.md#follow-up-on-send-out-reports), which starts unset, and one empty table with its database
+guards. They change no existing send-out or original, and grant no permission. Whether a send-out waits is
+worked out when it is read, so those recorded before the upgrade are listed and counted too.
+
+The earlier release can keep serving requests while the upgrade runs: it does not read the new table, and an
+original it receives ends a wait as usual. Reversing the migrations is refused once a limit was set or a wait
+was stopped: keep the schema and roll forward.
+
 ## Upgrade for agreement on second reviews
 
 Back up PostgreSQL and apply `signout.0009_second_review_agreement` before the updated application serves
@@ -1474,9 +1487,10 @@ Repeat seeds keep visitor edits and retirement.
 The first seed also adds example case and part holds, administrative follow-up, oral requests
 and two manual copy destinations for the ready-to-sign case. The sealed demo also
 seeds example amendment categories. Use the [demo workflow](workflows.md#the-public-demonstration)
-to sign and amend the existing sample case. The demonstration marks five example limits:
+to sign and amend the existing sample case. The demonstration marks six example limits:
 24 hours in fixative before grossing, one day for oral authorization, 20 days for case delays, 7 days
-for portal orders without a case and 3 days for reports the practice has not opened. One case in histology starts past the case delay limit. The demo records any eligible report-ready notices as unsent. To display shared sign-in credentials,
+for portal orders without a case, 3 days for reports the practice has not opened and 7 days for the report of a
+send-out. One block was sent out 12 days ago and has no report. One case in histology starts past the case delay limit. The demo records any eligible report-ready notices as unsent. To display shared sign-in credentials,
 run `seed_demo --announce-accounts` with a public `DEMO_PASSWORD` and a different,
 private `DEMO_ADMIN_PASSWORD`. The seed checks that announced accounts have the expected
 permissions, organization and site access. It publishes credentials only when it can verify

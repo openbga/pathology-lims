@@ -83,6 +83,7 @@ DEMO_FIXATIVE_LIMIT_HOURS = 24
 DEMO_ORAL_LIMIT_DAYS = 1  # Short enough to flag an older demonstration receipt.
 DEMO_CASE_DELAY_DAYS = 20
 DEMO_PORTAL_ORDER_LIMIT_DAYS = 7  # portal_orders.seed has one order that waits longer.
+DEMO_SEND_OUT_REPORT_LIMIT_DAYS = 7  # referrals.seed has one send-out that waits longer.
 DEMO_UNOPENED_REPORT_LIMIT_DAYS = 3  # The demonstration starts without a signed report.
 ACCOUNTS_ANNOUNCEMENT = "Demo accounts"
 # Listed on the sign-in page by --announce-accounts. demo_admin manages announcements and
@@ -450,6 +451,12 @@ class Command(BaseCommand):
             lab_profile.save_unopened_report_limit(
                 actor=admin,
                 days=DEMO_UNOPENED_REPORT_LIMIT_DAYS,
+                reason="Demonstration value, invented for the synthetic laboratory.",
+            )
+
+            lab_profile.save_send_out_report_limit(
+                actor=admin,
+                days=DEMO_SEND_OUT_REPORT_LIMIT_DAYS,
                 reason="Demonstration value, invented for the synthetic laboratory.",
             )
 

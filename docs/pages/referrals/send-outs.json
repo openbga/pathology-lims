@@ -1,0 +1,141 @@
+{
+  "id": "referrals-send-outs",
+  "routes": [
+    "referrals:dispatch-list"
+  ],
+  "title": "Send-outs",
+  "purpose": "Find the blocks and slides sent to another laboratory, see which ones still wait for its report, and follow up on the late ones.",
+  "summary": "See every send-out, which ones still wait for the other laboratory's report and which have waited longer than your laboratory allows.",
+  "tasks": [
+    {
+      "title": "Follow up on a late report",
+      "steps": [
+        "Set [[Time waited]] to [[Past the limit]], then open a send-out.",
+        "Ask the other laboratory about its report. Decide whether the client should be told of the delay.",
+        "When the report arrives, select [[Original reports]] and [[Receive original report]].",
+        "If no report will come, ask someone who can cancel requests to use [[Cancel report request]]."
+      ]
+    },
+    {
+      "title": "Settle a withdrawn original",
+      "steps": [
+        "Find a send-out marked [[Original withdrawn]] and ask the other laboratory for a replacement.",
+        "Receive the replacement under [[Original reports]].",
+        "If none will come, a supervisor or administrator can select [[Stop waiting]] on the send-out."
+      ]
+    },
+    {
+      "title": "Find send-outs",
+      "steps": [
+        "On a phone, open [[Filter and sort]].",
+        "Choose a [[Report]] state or [[Material]] choice, or enter part of a send-out number or test in [[Search]].",
+        "Open [[More filters]] for [[Referral laboratory]], the dates sent and [[Priority order]], then select [[Apply]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "Receiving an original needs Can view patient information. A received original still needs its local summary, which a pathologist signs on the case's report.",
+    "Accessioning staff cannot cancel a request. Supervisors, pathologists, pathologists' assistants and histotechnologists can, until an original was recorded.",
+    "A cancelled request cannot be reopened and takes no later original. Make sure that no report will come before you cancel.",
+    "Returned material does not end the wait for a report, and a received report does not bring material back.",
+    "Every staff role can open this list. It never shows the patient, the outside report number or its PDF."
+  ],
+  "sections": [
+    {
+      "title": "Reading the list",
+      "items": [
+        {
+          "label": "Send-out",
+          "description": "The send-out number, made of the case number and a count. It opens the send-out. A demonstration record has a mark beside the number."
+        },
+        {
+          "label": "Report",
+          "description": "Waiting, Received or No longer expected. A waiting row shows the calendar days since the date sent, and Past limit once that is more than the laboratory allows."
+        },
+        {
+          "label": "Date sent",
+          "description": "The day the material left, as last corrected. The wait counts from this day, also after an original was withdrawn."
+        },
+        {
+          "label": "Referral laboratory",
+          "description": "The destination as it was named when the material was sent."
+        },
+        {
+          "label": "Test as written",
+          "description": "The requested test, as last corrected."
+        },
+        {
+          "label": "Material",
+          "description": "How many items were sent and how many are still out."
+        },
+        {
+          "label": "Priority",
+          "description": "The priority of the case."
+        }
+      ]
+    },
+    {
+      "title": "Report states",
+      "items": [
+        {
+          "label": "Waiting",
+          "description": "The request is open and there is no current original. Original withdrawn means that the latest original was withdrawn."
+        },
+        {
+          "label": "Received",
+          "description": "The latest original was not withdrawn. It stays Received when the case moved to another patient and the original needs a review, and after the case was cancelled."
+        },
+        {
+          "label": "No longer expected",
+          "description": "The request was cancelled, the send-out was voided, the case was cancelled, or someone stopped waiting after a withdrawal."
+        }
+      ]
+    },
+    {
+      "title": "Find and arrange send-outs",
+      "items": [
+        {
+          "label": "Search",
+          "description": "Finds send-outs by part of their number or test, not by patient."
+        },
+        {
+          "label": "Report, Time waited and Material",
+          "description": "Filters that can be combined. Past the limit lists the send-outs counted on the dashboard. It appears once an administrator sets a limit on Laboratory profile. If the limit was cleared, a saved link says so and lists none."
+        },
+        {
+          "label": "Referral laboratory, Sent from, Sent to and Priority order",
+          "description": "Under More filters. Both dates are included. Priority order can limit the list to cases ahead of the laboratory's default priority."
+        },
+        {
+          "label": "Sort by",
+          "description": "At first the waiting send-outs come first, earliest date sent at the top, then the others, latest date sent first. Select a sortable heading to change the order. The list remembers your sort and page size."
+        },
+        {
+          "label": "Rows per page",
+          "description": "Choose 25, 50 or 100 and select Show. The count covers all matching send-outs."
+        },
+        {
+          "label": "Columns",
+          "description": "Choose which columns to show and their order. Send-out stays visible. Reset columns restores the original arrangement."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "referrals/urls.py",
+    "referrals/waiting_list.py",
+    "referrals/waiting.py",
+    "referrals/stopping.py",
+    "referrals/dashboard.py",
+    "referrals/dispatch.py",
+    "referrals/templates/referrals/send_out_list.html",
+    "referrals/templates/referrals/dispatch_report_state.html",
+    "custody/permissions.py",
+    "core/lab_profile.py",
+    "core/lists.py",
+    "core/grids.py",
+    "templates/includes/grid_toolbar.html",
+    "templates/includes/list_results.html",
+    "templates/includes/pagination.html"
+  ]
+}

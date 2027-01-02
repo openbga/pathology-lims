@@ -38,7 +38,7 @@
       "title": "Change a laboratory setting",
       "steps": [
         "In [[Time limits]], select [[Edit]] beside the limit you want to change.",
-        "Enter whole hours for fixative, calendar days for case delay, oral authorization, portal orders or unopened reports, or minutes for intraoperative reporting. Leave the field empty to clear it.",
+        "Enter whole hours for fixative, minutes for intraoperative reporting, or calendar days for every other limit. Leave the field empty to clear it.",
         "To change where the call log prints, select [[Edit call log on reports]] in [[Reports]] and choose a placement.",
         "Write the [[Reason]] and select [[Save changes]]."
       ]
@@ -163,6 +163,10 @@
         {
           "label": "Days before an unopened report counts as late",
           "description": "From 1 to 32767 whole calendar days after signing. A signed version that no portal account of the ordering organization has opened is late once more days than this have passed. The Accessioning and client services dashboard counts late versions and Reports not opened marks them. Not set hides the figure and marks no version as late. The demonstration labels its example value."
+        },
+        {
+          "label": "Days before a send-out report counts as late",
+          "description": "From 1 to 32767 whole calendar days after the date sent. A send-out that waits for the other laboratory's report is late once more days than this have passed. The Accessioning and client services dashboard counts late send-outs and Send-outs marks them. Not set hides the figure and marks no send-out as late. The demonstration labels its example value."
         },
         {
           "label": "Edit",

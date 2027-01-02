@@ -15,6 +15,7 @@ CASE_DELAY_MAX_DAYS = 32767  # PostgreSQL smallint
 INTRAOPERATIVE_REPORT_MAX_MINUTES = 32767  # PostgreSQL smallint
 PORTAL_ORDER_LIMIT_MAX_DAYS = 32767  # PostgreSQL smallint
 UNOPENED_REPORT_LIMIT_MAX_DAYS = 32767  # PostgreSQL smallint
+SEND_OUT_REPORT_LIMIT_MAX_DAYS = 32767  # PostgreSQL smallint
 
 
 class LabLogoManager(models.Manager):
@@ -161,6 +162,18 @@ class Lab(models.Model):
         ),
     )
 
+    send_out_report_limit_days = models.PositiveSmallIntegerField(
+        "Days before a send-out report counts as late",
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(1), MaxValueValidator(SEND_OUT_REPORT_LIMIT_MAX_DAYS)],
+        help_text=(
+            f"Enter 1 to {SEND_OUT_REPORT_LIMIT_MAX_DAYS} calendar days from the date sent. A "
+            "send-out that waits for a report counts as late only after this many days. Leave this "
+            "blank to mark no send-out as late."
+        ),
+    )
+
     call_log_placement = models.CharField(
         "Call log on reports",
         max_length=16,
@@ -201,6 +214,17 @@ class Lab(models.Model):
                 name="lab_unopened_report_limit_range",
                 violation_error_message=(
                     f"Choose from 1 to {UNOPENED_REPORT_LIMIT_MAX_DAYS} days, or leave it empty."
+                ),
+            ),
+            models.CheckConstraint(
+                condition=models.Q(send_out_report_limit_days__isnull=True)
+                | models.Q(
+                    send_out_report_limit_days__gte=1,
+                    send_out_report_limit_days__lte=SEND_OUT_REPORT_LIMIT_MAX_DAYS,
+                ),
+                name="lab_send_out_report_limit_range",
+                violation_error_message=(
+                    f"Choose from 1 to {SEND_OUT_REPORT_LIMIT_MAX_DAYS} days, or leave it empty."
                 ),
             ),
             models.CheckConstraint(

@@ -1,0 +1,67 @@
+{
+  "id": "referrals-dispatch-stop",
+  "routes": [
+    "referrals:dispatch-stop"
+  ],
+  "title": "Stop waiting",
+  "purpose": "End the wait for a replacement of an original report that was withdrawn and will not be replaced.",
+  "summary": "Supervisors and administrators end the wait for a replacement of a withdrawn original. It cannot be undone. The request stays open for a later original.",
+  "tasks": [
+    {
+      "title": "Stop waiting for a replacement",
+      "steps": [
+        "Make sure that the other laboratory will not send a replacement.",
+        "Check the test, destination and items under [[Dispatch to review]].",
+        "Enter a [[Reason]] and select [[Stop waiting]]."
+      ]
+    },
+    {
+      "title": "Receive a report that comes after all",
+      "steps": [
+        "Open the send-out and select [[Original reports]], then [[Receive original report]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "You cannot undo it. If another original is received and withdrawn later, the send-out waits again.",
+    "It changes nothing else. The request stays open, material still out needs its return, and a signed summary still asks for its review.",
+    "You do not need Can view patient information, because this page shows nothing about the patient. Leave patient identifiers out of the reason."
+  ],
+  "sections": [
+    {
+      "title": "Fields and actions",
+      "items": [
+        {
+          "label": "Dispatch to review",
+          "description": "Shows the send-out number, test, destination and all sent items."
+        },
+        {
+          "label": "Reason",
+          "description": "Required. Why no replacement is expected. Every staff role can read it on the send-out."
+        },
+        {
+          "label": "Stop waiting",
+          "description": "Records your name, the time and the reason. The send-out becomes No longer expected and leaves the dashboard figure."
+        },
+        {
+          "label": "Cancel",
+          "description": "Returns to the send-out without changing it."
+        },
+        {
+          "label": "Action unavailable",
+          "description": "The send-out does not wait because of a withdrawn original. An original may have arrived, someone may have stopped the wait already, or the case may have been cancelled."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "referrals/urls.py",
+    "referrals/dispatch_views.py",
+    "referrals/stopping.py",
+    "referrals/waiting.py",
+    "referrals/dispatch_forms.py",
+    "referrals/templates/referrals/dispatch_change.html",
+    "referrals/templates/referrals/dispatch_detail.html",
+    "referrals/migrations/0005_wait_stops.py"
+  ]
+}

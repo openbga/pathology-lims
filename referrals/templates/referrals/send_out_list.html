@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load ui %}
+{% comment %}
+Send-outs of every case the reader may open (referrals.waiting_list.send_out_list): page_obj of rows
+with number, case_id, dispatch_id, test, laboratory, sent_on, item_count, action, out_count,
+priority_name, demonstration and report (referrals.waiting.Report); send_out_report_limit (the
+limit, or blank).
+{% endcomment %}
+{% block page_intro %}<p class="vr-page-intro">Blocks and slides sent to another laboratory, and whether its report has arrived. Open a send-out to receive its original report.{% if send_out_report_limit %} The limit is {{ send_out_report_limit }} from the date sent.{% endif %}</p>{% endblock %}
+{% block content %}
+{% panel title=page_title table=True hidden_title=True %}
+  {% grid_toolbar label="Filter send-outs" grid="referrals.send-outs" %}
+  {% list_results items=page_obj noun="send-outs" filtered=active_filters|default:q invalid=filter_form.errors clear_url=request.path error_body="Correct the highlighted filter to see send-outs." no_results_title="No send-outs match these filters" empty_title="No send-outs recorded" empty_body="Record a send-out from the page of the case its blocks or slides belong to." %}
+    <div class="vr-table-wrap"><table class="table table-hover vr-table" data-vr-grid="referrals.send-outs" data-vr-grid-version="1" aria-label="{{ page_title }}">
+      <thead><tr>
+        {% sort_header label="Send-out" asc="number" desc="-number" col="number" locked=True %}
+        {% sort_header label="Report" asc="report" desc="-report" col="report" %}
+        {% sort_header label="Date sent" asc="sent" desc="-sent" col="sent" %}
+        {% sort_header label="Referral laboratory" asc="destination" desc="-destination" col="destination" %}
+        <th scope="col" data-vr-col="test">Test as written</th>
+        <th scope="col" data-vr-col="material">Material</th>
+        {% sort_header label="Priority" asc="priority" desc="-priority" col="priority" %}
+      </tr></thead>
+      <tbody>{% for row in page_obj %}<tr>
+        <th scope="row" class="vr-id"><a class="vr-row-link" href="{% url 'referrals:dispatch-detail' row.case_id row.dispatch_id %}">{{ row.number }}</a>{% if row.demonstration %} (demonstration){% endif %}</th>
+        <td><div>{% include "referrals/dispatch_report_state.html" with report=row.report only %}</div></td>
+        <td class="vr-nowrap"><time datetime="{{ row.sent_on|date:'Y-m-d' }}">{{ row.sent_on|date:"Y-m-d" }}</time></td>
+        <td class="text-break">{{ row.laboratory }}</td>
+        <td class="vr-verbatim vr-break-anywhere">{{ row.test }}</td>
+        <td>{% include "referrals/dispatch_material_count.html" with row=row only %}</td>
+        <td>{{ row.priority_name }}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+  {% endlist_results %}
+{% endpanel %}
+{% endblock %}

@@ -20,10 +20,11 @@ from emergency.tests.test_case_moves_and_cancellations import move as move_patie
 from emergency.tests.test_case_moves_and_cancellations import other_patient as other_patient
 from jobs.models import Notice
 from jobs.tests.conftest import locmem as locmem
-from referrals import directory, dispatch, sources
+from referrals import directory, dispatch, sources, stopping
 from referrals.tests.test_dispatch import correction, sending
 from referrals.tests.test_dispatch import outside as outside
 from referrals.tests.test_sources import NAME, NUMBER, SECOND, action, intake
+from referrals.tests.test_waiting import stop
 from reports import amendments, contacts, content, referrals, services
 from reports.models import ReportDestination, ReportFile, ReportVersion
 from reports.selectors import version_content, version_pdf
@@ -293,6 +294,20 @@ def test_amendment_preserves_the_original_and_attributes_corrections_only_on_thi
     assert final_body["referral"]["recorder"] == signoffs.name_of(viewer_signer)
     assert version_content(supervisor, revised.number)["amendment"] == body
     assert version_pdf(supervisor, added.number) == pdf
+
+
+def test_a_signed_summary_still_asks_for_its_review_after_the_wait_is_stopped(
+    linked, sent, viewer_signer, supervisor
+):
+    case, first, original = linked
+    added = issue(viewer_signer, case, first, original)
+    sources.withdraw(**action(supervisor, sent))
+    before = referrals.status(viewer_signer, case.pk, sent.pk)
+    assert before.review_required and before.can_amend
+    stopping.stop_waiting(**stop(supervisor, sent))
+    assert referrals.status(viewer_signer, case.pk, sent.pk) == before
+    page = editing(viewer_signer, case, added)
+    assert page.referral.withdrawn and page.referral_required
 
 
 def test_a_replacement_withdrawal_and_restoration_need_fresh_explicit_signatures(

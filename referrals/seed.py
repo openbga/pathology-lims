@@ -1,4 +1,5 @@
-"""An invented laboratory, a partial return and a protected demonstration document."""
+"""An invented laboratory, a partial return with a protected demonstration document, and a send-out
+that has waited longer for its report than the demonstration's limit."""
 
 from django.core.exceptions import ObjectDoesNotExist, PermissionDenied, ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -7,7 +8,7 @@ from django.utils import timezone
 
 from accounts.models import User
 from cases.days import laboratory_date
-from cases.seed import demo_cases
+from cases.seed import DEMO_LATE_SEND_OUT, demo_cases
 from core import demo
 from core.models import Lab
 from custody.models import LocationKind
@@ -72,26 +73,44 @@ def seed_records(ctx):
     client = ctx.created.get("clients", {}).get("EXREF")
     if laboratory is None or cabinet is None or client is None:
         return
-    # Cases are identified by their immutable seed submission. This example's client must
-    # also have been made in this invocation, so an existing case never receives new work.
-    case = demo_cases((DEMO_CASE,)).get(DEMO_CASE)
-    if case is None or case.client_id != client.pk or Dispatch.objects.filter(case=case).exists():
-        return
     actor = User.objects.filter(username="demo_histotechnologist", is_active=True).first()
     if actor is None:
         return
+    # Cases are identified by their immutable seed submission. This example's client must
+    # also have been made in this invocation, so an existing case never receives new work.
+    case = demo_cases((DEMO_CASE,)).get(DEMO_CASE)
+    if case and case.client_id == client.pk and not Dispatch.objects.filter(case=case).exists():
+        sent = _attempt(ctx, _seed_partial_return, actor, case, laboratory, cabinet)
+        if sent:
+            _seed_original(ctx, sent)
+    late = demo_cases((DEMO_LATE_SEND_OUT,)).get(DEMO_LATE_SEND_OUT)
+    if late and DEMO_LATE_SEND_OUT in ctx.created.get("cases", {}):
+        _attempt(ctx, _seed_late_send_out, actor, late, laboratory)
 
+
+def _attempt(ctx, seed, *args):
     try:
         with transaction.atomic():
-            sent = _seed_dispatch(actor, case, laboratory, cabinet)
+            return seed(*args)
     except ObjectDoesNotExist, PermissionDenied, ValidationError:
         if ctx.stdout:
             ctx.stdout.write("Skipped the demonstration send-out: the setup refused it.")
-        return
-    _seed_original(ctx, sent)
+        return None
 
 
-def _seed_dispatch(actor, case, laboratory, cabinet):
+def _seed_late_send_out(actor, case, laboratory):
+    """Its block left on the day the case was received, and no report has come."""
+    return _send(
+        actor,
+        case,
+        laboratory,
+        [f"{case.number}-A1"],
+        sent_on=laboratory_date(case.received_at),
+        tracking_number="000-DEMO-025",
+    )
+
+
+def _send(actor, case, laboratory, identifiers, *, sent_on, tracking_number):
     options = dispatch_selectors.options(actor, case.pk)
     destination = next(
         (
@@ -101,21 +120,30 @@ def _seed_dispatch(actor, case, laboratory, cabinet):
         ),
         None,
     )
-    block = f"{case.number}-A1"
-    slide = f"{case.number}-A1-1"
     items = {item.identifier: item.key for item in options.items if not item.unavailable}
-    if options.signed or destination is None or block not in items or slide not in items:
+    if options.signed or destination is None or not items.keys() >= set(identifiers):
         raise ValidationError("The demonstration send-out choices are unavailable.")
-
-    sent = dispatch.send(
+    return dispatch.send(
         actor=actor,
         case_id=case.pk,
         token=options.token,
         laboratory_revision_id=destination.pk,
-        items=[items[block], items[slide]],
+        items=[items[identifier] for identifier in identifiers],
         test="Demonstration send-out",
-        sent_on=laboratory_date(timezone.now()),
+        sent_on=sent_on,
         carrier="Demo Quay Courier",
+        tracking_number=tracking_number,
+    )
+
+
+def _seed_partial_return(actor, case, laboratory, cabinet):
+    slide = f"{case.number}-A1-1"
+    sent = _send(
+        actor,
+        case,
+        laboratory,
+        [f"{case.number}-A1", slide],
+        sent_on=laboratory_date(timezone.now()),
         tracking_number="000-DEMO-020",
     )
     detail = dispatch_selectors.detail(actor, case.pk, sent.pk)

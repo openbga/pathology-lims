@@ -105,7 +105,7 @@ the dashboard was calculated. Dashboards show counts and times without patient d
 | Histotechnologist | Blocks to cut; Cases with slides to stain; Cases with slides to check; Further work to cut and stain | Cases with slides to cut again; Cases sent back to histology; Slides to stain again after a control |
 | Laboratory supervisor | Work in progress by stage, including delayed cases when a limit is set. Unassigned cases ready for review; [Reportable cases to report](#queue-reportable-tumors-for-a-registry) | Cases sent back to histology, requisition holds and Significant findings without a call |
 | Cytotechnologist | [Non-gynecologic cases to screen](#find-cases-that-need-screening) and [Gynecologic cases to screen](#find-gynecologic-screening-work) | [My slides in the current 24 hours](#review-daily-hours-and-rolling-totals), when the allowance is available, and [My days without hours entered](#record-or-correct-screening-hours) |
-| Accessioning and client services | Cases without a requisition file; Cases without an ordering clinician; Clinicians without an urgent-findings contact; Active organizations without an active contact; Open deficiencies; Report versions not delivered | Amended reports without a client notice; Oral requests past the laboratory's limit, [Portal orders past the laboratory's limit](#follow-up-on-late-portal-orders) and [Reports not opened past the laboratory's limit](#follow-up-on-unopened-reports), each once an administrator sets it |
+| Accessioning and client services | Cases without a requisition file; Cases without an ordering clinician; Clinicians without an urgent-findings contact; Active organizations without an active contact; Open deficiencies; Report versions not delivered | Amended reports without a client notice; Oral requests past the laboratory's limit, [Portal orders past the laboratory's limit](#follow-up-on-late-portal-orders), [Reports not opened past the laboratory's limit](#follow-up-on-unopened-reports) and [Send-out reports past the laboratory's limit](#follow-up-on-send-out-reports), each once an administrator sets it |
 | Billing | [Cases without a bill-to party](#record-bill-to-and-coverage-details); [Charge lines to review; Ready lines not exported](#charge-lines-and-their-export) | [Signed-out cases without a charge line](#charge-lines-and-their-export) |
 | Administrator | Emergency access uses awaiting review | Scheduled jobs needing attention; Email notices needing attention; Accounts without a required second factor; Laboratory certificates to renew |
 
@@ -301,7 +301,9 @@ matches, select a fresh count. Reviewing the figures leaves signed reports uncha
    authorization limits are independent. If practices order in the portal, set **Days before a portal
    order counts as late** there too, to find [orders that wait too long](#follow-up-on-late-portal-orders).
    If they read reports there, set **Days before an unopened report counts as late**, to find [reports to
-   call about](#follow-up-on-unopened-reports).
+   call about](#follow-up-on-unopened-reports). If the laboratory sends material out for tests, set
+   **Days before a send-out report counts as late**, to find [reports that have not
+   come](#follow-up-on-send-out-reports).
 3. In **Security settings** read what protects sign-in, sessions and patient information in this
    deployment, set the session limits for staff and client portal accounts, choose which accounts
    must have a second sign-in factor (staff who can view patient information can be chosen as a
@@ -1920,13 +1922,14 @@ status**. The send-out number opens the original destination, the item roster, r
 and **Dispatch history**. The count of items still out and the report request status are tracked
 separately. Use the count to follow up on outstanding returns. **Report request open** can
 appear before and after a receipt. Open **Original reports** under **Report receipt** to see
-whether an original is on file. [Signed summaries](roadmap.md#send-out-tests-to-another-laboratory)
-remain planned.
+whether an original is on file, and whether a report [still has to come](#follow-up-on-send-out-reports).
+**Send-outs** in the sidebar lists the send-outs of every case.
 
 | Action | Who can do it |
 | --- | --- |
 | Read **Send-outs**, its item custody links and history | All active laboratory staff who can open the case, including on a cancelled case |
 | Record a send-out or return, correct details, cancel the report request or void a mistake | Pathologists, pathologists' assistants, histotechnologists, laboratory supervisors and administrators, subject to the action's conditions |
+| Stop waiting for a replacement of a withdrawn original | Laboratory supervisors and administrators |
 | Register a destination, review its location revision or set up an internal return location | Laboratory supervisors and administrators |
 
 ### Record the dispatch
@@ -1990,6 +1993,48 @@ Use **Original reports** to correct a receipt or record its withdrawal.
 The return and void each resolve the original send entry permanently. **Dispatch history** and
 the item custody histories keep the actions with their attribution. A subsequent ordinary
 handling entry records any later movement separately.
+
+### Follow up on send-out reports
+
+**Send-outs**, in the sidebar, lists the send-outs of every case you can open. Every staff role can read it.
+The ones that wait for a report come first, the earliest date sent at the top. The list shows the send-out
+number, destination, test, dates, priority and how many items are still out. It never shows the patient, the
+outside report's number or its PDF.
+
+| Report | What it means |
+| --- | --- |
+| **Waiting** | The request is open and there is no current original. **Original withdrawn** says that the latest original was withdrawn. The days count from **Date sent** as last corrected, also after a withdrawal. |
+| **Received** | The latest original was not withdrawn. This stays so when the original needs a review after a patient move, and when the case is cancelled later. |
+| **No longer expected** | The request was cancelled, the send-out was voided, the case was cancelled, or someone stopped the wait. |
+
+Returned material does not end the wait for a report.
+
+An administrator sets **Days before a send-out report counts as late** in **Laboratory profile**, with a
+reason. It starts unset. A waiting send-out is late when more than that many calendar days have passed since
+its date sent, in the laboratory's time zone. With a limit of 7 days, material sent on the 1st is first late
+on the 9th. The list then shows **Past limit** beside the days.
+
+1. On the **Accessioning and client services** dashboard, select **Send-out reports past the laboratory's
+   limit** under **At risk**. Without a limit, open **Send-outs** and set **Report** to **Waiting**.
+2. Open the send-out and ask the other laboratory about its report.
+3. Decide whether the client should be told of the delay. Record a call to them in the case's
+   [Call log](#record-significant-findings-and-communications).
+4. When the report arrives, [receive the original](#receive-original-send-out-reports). This needs **Can view
+   patient information**. A received original still needs its [local
+   summary](#sign-a-local-send-out-summary).
+5. If no report will come, use **Cancel report request**. Accessioning staff cannot cancel: ask a
+   supervisor, pathologist, pathologists' assistant or histotechnologist. A cancelled request cannot be
+   reopened and takes no later original.
+
+Once an original was recorded, a request can no longer be cancelled. If the latest original was withdrawn and
+will not be replaced, a supervisor or administrator can open the send-out, select **Stop waiting** and give a
+reason. This does not need **Can view patient information**, and it cannot be undone. The send-out then shows
+who stopped the wait, when and why. Nothing else changes: the request stays open, another original can still
+be received, and a signed summary still asks for its review. If a later original is withdrawn too, the
+send-out waits again.
+
+To try this, see [a late send-out in the demonstration](#try-a-late-send-out-in-the-demonstration) and the
+[upgrade notes](operations.md#upgrade-for-send-outs-that-wait-for-a-report).
 
 ### When the case changes
 
@@ -4535,6 +4580,13 @@ open the laboratory name. Check its saved address and reviewed outside location,
 `DEMO-OUTSIDE`. The spare outside location `DEMO-REFERRAL-ALT` is available under **Outside
 location** when you select **New referral laboratory**. Use an invented name, address and new
 code to register that site. Changes in an existing demonstration stay until it resets.
+
+### Try a late send-out in the demonstration
+
+In a fresh or reset demonstration, sign in as `demo_client_services`. Under **At risk**, **Send-out reports past
+the laboratory's limit** counts one send-out. Its block left 12 days ago and the demonstration's limit is 7
+days. Select the count, open the send-out and choose **Original reports** to receive an invented PDF. The
+figure then reads 0.
 
 ### Try a send-out return in the demonstration
 

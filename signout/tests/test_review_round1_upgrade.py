@@ -352,7 +352,7 @@ def seed_layout(*, further_work=True, screening=True):
         worklist.add(("DEMO-REQ-017", FURTHER_WORK))
     assert set(mine.values_list("submitter_reference", "status")) == worklist
     waiting = unassigned_cases(reviewer)
-    expected_count = 24 if screening else 20
+    expected_count = 25 if screening else 20
     # Every example except the assigned cases and the cancelled DEMO-REQ-008.
     assert waiting.count() == expected_count - 1 - len(expected)
     assert set(

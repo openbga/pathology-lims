@@ -87,6 +87,7 @@ PAGES = {
             "Amended reports without a client notice",
             "Portal orders past the laboratory's limit",
             "Reports not opened past the laboratory's limit",
+            "Send-out reports past the laboratory's limit",
         ],
     },
     "billing": {
@@ -288,7 +289,7 @@ def test_histotechnologist_page_in_every_view(page: Page, demo, view: View):
 def test_client_services_page_in_every_view(page: Page, demo, view: View):
     sign_in(page, "demo_client_services", demo.password)
     rows = page.locator(".vr-queue-link")
-    expect(rows).to_have_count(10)
+    expect(rows).to_have_count(11)
     for row in rows.all():
         assert row.bounding_box()["height"] >= 44
     assert page.evaluate("document.documentElement.scrollWidth") <= view.viewport["width"]

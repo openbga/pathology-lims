@@ -95,13 +95,8 @@ OTHER_STATES = {
     "outbound:message",
     "outbound:resend",
     "quality-records",
-    "referrals:dispatch-cancel",
-    "referrals:dispatch-detail",
-    "referrals:dispatch-return",
-    "referrals:source-history",
+    "referrals:dispatch-stop",
     "referrals:source-review",
-    "referrals:source-upload",
-    "referrals:source-withdraw",
     "reportable:entry",
     "reportable:not-reportable",
     "reportable:reported",
@@ -155,8 +150,6 @@ NOT_CHECKED = {
     "mfa_deactivate_totp",
     "mfa_generate_recovery_codes",
     "mfa_reauthenticate",
-    "referrals:dispatch-correct",
-    "referrals:dispatch-void",
 }
 LINK = re.compile(r'href="([^"#?]+)')
 

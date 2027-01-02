@@ -353,6 +353,22 @@ DEMO_SCREENING_CASES = {
     ),
 }
 
+# Only the first seed of an empty laboratory adds it, with the referral laboratory its block goes
+# to: received 12 days ago, so its send-out is past the demonstration's limit.
+DEMO_LATE_SEND_OUT = "DEMO-REQ-025"
+DEMO_SEND_OUT_CASES = {
+    DEMO_LATE_SEND_OUT: DemoCase(
+        patient_index=9,
+        account="EXCH",
+        case_type="SURG",
+        priority="RUSH",
+        hours_ago=12 * 24,
+        parts=(DemoPart("Soft tissue, right thigh", "CORE", "NBF", "right"),),
+        received_via="internal",
+        clinical_history="Demonstration requisition. Slowly enlarging deep soft-tissue mass.",
+    ),
+}
+
 
 # A demonstration case's own identity, which no visitor can change: its submission id, derived from
 # its example's key (DEMO-REQ-005) and fixed by the database once the case is accessioned (cases
@@ -393,7 +409,7 @@ def seeded_by_an_earlier_release():
     from .models import Case
 
     every = [demo_submission(demo_key(index)) for index in range(1, len(DEMO_CASES) + 1)]
-    every.extend(demo_submission(key) for key in DEMO_SCREENING_CASES)
+    every.extend(demo_submission(key) for key in (*DEMO_SCREENING_CASES, *DEMO_SEND_OUT_CASES))
     cases = Case.objects.filter(is_demonstration=True)
     return cases.exists() and not cases.filter(submission_id__in=every).exists()
 
@@ -422,6 +438,8 @@ def seed_records(ctx):
     affiliations = {}
     examples = {demo_key(index): spec for index, spec in enumerate(DEMO_CASES, start=1)}
     examples.update({key: DEMO_SCREENING_CASES[key] for key in ctx.created.get("gynecology", {})})
+    if ctx.created.get("referrals"):
+        examples.update(DEMO_SEND_OUT_CASES)
     submissions = {key: demo_submission(key) for key in examples}
     existing = set(
         Case.objects.filter(submission_id__in=submissions.values()).values_list(

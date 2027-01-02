@@ -10,10 +10,11 @@ from stations.models import Kind
 TEST_MAX = 1000
 CARRIER_MAX = TRACKING_MAX = 160
 REASON_MAX = 1000
+NUMBER_WORD = "-SEND-"
 
 
 def dispatch_number(case_number, sequence):
-    return f"{case_number}-SEND-{sequence}"
+    return f"{case_number}{NUMBER_WORD}{sequence}"
 
 
 class DispatchAction(models.TextChoices):

@@ -116,7 +116,7 @@ def seed_example():
 
 def test_fresh_seed_records_one_attributed_history_and_leaves_first_slide_waiting():
     case = seed_example()
-    assert Case.objects.count() == Case.objects.filter(is_demonstration=True).count() == 26
+    assert Case.objects.count() == Case.objects.filter(is_demonstration=True).count() == 27
     assert set(GynecologyWorkflow.objects.values_list("case__submitter_reference", flat=True)) == {
         EXAMPLE,
         *SCREENED,
@@ -504,8 +504,9 @@ def test_upgrading_a_sealed_rescreen_demo_preserves_grants_choices_and_signed_hi
     with monkeypatch.context() as previous:
         previous.setattr("catalog.seed._seed_report_template", lambda *args: None)
         previous.setattr("catalog.seed._seed_clinical", lambda *args: None)
-        # Billing, outage receipts, export targets and reportable tumors are later than the release
-        # this demonstration comes from.
+        # Billing, outage receipts, export targets, reportable tumors and the late send-out are
+        # later than the release this demonstration comes from.
+        previous.setattr("cases.seed.DEMO_SEND_OUT_CASES", {})
         previous.setattr("billing.seed.seed_setup", lambda ctx: None)
         previous.setattr("outbound.seed.seed_setup", lambda ctx: None)
         previous.setattr("reportable.seed.seed_setup", lambda ctx: None)
@@ -618,6 +619,7 @@ def test_upgrading_a_sealed_intake_demo_does_not_add_grants_or_change_routes(mon
             previous.setattr("outbound.seed.seed_setup", lambda ctx: None)
             previous.setattr("reportable.seed.seed_setup", lambda ctx: None)
             previous.setattr("billing.seed.seed_records", lambda ctx: None)
+            previous.setattr("cases.seed.DEMO_SEND_OUT_CASES", {})
             # The current draft writer checks intraoperative entries even on this earlier schema.
             previous.setattr(Entry, "objects", Entry.objects.none())
             previous.setattr("core.management.commands.seed_demo.SUPERVISE_CYTOLOGY_ROLES", ())

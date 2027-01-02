@@ -34,6 +34,7 @@ from .models import (
     MAX_LOGO_BYTES,
     ORAL_LIMIT_MAX_DAYS,
     PORTAL_ORDER_LIMIT_MAX_DAYS,
+    SEND_OUT_REPORT_LIMIT_MAX_DAYS,
     UNOPENED_REPORT_LIMIT_MAX_DAYS,
     AuditEvent,
     CallLogPlacement,
@@ -67,6 +68,7 @@ CASE_DELAY_ACTION = "lab.case_delay_changed"
 INTRAOPERATIVE_REPORT_ACTION = "lab.intraoperative_report_limit_changed"
 PORTAL_ORDER_LIMIT_ACTION = "lab.portal_order_limit_changed"
 UNOPENED_REPORT_LIMIT_ACTION = "lab.unopened_report_limit_changed"
+SEND_OUT_REPORT_LIMIT_ACTION = "lab.send_out_report_limit_changed"
 CALL_LOG_ACTION = "lab.call_log_placement_changed"
 CALL_LOG_REASON_MAX = 2000
 PROFILE_ACTIONS = (
@@ -83,6 +85,7 @@ PROFILE_ACTIONS = (
     INTRAOPERATIVE_REPORT_ACTION,
     PORTAL_ORDER_LIMIT_ACTION,
     UNOPENED_REPORT_LIMIT_ACTION,
+    SEND_OUT_REPORT_LIMIT_ACTION,
     CALL_LOG_ACTION,
 )
 CASE_DELAY_RANGE = f"Choose from 1 to {CASE_DELAY_MAX_DAYS} days, or leave it empty."
@@ -92,6 +95,9 @@ PORTAL_ORDER_LIMIT_RANGE = (
 )
 UNOPENED_REPORT_LIMIT_RANGE = (
     f"Choose from 1 to {UNOPENED_REPORT_LIMIT_MAX_DAYS} days, or leave it empty."
+)
+SEND_OUT_REPORT_LIMIT_RANGE = (
+    f"Choose from 1 to {SEND_OUT_REPORT_LIMIT_MAX_DAYS} days, or leave it empty."
 )
 FIXATIVE_LIMIT_RANGE = f"Choose from 1 to {FIXATIVE_LIMIT_MAX_HOURS} hours, or leave it empty."
 INTRAOPERATIVE_REPORT_RANGE = (
@@ -236,6 +242,20 @@ def save_unopened_report_limit(*, actor, days, expected_state=None, reason):
         expected_state=expected_state,
         reason=reason,
         action=UNOPENED_REPORT_LIMIT_ACTION,
+    )
+
+
+def save_send_out_report_limit(*, actor, days, expected_state=None, reason):
+    """Set or clear the calendar days after the date sent that a send-out may wait for a report."""
+    return _save_limit(
+        actor=actor,
+        field="send_out_report_limit_days",
+        value=days,
+        maximum=SEND_OUT_REPORT_LIMIT_MAX_DAYS,
+        error=SEND_OUT_REPORT_LIMIT_RANGE,
+        expected_state=expected_state,
+        reason=reason,
+        action=SEND_OUT_REPORT_LIMIT_ACTION,
     )
 
 

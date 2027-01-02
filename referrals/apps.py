@@ -20,3 +20,7 @@ class ReferralsConfig(AppConfig):
         from .dispatch_views import case_panel
 
         register_case_panel("referrals/dispatch_case_panel.html", case_panel)
+
+        from .dashboard import register_figures
+
+        register_figures()

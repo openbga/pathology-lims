@@ -26,7 +26,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 
 from accounts.models import User
-from cases.seed import DEMO_NONGYN_CASE, DEMO_NONGYN_SOURCE, demo_cases
+from cases.seed import DEMO_LATE_SEND_OUT, DEMO_NONGYN_CASE, DEMO_NONGYN_SOURCE, demo_cases
 from cytology.workflow import has_workflow
 
 from .models import Grossing
@@ -204,6 +204,16 @@ DEMO_GROSSING = {
             "tissue_kept": False,
             "inking": "",
             "blocks": ["Sentinel node, serially sectioned"],
+        },
+    ),
+    DEMO_LATE_SEND_OUT: (
+        {
+            "description": "Demonstration description. Received in formalin, three firm tan needle "
+            "cores measuring 0.9 to 1.5 cm in length. Submitted entirely.",
+            "submission": "entire",
+            "tissue_kept": False,
+            "inking": "",
+            "blocks": ["Three soft-tissue cores"],
         },
     ),
 }

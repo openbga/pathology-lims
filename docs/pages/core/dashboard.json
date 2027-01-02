@@ -310,6 +310,10 @@
         {
           "label": "Reports not opened past the laboratory's limit",
           "description": "Accessioning and client services. Counts signed versions that no portal account of the ordering organization has opened, more than the laboratory's limit in calendar days after signing. An amendment of an unopened version keeps that version's time. The oldest is by that time. Ahead uses the case priority. Opens Reports not opened with Time waited set to Past the limit. Call the practice and record the call in the Call log. Hidden until an administrator sets Days before an unopened report counts as late on Laboratory profile."
+        },
+        {
+          "label": "Send-out reports past the laboratory's limit",
+          "description": "Accessioning and client services. Counts send-outs that wait for the other laboratory's report more than the laboratory's limit in calendar days after the date sent. One whose latest original was withdrawn counts again from the same date. The oldest is by the date sent. Ahead uses the case priority. Demonstration records count and are marked. Opens Send-outs with Time waited set to Past the limit. Ask the other laboratory, decide whether the client should be told, then receive the report or have the request cancelled. Hidden until an administrator sets Days before a send-out report counts as late on Laboratory profile."
         }
       ]
     },
@@ -440,6 +444,8 @@
     "reports/delivery_queue.py",
     "reports/opening.py",
     "reports/unopened_queue.py",
+    "referrals/dashboard.py",
+    "referrals/waiting.py",
     "reports/delivery_selectors.py",
     "further_work/dashboard.py",
     "further_work/queues.py",

@@ -107,3 +107,25 @@ class SourceWithdrawal(SourceAction):
     """The supervisor's evidence. The attachment retains the reason and the PDF."""
 
     source = models.OneToOneField(Source, on_delete=models.PROTECT, related_name="withdrawal")
+
+
+class WaitStop(models.Model):
+    """A supervisor's decision to stop waiting for a replacement of one withdrawn original. It
+    belongs to that withdrawal alone: the request stays open and can still receive an original."""
+
+    withdrawal = models.OneToOneField(
+        SourceWithdrawal, on_delete=models.PROTECT, related_name="wait_stop"
+    )
+    patient = models.ForeignKey("patients.Patient", on_delete=models.PROTECT, related_name="+")
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    reason = models.CharField(max_length=REASON_MAX)
+    recorded_at = models.DateTimeField(db_default=Now())
+    submission_id = models.UUIDField(unique=True)
+
+    class Meta:
+        default_permissions = ()
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(reason__regex=r"\S"), name="referrals_wait_stop_reason"
+            ),
+        ]

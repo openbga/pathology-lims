@@ -183,6 +183,7 @@ STAFF_NAV = (
             "referrals:dispatch-correct",
             "referrals:dispatch-cancel",
             "referrals:dispatch-void",
+            "referrals:dispatch-stop",
             "referrals:dispatch-return",
             "referrals:source-history",
             "referrals:source-upload",
@@ -259,6 +260,7 @@ STAFF_NAV = (
         ("reports:delivery", "reports:delivery_record", "reports:delivery_void"),
     ),
     NavItem("unopened-reports", "Reports not opened", "reports:unopened", "eye-slash"),
+    NavItem("send-outs", "Send-outs", "referrals:dispatch-list", "box-arrow-right"),
     NavItem(
         "amended-reports",
         "Amended reports",
@@ -508,6 +510,7 @@ STAFF_NAV = (
             "lab-intraoperative-limit-edit",
             "lab-portal-order-limit-edit",
             "lab-unopened-report-limit-edit",
+            "lab-send-out-report-limit-edit",
             "lab-call-log-edit",
         ),
     ),
@@ -806,6 +809,7 @@ STAFF_SECTIONS = (
             "report-delivery",
             "unopened-reports",
             "amended-reports",
+            "send-outs",
             "grossing",
             "processing",
             "microtomy",
@@ -881,6 +885,7 @@ STAFF_MENU_ROLES = {
     "report-delivery": ("supervisor", "client_services"),
     "unopened-reports": ("supervisor", "client_services"),
     "amended-reports": ("supervisor", "client_services"),
+    "send-outs": ROLES,  # every staff role reads the send-outs of a case
     # histology.permissions.GROSS_ROLES gross; every staff role reads a case's grossing page.
     "grossing": ("supervisor", "pathologist", "pathologists_assistant"),
     # Processing uses the same bench roles as cutting.
