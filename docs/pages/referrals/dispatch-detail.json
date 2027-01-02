@@ -5,7 +5,7 @@
   ],
   "title": "Send-out",
   "purpose": "Read the recorded destination, dispatch history and return state of every item on this send-out.",
-  "summary": "Read this send-out's destination, dispatch history and return status. Open Original reports to see which originals have been received.",
+  "summary": "Read this send-out's destination, history and returns, and see whether its report has arrived or still waits.",
   "tasks": [
     {
       "title": "Check what is still out",
@@ -29,9 +29,11 @@
       ]
     },
     {
-      "title": "Find received reports",
+      "title": "Follow up on the report",
       "steps": [
-        "Select [[Original reports]] to read its receipt history or record an original."
+        "Read the state under [[Report receipt]]. A waiting send-out shows the days since the date sent.",
+        "Select [[Original reports]] to read the receipt history or record an original.",
+        "If a withdrawn original will not be replaced, a supervisor or administrator can select [[Stop waiting]]."
       ]
     }
   ],
@@ -40,7 +42,7 @@
     "The referral laboratory address and outside location stay as reviewed even after a register edit.",
     "Cancelling the report request leaves material out. Record each return separately.",
     "A cancelled case keeps this history. Staff can no longer record changes on that case.",
-    "Report request open can appear before and after receipt. Check [[Original reports]] for receipts and their status."
+    "Report request open can appear before and after receipt. Report receipt says whether a report still has to come."
   ],
   "sections": [
     {
@@ -61,6 +63,10 @@
         {
           "label": "Dispatch",
           "description": "Current test wording, date sent, carrier and tracking number. The referral laboratory, address and outside location come from the original dispatch."
+        },
+        {
+          "label": "Report receipt",
+          "description": "Waiting, Received or No longer expected, with the same days and words as the Send-outs list. Original withdrawn and Past limit appear beside Waiting. It also shows who stopped waiting after which original, when and why."
         },
         {
           "label": "Material sent",
@@ -96,6 +102,10 @@
           "description": "Corrects a mistaken dispatch while the request is open and all its linked items are still out in their original dispatch custody. Any receipt blocks voiding, even after withdrawal."
         },
         {
+          "label": "Stop waiting",
+          "description": "For supervisors and administrators, while the send-out waits because its latest original was withdrawn. It ends that wait for good. The request stays open."
+        },
+        {
           "label": "Record return",
           "description": "Opens a return form for one item that is still out, with a choice of active internal locations."
         },
@@ -117,6 +127,9 @@
     "referrals/templates/referrals/dispatch_revision.html",
     "referrals/source_selectors.py",
     "referrals/migrations/0004_sources.py",
-    "referrals/tests/test_sources.py"
+    "referrals/tests/test_sources.py",
+    "referrals/waiting.py",
+    "referrals/stopping.py",
+    "referrals/templates/referrals/dispatch_report_state.html"
   ]
 }

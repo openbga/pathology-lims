@@ -491,6 +491,12 @@ patient move and a withdrawal each append a decision. The change rechecks the pa
 signature, dispatch and receipt state under lock. All original bytes and patient links are
 retained through the decisions. Issued case PDFs use their own signed history.
 
+Whether a send-out [waits for a report](workflows.md#follow-up-on-send-out-reports) is never stored.
+`referrals.waiting` works it out from the latest dispatch revision, the latest receipt and its withdrawal, for
+the list, the send-out's page and the dashboard figure alike. Stopping a wait appends one row bound to that
+withdrawal. The service and a trigger lock the case as a receipt does, so a stop and a new original take turns,
+and both refuse a stop when the latest receipt is not the withdrawn one.
+
 Processing runs use the station recorder. A scan commits its attempt, any first match, custody
 event and audit events together. PostgreSQL protects the roster, scans, counts, closure and
 embedding records from mutation and checks that the first match corresponds to its expected

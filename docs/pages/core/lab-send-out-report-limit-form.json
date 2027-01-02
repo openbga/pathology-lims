@@ -1,0 +1,76 @@
+{
+  "id": "core-lab-send-out-report-limit-form",
+  "routes": [
+    "lab-send-out-report-limit-edit"
+  ],
+  "title": "Edit send-out report limit",
+  "purpose": "Set or clear how long a send-out may wait for the other laboratory's report before it counts as late.",
+  "summary": "Administrators choose after how many calendar days a send-out that waits for a report counts as late. Set or clear the limit with a reason.",
+  "tasks": [
+    {
+      "title": "Mark late send-outs",
+      "steps": [
+        "Enter a whole number of days in [[Days before a send-out report counts as late]].",
+        "Explain the change in [[Reason]] and select [[Save changes]]."
+      ]
+    },
+    {
+      "title": "Stop marking late send-outs",
+      "steps": [
+        "Empty [[Days before a send-out report counts as late]], enter the [[Reason]] and select [[Save changes]]."
+      ]
+    }
+  ],
+  "good_to_know": [
+    "The laboratory chooses the limit. There is no default. Without one, Send-outs still shows how many days each one has waited.",
+    "The count starts on the date sent. With a seven-day limit, material sent on the 1st is first late on the 9th.",
+    "A change applies at once to every send-out that waits. It sends nothing to the other laboratory or the client.",
+    "If someone changes the laboratory profile while the form is open, reload and compare the current value before trying again."
+  ],
+  "sections": [
+    {
+      "title": "Fields",
+      "items": [
+        {
+          "label": "Days before a send-out report counts as late",
+          "description": "Optional. Enter 1 to 32767 whole days or leave it empty to clear the limit. A send-out that waits for a report is late once more than this many calendar days have passed since its date sent, in the laboratory's time zone. One limit covers every destination, test and priority."
+        },
+        {
+          "label": "Reason",
+          "description": "Required. Up to 2000 characters explaining the change. The profile history shows this reason. Leave out patient information."
+        }
+      ]
+    },
+    {
+      "title": "Saving",
+      "items": [
+        {
+          "label": "Save changes",
+          "description": "Returns to Laboratory profile and confirms the new number of days or that the limit was cleared. The history records the previous and new values, who made the change, when and why."
+        },
+        {
+          "label": "Cancel",
+          "description": "Return to Laboratory profile without changing the limit."
+        },
+        {
+          "label": "Unchanged or outdated values",
+          "description": "Saving an unchanged value or saving after the laboratory record has changed leaves the form open with the entries intact. No change is recorded. Review the current profile before trying again."
+        },
+        {
+          "label": "No laboratory configured",
+          "description": "There are no fields to edit until the laboratory is set up. Only administrators can open this form."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    "core/lab_profile_views.py",
+    "core/lab_profile_forms.py",
+    "core/lab_profile.py",
+    "core/models.py",
+    "core/concurrency.py",
+    "templates/core/lab_profile_form.html",
+    "referrals/waiting.py",
+    "referrals/dashboard.py"
+  ]
+}

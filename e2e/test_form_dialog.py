@@ -426,7 +426,9 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
     from referrals.directory import create_laboratory
     from referrals.dispatch import send
     from referrals.sources import upload as receive_original
+    from referrals.sources import withdraw as withdraw_original
     from referrals.tests.test_dispatch import sending
+    from referrals.tests.test_source_withdrawn import action as on_original
     from referrals.tests.test_sources import intake
     from signout.models import Diagnosis
     from signout.services import assign_case
@@ -523,6 +525,10 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
 
     move_case(admin, source_case.pk, target_for_move(admin))
     original_scope = [source_case.pk, original_send_out.pk, original.pk]
+    stop_case, stop_blocks = new_material("E2E-STOP-DIALOG")
+    unanswered = send(**sending(admin, stop_case, laboratory.revisions.get(), stop_blocks[0]))
+    receive_original(**intake(admin, unanswered))
+    withdraw_original(**on_original(admin, unanswered))
     paths = {
         **_delivery_paths(admin, open_case),
         **_call_paths(admin, drafted.case),
@@ -565,6 +571,7 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         "lab-intraoperative-limit-edit": reverse("lab-intraoperative-limit-edit"),
         "lab-portal-order-limit-edit": reverse("lab-portal-order-limit-edit"),
         "lab-unopened-report-limit-edit": reverse("lab-unopened-report-limit-edit"),
+        "lab-send-out-report-limit-edit": reverse("lab-send-out-report-limit-edit"),
         "lab-call-log-edit": reverse("lab-call-log-edit"),
         "labels:layout-edit": reverse("labels:layout-edit", args=["container"]),
         "lab-logo-edit": reverse("lab-logo-edit"),
@@ -599,6 +606,9 @@ def test_every_form_surface_opens_as_a_dialog_and_cancel_leaves_it(page: Page, s
         "referrals:dispatch-correct": reverse("referrals:dispatch-correct", args=dispatch_scope),
         "referrals:dispatch-cancel": reverse("referrals:dispatch-cancel", args=dispatch_scope),
         "referrals:dispatch-void": reverse("referrals:dispatch-void", args=dispatch_scope),
+        "referrals:dispatch-stop": reverse(
+            "referrals:dispatch-stop", args=[stop_case.pk, unanswered.pk]
+        ),
         "referrals:dispatch-return": reverse(
             "referrals:dispatch-return", args=[*dispatch_scope, send_out.lines.get().pk]
         ),

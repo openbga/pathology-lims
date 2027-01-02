@@ -4,9 +4,27 @@
 
 Changes to OpenBGA Pathology LIMS, grouped by month and impact.
 
-## January 2027 (2027-01-01)
+## January 2027 (2027-01-01 to 2027-01-02)
 
 ### Medium impact
+
+- **Added:** See which send-outs still wait for a report (2027-01-02, Send-outs)
+
+  **Send-outs** lists the send-outs of every case, those that still wait for the other laboratory's report first.
+  An administrator sets **Days before a send-out report counts as late** on **Laboratory profile**, and the
+  Accessioning and client services dashboard then counts the late ones. When a withdrawn original will not be
+  replaced, a supervisor or administrator can use **Stop waiting** on the send-out.
+
+  <details><summary>Technical notes</summary>
+
+  The limit starts unset, which hides the figure and the filter. Send-outs recorded before the upgrade are listed
+  too. Migrations `core.0020` and `referrals.0005` add the setting and the stopped waits. Reversing them is refused
+  once they hold records: see the
+  [upgrade guide](https://github.com/openbga/pathology-lims/blob/main/docs/operations.md#upgrade-for-send-outs-that-wait-for-a-report).
+  A new sealed demonstration has a limit of 7 days and one send-out that is late. No dependency, role or permission
+  changes.
+
+  </details>
 
 - **Added:** Link a portal order to a case accessioned without it (2027-01-01, Portal orders)
 

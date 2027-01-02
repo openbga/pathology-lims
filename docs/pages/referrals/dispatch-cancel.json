@@ -23,8 +23,9 @@
     }
   ],
   "good_to_know": [
-    "A cancellation ends reporting. Material remains in its recorded custody until each return is recorded.",
-    "Any recorded original blocks cancellation, including after withdrawal. Check the receipt history under [[Original reports]] on the send-out.",
+    "A cancelled request cannot be reopened and takes no later original. Make sure that no report will come.",
+    "Material remains in its recorded custody until each return is recorded.",
+    "Any recorded original blocks cancellation, even after withdrawal. For a withdrawn one that will not be replaced, a supervisor can use Stop waiting on the send-out.",
     "The cancellation and its reason stay in Dispatch history. Leave patient identifiers out of the reason."
   ],
   "sections": [

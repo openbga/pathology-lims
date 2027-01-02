@@ -98,6 +98,7 @@ OTHER_STATES = {
     "referrals:dispatch-cancel",
     "referrals:dispatch-detail",
     "referrals:dispatch-return",
+    "referrals:dispatch-stop",
     "referrals:source-history",
     "referrals:source-review",
     "referrals:source-upload",
