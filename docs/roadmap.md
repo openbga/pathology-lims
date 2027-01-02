@@ -1421,8 +1421,8 @@ arrives, staff find out only when someone opens that case or asks.
   outside report's number or its PDF.
 - **Acceptance, waiting:** a send-out has a current original when its latest original is not withdrawn, including
   one that needs review after a patient move. It waits for a report while its request is open, its case is not
-  cancelled, it has no current original and nobody has stopped the wait after the latest withdrawal (below).
-  Returned material changes nothing. The wait counts from **Date sent** as last corrected, also after a
+  cancelled, it has no current original and nobody has stopped the wait for the withdrawal of its latest original
+  (below). Returned material changes nothing. The wait counts from **Date sent** as last corrected, also after a
   withdrawal. It is worked out when read, so send-outs recorded before the upgrade count too.
 - **Acceptance, limit:** an administrator sets **Days before a send-out report counts as late** in **Laboratory
   profile**, in whole calendar days, with a reason, as for the other time limits. It starts unset and the
@@ -1463,9 +1463,9 @@ arrives, staff find out only when someone opens that case or asks.
   time zone, a corrected date sent, a replaced original, a withdrawn one with an earlier one behind it, a
   patient move, a cancelled request with an item still out, a voided send-out, and a cancelled case with and
   without an original. For **Stop waiting** they cover each refusal, a role that may not use it, an original
-  received at the same moment, one received afterwards and then withdrawn, and a signed summary that still asks
-  for its review. The figure and the list give the same number, and the list runs the same number of queries
-  with 1 send-out and 40.
+  received at the same moment, one received afterwards and then withdrawn, an earlier original withdrawn
+  after the wait was stopped, which changes nothing, and a signed summary that still asks for its review. The
+  figure and the list give the same number, and the list runs the same number of queries with 1 send-out and 40.
 - **Acceptance, journey:** at phone and desktop widths, a browser journey sets the limit, opens the figure, opens
   a late send-out from the list and receives its original, and the figure goes down by one.
 - **Demonstration:** in the sealed demonstration, a limit of 7 days marked as a demonstration value, and one more
