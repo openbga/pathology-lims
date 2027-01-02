@@ -1017,6 +1017,16 @@ there is never listed, and a report a practice opens there stays listed until it
 the migrations is refused once a portal read names its organization, a limit was set or a signed version is
 followed: keep the schema and roll forward.
 
+## Upgrade for agreement on second reviews
+
+Back up PostgreSQL and apply `signout.0009_second_review_agreement` before the updated application serves
+requests. It adds one empty column to the replies to second reviews and a check on its values. It changes no
+existing reply and grants no permission.
+
+The earlier release can still save a reply while the upgrade runs. That reply, like every earlier one, has no
+answer: it shows **Not recorded** and is counted so under **Second review agreement**. Reversing the migration
+is refused once an answer is recorded: keep the schema and roll forward.
+
 ## Security settings
 
 Setup > Security settings shows administrators the values this deployment runs with, among them

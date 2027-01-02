@@ -508,8 +508,26 @@ class SecondReviewRevision(models.Model):
         ]
 
 
+class ReviewAgreement(models.TextChoices):
+    """Whether the reviewer agreed with the draft. The laboratory decides what makes a discrepancy
+    minor or major: the product defines neither. One answer covers the whole request, the most
+    serious among the parts the reviewer compared; Opinion only when they compared none."""
+
+    AGREEMENT = "agreement", "Agreement"
+    MINOR = "minor", "Minor discrepancy"
+    MAJOR = "major", "Major discrepancy"
+    OPINION_ONLY = "opinion_only", "Opinion only"
+
+
+def agreement_text(value):
+    """A reply's answer as the pages show it."""
+    return ReviewAgreement(value).label if value else "Not recorded"
+
+
 class SecondReviewReply(models.Model):
     """The reviewer's reply: one per request."""
+
+    Agreement = ReviewAgreement
 
     review = models.OneToOneField(
         SecondReview, on_delete=models.PROTECT, related_name="reply", editable=False
@@ -519,11 +537,24 @@ class SecondReviewReply(models.Model):
     )
     replied_at = models.DateTimeField(editable=False)
     text = models.TextField(max_length=REPLY_MAX, help_text=NARRATIVE_HELP)
+    # Null on a reply given before the answer was asked for, or saved by the earlier release during
+    # an upgrade (migration 0009). signout.second_review refuses a reply without one.
+    agreement = models.CharField(
+        "agreement with the draft",
+        max_length=12,
+        choices=ReviewAgreement.choices,
+        null=True,
+        editable=False,
+    )
 
     class Meta:
         default_permissions = ()
         constraints = [
             models.CheckConstraint(condition=Q(text__regex=r"\S"), name="second_review_replies"),
+            models.CheckConstraint(
+                condition=Q(agreement__isnull=True) | Q(agreement__in=ReviewAgreement.values),
+                name="second_review_agreement",
+            ),
         ]
 
 

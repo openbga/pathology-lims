@@ -26,6 +26,8 @@ from intraoperative import quality as intraoperative_quality
 from reports.models import AmendmentCategory
 from requisitions.models import DeficiencyReason
 from requisitions.queues import HOLD_FILTERS
+from signout.models import agreement_text
+from signout.second_review import part_letters
 
 from . import quality
 from .concurrency import one_reading, reading_account
@@ -54,6 +56,15 @@ TURNAROUND_COLUMNS = {
 }
 STAGES = "stages"
 STAGE_COLUMNS = {"timed": "Timed", "untimed": "Not timed"}
+SECOND_REVIEWS = "second-reviews"
+SECOND_REVIEW_COLUMNS = {
+    "all": "Replies",
+    "agreement": "Agreement",
+    "minor": "Minor",
+    "major": "Major",
+    "opinion-only": "Opinion only",
+    "not-recorded": "Not recorded",
+}
 INTRAOPERATIVE_HEADERS = {
     INTRAOPERATIVE_TIMING: ("All", "Reported", "Pending", "Within target"),
     INTRAOPERATIVE_OUTCOMES: ("Agreement", "Deferred", "Minor", "Major", "Pending"),
@@ -66,6 +77,7 @@ TITLES = {
     "slides": "Slides rejected",
     "amendments": "Amended reports",
     "findings": "Significant findings communicated",
+    SECOND_REVIEWS: "Second review agreement",
     INTRAOPERATIVE_TIMING: "Intraoperative reporting time",
     INTRAOPERATIVE_OUTCOMES: "Intraoperative correlation outcomes",
 }
@@ -91,6 +103,12 @@ LIST_TITLES = {
     ("findings", "all"): "Significant findings flagged",
     ("findings", "communicated"): "Significant findings communicated",
     ("findings", "outstanding"): "Significant findings without a call",
+    (SECOND_REVIEWS, "all"): "Second review replies",
+    (SECOND_REVIEWS, "agreement"): "Second reviews with agreement",
+    (SECOND_REVIEWS, "minor"): "Second reviews with a minor discrepancy",
+    (SECOND_REVIEWS, "major"): "Second reviews with a major discrepancy",
+    (SECOND_REVIEWS, "opinion-only"): "Second reviews with an opinion only",
+    (SECOND_REVIEWS, "not-recorded"): "Second review replies without an answer",
     (INTRAOPERATIVE_TIMING, "all"): "Intraoperative consultations received",
     (INTRAOPERATIVE_TIMING, "reported"): "Intraoperative consultations reported",
     (INTRAOPERATIVE_TIMING, "awaiting-report"): "Intraoperative consultations awaiting a report",
@@ -204,6 +222,13 @@ def _row(scope, month, metric, totals):
             row[cohort]["label"] = f"{row[cohort]['count']} · {heading} · {month.key}"
         row["rate"] = quality.per_hundred(totals["within"], totals["all"])
         row["breakdown_url"] = reverse("quality-turnaround", args=[month.key])
+    elif metric == SECOND_REVIEWS:
+        row["cells"] = [row[cohort] for cohort in SECOND_REVIEW_COLUMNS]
+        for cohort, heading in SECOND_REVIEW_COLUMNS.items():
+            row[cohort]["label"] = f"{row[cohort]['count']} · {heading} · {month.key}"
+        # Only the replies that compared a diagnosis.
+        compared = totals["agreement"] + totals["minor"] + totals["major"]
+        row["rate"] = quality.per_hundred(totals["agreement"], compared)
     elif metric in INTRAOPERATIVE:
         row["cells"] = [row[cohort] for cohort in INTRAOPERATIVE[metric]]
         for cohort, heading in INTRAOPERATIVE[metric].items():
@@ -264,6 +289,7 @@ def indicators(request):
             ("slides", quality.slide_counts),
             ("amendments", quality.amendment_counts),
             ("findings", quality.finding_counts),
+            (SECOND_REVIEWS, quality.reply_counts),
             (INTRAOPERATIVE_TIMING, intraoperative_quality.timing_counts),
             (INTRAOPERATIVE_OUTCOMES, intraoperative_quality.outcome_counts),
         ):
@@ -278,6 +304,8 @@ def indicators(request):
                 table["columns"] = INTRAOPERATIVE_HEADERS[metric]
             elif metric == TURNAROUND:
                 table["columns"] = TURNAROUND_COLUMNS.values()
+            elif metric == SECOND_REVIEWS:
+                table["columns"] = SECOND_REVIEW_COLUMNS.values()
             try:
                 with transaction.atomic():
                     series = aggregate(scope)
@@ -659,6 +687,9 @@ def _list(request, rows, title, kind, selection, day, targets=None, **context):
     elif kind == "findings":
         columns.update(flagged="recorded_at", call="first_call")
         default_sort, noun = "-flagged", "flags"
+    elif kind == SECOND_REVIEWS:
+        columns.update(type=("type_code", "case_number"), replied="replied_at")
+        default_sort, noun = "-replied", "replies"
     elif kind == "intraoperative":
         columns.update(received="received_at", reported="reported_at")
         default_sort, noun = "-received", "consultations"
@@ -705,6 +736,9 @@ def _list(request, rows, title, kind, selection, day, targets=None, **context):
 
 def _present(rows, kind, day, targets):
     result = []
+    if kind == SECOND_REVIEWS:
+        rows = list(rows)
+        letters = part_letters([row["review_id"] for row in rows])
     for row in rows:
         if kind in {"open", "signed", "stage"}:
             snapshot = laboratory_date(row["signed_at"]) if kind == "signed" else day
@@ -715,6 +749,9 @@ def _present(rows, kind, day, targets):
             )
         elif kind == STAGES:
             row["times"] = [_elapsed(row.pop(key)) for key in SPENT]
+        elif kind == SECOND_REVIEWS:
+            row["parts"] = letters[row.pop("review_id")]
+            row["agreement"] = agreement_text(row["agreement"])
         elif kind == "findings":
             # Django's date filter omits the zone in a repeated local hour.
             row["flagged_text"] = laboratory_time(row["recorded_at"])

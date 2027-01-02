@@ -4,13 +4,14 @@
     "signout:review-reply"
   ],
   "title": "Reply to a second review",
-  "purpose": "Read a colleague's question and the drafts it is about, and record your opinion.",
+  "purpose": "Read a colleague's question and the drafts it is about, and record your opinion and whether you agree.",
   "summary": "The reviewer reads the question and the current drafts of the parts asked about, then records one reply. The case's pathologist then resolves the request.",
   "tasks": [
     {
       "title": "Reply to a request",
       "steps": [
         "Read the question and the [[Drafts to review]]. Select the case number for the parts, blocks and slides.",
+        "Under [[Agreement with the draft]], choose [[Agreement]], [[Minor discrepancy]], [[Major discrepancy]] or [[Opinion only]].",
         "Type your opinion in [[Reply]] and select [[Record the reply]]."
       ]
     },
@@ -22,7 +23,8 @@
     }
   ],
   "good_to_know": [
-    "You reply once. The reply is kept with the draft revisions shown on this page.",
+    "You reply once, and the answer cannot be changed. Both are kept with the draft revisions shown on this page.",
+    "Your laboratory decides what makes a discrepancy minor or major. The software suggests no answer.",
     "If the case's pathologist changes a draft after your reply, the reply is marked as given on an earlier draft.",
     "If a draft changes while the page is open, nothing is saved and the page shows the drafts as they are now.",
     "Do not put the patient's name or identifiers in the reply."
@@ -45,6 +47,14 @@
       "title": "Fields",
       "items": [
         {
+          "label": "Agreement with the draft",
+          "description": "Required; nothing is chosen for you. There is one answer for the whole request: for several parts, the most serious among those you compared. Your laboratory decides what makes a discrepancy minor or major. The answer changes nothing about who may reply, close the request or sign the case. Supervisors see the answers by month in Quality indicators."
+        },
+        {
+          "label": "Opinion only",
+          "description": "For a reply that does not say whether the drafted diagnosis is right: the question was about something else, such as which stain to order, you cannot tell yet, or no draft covers the parts any longer. It is left out of the share in agreement."
+        },
+        {
           "label": "Reply",
           "description": "Required, up to 4000 characters. Kept as written. Only staff who read diagnosis drafts see it; it never reaches a report or the client portal."
         }
@@ -55,7 +65,7 @@
       "items": [
         {
           "label": "Record the reply",
-          "description": "Saves the reply with the revisions shown and returns to the case with Reply recorded."
+          "description": "Saves the answer and the reply with the revisions shown and returns to the case with Reply recorded."
         },
         {
           "label": "Cancel",
@@ -81,6 +91,10 @@
         {
           "label": "Drafts changed",
           "description": "A draft was saved or removed after the page was drawn. Nothing is saved and what you typed is kept."
+        },
+        {
+          "label": "No answer chosen",
+          "description": "Choose one of the four answers. What you typed is kept."
         }
       ]
     }

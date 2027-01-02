@@ -38,6 +38,7 @@ from histology.rejections import stained_kinds
 from reports.call_models import COMMUNICATIONS, CallEntry, CallKind
 from reports.models import ReportVersion, VersionKind
 from requisitions.models import Deficiency
+from signout.models import ReviewAgreement, SecondReviewReply
 
 from . import demo
 from .models import Lab
@@ -464,6 +465,38 @@ def finding_counts(scope):
     return list(rows.values())
 
 
+# Replies to second reviews by the reviewer's answer. The last one has none: it was given before the
+# answer was asked for.
+REPLY_COHORTS = {
+    "all": Q(),
+    "agreement": Q(agreement=ReviewAgreement.AGREEMENT),
+    "minor": Q(agreement=ReviewAgreement.MINOR),
+    "major": Q(agreement=ReviewAgreement.MAJOR),
+    "opinion-only": Q(agreement=ReviewAgreement.OPINION_ONLY),
+    "not-recorded": Q(agreement__isnull=True),
+}
+
+
+def _replies(scope, period):
+    """The replies given in the period, whatever became of their request since."""
+    return SecondReviewReply.objects.filter(
+        period.during("replied_at"), review__case__in=scope.cases
+    )
+
+
+def reply_counts(scope):
+    rows = {month.first: dict.fromkeys(REPLY_COHORTS, 0) for month in scope.months}
+    # The totals take names of their own: one called agreement would hide the column it counts.
+    totals = {
+        f"total_{cohort}": Count("pk", filter=condition)
+        for cohort, condition in REPLY_COHORTS.items()
+    }
+    counted = _replies(scope, scope).order_by().values(month=_month("replied_at"))
+    for entry in counted.annotate(**totals):
+        rows[entry["month"]] = {cohort: entry[f"total_{cohort}"] for cohort in REPLY_COHORTS}
+    return list(rows.values())
+
+
 def _report_records(scope, month, cohort, reason):
     facts = {"version_number": F("number"), **_case_fields("report__case__")}
     if cohort == "originals":
@@ -499,6 +532,21 @@ def records(scope, month, metric, cohort, reason=None, group=None):
         }
         rows = _findings(scope, month).filter(groups[cohort])
         return rows.values("sequence", "recorded_at", "first_call", **_case_fields("case__"))
+    if metric == "second-reviews":
+        # Never the question, the reply or who asked and answered.
+        return (
+            _replies(scope, month)
+            .filter(REPLY_COHORTS[cohort])
+            .values(
+                "replied_at",
+                "agreement",
+                "review_id",
+                request_number=F("review__sequence"),
+                type_code=F("review__case__case_type__code"),
+                type_name=F("review__case__case_type__name"),
+                **_case_fields("review__case__"),
+            )
+        )
     if metric == "amendments":
         return _report_records(scope, month, cohort, reason)
     if metric == "turnaround":

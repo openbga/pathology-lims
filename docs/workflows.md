@@ -188,6 +188,7 @@ Use the link above the list to return to the tables for a new calculation.
 | Slides rejected | Compare slides rejected in the month with all slides checked or rejected that month. A slide checked and rejected in one month counts once in the total. If the rejection comes in a later month, it counts in that month's total too. Unstained slides are excluded. A recut needs its own check or rejection. |
 | Amended reports | For each category, count amended versions signed that month per 1,000 cases whose first report was signed that month. Each amendment counts, including repeat corrections and corrections to cases first signed earlier. Select the counts to open exact amended versions or first reports. Earlier lists show category wording as it was signed, even after a rename or retirement. |
 | Significant findings communicated | Count each unretracted flag raised that month. **Call recorded** counts flags with a current linked phone or in-person communication at the cutoff. **No call recorded** counts the rest. The median measures hours from flagging to the first recording still in effect, using the recording time. |
+| Second review agreement | Compare the [second review](#ask-for-a-second-review) replies given in the month: **Agreement**, **Minor**, **Major**, **Opinion only** and **Not recorded** add up to **Replies**. **Share in agreement** divides **Agreement** by **Agreement**, **Minor** and **Major** together. Each list shows the case, request number, parts, case type, time and answer, and opens the case's **Pathologist** page. |
 | Intraoperative reporting time | Compare **All**, **Reported**, **Pending** and **Within target** by laboratory month of receipt. **Share within** divides the count within the current target by all consultations received that month, including those awaiting a report. |
 | Intraoperative correlation outcomes | Compare **Agreement**, **Deferred**, **Minor**, **Major** and **Pending** in the receipt month. Minor and major are discrepancies. Pending means there is no signed correlation yet, even if a draft comparison has been recorded. |
 
@@ -254,6 +255,12 @@ Read-back is recorded but does not determine whether a flag counts as communicat
 With no qualifying calls, the median is **Unavailable**. The records list shows one row
 per flag and opens the related case from its case number. Earlier flags from a moved
 case can still count. Signed-out and held cases count, and cancelled cases are excluded.
+
+For **Second review agreement**, each reply counts in the month it was given, by the laboratory's calendar,
+whether its request is still open, was resolved or was withdrawn. A case with several replies counts several
+times, and a request without a reply does not count. **Opinion only** replies compared no diagnosis, and
+**Not recorded** replies were given without an answer, so both are left out of the share. The lists do not name
+the reviewer or the pathologist who asked.
 
 Both intraoperative tables use the **Calculated** instant for every month. Each active
 consultation counts once, so two receipts for the same part count twice. Cancelled cases and
@@ -3677,10 +3684,22 @@ draft covering those parts. The case stays assigned to its pathologist, who alon
 
 The request appears under **Second reviews asked of you** at the top of the reviewer's
 **Worklist**. **Reply** shows the question and the current drafts of the parts; the reviewer
-records one reply, kept with the draft revisions it was given on. If a draft of those parts is
+chooses the **Agreement with the draft** and records one reply, kept with the draft revisions it was given on. If a draft of those parts is
 later changed or removed, the request is marked **Earlier draft**: the reply was given on an earlier
 draft, and the pathologist can ask again. The same reviewer is not asked twice about a part while
 their reply is awaited.
+
+| Agreement with the draft | When to choose it |
+| --- | --- |
+| **Agreement** | You agree with the drafted diagnosis |
+| **Minor discrepancy**, **Major discrepancy** | You do not. Your laboratory decides what makes a discrepancy minor or major: the software gives no definition and suggests no answer |
+| **Opinion only** | Your reply does not say whether the drafted diagnosis is right: the question was about something else, such as which stain to order, you cannot tell yet, or no draft covers the parts any longer |
+
+There is one answer for each request. When it covers several parts, choose the most serious answer among the
+parts you compared, and **Opinion only** when you compared none. The answer is saved with the reply and is never
+changed. It decides nothing by itself: after a major discrepancy, the same people may reply, close and sign.
+Supervisors [see the answers by month](#review-monthly-quality-indicators). A reply given before the laboratory
+had this version has no answer and shows **Not recorded**.
 
 Before signing, the case's pathologist closes each request on the **Resolve or withdraw** page:
 **Resolved**, after the reply, saying how the question was resolved, or **Withdrawn** at any time,

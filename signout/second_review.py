@@ -9,7 +9,9 @@ Who does what:
   covers, naming another active account that holds the Pathologist role itself. The same reviewer
   is not asked twice at once about a part: a request still waiting for that reviewer's reply on
   one of the parts refuses another.
-- The reviewer named, still holding the Pathologist role, replies once, on an open case.
+- The reviewer named, still holding the Pathologist role, replies once, on an open case, and says
+  whether they agree with the draft (ReviewAgreement). The answer is a record for the monthly
+  figures (core.quality): it changes nothing about who may reply, close or sign.
 - The case's pathologist, whoever that is now, closes each request once: Resolved, after its
   reply, or Withdrawn, at any time, with a note. A case is not signed out while one of its
   requests is open (reports.rules); asking changes neither the assignment nor who may sign.
@@ -67,6 +69,7 @@ from .models import (
     Assignment,
     DiagnosisPart,
     DiagnosisRevision,
+    ReviewAgreement,
     ReviewOutcome,
     ReviewStage,
     SecondReview,
@@ -74,6 +77,7 @@ from .models import (
     SecondReviewPart,
     SecondReviewReply,
     SecondReviewRevision,
+    agreement_text,
 )
 from .permissions import GYNECOLOGY_UNAVAILABLE, is_pathologist, own_roles
 from .selectors import pathologist_label, pathologists, require_draft_reader, review_stages
@@ -100,6 +104,7 @@ ALREADY_ASKED = (
 )
 QUESTION_REQUIRED = "Give the question for the reviewer."
 REPLY_REQUIRED = "Give your reply."
+AGREEMENT_REQUIRED = "Choose whether you agree with the draft, or Opinion only."
 NOTE_REQUIRED = "Say how the question was resolved, or why you withdraw the request."
 TOO_LONG = "Keep this to {limit} characters."
 NO_REVIEW = "This second review is not a request of this case."
@@ -240,6 +245,7 @@ class ReviewRow:
     question: str
     asked: str  # "Diagnosis 3, revision 2; ..."
     reply: str
+    agreement: str  # as shown: a ReviewAgreement label or Not recorded; "" without a reply
     replied_by: str
     replied_by_pk: int | None
     replied_at: object
@@ -339,6 +345,7 @@ def _rows(queryset, *, flags=True):
                     for _, letters, number in kept.get((review.pk, ReviewStage.ASKED), [])
                 ),
                 reply=reply.text if reply else "",
+                agreement=agreement_text(reply.agreement) if reply else "",
                 replied_by=pathologist_label(reply.replied_by) if reply else "",
                 replied_by_pk=reply.replied_by_id if reply else None,
                 replied_at=reply.replied_at if reply else None,
@@ -432,7 +439,7 @@ def requests_to_close(user):
     )
 
 
-def _letters(review_ids):
+def part_letters(review_ids):
     """{request id: its part letters, "A, B"}."""
     letters = {}
     for review_id, letter in (
@@ -449,7 +456,7 @@ def asked_of(user):
     reviews = list(
         asked_requests(user).select_related("case", "requested_by").order_by("requested_at", "pk")
     )
-    letters = _letters([review.pk for review in reviews])
+    letters = part_letters([review.pk for review in reviews])
     return [
         AskedRow(
             pk=review.pk,
@@ -711,11 +718,14 @@ def ask_review(*, actor, case_id, reviewer, parts, question, seen):
 
 
 @transaction.atomic
-def reply_review(*, actor, case_id, review_id, text, seen):
-    """Reply to request `review_id` of case `case_id`, as its reviewer, from a page that showed
-    draft history `seen` (draft_mark). Returns the SecondReviewReply."""
+def reply_review(*, actor, case_id, review_id, agreement, text, seen):
+    """Reply to request `review_id` of case `case_id`, as its reviewer, with `agreement` (a
+    ReviewAgreement value) and `text`, from a page that showed draft history `seen` (draft_mark).
+    Returns the SecondReviewReply."""
     case_id = _pk(case_id, "case")
     review_id = _pk(review_id, "review")
+    if agreement not in ReviewAgreement.values:
+        raise ValidationError({"agreement": AGREEMENT_REQUIRED})
     text = _text("text", text, REPLY_MAX, REPLY_REQUIRED)
     current, readings = _hold(actor)
     with scope(list(readings.values())):
@@ -738,6 +748,7 @@ def reply_review(*, actor, case_id, review_id, text, seen):
             replied_by=current,
             replied_at=max(timezone.now(), review.requested_at),
             text=text,
+            agreement=agreement,
         )
         _keep_revisions(review, ReviewStage.REPLIED, revisions)
         record_event(
@@ -748,6 +759,7 @@ def reply_review(*, actor, case_id, review_id, text, seen):
                 "case": review.case_id,
                 "sequence": review.sequence,
                 "reply": text,
+                "agreement": agreement,
                 "revisions": sorted(revisions),
             },
         )

@@ -36,7 +36,7 @@
             <th scope="col" class="text-end">Median hours to first recording</th>
           {% elif table.columns %}
             {% for label in table.columns %}<th scope="col" class="text-end">{{ label }}</th>{% endfor %}
-            {% if table.key == "intraoperative-timing" or table.key == "turnaround" %}<th scope="col" class="text-end">Share within</th>{% endif %}
+            {% if table.key == "intraoperative-timing" or table.key == "turnaround" %}<th scope="col" class="text-end">Share within</th>{% elif table.key == "second-reviews" %}<th scope="col" class="text-end">Share in agreement</th>{% endif %}
           {% elif table.key == "slides" %}
             <th scope="col" class="text-end">Rejected</th>
             <th scope="col" class="text-end">Checked or rejected</th>
@@ -69,6 +69,8 @@
             {% for cell in row.cells %}<td class="text-end"><a href="{{ cell.url }}" aria-label="{{ cell.label }}">{{ cell.count|floatformat:"0g" }}</a></td>{% endfor %}
             {% if table.key == "intraoperative-timing" or table.key == "turnaround" %}
               <td class="text-end">{% if row.rate is not None %}{{ row.rate }}%{% else %}<span aria-hidden="true" class="vr-muted">—</span><span class="visually-hidden">Unavailable</span>{% endif %}</td>
+            {% elif table.key == "second-reviews" %}
+              <td class="text-end">{% if row.rate is not None %}{{ row.rate }}%{% else %}<span class="vr-muted">Unavailable</span>{% endif %}</td>
             {% endif %}
           </tr>
           {% else %}
@@ -102,6 +104,8 @@
       Each reason counts amended versions signed that month per 1,000 cases whose first report was signed that month. A case first signed earlier can contribute, and several amended versions on one case each count.
     {% elif table.key == "findings" %}
       Each flag raised in the month counts once unless retracted before the cutoff. Hours run from flagging to the first linked call recorded before month end or calculation time. Voided calls are excluded. Later entries leave that count unchanged.
+    {% elif table.key == "second-reviews" %}
+      Each reply counts in the month it was given, whether its request is open, resolved or withdrawn. The share divides Agreement by Agreement, Minor and Major together. Your laboratory decides what makes a discrepancy minor or major. Not recorded means the reply was given without an answer.
     {% elif table.key == "intraoperative-timing" %}
       The share is reports within the current target divided by all consultations received in the month, including those awaiting a report. The clock uses actual elapsed time from receipt to reporting, including a report exactly at the target. Every month uses the records in effect at calculation time.
     {% elif table.key == "intraoperative-outcomes" %}

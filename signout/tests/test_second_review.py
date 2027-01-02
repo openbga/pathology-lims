@@ -41,11 +41,12 @@ def ask(actor, case, reviewer, parts, *, question=QUESTION, seen=None):
     )
 
 
-def reply(actor, review, *, text=REPLY, seen=None):
+def reply(actor, review, *, agreement="agreement", text=REPLY, seen=None):
     return rules.reply_review(
         actor=actor,
         case_id=review.case_id,
         review_id=review.pk,
+        agreement=agreement,
         text=text,
         seen=rules.draft_mark(review.case_id) if seen is None else seen,
     )
@@ -310,10 +311,11 @@ def test_the_exchange_through_the_pages(
     reply_url = reverse("signout:review-reply", args=[mine.pk, made.pk])
     page = client.get(reply_url)
     assert page.status_code == 200 and QUESTION.encode() in page.content
-    assert (
-        client.post(reply_url, {"seen": rules.draft_mark(mine.pk), "text": REPLY}).status_code
-        == 302
+    answer = client.post(
+        reply_url,
+        {"seen": rules.draft_mark(mine.pk), "agreement": "agreement", "text": REPLY},
     )
+    assert answer.status_code == 302
 
     client.force_login(assistant)
     assert REPLY.encode() in client.get(case_url).content
