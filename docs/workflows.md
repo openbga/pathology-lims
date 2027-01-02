@@ -3682,12 +3682,12 @@ the **Second review** panel, shown once a part has a diagnosis draft) opens a fo
 and type the **Question**. The request records who asked, when, and the draft revision of each
 draft covering those parts. The case stays assigned to its pathologist, who alone signs it out.
 
-The request appears under **Second reviews asked of you** at the top of the reviewer's
-**Worklist**. **Reply** shows the question and the current drafts of the parts; the reviewer
-chooses the **Agreement with the draft** and records one reply, kept with the draft revisions it was given on. If a draft of those parts is
-later changed or removed, the request is marked **Earlier draft**: the reply was given on an earlier
-draft, and the pathologist can ask again. The same reviewer is not asked twice about a part while
-their reply is awaited.
+The request appears under **Second reviews asked of you** at the top of the reviewer's **Worklist**.
+**Reply** shows the question and the current drafts of the parts; the reviewer chooses the
+**Agreement with the draft** and records one reply, kept with the draft revisions it was given on.
+If a draft of those parts is later changed or removed, the request is marked **Earlier draft**: the
+reply was given on an earlier draft, and the pathologist can ask again. The same reviewer is not
+asked twice about a part while their reply is awaited.
 
 | Agreement with the draft | When to choose it |
 | --- | --- |
