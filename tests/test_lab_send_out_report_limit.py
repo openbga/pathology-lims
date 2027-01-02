@@ -9,6 +9,7 @@ from django.core.management import call_command
 from django.db import DatabaseError, IntegrityError, connection, transaction
 from django.db.migrations.executor import MigrationExecutor
 from django.urls import reverse
+from django.utils import timezone
 
 from accounts.models import User
 from accounts.roles import ROLES
@@ -166,7 +167,8 @@ def test_the_demonstration_has_a_marked_limit_and_one_late_send_out(client, monk
     (row,) = client.get(item["url"]).context["page_obj"]
     assert row["case_id"] == late.pk and row["demonstration"] and row["out_count"] == 1
     assert row["sent_on"] == laboratory_date(late.received_at) and row["report"].late
-    assert row["report"].days == 12 and not row["report"].withdrawn
+    assert row["report"].days == (laboratory_date(timezone.now()) - row["sent_on"]).days
+    assert not row["report"].withdrawn
     # An administrator's choice stays when the demonstration is loaded again.
     save(User.objects.get(username="demo_admin"), None)
     call_command("seed_demo", verbosity=0)

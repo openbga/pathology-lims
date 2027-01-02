@@ -441,6 +441,7 @@ def test_upgrading_a_sealed_demo_keeps_its_work_without_new_examples(monkeypatch
             previous.setattr("catalog.seed._seed_clinical", lambda ctx, actor: None)
             previous.setattr("outbound.seed.seed_setup", lambda ctx: None)
             previous.setattr("reportable.seed.seed_setup", lambda ctx: None)
+            previous.setattr("cases.seed.DEMO_SEND_OUT_CASES", {})
             previous.setattr("cytology.seed._rescreen_setup", lambda ctx, today: None)
             previous.setattr("cytology.rescreen.hold_selection", lambda: None)
             previous.setattr("cytology.rescreen.defer_selection", lambda: None)

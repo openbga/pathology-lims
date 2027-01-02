@@ -79,12 +79,12 @@ def test_reseed_preserves_work_after_two_clients_correct_their_reference():
     # Each example is still found as itself, whatever its reference reads now.
     again = demo_cases(["DEMO-REQ-003", "DEMO-REQ-006"])
     assert again["DEMO-REQ-003"].pk == ready.pk and again["DEMO-REQ-006"].pk == waiting.pk
-    assert Case.objects.filter(is_demonstration=True).count() == 26
+    assert Case.objects.filter(is_demonstration=True).count() == 27
 
 
 def test_every_demonstration_case_carries_its_own_identity():
     seed()
-    keys = [f"DEMO-REQ-{index:03d}" for index in range(1, 25)]
+    keys = [f"DEMO-REQ-{index:03d}" for index in range(1, 26)]
     found = demo_cases(keys)
     assert set(found) == set(keys)
     for key, case in found.items():

@@ -64,11 +64,11 @@ focus and the browser's accessibility tree. They are not part of the test suite.
 
 ## Known problems
 
-- 20 pages were not checked. `NOT_CHECKED` in `e2e/test_accessibility.py` lists them. They are pages
+- 18 pages were not checked. `NOT_CHECKED` in `e2e/test_accessibility.py` lists them. They are pages
   for confirming an email address or a sign-in code, changing an authenticator or a person's single
-  sign-on, correcting or revealing a consultation's receipt, correcting or voiding a send-out or stopping its wait,
-  recording slides as stained, checked or ready again, editing an announcement, canceling a
-  disposal, and the account console's signed-out page.
+  sign-on, correcting or revealing a consultation's receipt, recording slides as
+  stained, checked or ready again, editing an announcement, canceling a disposal, and the account
+  console's signed-out page.
 - The pages for a station and for a screening step differ by station and step. One of each was
   checked.
 - The filter sheet of a list keeps its name while the screen is wide, where it is not a dialog and

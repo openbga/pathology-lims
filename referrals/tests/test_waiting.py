@@ -162,6 +162,7 @@ def test_the_last_day_of_the_limit_is_not_late_and_the_next_is(
             assert figure(client)["count"] == len(listed(client, limit="over")) == int(late)
             page = client.get(reverse("referrals:dispatch-detail", args=[sent.case_id, sent.pk]))
             assert page.context["wait"].report == row["report"]
+            assert 'name="limit"' in client.get(LIST).content.decode()
             for response in (page, client.get(LIST)):
                 text = response.content.decode()
                 assert f"{after} days</span>" in text and ("Past limit</span>" in text) == late
@@ -195,7 +196,7 @@ def test_without_a_limit_nothing_is_late_and_the_filter_is_not_offered(
         page = client.get(LIST)
         (row,) = page.context["page_obj"]
         assert row["report"].days == 400 and not row["report"].late
-        assert "Past the limit" not in page.content.decode()
+        assert 'name="limit"' not in page.content.decode()
         refused = client.get(LIST, {"limit": "over"})
     assert not refused.context["page_obj"].paginator.count
     assert "has not set a limit for send-out reports" in refused.content.decode()
