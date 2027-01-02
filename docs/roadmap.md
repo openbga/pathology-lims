@@ -1363,11 +1363,78 @@ to a case accessioned without it](#linking-a-portal-order-to-a-case-accessioned-
 orders have waited too long](#portal-orders-past-the-laboratorys-limit), and [which signed reports the
 ordering practice has not opened](#reports-the-ordering-practice-has-not-opened).
 
-The plans below include exchange with other systems,
+The plans below start with [agreement on second reviews](#agreement-on-second-reviews). They include
+exchange with other systems,
 [multiple languages](#multiple-languages) and [showing results with their reference
 intervals](#results-with-their-reference-intervals).
 [HL7 v2 reports](#hl7-v2-reports-to-a-clinician-system) and
 [registry messages](#registry-pathology-messages) each need a testing partner.
+
+### Agreement on second reviews
+
+Record whether a second reviewer agreed with the drafted diagnosis, and count the answers by month. A reply to
+a [second review](#second-review-before-sign-out) is free text today, and **Quality indicators** has no table
+for second reviews. To learn how often its reviewers disagree, a laboratory has to open each case and read each
+reply.
+
+- **Basis:** CAP and ADASP (United States, 2026, good practice statements). Statement 4: anatomic pathologists
+  should periodically monitor and document the results of case review. Statement 5: when reviews show poor
+  agreement within a defined area, they should take steps to improve it. The guideline's page says that
+  laboratories are not required to follow it but are encouraged to. Neither statement names categories or an
+  acceptable rate.
+- **Depends on:** [Second review before sign-out](#second-review-before-sign-out) and [Quality indicators for
+  supervisors](#quality-indicators-for-supervisors) (both built).
+- **Patient information:** none new. The answer is a category beside the reply, and the staff who read
+  diagnosis drafts see it there. The monthly table and its lists show case numbers, case types, part letters,
+  request numbers, times and the category, never the question, the reply, a diagnosis or anything about the
+  patient.
+- **Acceptance, reply:** the **Reply** form asks for **Agreement with the draft**: **Agreement**, **Minor
+  discrepancy**, **Major discrepancy** or **Opinion only**. Opinion only is for a reply that does not say
+  whether the drafted diagnosis is right: the question was about something else, such as which stain to order,
+  the reviewer cannot tell yet, or no draft covers the parts any longer. Nothing is chosen in advance, and the
+  form and the service refuse a reply without an answer. There is one answer for each request. When it covers
+  several parts, the answer is the most serious one among the parts the reviewer compared, and Opinion only when
+  they compared none.
+- **Acceptance, meaning:** the form's help and the page help say that the laboratory decides what makes a
+  discrepancy minor or major. The software ships no definition and suggests no answer.
+- **Acceptance, record:** the answer is saved with the reply, in the same transaction and audit entry, and is
+  never changed or deleted. The database refuses any value but the four. It accepts a missing one, so that the
+  earlier release can still save a reply during an upgrade. A reply without an answer, whenever it was given,
+  reads **Not recorded**. Reversing the migration is refused once an answer is recorded.
+- **Acceptance, case:** the case's **Second review** panel and the **Resolve or withdraw** page show the answer
+  with the reply. It changes nothing else: who may reply, close or sign, and what holds the sign-out, stay the
+  same after a major discrepancy.
+- **Acceptance, table:** **Quality indicators** shows **Second review agreement** for the same 13 months as its
+  other tables, with the number of replies given in the month and how many were **Agreement**, **Minor**,
+  **Major**, **Opinion only** and **Not recorded**. The five add up to the replies. **Share in agreement**
+  divides Agreement by Agreement, Minor and Major together, and reads **Unavailable** when there are none.
+- **Acceptance, counting:** a reply counts in the month it was given, by the laboratory's calendar, whether the
+  request was later resolved, withdrawn or is still open. Each reply counts, also when one case has several. A
+  request without a reply does not count. Cancelled cases, and demonstration cases outside the sealed
+  demonstration, are left out as in the other tables.
+- **Acceptance, lists:** each count opens the replies it counted, up to the same calculation time for the
+  current month, for the supervisors and administrators who can open **Quality indicators** and no one else. As
+  in the other tables, a case cancelled since then drops out of the list, without the change notice of the
+  intraoperative lists. The list can be sorted by case type and time of reply. It does not name the reviewer or
+  the pathologist who asked. Each case number opens the case's **Pathologist** page, where the **Second review**
+  panel shows the reply.
+- **Acceptance, tests:** PostgreSQL tests cover each answer, a reply the service refuses because it has none, a
+  reply saved as the earlier release saves it, a value the database refuses, a reply after the draft was removed,
+  an earlier reply after the upgrade, a withdrawn request with a reply, two replies on one case, replies on both
+  sides of a month's end in the laboratory's time zone, a cancelled case and a demonstration case. The table and
+  its lists give the same numbers, and the page runs the same number of queries with 1 reply and 40. Other tests
+  check that the answer is absent from the signed report, its data file, outbound messages, the client portal
+  and assistant answers.
+- **Acceptance, journey:** at phone and desktop widths, a browser journey replies with a minor discrepancy as the
+  reviewer, sees it as the case's pathologist, and finds the reply from the monthly table as a supervisor.
+- **Demonstration:** it has one pathologist and nobody to ask, so every month reads 0 there ([open
+  decision](#open-decisions) 20).
+- **Leaves out:** a breakdown by reviewer or pathologist, and any comparison between people; a breakdown by case
+  type on its own page; a target or an acceptable rate; the share of cases that were reviewed; correcting an
+  answer once given; review after sign-out; choosing cases for review; [cytology
+  rescreening](#rescreening-of-negative-gynecologic-cases),
+  [correlation](#correlation-with-histology-and-the-five-year-look-back) and [intraoperative consultations](#intraoperative-consultations), which have their own outcomes; a dashboard
+  figure; export; new roles or permissions.
 
 ### HL7 v2 reports to a clinician system
 
@@ -1646,6 +1713,7 @@ See [Sources](#sources) for the editions and dates consulted.
 | Turnaround within target | Cases whose first version was signed within the target for their case type and priority, as a share of cases signed in the month that have a target; cases without a target counted apart | Working days on the laboratory's calendar, from receipt or collection as the laboratory sets each target; month of signing | Built, with a [breakdown by case type and pathologist](workflows.md#see-a-month-by-case-type-and-pathologist). The breakdown also shows the median time in each stage. |
 | Amended reports | Amended versions signed in the month for every 1,000 cases whose first version was signed in the month, by category | Month of signing. Several amendments can count for one case, including a case first signed in an earlier month. | Built |
 | Significant findings communicated | Unretracted flags raised in the month, with and without a current linked communication at the cutoff, and the median hours to the first recording that still counts | From flag to first recording. Use the start of the next laboratory month or the calculation time for the current month. | Built. See [Significant findings and the call log](#significant-findings-and-the-call-log). |
+| Second review agreement | Replies to second reviews given in the month, by whether the reviewer agreed with the draft, and agreement as a share of the replies that compared a diagnosis | Month of the reply, in the laboratory's time zone | Planned. See [Agreement on second reviews](#agreement-on-second-reviews). |
 | Intraoperative consultations | Reports within the laboratory's optional target as a share of all consultations, including pending. Shows signed agreement, deferred, minor and major outcomes, with pending shown separately. | Exact elapsed time from receipt to reporting. Uses laboratory month of receipt and the same calculation instant for every month. | Built. See [Intraoperative consultations](#intraoperative-consultations). |
 
 ## How work is taken from this list
@@ -1699,6 +1767,7 @@ Use the listed defaults until the maintainers decide.
 | 20 | Whether the demonstration gets a second pathologist, so that a visitor can ask for a second review | No: it keeps one account for each staff role, and tests make the second account |
 | 21 | Whether a portal account may withdraw its own order before the specimens arrive | No: the practice contacts the laboratory, as the portal says today, and staff close the order |
 | 22 | Whether staff who follow up on unopened reports see which portal account opened one | No: they see whether and when the ordering organization first opened it. Who opened it stays in Access review |
+| 23 | Who records whether a second review agreed with the draft | The reviewer, with the reply. The case's pathologist sees the answer and cannot change it |
 
 ## Sources
 
@@ -1729,7 +1798,7 @@ contracts that apply to it.
 | [RCPath and IBMS, G031 The retention and storage of pathological records and specimens](https://www.rcpath.org/static/049ea966-df5c-4a9f-9353ba24a69bb808/bd7ed2ba-8e77-4a2d-8c3ae7e74f3aaaa0/g031-The-retention-and-storage-of-pathological-records-and-specimens.pdf), version 6 (United Kingdom) | 2026-12-08 | October 2025, review October 2029. A recommendation, not law: 30 years for items forming part of the primary record, such as tissue blocks |
 | [CMS, QSO-23-15-CLIA revised](https://www.cms.gov/files/document/qso-23-15-clia-revised-2026-10-14.pdf) | 2026-12-24 | Revised 2026-10-14. Guidance with enforcement discretion: remote review of digital data and images, the remote site on the report by address or code. Its cytology end date shows tracked changes; confirm with CMS |
 | [Federal Register, CMS-3478-P](https://www.govinfo.gov/content/pkg/FR-2026-10-08/html/2026-20613.htm) | 2026-12-12 | Published 2026-10-08. Proposed §493.1283(a)(5) covers the person, device and applicable software version for virtual access. The roadmap treats these fields as a proposal. |
-| [CAP and ADASP, Interpretive Diagnostic Error Reduction](https://documents.cap.org/documents/ider_2026_summary_recommendations.pdf) (United States) | 2026-12-12 | 2026 guideline update, recommendations 1, 2 and 4. Review cases promptly to identify disagreements and document review outcomes. A second review before sign-out is one way to do this. The document's address did not resolve on 2026-12-31. The [CAP news release](https://www.cap.org/news/guideline-updates-target-diagnostic-errors-with-structured-review/) of 2026-05-27 was read instead before the figures for second reviews were planned: reviews should be completed in time to benefit patient management. |
+| [CAP and ADASP, Interpretive Diagnostic Error Reduction](https://www.cap.org/wp-content/uploads/2026/09/ider_2026_summary_recommendations.pdf) (United States) | 2026-12-12 | 2026 guideline update, recommendations 1 and 2 and good practice statements 4 and 5. Review cases promptly to identify disagreements and document review outcomes. A second review before sign-out is one way to do this. The document's earlier address did not resolve on 2026-12-31. The [CAP news release](https://www.cap.org/news/guideline-updates-target-diagnostic-errors-with-structured-review/) of 2026-05-27 was read instead before the figures for second reviews were planned: reviews should be completed in time to benefit patient management. The summary was read again at its new address on 2027-01-01 before agreement on second reviews was planned: statement 4, periodically monitor and document the results of case review, and statement 5, take steps to improve poor agreement within a defined area. The [guideline's page](https://www.cap.org/protocols-and-guidelines/cap-guidelines/current-cap-guidelines/interpretive-diagnostic-error-reduction), read the same day, says that laboratories are not required to follow the recommendations but are encouraged to. |
 | [Royal College of Pathologists, G133](https://www.rcpath.org/static/f5b53c2a-44aa-484b-ad76f80c36d73228/a705b54a-1283-4931-84124e67fcd64744/Communication-of-unexpected-findings-urgent-reports-delayed-reports-and-the-use-of-Alert-systems.pdf) (United Kingdom) | 2026-12-12 | February 2026, version 2, §5. Guidance on interim reports for significant delays and tracking cases until final reporting. Read again on 2026-12-31 before the figures for second reviews were planned: referral to another colleague is one of its examples of a delay. |
 | [CAP, thoracic biopsy and cytology guidance FAQ](https://documents.cap.org/documents/thoracic-faq.pdf) (United States) | 2026-12-12 | May 2020. Discusses on-site assessment of adequacy and allocation of material for further tests in thoracic cases. Its scope does not cover every aspiration. |
 | [ONC, SAFER Guide on contingency planning](https://healthit.gov/wp-content/uploads/2025/01/SAFER-Guide-2.-Contingency-Planning-Final.pdf#page=12) (United States) | 2026-12-12 | August 2024, practice 1.3. Guidance on reconciling records kept on paper during an electronic health record outage. |
